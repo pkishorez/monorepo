@@ -1,8 +1,4 @@
-/**
- * Lighting's effect(), every frame: the base light, the light
- * with its shadows and sheen, then each lamp's glow.
- */
-export const LIGHT = /* glsl */ `
+export const LIGHT = `
 vec4 effect(vec2 uv) {
   vec4 base = source(uv);
   // In linear light, where light adds up; shown in sRGB at the end.

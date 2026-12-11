@@ -18,19 +18,6 @@ import {
   type Target,
 } from '../gpu/index.ts';
 
-/*
- * The effects, run in order over the HTML: each reads the one before and
- * draws into a texture for the next; the last draws to the screen. An
- * effect runs up to three programs a frame:
- *
- *   prepare  only when the HTML or its params changed, at half size
- *   memory   every frame, reading last frame's memory, writing this one's
- *   effect   every frame, reading both
- *
- * Programs are compiled once per definition and kept; changing params
- * only changes uniforms.
- */
-
 type Compiled = {
   readonly draw: Program;
   readonly step: Program | null;
@@ -52,22 +39,17 @@ type Uniform =
 type Pass = {
   readonly instance: EffectInstance;
   readonly compiled: Compiled;
-  /** The params as uniforms, resolved when they change, not every frame. */
   readonly uniforms: {
     readonly draw: ReadonlyArray<Uniform>;
     readonly step: ReadonlyArray<Uniform>;
     readonly prepare: ReadonlyArray<Uniform>;
   };
-  /** Where it draws, unless it is the last pass. */
   target: Target | null;
-  /** Last frame's memory and this frame's, swapped after each step. */
   memory: [Target, Target] | null;
-  /** prepare()'s output, and the version of the HTML it was made from. */
   prepared: Target | null;
   preparedFrom: number;
 };
 
-/** Sets the uniforms every effect shares: size, time, pointer, lamps. */
 export type Shared = (program: Program) => void;
 
 const passthrough = defineEffect({
@@ -76,11 +58,6 @@ const passthrough = defineEffect({
   glsl: PASSTHROUGH,
 });
 
-/**
- * prepare() output is drawn at this fraction of the canvas's size: what
- * it holds (height maps, glows) is blurred anyway, and a quarter of the
- * pixels is a quarter of the cost each time the HTML changes.
- */
 const PREPARE_SCALE = 0.5;
 
 export class Passes {
@@ -88,7 +65,6 @@ export class Passes {
   private readonly programs = new Map<number, Compiled>();
   private width = 1;
   private height = 1;
-  /** Whether some effect changes with time, and so draws every frame. */
   animated = false;
 
   constructor(
@@ -96,10 +72,6 @@ export class Passes {
     private readonly onError?: (error: Error) => void,
   ) {}
 
-  /**
-   * The effects to run, in order; none draws the HTML as it is. Recompiles
-   * only for definitions it hasn't seen. True if what is drawn changed.
-   */
   set(instances: ReadonlyArray<EffectInstance>): boolean {
     const list = instances.length > 0 ? instances : [passthrough()];
     const same =
@@ -140,7 +112,6 @@ export class Passes {
     return true;
   }
 
-  /** The canvas's size changed, in device pixels. */
   resize(width: number, height: number): void {
     this.width = width;
     this.height = height;
@@ -148,10 +119,6 @@ export class Passes {
     this.allocate();
   }
 
-  /**
-   * Runs every pass over the HTML. `version` changes whenever the HTML
-   * does: prepare() runs again only then.
-   */
   draw(html: WebGLTexture, version: number, shared: Shared): void {
     let source: Target | null = null;
     this.passes.forEach((pass, i) => {
@@ -189,14 +156,14 @@ export class Passes {
     });
   }
 
-  /** Bytes the passes' textures hold. */
   bytes(): number {
     const plain = this.width * this.height * 4;
+    const halfFloat = plain * 2;
     let bytes = 0;
     for (const pass of this.passes) {
       if (pass.target) bytes += plain;
-      if (pass.memory) bytes += plain * 4; // two half-float targets
-      if (pass.prepared) bytes += plain * 2 * PREPARE_SCALE * PREPARE_SCALE;
+      if (pass.memory) bytes += halfFloat * pass.memory.length;
+      if (pass.prepared) bytes += halfFloat * PREPARE_SCALE * PREPARE_SCALE;
     }
     return bytes;
   }
@@ -216,7 +183,6 @@ export class Passes {
     textures: {
       readonly html: WebGLTexture;
       readonly target: Target | null;
-      /** The pass before's output; the HTML for the first. */
       readonly source: Target | null;
       readonly memory: Target | null;
       readonly prepared: Target | null;
@@ -241,7 +207,6 @@ export class Passes {
     };
     bind(0, 'u_html', html);
     bind(1, 'u_source', source?.texture ?? html);
-    // Render targets are drawn bottom row first; the snapshot top row first.
     gl.uniform1f(u('u_sourceFlip'), source ? 1 : 0);
     bind(2, 'u_memory', memory?.texture ?? html);
     bind(3, 'u_prepared', prepared?.texture ?? html);
@@ -274,7 +239,6 @@ export class Passes {
     } catch (error) {
       if (error instanceof ShaderError) console.error(error.message);
       this.onError?.(error as Error);
-      // A broken effect draws the HTML as it is, rather than nothing.
       compiled = this.compile(passthrough.definition);
     }
     this.programs.set(definition.id, compiled);

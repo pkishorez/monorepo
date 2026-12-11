@@ -1,19 +1,12 @@
 import type { Program } from '../gpu/index.ts';
 import { finePointer, inputs, join } from './sources.ts';
 
-/*
- * The light as one canvas reads it. What moves it is its Source: the
- * pointer, the phone's tilt, a place that stays, or nothing. It lives in
- * the window, not the canvas, so on a page of several canvases it is one
- * light passing from each to the next; each canvas only says where that
- * is in its own uv, which may be outside 0..1. It glides after its
- * target, and shines fully while something aims it, less at rest.
- */
-
 /**
- * What moves the light. `auto` is the pointer under a mouse; on a phone
- * the tilt, with a finger's drag taking over while it moves. A place is
- * a share of the window, 0..1, and holds still.
+ * What moves the light.
+ *
+ * `auto` is the pointer under a mouse; on a phone the tilt, with a finger's
+ * drag taking over while it moves. A place is a share of the window, 0..1,
+ * and holds still.
  */
 export type LightSource =
   | 'auto'
@@ -22,18 +15,15 @@ export type LightSource =
   | 'off'
   | { readonly x: number; readonly y: number };
 
-/** How brightly the light shines when nothing aims it. */
-const RESTING = 0.55;
-/** How long a finger's drag holds the light before the tilt has it back, ms. */
-const TOUCH_HOLD = 1500;
+const RESTING_BRIGHTNESS = 0.55;
+const TOUCH_HOLD_MS = 1500;
 
 type Target = { x: number; y: number; on: number; rate: number };
 
 export class Light {
   private readonly at = { x: 0.5, y: 0.35 };
-  private on = RESTING;
+  private on = RESTING_BRIGHTNESS;
   private placed = false;
-  /** This frame's light, in the canvas's uv, and last frame's. */
   private readonly uv = { x: 0.5, y: 0.35 };
   private readonly last = { x: -1, y: -1, on: -1 };
 
@@ -42,16 +32,13 @@ export class Light {
     private readonly source: () => LightSource,
   ) {}
 
-  /** Joins the page's inputs; returns the leave. */
   listen(): () => void {
     return join();
   }
 
-  /** Eases on by `dt` seconds; true if the light moved in this canvas. */
   step(dt: number): boolean {
     const target = this.target();
-    if (!this.placed && target.on > RESTING) {
-      // Its first aim: start there, not glide in from the middle.
+    if (!this.placed && target.on > RESTING_BRIGHTNESS) {
       this.at.x = target.x;
       this.at.y = target.y;
       this.placed = true;
@@ -73,7 +60,6 @@ export class Light {
     return moved;
   }
 
-  /** Sets `u_light` and `u_lightOn` on the program in use. */
   apply(gl: WebGL2RenderingContext, program: Program): void {
     gl.uniform2f(program.uniform('u_light'), this.uv.x, this.uv.y);
     gl.uniform1f(program.uniform('u_lightOn'), this.on);
@@ -82,12 +68,12 @@ export class Light {
   private target(): Target {
     const source = this.source();
     const { pointer, tilt } = inputs;
-    const rest: Target = { ...this.at, on: RESTING, rate: 10 };
+    const rest: Target = { ...this.at, on: RESTING_BRIGHTNESS, rate: 10 };
     const byPointer: Target = pointer.seen
       ? {
           x: pointer.x,
           y: pointer.y,
-          on: pointer.inside ? 1 : RESTING,
+          on: pointer.inside ? 1 : RESTING_BRIGHTNESS,
           rate: 10,
         }
       : rest;
@@ -99,7 +85,7 @@ export class Light {
     if (source === 'pointer') return byPointer;
     if (source === 'tilt') return byTilt;
     if (finePointer()) return byPointer;
-    const touching = performance.now() - pointer.touchedAt < TOUCH_HOLD;
+    const touching = performance.now() - pointer.touchedAt < TOUCH_HOLD_MS;
     if (touching) return { ...byPointer, on: 1 };
     if (tilt.seen) return byTilt;
     return pointer.seen ? { ...byPointer, on: 0.8 } : rest;

@@ -1,9 +1,4 @@
-/**
- * Colour, premultiplied by alpha throughout. Light adds up in linear
- * light, so effects that light work there and turn back to sRGB to show;
- * OKLab keeps a hue while its chroma gives way.
- */
-export const COLOUR = /* glsl */ `
+export const COLOUR = `
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
 /** top over bottom, both premultiplied. */

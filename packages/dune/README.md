@@ -29,7 +29,9 @@ they end. Run them on the main thread instead: in Motion, an element with an
 `onUpdate` keeps its animations there.
 
 How the code is split, and where a change goes, is in
-[docs/story.md](./docs/story.md). Terms are in [CONTEXT.md](./CONTEXT.md) and
+[docs/story.md](./docs/story.md). How a frame is drawn is in
+[docs/drawing.md](./docs/drawing.md), and how the light is moved in
+[docs/inputs.md](./docs/inputs.md). Terms are in [CONTEXT.md](./CONTEXT.md) and
 decisions in [docs/adr/](./docs/adr/).
 
 ## Install

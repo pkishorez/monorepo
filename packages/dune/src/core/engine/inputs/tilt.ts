@@ -1,15 +1,6 @@
-/*
- * The phone's tilt, as the browser hands it over: whether this page may
- * read it, asking for it, and each reading. iOS asks the person first,
- * and only from a tap, so reading starts in `prompt` there until
- * `requestTilt()` is called from one; elsewhere it is allowed at once. A
- * browser with no motion sensors API is `unsupported`.
- */
-
 /** Whether this page may read the tilt. */
 export type TiltState = 'unsupported' | 'prompt' | 'granted' | 'denied';
 
-/** One reading, in degrees: `beta` front to back, `gamma` side to side. */
 export type Tilt = { readonly beta: number; readonly gamma: number };
 
 type Asking = { requestPermission?: () => Promise<'granted' | 'denied'> };
@@ -43,8 +34,10 @@ export const watchTiltState = (watcher: () => void): (() => void) => {
 };
 
 /**
- * Asks to read the tilt. On iOS it must be called from a tap, and shows
- * the system's prompt the first time; elsewhere it answers at once.
+ * Asks to read the tilt.
+ *
+ * On iOS it must be called from a tap, and shows the system's prompt the
+ * first time; elsewhere it answers at once.
  */
 export const requestTilt = async (): Promise<TiltState> => {
   const now = tiltState();
@@ -58,11 +51,6 @@ export const requestTilt = async (): Promise<TiltState> => {
   return tiltState();
 };
 
-/**
- * Hands each reading to `read` while the tilt may be read, turned to how
- * the screen is held, so `gamma` is always across the screen and `beta`
- * along it. Returns the stop.
- */
 export const listenTilt = (read: (tilt: Tilt) => void): (() => void) => {
   let stop = () => {};
   const start = () => {
@@ -83,7 +71,6 @@ export const listenTilt = (read: (tilt: Tilt) => void): (() => void) => {
   };
 };
 
-/** The reading as the screen is turned: portrait, or either landscape. */
 const upright = (beta: number, gamma: number): Tilt => {
   const angle = screen.orientation?.angle ?? 0;
   if (angle === 90) return { beta: -gamma, gamma: beta };

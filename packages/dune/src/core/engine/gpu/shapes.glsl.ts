@@ -1,5 +1,4 @@
-/** Signed distances, in whatever units they are given: negative inside. */
-export const SHAPES = /* glsl */ `
+export const SHAPES = `
 float sdRoundBox(vec2 p, vec2 halfSize, float r) {
   vec2 q = abs(p) - halfSize + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;

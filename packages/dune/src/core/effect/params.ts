@@ -1,8 +1,3 @@
-/*
- * An effect's params: each one a uniform its shader reads as `p.<name>`,
- * and enough said about it (range, step, label) to draw a control for it.
- */
-
 /** A number param: a float uniform, drawn as a slider. */
 export type NumberParam = {
   readonly kind: 'number';
@@ -44,7 +39,6 @@ export const color = (value: string, label?: string): ColorParam => ({
   label,
 });
 
-/** `#rrggbb` (or `#rgb`) as 0..1 sRGB floats, as the shader takes them. */
 export const hexToRgb = (hex: string): [number, number, number] => {
   const h = hex.replace('#', '');
   const full =

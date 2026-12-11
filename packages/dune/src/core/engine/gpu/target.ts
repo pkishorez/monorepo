@@ -1,6 +1,5 @@
 import { createTexture } from './texture.ts';
 
-/** A texture to draw into, and the framebuffer that does. */
 export type Target = {
   readonly texture: WebGLTexture;
   readonly framebuffer: WebGLFramebuffer;
@@ -8,11 +7,6 @@ export type Target = {
   readonly height: number;
 };
 
-/**
- * A render target. Precise ones are half floats where the GPU can draw
- * into them, so slow fades in an effect's memory don't stall at 8-bit
- * steps.
- */
 export const createTarget = (
   gl: WebGL2RenderingContext,
   width: number,

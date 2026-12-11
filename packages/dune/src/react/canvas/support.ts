@@ -1,15 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { detect, type Api } from '../../core/index.ts';
 
-/*
- * Whether this browser can draw HTML into a canvas, asked once per render
- * and the same on the server and while hydrating: `pending` there, since
- * only the browser knows.
- */
-
 const never = () => () => {};
 
-/** Which HTML-in-Canvas API this browser has, for <HtmlCanvas> itself. */
 export const useApi = (): Api | 'pending' =>
   useSyncExternalStore(never, detect, () => 'pending' as const);
 

@@ -1,6 +1,6 @@
 # Dune
 
-Real HTML drawn into a canvas through shaders. The words below are used the same way in the code, its comments and the docs.
+Real HTML drawn into a canvas through shaders. The words below are used the same way in the code and the docs.
 
 ## Language
 

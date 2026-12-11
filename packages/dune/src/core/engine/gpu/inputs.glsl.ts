@@ -1,15 +1,7 @@
-/*
- * What an effect can read, set by the engine before each pass: the
- * textures, the canvas's size, time, the pointer, the light and the
- * lamps.
- */
-
-/** Presses remembered: the newest replaces the oldest. */
 export const MAX_CLICKS = 8;
-/** Lamps lit at once; any more are left dark. */
 export const MAX_LAMPS = 8;
 
-export const INPUTS = /* glsl */ `#version 300 es
+export const INPUTS = `#version 300 es
 precision highp float;
 precision highp int;
 

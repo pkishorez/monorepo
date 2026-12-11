@@ -9,15 +9,6 @@ import {
 import type { Lamp as EngineLamp } from '../../../core/index.ts';
 import { LampsContext } from './context.ts';
 
-/*
- * A lamp is an element that gives off light: inside an <HtmlCanvas>, the
- * effects light what is around it in its colour, and it shows its own
- * colour exactly, as the light rather than lit. It is read from the DOM
- * every frame, so it can move, grow or hide like any element.
- *
- *   <Lamp color="#ff7a3d" intensity={1.4}><button>Deploy</button></Lamp>
- */
-
 export type LampOptions = {
   /** `#rrggbb`. */
   readonly color?: string;
@@ -27,8 +18,9 @@ export type LampOptions = {
 };
 
 /**
- * Makes any element inside an <HtmlCanvas> a lamp: put the returned ref
- * on it. Effects read lamps from `u_lamps`.
+ * Makes any element inside an <HtmlCanvas> a lamp: put the returned ref on it.
+ *
+ * Effects read lamps from `u_lamps`.
  */
 export const useLamp = <T extends Element>({
   color = '#ffb070',
@@ -48,7 +40,6 @@ export const useLamp = <T extends Element>({
       remove();
       lamp.current = null;
     };
-    // Colour and strength are updated below without joining again.
   }, [lamps, element]);
 
   useEffect(() => {
@@ -61,7 +52,12 @@ export const useLamp = <T extends Element>({
   return setElement;
 };
 
-/** A box that is a lamp: see `useLamp`. */
+/**
+ * A box that gives off light inside an <HtmlCanvas>, in its own colour.
+ *
+ * @example
+ * <Lamp color="#ff7a3d" intensity={1.4}><button>Deploy</button></Lamp>
+ */
 export function Lamp({
   children,
   className,

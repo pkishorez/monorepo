@@ -18,20 +18,6 @@ import {
 import { Passes } from './passes/index.ts';
 import { Meter, type Stats } from './stats.ts';
 
-/*
- * The engine behind one canvas. It owns the WebGL context and, each frame
- * something has changed, draws the HTML's snapshot through the effects:
- *
- *   paint event ─▶ snapshot texture ─▶ effect 1 ─▶ … ─▶ effect n ─▶ screen
- *
- * The browser fires `paint` when the HTML has changed and a fresh snapshot
- * is ready; it is copied in and drawn at once, so the canvas never shows
- * HTML older than the DOM. Between paints it draws again only when
- * something an effect reads has moved, the pointer, the light or a lamp,
- * or every
- * frame if an effect animates with time. It knows nothing of React.
- */
-
 export type EngineOptions = {
   readonly canvas: HTMLCanvasElement;
   /** The canvas's one drawable child, which fills it. */
@@ -46,9 +32,9 @@ export type EngineOptions = {
   readonly maxDpr?: number;
 };
 
+/** Draws one canvas's HTML through its effects, only when something changed. */
 export class Engine {
   private readonly gl: WebGL2RenderingContext;
-  /** The HTML's latest snapshot. */
   private readonly html: WebGLTexture;
   private readonly triangle: WebGLVertexArrayObject;
   private readonly passes: Passes;
@@ -59,13 +45,10 @@ export class Engine {
   private readonly clock = new Clock();
   private readonly cleanup: Array<() => void> = [];
 
-  /** Device pixels; 0 until first measured. */
   private width = 0;
   private height = 0;
   private dpr = 1;
-  /** Whether a snapshot has been copied in yet: nothing is drawn before. */
   private snapshot = false;
-  /** Bumped with each snapshot, so prepare() knows when to run again. */
   private version = 0;
   private dirty = true;
   private visible = true;
@@ -111,7 +94,11 @@ export class Engine {
     this.cleanup.push(everyFrame(this.tick));
   }
 
-  /** The effects to run, in order. Recompiles only for new definitions. */
+  /**
+   * Sets the effects to run, in order.
+   *
+   * Compiles only definitions it has not seen before.
+   */
   setEffects(instances: ReadonlyArray<EffectInstance>): void {
     if (this.passes.set(instances)) this.dirty = true;
   }
@@ -133,9 +120,10 @@ export class Engine {
   }
 
   /**
-   * Draws `frames` frames back to back, each waited on with a 1px read,
-   * and returns ms per frame: what a frame costs end to end, whatever the
-   * display's refresh rate.
+   * Draws `frames` frames back to back and returns ms per frame.
+   *
+   * Each is waited on with a 1px read, so this is what a frame costs end to
+   * end, whatever the display's refresh rate.
    */
   benchmark(frames = 60): number {
     const { gl } = this;
@@ -219,7 +207,6 @@ export class Engine {
     this.dirty = false;
   }
 
-  /** The uniforms every effect reads, set on each program as it runs. */
   private shared = (program: Program): void => {
     const { gl } = this;
     const u = program.uniform;

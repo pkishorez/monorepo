@@ -2,14 +2,11 @@ import { color, defineEffect, num } from '../effect/index.ts';
 import { LIGHT } from './light.glsl.ts';
 import { SURFACE } from './surface.glsl.ts';
 
-/*
- * A light over HTML that has depth, moved by the pointer or the tilt. Everything is
- * shown at `ambient` of its own brightness wherever the light is, so text
- * stays crisp and readable; the light only adds a highlight on top. It is
- * worked in linear light, and a colour too bright to show gives up chroma,
- * never hue: a lit orange stays orange, it doesn't turn yellow. Cards rise
- * off the floor, get bevelled edges and a specular sheen, and cast soft
- * shadows away from the light. Every Lamp adds its own coloured glow.
+/**
+ * A light over HTML that has depth, with shadows, a sheen and Lamps.
+ *
+ * Everything shows at `ambient` of its own brightness wherever the light is,
+ * so text stays readable; the light only adds a highlight on top.
  */
 export const lighting = defineEffect({
   name: 'Lighting',

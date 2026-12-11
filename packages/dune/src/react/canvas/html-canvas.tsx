@@ -19,20 +19,7 @@ import {
 import { LampsContext, type Lamps } from './lamp/index.ts';
 import { useApi } from './support.ts';
 
-/*
- * <HtmlCanvas> draws its children, real and interactive React, into a
- * canvas and runs shaders over them:
- *
- *   <HtmlCanvas effect={lighting()}>
- *     <LoginForm />
- *   </HtmlCanvas>
- *
- * The children stay in the DOM: they take clicks, focus, typing and
- * selection, and screen readers read them. Where the browser can't draw
- * HTML into a canvas, they are drawn as plain HTML instead.
- */
-
-/** Reaches into a running <HtmlCanvas>: to measure it. */
+/** Measures a running <HtmlCanvas>. */
 export type HtmlCanvasHandle = {
   /** Averages since the last call, or null while drawing plain HTML. */
   readonly stats: () => Stats | null;
@@ -44,10 +31,11 @@ export type HtmlCanvasProps = {
   /** One effect, or several run in order, each over the one before. */
   readonly effect?: EffectInstance | ReadonlyArray<EffectInstance>;
   /**
-   * What moves the light: `auto`, the default, is the pointer under a
-   * mouse and the tilt on a phone; or `pointer`, `tilt`, `off`, or a
-   * place `{ x, y }` in shares of the window. The light lives in the
-   * window, so canvases on one page share it.
+   * What moves the light.
+   *
+   * `auto`, the default, is the pointer under a mouse and the tilt on a
+   * phone; or `pointer`, `tilt`, `off`, or a place `{ x, y }` in shares of
+   * the window. Canvases on one page share the light.
    */
   readonly light?: LightSource;
   readonly children: ReactNode;
@@ -55,9 +43,13 @@ export type HtmlCanvasProps = {
   readonly style?: CSSProperties;
   /** Classes for the box the children are laid out in; it fills the canvas. */
   readonly contentClassName?: string;
-  /** Drawn instead where the browser can't. Defaults to the children as plain HTML. */
+  /**
+   * Drawn instead where the browser can't draw HTML into a canvas.
+   *
+   * Defaults to the children as plain HTML.
+   */
   readonly fallback?: ReactNode;
-  /** Stops time. The canvas still redraws as the HTML changes. */
+  /** Stops time; the canvas still redraws as the HTML changes. */
   readonly paused?: boolean;
   readonly onError?: (error: Error) => void;
   /** Draws the children as plain HTML even where a canvas could: for comparing. */
@@ -67,6 +59,14 @@ export type HtmlCanvasProps = {
 
 const fill: CSSProperties = { width: '100%', height: '100%' };
 
+/**
+ * Draws its children, real and interactive, into a canvas through shaders.
+ *
+ * @example
+ * <HtmlCanvas effect={lighting()}>
+ *   <LoginForm />
+ * </HtmlCanvas>
+ */
 export function HtmlCanvas({
   effect,
   light = 'auto',
@@ -131,7 +131,6 @@ export function HtmlCanvas({
     }
   }, [api]);
 
-  // Every render: cheap unless the list of effects changed.
   useEffect(() => {
     engine.current?.setEffects(list(effect));
   });

@@ -1,8 +1,3 @@
-/*
- * @kestack/dune: real, interactive HTML drawn into a canvas and lit by
- * shaders. Everything here works without React; `@kestack/dune/react`
- * wraps it in components.
- */
 export { defineEffect, num, color } from './effect/index.ts';
 export { lighting } from './lighting/index.ts';
 export { Engine } from './engine/index.ts';

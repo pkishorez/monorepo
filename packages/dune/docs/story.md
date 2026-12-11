@@ -27,7 +27,9 @@ tells the browser where the HTML is drawn, so a click lands on the real
 button. `inputs` says where the pointer, the light and the lamps are. `passes` runs
 each Effect over the picture, one after the other, and the last one draws to
 the screen. The `engine` holds these together, and draws only when something
-has changed.
+has changed. How a frame is drawn, and what the browser does differently from
+version to version, is in [docs/drawing.md](./drawing.md). What moves the light
+is in [docs/inputs.md](./inputs.md).
 
 `react` adds no drawing. `canvas` makes an Engine and gives it your HTML. A
 `lamp` hands its element to the canvas around it.

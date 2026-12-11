@@ -1,13 +1,6 @@
 import { hexToRgb } from '../../effect/index.ts';
 import { MAX_LAMPS, type Program } from '../gpu/index.ts';
 
-/*
- * Lamps are elements in the HTML that give off light: a button, a badge,
- * a status dot. Each frame their boxes are read from the DOM, so a lamp
- * that moves, grows or hides is lit where it is, and handed to effects as
- * `u_lamps`, `u_lampColors` and `u_lampReach`.
- */
-
 /** An element that casts light on the rest. */
 export type Lamp = {
   readonly element: Element;
@@ -22,11 +15,9 @@ export class Lamps {
   private readonly rects = new Float32Array(MAX_LAMPS * 4);
   private readonly colors = new Float32Array(MAX_LAMPS * 4);
   private readonly reach = new Float32Array(MAX_LAMPS);
-  /** Last frame's values, to tell whether anything changed. */
   private readonly seen = new Float32Array(MAX_LAMPS * 9 + 1);
   private count = 0;
 
-  /** Reads the lamps; true if any moved, changed, came or went. */
   read(canvas: HTMLCanvasElement, lamps: Iterable<Lamp> | undefined): boolean {
     this.rects.fill(0);
     this.colors.fill(0);
@@ -36,7 +27,6 @@ export class Lamps {
       const box = canvas.getBoundingClientRect();
       for (const lamp of lamps) {
         if (count >= MAX_LAMPS) break;
-        // A lamp inside something hidden gives no light.
         if (!lamp.element.checkVisibility({ visibilityProperty: true }))
           continue;
         const r = lamp.element.getBoundingClientRect();
@@ -60,7 +50,6 @@ export class Lamps {
     return this.remember();
   }
 
-  /** Sets the lamps' uniforms on the program in use. */
   apply(gl: WebGL2RenderingContext, program: Program): void {
     const u = program.uniform;
     gl.uniform4fv(u('u_lamps'), this.rects);

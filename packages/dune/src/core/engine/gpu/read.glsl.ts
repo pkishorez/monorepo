@@ -1,5 +1,4 @@
-/** Reading the textures, and moving between uv and CSS pixels. */
-export const READ = /* glsl */ `
+export const READ = `
 /** The HTML at uv. */
 vec4 html(vec2 uv) { return texture(u_html, uv); }
 

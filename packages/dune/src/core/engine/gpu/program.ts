@@ -1,8 +1,3 @@
-/*
- * Programs: a fragment shader linked to one fullscreen triangle, with
- * uniform locations looked up once.
- */
-
 const VERTEX = `#version 300 es
 in vec2 a_position;
 out vec2 v_uv;
@@ -43,11 +38,9 @@ const compile = (
 
 export type Program = {
   readonly program: WebGLProgram;
-  /** A uniform's location, looked up once. */
   readonly uniform: (name: string) => WebGLUniformLocation | null;
 };
 
-/** Links a fragment shader to the fullscreen triangle's vertex shader. */
 export const createProgram = (
   gl: WebGL2RenderingContext,
   fragment: string,
@@ -71,7 +64,6 @@ export const createProgram = (
   };
 };
 
-/** One triangle that covers the viewport, bound to attribute 0. */
 export const createTriangle = (
   gl: WebGL2RenderingContext,
 ): WebGLVertexArrayObject => {

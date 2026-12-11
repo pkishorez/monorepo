@@ -1,12 +1,5 @@
 import type { Api } from './detect.ts';
 
-/*
- * The browser paints the canvas's child as it would any HTML, but keeps the
- * pixels to itself until asked: on each `paint` event, a fresh snapshot is
- * ready to copy into a texture. Both API shapes write the top row first, so
- * no flip is needed.
- */
-
 type CurrentGl = WebGL2RenderingContext & {
   texElementSubImage2D(
     target: number,
@@ -26,11 +19,6 @@ type LegacyGl = WebGL2RenderingContext & {
   ): void;
 };
 
-/**
- * Sizes the bound texture for `upload`. Under the current API the texture
- * is allocated here once per size, so each upload only copies; under the
- * legacy API the upload allocates for itself.
- */
 export const allocate = (
   gl: WebGL2RenderingContext,
   api: Api,
@@ -51,16 +39,6 @@ export const allocate = (
   );
 };
 
-/**
- * Copies the element's latest snapshot into the bound texture, scaled to
- * `width` by `height` device pixels. Call it from the canvas's `paint`
- * event, when a fresh snapshot is ready.
- *
- * Its colours arrive premultiplied by alpha, as every effect reads them.
- * Left to WebGL's default, a DOM source comes in straight: opaque pixels
- * look the same either way, but anything see-through, a fading element or
- * the soft edge of a glyph, comes out too bright and off in hue.
- */
 export const upload = (
   gl: WebGL2RenderingContext,
   api: Api,

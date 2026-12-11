@@ -1,17 +1,7 @@
 import { listenTilt } from './tilt.ts';
 
-/*
- * What can move the light, one copy for the whole page, so every canvas
- * on it reads the same: where the pointer is in the window, and where the
- * tilt points. Both are kept as shares of the window, 0..1, so a light
- * moves on across one canvas into the next. Listening starts with the
- * first canvas and stops with the last.
- */
-
-/** How far the phone tilts, in degrees, to sweep the light edge to edge. */
-const SWEEP = 25;
-/** How fast the rest pose follows how the phone is held, in seconds. */
-const SETTLE = 4;
+const SWEEP_DEGREES = 25;
+const SETTLE_SECONDS = 4;
 
 type Point = { x: number; y: number };
 
@@ -26,7 +16,6 @@ export const inputs = {
   tilt: { x: 0.5, y: 0.5, seen: false },
 };
 
-/** Whether the main pointer can hover and aim finely: a mouse or trackpad. */
 export const finePointer = (): boolean =>
   typeof matchMedia !== 'undefined' &&
   matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -34,7 +23,6 @@ export const finePointer = (): boolean =>
 let users = 0;
 let stop = () => {};
 
-/** Starts listening, if no canvas has yet; returns this canvas's leave. */
 export const join = (): (() => void) => {
   if (users++ === 0) stop = listen();
   return () => {
@@ -67,13 +55,13 @@ function listen(): () => void {
     const now = performance.now();
     if (rest.at < 0) Object.assign(rest, { beta, gamma });
     else {
-      const k = 1 - Math.exp(-(now - rest.at) / 1000 / SETTLE);
+      const k = 1 - Math.exp(-(now - rest.at) / 1000 / SETTLE_SECONDS);
       rest.beta += (beta - rest.beta) * k;
       rest.gamma += (gamma - rest.gamma) * k;
     }
     rest.at = now;
     const across = (deg: number) =>
-      0.5 + 0.5 * Math.max(-1, Math.min(1, deg / SWEEP));
+      0.5 + 0.5 * Math.max(-1, Math.min(1, deg / SWEEP_DEGREES));
     tilt.x = across(gamma - rest.gamma);
     tilt.y = across(beta - rest.beta);
     tilt.seen = true;

@@ -1,22 +1,14 @@
 import { MAX_CLICKS, type Program } from '../gpu/index.ts';
 
-/*
- * The pointer as effects read it: where it is, eased so a light glides
- * after it; how fast it moves; whether it is in the canvas or pressed; and
- * the last few presses, for ripples. A drag leaves a trail of presses.
- */
-
 type Point = { x: number; y: number };
 type Click = Point & { time: number };
 
-/** A press is added to a drag's trail this often, in seconds. */
-const TRAIL = 0.07;
+const TRAIL_SECONDS = 0.07;
 
 export class Pointer {
   private readonly eased: Point = { x: 0.5, y: 0.4 };
   private readonly raw: Point = { x: 0.5, y: 0.4 };
   private readonly velocity: Point = { x: 0, y: 0 };
-  /** Eased towards 1 inside the canvas, 0 outside. */
   private inside = 0;
   private isInside = false;
   private down = false;
@@ -27,13 +19,10 @@ export class Pointer {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    /** Effect time now, which presses are stamped with. */
     private readonly now: () => number,
-    /** Told when something changed that the next frame must show. */
     private readonly changed: () => void,
   ) {}
 
-  /** Starts listening to the canvas; returns the stop. */
   listen(): () => void {
     const { canvas } = this;
     const move = (e: PointerEvent) => this.move(e);
@@ -55,7 +44,6 @@ export class Pointer {
     };
   }
 
-  /** Eases on by `dt` seconds; true while it is still moving. */
   step(dt: number): boolean {
     const ease = (rate: number) => 1 - Math.exp(-dt * rate);
     const dx = this.raw.x - this.eased.x;
@@ -73,7 +61,6 @@ export class Pointer {
     );
   }
 
-  /** Sets the pointer's uniforms on the program in use. */
   apply(gl: WebGL2RenderingContext, program: Program): void {
     const u = program.uniform;
     this.clickData.fill(0);
@@ -100,14 +87,14 @@ export class Pointer {
   private move(e: PointerEvent): void {
     const uv = this.toUv(e);
     if (!this.isInside && this.inside < 0.01) {
-      // Arriving: start where the pointer is, not glide from where it left.
       this.eased.x = uv.x;
       this.eased.y = uv.y;
     }
     this.raw.x = uv.x;
     this.raw.y = uv.y;
     this.isInside = true;
-    if (this.down && this.now() - this.lastTrail > TRAIL) this.click(uv);
+    if (this.down && this.now() - this.lastTrail > TRAIL_SECONDS)
+      this.click(uv);
   }
 
   private pressed(e: PointerEvent): void {

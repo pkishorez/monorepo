@@ -1,13 +1,4 @@
-/**
- * Lighting's prepare(): the HTML's height and surface direction. Its
- * alpha, softened over `bevel`, is a height map, so cards rise off the
- * floor with rounded edges. 65 texture reads a pixel, so it is worked out
- * once per change of the HTML, not once per frame.
- *
- * Emboss raises bright pixels, text mostly. It is off by default: the map
- * is drawn at half size, and shading glyphs from it pixelates them.
- */
-export const SURFACE = /* glsl */ `
+export const SURFACE = `
 float heightAt(vec2 uv) {
   vec4 c = html(uv);
   float tone = c.a > 0.0 ? luma(c.rgb / c.a) - 0.5 : 0.0;

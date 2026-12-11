@@ -1,19 +1,7 @@
-/*
- * Chromium has shipped the HTML-in-Canvas API in two shapes:
- *
- * - current (Chrome 157+): `<canvas content="drawable">`, a `drawable`
- *   attribute on the drawn child, `gl.texElementSubImage2D(...)` into a
- *   texture allocated first, and `canvas.updateElementGeometry(...)` so
- *   clicks land.
- * - legacy (Chromium 147–156 behind `--enable-features=CanvasDrawElement`):
- *   `<canvas layoutsubtree>`, `gl.texElementImage2D(target, internalformat,
- *   element)`, and hit testing that already matches an untransformed child.
- */
-
-/** Which shape of the API a browser has, if any. */
+/** Which shape of the HTML-in-Canvas API a browser has, if any. */
 export type Api = 'current' | 'legacy' | 'none';
 
-/** Which shape of the API this browser has, if any. */
+/** Which shape of the HTML-in-Canvas API this browser has, if any. */
 export const detect = (): Api => {
   if (typeof WebGL2RenderingContext === 'undefined') return 'none';
   const gl = WebGL2RenderingContext.prototype;
@@ -23,8 +11,9 @@ export const detect = (): Api => {
 };
 
 /**
- * The attributes a canvas needs to lay out and draw its child. Both, so
- * either API reads its own.
+ * The attributes a canvas needs to lay out and draw its child.
+ *
+ * One for each shape of the API, and each browser reads its own.
  */
 export const canvasAttributes: Readonly<Record<string, string>> = {
   layoutsubtree: '',

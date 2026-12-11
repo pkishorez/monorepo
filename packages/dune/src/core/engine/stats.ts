@@ -1,12 +1,10 @@
-/*
- * What the canvas costs, tallied as it draws and averaged when asked: the
- * main thread's time per frame, the GPU's where the browser can time it,
- * and the HTML snapshots copied in.
- */
-
 /** How the engine has been doing since the last time it was asked. */
 export type Stats = {
-  /** Frames drawn per second. A still effect draws only when something changes. */
+  /**
+   * Frames drawn per second.
+   *
+   * A still effect draws only when something changes.
+   */
   readonly fps: number;
   /** Main-thread ms to issue one frame. */
   readonly cpuMs: number;
@@ -26,7 +24,6 @@ export type Stats = {
 
 type TimerExt = { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number };
 
-/** One frame being timed. */
 export type Timing = {
   readonly start: number;
   readonly query: WebGLQuery | null;
@@ -34,7 +31,6 @@ export type Timing = {
 
 export class Meter {
   private readonly ext: TimerExt | null;
-  /** A GPU timing not read back yet: one at a time. */
   private pending: WebGLQuery | null = null;
   private tally = Meter.empty();
 
@@ -56,7 +52,6 @@ export class Meter {
     };
   }
 
-  /** Starts timing a frame. */
   begin(): Timing {
     const { gl, ext } = this;
     const query = ext && !this.pending ? gl.createQuery() : null;
@@ -64,7 +59,6 @@ export class Meter {
     return { start: performance.now(), query };
   }
 
-  /** Ends timing a frame. */
   end(frame: Timing): void {
     if (frame.query) {
       this.gl.endQuery(this.ext!.TIME_ELAPSED_EXT);
@@ -74,13 +68,11 @@ export class Meter {
     this.tally.cpu += performance.now() - frame.start;
   }
 
-  /** Counts a snapshot copied in, and how long it took. */
   upload(ms: number): void {
     this.tally.uploads++;
     this.tally.upload += ms;
   }
 
-  /** Reads back the GPU's time for a past frame, once it is ready. */
   poll(): void {
     const { gl, ext, pending } = this;
     if (!ext || !pending) return;
@@ -93,7 +85,6 @@ export class Meter {
     this.pending = null;
   }
 
-  /** Averages since the last call, and starts counting afresh. */
   read(now: {
     readonly animated: boolean;
     readonly width: number;

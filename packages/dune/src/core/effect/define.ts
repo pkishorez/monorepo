@@ -1,31 +1,27 @@
 import type { ParamSpecs, ParamValues } from './params.ts';
 
-/*
- * An Effect is a fragment shader with typed, tweakable params. Defining one
- * gives back a function: call it with some params to get an Instance, the
- * thing a canvas runs. The definition is compiled once; changing an
- * Instance's params only changes uniforms.
- */
-
 export type EffectSpec<P extends ParamSpecs> = {
   /** Shown in controls and used in shader error messages. */
   readonly name: string;
   readonly params: P;
   /**
-   * GLSL defining `vec4 effect(vec2 uv)`, premultiplied colour out. `uv` is
-   * (0,0) at the top left. Params are read as `p.<name>`. The shader
+   * GLSL defining `vec4 effect(vec2 uv)`, premultiplied colour out.
+   *
+   * `uv` is (0,0) at the top left. Params are read as `p.<name>`. The shader
    * prelude's inputs and helpers (`html`, `source`, noise, …) are in scope.
    */
   readonly glsl: string;
   /**
-   * Optional per-pixel memory that outlives a frame: GLSL defining
-   * `vec4 update(vec2 uv)`, which reads last frame's value with
+   * Optional per-pixel memory that outlives a frame.
+   *
+   * GLSL defining `vec4 update(vec2 uv)`, which reads last frame's value with
    * `previous(uv)`. The effect then reads this frame's with `memory(uv)`.
    */
   readonly memory?: string;
   /**
-   * Optional work that depends only on the HTML and the params: GLSL
-   * defining `vec4 prepare(vec2 uv)`. It runs when either changes, not
+   * Optional work that depends only on the HTML and the params.
+   *
+   * GLSL defining `vec4 prepare(vec2 uv)`. It runs when either changes, not
    * every frame, and the effect reads it with `prepared(uv)`. Use it for
    * blurs, height maps, normals: anything costly that the pointer and
    * time don't touch.
@@ -54,7 +50,12 @@ export type Effect<P extends ParamSpecs = ParamSpecs> = ((
 
 let next = 0;
 
-/** Defines an Effect. Call the result with params to use it. */
+/**
+ * Defines an Effect, a fragment shader with typed params.
+ *
+ * Call the result with params to use it. Changing params only changes
+ * uniforms: the shader is compiled once per definition.
+ */
 export const defineEffect = <const P extends ParamSpecs>(
   spec: EffectSpec<P>,
 ): Effect<P> => {
