@@ -1,4 +1,4 @@
-import type { AnyActor, History } from '../../core/index.ts';
+import type { AnyActor, History } from '../core/index.ts';
 
 /*
  * Where an app's History outlives its module: a registry on `globalThis`,

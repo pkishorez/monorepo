@@ -1,10 +1,10 @@
-import { Address, Snapshot, actorFor, heldOf } from '../../core/index.ts';
+import { Address, Snapshot, actorFor, heldOf } from '../core/index.ts';
 import type {
   Instance,
   ActorDefinition,
   AnyActor,
   Tagged,
-} from '../../core/index.ts';
+} from '../core/index.ts';
 import type { Drawable, DrawnApp, Handle } from './draw/index.ts';
 
 /*

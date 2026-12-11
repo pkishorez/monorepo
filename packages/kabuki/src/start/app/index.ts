@@ -6,4 +6,4 @@ export type {
   Pages,
   StartApp,
 } from './protocol/index.ts';
-export type { Attachment } from '../../react/view/index.ts';
+export type { Attachment } from '../../react/index.ts';

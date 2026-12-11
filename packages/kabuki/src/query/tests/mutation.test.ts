@@ -1,6 +1,6 @@
 import { Effect, Fiber, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Mutation, Query } from '../index.ts';
+import { Mutation, Query } from '../public.ts';
 import { cached, reader, wait } from './fixtures.ts';
 
 /*

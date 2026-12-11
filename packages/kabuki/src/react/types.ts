@@ -1,18 +1,15 @@
 import type { Defined, Only } from '../core/index.ts';
-import type { Root } from './view/index.ts';
+import type { Root } from './draw/index.ts';
 
+export type { AppRuntime, Attachment, ReopenOptions, Step } from './app.tsx';
 export type {
-  AppRuntime,
-  Attachment,
   ChildData,
   Handle,
-  KabukiProps,
-  ReopenOptions,
   Root,
-  Step,
   ViewOf,
   ViewProps,
-} from './view/index.ts';
+} from './draw/index.ts';
+export type { KabukiProps } from './kabuki.tsx';
 
 /**
  * What a View draws from, typed from the Actor's Shape alone,

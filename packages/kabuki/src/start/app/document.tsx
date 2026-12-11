@@ -1,6 +1,6 @@
 import { use, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import type { AppRuntime } from '../../react/view/index.ts';
+import type { AppRuntime } from '../../react/index.ts';
 import { ID, PageContext, RuntimeContext, usePage } from './protocol/index.ts';
 
 /*

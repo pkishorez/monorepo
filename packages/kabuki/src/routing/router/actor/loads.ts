@@ -2,7 +2,7 @@ import type { AnyRoute, Value } from '../../route/index.ts';
 import { Effect, Option, Schema } from 'effect';
 import { Command } from '../../../core/index.ts';
 import { QueryCache } from '../../../query/index.ts';
-import { lazyOf } from '../../../react/view/index.ts';
+import { lazyOf } from '../../../react/index.ts';
 import { readsOn, redirectOf } from '../../page/index.ts';
 import type { AnyPageBuild, PageFailure } from '../../page/index.ts';
 import type { QueryResult } from '../../../query/index.ts';

@@ -8,12 +8,12 @@ import { Schema } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Actor, Runtime } from '../../core/index.ts';
 import type { Address } from '../../core/index.ts';
-import { View, useChild, useChildren } from '../index.ts';
-import type { Handle, ViewOf, ViewProps } from '../view/index.ts';
-import { AppContext } from '../view/draw/index.ts';
-import type { DrawnApp } from '../view/draw/index.ts';
-import { makeDrawn } from '../view/drawn.ts';
-import { registry } from '../view/registry.ts';
+import { View, useChild, useChildren } from '../public.ts';
+import type { Handle, ViewOf, ViewProps } from '../types.ts';
+import { AppContext } from '../draw/index.ts';
+import type { DrawnApp } from '../draw/index.ts';
+import { makeDrawn } from '../drawn.ts';
+import { registry } from '../registry.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

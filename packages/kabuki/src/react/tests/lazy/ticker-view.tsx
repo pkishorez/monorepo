@@ -1,4 +1,4 @@
-import { View } from '../../index.ts';
+import { View } from '../../public.ts';
 import { Ticker } from './ticker.ts';
 
 /** A lazy View's module: the View made with `View.make`, as its default export. */

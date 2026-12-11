@@ -1,6 +1,6 @@
 import { Effect, Fiber, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
-import { Query, QueryCache, QueryStore } from '../index.ts';
+import { Query, QueryCache, QueryStore } from '../public.ts';
 import type { Weather } from './fixtures.ts';
 import {
   answered,

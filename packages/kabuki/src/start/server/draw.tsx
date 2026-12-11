@@ -3,8 +3,8 @@ import type { ComponentType, ReactNode } from 'react';
 import { renderToReadableStream } from 'react-dom/server';
 import { History, Snapshot } from '../../core/index.ts';
 import type { SavedHistory, AnyActor } from '../../core/index.ts';
-import { View } from '../../react/view/index.ts';
-import type { LazyView } from '../../react/view/index.ts';
+import { View } from '../../react/index.ts';
+import type { LazyView } from '../../react/index.ts';
 import { tagsOf } from '../../routing/route/index.ts';
 import type { Served } from '../../routing/router/index.ts';
 import {

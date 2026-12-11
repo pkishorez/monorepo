@@ -1,5 +1,5 @@
 import type { ActorType, AnyActor, Types } from '../../core/index.ts';
-import type { ViewOf } from '../../react/view/index.ts';
+import type { ViewOf } from '../../react/index.ts';
 import { named } from '../page/index.ts';
 import type { AnyPageBuild, Moving } from '../page/index.ts';
 import {

@@ -5,6 +5,7 @@ import type { Root as ReactRoot } from 'react-dom/client';
 import { Effect, Layer, Schema } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { View } from '../../react/index.ts';
+import { registry } from '../../react/registry.ts';
 import { Page, Router } from '../index.ts';
 import { Loading } from '../page/index.ts';
 import { QueryCache } from '../../query/index.ts';
@@ -13,7 +14,6 @@ import {
   useElementScrollRestoration,
   useKeepScrollAnchor,
 } from '../router/scroll/index.ts';
-import { registry } from '../../react/view/registry.ts';
 import { KEY } from '../router/adapter/index.ts';
 import { serving } from '../router/index.ts';
 import { browser } from '../router/adapter/browser/index.ts';

@@ -1,7 +1,7 @@
 import { Effect, Fiber, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { TestClock } from 'effect/testing';
-import { Query, QueryCache } from '../index.ts';
+import { Query, QueryCache } from '../public.ts';
 import type { AnyQuery, QueryCacheOptions } from '../types.ts';
 import type { QueryResult } from '../result.ts';
 

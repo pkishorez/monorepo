@@ -5,10 +5,10 @@ import type { Root as ReactRoot } from 'react-dom/client';
 import { prerender } from 'react-dom/static';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Actor } from '../../core/index.ts';
-import { View } from '../index.ts';
+import { View } from '../public.ts';
 import type { AnyActor } from '../../core/index.ts';
-import type { LazyView, ViewOf } from '../view/index.ts';
-import { registry } from '../view/registry.ts';
+import type { LazyView, ViewOf } from '../index.ts';
+import { registry } from '../registry.ts';
 import { Ticker } from './lazy/ticker.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
-import { useLive } from '../../../react/view/index.ts';
+import { useLive } from '../../../react/index.ts';
 import { ID, WINDOW, elementOf, selectorOf } from './selector.ts';
 import type { Position, Positions } from './selector.ts';
 import { read, write } from './session.ts';

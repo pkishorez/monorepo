@@ -6,10 +6,10 @@ import { Effect, Layer, Schema } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { History, Runtime } from '../../core/index.ts';
 import { View } from '../../react/index.ts';
+import { registry } from '../../react/registry.ts';
 import { Page, Router, useRouter } from '../index.ts';
 import { Loading } from '../page/index.ts';
 import { QueryCache } from '../../query/index.ts';
-import { registry } from '../../react/view/registry.ts';
 import { keyIn } from '../router/adapter/index.ts';
 import { browser } from '../router/adapter/browser/index.ts';
 

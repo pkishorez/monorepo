@@ -7,9 +7,10 @@ import { Context, Effect, Layer, Schema } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Actor, History, Runtime } from '../../core/index.ts';
 import type { SavedHistory } from '../../core/index.ts';
-import { Kabuki, View } from '../index.ts';
-import type { AppRuntime, AppSetup } from '../view/index.ts';
-import { registry } from '../view/registry.ts';
+import { Kabuki, View } from '../public.ts';
+import type { AppRuntime } from '../types.ts';
+import type { AppSetup } from '../app.tsx';
+import { registry } from '../registry.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

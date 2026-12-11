@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Actor } from '../../core/index.ts';
 import type { Address, Snapshot, Instance } from '../../core/index.ts';
-import { makeDrawn } from '../view/drawn.ts';
+import { makeDrawn } from '../drawn.ts';
 
 /*
  * What Views read lets go of an Instance once it is in no Snapshot drawn, and

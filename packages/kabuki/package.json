@@ -34,9 +34,9 @@
       "default": "./dist/core/types.js"
     },
     "./react": {
-      "@kestack/source": "./src/react/index.ts",
-      "types": "./dist/react/index.d.ts",
-      "default": "./dist/react/index.js"
+      "@kestack/source": "./src/react/public.ts",
+      "types": "./dist/react/public.d.ts",
+      "default": "./dist/react/public.js"
     },
     "./react/types": {
       "@kestack/source": "./src/react/types.ts",
@@ -44,9 +44,9 @@
       "default": "./dist/react/types.js"
     },
     "./query": {
-      "@kestack/source": "./src/query/index.ts",
-      "types": "./dist/query/index.d.ts",
-      "default": "./dist/query/index.js"
+      "@kestack/source": "./src/query/public.ts",
+      "types": "./dist/query/public.d.ts",
+      "default": "./dist/query/public.js"
     },
     "./query/types": {
       "@kestack/source": "./src/query/types.ts",

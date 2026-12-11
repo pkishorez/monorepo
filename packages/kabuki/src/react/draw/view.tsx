@@ -8,7 +8,7 @@ import type {
   Only,
   Types,
   Address,
-} from '../../../core/index.ts';
+} from '../../core/index.ts';
 
 /** One Instance in the tree, to draw: its Address and, for a keyed Child, its key. Never changes. */
 export interface Handle<A> {

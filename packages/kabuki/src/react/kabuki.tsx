@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AnyActor, Address, Snapshot, Runtime } from '../../core/index.ts';
+import type { AnyActor, Address, Snapshot, Runtime } from '../core/index.ts';
 import { makeDrawn } from './drawn.ts';
 import { AppContext } from './draw/index.ts';
 import type { DrawnApp, Handle, ViewOf } from './draw/index.ts';

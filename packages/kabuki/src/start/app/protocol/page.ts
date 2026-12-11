@@ -1,6 +1,6 @@
 import { createContext, use } from 'react';
 import type { SavedHistory } from '../../../core/index.ts';
-import type { AppRuntime } from '../../../react/view/index.ts';
+import type { AppRuntime } from '../../../react/index.ts';
 import type { Tag } from '../../../routing/route/index.ts';
 
 /*

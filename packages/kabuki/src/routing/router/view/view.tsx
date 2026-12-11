@@ -1,7 +1,7 @@
 import { use, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { MouseEvent } from 'react';
-import { AppContext, View } from '../../../react/view/index.ts';
-import type { Drawable, ViewOf } from '../../../react/view/index.ts';
+import { AppContext, View } from '../../../react/index.ts';
+import type { Drawable, ViewOf } from '../../../react/index.ts';
 import type { AnyActor, Address } from '../../../core/index.ts';
 import type { AnyRoute, PlaceData, Value } from '../../route/index.ts';
 import { linkOf, linkOptions } from './context.tsx';

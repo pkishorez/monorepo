@@ -5,7 +5,7 @@ import type { QueryCache } from '../../query/index.ts';
 import { Router } from '../../routing/index.ts';
 import { serving } from '../../routing/router/index.ts';
 import type { Navigation } from '../../routing/index.ts';
-import type { Attachment, ViewOf } from '../../react/view/index.ts';
+import type { Attachment, ViewOf } from '../../react/index.ts';
 import type { PageBuild, PageDefinition } from '../../routing/page/index.ts';
 import { APP } from './protocol/index.ts';
 import type {

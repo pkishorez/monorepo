@@ -5,7 +5,7 @@ import type { Root as ReactRoot } from 'react-dom/client';
 import { Effect, Schema } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Actor, Runtime, Snapshot } from '../../core/index.ts';
-import { Kabuki, View, useChild } from '../index.ts';
+import { Kabuki, View, useChild } from '../public.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
