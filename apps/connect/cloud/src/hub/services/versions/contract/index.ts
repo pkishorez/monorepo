@@ -9,6 +9,7 @@ export class Versions extends Context.Service<
 >()('Device/service/Versions') {}
 
 export interface Build {
+  readonly id: string | null;
   readonly commit: string | null;
   readonly at: string | null;
 }

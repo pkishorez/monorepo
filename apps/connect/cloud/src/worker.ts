@@ -1,3 +1,4 @@
+import { pwaVersion } from '@kestack/web-platform/pwa';
 import start from 'virtual:kabuki-start/worker';
 import { serve } from './worker/index.ts';
 
@@ -33,6 +34,7 @@ export default {
   fetch: (request: Request, env: Env) => {
     if (new URL(request.url).pathname === VERSION_PATH)
       return Response.json({
+        build: pwaVersion().buildId,
         commit: env.COMMIT ?? null,
         deployedAt: env.DEPLOYED_AT ?? null,
       });

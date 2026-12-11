@@ -46,19 +46,26 @@ const differ = (one: string | null, other: string | null) =>
   !one.startsWith(other) &&
   !other.startsWith(one);
 
-const standingOf = ({ running, live, update }: Seen): Standing => {
+const sameApp = ({ running, live }: Seen) =>
+  live !== null && running.id !== null && running.id === live.id;
+
+const isBehind = (seen: Seen) =>
+  !sameApp(seen) &&
+  seen.live !== null &&
+  differ(seen.running.commit, seen.live.commit);
+
+const standingOf = (seen: Seen): Standing => {
+  const { live, update } = seen;
   if (update === 'Updating') return 'reloading';
   if (update === 'UpdateReady') return 'next';
   if (live === null) return 'unchecked';
-  if (!differ(running.commit, live.commit)) return 'current';
+  if (!isBehind(seen)) return 'current';
   return update === 'Unsupported' ? 'next' : 'downloading';
 };
 
-const momentOf = ({ running, live }: Seen): Moment | null => {
-  const deployed =
-    live !== null && !differ(running.commit, live.commit)
-      ? timeOf(live.at)
-      : null;
+const momentOf = (seen: Seen): Moment | null => {
+  const { running, live } = seen;
+  const deployed = live !== null && !isBehind(seen) ? timeOf(live.at) : null;
   if (deployed !== null) return { verb: 'Deployed', at: deployed };
   const built = timeOf(running.at);
   return built === null ? null : { verb: 'Built', at: built };
@@ -72,12 +79,12 @@ const deployedAt = (at: string | null): Moment | null => {
 export const versionRowsOf = (state: Seen): VersionRows => {
   const { running, live } = state;
   return {
-    hash: shortHashOf(running.commit),
+    hash: shortHashOf(
+      sameApp(state) ? (live?.commit ?? running.commit) : running.commit,
+    ),
     moment: momentOf(state),
     live:
-      live !== null &&
-      live.commit !== null &&
-      differ(running.commit, live.commit)
+      live !== null && live.commit !== null && isBehind(state)
         ? {
             hash: live.commit.slice(0, SHORT_HASH),
             moment: deployedAt(live.at),

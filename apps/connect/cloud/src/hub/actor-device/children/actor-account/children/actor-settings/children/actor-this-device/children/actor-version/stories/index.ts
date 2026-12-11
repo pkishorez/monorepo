@@ -21,6 +21,8 @@ const both =
 
 const newerBuild = Story.control('versions', 'PutOutNewerBuild', {});
 
+const cloudAlone = Story.control('versions', 'DeployCloudAlone', {});
+
 const downloaded = Story.control('versions', 'FinishDownload', {});
 
 const reloaded = Story.control('versions', 'FinishReload', {});
@@ -56,6 +58,10 @@ export const stories = [
             },
           ),
         ],
+      }),
+      story('Cloud deploys a change that leaves the app as it is', {
+        steps: [cloudAlone],
+        expect: both(standing('current'), showsLive(false)),
       }),
       story('Cloud stops answering the version check', {
         steps: [versionCheck('unreachable')],

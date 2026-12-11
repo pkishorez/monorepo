@@ -10,7 +10,11 @@ const COMMITS = [
 
 const HOUR = 3_600_000;
 
-const FakeBuild = Schema.Struct({ commit: Schema.String, at: Schema.String });
+const FakeBuild = Schema.Struct({
+  id: Schema.String,
+  commit: Schema.String,
+  at: Schema.String,
+});
 type FakeBuild = typeof FakeBuild.Type;
 
 const Cloud = Schema.Literals(['answering', 'slow', 'unreachable']);
@@ -24,16 +28,23 @@ const VersionsFakeState = Schema.Struct({
 type VersionsFakeState = typeof VersionsFakeState.Type;
 
 const first: FakeBuild = {
+  id: 'app-1',
   commit: COMMITS[0]!,
   at: new Date(Date.now() - 2 * HOUR).toISOString(),
 };
 
-const newerThan = (build: FakeBuild): FakeBuild => ({
+const deployedAfter = (build: FakeBuild): FakeBuild => ({
+  id: build.id,
   commit:
     COMMITS[(COMMITS.indexOf(build.commit) + 1) % COMMITS.length] ??
     COMMITS[0]!,
   at: new Date().toISOString(),
 });
+
+const newerThan = (build: FakeBuild): FakeBuild => {
+  const next = deployedAfter(build);
+  return { ...next, id: `app-${next.commit}` };
+};
 
 const seenOf = ({ running, live, update, cloud }: VersionsFakeState): Seen => ({
   running,
@@ -62,6 +73,18 @@ export const versions = Fake.make({
           update: now.update === 'UpdateReady' ? 'Ready' : now.update,
         })),
     ),
+    DeployCloudAlone: Fake.control(
+      VersionsFakeState,
+      Schema.Struct({}).annotate({
+        description:
+          'A deploy changes only Cloud: its commit is newer, but the app it serves is the one the page already runs, so there is nothing to download.',
+      }),
+      (_, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          live: deployedAfter(now.live),
+        })),
+    ),
     FinishDownload: Fake.control(
       VersionsFakeState,
       Schema.Struct({}).annotate({
@@ -70,7 +93,7 @@ export const versions = Fake.make({
       }),
       (_, state) =>
         SubscriptionRef.updateEffect(state, (now) =>
-          now.update === 'Ready' && now.running.commit !== now.live.commit
+          now.update === 'Ready' && now.running.id !== now.live.id
             ? Effect.succeed({ ...now, update: 'Updating' as const })
             : Effect.fail('No newer build is being downloaded.'),
         ),

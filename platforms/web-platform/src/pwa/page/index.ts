@@ -29,6 +29,7 @@ export {
   pwaHead,
   pwaIncluded,
   pwaName,
+  pwaVersion,
   splashHead,
   splashScreens,
 } from './head/index.js';

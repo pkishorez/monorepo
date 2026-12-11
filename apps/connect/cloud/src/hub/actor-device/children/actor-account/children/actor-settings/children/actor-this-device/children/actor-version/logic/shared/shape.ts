@@ -3,6 +3,7 @@ import { Actor } from '@kestack/kabuki';
 import { Versions } from '../../../../../../../../../../../services/versions/contract/index.ts';
 
 const Build = Schema.Struct({
+  id: Schema.NullOr(Schema.String),
   commit: Schema.NullOr(Schema.String),
   at: Schema.NullOr(Schema.String),
 });

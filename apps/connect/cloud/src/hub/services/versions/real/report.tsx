@@ -17,10 +17,14 @@ export function PwaReport() {
   useEffect(() => {
     Effect.runSync(
       SubscriptionRef.set(reported, {
-        running: { commit: version.commit, at: version.builtAt },
+        running: {
+          id: version.buildId,
+          commit: version.commit,
+          at: version.builtAt,
+        },
         update: status._tag,
       }),
     );
-  }, [status._tag, version.commit, version.builtAt]);
+  }, [status._tag, version]);
   return null;
 }

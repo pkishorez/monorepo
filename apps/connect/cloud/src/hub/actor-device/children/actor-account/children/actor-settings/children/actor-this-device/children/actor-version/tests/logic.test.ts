@@ -10,8 +10,8 @@ const seen = (
   overrides: Partial<Parameters<typeof versionRowsOf>[0]> = {},
 ): Parameters<typeof versionRowsOf>[0] => ({
   _tag: 'Seen',
-  running: { commit: OLD, at: BUILT },
-  live: { commit: OLD, at: DEPLOYED },
+  running: { id: 'a', commit: OLD, at: BUILT },
+  live: { id: 'a', commit: OLD, at: DEPLOYED },
   update: 'Ready',
   ...overrides,
 });
@@ -28,14 +28,18 @@ describe('versionRowsOf', () => {
 
   it('matches a short commit to the full one Cloud gives', () => {
     expect(
-      versionRowsOf(seen({ running: { commit: '5e0c7a9', at: BUILT } }))
-        .standing,
+      versionRowsOf(
+        seen({ running: { id: null, commit: '5e0c7a9', at: BUILT } }),
+      ).standing,
     ).toBe('current');
   });
 
   it('says a newer build waits for the next start when the installed app has one it did not take', () => {
     const rows = versionRowsOf(
-      seen({ live: { commit: NEW, at: DEPLOYED }, update: 'UpdateReady' }),
+      seen({
+        live: { id: 'b', commit: NEW, at: DEPLOYED },
+        update: 'UpdateReady',
+      }),
     );
     expect(rows.standing).toBe('next');
     expect(rows).not.toHaveProperty('reload');
@@ -49,21 +53,28 @@ describe('versionRowsOf', () => {
   it('says it is reloading once the installed app takes the newer build', () => {
     expect(
       versionRowsOf(
-        seen({ live: { commit: NEW, at: DEPLOYED }, update: 'Updating' }),
+        seen({
+          live: { id: 'b', commit: NEW, at: DEPLOYED },
+          update: 'Updating',
+        }),
       ).standing,
     ).toBe('reloading');
   });
 
   it('waits for the download when Cloud is ahead of the installed app', () => {
     expect(
-      versionRowsOf(seen({ live: { commit: NEW, at: DEPLOYED } })).standing,
+      versionRowsOf(seen({ live: { id: 'b', commit: NEW, at: DEPLOYED } }))
+        .standing,
     ).toBe('downloading');
   });
 
   it('says the newer build opens next time with no installed app to download it', () => {
     expect(
       versionRowsOf(
-        seen({ live: { commit: NEW, at: DEPLOYED }, update: 'Unsupported' }),
+        seen({
+          live: { id: 'b', commit: NEW, at: DEPLOYED },
+          update: 'Unsupported',
+        }),
       ).standing,
     ).toBe('next');
   });
@@ -72,11 +83,29 @@ describe('versionRowsOf', () => {
     expect(
       versionRowsOf(
         seen({
-          running: { commit: 'abc1234-dirty', at: BUILT },
-          live: { commit: 'local', at: null },
+          running: { id: 'a', commit: 'abc1234-dirty', at: BUILT },
+          live: { id: null, commit: 'local', at: null },
         }),
       ).standing,
     ).toBe('current');
+  });
+
+  it('is up to date after a deploy that left the app as it was, though its commit is newer', () => {
+    expect(
+      versionRowsOf(seen({ live: { id: 'a', commit: NEW, at: DEPLOYED } })),
+    ).toEqual({
+      hash: 'c41f8b2',
+      moment: { verb: 'Deployed', at: Date.parse(DEPLOYED) },
+      live: null,
+      standing: 'current',
+    });
+  });
+
+  it('compares commits with a Cloud that does not say which app it serves', () => {
+    expect(
+      versionRowsOf(seen({ live: { id: null, commit: NEW, at: DEPLOYED } }))
+        .standing,
+    ).toBe('downloading');
   });
 
   it('says it could not check while Cloud does not answer', () => {

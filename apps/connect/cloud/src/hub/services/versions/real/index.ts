@@ -17,6 +17,7 @@ const VERSION_PATH = '/rpc/version';
 const CHECK_EVERY = '1 minute';
 
 const LiveVersion = Schema.Struct({
+  build: Schema.optionalKey(Schema.NullOr(Schema.String)),
   commit: Schema.NullOr(Schema.String),
   deployedAt: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
@@ -29,7 +30,11 @@ const live: Effect.Effect<Build | null> = Effect.tryPromise(() =>
   Effect.map((answer) =>
     Option.match(Schema.decodeUnknownOption(LiveVersion)(answer), {
       onNone: () => null,
-      onSome: ({ commit, deployedAt }) => ({ commit, at: deployedAt ?? null }),
+      onSome: ({ build, commit, deployedAt }) => ({
+        id: build ?? null,
+        commit,
+        at: deployedAt ?? null,
+      }),
     }),
   ),
   Effect.orElseSucceed(() => null),
