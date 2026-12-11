@@ -1,7 +1,0 @@
-{
-  "$schema": "../../../../devtools/monoverse/schema.json",
-  "sourceRoots": ["src"],
-  "ignore": ["**/tests/**", "**/*.test.ts"],
-  "preset": "kabuki",
-  "doors": ["src/plugin.ts", "src/actions.ts", "src/tables.ts"]
-}

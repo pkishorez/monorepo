@@ -462,6 +462,28 @@ Renaming a Plugin's database files beside themselves before a forced
 update. Assets and Files stay, and nothing is deleted.
 _Avoid_: backup, wipe
 
+### Library
+
+The words of the `library` Plugin, which its own page shows too.
+
+**Item**:
+One saved link: a video, or a bookmark of any other page. It is kept by the
+Computer it was saved on.
+_Avoid_: entry, media
+
+**Up next**:
+The items to watch or read now. Done takes one out of it.
+_Avoid_: active, inbox, queue (that is for downloads)
+
+**Vault**:
+Every item that is not in Up next, by folder.
+_Avoid_: archive
+
+**Folder**:
+A name on an item. The same name on two Computers, whatever its capitals, is
+the same folder; an item without one is Unsorted.
+_Avoid_: tag, collection
+
 ### Retired words
 
 These name things the rebuild removes. Use the word on the right.

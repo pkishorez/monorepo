@@ -47,20 +47,20 @@ const turned = (tag: 'TurnOn' | 'TurnOff', plugin: string) =>
   });
 
 export const stories = [
-  story('turns Video off on the MacBook', {
-    steps: [turned('TurnOff', 'video')],
-    expect: onMacBook('video', false),
+  story('turns Library off on the MacBook', {
+    steps: [turned('TurnOff', 'library')],
+    expect: onMacBook('library', false),
     next: [
       story('turns it on again', {
-        steps: [turned('TurnOn', 'video')],
-        expect: onMacBook('video', true),
+        steps: [turned('TurnOn', 'library')],
+        expect: onMacBook('library', true),
       }),
     ],
   }),
   story('adds an app by its GitHub address', {
     steps: [typed(DIARY), added],
     expect: (plugins) =>
-      listed('todos', 'bookmarks', 'video', 'diary')(plugins) &&
+      listed('todos', 'notes', 'library', 'diary')(plugins) &&
       plugins.model.draft === '' &&
       onMacBook('diary', true)(plugins) &&
       opensOffline('diary')(plugins),
@@ -76,7 +76,7 @@ export const stories = [
             change: { _tag: 'RemovePlugin', plugin: 'diary' },
           }),
         ],
-        expect: listed('todos', 'bookmarks', 'video'),
+        expect: listed('todos', 'notes', 'library'),
       }),
     ],
   }),

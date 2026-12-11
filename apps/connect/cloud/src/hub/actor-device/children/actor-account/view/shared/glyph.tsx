@@ -1,8 +1,8 @@
 import {
-  BookmarkIcon,
-  ClapperboardIcon,
+  LibraryIcon,
   ListChecksIcon,
   MessageCircleIcon,
+  NotebookPenIcon,
   SquareTerminalIcon,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -10,10 +10,10 @@ import { cn } from '@kestack/web-platform/ui/foundations';
 
 const ICONS: Readonly<Record<string, LucideIcon>> = {
   todos: ListChecksIcon,
-  bookmarks: BookmarkIcon,
+  library: LibraryIcon,
   bot: MessageCircleIcon,
   code: SquareTerminalIcon,
-  video: ClapperboardIcon,
+  notes: NotebookPenIcon,
 };
 
 export function Glyph({

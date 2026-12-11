@@ -1,0 +1,193 @@
+import { Effect, Exit, Scope } from 'effect';
+import { afterEach, expect, it, vi } from 'vitest';
+import { Transports } from '@kestack/connect-plugin/ui';
+import page from '../../index.tsx';
+import { serverOn } from './world.ts';
+
+vi.stubGlobal('matchMedia', (query: string) => ({
+  matches: false,
+  media: query,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+}));
+
+vi.stubGlobal('Uint8Array', new TextEncoder().encode('').constructor);
+
+Element.prototype.scrollIntoView = () => {};
+
+Element.prototype.scrollTo = () => {};
+
+Object.defineProperty(Element.prototype, 'getAnimations', {
+  configurable: true,
+  value: () => [],
+});
+
+let scope = Effect.runSync(Scope.make());
+
+afterEach(async () => {
+  await Effect.runPromise(Scope.close(scope, Exit.void));
+  scope = Effect.runSync(Scope.make());
+  document.body.innerHTML = '';
+});
+
+const LINK = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+
+const mounted = async () => {
+  const ada = await Effect.runPromise(Scope.provide(serverOn('ada'), scope));
+  const root = document.createElement('div');
+  document.body.append(root);
+  const unmount = page.mount(root, {
+    transport: Transports.fake({
+      computers: [{ id: 'ada', name: 'Ada-MacBook', online: true }],
+      protocol: () => ada.protocol,
+    }),
+  });
+  return { ada, unmount };
+};
+
+const says = (...texts: ReadonlyArray<string>) =>
+  vi.waitFor(
+    () => {
+      for (const text of texts)
+        expect(document.body.textContent).toContain(text);
+    },
+    { timeout: 5_000 },
+  );
+
+const buttonOf = (name: string) =>
+  [...document.querySelectorAll('button')].find(
+    (button) =>
+      button.closest('[inert]') === null &&
+      (button.getAttribute('aria-label') === name ||
+        button.textContent?.trim().startsWith(name)),
+  );
+
+const touch = (on: Element, type: string, x: number) =>
+  on.dispatchEvent(
+    Object.assign(
+      new MouseEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: x,
+        clientY: 20,
+      }),
+      { pointerId: 1, pointerType: 'touch' },
+    ),
+  );
+
+const swipe = async (
+  on: Element | null | undefined,
+  from: number,
+  to: number,
+) => {
+  expect(on).toBeDefined();
+  if (on === null || on === undefined) return;
+  touch(on, 'pointerdown', from);
+  for (let step = 1; step <= 10; step += 1) {
+    await new Promise((next) => setTimeout(next, 16));
+    touch(on, 'pointermove', from + ((to - from) * step) / 10);
+  }
+  touch(on, 'pointerup', to);
+};
+
+const press = (name: string) => {
+  const found = buttonOf(name);
+  expect(found, name).toBeDefined();
+  found?.click();
+};
+
+it('offers the link it is opened with, saves it, and drops it from the address', async () => {
+  history.replaceState(null, '', `/?add=${encodeURIComponent(LINK)}&tab=1`);
+  const { ada, unmount } = await mounted();
+  await says('A talk worth watching', 'Add to Library', 'Ada-MacBook');
+  const field = document.querySelector<HTMLInputElement>('input[type="url"]');
+  expect(field?.value).toBe(LINK);
+  expect(document.body.textContent).toContain('Short version and summary');
+  press('Save');
+  await vi.waitFor(() => expect(location.search).toBe('?tab=1'), {
+    timeout: 5_000,
+  });
+  await says('Added to Up next');
+  const { items } = await Effect.runPromise(ada.client.list_items({}));
+  expect(items.map(({ url }) => url)).toContain(LINK);
+  unmount();
+}, 20_000);
+
+it('opens a video, shortens it, reads what it holds, and files it when done', async () => {
+  const { ada, unmount } = await mounted();
+  await says('A talk worth watching');
+  press('Open “A talk worth watching”');
+  await says('Shorten and sum up', 'Done');
+  expect(document.querySelector('video')?.src).toContain('items/talk');
+  press('Shorten and sum up');
+  await says('Long pauses get shorter.', 'What was cut');
+  press('What was cut');
+  await says('sponsor read for a VPN');
+  press('Close');
+  await says('Transcript');
+  press('Transcript');
+  await says('today we look at how');
+  press('Done');
+  await says('Done. Where should it go?', 'Trips');
+  press('Trips');
+  await says('In the Vault, under Trips');
+  await vi.waitFor(async () => {
+    const talk = await Effect.runPromise(ada.client.item_info({ id: 'talk' }));
+    expect(talk).toMatchObject({ next: false, folder: 'Trips' });
+  });
+  unmount();
+}, 20_000);
+
+it('asks before it deletes a video that is not worth keeping', async () => {
+  const { ada, unmount } = await mounted();
+  await says('A talk worth watching');
+  press('Done with “A talk worth watching”');
+  await says('Done. Where should it go?');
+  press('Not worth keeping');
+  await says(
+    'Delete this for good?',
+    '“A talk worth watching” is deleted from Ada-MacBook, with its file.',
+  );
+  press('Delete');
+  await vi.waitFor(async () => {
+    const { items } = await Effect.runPromise(ada.client.list_items({}));
+    expect(items.map(({ id }) => id)).not.toContain('talk');
+  });
+  unmount();
+}, 20_000);
+
+it('finishes a row swiped left to right, and leaves one swiped the other way', async () => {
+  const { ada, unmount } = await mounted();
+  await says('A talk worth watching');
+  await swipe(buttonOf('Open “A talk worth watching”'), 320, 20);
+  expect(document.body.textContent).not.toContain('Where should it go?');
+  await swipe(buttonOf('Open “A talk worth watching”'), 20, 320);
+  await says('Done. Where should it go?');
+  press('Trips');
+  await vi.waitFor(async () => {
+    const talk = await Effect.runPromise(ada.client.item_info({ id: 'talk' }));
+    expect(talk).toMatchObject({ next: false, folder: 'Trips' });
+  });
+  unmount();
+}, 20_000);
+
+it('goes back from a page swiped left to right, to the folder it was opened from', async () => {
+  const { unmount } = await mounted();
+  await says('A talk worth watching');
+  press('Vault');
+  await vi.waitFor(() => expect(buttonOf('Trips')).toBeDefined());
+  press('Trips');
+  await vi.waitFor(() => expect(buttonOf('Back to the Vault')).toBeDefined());
+  const kept = [...document.querySelectorAll('[aria-label="Kept"] button')].at(
+    0,
+  );
+  (kept as HTMLButtonElement).click();
+  await vi.waitFor(() => expect(buttonOf('Back to the library')).toBeDefined());
+  await swipe(buttonOf('Put in Up next'), 20, 700);
+  await vi.waitFor(() => expect(buttonOf('Back to the Vault')).toBeDefined());
+  expect(buttonOf('Back to the library')).toBeUndefined();
+  await swipe(document.querySelector('[aria-label="Kept"]'), 20, 700);
+  await vi.waitFor(() => expect(buttonOf('Trips')).toBeDefined());
+  expect(buttonOf('Back to the Vault')).toBeUndefined();
+  unmount();
+}, 20_000);

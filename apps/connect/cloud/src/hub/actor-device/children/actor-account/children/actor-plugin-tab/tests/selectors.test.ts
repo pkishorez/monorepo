@@ -8,7 +8,7 @@ import {
 import type { Standing } from '../logic/shared/index.ts';
 
 const tab = (standing: Standing) => ({
-  props: { title: 'Video', standing, places: [] },
+  props: { title: 'Library', standing, places: [] },
   state: { _tag: 'Finding' } as const,
 });
 
@@ -26,7 +26,7 @@ describe('a plugin tab', () => {
   it('says why while it is starting, failed or stopped', () => {
     for (const standing of ['starting', 'failed', 'stopped'] as const) {
       expect(isOpen(tab(standing))).toBe(false);
-      expect(messageOf(tab(standing))?.title).toContain('Video');
+      expect(messageOf(tab(standing))?.title).toContain('Library');
     }
   });
 
@@ -45,11 +45,11 @@ describe('a plugin tab', () => {
       place('mini', true, null),
     ];
     expect(
-      brokenOf({ props: { title: 'Video', standing: 'failed', places } }),
+      brokenOf({ props: { title: 'Library', standing: 'failed', places } }),
     ).toEqual(['mac']);
     expect(
       messageOf({
-        props: { title: 'Video', standing: 'failed', places },
+        props: { title: 'Library', standing: 'failed', places },
         state: { _tag: 'Finding' },
       }),
     ).toMatchObject({ text: 'On mac: Install yt-dlp.', offers: 'reload' });
@@ -61,11 +61,11 @@ describe('a plugin tab', () => {
         props: tab('running').props,
         state: { _tag: 'Failed', url: 'x', why: 'No answer.' },
       }),
-    ).toMatchObject({ title: 'Video didn’t open', offers: 'retry' });
+    ).toMatchObject({ title: 'Library didn’t open', offers: 'retry' });
   });
 
   it('keeps its page once shown while the app restarts or fails, and opens none before that', () => {
-    const url = 'https://video-plugin.kishore.test/';
+    const url = 'https://library-plugin.kishore.test/';
     for (const standing of ['starting', 'failed', 'stopped'] as const) {
       const props = tab(standing).props;
       expect(framedUrlOf({ props, state: { _tag: 'Shown', url } })).toBe(url);

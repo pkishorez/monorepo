@@ -325,8 +325,8 @@ describe('doorPlansOf', () => {
   });
 
   it('keeps nothing on the door of an app no longer listed', () => {
-    expect(plans({ doors: ['bookmarks'] })).toEqual([
-      { plugin: 'bookmarks', keep: [] },
+    expect(plans({ doors: ['notes'] })).toEqual([
+      { plugin: 'notes', keep: [] },
     ]);
   });
 

@@ -49,10 +49,10 @@ describe('what This device shows', () => {
     expect(
       appRowsOf(
         [],
-        [{ name: 'todos' }, { name: 'video' }],
+        [{ name: 'todos' }, { name: 'library' }],
         [
           { plugin: 'todos', url: 'https://todos-plugin.kishore.app/' },
-          { plugin: 'video', url: null },
+          { plugin: 'library', url: null },
         ],
       ),
     ).toEqual([
@@ -61,7 +61,7 @@ describe('what This device shows', () => {
         title: 'Todos',
         url: 'https://todos-plugin.kishore.app/?about',
       },
-      { plugin: 'video', title: 'Video', url: null },
+      { plugin: 'library', title: 'Library', url: null },
     ]);
   });
 });

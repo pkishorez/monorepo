@@ -161,7 +161,7 @@ const connectComputer = (
   kind: 'mac' | 'linux' = 'mac',
 ) => Story.control('cloud', 'ConnectComputer', { email, name, kind });
 
-const APPS = ['todos', 'bookmarks', 'video'];
+const APPS = ['todos', 'notes', 'library'];
 
 const addApps = ({ email }: Who) =>
   APPS.map((app) =>
@@ -452,14 +452,14 @@ export const stories = [
         Story.control('cloud', 'ReportStatus', {
           email: ada.email,
           computer: 'Ada-Mac-mini',
-          plugin: 'video',
+          plugin: 'library',
           status: 'Failed',
           line: 'yt-dlp is missing: brew install yt-dlp',
         }),
         Story.control('cloud', 'ReportStatus', {
           email: ada.email,
           computer: 'Ada-MacBook',
-          plugin: 'bookmarks',
+          plugin: 'notes',
           status: 'Starting',
           line: 'Migrating',
         }),
@@ -476,7 +476,7 @@ export const stories = [
     },
   ),
   story(
-    'Opens Connect already signed in, having opened Todos and Bookmarks before, with two Computers',
+    'Opens Connect already signed in, having opened Todos and Notes before, with two Computers',
     {
       steps: [
         inAnotherTab(ada),
@@ -484,7 +484,7 @@ export const stories = [
         connectComputer(ada, 'Ada-MacBook'),
         connectComputer(ada, 'Ada-Mac-mini'),
         openedBefore(ada, 'todos'),
-        openedBefore(ada, 'bookmarks'),
+        openedBefore(ada, 'notes'),
       ],
       expect: onAccount('Listed', signedIn(ada)),
       next: [story.child('account', doorStories)],

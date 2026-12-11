@@ -39,7 +39,7 @@ const ADA_ID = 'local_YWRhQGtlc3RhY2sudGVzdA';
 const connect = (name: string, kind: 'mac' | 'linux' = 'mac') =>
   Story.control('cloud', 'ConnectComputer', { email: ADA, name, kind });
 
-const addApps = ['todos', 'bookmarks', 'video'].map((app) =>
+const addApps = ['todos', 'notes', 'library'].map((app) =>
   Story.control('cloud', 'AddApp', {
     email: ADA,
     source: `github.com/pkishorez/monorepo#${app}`,
@@ -167,7 +167,7 @@ const sent =
 const UNREACHABLE =
   'Could not reach Cloud at https://connect.fake. Check your connection.';
 
-const ALL = ['Todos', 'Bookmarks', 'Video'];
+const ALL = ['Todos', 'Notes', 'Library'];
 
 export const stories = [
   story('Cloud answers', {
@@ -175,17 +175,17 @@ export const stories = [
     expect: listed(tabs(), showing('computers')),
     next: [
       story.child('computers', computersEmpty),
-      story('only Bookmarks takes links when one is shared', {
+      story('only Notes takes links when one is shared', {
         steps: [
           Story.control('cloud', 'AddApp', {
             email: ADA,
-            source: 'github.com/pkishorez/monorepo#bookmarks',
+            source: 'github.com/pkishorez/monorepo#notes',
           }),
           connect('Ada-MacBook'),
           inApp,
           share(LINK),
         ],
-        expect: listed(noSheet, showing('plugin:bookmarks')),
+        expect: listed(noSheet, showing('plugin:notes')),
       }),
       story('adds three apps and connects a Computer', {
         steps: [...addApps, connect('Ada-MacBook')],
@@ -220,34 +220,34 @@ export const stories = [
           }),
           story('another app on the phone shares a link', {
             steps: [inApp, share(LINK)],
-            expect: listed(offered('Bookmarks', 'Video')),
+            expect: listed(offered('Notes', 'Library')),
             next: [
-              story('opens it in Bookmarks', {
+              story('opens it in Notes', {
                 steps: [
                   story.send({
                     _tag: 'LinkAppChosen',
                     link: 'shared-1',
-                    plugin: 'bookmarks',
+                    plugin: 'notes',
                   }),
                 ],
-                expect: listed(noSheet, showing('plugin:bookmarks')),
+                expect: listed(noSheet, showing('plugin:notes')),
                 next: [
-                  story('shares another, and Bookmarks comes first', {
+                  story('shares another, and Notes comes first', {
                     steps: [share(LINK)],
-                    expect: listed(offered('Bookmarks', 'Video')),
+                    expect: listed(offered('Notes', 'Library')),
                   }),
                 ],
               }),
-              story('opens it in Video, which then comes first', {
+              story('opens it in Library, which then comes first', {
                 steps: [
                   story.send({
                     _tag: 'LinkAppChosen',
                     link: 'shared-1',
-                    plugin: 'video',
+                    plugin: 'library',
                   }),
                   share(LINK),
                 ],
-                expect: listed(offered('Video', 'Bookmarks')),
+                expect: listed(offered('Library', 'Notes')),
               }),
               story('closes the sheet, and the link waits', {
                 steps: [story.send({ _tag: 'LinkPutOff', link: 'shared-1' })],
@@ -338,11 +338,11 @@ export const furnishedStories = [
     expect: listed(showing('settings')),
     next: [story.child('settings', settingsStories)],
   }),
-  story('opens Video, which failed on the Mac mini', {
-    steps: [tab('plugin:video')],
+  story('opens Library, which failed on the Mac mini', {
+    steps: [tab('plugin:library')],
     expect: listed(
-      showing('plugin:video'),
-      standing('plugin:video', 'running'),
+      showing('plugin:library'),
+      standing('plugin:library', 'running'),
     ),
   }),
 ];
@@ -380,37 +380,37 @@ const doorsAnswer = (answering: 'answering' | 'unreachable') =>
 
 const BOTH = ['ada-mac-mini', 'ada-macbook'];
 
-const OPENED = [plan('bookmarks', BOTH), plan('todos', BOTH)];
+const OPENED = [plan('notes', BOTH), plan('todos', BOTH)];
 
 export const doorStories = [
   story('another browser removes Ada-Mac-mini', {
     steps: [removeComputer('Ada-Mac-mini')],
     expect: sent(listed(computers('Ada-MacBook')), [
       ...OPENED,
-      plan('bookmarks', ['ada-macbook']),
+      plan('notes', ['ada-macbook']),
       plan('todos', ['ada-macbook']),
     ]),
   }),
   story('changes its apps elsewhere', {
     next: [
-      story('removes Bookmarks', {
-        steps: [removeApp('bookmarks')],
-        expect: sent(listed(tabs('Todos', 'Video')), [
+      story('removes Notes', {
+        steps: [removeApp('notes')],
+        expect: sent(listed(tabs('Todos', 'Library')), [
           ...OPENED,
-          plan('bookmarks', []),
+          plan('notes', []),
         ]),
       }),
       story('turns Todos off on Ada-Mac-mini', {
         steps: [turnOff('Ada-Mac-mini', 'todos')],
         expect: sent(listed(), [...OPENED, plan('todos', ['ada-macbook'])]),
       }),
-      story('the app doors stop answering, and Bookmarks is removed', {
-        steps: [doorsAnswer('unreachable'), removeApp('bookmarks')],
-        expect: sent(listed(), OPENED, [plan('bookmarks', [])]),
+      story('the app doors stop answering, and Notes is removed', {
+        steps: [doorsAnswer('unreachable'), removeApp('notes')],
+        expect: sent(listed(), OPENED, [plan('notes', [])]),
         next: [
           story('the app doors answer again', {
             steps: [doorsAnswer('answering')],
-            expect: sent(listed(), [...OPENED, plan('bookmarks', [])]),
+            expect: sent(listed(), [...OPENED, plan('notes', [])]),
           }),
         ],
       }),
@@ -427,7 +427,7 @@ export const doorStories = [
         steps: [online(true)],
         expect: sent(listed(stale(null), computers('Ada-MacBook')), [
           ...OPENED,
-          plan('bookmarks', ['ada-macbook']),
+          plan('notes', ['ada-macbook']),
           plan('todos', ['ada-macbook']),
         ]),
       }),

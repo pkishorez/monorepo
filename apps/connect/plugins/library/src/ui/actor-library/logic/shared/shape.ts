@@ -1,0 +1,254 @@
+import { Schema } from 'effect';
+import { Actor } from '@kestack/kabuki';
+import { Phone, Plugin, Transport } from '@kestack/connect-plugin/ui';
+import {
+  FOLDER_MAX,
+  Item,
+  LINK_MAX,
+  Recipe,
+  TrimChoice,
+  Version,
+  watch,
+} from '../../../../actions.ts';
+import { LibraryPlugin } from '../../../../plugin.ts';
+import { Kind } from '../../../../tables.ts';
+import { Address } from '../../../services/address/contract/index.ts';
+import { Offline } from '../../../services/offline/contract/index.ts';
+
+export const LibraryReplica = Plugin.replica(LibraryPlugin, {
+  items: { from: watch },
+});
+
+export const UNSORTED = ':unsorted';
+
+export const Copy = Schema.Struct({
+  key: Schema.String,
+  title: Schema.String,
+  state: Schema.Literals(['keeping', 'kept']),
+  progress: Schema.Finite,
+  size: Schema.NullOr(Schema.Finite),
+});
+
+export const Where = Schema.Struct({
+  computer: Schema.String,
+  id: Schema.String,
+});
+export type Where = typeof Where.Type;
+
+export const Row = Schema.Struct({ ...Item.fields, pending: Schema.Boolean });
+
+export const Seen = Schema.Struct({
+  computer: Schema.String,
+  heard: Schema.Boolean,
+  items: Schema.Array(Row),
+  copies: Schema.Array(Copy),
+});
+export type Seen = typeof Seen.Type;
+
+const FolderName = Schema.String.check(Schema.isMaxLength(FOLDER_MAX));
+
+const LinkText = Schema.String.check(Schema.isMaxLength(LINK_MAX));
+
+const Folder = Schema.NullOr(FolderName);
+
+export const Change = Schema.TaggedUnion({
+  Save: {
+    url: Schema.String,
+    kind: Schema.NullOr(Kind),
+    recipe: Recipe,
+    next: Schema.Boolean,
+    folder: Folder,
+    link: Schema.NullOr(Schema.String),
+  },
+  Move: { id: Schema.String, next: Schema.Boolean, folder: Folder },
+  Rename: { from: Schema.String, to: Schema.String },
+  Again: { id: Schema.String },
+  Remove: { id: Schema.String },
+  Trim: { id: Schema.String, choice: TrimChoice },
+  Untrim: { id: Schema.String },
+  Keep: { id: Schema.String, version: Version },
+});
+export type Change = typeof Change.Type;
+
+export const Asked = Schema.Struct({
+  computer: Schema.String,
+  change: Change,
+});
+export type Asked = typeof Asked.Type;
+
+export const Unsaved = Schema.Struct({
+  computer: Schema.String,
+  change: Change,
+  refused: Schema.Boolean,
+  why: Schema.NullOr(Schema.String),
+});
+export type Unsaved = typeof Unsaved.Type;
+
+export const Shown = Schema.Struct({
+  ...Row.fields,
+  computer: Schema.String,
+  computerName: Schema.String,
+  online: Schema.Boolean,
+  copy: Schema.NullOr(Copy),
+  trimmedCopy: Schema.NullOr(Copy),
+  unsaved: Schema.NullOr(Unsaved),
+});
+export type Shown = typeof Shown.Type;
+
+export const Draft = Schema.Struct({
+  url: LinkText,
+  kind: Schema.NullOr(Kind),
+  recipe: Recipe,
+  next: Schema.Boolean,
+  folder: Folder,
+  computer: Schema.NullOr(Schema.String),
+});
+export type Draft = typeof Draft.Type;
+
+export const Notice = Schema.Struct({
+  at: Schema.Finite,
+  text: Schema.String,
+  about: Schema.String,
+  undo: Schema.NullOr(
+    Schema.Struct({
+      ...Where.fields,
+      next: Schema.Boolean,
+      folder: Folder,
+    }),
+  ),
+});
+export type Notice = typeof Notice.Type;
+
+export const View = Schema.Literals(['next', 'vault']);
+export type View = typeof View.Type;
+
+export const Show = Schema.Literals(['all', ...Kind.literals]);
+export type Show = typeof Show.Type;
+
+const asked = <F extends Schema.Struct.Fields>(
+  fields: F,
+  description: string,
+) => Schema.Struct(fields).annotate({ description });
+
+const one = (description: string) => asked(Where.fields, description);
+
+export const LibraryShape = Actor.define('Library', {
+  description:
+    'The videos and bookmarks of every Computer in one place. Up next holds what to watch or read now; the Vault holds the rest, in folders that are one across Computers by their name. An item opens into its player or page, with its summary; done with, it goes to the Vault and asks for its folder. A video’s file plays from its Computer, or from this device once kept here.',
+  requires: [LibraryReplica, Transport, Offline, Address, Phone],
+  props: Plugin.All,
+  model: {
+    view: View,
+    place: Schema.NullOr(Schema.String),
+    show: Show,
+    computer: Schema.NullOr(Schema.String),
+    query: Schema.NullOr(Schema.String),
+    opened: Schema.NullOr(Where),
+    draft: Schema.NullOr(Draft),
+    filing: Schema.NullOr(Where),
+    renaming: Schema.Boolean,
+    seen: Schema.Array(Seen),
+    latest: Schema.Array(Asked),
+    unsaved: Schema.Array(Unsaved),
+    removing: Schema.NullOr(Where),
+    notice: Schema.NullOr(Notice),
+    shared: Schema.Array(
+      Schema.Struct({ id: Schema.String, url: Schema.String }),
+    ),
+  },
+  message: {
+    ViewPicked: asked({ view: View }, 'Show Up next or the Vault'),
+    PlacePicked: asked(
+      { place: Schema.NullOr(Schema.String) },
+      'Open one folder of the Vault by its name, or :unsorted for what has none; null goes back to the Vault',
+    ),
+    ShowPicked: asked(
+      { show: Show },
+      'In a folder, show everything, or only its videos or its bookmarks',
+    ),
+    ComputerPicked: asked(
+      { computer: Schema.NullOr(Schema.String) },
+      'Show only what one Computer keeps, by its id; null shows every Computer',
+    ),
+    Searched: asked(
+      { query: Schema.NullOr(Schema.String) },
+      'Search titles, sites and folders, in Up next and the Vault alike; null closes the search',
+    ),
+    ItemOpened: one(
+      'Open one item, by its Computer and id: a video to watch with its summary, transcript and cuts, a bookmark with its summary',
+    ),
+    ItemClosed: asked({}, 'Close the open item'),
+    AddOpened: asked({}, 'Open the form that adds a link'),
+    Drafted: asked(
+      {
+        url: Schema.optionalKey(LinkText),
+        kind: Schema.optionalKey(Kind),
+        recipe: Schema.optionalKey(Recipe),
+        next: Schema.optionalKey(Schema.Boolean),
+        folder: Schema.optionalKey(Folder),
+        computer: Schema.optionalKey(Schema.String),
+      },
+      'Fill in the form that adds a link: the link, whether it is a video or a bookmark when its link does not tell, what to do with a video, Up next or the Vault and its folder there, and the Computer to keep it',
+    ),
+    AddClosed: asked({}, 'Close the form that adds a link, saving nothing'),
+    SaveAsked: asked(
+      {},
+      'Save the link in the form; one that is saved already, on any Computer, is not saved twice',
+    ),
+    Finished: one(
+      'Done with one item of Up next: it goes back to its folder in the Vault, or, without one, asks for it',
+    ),
+    FolderPicked: asked(
+      { folder: Folder },
+      'Say where the item just done goes: a folder by its name, new or not, or null for Unsorted',
+    ),
+    FilingClosed: asked({}, 'Leave the item just done in Unsorted'),
+    NextPicked: one('Put one item of the Vault in Up next again'),
+    Moved: asked(
+      { ...Where.fields, folder: Folder },
+      'Move one item of the Vault to a folder by its name, new or not, or to Unsorted with null',
+    ),
+    RenameOpened: asked({}, 'Open the form that renames the open folder'),
+    RenameClosed: asked({}, 'Close the form that renames a folder'),
+    FolderRenamed: asked(
+      { to: FolderName },
+      'Rename the open folder on every Computer that can be reached; renamed to one that is there already, the two become one',
+    ),
+    RemoveAsked: one('Ask whether to delete one item for good'),
+    RemoveClosed: asked({}, 'Keep the item it asks about'),
+    Removed: one('Delete one item for good, with its files, without asking'),
+    Undone: asked({}, 'Undo the last move'),
+    KeepAsked: one(
+      'Keep one video on this device, the short version when there is one, so it plays while its Computer is away',
+    ),
+    CopiesRemoved: one(
+      'Remove one video from this device; it stays on its Computer',
+    ),
+    TrimAsked: asked(
+      { ...Where.fields, choice: TrimChoice },
+      'Make the short version of one video on its Computer, with its summary and transcript, keeping the original; another choice replaces the one before',
+    ),
+    TrimCancelled: one(
+      'Stop making the short version of one video; one made before stays',
+    ),
+    RetryAsked: one(
+      'Try one item again: download a video that failed, or read and sum up a bookmark’s page again',
+    ),
+    ChangeRetried: asked(
+      { computer: Schema.String, change: Change },
+      'Try a change again that its Computer, or this device, did not save',
+    ),
+    Dropped: asked(
+      { computer: Schema.String, change: Change },
+      'Give up on a change that its Computer, or this device, did not save',
+    ),
+    Ended: Where.fields,
+    Watched: { ...Where.fields, watched: Schema.Finite },
+    Seen: Seen.fields,
+    LinkAsked: { url: Schema.String },
+    LinkShared: { id: Schema.String, url: Schema.String },
+    SharedPicked: { id: Schema.String },
+    CopyOutdated: { computer: Schema.String, key: Schema.String },
+    Failed: Unsaved.fields,
+  },
+});

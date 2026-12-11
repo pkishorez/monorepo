@@ -15,8 +15,8 @@ import {
 
 const TITLES: Readonly<Record<string, string>> = {
   todos: 'Todos',
-  bookmarks: 'Bookmarks',
-  video: 'Video',
+  notes: 'Notes',
+  library: 'Library',
 };
 
 const Status = Schema.Literals([
@@ -223,7 +223,7 @@ const listedStatus = ({ status, line }: FakeRun) => {
 
 const titleOf = (plugin: string) => TITLES[plugin] ?? null;
 
-const TAKES_LINKS: ReadonlyArray<string> = ['bookmarks', 'video'];
+const TAKES_LINKS: ReadonlyArray<string> = ['notes', 'library'];
 
 const listingOf = (now: CloudFakeState, account: string): Listing =>
   now.cloud === 'unreachable'

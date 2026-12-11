@@ -76,13 +76,13 @@ const missing = (tool: string | null) =>
   Story.control('cloud', 'SetMissing', {
     email: ADA,
     computer: 'Ada-MacBook',
-    plugin: 'video',
+    plugin: 'library',
     missing: tool,
   });
 
 const broken = (computers: Seen) =>
-  line('video', 'Not working')(computers) &&
-  row(computers, 'video')?.why === NO_TOOL;
+  line('library', 'Not working')(computers) &&
+  row(computers, 'library')?.why === NO_TOOL;
 
 const failed = (reason: string) => (computers: Seen) =>
   row(computers, 'todos')?.failure?.reason === reason;
@@ -102,8 +102,8 @@ export const stories = [
       'app',
       apps(
         `Todos ↗: ${FURNISHED}`,
-        `Bookmarks ↗: ${FURNISHED}`,
-        `Video ↗: ${FURNISHED}`,
+        `Notes ↗: ${FURNISHED}`,
+        `Library ↗: ${FURNISHED}`,
       ),
     ),
     next: [
@@ -155,22 +155,22 @@ export const stories = [
           }),
         ],
       }),
-      story('Video misses a tool it needs', {
+      story('Library misses a tool it needs', {
         steps: [missing(NO_TOOL)],
         expect: broken,
         next: [
           story('reloads it without installing the tool', {
-            steps: [run('Reload', 'video')],
+            steps: [run('Reload', 'library')],
             expect: broken,
           }),
           story('installs the tool, then reloads it', {
-            steps: [missing(null), run('Reload', 'video')],
-            expect: line('video', 'Ready'),
+            steps: [missing(null), run('Reload', 'library')],
+            expect: line('library', 'Ready'),
           }),
           story('reloads it while Cloud is down', {
-            steps: [cloud('unreachable'), run('Reload', 'video')],
+            steps: [cloud('unreachable'), run('Reload', 'library')],
             expect: (computers) =>
-              row(computers, 'video')?.failure?.reason === UNREACHABLE,
+              row(computers, 'library')?.failure?.reason === UNREACHABLE,
           }),
         ],
       }),

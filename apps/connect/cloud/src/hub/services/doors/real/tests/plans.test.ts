@@ -15,9 +15,9 @@ const both: Known = opened(opened([], 'todos', ADA), 'todos', GRACE);
 
 describe('a door', () => {
   it('is known only to the accounts that opened it', () => {
-    const doors = opened(both, 'bookmarks', GRACE);
+    const doors = opened(both, 'notes', GRACE);
     expect(knownTo(doors, ADA)).toEqual(['todos']);
-    expect(knownTo(doors, GRACE)).toEqual(['bookmarks', 'todos']);
+    expect(knownTo(doors, GRACE)).toEqual(['notes', 'todos']);
   });
 
   it('is owed the Computers an account keeps, once', () => {
@@ -31,7 +31,7 @@ describe('a door', () => {
 
   it('is never told of an account that never opened it', () => {
     expect(keepComputers(both, 'todos', 'eve', [])).toEqual(both);
-    expect(keepComputers(both, 'bookmarks', ADA, [])).toEqual(both);
+    expect(keepComputers(both, 'notes', ADA, [])).toEqual(both);
   });
 
   it('is not told again what it was already told', () => {
@@ -80,10 +80,10 @@ describe('a door', () => {
 
 describe('signing out', () => {
   it('owes each door the accounts it may keep, naming only its own', () => {
-    const doors = keepAccounts(opened(both, 'bookmarks', GRACE), [GRACE]);
+    const doors = keepAccounts(opened(both, 'notes', GRACE), [GRACE]);
     expect(doors.map(({ plugin, owed }) => ({ plugin, owed }))).toEqual([
       { plugin: 'todos', owed: [{ _tag: 'Accounts', keep: [GRACE] }] },
-      { plugin: 'bookmarks', owed: [] },
+      { plugin: 'notes', owed: [] },
     ]);
   });
 

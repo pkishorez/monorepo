@@ -144,7 +144,7 @@ Hub adds nothing to it: the line under the app's own title says what is
 wrong (ADR 0057).
 
 When every Computer that runs it is offline, or this device is, the page
-still opens: it shows what it kept on this device, such as Video's offline
+still opens: it shows what it kept on this device, such as Library's offline
 copies, from its own cache. An app not yet open here that runs nowhere it can
 be used has no page. The panel is one `PageMessage`, placed where the app's
 own would be, so going from one to the other moves nothing: "Getting <App>

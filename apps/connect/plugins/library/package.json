@@ -1,0 +1,44 @@
+{
+  "name": "@kestack/connect-plugin-library",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The library Plugin: videos and bookmarks from every Computer in one place, what is up next and a Vault of folders, each video cut shorter and each summed up on the Computer that keeps it",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/plugins/library"
+  },
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "ke-connect build",
+    "check": "ke-connect check",
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kestack/connect-plugin": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "@tanstack/db": "catalog:",
+    "effect": "catalog:",
+    "lucide-react": "catalog:",
+    "motion": "catalog:",
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@kestack/connect": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
