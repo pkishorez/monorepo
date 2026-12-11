@@ -70,13 +70,15 @@ export const CONTENT_CLASS = cn(
 /**
  * The same box on a phone, for a dialog that is typed in: hung from the
  * top of the screen and as tall as what it holds. While a field in it has
- * focus it is never taller than the top half, the part a keyboard leaves.
+ * focus it ends 56% of the way down: an iPhone's keyboard, its bar and its
+ * suggestions leave at least that in a Connect app, over the Hub's tabs.
+ * `--safe-*` is what the Hub says is left of the edges inside its frame.
  */
 export const TOP_CLASS = cn(
   CONTENT_CLASS,
-  'max-sm:pointer-coarse:top-[max(1rem,env(safe-area-inset-top))] max-sm:pointer-coarse:bottom-auto max-sm:pointer-coarse:my-0',
-  'max-sm:pointer-coarse:max-h-[calc(100dvh-max(1rem,env(safe-area-inset-top))-max(1rem,env(safe-area-inset-bottom)))]',
-  'max-sm:pointer-coarse:data-typing:max-h-[calc(50svh-max(1rem,env(safe-area-inset-top)))]',
+  'max-sm:pointer-coarse:top-[max(1rem,var(--safe-top,env(safe-area-inset-top)))] max-sm:pointer-coarse:bottom-auto max-sm:pointer-coarse:my-0',
+  'max-sm:pointer-coarse:max-h-[calc(100dvh-max(1rem,var(--safe-top,env(safe-area-inset-top)))-max(1rem,var(--safe-bottom,env(safe-area-inset-bottom))))]',
+  'max-sm:pointer-coarse:data-typing:max-h-[calc(56svh-max(1rem,var(--safe-top,env(safe-area-inset-top))))]',
 );
 
 /** The sheet from the bottom, when it shows as a drawer. */

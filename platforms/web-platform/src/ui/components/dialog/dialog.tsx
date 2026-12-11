@@ -57,7 +57,7 @@ import { isField, typedIn } from './typing.ts';
  * `phone="top"` is for a dialog that is typed in: the box hangs from the
  * top of a phone, as tall as what it holds. It opens with no field in
  * focus there, so the whole of it is seen first. While a field has focus
- * it keeps to the top half, which a keyboard never reaches, and scrolls
+ * it keeps to the part a keyboard never reaches, and scrolls
  * there with that field at its top, so the page behind never moves. How is
  * in `typing.ts`.
  *

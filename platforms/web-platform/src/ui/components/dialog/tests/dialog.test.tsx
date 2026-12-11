@@ -118,7 +118,7 @@ describe('Dialog', () => {
       expect.arrayContaining([
         'max-sm:pointer-coarse:bottom-auto',
         'max-sm:pointer-coarse:my-0',
-        'max-sm:pointer-coarse:data-typing:max-h-[calc(50svh-max(1rem,env(safe-area-inset-top)))]',
+        'max-sm:pointer-coarse:data-typing:max-h-[calc(56svh-max(1rem,var(--safe-top,env(safe-area-inset-top))))]',
         'overflow-y-auto',
       ]),
     );
@@ -158,7 +158,7 @@ describe('Dialog', () => {
       expect(document.activeElement?.tagName).not.toBe('INPUT');
     });
 
-    it('keeps to the top half from the press, before the focus it brings', () => {
+    it('keeps above the keyboard from the press, before the focus it brings', () => {
       const box = opened();
       const field = box.querySelector('input')!;
       press(field);

@@ -3,8 +3,8 @@ import type { FocusEvent, MouseEvent } from 'react';
 /*
  * A dialog at the top of a phone, while it is typed in. At rest it is as
  * tall as what it holds, up to the whole screen. A keyboard then covers
- * the lower half, so for as long as a field has focus the box keeps to the
- * top half and scrolls there, with that field brought to its top.
+ * the lower part, so for as long as a field has focus the box keeps above
+ * it and scrolls there, with that field brought to its top.
  *
  * Nothing is measured, as in a frame iOS tells the page nothing of the
  * keyboard. What matters is when: iOS notes where a field is as it takes
@@ -63,8 +63,8 @@ const coveredBy = (box: HTMLElement) => {
 };
 
 /**
- * Keeps the box to the top half, with `field` in view: where it is when
- * that half shows it already, else at the top, its label with it.
+ * Keeps the box above the keyboard, with `field` in view: where it is when
+ * the box shows it already, else at the top, its label with it.
  */
 const ready = (box: HTMLElement, field: HTMLElement) => {
   stay(box);
