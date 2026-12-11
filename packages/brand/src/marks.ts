@@ -45,11 +45,6 @@ export const MARKS = {
     picture: 'three layers, the foundation solid',
     body: `<rect x="4.5" y="13" width="11" height="2.4" rx=".6" ${solid}/><rect x="5.5" y="9" width="9" height="2.4" rx=".6" ${solid} opacity=".7"/><rect x="6.5" y="5" width="7" height="2.4" rx=".6" ${solid} opacity=".45"/>`,
   },
-  'cli-platform': {
-    name: 'cli-platform',
-    picture: 'a prompt',
-    body: `<path d="M4.8 6.5 8.6 10l-3.8 3.5" ${line}/><rect x="10" y="12.4" width="5.4" height="2.2" rx=".6" ${solid}/>`,
-  },
   'std-toolkit': {
     name: 'std-toolkit',
     picture: 'a table, its key column solid',

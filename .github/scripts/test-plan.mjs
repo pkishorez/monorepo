@@ -12,7 +12,6 @@ const SECONDS = {
   'devtools/devtools': 14,
   'packages/kabuki': 14,
   'toolkits/ai-toolkit': 14,
-  'platforms/cli-platform': 12,
   'platforms/web-platform': 12,
   'devtools/laymos': 10,
 };
