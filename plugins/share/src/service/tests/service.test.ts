@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
-import type { SharePlugin } from '../../plugin/index.ts';
+import type { SharePlugin } from '../../contract/index.ts';
 import { pasted, supportOf } from '../service.ts';
 
 const plugin = (share: SharePlugin['share']): SharePlugin => ({

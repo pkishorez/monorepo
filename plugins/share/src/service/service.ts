@@ -5,8 +5,8 @@ import {
   type Platform,
 } from '@kestack/web-platform/plugins';
 import { Context, Effect, Layer } from 'effect';
-import { PLUGIN_NAME, cancelled, type SharePlugin } from '../plugin/index.ts';
-import { ShareError } from './error.ts';
+import { PLUGIN_NAME, type SharePlugin } from '../contract/index.ts';
+import { cancelled, ShareError } from './error.ts';
 import type { Content, ShareSupport } from './support.ts';
 
 const messageOf = (error: unknown) =>
@@ -63,8 +63,7 @@ export const supportOf = (
 
 const plugin = (): SharePlugin =>
   pluginFor<SharePlugin>(PLUGIN_NAME, {
-    web: () =>
-      import('../web/page/index.ts').then((page) => new page.ShareWeb()),
+    web: () => import('./browser/index.ts').then((page) => new page.ShareWeb()),
   });
 
 /** Sharing what the person is looking at with another app, or copying it where there is no share sheet. */

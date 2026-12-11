@@ -11,7 +11,7 @@ import {
   type HapticsPlugin,
   type ImpactStyle,
   type NotificationType,
-} from '../plugin/index.ts';
+} from '../contract/index.ts';
 import type { HapticsSupport, Impact, Outcome } from './support.ts';
 
 const IMPACT: Record<Impact, ImpactStyle> = {
@@ -79,7 +79,7 @@ export const supportOf = (
 const plugin = (): HapticsPlugin =>
   pluginFor<HapticsPlugin>(PLUGIN_NAME, {
     web: () =>
-      import('../web/page/index.ts').then((page) => new page.HapticsWeb()),
+      import('./browser/index.ts').then((page) => new page.HapticsWeb()),
   });
 
 const canVibrate = () =>

@@ -57,10 +57,10 @@ App code ── yield* BackgroundDownload ──► Effect Service (src/service)
                                    the platform picks the version
      ┌──────────────────────┬─────────────────┴──────┬────────────────────────┐
  browser / PWA          Android app               iOS app               desktop app
- src/web/page        android/ (Java)        ios/Sources (Swift)     src/desktop (TS)
+ service/browser     android/ (Java)        ios/Sources (Swift)     src/desktop (TS)
    │ shared store    through Capacitor's    through Capacitor's     Electron main process,
    ▼ (IndexedDB)       bridge                 bridge                through kestackShell
- src/web/worker
+ browser/background
  (service worker)
 ```
 
@@ -79,17 +79,19 @@ App code ── yield* BackgroundDownload ──► Effect Service (src/service)
 ```text
 plugins/<plugin>/
 ├── src/
-│   ├── plugin/     the contract: method names, JSON shapes, the plugin name
-│   ├── service/    the Effect Service, its errors, and the bridge over any plugin   → "."
-│   ├── web/
-│   │   ├── page/   the web version a browser runs
-│   │   ├── worker/ the service-worker half (default export), when it has one         → "./worker"
-│   │   └── <store> what page and worker share: IndexedDB, Cache Storage, a BroadcastChannel
-│   └── desktop/    the desktop version, run in Electron's main process, when it has one → "./desktop"
+│   ├── contract/           what every version must be able to do: types, errors, the plugin's name
+│   ├── service/            the Effect Service an app calls; picks the version                   → "."
+│   │   └── browser/        how to do it in a browser, loaded only there
+│   │       ├── background/ runs after the page is closed, in the service worker, when it has one → "./worker"
+│   │       └── <store>/    what the page and background share: IndexedDB, Cache Storage, a BroadcastChannel
+│   ├── desktop/            the desktop version, in Electron's main process, when it has one     → "./desktop"
+│   └── shared/             pure functions several parts use, when there are any
 ├── ios/Sources/<Name>Plugin/   Swift: CAPPlugin + CAPBridgedPlugin
 ├── android/                    Java under app.kestack.capacitor.<plugin>
 ├── Package.swift               SPM, so `cap sync` adds it to the iOS app
-└── docs/platforms.md           what each platform guarantees, and where it stops
+├── monoverse.json              the rules below, checked by `monoverse lint`
+├── docs/platforms.md           what each platform guarantees, and where it stops
+└── docs/story.md               what each part does, its doors, and where a change goes
 ```
 
 `package.json` names the halves so nobody else has to:
@@ -99,10 +101,19 @@ plugins/<plugin>/
 "kestack": { "plugin": { "worker": "./worker", "desktop": "./desktop" } }
 ```
 
-- `src/service`, `src/web` and `src/desktop` each use `src/plugin`; nothing
-  else crosses.
-- `src/web/worker` must not import `@capacitor/core` or touch `window`: it
-  runs in the service worker.
+Which part may use which, checked by [Monoverse](../devtools/monoverse):
+
+- A part uses the parts below it, and `contract/` and `shared/`, which are
+  open to every part. `service/` and `desktop/` never use each other.
+- `contract/` holds types, error classes and the plugin's name, and no
+  function. A function only one part uses lives in that part; one several
+  use goes in `shared/`.
+- `service/` loads `browser/` with `import()`, so a page downloads it
+  only where it runs.
+- `browser/background/` and the page share the `<store>/`, so it is a door,
+  named in `monoverse.json` with its reason: the only one a plugin needs.
+- `browser/background/` must not import `@capacitor/core` or touch
+  `window`: it runs in the service worker.
 - `src/desktop` default-exports `desktopPlugin(name, (context) => methods)`
   from `@kestack/desktop-shell`, with `{ os: ['macos'] }` when it runs on
   some operating systems only. It is Node and Electron, never in the
@@ -185,10 +196,10 @@ platform lacks: that is `support`'s to say.
 
 1. Copy the shape above into `plugins/<plugin>` and add the
    package to a changeset (`patch`).
-2. Write `src/plugin` first: the JSON every version agrees on.
+2. Write `src/contract` first: the JSON every version agrees on.
 3. Write the Service over `plugin()`, and its tests against a fake plugin.
-4. Write the web version with fakes for the browser APIs (see the
-   background packages' `tests/fakes.ts`), then the worker half if it
+4. Write `src/service/browser` with fakes for the browser APIs (see the
+   background packages' `tests/fakes.ts`), then its `background/` if it
    needs one.
 5. Write the versions a shell does better: Swift and Java for iOS and
    Android, `src/desktop` for the desktop. A desktop-only plugin (a

@@ -4,13 +4,13 @@ import type {
   BackgroundDownloadPlugin,
   Download,
   StartRequest,
-} from '../plugin/index.ts';
+} from '../contract/index.ts';
 import { bridge } from './bridge.ts';
 import { DownloadError } from './error.ts';
 import type { DownloadSupport } from './support.ts';
 
 export { DownloadError };
-export type { Download, DownloadState } from '../plugin/index.ts';
+export type { Download, DownloadState } from '../contract/index.ts';
 
 /**
  * The raw plugin for where the page runs: native code inside an Android or
@@ -20,7 +20,7 @@ export type { Download, DownloadState } from '../plugin/index.ts';
 const plugin = (): BackgroundDownloadPlugin =>
   pluginFor<BackgroundDownloadPlugin>('BackgroundDownload', {
     web: () =>
-      import('../web/page/index.ts').then(
+      import('./browser/index.ts').then(
         (page) => new page.BackgroundDownloadWeb(),
       ),
   });

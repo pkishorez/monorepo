@@ -1,6 +1,6 @@
 import { plugin as pluginFor } from '@kestack/web-platform/plugins';
 import { Context, Effect, Layer } from 'effect';
-import { PLUGIN_NAME, type AuthSessionPlugin } from '../plugin/index.ts';
+import { PLUGIN_NAME, type AuthSessionPlugin } from '../contract/index.ts';
 import { bridge } from './bridge.ts';
 import type { AuthSessionSupport } from './support.ts';
 
@@ -12,7 +12,7 @@ import type { AuthSessionSupport } from './support.ts';
 const plugin = (): AuthSessionPlugin =>
   pluginFor<AuthSessionPlugin>(PLUGIN_NAME, {
     web: () =>
-      import('../web/page/index.ts').then((page) => new page.AuthSessionWeb()),
+      import('./browser/index.ts').then((page) => new page.AuthSessionWeb()),
   });
 
 /** Sign-in through the operating system's sign-in sheet, in a native app. */

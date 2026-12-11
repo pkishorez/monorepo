@@ -33,7 +33,7 @@
   "scripts": {
     "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
     "fmt": "vp fmt",
-    "lint": "vp check && tsc --noEmit && laymos lint",
+    "lint": "vp check && tsc --noEmit && node ../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run"
   },
   "peerDependencies": {
@@ -49,9 +49,9 @@
   },
   "devDependencies": {
     "@capacitor/core": "catalog:",
+    "@kestack/monoverse": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "effect": "catalog:",
-    "laymos": "workspace:*",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

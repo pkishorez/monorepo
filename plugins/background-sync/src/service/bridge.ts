@@ -1,5 +1,5 @@
 import { plugin } from '@kestack/web-platform/plugins';
-import { PLUGIN_NAME, type BackgroundSyncPlugin } from '../plugin/index.ts';
+import { PLUGIN_NAME, type BackgroundSyncPlugin } from '../contract/index.ts';
 
 /**
  * The raw plugin for where the page runs: native code in an iOS or Android
@@ -9,7 +9,7 @@ import { PLUGIN_NAME, type BackgroundSyncPlugin } from '../plugin/index.ts';
 export const nativePlugin = (): BackgroundSyncPlugin =>
   plugin<BackgroundSyncPlugin>(PLUGIN_NAME, {
     web: () =>
-      import('../web/page/index.ts').then(
+      import('./browser/index.ts').then(
         ({ BackgroundSyncWeb }) => new BackgroundSyncWeb(),
       ),
   });

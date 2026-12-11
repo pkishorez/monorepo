@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import type { Download } from '../plugin/index.ts';
+import type { Download } from '../contract/index.ts';
 
 /*
  * What the desktop version keeps on disk, in the plugin's own folder:

@@ -1,8 +1,8 @@
 import { Effect, Fiber, Layer, Option, Stream } from 'effect';
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import type { BackgroundSyncPlugin, Job } from '../../plugin/index.ts';
-import { BackgroundSyncWeb } from '../../web/page/index.ts';
+import type { BackgroundSyncPlugin, Job } from '../../contract/index.ts';
+import { BackgroundSyncWeb } from '../browser/index.ts';
 import { BackgroundSync, SyncError } from '../index.ts';
 import { make } from '../service.ts';
 import { supportOf } from '../support.ts';

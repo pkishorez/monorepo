@@ -8,12 +8,11 @@ import {
 import { Cause, Context, Effect, Layer, Queue, Stream } from 'effect';
 import {
   PLUGIN_NAME,
-  reasonOf,
   type GeolocationPlugin,
   type Position as Raw,
   type PositionOptions,
-} from '../plugin/index.ts';
-import { toLocationError, type LocationError } from './error.ts';
+} from '../contract/index.ts';
+import { reasonOf, toLocationError, type LocationError } from './error.ts';
 import type {
   LocateOptions,
   LocationSupport,
@@ -117,7 +116,7 @@ export const supportOf = (
 const plugin = (): GeolocationPlugin =>
   pluginFor<GeolocationPlugin>(PLUGIN_NAME, {
     web: () =>
-      import('../web/page/index.ts').then((page) => new page.GeolocationWeb()),
+      import('./browser/index.ts').then((page) => new page.GeolocationWeb()),
   });
 
 const canLocate = () =>

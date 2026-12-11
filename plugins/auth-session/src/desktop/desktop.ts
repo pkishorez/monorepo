@@ -5,7 +5,7 @@ import {
   type OpenRequest,
   PLUGIN_NAME,
   PluginError,
-} from '../plugin/index.ts';
+} from '../contract/index.ts';
 
 /*
  * The desktop version: the system browser is the sheet. `open` hands the

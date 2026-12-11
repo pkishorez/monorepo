@@ -3,9 +3,9 @@ import { Effect, Option, Queue, Stream } from 'effect';
 import {
   type BackgroundDownloadPlugin,
   type Download,
-  fromBase64,
   type StartRequest,
-} from '../plugin/index.ts';
+} from '../contract/index.ts';
+import { fromBase64 } from '../shared/index.ts';
 import { type DownloadError, toDownloadError } from './error.ts';
 import { type DownloadSupport, supportOf } from './support.ts';
 

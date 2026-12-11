@@ -10,7 +10,7 @@ import {
   PLUGIN_NAME,
   type Received,
   type ShareTargetPlugin,
-} from '../plugin/index.ts';
+} from '../contract/index.ts';
 import type { SharedLink, ShareTargetSupport } from './support.ts';
 
 const LINK = /\bhttps?:\/\/[^\s<>"']+/i;
@@ -82,7 +82,7 @@ export const supportOf = (
 const plugin = (): ShareTargetPlugin =>
   pluginFor<ShareTargetPlugin>(PLUGIN_NAME, {
     web: () =>
-      import('../web/page/index.ts').then((page) => new page.ShareTargetWeb()),
+      import('./browser/index.ts').then((page) => new page.ShareTargetWeb()),
   });
 
 /** Links other apps share to this one, through the system's share sheet. */

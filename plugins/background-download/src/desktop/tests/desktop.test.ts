@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { Download } from '../../plugin/index.ts';
+import type { Download } from '../../contract/index.ts';
 
 vi.mock('electron', () => ({
   net: { fetch: (url: string, init?: RequestInit) => fetch(url, init) },

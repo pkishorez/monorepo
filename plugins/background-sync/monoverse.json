@@ -1,0 +1,15 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "ignore": ["**/tests/**"],
+  "areas": {
+    "src": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/service/browser/outbox",
+          "reason": "The page fills the outbox and background sends from it with no page open, so background cannot go through browser."
+        }
+      ]
+    }
+  }
+}

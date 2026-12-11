@@ -1,5 +1,12 @@
 import { Schema } from 'effect';
-import { reasonOf } from '../plugin/index.ts';
+import type { Reason } from '../contract/index.ts';
+
+const REASONS: ReadonlyArray<Reason> = [
+  'Unsupported',
+  'Exists',
+  'NotFound',
+  'Failed',
+];
 
 /**
  * A call the platform refused. `Exists`: `start` with an id already known.
@@ -14,6 +21,15 @@ export class DownloadError extends Schema.TaggedError<DownloadError>()(
     message: Schema.String,
   },
 ) {}
+
+/** The reason carried by any rejection: web or native. Unknown codes are `Failed`. */
+const reasonOf = (error: unknown): Reason => {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? (error as { code: unknown }).code
+      : undefined;
+  return REASONS.find((reason) => reason === code) ?? 'Failed';
+};
 
 export const toDownloadError = (error: unknown): DownloadError => {
   const reason = reasonOf(error);

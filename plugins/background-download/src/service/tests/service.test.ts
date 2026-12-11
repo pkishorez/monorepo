@@ -1,9 +1,17 @@
 import type { Platform } from '@kestack/web-platform/plugins';
 import { Effect, Exit, Fiber, Option, Schema, Stream } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { BackgroundDownloadPlugin, Download } from '../../plugin/index.ts';
-import { PluginError, toBase64 } from '../../plugin/index.ts';
-import { eventually, installBrowser, streamed } from '../../web/tests/fakes.ts';
+import type {
+  BackgroundDownloadPlugin,
+  Download,
+} from '../../contract/index.ts';
+import { PluginError } from '../../contract/index.ts';
+import { toBase64 } from '../../shared/index.ts';
+import {
+  eventually,
+  installBrowser,
+  streamed,
+} from '../browser/tests/fakes.ts';
 import { bridge, CHUNK } from '../bridge.ts';
 import {
   BackgroundDownload,

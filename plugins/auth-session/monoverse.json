@@ -1,0 +1,9 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "ignore": ["**/tests/**"],
+  "areas": {
+    "src": {
+      "preset": "default"
+    }
+  }
+}

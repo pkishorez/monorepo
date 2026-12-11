@@ -4,7 +4,7 @@ import type {
   GeolocationPlugin,
   Position,
   WatchCallback,
-} from '../../plugin/index.ts';
+} from '../../contract/index.ts';
 import { supportOf } from '../service.ts';
 
 const at = (latitude: number): Position => ({

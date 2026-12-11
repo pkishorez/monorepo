@@ -82,7 +82,7 @@ SHELL_URL=https://pr12-notes.example.app pnpm kestack-desktop dev
 // plugins/<name>/src/desktop/desktop.ts
 import { shell } from 'electron';
 import { desktopPlugin } from '@kestack/desktop-shell';
-import { type GreeterPlugin, PluginError } from '../plugin/index.ts';
+import { type GreeterPlugin, PluginError } from '../contract/index.ts';
 
 export default desktopPlugin<GreeterPlugin>('Greeter', ({ dataDir, emit }) => ({
   support: () => Promise.resolve({ available: true }),

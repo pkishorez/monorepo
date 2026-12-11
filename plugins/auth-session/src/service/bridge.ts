@@ -4,8 +4,8 @@ import {
   type Platform,
 } from '@kestack/web-platform/plugins';
 import { Effect } from 'effect';
-import { type AuthSessionPlugin, reasonOf } from '../plugin/index.ts';
-import { AuthSessionError } from './error.ts';
+import type { AuthSessionPlugin } from '../contract/index.ts';
+import { AuthSessionError, reasonOf } from './error.ts';
 import type { AuthSessionSupport, SheetVia } from './support.ts';
 
 const VIA: Record<Platform['shell'], SheetVia | undefined> = {

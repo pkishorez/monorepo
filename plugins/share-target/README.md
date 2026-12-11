@@ -27,6 +27,8 @@ Every package in `plugins/` has the same shape:
 [ADR 0018](../../docs/adr/0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md),
 [ADR 0020](../../docs/adr/0020-a-capability-says-what-it-can-do-here-as-its-own-tagged-union.md)
 and [docs/plugins.md](../../docs/plugins.md).
+How this one is split, and where a change goes, is in
+[docs/story.md](./docs/story.md).
 
 ## Install
 

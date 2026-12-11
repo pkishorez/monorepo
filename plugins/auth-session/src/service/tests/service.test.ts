@@ -1,8 +1,8 @@
 import type { Platform } from '@kestack/web-platform/plugins';
 import { Cause, Effect, Exit, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
-import type { AuthSessionPlugin } from '../../plugin/index.ts';
-import { AuthSessionWeb } from '../../web/page/index.ts';
+import type { AuthSessionPlugin } from '../../contract/index.ts';
+import { AuthSessionWeb } from '../browser/index.ts';
 import { bridge } from '../bridge.ts';
 import { AuthSession, AuthSessionError } from '../index.ts';
 

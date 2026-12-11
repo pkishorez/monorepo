@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
-import type { HapticsPlugin } from '../../plugin/index.ts';
+import type { HapticsPlugin } from '../../contract/index.ts';
 import { supportOf } from '../service.ts';
 
 const fake = () => {
@@ -101,7 +101,7 @@ describe('HapticsWeb', () => {
   it('buzzes a pattern for each kind of feedback', async () => {
     const vibrate = vi.fn(() => true);
     vi.stubGlobal('navigator', { vibrate });
-    const { HapticsWeb } = await import('../../web/page/index.ts');
+    const { HapticsWeb } = await import('../browser/index.ts');
     const web = new HapticsWeb();
     await web.impact({ style: 'MEDIUM' });
     await web.notification({ type: 'SUCCESS' });

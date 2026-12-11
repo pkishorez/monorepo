@@ -1,5 +1,4 @@
 import { Schema } from 'effect';
-import { reasonOf } from '../plugin/index.ts';
 
 /**
  * Reading a position failed. `Denied`: the person took the permission
@@ -20,6 +19,30 @@ export class LocationError extends Schema.TaggedError<LocationError>()(
     message: Schema.String,
   },
 ) {}
+
+/** Why a call failed, from a web `GeolocationPositionError` or a native rejection. */
+type Reason = 'Denied' | 'NoFix' | 'Timeout' | 'ServicesOff' | 'Failed';
+
+/** The reason carried by any failure, web or native. */
+export const reasonOf = (error: unknown): Reason => {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? (error as { code: unknown }).code
+      : undefined;
+  const message = (
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message: unknown }).message)
+        : String(error)
+  ).toLowerCase();
+  if (code === 1 || message.includes('denied')) return 'Denied';
+  if (code === 2) return 'NoFix';
+  if (code === 3 || message.includes('timeout')) return 'Timeout';
+  if (message.includes('not enabled') || message.includes('services'))
+    return 'ServicesOff';
+  return 'Failed';
+};
 
 export const toLocationError = (error: unknown): LocationError =>
   new LocationError({

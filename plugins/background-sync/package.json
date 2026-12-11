@@ -50,15 +50,15 @@
       "default": "./dist/service/index.js"
     },
     "./worker": {
-      "@kestack/source": "./src/web/worker/index.ts",
-      "types": "./dist/web/worker/index.d.ts",
-      "default": "./dist/web/worker/index.js"
+      "@kestack/source": "./src/service/browser/background/index.ts",
+      "types": "./dist/service/browser/background/index.d.ts",
+      "default": "./dist/service/browser/background/index.js"
     }
   },
   "scripts": {
     "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
     "fmt": "vp fmt",
-    "lint": "vp check && tsc --noEmit && laymos lint",
+    "lint": "vp check && tsc --noEmit && node ../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run"
   },
   "peerDependencies": {
@@ -68,10 +68,10 @@
   },
   "devDependencies": {
     "@capacitor/core": "catalog:",
+    "@kestack/monoverse": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "effect": "catalog:",
     "fake-indexeddb": "catalog:",
-    "laymos": "workspace:*",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

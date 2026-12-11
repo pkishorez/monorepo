@@ -4,7 +4,7 @@ import {
   PLUGIN_NAME,
   type ShareOptions,
   type SharePlugin,
-} from '../plugin/index.ts';
+} from '../contract/index.ts';
 
 /*
  * The desktop version, on macOS only: the system's share menu (Mail,

@@ -10,7 +10,7 @@ import {
   PLUGIN_NAME,
   type LocalNotificationsPlugin,
   type PendingNotification,
-} from '../plugin/index.ts';
+} from '../contract/index.ts';
 import { toNotificationError } from './error.ts';
 import type { Note, NotificationsSupport, Pending } from './support.ts';
 
@@ -137,7 +137,7 @@ export const supportOf = (
 const plugin = (): LocalNotificationsPlugin =>
   pluginFor<LocalNotificationsPlugin>(PLUGIN_NAME, {
     web: () =>
-      import('../web/page/index.ts').then(
+      import('./browser/index.ts').then(
         (page) => new page.LocalNotificationsWeb(),
       ),
   });

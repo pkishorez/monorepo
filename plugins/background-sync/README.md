@@ -41,6 +41,8 @@ Every package in `plugins/` has the same shape and rules:
 [ADR 0018](../../docs/adr/0018-a-device-plugin-is-one-effect-service-the-platform-picks-the-code.md)
 says why, and [docs/plugins.md](../../docs/plugins.md)
 shows the layout and how to add one.
+How this one is split, and where a change goes, is in
+[docs/story.md](./docs/story.md).
 
 ## Install
 

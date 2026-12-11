@@ -4,13 +4,18 @@ import type {
   BackgroundSyncPlugin,
   EnqueueRequest,
   Job,
-} from '../plugin/index.ts';
+} from '../contract/index.ts';
 import { type SyncError, toSyncError } from './error.ts';
 import { nativePlugin } from './bridge.ts';
 import { type SyncSupport, supportOf } from './support.ts';
 
 export { SyncError } from './error.ts';
-export type { EnqueueRequest, Job, JobState, Method } from '../plugin/index.ts';
+export type {
+  EnqueueRequest,
+  Job,
+  JobState,
+  Method,
+} from '../contract/index.ts';
 
 /**
  * A durable HTTP outbox. A job is sent at least once, with its id as the

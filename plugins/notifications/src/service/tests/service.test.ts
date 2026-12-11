@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type {
   LocalNotification,
   LocalNotificationsPlugin,
-} from '../../plugin/index.ts';
+} from '../../contract/index.ts';
 import { supportOf } from '../service.ts';
 
 const fake = (state: string) => {

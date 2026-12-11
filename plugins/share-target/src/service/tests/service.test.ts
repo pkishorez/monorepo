@@ -1,6 +1,6 @@
 import { Effect, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
-import type { Received, ShareTargetPlugin } from '../../plugin/index.ts';
+import type { Received, ShareTargetPlugin } from '../../contract/index.ts';
 import { linkIn, supportOf } from '../service.ts';
 
 const fake = (waiting: Array<Received>) => {

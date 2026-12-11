@@ -8,12 +8,12 @@ import {
   type BackgroundDownloadPlugin,
   type Chunk,
   type Download,
-  finished,
   PluginError,
   type ReadRequest,
   type Source,
   type StartRequest,
-} from '../plugin/index.ts';
+} from '../contract/index.ts';
+import { finished } from '../shared/index.ts';
 import { type Entry, openStore } from './store.ts';
 
 /*

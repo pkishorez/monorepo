@@ -29,6 +29,8 @@ Every package in `plugins/` has the same shape and rules:
 says why, [ADR 0020](../../docs/adr/0020-a-plugin-says-what-it-can-do-here-as-its-own-tagged-union.md)
 explains `support`, and [docs/plugins.md](../../docs/plugins.md)
 shows the layout.
+How this one is split, and where a change goes, is in
+[docs/story.md](./docs/story.md).
 
 ## Install
 
