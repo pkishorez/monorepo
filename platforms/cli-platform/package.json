@@ -45,7 +45,8 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "fmt": "vp fmt",
-    "lint": "vp check && tsc --noEmit && pnpm lint:laymos",
+    "lint": "vp check && pnpm lint:tsc && pnpm lint:laymos",
+    "lint:tsc": "tsc --noEmit",
     "lint:laymos": "laymos lint",
     "test": "vitest run"
   },

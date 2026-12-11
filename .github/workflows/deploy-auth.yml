@@ -3,9 +3,9 @@ name: 🚀 deploy:auth
 # The one Auth Worker, at auth.kishore.app, moved from pkishorez/mine with
 # its Alchemy names. Every run shows the plan, to read for a replaced or
 # deleted `authv2` or `AuthSecret`, which would sign every User out; only
-# main deploys it. The `auth-production` environment holds the deploy for
-# approval only if required reviewers are set on it in the repository's
-# settings, and none are.
+# main deploys it, once the checks passed. The `auth-production` environment
+# holds the deploy for approval only if required reviewers are set on it in
+# the repository's settings, and none are.
 
 on:
   push:
@@ -38,6 +38,9 @@ jobs:
   plan:
     if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !startsWith(github.head_ref, 'changeset-release/')
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     outputs:
       affected: ${{ steps.affected.outputs.affected }}
     steps:
@@ -58,6 +61,7 @@ jobs:
       - name: Check auth affected
         id: affected
         env:
+          GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -84,10 +88,6 @@ jobs:
         if: steps.affected.outputs.affected == 'true'
         run: pnpm --filter 'auth-worker^...' run build
 
-      - name: Check auth
-        if: steps.affected.outputs.affected == 'true'
-        run: pnpm -C apps/auth lint
-
       - name: Bootstrap Alchemy state store
         if: steps.affected.outputs.affected == 'true'
         run: pnpm -C apps/auth exec alchemy state bootstrap --backend cloudflare
@@ -108,9 +108,19 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  deploy:
+  # Nothing deploys unless the checks passed for this commit. Skipped, as when
+  # nothing it deploys changed, it skips the deploy too.
+  checks:
     needs: plan
     if: needs.plan.outputs.affected == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/checks-passed.yml
+
+  deploy:
+    needs: checks
     runs-on: ubuntu-latest
     environment:
       name: auth-production

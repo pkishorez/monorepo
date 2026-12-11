@@ -171,7 +171,8 @@
     "build": "pnpm generate && vp pack && cp -R src/ui-deprecated/theme/css dist/ui-deprecated/theme/",
     "dev": "cosmos",
     "fmt": "vp fmt",
-    "lint": "vp check && tsc --noEmit",
+    "lint": "vp check && pnpm lint:tsc",
+    "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {

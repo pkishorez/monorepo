@@ -1,0 +1,36 @@
+name: ⏳ checks:passed
+
+# Waits for test:monorepo on the caller's commit and fails unless it passed.
+# A deploy or a release needs this job, so nothing goes out untested and the
+# tests run once. The caller grants the permissions below.
+on:
+  workflow_call:
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+jobs:
+  wait:
+    name: Wait for the checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.18.0
+          package-manager-cache: false
+
+      - name: Wait for the checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # GitHub files a pull request's checks under its own commit, not
+          # under the merge commit they ran on.
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: node .github/scripts/checks-passed.mjs

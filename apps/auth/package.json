@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless auth.kishore --force alchemy dev --stage local",
-    "lint": "tsc --noEmit"
+    "lint": "pnpm lint:tsc",
+    "lint:tsc": "tsc --noEmit"
   },
   "dependencies": {
     "@kestack/auth-toolkit": "workspace:*",

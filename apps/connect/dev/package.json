@@ -7,7 +7,8 @@
   "scripts": {
     "dev:pr": "node scripts/dev-pr.ts",
     "dev:real": "node scripts/dev-real.ts",
-    "lint": "vp check && tsc --noEmit && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },
   "engines": {

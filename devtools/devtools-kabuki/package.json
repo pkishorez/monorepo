@@ -32,7 +32,8 @@
     "build": "rm -rf ./dist && tsc -p tsconfig.build.json && mkdir -p dist/actor-inspector/view && cp src/actor-inspector/view/sources.css dist/actor-inspector/view/",
     "build:watch": "tsc -p tsconfig.build.json --watch",
     "fmt": "vp fmt",
-    "lint": "vp check src package.json tsconfig.json tsconfig.build.json monoverse.json && tsc --noEmit && monoverse lint",
+    "lint": "vp check src package.json tsconfig.json tsconfig.build.json monoverse.json && pnpm lint:tsc && monoverse lint",
+    "lint:tsc": "tsc --noEmit",
     "test": "vp test src",
     "test:watch": "vp test src --watch"
   },

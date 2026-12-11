@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "portless alias hello-http-start.kishore 4581 --force && portless alias hello-rpc-start.kishore 4582 --force && portless alias pocket-start.kishore 4583 --force && TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force alchemy dev",
     "build": "vp build",
-    "lint": "tsc --noEmit && pnpm lint:laymos",
+    "lint": "pnpm lint:tsc && pnpm lint:laymos",
+    "lint:tsc": "tsc --noEmit",
     "lint:laymos": "laymos lint",
     "test": "vitest run",
     "deploy": "alchemy deploy",

@@ -67,7 +67,9 @@ export default defineConfig({
     ],
   },
   staged: {
-    '*.{ts,tsx}': 'vp check --fix',
-    '*.{json,md,css}': 'vp fmt --write --no-error-on-unmatched-pattern',
+    '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}':
+      'vp check --fix --no-error-on-unmatched-pattern',
+    '*.{json,md,css,yml,yaml,html}':
+      'vp fmt --write --no-error-on-unmatched-pattern',
   },
 });

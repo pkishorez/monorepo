@@ -13,8 +13,18 @@ permissions:
   id-token: write
 
 jobs:
+  # Nothing is published, and the release pull request is not updated, unless
+  # the checks passed for this commit.
+  checks:
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/checks-passed.yml
+
   release:
     name: Release
+    needs: checks
     runs-on: ubuntu-latest
 
     steps:

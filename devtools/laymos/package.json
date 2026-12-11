@@ -63,7 +63,8 @@
     "build:watch": "tsc -p tsconfig.build.json --watch",
     "dev": "node bin/laymos.mjs",
     "fmt": "vp fmt",
-    "lint": "vp check && tsc && node bin/laymos.mjs lint",
+    "lint": "vp check && pnpm lint:tsc && node bin/laymos.mjs lint",
+    "lint:tsc": "tsc",
     "schema": "vitest run src/services/config/tests/config.test.ts -u",
     "test": "vitest run"
   },

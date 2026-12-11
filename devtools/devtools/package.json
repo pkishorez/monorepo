@@ -28,7 +28,8 @@
     "build:watch": "vp pack --watch",
     "cosmos": "cosmos",
     "dev": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx scripts/dev.mts",
-    "lint": "vp check && tsc --noEmit && tsc -p tsconfig.ui.json --noEmit && monoverse lint",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
+    "lint:tsc": "tsc --noEmit && tsc -p tsconfig.ui.json --noEmit",
     "test": "vitest run && tsx scripts/package-smoke.mts"
   },
   "dependencies": {

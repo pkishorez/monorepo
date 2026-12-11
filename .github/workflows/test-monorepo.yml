@@ -1,27 +1,57 @@
 name: 🧪 test:monorepo
 
+# `Checks`, the last job, is the one check `main` requires, and what every
+# deploy and release waits for. No path filter belongs here: a required check
+# whose workflow never starts blocks its pull request for good. The changeset
+# release PR is opened with the bot's token, so its run waits until someone
+# with write access approves it on the pull request.
 on:
   pull_request:
-    # A pull request that changes only these needs no tests. A package.json
-    # is tested: it can raise the Minimum Connect, or change a script. The
-    # changeset release PR starts no run at all, as the bot's token starts
-    # none.
-    paths-ignore:
-      - '.changeset/**'
-      - '**/CHANGELOG.md'
   push:
     branches:
       - main
   workflow_dispatch: {}
 
+# A newer push to a pull request replaces its run. Each commit on main keeps
+# its own, as its deploys wait for it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
+  # A pull request of only changesets and changelogs has nothing to check. A
+  # package.json is checked: it can raise the Minimum Connect, or change a
+  # script.
+  scope:
+    name: Scope
+    runs-on: ubuntu-latest
+    outputs:
+      needed: ${{ steps.scope.outputs.needed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # A pull request checks out a merge commit; its first parent is the
+          # base, to find what the pull request changed.
+          fetch-depth: 2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.18.0
+          package-manager-cache: false
+
+      - name: Scope
+        id: scope
+        run: node .github/scripts/checks-scope.mjs
+
   lint:
     name: Lint
-    if: ${{ !startsWith(github.head_ref, 'changeset-release/') }}
+    needs: scope
+    if: needs.scope.outputs.needed == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -46,12 +76,6 @@ jobs:
       - name: Lint
         run: pnpm lint
 
-      - name: Laymos
-        run: node .github/scripts/laymos-lint.mjs
-
-      - name: Monoverse
-        run: pnpm lint:monoverse
-
       - name: CI scripts
         run: node --test .github/scripts/*.test.mjs
 
@@ -60,7 +84,8 @@ jobs:
   # all of them.
   test:
     name: Test (${{ matrix.shard }}/4)
-    if: ${{ !startsWith(github.head_ref, 'changeset-release/') }}
+    needs: scope
+    if: needs.scope.outputs.needed == 'true'
     runs-on: ubuntu-latest
 
     strategy:
@@ -114,3 +139,24 @@ jobs:
       - name: Test
         if: steps.plan.outputs.count != '0'
         run: node .github/scripts/test.mjs
+
+  # Runs whatever happened before it: a skipped job would count as passed.
+  checks:
+    name: Checks
+    needs: [scope, lint, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lint and every test shard passed
+        env:
+          NEEDED: ${{ needs.scope.outputs.needed }}
+          SCOPE: ${{ needs.scope.result }}
+          LINT: ${{ needs.lint.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "scope: $SCOPE, needed: $NEEDED, lint: $LINT, test: $TEST"
+          case "$SCOPE/$NEEDED/$LINT/$TEST" in
+            success/true/success/success) ;;
+            success/false/skipped/skipped) echo "Only changesets and changelogs changed." ;;
+            *) echo "::error::Lint or a test shard did not pass." >&2; exit 1 ;;
+          esac

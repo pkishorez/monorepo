@@ -43,7 +43,8 @@
   "scripts": {
     "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
     "fmt": "vp fmt",
-    "lint": "vp check && tsc --noEmit && node src/cli/main.ts lint",
+    "lint": "vp check && pnpm lint:tsc && node src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
     "test": "vitest run src/tests"
   },
   "dependencies": {

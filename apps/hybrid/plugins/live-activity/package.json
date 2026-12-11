@@ -14,7 +14,8 @@
   },
   "scripts": {
     "fmt": "vp fmt",
-    "lint": "vp check && tsc --noEmit",
+    "lint": "vp check && pnpm lint:tsc",
+    "lint:tsc": "tsc --noEmit",
     "test": "vitest run",
     "widget": "ruby scripts/add-widget-target.rb ../../ios/App/App.xcodeproj"
   },
