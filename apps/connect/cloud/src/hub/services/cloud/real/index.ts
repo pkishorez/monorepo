@@ -21,6 +21,8 @@ import {
 
 const LIST_EVERY = '5 seconds';
 
+const REPORTS_WITHIN = '1 second';
+
 const ACCOUNT = 'connect-account';
 
 const EXPECT_USER = 'expect-user';
@@ -93,6 +95,7 @@ const pluginOf = ({ name, source }: PluginEntry): Plugin => ({
 
 interface Problem {
   readonly _tag: string;
+  readonly why?: string;
   readonly message: string;
 }
 
@@ -104,6 +107,8 @@ const reasonOf = (error: Problem): string => {
       return 'This app isn’t on your list any more.';
     case 'PluginOff':
       return 'This app is off on this Computer now.';
+    case 'ReloadFailed':
+      return error.why ?? error.message;
     default:
       return `Couldn’t reach Cloud: ${error.message}`;
   }
@@ -202,6 +207,10 @@ export const cloudLayer = Layer.effect(
             { id: change.computer, plugin: change.plugin },
             pinnedTo,
           );
+        case 'Reload':
+          return cloud
+            .Reload({ id: change.computer, plugin: change.plugin }, pinnedTo)
+            .pipe(Effect.andThen(Effect.sleep(REPORTS_WITHIN)));
         case 'Rename':
           return cloud.Rename(
             { id: change.computer, displayName: change.displayName },

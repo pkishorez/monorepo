@@ -5,6 +5,7 @@ export {
   keyFor,
   keyOf,
   listedOf,
+  missingLine,
   pluginInputOf,
   pluginKeys,
   pluginOfKey,
@@ -12,6 +13,7 @@ export {
   releaseKeys,
   reportedOf,
   routesOf,
+  runnerFor,
   saidOf,
   statusesOf,
 } from './selectors.js';

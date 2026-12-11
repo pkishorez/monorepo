@@ -32,6 +32,8 @@ export {
   Statuses,
 } from '../shared/index.js';
 export {
+  CHECKS_FLAG,
+  ChecksFailed,
   DESCRIBE_FLAG,
   MCP_PATH,
   PluginEnv,

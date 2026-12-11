@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { Effect, Exit, Layer, Scope } from 'effect';
 import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   HOST_PATH,
   HostApi,
@@ -23,7 +23,10 @@ import { containerOf, IMAGE } from '../real/docker/runner.js';
 import { hostAddress } from '../real/host.js';
 import { layer as runnerLayer } from '../real/index.js';
 
-afterEach(cleanUp);
+afterEach(() => {
+  vi.unstubAllEnvs();
+  cleanUp();
+});
 
 process.env['NODE_OPTIONS'] = [
   process.env['NODE_OPTIONS'],
@@ -178,6 +181,25 @@ const exitsWithItsCode = (kind: Kind) =>
   );
 
 describe('the Process Runner', () => {
+  it(
+    'answers with every check that failed, read from the last line the Plugin says, without its data or token',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const runner = (yield* Runner).runner('process');
+          vi.stubEnv('PLUGIN_DATA', '/somewhere');
+          vi.stubEnv('CONNECT_TOKEN', TOKEN);
+          expect(yield* runner.checks(fixture('checks.mjs'))).toEqual([
+            'Install git.',
+            'Install node.',
+          ]);
+          const [why] = yield* runner.checks(fixture('crash.mjs'));
+          expect(why).toContain('Its setup checks could not run');
+        }),
+      ),
+    30_000,
+  );
+
   it(
     'runs a Plugin on its port, with its data folder, its token and the Host API’s URL, until stopped',
     () => runsBare('process'),

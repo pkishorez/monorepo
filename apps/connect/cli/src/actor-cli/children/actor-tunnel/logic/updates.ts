@@ -55,6 +55,7 @@ export const updates: UpdatesOf<typeof TunnelShape> = {
     model: { key, previousKey: data.model.key },
     emit: { _tag: 'TunnelAddressChanged', url: urlOf(data), key },
   }),
+  RestartAsked: ({ plugin }) => ({ emit: { _tag: 'RestartAsked', plugin } }),
   KeyGraceEnded: ({ key }, { model }) =>
     model.previousKey === key ? { model: { previousKey: null } } : {},
 };

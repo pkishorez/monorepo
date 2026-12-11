@@ -1,4 +1,6 @@
 export {
+  crashedUpdates,
+  failedUpdates,
   init,
   preparingUpdates,
   readyUpdates,

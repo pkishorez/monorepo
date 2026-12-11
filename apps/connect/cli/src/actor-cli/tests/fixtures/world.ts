@@ -72,6 +72,8 @@ export interface Published {
   readonly minCli?: string;
   readonly tables?: string | null;
   readonly title?: string;
+  readonly checks?: boolean;
+  readonly runs?: ReadonlyArray<Kind>;
 }
 
 export interface WorldOptions {
@@ -89,6 +91,7 @@ export interface WorldOptions {
   readonly moveFails?: number;
   readonly moved?: MovedDefaults;
   readonly forced?: ReadonlyArray<string>;
+  readonly missing?: Readonly<Record<string, ReadonlyArray<string>>>;
 }
 
 interface Ran {
@@ -123,6 +126,7 @@ export const world = (options: WorldOptions = {}) => {
       ((): ReportAnswer => ({ _tag: 'Answered', plugins: [] })),
     reachable: true,
     startFails: options.startFails ?? (() => false),
+    missing: { ...options.missing } as Record<string, ReadonlyArray<string>>,
     published: { ...options.published } as Record<string, Published>,
   };
 
@@ -215,6 +219,12 @@ export const world = (options: WorldOptions = {}) => {
         ? ({ _tag: 'Unavailable', why: 'Docker is not available' } as const)
         : ({ _tag: 'Available' } as const),
     ),
+    checks: (file: string) =>
+      Effect.sync(() => {
+        const [plugin, version] = file.split('/').slice(-3);
+        events.push(`check ${plugin}@${version} on ${kind}`);
+        return state.missing[`${plugin}@${version}`] ?? [];
+      }),
     start: (start: {
       readonly id: string;
       readonly file: string;
@@ -334,6 +344,8 @@ export const world = (options: WorldOptions = {}) => {
       folder: `/cache/packages/${plugin}/${version}`,
       title: given.title ?? plugin,
       reach: null,
+      ...(given.checks === true ? { checks: true } : {}),
+      ...(given.runs === undefined ? {} : { runs: given.runs }),
       minCli: given.minCli ?? '0.0.0',
       tables: given.tables ?? null,
     };

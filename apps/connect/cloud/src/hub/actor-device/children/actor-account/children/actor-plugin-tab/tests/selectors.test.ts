@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { closedOf, framedUrlOf, isOpen } from '../logic/shared/index.ts';
+import {
+  brokenOf,
+  closedOf,
+  framedUrlOf,
+  isOpen,
+} from '../logic/shared/index.ts';
 import type { Standing } from '../logic/shared/index.ts';
 
 const tab = (standing: Standing) => ({
@@ -22,6 +27,26 @@ describe('a plugin tab', () => {
       expect(isOpen(tab(standing))).toBe(false);
       expect(closedOf(tab(standing))?.headline).toContain('Video');
     }
+  });
+
+  it('reloads only on the online Computers where it isn’t working', () => {
+    const place = (id: string, online: boolean, why: string | null) => ({
+      id,
+      computer: id,
+      online,
+      line: '',
+      tone: 'failed' as const,
+      stale: !online,
+      why,
+    });
+    const places = [
+      place('mac', true, 'Install yt-dlp.'),
+      place('box', false, null),
+      place('mini', true, null),
+    ];
+    expect(
+      brokenOf({ props: { title: 'Video', standing: 'failed', places } }),
+    ).toEqual(['mac']);
   });
 
   it('keeps its page once shown while the app restarts or fails, and opens none before that', () => {

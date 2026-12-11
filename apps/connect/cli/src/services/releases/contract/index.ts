@@ -1,5 +1,9 @@
 import { Context, Data, type Effect } from 'effect';
-import type { PluginSource, Reach } from '@kestack/connect-protocol/package';
+import type {
+  PluginSource,
+  Reach,
+  Runner,
+} from '@kestack/connect-protocol/package';
 
 export class ReleaseUnavailable extends Data.TaggedError('ReleaseUnavailable')<{
   readonly why: string;
@@ -25,6 +29,8 @@ export interface Release {
   readonly title: string;
   readonly reach: Reach | null;
   readonly takesLinks?: boolean;
+  readonly checks?: boolean;
+  readonly runs?: ReadonlyArray<Runner>;
   readonly minCli: string;
   readonly tables: string | null;
 }

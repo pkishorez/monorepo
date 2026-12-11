@@ -77,6 +77,8 @@ const pluginProcess = Effect.acquireRelease(
   ({ close }) => Effect.sync(close),
 );
 
+const restarted: Array<string> = [];
+
 const listening = (
   routes: Readonly<Record<string, Route>>,
   keys: ReadonlyArray<string> = [KEY],
@@ -87,6 +89,7 @@ const listening = (
       keys: () => keys,
       computer: () => COMPUTER,
       route: (plugin) => routes[plugin] ?? null,
+      restart: (plugin) => Effect.sync(() => void restarted.push(plugin)),
     }),
   );
 
@@ -310,6 +313,22 @@ describe('a signed call to a Plugin', () => {
           '/mcp',
           '/files/a/b.png',
         ]);
+      }),
+    ));
+
+  it('restarts a Plugin when Cloud signs a POST to its restart door, even one with no Release yet', () =>
+    live(
+      Effect.gen(function* () {
+        restarted.length = 0;
+        const port = yield* listening({});
+        const path = '/plugins/notes/restart';
+        expect((yield* call(port, path, { method: 'POST' })).status).toBe(401);
+        expect((yield* signedCall(port, path)).status).toBe(405);
+        expect(restarted).toEqual([]);
+        expect((yield* signedCall(port, path, { method: 'POST' })).status).toBe(
+          202,
+        );
+        expect(restarted).toEqual(['notes']);
       }),
     ));
 

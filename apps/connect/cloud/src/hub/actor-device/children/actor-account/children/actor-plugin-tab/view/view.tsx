@@ -5,6 +5,7 @@ import {
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
 import {
+  brokenOf,
   closedOf,
   framedUrlOf,
   type PluginTabShape,
@@ -46,6 +47,12 @@ export function Body(self: ViewPropsOf<typeof PluginTabShape>) {
         title={title}
         closed={closed}
         places={places}
+        reload={{
+          offered: brokenOf(self).length > 0,
+          busy: self.model.reloading,
+          refused: self.model.refused,
+          onReload: () => self.send({ _tag: 'ReloadChosen' }),
+        }}
         onComputers={toComputers}
       />
     );

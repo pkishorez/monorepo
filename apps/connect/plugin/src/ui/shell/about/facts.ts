@@ -1,5 +1,6 @@
 import type { UiUpdate } from '@kestack/connect-protocol/forward';
 import type { Computer, Session } from '../../transport.js';
+import { whyOf } from '../../working.js';
 import {
   accountBytes,
   type AccountUsage,
@@ -53,6 +54,7 @@ export interface ShownComputer {
   readonly id: string;
   readonly name: string;
   readonly online: boolean;
+  readonly broken: boolean;
   readonly version: string | null;
 }
 
@@ -61,6 +63,7 @@ export const computersOf = (session: Session | null) =>
     id: computer.id,
     name: computer.name,
     online: computer.online,
+    broken: whyOf(computer) !== null,
     version: computer.version ?? null,
   }));
 

@@ -1,5 +1,9 @@
 import { Clock, Effect, Layer, Stream, SubscriptionRef } from 'effect';
-import { type KitServices, Plugin } from '@kestack/connect-plugin/server';
+import {
+  type Check,
+  type KitServices,
+  Plugin,
+} from '@kestack/connect-plugin/server';
 import { NotALink } from '../actions.ts';
 import { VideoPlugin } from '../plugin.ts';
 import {
@@ -21,11 +25,18 @@ import {
   removed,
 } from './library.ts';
 import { cleanLink, sameVideo } from './links.ts';
-import type { Downloader, Ears, Judge, Setup, Workshop } from './services.ts';
+import {
+  type Downloader,
+  type Ears,
+  type Judge,
+  type Setup,
+  TOOLS,
+  type Workshop,
+} from './services.ts';
 import { claude } from './claude.ts';
 import { ffmpeg } from './ffmpeg.ts';
 import { sherpa } from './sherpa.ts';
-import { onPath, ytDlp } from './yt-dlp.ts';
+import { installLine, onPath, ytDlp } from './yt-dlp.ts';
 
 const titleOf = (link: string) => {
   const url = new URL(link);
@@ -34,8 +45,10 @@ const titleOf = (link: string) => {
 
 export const videoServer = <R extends KitServices<typeof VideoPlugin>>(
   services: Layer.Layer<Downloader | Setup | Workshop | Ears | Judge, never, R>,
+  checks: ReadonlyArray<Check> = [],
 ) =>
   Plugin.server(VideoPlugin, {
+    checks,
     layer: editing.pipe(
       Layer.provideMerge(opened),
       Layer.provideMerge(services),
@@ -105,4 +118,10 @@ export const videoServer = <R extends KitServices<typeof VideoPlugin>>(
 
 export default videoServer(
   Layer.mergeAll(ytDlp, onPath, ffmpeg, sherpa(), claude),
+  TOOLS.map((tool) =>
+    Plugin.hasProgram(
+      tool,
+      `${tool} is not installed. Run: ${installLine(process.platform, [tool])}`,
+    ),
+  ),
 );

@@ -107,10 +107,10 @@ the one MCP over every Plugin.
 `<plugin>-plugin.<zone>/*` is the **Plugin door**, and
 `<plugin>-plugin-<stage>.<zone>/*` on a PR or demo stage:
 
-| Path              | What it does                                                                                                                        |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `/`               | The Plugin UI's files, fetched from a Computer that runs the Plugin. Needs the cookie.                                              |
-| `/c/<computer>/…` | Forwarded to `/plugins/<plugin>/…` on that Computer: actions and files. Needs the cookie, and the Origin must be this Plugin's own. |
+| Path              | What it does                                                                                                                                   |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`               | The Plugin UI's files, fetched from a Computer that runs the Plugin. Needs the cookie.                                                         |
+| `/c/<computer>/…` | Forwarded to `/plugins/<plugin>/…` on that Computer: actions, files and `restart`. Needs the cookie, and the Origin must be this Plugin's own. |
 
 `connect.<zone>/mcp` is the one MCP over every Plugin, for Bot: each tool is
 named `<plugin>__<tool>` (a Plugin's name has no `_`, so the first `__`
@@ -135,7 +135,7 @@ A page taking a new build or Version by itself, with no prompt: the Hub
 when its service worker has the new build, a Plugin page when its door
 serves the UI of another Version (`ui` on `/connect/computers`). Once per
 build or Version in a tab session, never offline (ADR 0048).
-_Avoid_: update prompt, Reload button
+_Avoid_: update prompt, Reload (that is what the User sees for a Restart)
 
 **App manifest**:
 `/connect/manifest.webmanifest` on every Plugin door, with icons Cloud
@@ -209,7 +209,7 @@ _Avoid_: page, frontend, micro-frontend, shared modules, page shell lending
 plugin.ts      Plugin.define
 actions.ts     the action signatures, shared by UI and server
 tables.ts      std-toolkit tables, frozen versions and snapshots
-server.ts      Plugin.server(def, { layer, handlers }), or server/ when it grows
+server.ts      Plugin.server(def, { checks, layer, handlers }), or server/ when it grows
 ui/            the screen, a Kabuki tree, Plugin.ui
 assets/        files shipped with the Plugin, icon.svg among them
 tests/
@@ -241,6 +241,19 @@ Where a Plugin is on one Computer: Starting, Ready, Failed with why, or
 Stopped by the User, with a line the Plugin sets itself through
 `Plugin.status`, such as "Downloading 40%".
 _Avoid_: health, Running, Crashed
+
+**Setup check**:
+One thing a Plugin looks for on a Computer before it starts, such as a
+program: it gives `true`, or what the User should do. The CLI runs a
+Plugin's setup checks before each start and before it takes an update, and
+any message makes the Plugin Failed there, or holds the update (ADR 0056).
+_Avoid_: need, requirement, prerequisite, Check (that is `ke-connect check`)
+
+**Restart**:
+Starting a Plugin fresh on one Computer, its Setup checks first, asked from
+the Hub or the Plugin's own page through the Forward, or over the Computer
+API. The User sees **Reload** (ADR 0056).
+_Avoid_: retry, Own reload (that is a page taking a new Version)
 
 ### Three callers
 
@@ -286,12 +299,12 @@ error?, for?, changes?, confirm? })` declares an action; `for` is `'rpc'`, `'mcp
 true` marks one that changes something, and `confirm: true` one Bot asks the
 User about before it calls it. `Action.stream(name, { input?,
 output, error? })` declares a stream, RPC only. `Plugin.define({ name,
-title, about, minCli, tables, actions, reach?, takesLinks? })` declares the Plugin. The
+title, about, minCli, tables, actions, runs?, reach?, takesLinks? })` declares the Plugin. The
 types derive an Effect `RpcGroup` and an `effect/ai` Toolkit from it.
 _Avoid_: Plugin Contract, Plugin.answer
 
 **Server door**:
-`@kestack/connect-plugin/server`. `Plugin.server(def, { layer?, handlers })`
+`@kestack/connect-plugin/server`. `Plugin.server(def, { checks?, layer?, handlers })`
 takes one handler per action; a missing or mistyped one is a type error.
 The `layer` is built once at start and closed at stop. Handlers may use the
 kit services: `Plugin.table(t)` (declared tables only), `Plugin.files`,
@@ -347,7 +360,7 @@ _Avoid_: share (alone), intent
 
 **Session**:
 What a Plugin door's `/connect/computers` answers: the Active Account and
-the Computers it runs the Plugin on, each with the Version it runs. The kit keeps the account of the last
+the Computers it runs the Plugin on, each with the Version it runs and its Status. The kit keeps the account of the last
 fresh one, so a page opened offline opens on it, and its Computers, in the
 kit's Replica `connect`. Only a fresh Session prunes anything.
 _Avoid_: whoami, directory, computers list (as the kit's)

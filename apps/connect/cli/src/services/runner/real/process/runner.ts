@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
 import { Effect } from 'effect';
-import { PluginEnv } from '@kestack/connect-protocol/heartbeat';
+import { CHECKS_FLAG, PluginEnv } from '@kestack/connect-protocol/heartbeat';
 import type { PluginRunner, RunnerStart } from '../../contract/index.js';
+import { answeredChecks } from '../checks.js';
 import { stopChild, watched } from '../child.js';
 
 const HOST = '127.0.0.1';
@@ -19,6 +20,7 @@ const envOf = (start: RunnerStart, cloud: string) => ({
 
 export const processRunner = (cloud: string): PluginRunner => ({
   available: Effect.succeed({ _tag: 'Available' }),
+  checks: (file) => answeredChecks(process.execPath, [file, CHECKS_FLAG]),
   start: (start) =>
     Effect.acquireRelease(
       Effect.suspend(() => {

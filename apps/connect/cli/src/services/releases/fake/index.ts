@@ -25,6 +25,7 @@ const releaseOf = (published: Published): Release => ({
   folder: `/fake/cache/packages/${published.plugin}/${published.version}`,
   title: `${published.plugin[0]?.toUpperCase() ?? ''}${published.plugin.slice(1)}`,
   reach: null,
+  checks: true,
   minCli: published.minCli,
   tables: published.tables,
 });

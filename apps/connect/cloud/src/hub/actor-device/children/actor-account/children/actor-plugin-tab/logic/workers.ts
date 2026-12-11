@@ -73,6 +73,11 @@ const hear =
   };
 
 export const workers: WorkersOf<typeof PluginTabShape> = {
+  forget: {
+    while: ({ model, props }) =>
+      model.refused !== null && props.standing !== 'failed',
+    run: (self) => self.send({ _tag: 'ReloadEnded', refused: null }),
+  },
   line: {
     run: (self) =>
       Effect.gen(function* () {

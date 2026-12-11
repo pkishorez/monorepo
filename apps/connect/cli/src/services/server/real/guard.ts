@@ -1,5 +1,6 @@
 import {
   FORWARD_HEADER,
+  RESTART_PATH,
   verifyForward,
 } from '@kestack/connect-protocol/forward';
 
@@ -20,7 +21,7 @@ export const STARTING: Refusal = {
   text: 'This Plugin is starting; try again shortly',
 };
 
-export type Door = 'ui' | 'rpc' | 'mcp' | 'files';
+export type Door = 'ui' | 'rpc' | 'mcp' | 'files' | 'restart';
 
 export interface Asked {
   readonly plugin: string;
@@ -36,6 +37,7 @@ const doorOf = (rest: string): Door | null => {
   if (rest.startsWith('/files/')) return 'files';
   if (rest === '/rpc') return 'rpc';
   if (rest === '/mcp') return 'mcp';
+  if (rest === RESTART_PATH) return 'restart';
   return null;
 };
 

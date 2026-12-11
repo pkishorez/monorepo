@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { ComputerKind } from '../shared/index.js';
+import { ComputerKind, PluginStatus } from '../shared/index.js';
 
 export const SESSION_PATH = '/connect/computers';
 
@@ -11,6 +11,7 @@ export const DoorComputer = Schema.Struct({
   online: Schema.Boolean,
   kind: Schema.optionalKey(Schema.NullOr(ComputerKind)),
   version: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  status: Schema.optionalKey(Schema.NullOr(PluginStatus)),
 });
 export type DoorComputer = typeof DoorComputer.Type;
 

@@ -1,6 +1,12 @@
+import { join } from 'node:path';
 import { Duration, Effect, Equal, Schedule, Stream } from 'effect';
 import type { InstanceOf, SelfOf, WorkersOf } from '@kestack/kabuki/types';
-import { sameSecret, UnknownToken } from '@kestack/connect-protocol/heartbeat';
+import {
+  type Runner as Kind,
+  sameSecret,
+  UnknownToken,
+} from '@kestack/connect-protocol/heartbeat';
+import { SERVER_FILE } from '@kestack/connect-protocol/package';
 import {
   NoSuchPlugin,
   type OfPlugin,
@@ -17,6 +23,7 @@ import {
   pluginOfReleaseKey,
   type PluginsShape,
   releaseKeys,
+  runnerFor,
   statusesOf,
 } from './shared/index.js';
 
@@ -34,6 +41,11 @@ const listed = (self: PluginsSelf) =>
     self.send({ _tag: 'PluginsListed', plugins: [...props.runs] }),
   );
 
+const restartsAsked = (self: PluginsSelf) =>
+  Effect.flatMap(self.get, ({ props }) =>
+    self.send({ _tag: 'RestartsAsked', counts: props.restartsAsked }),
+  );
+
 const ownerOf = (model: Model, token: string): string | null => {
   for (const key of pluginKeys(model)) {
     const held = model.places[key]?.token;
@@ -42,7 +54,34 @@ const ownerOf = (model: Model, token: string): string | null => {
   return null;
 };
 
-const checkOnce = (self: PluginsSelf, plugin: string) =>
+const HELD_CHECKS_EVERY = '1 minute';
+
+type Checks = (
+  kind: Kind,
+  file: string,
+) => Effect.Effect<ReadonlyArray<string>, never, Runner>;
+
+const heldChecks = Effect.sync((): Checks => {
+  let last: {
+    readonly key: string;
+    readonly answer: Effect.Effect<ReadonlyArray<string>>;
+  } | null = null;
+  return (kind, file) =>
+    Effect.gen(function* () {
+      const key = `${kind} ${file}`;
+      if (last?.key !== key) {
+        const runner = (yield* Runner).runner(kind);
+        const answer = yield* Effect.cachedWithTTL(
+          runner.checks(file),
+          HELD_CHECKS_EVERY,
+        );
+        last = { key, answer };
+      }
+      return yield* last.answer;
+    });
+});
+
+const checkOnce = (self: PluginsSelf, plugin: string, checks: Checks) =>
   Effect.gen(function* () {
     const { model } = yield* self.get;
     const run = model.runs[plugin];
@@ -72,8 +111,17 @@ const checkOnce = (self: PluginsSelf, plugin: string) =>
     });
     const settles = breaks.length === 0 || release.version === last;
     if (forced && settles) yield* Effect.ignore(store.unforce(plugin));
+    const kind = runnerFor(run.runner, release.runs);
+    const updating = last !== null && last !== release.version;
+    const missing = !updating
+      ? []
+      : kind === null
+        ? ['It cannot run in Docker.']
+        : release.checks === true
+          ? yield* checks(kind, join(release.folder, SERVER_FILE))
+          : [];
     const kept =
-      settles || forced || last === null
+      last === null || ((settles || forced) && missing.length === 0)
         ? null
         : yield* releases.kept(plugin, last);
     yield* self.send({
@@ -82,19 +130,22 @@ const checkOnce = (self: PluginsSelf, plugin: string) =>
       release: { ...release },
       last,
       breaks: [...breaks],
+      missing: [...missing],
       forced: forced && !settles,
       kept: kept === null ? null : { ...kept },
     });
   });
 
 const release = (self: PluginsSelf, key: string) =>
-  checkOnce(self, pluginOfReleaseKey(key)).pipe(
-    Effect.andThen(
-      Effect.flatMap(self.get, ({ model }) =>
-        Effect.sleep(Duration.millis(model.releasesEvery)),
+  Effect.flatMap(heldChecks, (checks) =>
+    checkOnce(self, pluginOfReleaseKey(key), checks).pipe(
+      Effect.andThen(
+        Effect.flatMap(self.get, ({ model }) =>
+          Effect.sleep(Duration.millis(model.releasesEvery)),
+        ),
       ),
+      Effect.forever,
     ),
-    Effect.forever,
   );
 
 const HOST_AGAIN = Schedule.min([
@@ -136,7 +187,7 @@ const host = (self: PluginsSelf) =>
       .host({
         setStatus: (token, status) =>
           Effect.flatMap(known(token), ({ key }) =>
-            self.send({ _tag: 'StatusSet', key, status }),
+            self.send({ _tag: 'StatusSet', key, token, status }),
           ),
         credential: (token) =>
           Effect.map(known(token), ({ key, model }) =>
@@ -195,6 +246,13 @@ export const workers: WorkersOf<typeof PluginsShape> = {
     each: (data) =>
       listChanged(data) ? [JSON.stringify(listedOf(data.props.runs))] : [],
     run: listed,
+  },
+  restartsAsked: {
+    each: ({ model, props }) =>
+      Equal.equals(model.restartsAsked, props.restartsAsked)
+        ? []
+        : [JSON.stringify(props.restartsAsked)],
+    run: restartsAsked,
   },
   release: { each: ({ model }) => releaseKeys(model), run: release },
   host: { run: host },

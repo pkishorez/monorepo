@@ -35,6 +35,7 @@ export const Cli = CliShape.build({
               key,
             }),
             TunnelFailed: ({ reason }) => ({ _tag: 'TunnelFailed', reason }),
+            RestartAsked: ({ plugin }) => ({ _tag: 'RestartAsked', plugin }),
           },
         }),
         plugins: Actor.child(Plugins, {
@@ -46,7 +47,10 @@ export const Cli = CliShape.build({
             computerSocket: model.settings.computerSocket,
             releasesEvery: model.settings.releasesEvery,
           }),
-          props: ({ model }) => ({ runs: model.runs }),
+          props: ({ model }) => ({
+            runs: model.runs,
+            restartsAsked: model.restartsAsked,
+          }),
           emits: {
             Changed: ({ plugins, routes }) => ({
               _tag: 'PluginsChanged',

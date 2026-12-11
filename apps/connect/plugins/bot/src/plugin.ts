@@ -22,6 +22,7 @@ export const BotPlugin = Plugin.define({
   about:
     'Bots you make, each with its own instructions, the apps it may use and an optional schedule, run by Claude on your Computers. It asks you before it removes or overwrites anything.',
   minCli: '0.0.6',
+  runs: ['process'],
   reach: 'all',
   takesLinks: true,
   tables: [botTable],

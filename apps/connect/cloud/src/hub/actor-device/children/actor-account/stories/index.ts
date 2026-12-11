@@ -4,7 +4,10 @@ import {
   emptyStories as computersEmpty,
   stories as computersStories,
 } from '../children/actor-computers/stories/index.ts';
-import { stories as tabStories } from '../children/actor-plugin-tab/stories/index.ts';
+import {
+  brokenStories as tabBroken,
+  stories as tabStories,
+} from '../children/actor-plugin-tab/stories/index.ts';
 import {
   checkingStories as settingsChecking,
   stories as settingsStories,
@@ -274,6 +277,22 @@ export const stories = [
                   standing('plugin:todos', 'running'),
                   badge('plugin:todos', null),
                 ),
+              }),
+              story('opens Todos, which misses a tool it needs', {
+                steps: [
+                  Story.control('cloud', 'SetMissing', {
+                    email: ADA,
+                    computer: 'Ada-MacBook',
+                    plugin: 'todos',
+                    missing: 'git is not installed. Run: brew install git',
+                  }),
+                  tab('plugin:todos'),
+                ],
+                expect: listed(
+                  showing('plugin:todos'),
+                  standing('plugin:todos', 'failed'),
+                ),
+                next: [story.child('tabs', 'plugin:todos', tabBroken)],
               }),
               story('Todos fails', {
                 steps: [report('todos', 'Failed', 'Port 4100 is taken.')],

@@ -65,3 +65,53 @@ export const stories = [
     ],
   }),
 ];
+
+const misses = (missing: string | null) =>
+  Story.control('cloud', 'SetMissing', {
+    email: 'ada@kestack.test',
+    computer: 'Ada-MacBook',
+    plugin: APP,
+    missing,
+  });
+
+const connectIs = (connect: 'current' | 'old') =>
+  Story.control('cloud', 'SetConnect', { connect });
+
+const reload = story.send({ _tag: 'ReloadChosen' });
+
+const broken = (tab: Seen) =>
+  tab.props?.standing === 'failed' && !tab.model.reloading;
+
+export const brokenStories = [
+  story('reloads it before anything is fixed', {
+    steps: [reload],
+    expect: broken,
+  }),
+  story('installs what is missing, then reloads it', {
+    steps: [misses(null), reload],
+    expect: (tab) => tab.props?.standing === 'running',
+  }),
+  story('reloads it while Connect there is too old to', {
+    steps: [connectIs('old'), reload],
+    expect: (tab) => broken(tab) && tab.model.refused !== null,
+    next: [
+      story('it stops there, and the refusal goes', {
+        steps: [
+          Story.control('cloud', 'ReportStatus', {
+            email: 'ada@kestack.test',
+            computer: 'Ada-MacBook',
+            plugin: APP,
+            status: 'Stopped',
+            line: null,
+          }),
+        ],
+        expect: (tab) => tab.model.refused === null,
+      }),
+      story('updates Connect there, and reloads it', {
+        steps: [connectIs('current'), misses(null), reload],
+        expect: (tab) =>
+          tab.props?.standing === 'running' && tab.model.refused === null,
+      }),
+    ],
+  }),
+];

@@ -36,6 +36,7 @@ const previousGone = (data: string) =>
 
 const oneAtATime = (runner: PluginRunner): PluginRunner => ({
   available: runner.available,
+  checks: runner.checks,
   start: (start) =>
     Effect.gen(function* () {
       if (!(yield* previousGone(start.data)))

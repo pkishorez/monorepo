@@ -1,12 +1,13 @@
 import { execFile, spawn } from 'node:child_process';
 import { basename, dirname } from 'node:path';
 import { Duration, Effect } from 'effect';
-import { PluginEnv } from '@kestack/connect-protocol/heartbeat';
+import { CHECKS_FLAG, PluginEnv } from '@kestack/connect-protocol/heartbeat';
 import type {
   Availability,
   PluginRunner,
   RunnerStart,
 } from '../../contract/index.js';
+import { answeredChecks } from '../checks.js';
 import { GRACE, stopChild, waitExit, watched } from '../child.js';
 
 export const IMAGE = 'node:24-alpine';
@@ -68,15 +69,10 @@ const userOf = () => {
     : ['--user', `${uid}:${gid}`];
 };
 
-export const argsOf = (
-  start: RunnerStart,
-  platform: NodeJS.Platform = process.platform,
-) => [
+const closedOff = () => [
   'run',
   '--rm',
   '--init',
-  '--name',
-  containerOf(start.id),
   ...userOf(),
   '--cap-drop',
   'ALL',
@@ -85,6 +81,15 @@ export const argsOf = (
   '--read-only',
   '--tmpfs',
   '/tmp',
+];
+
+export const argsOf = (
+  start: RunnerStart,
+  platform: NodeJS.Platform = process.platform,
+) => [
+  ...closedOff(),
+  '--name',
+  containerOf(start.id),
   ...(platform === 'linux' ? [`--add-host=${HOST_NAME}:host-gateway`] : []),
   '--publish',
   `127.0.0.1:${start.port}:${INSIDE_PORT}`,
@@ -96,6 +101,16 @@ export const argsOf = (
   IMAGE,
   'node',
   `${PACKAGE}/${basename(start.file)}`,
+];
+
+const checksArgs = (file: string) => [
+  ...closedOff(),
+  '--volume',
+  `${dirname(file)}:${PACKAGE}:ro`,
+  IMAGE,
+  'node',
+  `${PACKAGE}/${basename(file)}`,
+  CHECKS_FLAG,
 ];
 
 const envOf = (start: RunnerStart, cloud: string) => ({
@@ -111,6 +126,7 @@ const envOf = (start: RunnerStart, cloud: string) => ({
 
 export const dockerRunner = (cloud: string): PluginRunner => ({
   available,
+  checks: (file) => answeredChecks('docker', checksArgs(file)),
   start: (start) =>
     Effect.acquireRelease(
       Effect.gen(function* () {

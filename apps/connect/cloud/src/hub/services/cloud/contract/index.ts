@@ -70,6 +70,7 @@ export type Change =
   | ({ readonly _tag: 'TurnOff' } & PluginAt)
   | ({ readonly _tag: 'Stop' } & PluginAt)
   | ({ readonly _tag: 'Start' } & PluginAt)
+  | ({ readonly _tag: 'Reload' } & PluginAt)
   | {
       readonly _tag: 'Rename';
       readonly computer: string;

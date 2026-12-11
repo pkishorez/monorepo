@@ -23,5 +23,6 @@ export interface ServerOptions {
   readonly keys: () => ReadonlyArray<string>;
   readonly computer: () => string;
   readonly route: (plugin: string) => Route | null;
+  readonly restart: (plugin: string) => Effect.Effect<void>;
   readonly now?: () => number;
 }

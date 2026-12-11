@@ -11,6 +11,7 @@ import type {
   AnyDefinition,
   ComputerClient,
 } from '../shared/index.js';
+import { failedChecks } from './checks.js';
 import type { PluginServer } from './server.js';
 import { mcpRoutes, rpcHandlers, started, toolHandlers } from './server.js';
 import {
@@ -30,6 +31,7 @@ export interface Tested<D extends AnyDefinition> {
     params: object,
   ) => Effect.Effect<unknown, unknown>;
   readonly mcp: (request: Request) => Promise<Response>;
+  readonly checks: Effect.Effect<ReadonlyArray<string>>;
   readonly lines: () => ReadonlyArray<string>;
   readonly files: () => ReadonlyArray<string>;
 }
@@ -174,6 +176,7 @@ export const test = <D extends AnyDefinition>(
             last._tag === 'Some' ? last.value.result : undefined,
           ),
         ),
+      checks: failedChecks(plugin.checks),
       lines: () => [...lines],
       files: () => [...files.kept.keys()].sort(),
     };

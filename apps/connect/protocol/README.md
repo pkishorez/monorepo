@@ -80,6 +80,8 @@ pnpm add @kestack/connect-protocol effect
 | `RPC_PATH`          | Where a Plugin server serves its RPC.                                                                           |
 | `MCP_PATH`          | Where a Plugin server serves its MCP.                                                                           |
 | `DESCRIBE_FLAG`     | The flag that makes a Plugin server describe itself and exit.                                                   |
+| `CHECKS_FLAG`       | The flag that makes a Plugin server run its setup checks, print what failed and exit.                           |
+| `ChecksFailed`      | The Schema of what it prints: every message, none when all passed.                                              |
 | `sameSecret`        | Compares two secrets in constant time.                                                                          |
 
 ### `@kestack/connect-protocol/forward`
@@ -87,7 +89,7 @@ pnpm add @kestack/connect-protocol effect
 | Export               | What it does                                                                                              |
 | -------------------- | --------------------------------------------------------------------------------------------------------- |
 | `Caller`             | The Schema of who calls: You, `Plugin` with its name, or the Bot.                                         |
-| `Door`               | The Schema of the door a call comes through: `ui`, `rpc`, `files` or `mcp`.                               |
+| `Door`               | The Schema of the door a call comes through: `ui`, `rpc`, `files`, `mcp` or `restart`.                    |
 | `mayCall`            | Whether a Caller may call a Plugin through a door: the one access check.                                  |
 | `pluginCaller`       | The Caller a Plugin is: the Bot only for the official `bot` with `reach: 'all'`.                          |
 | `isOfficial`         | Whether a Source is Connect's own `bot`: from its repository, or a folder.                                |
@@ -98,6 +100,7 @@ pnpm add @kestack/connect-protocol effect
 | `FORWARD_MAX_AGE`    | 60 seconds, how old a signed forward may be.                                                              |
 | `forwardPath`        | The path a forward reaches on a Tunnel: `/plugins/<plugin><rest>`.                                        |
 | `UI_PATH`            | `/ui`, where a Plugin door serves its UI's files.                                                         |
+| `RESTART_PATH`       | `/restart`, where a signed `POST` restarts a Plugin on its Computer.                                      |
 | `HEALTH`             | `/health`, the one path on a Computer's tunnel that needs no signature.                                   |
 | `signCredential`     | Signs a Credential, the User, Computer, Plugin and time, with the Computer Key.                           |
 | `verifyCredential`   | Checks a Credential's signature and age, giving it back or `null`.                                        |
@@ -115,7 +118,7 @@ pnpm add @kestack/connect-protocol effect
 | `SESSION_PATH`       | `/connect/computers`, where a door tells its page the account and its Computers.                          |
 | `DoorSession`        | The Schema of that answer: `{ account, computers, ui? }`, `ui` the Version the door serves the UI of now. |
 | `UI_VERSION_HEADER`  | `x-connect-version`, the Version of the Computer a door's UI file came from.                              |
-| `DoorComputer`       | The Schema of one Computer a door lists: `{ id, name, online, kind? }`.                                   |
+| `DoorComputer`       | The Schema of one Computer a door lists: `{ id, name, online, kind?, version?, status? }`.                |
 
 ### `@kestack/connect-protocol/frame`
 
@@ -140,71 +143,72 @@ What the Hub and a page it frames say to each other, by `postMessage`.
 
 ### `@kestack/connect-protocol/package`
 
-| Export              | What it does                                                                                          |
-| ------------------- | ----------------------------------------------------------------------------------------------------- |
-| `PluginPackage`     | The Schema of `plugin.json`: name, title, about, MCP, `minCli`, `reach`, each file's sha256.          |
-| `PluginPackageJson` | `PluginPackage` read from and written to JSON text.                                                   |
-| `Reach`             | The Schema of `reach`: only `all`, which `mayCall` grants to the official `bot` alone.                |
-| `PluginName`        | A Plugin's name, a lowercase folder name of up to 63 characters.                                      |
-| `PluginHash`        | A sha256 in hex.                                                                                      |
-| `PluginUses`        | The Schema of the Plugins a page may reach: a list of names, or `*`.                                  |
-| `SemVer`            | The Schema of a version such as `0.12.0`.                                                             |
-| `belowMinimum`      | Whether a version is older than a minimum.                                                            |
-| `packageHash`       | The sha256 in hex of a `plugin.json`'s bytes.                                                         |
-| `PackageFile`       | The Schema of the file names a built Plugin may ship.                                                 |
-| `PackageFileName`   | The Schema of the files a built Plugin may be asked for: `plugin.json` and the files it names.        |
-| `PackageFiles`      | The Schema of `plugin.json`'s `files`.                                                                |
-| `PACKAGE_FILE`      | `plugin.json`.                                                                                        |
-| `SERVER_FILE`       | `server.mjs`.                                                                                         |
-| `UI_FILE`           | `ui.mjs`.                                                                                             |
-| `UI_CSS_FILE`       | `ui.css`.                                                                                             |
-| `ICON_FILE`         | `icon.svg`.                                                                                           |
-| `TABLES_FILE`       | `tables.json`.                                                                                        |
-| `SHARED_MODULES`    | The modules Cloud lends a Plugin UI today.                                                            |
-| `SharedModule`      | The Schema of one of them.                                                                            |
-| `SHARED_SCHEME`     | `connect-shared:`.                                                                                    |
-| `sharedSpecifier`   | The specifier `ui.mjs` imports one shared module by.                                                  |
-| `sharedIn`          | Every shared module a `ui.mjs` imports.                                                               |
-| `linkShared`        | Points each shared import of a `ui.mjs` at a URL.                                                     |
-| `readPackage`       | Reads `plugin.json`'s bytes, failing with `PackageInvalid`.                                           |
-| `loadPackage`       | Reads a built Plugin file by file, checking each against `plugin.json` and `plugin.json` by its hash. |
-| `filesOf`           | The files a `plugin.json` names, with their sha256.                                                   |
-| `verify`            | Checks bytes against a sha256.                                                                        |
-| `sha256`            | The sha256 in hex of some bytes.                                                                      |
-| `PackageInvalid`    | The error for a built Plugin that does not check out.                                                 |
-| `readTables`        | Reads `tables.json` into std-toolkit table snapshots, failing with `TablesUnreadable`.                |
-| `TablesUnreadable`  | The error for a `tables.json` that is not a list of table snapshots.                                  |
-| `tableBreaks`       | How a Release's `tables.json` would break the tables kept from earlier Releases, one line each.       |
-| `releaseTag`        | The GitHub release tag of a Plugin's version: `<plugin>@<version>`.                                   |
-| `releaseAsset`      | The asset that release carries: `<plugin>-<version>.tgz`.                                             |
-| `versionOfTag`      | The semver a tag gives for a Plugin, or `null` when it is another Plugin's or no semver.              |
-| `localVersion`      | The version of a local folder's build: `local-` and the first 12 digits of its content hash.          |
-| `LOCAL_PREFIX`      | `local-`.                                                                                             |
-| `PluginSource`      | The Schema of where a Plugin comes from: `GitHub` with owner, repo and Plugin, or a local `Folder`.   |
-| `nameOfSource`      | The Plugin name a Source gives: the GitHub Plugin, or the folder's name, or `null`.                   |
-| `parseSource`       | Reads `github.com/<owner>/<repo>#<plugin>` or a folder path, failing with `SourceInvalid`.            |
-| `sourceText`        | Writes a source back as text.                                                                         |
-| `SourceInvalid`     | The error for text that is neither.                                                                   |
+| Export              | What it does                                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `PluginPackage`     | The Schema of `plugin.json`: name, title, about, MCP, `minCli`, `reach`, `checks`, `runs`, each file's sha256. |
+| `PluginPackageJson` | `PluginPackage` read from and written to JSON text.                                                            |
+| `Reach`             | The Schema of `reach`: only `all`, which `mayCall` grants to the official `bot` alone.                         |
+| `PluginName`        | A Plugin's name, a lowercase folder name of up to 63 characters.                                               |
+| `PluginHash`        | A sha256 in hex.                                                                                               |
+| `PluginUses`        | The Schema of the Plugins a page may reach: a list of names, or `*`.                                           |
+| `SemVer`            | The Schema of a version such as `0.12.0`.                                                                      |
+| `belowMinimum`      | Whether a version is older than a minimum.                                                                     |
+| `packageHash`       | The sha256 in hex of a `plugin.json`'s bytes.                                                                  |
+| `PackageFile`       | The Schema of the file names a built Plugin may ship.                                                          |
+| `PackageFileName`   | The Schema of the files a built Plugin may be asked for: `plugin.json` and the files it names.                 |
+| `PackageFiles`      | The Schema of `plugin.json`'s `files`.                                                                         |
+| `PACKAGE_FILE`      | `plugin.json`.                                                                                                 |
+| `SERVER_FILE`       | `server.mjs`.                                                                                                  |
+| `UI_FILE`           | `ui.mjs`.                                                                                                      |
+| `UI_CSS_FILE`       | `ui.css`.                                                                                                      |
+| `ICON_FILE`         | `icon.svg`.                                                                                                    |
+| `TABLES_FILE`       | `tables.json`.                                                                                                 |
+| `SHARED_MODULES`    | The modules Cloud lends a Plugin UI today.                                                                     |
+| `SharedModule`      | The Schema of one of them.                                                                                     |
+| `SHARED_SCHEME`     | `connect-shared:`.                                                                                             |
+| `sharedSpecifier`   | The specifier `ui.mjs` imports one shared module by.                                                           |
+| `sharedIn`          | Every shared module a `ui.mjs` imports.                                                                        |
+| `linkShared`        | Points each shared import of a `ui.mjs` at a URL.                                                              |
+| `readPackage`       | Reads `plugin.json`'s bytes, failing with `PackageInvalid`.                                                    |
+| `loadPackage`       | Reads a built Plugin file by file, checking each against `plugin.json` and `plugin.json` by its hash.          |
+| `filesOf`           | The files a `plugin.json` names, with their sha256.                                                            |
+| `verify`            | Checks bytes against a sha256.                                                                                 |
+| `sha256`            | The sha256 in hex of some bytes.                                                                               |
+| `PackageInvalid`    | The error for a built Plugin that does not check out.                                                          |
+| `readTables`        | Reads `tables.json` into std-toolkit table snapshots, failing with `TablesUnreadable`.                         |
+| `TablesUnreadable`  | The error for a `tables.json` that is not a list of table snapshots.                                           |
+| `tableBreaks`       | How a Release's `tables.json` would break the tables kept from earlier Releases, one line each.                |
+| `releaseTag`        | The GitHub release tag of a Plugin's version: `<plugin>@<version>`.                                            |
+| `releaseAsset`      | The asset that release carries: `<plugin>-<version>.tgz`.                                                      |
+| `versionOfTag`      | The semver a tag gives for a Plugin, or `null` when it is another Plugin's or no semver.                       |
+| `localVersion`      | The version of a local folder's build: `local-` and the first 12 digits of its content hash.                   |
+| `LOCAL_PREFIX`      | `local-`.                                                                                                      |
+| `PluginSource`      | The Schema of where a Plugin comes from: `GitHub` with owner, repo and Plugin, or a local `Folder`.            |
+| `nameOfSource`      | The Plugin name a Source gives: the GitHub Plugin, or the folder's name, or `null`.                            |
+| `parseSource`       | Reads `github.com/<owner>/<repo>#<plugin>` or a folder path, failing with `SourceInvalid`.                     |
+| `sourceText`        | Writes a source back as text.                                                                                  |
+| `SourceInvalid`     | The error for text that is neither.                                                                            |
 
 ### `@kestack/connect-protocol/hub`
 
-| Export               | What it does                                                                                                                                 |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HubApi`             | The Hub's RPC group, signed in: `List`, `Rename`, `Remove`, `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop`, `Start`. |
-| `HUB_PATH`           | `/rpc/app`.                                                                                                                                  |
-| `Connection`         | The ESchema of one Computer as the Hub sees it, with its Plugins.                                                                            |
-| `ComputerPlugin`     | The Schema of one Plugin on a Computer: Runner, whether it runs, on, Version, Status.                                                        |
-| `PluginEntry`        | The ESchema of one Plugin on the User's Plugin list: name, Source, official (only Connect's own `bot`), the Computers it is off on.          |
-| `DISPLAY_NAME_MAX`   | The longest Display Name.                                                                                                                    |
-| `ConnectionNotFound` | The error for a Computer the User does not have.                                                                                             |
-| `PluginNotFound`     | The error for a Plugin not on the User's list.                                                                                               |
-| `PluginOff`          | The error for a Plugin that is off on that Computer.                                                                                         |
-| `PluginTaken`        | The error for a name already on the User's list.                                                                                             |
-| `TOOL_SEPARATOR`     | `__`, between the Plugin and the tool in a name of the one MCP.                                                                              |
-| `toolOf`             | Names a tool of the one MCP: `toolOf('todos', 'add')` is `todos__add`.                                                                       |
-| `splitTool`          | Reads a name of the one MCP back into its Plugin and tool, at the first `__`, or `null`.                                                     |
-| `COMPUTER_ARGUMENT`  | `computer`, the argument Cloud adds to every MCP tool.                                                                                       |
-| `COMPUTERS_TOOL`     | `computers`, the tool Cloud adds to every MCP, listing the Computers.                                                                        |
+| Export               | What it does                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `HubApi`             | The Hub's RPC group, signed in: `List`, `Rename`, `Remove`, `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop`, `Start`, `Reload`. |
+| `HUB_PATH`           | `/rpc/app`.                                                                                                                                            |
+| `Connection`         | The ESchema of one Computer as the Hub sees it, with its Plugins.                                                                                      |
+| `ComputerPlugin`     | The Schema of one Plugin on a Computer: Runner, whether it runs, on, Version, Status.                                                                  |
+| `PluginEntry`        | The ESchema of one Plugin on the User's Plugin list: name, Source, official (only Connect's own `bot`), the Computers it is off on.                    |
+| `DISPLAY_NAME_MAX`   | The longest Display Name.                                                                                                                              |
+| `ConnectionNotFound` | The error for a Computer the User does not have.                                                                                                       |
+| `PluginNotFound`     | The error for a Plugin not on the User's list.                                                                                                         |
+| `PluginOff`          | The error for a Plugin that is off on that Computer.                                                                                                   |
+| `ReloadFailed`       | The error when a Computer could not be asked to restart a Plugin, with `why`.                                                                          |
+| `PluginTaken`        | The error for a name already on the User's list.                                                                                                       |
+| `TOOL_SEPARATOR`     | `__`, between the Plugin and the tool in a name of the one MCP.                                                                                        |
+| `toolOf`             | Names a tool of the one MCP: `toolOf('todos', 'add')` is `todos__add`.                                                                                 |
+| `splitTool`          | Reads a name of the one MCP back into its Plugin and tool, at the first `__`, or `null`.                                                               |
+| `COMPUTER_ARGUMENT`  | `computer`, the argument Cloud adds to every MCP tool.                                                                                                 |
+| `COMPUTERS_TOOL`     | `computers`, the tool Cloud adds to every MCP, listing the Computers.                                                                                  |
 
 ## Usage
 

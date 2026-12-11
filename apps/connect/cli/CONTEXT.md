@@ -43,7 +43,7 @@ Cli                                              (root)
 
 Plugins                                          one State; every Plugin this Computer runs
 ├── worker listed                                sends PluginsListed when the Prop changes; only Plugins turned on are kept
-├── worker release × running Plugin and source   every releasesEvery: the newest Release, the forced flag, the Table check, and the Release it ran last if the new one breaks
+├── worker release × running Plugin and source   every releasesEvery: the newest Release, the forced flag, the Table check, its Setup checks if it is new here, and the Release it ran last if the new one is held
 │   ├── sends ReleaseFound                       taken, held with an update line, or taken fresh when forced
 │   └── sends ReleaseFailed { why }              Failed, unless a Release is already taken
 ├── worker host                                  the Data move first, then answers the Host API on one port, knowing each Plugin by its token
@@ -52,6 +52,7 @@ Plugins                                          one State; every Plugin this Co
 ├── worker computer                              answers the Computer API on its own socket
 │   ├── sends ReportRequested                    emits ReportRequested
 │   └── sends RestartRequested { plugin }        a fresh Plugin child, its restarts one more
+├── worker restartsAsked                         sends RestartsAsked when the Tunnel heard a restart: a fresh Plugin child, and its Release looked for again
 └── child Plugin × plugin@version#restarts       for a running Plugin with a taken Release
     ├── emits Prepared { port, token }           kept in places, for the routes and the Host API
     └── emits StatusChanged { status }           kept in statuses
@@ -60,6 +61,7 @@ Plugins                                          one State; every Plugin this Co
 Tunnel
 ├── in every State
 │   ├── worker server                            the local port; refuses every call but /health without a Forward signature
+│   │   ├── sends RestartAsked { plugin }        emits RestartAsked
 │   │   ├── sends PortOpened { port, key }       emits TunnelAddressChanged
 │   │   └── sends PortFailed { reason }          emits TunnelFailed
 │   ├── worker cloudflared                       one per opening, restarted by a new one
@@ -77,17 +79,24 @@ Tunnel
 
 Plugin
 ├── Preparing, Starting { line }, Ready
-│   └── worker run, once the Host API listens    the Runner can run here, the Release is new enough, begin (set aside if fresh, keep its tables), pick a port and a token, start, watch
-│       ├── sends StartFailed { why }            → Failed: Docker is not available, the CLI it needs, or why it could not begin
+│   └── worker run, once the Host API listens    the Release is new enough, the Runner can run here, its Setup checks pass, begin (set aside if fresh, keep its tables), pick a port and a token, start, watch
+│       ├── sends StartFailed { why }            → Failed: the CLI it needs, a Runner its Release does not allow, or why it could not begin
+│       ├── sends SetupFailed { missing }        → Failed, setup: Docker is not available, or every message its Setup checks gave
 │       ├── sends Prepared { port, token }       → Starting
-│       ├── sends Exited { code, log }           → Failed: `exited with <code>`
+│       ├── sends Exited { code, log }           → Crashed; the fourth in a row → Failed: `exited with <code>, 4 times in a row`
 │       ├── sends TimedOut { log }               → Failed: not ready within 1 minute
 │       └── sends StatusSet { status, log }      each time the said Prop changes:
 │           ├── starting { line }                stays Starting, on the line the Plugin Server gave
 │           ├── ready                            → Ready
 │           └── failed { why }                   → Failed: the reason the Plugin Server gave
 │                                                emits StatusChanged on every move
-└── Failed { why, log }                          stays until the User restarts it over the Computer API, or a new Release is taken; its Plugin Server is stopped
+├── Crashed { why, log }                         reported as Starting; ten steady minutes forget earlier crashes
+│   └── worker again                             after 1, 5, then 30 seconds
+│       └── sends RestartDue                     → Preparing
+└── Failed { why, log, setup }                   stays until a restart, from the Browser or over the Computer API, or a new Release is taken; its Plugin Server is stopped
+    └── worker recheck, when setup               its Setup checks again, every minute
+        ├── sends SetupFailed { missing }        Failed with what is missing now
+        └── sends SetupPassed                    → Preparing
 ```
 
 ## The model
@@ -127,6 +136,7 @@ Plugins
 ├── unavailable                why a Plugin has no Release it can run, by plugin
 ├── statuses                   every Plugin child's Status, plugin → Status
 ├── restarts                   how many times the User restarted each Plugin, in its child's key; it starts at 0 on each Sign-in
+├── restartsAsked              how many restarts the Browser had asked for by the last look at the Prop
 ├── hostPort                   the Host API's port, once it listens
 ├── places                     each running Plugin child's port and token, by its key
 └── said                       the last Status each Plugin child's Plugin Server set on the Host API, by its key
@@ -145,7 +155,10 @@ Tunnel
 Plugin
 ├── plugin, version, folder    the Release it runs and where it is kept
 ├── minCli, tables, fresh      the CLI the Release needs, its tables.json, and whether to set the data aside first
-├── runner, computer, computerId, cli
+├── checks                     whether the Release has Setup checks
+├── runner                     how it runs; null where its Release cannot run as the User picked
+├── computer, computerId, cli
+├── crashes                    how many times in a row it exited
 ├── home                       its folder, data folder and log file
 ├── props                      hostPort, for CONNECT_URL; said, what its Plugin Server last set; credential, its Credential at start
 ├── port                       where its Plugin Server listens, picked when it is prepared
@@ -200,11 +213,11 @@ What the CLI sends Cloud every 15 seconds, and at once when the Address or what 
 _Avoid_: ping, poll
 
 **Plugin**:
-One Plugin Cloud says this Computer runs, at most once, with its Runner and from its source. One turned off is neither run nor reported. One whose Release needs a newer CLI, has no Release that can be had, or whose Runner cannot run here, such as Docker not running, is never run, and its Status is Failed, naming why.
+One Plugin Cloud says this Computer runs, at most once, with its Runner and from its source. One turned off is neither run nor reported. One whose Release needs a newer CLI, has no Release that can be had, whose Setup checks fail, or whose Runner cannot run here, such as Docker not running, is never run, and its Status is Failed, naming why.
 _Avoid_: Instance, Enabled Plugin, wanted, assigned
 
 **Plugin Server**:
-A program the CLI runs for one Plugin, serving its Plugin API, its MCP and its files on `PLUGIN_LISTEN`, and answering only calls that carry its `CONNECT_TOKEN`. It sets its Status and asks for its newest Credential on the Host API at `CONNECT_URL`. It keeps all its own data in `PLUGIN_DATA`, which only it reads. It cannot tell which Runner started it.
+A program the CLI runs for one Plugin, serving its Plugin API, its MCP and its files on `PLUGIN_LISTEN`, and answering only calls that carry its `CONNECT_TOKEN`. It sets its Status and asks for its newest Credential on the Host API at `CONNECT_URL`. It keeps all its own data in `PLUGIN_DATA`, which only it reads. With `--checks` it only runs its Setup checks and prints what failed. It cannot tell which Runner started it.
 _Avoid_: Plugin (alone, for the process), module, app
 
 **Runner**:
@@ -212,7 +225,7 @@ What starts a Plugin Server, as the User picks for each Plugin on each Computer.
 _Avoid_: driver, executor, sandbox
 
 **Computer API**:
-The Effect RPC the CLI serves on its own socket on this computer, for the Hub's own tools to ask for Statuses, a Plugin's log, a restart or a Report now. Apart from the control socket.
+The Effect RPC the CLI serves on its own socket on this computer, for tools on this computer to ask for Statuses, a Plugin's log, a restart or a Report now. Apart from the control socket.
 _Avoid_: control (that is the local socket), Connect API
 
 **Host API**:

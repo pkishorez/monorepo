@@ -11,6 +11,7 @@ import {
   type LinkGiven,
   mayCall,
   readFileLink,
+  RESTART_PATH,
   signFileLink,
   verifyFileLink,
   type PageAt,
@@ -19,6 +20,7 @@ import {
   UI_VERSION_HEADER,
 } from '@kestack/connect-protocol/forward';
 import { TIDY_PATH } from '@kestack/connect-protocol/frame';
+import { statusOf } from '@kestack/connect-protocol/heartbeat';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
 import {
   type DoorComputer,
@@ -29,6 +31,7 @@ import {
   reportedTitle,
   send,
 } from './forward.js';
+import { tooOldLine } from './restart.js';
 import { iconPng, iconSvg } from './icon.js';
 import { type McpStore, mcpOver as mcpWith } from './mcp/index.js';
 import {
@@ -59,7 +62,9 @@ const doorOf = (rest: string): Door =>
     ? 'files'
     : rest.startsWith(`${UI_PATH}/`)
       ? 'ui'
-      : 'rpc';
+      : rest === RESTART_PATH
+        ? 'restart'
+        : 'rpc';
 
 const reads = (method: string) => method === 'GET' || method === 'HEAD';
 
@@ -175,6 +180,7 @@ export const doorOver = (options: DoorOptions) => {
         online: reachable(computer, now),
         kind: computer.kind,
         version: computer.versions[page.plugin] || null,
+        status: statusOf(computer.statuses, page.plugin),
       }));
     });
 
@@ -265,6 +271,11 @@ export const doorOver = (options: DoorOptions) => {
         rest,
         at,
       }).pipe(
+        Effect.map((answer) =>
+          rest === RESTART_PATH && answer.status === 401
+            ? problem(409, 'ComputerTooOld', tooOldLine(computer))
+            : answer,
+        ),
         Effect.catch(() =>
           Effect.succeed(
             problem(
@@ -500,6 +511,7 @@ export const mcpOver = (options: {
   });
 
 export { credentialCaller } from './mcp/index.js';
+export { restartOver } from './restart.js';
 
 export interface DoorStore {
   readonly computers: (

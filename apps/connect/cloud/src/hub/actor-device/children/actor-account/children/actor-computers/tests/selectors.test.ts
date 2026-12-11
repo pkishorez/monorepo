@@ -112,7 +112,7 @@ describe('appGroupsOf', () => {
       ['todos', 'My todos', TODOS],
       ['diary', 'Diary', null],
     ]);
-    expect(groups[0]?.places).toEqual([
+    expect(groups[0]?.places).toMatchObject([
       { id: 'mac', name: 'mac', tone: 'ready', stale: false, line: 'Ready' },
       {
         id: 'box',
@@ -122,6 +122,25 @@ describe('appGroupsOf', () => {
         line: 'Last known: Ready',
       },
     ]);
+  });
+
+  it('says in full why an app isn’t working on a Computer, and keeps it while that reloads', () => {
+    const why = 'Install yt-dlp.\nInstall ffmpeg.';
+    const broken = self([
+      computer('mac', [plugin('todos', { status: { _tag: 'Failed', why } })]),
+    ]);
+    expect(appGroupsOf(broken)[0]?.places).toMatchObject([
+      { tone: 'failed', line: 'Not working', why, busy: false },
+    ]);
+    const reload = {
+      _tag: 'Reload' as const,
+      computer: 'mac',
+      plugin: 'todos',
+    };
+    const writes = [{ id: 'mac/todos', change: reload, failed: null }];
+    expect(
+      appGroupsOf({ ...broken, model: { ...broken.model, writes } })[0]?.places,
+    ).toMatchObject([{ tone: 'busy', line: 'Reloading…', why, busy: true }]);
   });
 
   it('keeps an app no Computer has on, with no places', () => {

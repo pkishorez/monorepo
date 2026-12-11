@@ -7,7 +7,7 @@ import {
   pluginCaller,
 } from '../index.js';
 
-const DOORS: ReadonlyArray<Door> = ['ui', 'rpc', 'files', 'mcp'];
+const DOORS: ReadonlyArray<Door> = ['ui', 'rpc', 'files', 'mcp', 'restart'];
 
 const you: Caller = { _tag: 'You' };
 

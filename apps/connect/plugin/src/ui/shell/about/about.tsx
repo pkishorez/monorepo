@@ -98,12 +98,18 @@ function ComputerRow({ computer }: { readonly computer: ShownComputer }) {
     <Row
       lead={
         <ListDot
-          tone={computer.online ? 'ready' : 'idle'}
+          tone={computer.broken ? 'failed' : computer.online ? 'ready' : 'idle'}
           stale={!computer.online}
         />
       }
       title={computer.name}
-      caption={computer.online ? version : `Offline · ${version}`}
+      caption={
+        computer.broken
+          ? `Not working · ${version}`
+          : computer.online
+            ? version
+            : `Offline · ${version}`
+      }
     />
   );
 }

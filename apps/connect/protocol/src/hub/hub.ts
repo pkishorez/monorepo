@@ -198,6 +198,11 @@ export class PluginOff extends Schema.TaggedError<PluginOff>()('PluginOff', {
   plugin: Schema.String,
 }) {}
 
+export class ReloadFailed extends Schema.TaggedError<ReloadFailed>()(
+  'ReloadFailed',
+  { why: Schema.String },
+) {}
+
 export class PluginTaken extends Schema.TaggedError<PluginTaken>()(
   'PluginTaken',
   { name: Schema.String },
@@ -278,6 +283,16 @@ const Rpcs = RpcGroup.make(
     payload: PluginPayload.schema,
     success: Schema.Void,
     error: Changed,
+  }),
+  Rpc.make('Reload', {
+    payload: PluginPayload.schema,
+    success: Schema.Void,
+    error: Schema.Union([
+      ConnectionNotFound,
+      PluginNotFound,
+      PluginOff,
+      ReloadFailed,
+    ]),
   }),
 );
 

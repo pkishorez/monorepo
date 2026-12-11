@@ -26,6 +26,8 @@ const server = (self: TunnelSelf) =>
         keys: () => (now.model.key === '' ? [first] : keysOf(now)),
         computer: () => now.props.computerId,
         route: (plugin) => routeOf(now.props.routes, plugin),
+        restart: (plugin) =>
+          Effect.asVoid(self.send({ _tag: 'RestartAsked', plugin })),
       }),
     );
     if (port._tag === 'Failure')

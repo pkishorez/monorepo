@@ -72,6 +72,7 @@ export type Availability =
 
 export interface PluginRunner {
   readonly available: Effect.Effect<Availability>;
+  readonly checks: (file: string) => Effect.Effect<ReadonlyArray<string>>;
   readonly start: (
     start: RunnerStart,
   ) => Effect.Effect<Running, StartFailed, Scope.Scope>;

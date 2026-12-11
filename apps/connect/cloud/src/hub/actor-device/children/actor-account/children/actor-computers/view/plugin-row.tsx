@@ -13,11 +13,13 @@ import {
   Failure,
   GlyphTile,
   INSET_ITEM_CLASS,
+  Why,
 } from '../../../view/shared/index.ts';
 
-type Run =
-  | { readonly _tag: 'Stop'; readonly plugin: string }
-  | { readonly _tag: 'Start'; readonly plugin: string };
+interface Run {
+  readonly _tag: 'Stop' | 'Start' | 'Reload';
+  readonly plugin: string;
+}
 
 export function PluginRow({
   row,
@@ -33,6 +35,17 @@ export function PluginRow({
   readonly onDismiss: (id: string) => void;
 }) {
   const { failure } = row;
+  const run = (tag: Run['_tag'], variant: 'secondary' | 'ghost') => (
+    <Button
+      variant={variant}
+      size="sm"
+      disabled={row.busy}
+      aria-label={`${tag} ${row.title}`}
+      onClick={() => onChange({ _tag: tag, plugin: row.plugin })}
+    >
+      {tag}
+    </Button>
+  );
   return (
     <ListItem divider="glyph" className={INSET_ITEM_CLASS}>
       <div className={rowClass({ lines: 2, press: false })}>
@@ -47,22 +60,20 @@ export function PluginRow({
           </ListCaption>
         </ListText>
         {online && (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={row.busy}
-            aria-label={`${row.running ? 'Stop' : 'Start'} ${row.title}`}
-            onClick={() =>
-              onChange({
-                _tag: row.running ? 'Stop' : 'Start',
-                plugin: row.plugin,
-              })
-            }
-          >
-            {row.running ? 'Stop' : 'Start'}
-          </Button>
+          <div className="flex shrink-0 items-center gap-1">
+            {row.why !== null && run('Reload', 'secondary')}
+            {row.running
+              ? run('Stop', row.why === null ? 'secondary' : 'ghost')
+              : run('Start', 'secondary')}
+          </div>
         )}
       </div>
+      {row.why !== null && (
+        <Why
+          why={row.why}
+          className="pr-(--gutter) pb-3 pl-[calc(var(--gutter)+48px)]"
+        />
+      )}
       {row.update !== null && (
         <p className="pr-(--gutter) pb-3 pl-[calc(var(--gutter)+48px)] text-caption text-pretty text-muted-foreground">
           Update held: {row.update}

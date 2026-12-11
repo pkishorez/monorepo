@@ -18,6 +18,7 @@ import {
   signInWithTodos,
   SITE,
   TODOS,
+  tunnels,
 } from './world.js';
 
 beforeAll(setUp);
@@ -279,6 +280,29 @@ describe("the User's Plugin list", () => {
 });
 
 describe("the Hub's calls", () => {
+  it('reloads a Plugin on one Computer, or says why it could not', async () => {
+    const ada = await signInWithTodos('ada');
+    const reload = (id: string) =>
+      as(ada, (m) => Effect.result(m.Reload({ id, plugin: 'todos' })));
+    await as(ada, (m) => m.Report(reportOf('re1')));
+    await as(ada, (m) => m.Report(reportOf('downre')));
+    tunnels.length = 0;
+    expect((await reload('re1'))._tag).toBe('Success');
+    expect(tunnels.map(({ url, request }) => [request.method, url])).toEqual([
+      ['POST', 'https://re1.tunnel.test/plugins/todos/restart'],
+    ]);
+    expect(await reload('downre')).toMatchObject({
+      failure: { _tag: 'ReloadFailed', why: 'laptop did not answer.' },
+    });
+    expect(await reload('nope')).toMatchObject({
+      failure: { _tag: 'ConnectionNotFound' },
+    });
+    await as(ada, (m) => m.TurnOff({ id: 're1', plugin: 'todos' }));
+    expect(await reload('re1')).toMatchObject({
+      failure: { _tag: 'PluginOff' },
+    });
+  });
+
   it('renames a Computer and refuses one not the caller’s', async () => {
     const ada = signIn('ada');
     const bob = signIn('bob');

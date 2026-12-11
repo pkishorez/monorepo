@@ -8,15 +8,23 @@ import {
   type Running,
 } from '../../../../../../services/runner/contract/index.js';
 import { Store } from '../../../../../../services/store/contract/index.js';
-import { type PluginShape, READY_WITHIN } from './shared/index.js';
+import {
+  type PluginShape,
+  READY_WITHIN,
+  RESTARTS_AFTER,
+} from './shared/index.js';
 
 type Self = SelfOf<typeof PluginShape>;
 
+const RECHECK_EVERY = '1 minute';
+
 const newToken = () => randomBytes(32).toString('base64url');
 
-const said = (self: Self, running: Running) =>
+const said = (self: Self, running: Running, token: string) =>
   self.changes.pipe(
-    Stream.map(({ props }) => props.said),
+    Stream.map(({ props }) =>
+      props.said?.token === token ? props.said.status : null,
+    ),
     Stream.filter((status) => status !== null),
     Stream.changes,
     Stream.runForEach((status) =>
@@ -43,16 +51,28 @@ const readiness = (self: Self, running: Running) =>
     ),
   );
 
+const missing = (self: Self) =>
+  Effect.gen(function* () {
+    const { model } = yield* self.get;
+    if (model.runner === null) return [];
+    const runner = (yield* Runner).runner(model.runner);
+    const available = yield* runner.available;
+    if (available._tag === 'Unavailable') return [available.why];
+    if (!model.checks) return [];
+    return yield* runner.checks(join(model.folder, SERVER_FILE));
+  });
+
 const prepare = (self: Self) =>
   Effect.gen(function* () {
     const runners = yield* Runner;
     const store = yield* Store;
     const { model } = yield* self.get;
+    if (model.runner === null) return `${model.plugin} cannot run in Docker`;
     const runner = runners.runner(model.runner);
-    const available = yield* runner.available;
-    if (available._tag === 'Unavailable') return available.why;
     if (belowMinimum(model.cli, model.minCli))
       return `${model.version} needs CLI ${model.minCli} or newer, and this is ${model.cli}: update the CLI with \`npm i -g @kestack/connect@latest\``;
+    const lacks = yield* missing(self);
+    if (lacks.length > 0) return { missing: [...lacks] };
     const begun = yield* runners.begin({
       home: model.home,
       version: model.version,
@@ -76,11 +96,22 @@ const run = (self: Self) =>
   Effect.gen(function* () {
     const { model, props } = yield* self.get;
     const id = model.plugin;
-    yield* Effect.log(`Preparing ${id} ${model.version} on ${model.runner}`);
+    yield* Effect.log(
+      `Preparing ${id} ${model.version} on ${model.runner ?? 'no Runner'}`,
+    );
     const prepared = yield* prepare(self);
     if (typeof prepared === 'string') {
       yield* Effect.logWarning(`${id} cannot run: ${prepared}`);
       return yield* self.send({ _tag: 'StartFailed', why: prepared });
+    }
+    if ('missing' in prepared) {
+      yield* Effect.logWarning(
+        `${id} needs setup: ${prepared.missing.join(' ')}`,
+      );
+      return yield* self.send({
+        _tag: 'SetupFailed',
+        missing: prepared.missing,
+      });
     }
     const { runner, port, token } = prepared;
     yield* self.send({ _tag: 'Prepared', port, token });
@@ -104,10 +135,34 @@ const run = (self: Self) =>
       });
     const running = started.success;
     yield* Effect.all(
-      [exited(self, running), said(self, running), readiness(self, running)],
+      [
+        exited(self, running),
+        said(self, running, token),
+        readiness(self, running),
+      ],
       { concurrency: 'unbounded', discard: true },
     );
   }).pipe(Effect.scoped);
+
+const recheck = (self: Self) =>
+  Effect.sleep(RECHECK_EVERY).pipe(
+    Effect.andThen(missing(self)),
+    Effect.flatMap((lacks) =>
+      self.send(
+        lacks.length === 0
+          ? { _tag: 'SetupPassed' }
+          : { _tag: 'SetupFailed', missing: [...lacks] },
+      ),
+    ),
+    Effect.forever,
+  );
+
+const again = (self: Self) =>
+  Effect.flatMap(self.get, ({ model }) =>
+    Effect.sleep(
+      RESTARTS_AFTER[model.crashes - 1] ?? RESTARTS_AFTER.at(-1)!,
+    ).pipe(Effect.andThen(self.send({ _tag: 'RestartDue' }))),
+  );
 
 export const workers: WorkersOf<typeof PluginShape> = {
   run: {
@@ -118,4 +173,9 @@ export const workers: WorkersOf<typeof PluginShape> = {
         state._tag === 'Ready'),
     run,
   },
+  recheck: {
+    while: ({ state }) => state._tag === 'Failed' && state.setup,
+    run: recheck,
+  },
+  again: { while: ({ state }) => state._tag === 'Crashed', run: again },
 };

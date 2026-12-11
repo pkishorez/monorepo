@@ -183,6 +183,13 @@ const answer = async (
       now: (options.now ?? Date.now)(),
     }));
   if (asked === null || !signed) return refuse(response, UNSIGNED);
+  if (asked.door === 'restart') {
+    if (method !== 'POST')
+      return refuse(response, { status: 405, text: 'A restart is a POST' });
+    await Effect.runPromise(options.restart(asked.plugin));
+    response.writeHead(202);
+    return response.end();
+  }
   const route = options.route(asked.plugin);
   if (route === null)
     return refuse(response, {

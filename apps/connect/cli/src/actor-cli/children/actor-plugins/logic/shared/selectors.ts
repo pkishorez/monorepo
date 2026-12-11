@@ -4,6 +4,7 @@ import type {
   PluginRun,
   PluginStatus,
   ReportedPlugin,
+  Runner,
   Statuses,
 } from '@kestack/connect-protocol/heartbeat';
 import type { PluginsShape } from './shape.js';
@@ -39,10 +40,13 @@ export const pluginKeys = (model: Pick<Model, 'runs' | 'taken' | 'restarts'>) =>
     .map((plugin) => keyFor(model, plugin))
     .filter((key) => key !== null);
 
-export const releaseKeys = (model: Pick<Model, 'runs'>) =>
+export const releaseKeys = (model: Pick<Model, 'runs' | 'restarts'>) =>
   Object.values(model.runs)
     .filter((run) => run.running)
-    .map((run) => `${run.plugin} ${JSON.stringify(run.source)}`);
+    .map(
+      (run) =>
+        `${run.plugin} ${model.restarts[run.plugin] ?? 0} ${JSON.stringify(run.source)}`,
+    );
 
 export const pluginOfReleaseKey = (key: string) =>
   key.slice(0, key.indexOf(' '));
@@ -109,6 +113,14 @@ export const routesOf = (model: Model) =>
       }),
   );
 
+export const runnerFor = (
+  picked: Runner,
+  runs: ReadonlyArray<Runner> | undefined,
+): Runner | null => {
+  if (runs === undefined || runs.includes(picked)) return picked;
+  return picked === 'process' ? (runs[0] ?? null) : null;
+};
+
 export const saidOf = (model: Pick<Model, 'said'>, key: string) =>
   model.said[key] ?? null;
 
@@ -120,9 +132,10 @@ export const pluginInputOf = (model: Model, key: string) => {
     version: release.version,
     folder: release.folder,
     minCli: release.minCli,
+    checks: release.checks === true,
     tables: release.tables,
     fresh,
-    runner: model.runs[plugin]!.runner,
+    runner: runnerFor(model.runs[plugin]!.runner, release.runs),
     computer: model.computer,
     computerId: model.computerId,
     cli: model.version,
@@ -139,3 +152,6 @@ export const heldLine = (
   breaks: ReadonlyArray<string>,
 ) =>
   `${version} not taken: it can't read the data ${plugin} keeps here (${breaks[0] ?? 'its tables changed'}); run ke-connect update ${plugin} --force to take it and set that data aside`;
+
+export const missingLine = (version: string, missing: ReadonlyArray<string>) =>
+  `${version} not taken yet: ${missing.join(' ')}`;

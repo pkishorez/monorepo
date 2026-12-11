@@ -82,6 +82,7 @@ export const CliShape = Actor.define('Cli', {
     plugins: Reported,
     routes: Routes,
     reportsAsked: Schema.Finite,
+    restartsAsked: Schema.Record(Schema.String, Schema.Finite),
     signIn: Schema.Struct({
       at: Schema.NullOr(Schema.Finite),
       refusals: Schema.Finite,
@@ -103,6 +104,7 @@ export const CliShape = Actor.define('Cli', {
     TunnelFailed: { reason: Schema.String },
     PluginsChanged: { plugins: Reported, routes: Routes },
     ReportRequested: {},
+    RestartAsked: { plugin: Schema.String },
     StopRequested: {},
   },
 });

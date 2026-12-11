@@ -57,6 +57,8 @@ export const verifyForward = async (
   );
 };
 
+export const RESTART_PATH = '/restart';
+
 export const UI_PATH = '/ui';
 
 export const HEALTH = '/health';

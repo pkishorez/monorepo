@@ -12,7 +12,7 @@ export function Failure({
   readonly attempt: string;
   readonly reason: string;
   readonly onRetry?: () => void;
-  readonly onDismiss: () => void;
+  readonly onDismiss?: () => void;
   readonly className?: string;
 }) {
   return (
@@ -36,14 +36,16 @@ export function Failure({
           Retry
         </Button>
       )}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Dismiss"
-        onClick={onDismiss}
-      >
-        <XIcon aria-hidden />
-      </Button>
+      {onDismiss !== undefined && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Dismiss"
+          onClick={onDismiss}
+        >
+          <XIcon aria-hidden />
+        </Button>
+      )}
     </div>
   );
 }

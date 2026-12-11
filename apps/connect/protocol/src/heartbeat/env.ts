@@ -1,3 +1,5 @@
+import { Schema } from 'effect';
+
 export const PluginEnv = {
   listen: 'PLUGIN_LISTEN',
   data: 'PLUGIN_DATA',
@@ -26,3 +28,7 @@ export const RPC_PATH = '/rpc';
 export const MCP_PATH = '/mcp';
 
 export const DESCRIBE_FLAG = '--describe';
+
+export const CHECKS_FLAG = '--checks';
+
+export const ChecksFailed = Schema.Array(Schema.String);

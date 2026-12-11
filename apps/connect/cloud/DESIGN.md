@@ -103,7 +103,8 @@ if Cloud stopped answering.
   new tab, where the app installs on its own. No link when its address
   can't be found from here.
 - **Its Computers**: a row each with a dot, the Computer's name and the
-  app's status line there, as By Computer shows it. No Stop or Start here.
+  app's status line there, as By Computer shows it, with its reason and
+  **Reload** when it isn't working. No Stop or Start here.
   An app no Computer has on says "It isn’t on any Computer. Turn it on in
   Settings."
 
@@ -115,8 +116,9 @@ if Cloud stopped answering.
   itself) and **Remove from Connect…** (confirm: Cloud forgets it, its apps
   and data stay on it).
 - **Its apps**: a row each with glyph, title, a dot and status line ("·
-  Docker" under Docker), and **Stop** or **Start** while it is online. A
-  held update reads "Update held: <why>" under the row. With apps on the
+  Docker" under Docker), and **Stop** or **Start** while it is online. An
+  app that failed reads "Not working", with its whole reason under the row,
+  and **Reload** beside Stop. A held update reads "Update held: <why>" under the row. With apps on the
   list but none on here: "No apps are on here. Turn one on in Settings."
 
 With no app on the list yet, as on a new account, both groupings say "No
@@ -138,15 +140,16 @@ from here, and a page that can’t start says "<App> didn’t open", with **Try
 again** (ADR 0054).
 
 Once drawn, the page stays while the app restarts, fails or is stopped: a
-line under it, above the tab bar, has the dot, "<App> is getting ready", "ran
-into a problem" or "isn’t running", and **Computers**.
+line under it, above the tab bar, has the dot, "<App> is getting ready", "isn't
+working" or "isn’t running", and **Computers**.
 
 When every Computer that runs it is offline, or this device is, the page
 still opens: it shows what it kept on this device, such as Video's offline
 copies, from its own cache. An app not yet open here that runs nowhere it can
-be used has no page: the panel says why over its glyph: "<App> is getting ready", "ran into a
-problem" or "isn’t running", one line on when it opens, a row per Computer
-with its dot and status, and **Open Computers**.
+be used has no page: the panel says why over its glyph: "<App> is getting ready", "isn't
+working" or "isn’t running", one line on when it opens, a row per Computer
+with its dot and status, the whole reason where it isn't working, **Reload**
+to try it again on each of those, and **Open Computers**.
 
 ### Settings
 

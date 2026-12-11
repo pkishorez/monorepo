@@ -23,6 +23,7 @@ export const RunnerState = Schema.Struct({
   host: Schema.NullOr(Schema.Finite),
   running: Schema.Array(Running),
   failing: Schema.Array(Schema.String),
+  missing: Schema.Record(Schema.String, Schema.String),
   dockerDown: Schema.Boolean,
   starts: Schema.Finite,
   ran: Schema.Record(Schema.String, Ran),
@@ -58,6 +59,12 @@ const runnerOf = (
       ? { _tag: 'Unavailable', why: 'Docker is not available' }
       : { _tag: 'Available' },
   ),
+  checks: (file) =>
+    Effect.map(SubscriptionRef.get(state), ({ missing }) =>
+      Object.entries(missing)
+        .filter(([plugin]) => file.includes(`/${plugin}/`))
+        .map(([, why]) => why),
+    ),
   start: (start) =>
     Effect.gen(function* () {
       const plugin = pluginOf(start);
@@ -122,6 +129,7 @@ export const runner = Fake.make({
     host: null,
     running: [],
     failing: [],
+    missing: {},
     dockerDown: false,
     starts: 0,
     ran: {},
@@ -147,6 +155,23 @@ export const runner = Fake.make({
       SubscriptionRef.update(state, (now) => ({
         ...now,
         failing: now.failing.filter((each) => each !== plugin),
+      })),
+    ),
+    MissSetup: Fake.control(
+      RunnerState,
+      Schema.Struct({ plugin: Schema.String, why: Schema.String }),
+      ({ plugin, why }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          missing: { ...now.missing, [plugin]: why },
+        })),
+    ),
+    FixSetup: Fake.control(RunnerState, PLUGIN, ({ plugin }, state) =>
+      SubscriptionRef.update(state, (now) => ({
+        ...now,
+        missing: Object.fromEntries(
+          Object.entries(now.missing).filter(([each]) => each !== plugin),
+        ),
       })),
     ),
     StopDocker: Fake.control(

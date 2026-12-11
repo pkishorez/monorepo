@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
 import { Doors } from '../../../../../../../services/doors/contract/index.ts';
 import { Frames } from '../../../../../../../services/frames/contract/index.ts';
 import { Phone } from '../../../../../../../services/phone/contract/index.ts';
@@ -17,22 +18,29 @@ export type Standing = typeof Standing.Type;
 export const PluginTabShape = Actor.define('PluginTab', {
   description:
     'One app’s own page, drawn in a frame from its door. It shows once the page has drawn, stays while another tab shows and while the app restarts, and says why when it can’t open',
-  requires: [Pages, Doors, Phone, Frames],
+  requires: [Pages, Doors, Phone, Frames, Cloud],
   input: Schema.Struct({ plugin: Schema.String, account: Schema.String }),
   props: {
     title: Schema.String,
     standing: Standing,
     places: Schema.Array(
       Schema.Struct({
+        id: Schema.String,
         computer: Schema.String,
         online: Schema.Boolean,
         line: Schema.String,
         tone: Schema.Literals(['ready', 'busy', 'failed', 'idle']),
         stale: Schema.Boolean,
+        why: Schema.NullOr(Schema.String),
       }),
     ),
   },
-  model: Schema.Struct({ plugin: Schema.String, account: Schema.String }),
+  model: Schema.Struct({
+    plugin: Schema.String,
+    account: Schema.String,
+    reloading: Schema.Boolean,
+    refused: Schema.NullOr(Schema.String),
+  }),
   state: {
     Finding: {},
     Loading: { url: Schema.String, heard: Schema.Boolean },
@@ -49,6 +57,11 @@ export const PluginTabShape = Actor.define('PluginTab', {
     Retried: Schema.Struct({}).annotate({
       description: 'Open the app’s page again after it could not open',
     }),
+    ReloadChosen: Schema.Struct({}).annotate({
+      description:
+        'Reload the app on every online Computer where it isn’t working: its setup checks run again there, and it starts if they pass',
+    }),
+    ReloadEnded: { refused: Schema.NullOr(Schema.String) },
     ComputersChosen: Schema.Struct({}).annotate({
       description: 'Leave this app for the Computers tab',
     }),

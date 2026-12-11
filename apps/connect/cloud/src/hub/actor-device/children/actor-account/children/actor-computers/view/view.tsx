@@ -24,6 +24,7 @@ import {
   Grouping,
   groupingOf,
 } from '../logic/shared/index.ts';
+import type { Change } from '../../../logic/shared/index.ts';
 import {
   ConnectCommand,
   Sheet,
@@ -89,12 +90,17 @@ function GroupingControl({
   );
 }
 
-function ByApp({ self }: { readonly self: Self }) {
+interface Changing {
+  readonly onChange: (change: Change) => void;
+  readonly onDismiss: (id: string) => void;
+}
+
+function ByApp({ self, ...changing }: { readonly self: Self } & Changing) {
   const apps = appGroupsOf(self);
   return apps.length === 0 ? (
     <NoApps className="pt-2" />
   ) : (
-    apps.map((app) => <AppSection key={app.plugin} app={app} />)
+    apps.map((app) => <AppSection key={app.plugin} app={app} {...changing} />)
   );
 }
 
@@ -102,6 +108,10 @@ export function Body(self: Self) {
   const rows = computerRowsOf(self);
   const grouping = groupingOf(self);
   const send = self.send;
+  const changing: Changing = {
+    onChange: (change) => send({ _tag: 'ChangeChosen', change }),
+    onDismiss: (id) => send({ _tag: 'FailureDismissed', id }),
+  };
   return (
     <Page
       header={
@@ -131,14 +141,13 @@ export function Body(self: Self) {
       {rows.length === 0 ? (
         <Empty email={self.props.email} />
       ) : grouping === null ? null : grouping === 'app' ? (
-        <ByApp self={self} />
+        <ByApp self={self} {...changing} />
       ) : (
         rows.map((computer) => (
           <ComputerSection
             key={computer.id}
             computer={computer}
-            onChange={(change) => send({ _tag: 'ChangeChosen', change })}
-            onDismiss={(id) => send({ _tag: 'FailureDismissed', id })}
+            {...changing}
           />
         ))
       )}

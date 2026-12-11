@@ -57,7 +57,15 @@ describe('what the About screen says', () => {
         ],
       },
       'ada',
-      [{ id: 'mac', name: 'Ada-MacBook', online: true, version: '1.0.0' }],
+      [
+        {
+          id: 'mac',
+          name: 'Ada-MacBook',
+          online: true,
+          broken: false,
+          version: '1.0.0',
+        },
+      ],
     );
     expect(kept.total).toBe(10 + 100 + 5 + 40 + 2048 + 7 + 3);
     expect(

@@ -1,4 +1,6 @@
 import {
+  crashedUpdates,
+  failedUpdates,
   init,
   PluginShape,
   preparingUpdates,
@@ -14,5 +16,7 @@ export const Plugin = PluginShape.build({
     Preparing: { on: preparingUpdates },
     Starting: { on: startingUpdates },
     Ready: { on: readyUpdates },
+    Crashed: { on: crashedUpdates },
+    Failed: { on: failedUpdates },
   },
 });

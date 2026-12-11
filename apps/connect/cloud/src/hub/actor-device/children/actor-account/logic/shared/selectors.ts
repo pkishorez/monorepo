@@ -1,6 +1,9 @@
 import { Schema } from 'effect';
 import { statusLine, statusTone } from '@kestack/connect-protocol/heartbeat';
-import type { StatusTone } from '@kestack/connect-protocol/heartbeat';
+import type {
+  PluginStatus,
+  StatusTone,
+} from '@kestack/connect-protocol/heartbeat';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type AccountShape,
@@ -160,7 +163,14 @@ export interface Shown {
   readonly stale: boolean;
   readonly line: string;
   readonly ready: boolean;
+  readonly why: string | null;
 }
+
+const lineOf = (status: PluginStatus | null) =>
+  status?._tag === 'Failed' ? 'Not working' : statusLine(status);
+
+const whyOf = (status: PluginStatus | null) =>
+  status?._tag === 'Failed' ? status.why : null;
 
 export const shownOf = (plugin: ComputerPlugin, online: boolean): Shown => {
   const { status, running } = plugin;
@@ -168,27 +178,42 @@ export const shownOf = (plugin: ComputerPlugin, online: boolean): Shown => {
     return {
       tone: running ? statusTone(status) : 'idle',
       stale: true,
-      line: running ? `Last known: ${statusLine(status)}` : 'Stopped',
+      line: running ? `Last known: ${lineOf(status)}` : 'Stopped',
       ready: false,
+      why: null,
     };
   if (!running)
     return status === null || status._tag === 'Stopped'
-      ? { tone: 'idle', stale: false, line: 'Stopped', ready: false }
-      : { tone: 'busy', stale: false, line: 'Stopping…', ready: false };
+      ? { tone: 'idle', stale: false, line: 'Stopped', ready: false, why: null }
+      : {
+          tone: 'busy',
+          stale: false,
+          line: 'Stopping…',
+          ready: false,
+          why: null,
+        };
   if (status === null)
     return {
       tone: 'busy',
       stale: false,
       line: 'Waiting for its first report',
       ready: false,
+      why: null,
     };
   if (status._tag === 'Stopped')
-    return { tone: 'busy', stale: false, line: 'Starting…', ready: false };
+    return {
+      tone: 'busy',
+      stale: false,
+      line: 'Starting…',
+      ready: false,
+      why: null,
+    };
   return {
     tone: statusTone(status),
     stale: false,
-    line: statusLine(status),
+    line: lineOf(status),
     ready: status._tag === 'Ready',
+    why: whyOf(status),
   };
 };
 
@@ -271,6 +296,8 @@ export const attemptOf = (change: Change): string => {
       return 'Couldn’t stop it.';
     case 'Start':
       return 'Couldn’t start it.';
+    case 'Reload':
+      return 'Couldn’t reload it.';
     case 'Rename':
       return 'Couldn’t rename this Computer.';
     case 'RemoveComputer':
@@ -288,6 +315,7 @@ export type Standing =
   | 'stopped';
 
 export interface Place {
+  readonly id: string;
   readonly computer: string;
   readonly online: boolean;
   readonly shown: Shown;
@@ -310,6 +338,7 @@ const placesOf = (
     computer.plugins
       .filter((each) => each.plugin === plugin && each.on)
       .map((each) => ({
+        id: computer.id,
         computer: computer.name,
         online: computer.online,
         shown: shownOf(each, computer.online),
@@ -322,7 +351,7 @@ const standingOf = (places: ReadonlyArray<Place>): Standing => {
   if (shown.some((each) => each.tone === 'busy' && !each.stale))
     return 'starting';
   if (shown.some((each) => each.tone === 'failed' && !each.stale))
-    return 'failed';
+    return places.every(({ online }) => online) ? 'failed' : 'offline';
   if (places.every(({ online }) => !online)) return 'offline';
   return 'stopped';
 };
@@ -399,12 +428,14 @@ export const tabPropsOf = (account: Account, key: string) => {
   return {
     title: tab?.title ?? titled(key.slice(PLUGIN_TAB.length)),
     standing: tab?.standing ?? ('stopped' as const),
-    places: (tab?.places ?? []).map(({ computer, online, shown }) => ({
+    places: (tab?.places ?? []).map(({ id, computer, online, shown }) => ({
+      id,
       computer,
       online,
       line: shown.line,
       tone: shown.tone,
       stale: shown.stale,
+      why: shown.why,
     })),
   };
 };

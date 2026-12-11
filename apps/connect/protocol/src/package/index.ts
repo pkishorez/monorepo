@@ -22,6 +22,7 @@ export {
   PluginSource,
   PluginUses,
   Reach,
+  Runner,
   SemVer,
   SourceInvalid,
   sourceText,

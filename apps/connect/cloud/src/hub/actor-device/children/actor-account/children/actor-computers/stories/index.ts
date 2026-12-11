@@ -56,7 +56,7 @@ const UNREACHABLE =
 const cloud = (state: 'answering' | 'unreachable') =>
   Story.control('cloud', 'SetCloud', { cloud: state });
 
-const run = (tag: 'Stop' | 'Start', plugin: string) =>
+const run = (tag: 'Stop' | 'Start' | 'Reload', plugin: string) =>
   story.send({
     _tag: 'ChangeChosen',
     change: { _tag: tag, computer: MACBOOK, plugin },
@@ -69,6 +69,20 @@ const row = (computers: Seen, plugin: string) =>
 
 const line = (plugin: string, expected: string) => (computers: Seen) =>
   row(computers, plugin)?.line === expected;
+
+const NO_TOOL = 'yt-dlp is not installed. Run: brew install yt-dlp';
+
+const missing = (tool: string | null) =>
+  Story.control('cloud', 'SetMissing', {
+    email: ADA,
+    computer: 'Ada-MacBook',
+    plugin: 'video',
+    missing: tool,
+  });
+
+const broken = (computers: Seen) =>
+  line('video', 'Not working')(computers) &&
+  row(computers, 'video')?.why === NO_TOOL;
 
 const failed = (reason: string) => (computers: Seen) =>
   row(computers, 'todos')?.failure?.reason === reason;
@@ -138,6 +152,25 @@ export const stories = [
           story('starts it again', {
             steps: [run('Start', 'todos')],
             expect: line('todos', 'Ready'),
+          }),
+        ],
+      }),
+      story('Video misses a tool it needs', {
+        steps: [missing(NO_TOOL)],
+        expect: broken,
+        next: [
+          story('reloads it without installing the tool', {
+            steps: [run('Reload', 'video')],
+            expect: broken,
+          }),
+          story('installs the tool, then reloads it', {
+            steps: [missing(null), run('Reload', 'video')],
+            expect: line('video', 'Ready'),
+          }),
+          story('reloads it while Cloud is down', {
+            steps: [cloud('unreachable'), run('Reload', 'video')],
+            expect: (computers) =>
+              row(computers, 'video')?.failure?.reason === UNREACHABLE,
           }),
         ],
       }),

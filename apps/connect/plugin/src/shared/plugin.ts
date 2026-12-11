@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { Tool, Toolkit } from 'effect/ai';
 import { Rpc, RpcGroup, type RpcSchema } from 'effect/rpc';
+import type { Runner } from '@kestack/connect-protocol/heartbeat';
 import type { IDBTableSource } from '@kestack/std-toolkit/db/idb';
 import type { Action, AnyAction, Fields, StreamAction } from './action.js';
 
@@ -53,6 +54,7 @@ export interface Definition<
   readonly minCli: string;
   readonly reach: 'all' | undefined;
   readonly takesLinks: boolean;
+  readonly runs: ReadonlyArray<Runner>;
   readonly tables: ReadonlyArray<T>;
   readonly actions: ReadonlyArray<A>;
   readonly rpc: RpcGroup.RpcGroup<RpcOf<A>>;
@@ -106,6 +108,8 @@ const unique = (actions: ReadonlyArray<AnyAction>) => {
     throw new Error(`Two actions are named ${twice}: each name is a key`);
 };
 
+const ANYWHERE = ['process', 'docker'] as const;
+
 const define = <
   const A extends ReadonlyArray<AnyAction>,
   const T extends ReadonlyArray<PluginTable> = readonly [],
@@ -118,6 +122,7 @@ const define = <
   readonly actions: A;
   readonly reach?: 'all';
   readonly takesLinks?: true;
+  readonly runs?: readonly [Runner, ...ReadonlyArray<Runner>];
 }): Definition<A[number], T[number]> => {
   unique(definition.actions);
   const mcp = definition.actions.filter(reachesMcp);
@@ -128,6 +133,7 @@ const define = <
     minCli: definition.minCli,
     reach: definition.reach,
     takesLinks: definition.takesLinks === true,
+    runs: definition.runs ?? ANYWHERE,
     tables: definition.tables ?? [],
     actions: definition.actions,
     rpc: RpcGroup.make(

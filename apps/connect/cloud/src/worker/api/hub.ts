@@ -9,9 +9,10 @@ import {
   type PluginEntry,
   PluginNotFound,
   PluginOff,
+  ReloadFailed,
 } from '@kestack/connect-protocol/hub';
 import { runOf } from './runs.js';
-import type { ApiStore, Computer } from './store.js';
+import type { ApiStore, Computer, Restart } from './store.js';
 
 const titleOf = (plugin: string, { title }: { readonly title: string }) =>
   title === '' || title === plugin ? null : title;
@@ -47,7 +48,11 @@ const connectionOf =
     }),
   });
 
-export const hubHandlers = (store: ApiStore, minCli: string | null) => {
+export const hubHandlers = (
+  store: ApiStore,
+  minCli: string | null,
+  restart: Restart,
+) => {
   const found = (user: string, id: string) =>
     Effect.flatMap(store.computers.find(user, id), (computer) =>
       computer === null
@@ -57,13 +62,14 @@ export const hubHandlers = (store: ApiStore, minCli: string | null) => {
 
   const entryOn = (user: string, id: string, plugin: string) =>
     Effect.gen(function* () {
-      yield* found(user, id);
+      const computer = yield* found(user, id);
       const entry = (yield* store.plugins.list(user)).find(
         ({ name }) => name === plugin,
       );
       if (entry === undefined)
         return yield* new PluginNotFound({ name: plugin });
       if (entry.off.includes(id)) return yield* new PluginOff({ plugin });
+      return computer;
     });
 
   const run = (id: string, plugin: string, running: boolean) =>
@@ -112,5 +118,13 @@ export const hubHandlers = (store: ApiStore, minCli: string | null) => {
       }),
     Stop: ({ id, plugin }) => run(id, plugin, false),
     Start: ({ id, plugin }) => run(id, plugin, true),
+    Reload: ({ id, plugin }) =>
+      Effect.gen(function* () {
+        const computer = yield* entryOn(yield* userId, id, plugin);
+        yield* Effect.mapError(
+          restart(computer, plugin),
+          (why) => new ReloadFailed({ why }),
+        );
+      }),
   });
 };

@@ -1,8 +1,15 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
 import type { PluginStatus } from '@kestack/connect-protocol/heartbeat';
-import { type PluginShape, READY_WITHIN } from './shared/index.js';
+import { Duration } from 'effect';
+import {
+  type PluginShape,
+  READY_WITHIN,
+  RESTARTS_AFTER,
+} from './shared/index.js';
 
-type State = InstanceOf<typeof PluginShape>['state'];
+type Data = InstanceOf<typeof PluginShape>;
+type State = Data['state'];
+type Model = Data['model'];
 
 const MOST_DETAIL = 2000;
 
@@ -22,13 +29,18 @@ const statusOf = (state: State): PluginStatus => {
       return state.line === null
         ? { _tag: 'Ready' }
         : { _tag: 'Ready', line: detailOf(state.line), kind: state.kind };
+    case 'Crashed':
+      return {
+        _tag: 'Starting',
+        line: detailOf(`It ${state.why}. Starting again…`),
+      };
     case 'Failed':
       return { _tag: 'Failed', why: detailOf(state.why) };
   }
 };
 
 export const init: InitOf<typeof PluginShape> = (input) => ({
-  model: { ...input, port: null, token: null, readyAt: null },
+  model: { ...input, port: null, token: null, readyAt: null, crashes: 0 },
   state: { _tag: 'Preparing' },
 });
 
@@ -39,16 +51,36 @@ const moved = (state: State) => ({
 
 const failed = (why: string, log: ReadonlyArray<string> = []) => ({
   model: { readyAt: null },
-  ...moved({ _tag: 'Failed', why, log: [...log] }),
+  ...moved({ _tag: 'Failed', why, log: [...log], setup: false }),
 });
 
-const exited = ({
-  code,
-  log,
-}: {
-  readonly code: number | null;
-  readonly log: ReadonlyArray<string>;
-}) => failed(`exited with ${code ?? 'a signal'}`, log);
+const STEADY = Duration.toMillis('10 minutes');
+
+const exited = (
+  {
+    code,
+    log,
+  }: {
+    readonly code: number | null;
+    readonly log: ReadonlyArray<string>;
+  },
+  { model, at }: { readonly model: Model; readonly at: number },
+) => {
+  const why = `exited with ${code ?? 'a signal'}`;
+  const steady = model.readyAt !== null && at - model.readyAt >= STEADY;
+  const crashes = steady ? 1 : model.crashes + 1;
+  return crashes > RESTARTS_AFTER.length
+    ? failed(`${why}, ${crashes} times in a row`, log)
+    : {
+        model: { readyAt: null, crashes },
+        ...moved({ _tag: 'Crashed', why, log: [...log] }),
+      };
+};
+
+const setupFailed = (missing: ReadonlyArray<string>) =>
+  moved({ _tag: 'Failed', why: missing.join('\n'), log: [], setup: true });
+
+const again = () => moved({ _tag: 'Preparing' });
 
 export const preparingUpdates: UpdatesOf<typeof PluginShape, 'Preparing'> = {
   Prepared: ({ port, token }) => ({
@@ -59,6 +91,7 @@ export const preparingUpdates: UpdatesOf<typeof PluginShape, 'Preparing'> = {
       { _tag: 'StatusChanged', status: { _tag: 'Starting', line: null } },
     ],
   }),
+  SetupFailed: ({ missing }) => setupFailed(missing),
   StartFailed: ({ why }) => failed(why),
 };
 
@@ -103,4 +136,14 @@ export const readyUpdates: UpdatesOf<typeof PluginShape, 'Ready'> = {
     }
   },
   Exited: exited,
+};
+
+export const crashedUpdates: UpdatesOf<typeof PluginShape, 'Crashed'> = {
+  RestartDue: again,
+};
+
+export const failedUpdates: UpdatesOf<typeof PluginShape, 'Failed'> = {
+  SetupFailed: ({ missing }, { state }) =>
+    state.why === missing.join('\n') ? {} : setupFailed(missing),
+  SetupPassed: again,
 };

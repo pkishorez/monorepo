@@ -8,7 +8,7 @@ describe("a Plugin door's own routes", () => {
     expect(ABOUT_QUERY).toBe('about');
   });
 
-  it('read a session with its account, and a Computer with or without its kind and Version', () => {
+  it('read a session with its account, and a Computer with or without its kind, Version and Status', () => {
     const session = {
       account: 'ada',
       computers: [
@@ -16,6 +16,12 @@ describe("a Plugin door's own routes", () => {
         { id: 'c4', name: 'Pi', online: true, kind: 'linux', version: null },
         { id: 'c2', name: 'Box', online: false, kind: null },
         { id: 'c3', name: 'Old', online: false },
+        {
+          id: 'c5',
+          name: 'Mini',
+          online: true,
+          status: { _tag: 'Failed', why: 'yt-dlp is not installed' },
+        },
       ],
     };
     expect(Schema.decodeUnknownSync(DoorSession)(session)).toEqual(session);

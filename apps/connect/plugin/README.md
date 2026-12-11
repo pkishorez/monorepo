@@ -35,6 +35,13 @@ manifest and an icon drawn from its name
 So `mount` must leave nothing behind a reload needs, and a page installed
 on its own signs in and opens offline as it does in the frame.
 
+A Plugin that needs something on the Computer lists `checks` in
+`Plugin.server`: each gives `true` or what to do about it. The CLI runs them
+before the Plugin starts and before it takes an update. When a Plugin works
+on none of its Computers, and none is offline, `Plugin.ui` shows why on each
+with a Reload button in place of the App
+([ADR 0056](../docs/adr/0056-a-plugin-checks-its-computer-before-it-starts.md)).
+
 Every page also gets an About screen from `PageShell`'s info button, or
 from `?about` on load: the Version each Computer runs, whether the page is
 updating, what this device keeps per Computer, and a button that clears
@@ -72,32 +79,33 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 
 ### `.`
 
-| Export          | What it does                                                                                                                                                                                 |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Action.make`   | Declares one action: its input, output and error, who calls it (`rpc`, `mcp` or `both`) whether it changes data, and whether to ask first.                                                   |
-| `Action.stream` | Declares a stream the UI follows.                                                                                                                                                            |
-| `Plugin.define` | Declares a Plugin: its name, title, about, Minimum CLI, tables and actions, with the RpcGroup and Toolkit they make. `takesLinks: true` offers it links shared from other apps on the phone. |
+| Export          | What it does                                                                                                                                                                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Action.make`   | Declares one action: its input, output and error, who calls it (`rpc`, `mcp` or `both`) whether it changes data, and whether to ask first.                                                                                                            |
+| `Action.stream` | Declares a stream the UI follows.                                                                                                                                                                                                                     |
+| `Plugin.define` | Declares a Plugin: its name, title, about, Minimum CLI, tables and actions, with the RpcGroup and Toolkit they make. `takesLinks: true` offers it links shared from other apps on the phone; `runs` says it runs only as a process or only in Docker. |
 
 ### `./server`
 
-| Export            | What it does                                                                                                                |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `Plugin.server`   | Pairs a definition with one typed handler per action, and an optional Layer the handlers use.                               |
-| `Plugin.test`     | Runs a Plugin server in memory and gives its client, its tools, its MCP as a web handler, and the lines and Files it wrote. |
-| `Plugin.table`    | Opens one of the Plugin's declared tables, and refuses any other.                                                           |
-| `Plugin.files`    | The Plugin's Files in its data folder: write, read, list, remove, the url of each, and, on a Computer, its path on disk.    |
-| `Plugin.status`   | Sets the line of the Plugin's Status.                                                                                       |
-| `Plugin.apps`     | Gives the address of the one MCP over every Plugin, with a fresh Credential; only Bot sees other Plugins there.             |
-| `Plugin.caller`   | Says who called the action being answered.                                                                                  |
-| `serve`           | Runs a Plugin server under the CLI; the build's `server.mjs` calls it.                                                      |
-| `Tables`          | The Service behind `Plugin.table`.                                                                                          |
-| `Files`           | The Service behind `Plugin.files`.                                                                                          |
-| `Status`          | The Service behind `Plugin.status`.                                                                                         |
-| `Apps`            | The Service behind `Plugin.apps`.                                                                                           |
-| `AppsAway`        | The error when the one MCP cannot be reached yet, with `why`.                                                               |
-| `Caller`          | The Service behind `Plugin.caller`.                                                                                         |
-| `PluginCannotRun` | The error a Plugin server fails to start with, its `why` shown as the Plugin's Status.                                      |
-| `FileFailed`      | The error a File fails with: a path out of `files/`, or a file that is not there.                                           |
+| Export              | What it does                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Plugin.server`     | Pairs a definition with one typed handler per action, an optional Layer the handlers use, and the `checks` a Computer must pass before it starts. |
+| `Plugin.hasProgram` | A setup check that a program is on the Computer's PATH, or the message to show when it is not.                                                    |
+| `Plugin.test`       | Runs a Plugin server in memory and gives its client, its tools, its MCP as a web handler, its `checks`, and the lines and Files it wrote.         |
+| `Plugin.table`      | Opens one of the Plugin's declared tables, and refuses any other.                                                                                 |
+| `Plugin.files`      | The Plugin's Files in its data folder: write, read, list, remove, the url of each, and, on a Computer, its path on disk.                          |
+| `Plugin.status`     | Sets the line of the Plugin's Status.                                                                                                             |
+| `Plugin.apps`       | Gives the address of the one MCP over every Plugin, with a fresh Credential; only Bot sees other Plugins there.                                   |
+| `Plugin.caller`     | Says who called the action being answered.                                                                                                        |
+| `serve`             | Runs a Plugin server under the CLI; the build's `server.mjs` calls it.                                                                            |
+| `Tables`            | The Service behind `Plugin.table`.                                                                                                                |
+| `Files`             | The Service behind `Plugin.files`.                                                                                                                |
+| `Status`            | The Service behind `Plugin.status`.                                                                                                               |
+| `Apps`              | The Service behind `Plugin.apps`.                                                                                                                 |
+| `AppsAway`          | The error when the one MCP cannot be reached yet, with `why`.                                                                                     |
+| `Caller`            | The Service behind `Plugin.caller`.                                                                                                               |
+| `PluginCannotRun`   | The error a Plugin server fails to start with, its `why` shown as the Plugin's Status.                                                            |
+| `FileFailed`        | The error a File fails with: a path out of `files/`, or a file that is not there.                                                                 |
 
 ### `./ui`
 
@@ -115,7 +123,7 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 | `Plugin.layer`       | The Layer `Plugin.ui` gives an App, in memory, over a given Transport, and a given Store to open it again: for tests and Stories.                                                                                   |
 | `Plugin.client`      | Calls the Plugin on one Computer with `.on(computer)`, with each action's own error.                                                                                                                                |
 | `Plugin.appUrl`      | The address of another Plugin's page beside this one, on the same stage, with the given query.                                                                                                                      |
-| `Transport`          | The Service the UI reaches Connect through: each fresh Session, and the RPC protocol to one Computer.                                                                                                               |
+| `Transport`          | The Service the UI reaches Connect through: each fresh Session, the RPC protocol to one Computer, and `reload`, which restarts the Plugin there.                                                                    |
 | `Transports.real`    | Asks `/connect/computers` every 15 seconds on the page's own origin, and calls `/c/<computer>/rpc` there, with its cookie.                                                                                          |
 | `Transports.fake`    | Runs over the protocols a test or Story gives, and its Computers for one account, or the Sessions it gives.                                                                                                         |
 | `Account`            | The Service holding the account the App is mounted for.                                                                                                                                                             |
@@ -126,7 +134,7 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 | `Computer`           | The Schema of one Computer.                                                                                                                                                                                         |
 | `Session`            | The Schema of one answer of `/connect/computers`: the Active Account and its Computers.                                                                                                                             |
 | `PageShell`          | The layout every Plugin's page shares: a header with the About button, a 16px gutter, and a dock at the foot.                                                                                                       |
-| `ComputerSwitcher`   | With two Computers or more, puts the page beside a list of them, each with its status and a count, to pick one.                                                                                                     |
+| `ComputerSwitcher`   | With two Computers or more, puts the page beside a list of them, each with its status, "Not working" where the Plugin failed, and a count, to pick one.                                                             |
 | `ComputerTitle`      | The page title that opens that list on a phone: the picked Computer's name.                                                                                                                                         |
 
 ## Usage
@@ -182,6 +190,34 @@ export default Plugin.server(TodosPlugin, {
   that loses something, marks it destructive too, so Bot asks before it.
 - A handler may use the kit's services, every declared table, and what its
   `layer` gives; anything else is a type error.
+
+### Check the Computer before starting
+
+Video can do nothing without two programs, so it says how to install each
+one that is missing. The User sees the messages in the Hub and on the app's
+own page.
+
+```ts
+export default Plugin.server(VideoPlugin, {
+  checks: [
+    Plugin.hasProgram(
+      'yt-dlp',
+      'yt-dlp is not installed. Run: brew install yt-dlp',
+    ),
+    Effect.map(freeSpace, (bytes) =>
+      bytes > 1_000_000_000 ? true : 'Free up 1 GB on this Computer.',
+    ),
+  ],
+  layer,
+  handlers,
+});
+```
+
+- Every check must pass; all that fail are shown together.
+- They run before the Plugin opens its data, each within 10 seconds, and
+  again every minute while one fails.
+- A check that throws counts as failed, with its error as the message.
+- `Plugin.test` never runs them by itself; it gives them as `checks`.
 
 ### Test it, build it and check it
 

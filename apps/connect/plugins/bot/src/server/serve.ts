@@ -1,5 +1,6 @@
 import { Context, Effect, Layer, Stream } from 'effect';
 import {
+  type Check,
   type KitServices,
   Plugin,
   PluginCannotRun,
@@ -60,8 +61,10 @@ const flowing = <A, E, R>(
 
 export const botServer = <R extends KitServices<typeof BotPlugin>>(
   services: Layer.Layer<Harness | Upstream | Ids, never, R>,
+  checks: ReadonlyArray<Check> = [],
 ) =>
   Plugin.server(BotPlugin, {
+    checks,
     layer: opened.pipe(Layer.provideMerge(services)),
     handlers: {
       save_bot: (input) => live((root) => root.operations.saveBot(input)),

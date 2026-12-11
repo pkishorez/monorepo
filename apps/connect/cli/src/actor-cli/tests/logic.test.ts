@@ -6,6 +6,7 @@ import {
   listedOf,
   pluginKeys,
   releaseKeys,
+  runnerFor,
 } from '../children/actor-plugins/logic/shared/index.js';
 import { inputOf, plugin } from './fixtures/world.js';
 
@@ -51,9 +52,16 @@ describe('the Plugins Cloud lists', () => {
       plugin('code', 'a'),
       plugin('notes', 'b', { running: false }),
     ]);
-    expect(releaseKeys({ runs })).toEqual([
-      'code {"_tag":"Folder","path":"/src/code@a"}',
+    expect(releaseKeys({ runs, restarts: { code: 2 } })).toEqual([
+      'code 2 {"_tag":"Folder","path":"/src/code@a"}',
     ]);
+  });
+
+  it('runs a Plugin where the User picked, or in Docker when that is all it allows, and never outside Docker against the pick', () => {
+    expect(runnerFor('docker', undefined)).toBe('docker');
+    expect(runnerFor('process', ['process', 'docker'])).toBe('process');
+    expect(runnerFor('process', ['docker'])).toBe('docker');
+    expect(runnerFor('docker', ['process'])).toBeNull();
   });
 
   it('gives each Plugin its own folder in the Computer’s, for its data and its log', () => {

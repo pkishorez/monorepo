@@ -26,6 +26,7 @@ export interface Computer {
   readonly name: string;
   readonly displayName: string | null;
   readonly version: string;
+  readonly url: string | null;
   readonly key: string;
   readonly lastSeen: number;
   readonly kind: ComputerKind | null;
@@ -34,6 +35,11 @@ export interface Computer {
   readonly versions: Readonly<Record<string, string>>;
   readonly runs: ReadonlyArray<Run>;
 }
+
+export type Restart = (
+  computer: Computer,
+  plugin: string,
+) => Effect.Effect<void, string>;
 
 export interface ApiStore {
   readonly computers: {

@@ -14,6 +14,7 @@ import { serveOver } from '../index.js';
 import { CODE_STORE, KEEPER } from '../door/code.js';
 import { FRAME_LINE, UNNAMED, VERSION_WATCH } from '../door/shell.js';
 import {
+  answering,
   as,
   cloudAs,
   driver,
@@ -171,6 +172,29 @@ describe("a Plugin's door", () => {
     expect(tunnels).toHaveLength(0);
   });
 
+  it('asks a Computer to restart the Plugin, and says when its Connect is too old to', async () => {
+    const ada = await signInWithTodos('ada');
+    await as(ada, (m) => m.Report(reportOf('r1')));
+    const restart = () =>
+      ask(ada, '/c/r1/restart', { method: 'POST', origin: DOOR });
+    tunnels.length = 0;
+    expect((await restart()).status).toBe(200);
+    expect(tunnels.map(({ url }) => url)).toEqual([
+      'https://r1.tunnel.test/plugins/todos/restart',
+    ]);
+    answering.set(
+      'r1.tunnel.test',
+      async () => new Response('Not signed', { status: 401 }),
+    );
+    const old = await restart();
+    answering.delete('r1.tunnel.test');
+    expect(old.status).toBe(409);
+    expect(await old.json()).toMatchObject({
+      error: 'ComputerTooOld',
+      why: 'Update Connect on laptop to reload from here.',
+    });
+  });
+
   it('answers 502 when the Tunnel does not answer', async () => {
     const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.Report(reportOf('down1')));
@@ -182,7 +206,7 @@ describe("a Plugin's door", () => {
     expect(response.status).toBe(502);
   });
 
-  it("lists the User's Computers the Plugin is on, with the Version each runs, as the kit reads them", async () => {
+  it("lists the User's Computers the Plugin is on, with the Version each runs and its Status, as the kit reads them", async () => {
     const ada = await signInWithTodos('ada');
     await as(ada, (m) =>
       m.Report(
@@ -197,7 +221,14 @@ describe("a Plugin's door", () => {
     await as(ada, (m) => m.TurnOff({ id: 'e2', plugin: 'todos' }));
     const listed = await (await ask(ada, '/computers')).json();
     expect(Schema.decodeUnknownSync(Schema.Array(Computer))(listed)).toEqual([
-      { id: 'e1', name: 'Desk', online: true, kind: 'linux', version: '0.1.0' },
+      {
+        id: 'e1',
+        name: 'Desk',
+        online: true,
+        kind: 'linux',
+        version: '0.1.0',
+        status: { _tag: 'Starting', line: null },
+      },
     ]);
   });
 
@@ -215,7 +246,14 @@ describe("a Plugin's door", () => {
     ).toEqual({
       account: ada.id,
       computers: [
-        { id: 'f1', name: 'Desk', online: true, kind: 'linux', version: null },
+        {
+          id: 'f1',
+          name: 'Desk',
+          online: true,
+          kind: 'linux',
+          version: null,
+          status: null,
+        },
       ],
       ui: null,
     });

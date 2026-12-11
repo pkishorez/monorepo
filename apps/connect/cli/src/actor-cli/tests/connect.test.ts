@@ -527,31 +527,176 @@ describe('a Plugin', () => {
       }),
     ));
 
-  it('stays Failed after it exits, and is never started again on its own', () =>
-    run(
+  it('starts again after a crash, waiting longer each time, and is Failed once it crashed four times in a row', () =>
+    timed(
       Effect.gen(function* () {
         const host = world({ saved: ADA, answer: code });
+        const { now } = yield* start(host, { heartbeatEvery: 60_000 });
+        const starts = () =>
+          host.events.filter((event) => event.startsWith('start code@')).length;
+        const stateOf = () => childrenOf(now())[0]?.state;
+        for (const times of [1, 2, 3]) {
+          yield* passUntil(() => stateOf()?._tag === 'Ready');
+          expect(starts()).toBe(times);
+          yield* host.crash('code@a', 3);
+          yield* passUntil(() => stateOf()?._tag === 'Crashed');
+          expect(now().model.plugins['code']?.status).toEqual({
+            _tag: 'Starting',
+            line: 'It exited with 3. Starting again…',
+          });
+        }
+        yield* passUntil(() => stateOf()?._tag === 'Ready');
+        yield* host.crash('code@a', 3);
+        yield* passUntil(() => stateOf()?._tag === 'Failed');
+        expect(stateOf()).toMatchObject({
+          why: 'exited with 3, 4 times in a row',
+          log: ['crashed'],
+        });
+        yield* TestClock.adjust('5 minutes');
+        expect(starts()).toBe(4);
+      }),
+    ));
+
+  it('waits for its new start to say it is ready after a crash, not what the last one said', () =>
+    timed(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA, answer: code });
+        const { now } = yield* start(host, { heartbeatEvery: 60_000 });
+        const stateOf = () => childrenOf(now())[0]?.state;
+        yield* passUntil(() => stateOf()?._tag === 'Ready');
+        Object.assign(host.host()!, { setStatus: () => Effect.void });
+        yield* host.crash('code@a', 3);
+        yield* passUntil(() => stateOf()?._tag === 'Crashed');
+        yield* passUntil(() => stateOf()?._tag === 'Starting');
+        yield* TestClock.adjust('5 seconds');
+        expect(stateOf()?._tag).toBe('Starting');
+      }),
+    ));
+
+  it('is Failed with every check that failed, before its data is touched, and runs once they pass', () =>
+    timed(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: code,
+          published: { 'code@a': { checks: true } },
+          missing: { 'code@a': ['Install git.', 'Install node.'] },
+        });
+        const { now } = yield* start(host, { heartbeatEvery: 60_000 });
+        const statusOf = () => now().model.plugins['code']?.status;
+        yield* passUntil(() => statusOf()?._tag === 'Failed');
+        expect(statusOf()).toEqual({
+          _tag: 'Failed',
+          why: 'Install git.\nInstall node.',
+        });
+        expect(host.begun()).toEqual([]);
+        host.state.missing = { 'code@a': ['Install node.'] };
+        yield* TestClock.adjust('1 minute');
+        yield* passUntil(() => {
+          const status = statusOf();
+          return status?._tag === 'Failed' && status.why === 'Install node.';
+        });
+        host.state.missing = {};
+        yield* TestClock.adjust('1 minute');
+        yield* passUntil(() => statusOf()?._tag === 'Ready');
+      }),
+    ));
+
+  it('runs its checks again at once when Cloud forwards a restart', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: code,
+          published: { 'code@a': { checks: true } },
+          missing: { 'code@a': ['Install git.'] },
+        });
         const { now } = yield* start(host);
         yield* eventually(() =>
-          expect(childrenOf(now())[0]?.state._tag).toBe('Ready'),
+          expect(childrenOf(now())[0]?.state._tag).toBe('Failed'),
         );
-        yield* host.crash('code@a', 3);
+        host.state.missing = {};
+        yield* host.server()!.restart('notes');
+        yield* host.server()!.restart('code');
+        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        expect(pluginsOf(now()).model.restarts).toEqual({ code: 1 });
+      }),
+    ));
+
+  it('keeps the Version it runs while a newer one fails its checks here, and says why', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: code,
+          published: { 'code@b': { checks: true } },
+          missing: { 'code@b': ['Install git.'] },
+        });
+        const { now } = yield* start(host);
+        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        host.state.answer = answering(plugin('code', 'b'));
         yield* eventually(() =>
-          expect(childrenOf(now())[0]?.state).toMatchObject({
-            _tag: 'Failed',
-            why: 'exited with 3',
-            log: ['crashed'],
+          expect(now().model.plugins['code']).toMatchObject({
+            version: 'a',
+            status: { _tag: 'Ready' },
+            update: 'b not taken yet: Install git.',
           }),
         );
-        expect(now().model.plugins['code']?.status).toEqual({
-          _tag: 'Failed',
-          why: 'exited with 3',
+        expect(host.running()).toEqual(['code@a']);
+        expect(host.events).not.toContain('stop code@a');
+        host.state.missing = {};
+        yield* host.server()!.restart('code');
+        yield* eventually(() => expect(host.running()).toEqual(['code@b']));
+        expect(now().model.plugins['code']?.update).toBeNull();
+      }),
+    ));
+
+  it('keeps the Version it runs in Docker while a newer one cannot run there', () =>
+    run(
+      Effect.gen(function* () {
+        const docker = (version: string) =>
+          answering(plugin('code', version, { runner: 'docker' }));
+        const host = world({
+          saved: ADA,
+          answer: docker('a'),
+          published: { 'code@b': { runs: ['process'] } },
         });
-        yield* Effect.sleep('200 millis');
-        expect(
-          host.events.filter((event) => event.startsWith('start code@')),
-        ).toHaveLength(1);
-        expect(host.events).toContain('stop code@a');
+        const { now } = yield* start(host);
+        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        host.state.answer = docker('b');
+        yield* eventually(() =>
+          expect(now().model.plugins['code']).toMatchObject({
+            version: 'a',
+            status: { _tag: 'Ready' },
+            update: 'b not taken yet: It cannot run in Docker.',
+          }),
+        );
+      }),
+    ));
+
+  it('runs in Docker when that is all its Release allows, and not at all where it cannot', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: answering(
+            plugin('code', 'a', { runner: 'docker' }),
+            plugin('notes', 'b'),
+          ),
+          published: {
+            'code@a': { runs: ['process'] },
+            'notes@b': { runs: ['docker'] },
+          },
+        });
+        const { now } = yield* start(host);
+        yield* eventually(() => expect(host.running()).toEqual(['notes@b']));
+        expect(host.events).toContain('start notes@b on docker');
+        yield* eventually(() =>
+          expect(now().model.plugins['code']?.status).toEqual({
+            _tag: 'Failed',
+            why: 'code cannot run in Docker',
+          }),
+        );
       }),
     ));
 
@@ -827,15 +972,16 @@ describe('the Computer API', () => {
   it('restarts a Failed Plugin as a fresh one', () =>
     run(
       Effect.gen(function* () {
-        const host = world({ saved: ADA, answer: code });
+        const host = world({
+          saved: ADA,
+          answer: code,
+          startFails: () => true,
+        });
         const { now } = yield* start(host);
-        yield* eventually(() =>
-          expect(childrenOf(now())[0]?.state._tag).toBe('Ready'),
-        );
-        yield* host.crash('code@a');
         yield* eventually(() =>
           expect(childrenOf(now())[0]?.state._tag).toBe('Failed'),
         );
+        host.state.startFails = () => false;
         yield* host.computer().answers!.restart({ plugin: 'code' });
         yield* eventually(() =>
           expect(childrenOf(now()).map((each) => each.state._tag)).toEqual([

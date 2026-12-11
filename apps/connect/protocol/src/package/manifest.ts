@@ -4,6 +4,7 @@ import {
   PluginName,
   PluginUses,
   Reach,
+  Runner,
   SemVer,
 } from '../shared/index.js';
 
@@ -63,6 +64,8 @@ export const PluginPackage = Schema.Struct({
   uses: Schema.optionalKey(PluginUses),
   reach: Schema.optionalKey(Reach),
   takesLinks: Schema.optionalKey(Schema.Boolean),
+  checks: Schema.optionalKey(Schema.Boolean),
+  runs: Schema.optionalKey(Schema.Array(Runner)),
   mcp: Schema.Boolean,
   minCli: SemVer,
   files: PackageFiles,

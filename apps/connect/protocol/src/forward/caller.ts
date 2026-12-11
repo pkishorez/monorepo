@@ -23,7 +23,7 @@ export const Caller = Schema.Union([
 ]);
 export type Caller = typeof Caller.Type;
 
-export const Door = Schema.Literals(['ui', 'rpc', 'files', 'mcp']);
+export const Door = Schema.Literals(['ui', 'rpc', 'files', 'mcp', 'restart']);
 export type Door = typeof Door.Type;
 
 export interface Target {

@@ -18,6 +18,7 @@ import type {
   StreamAction,
   TableNameOf,
 } from '../shared/index.js';
+import type { Check } from './checks.js';
 import {
   Apps,
   type AppsService,
@@ -62,6 +63,7 @@ type AnyHandler = (
 
 export interface PluginServer<D extends AnyDefinition = AnyDefinition> {
   readonly definition: D;
+  readonly checks: ReadonlyArray<Check>;
   readonly layer: Layer.Layer<any, any, any>;
   readonly handlers: Readonly<Record<string, AnyHandler>>;
 }
@@ -69,6 +71,7 @@ export interface PluginServer<D extends AnyDefinition = AnyDefinition> {
 export const server = <D extends AnyDefinition, ROut = never, LE = never>(
   definition: D,
   options: {
+    readonly checks?: ReadonlyArray<Check>;
     readonly layer?: Layer.Layer<ROut, LE, KitServices<NoInfer<D>>>;
     readonly handlers: Handlers<
       NoInfer<D>,
@@ -77,6 +80,7 @@ export const server = <D extends AnyDefinition, ROut = never, LE = never>(
   },
 ): PluginServer<D> => ({
   definition,
+  checks: options.checks ?? [],
   layer: (options.layer ?? Layer.empty) as Layer.Layer<any, any, any>,
   handlers: options.handlers as unknown as Record<string, AnyHandler>,
 });

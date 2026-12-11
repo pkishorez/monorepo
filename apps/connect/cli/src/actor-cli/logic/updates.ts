@@ -10,6 +10,7 @@ export const init: InitOf<typeof CliShape> = (input) => ({
     plugins: {},
     routes: {},
     reportsAsked: 0,
+    restartsAsked: {},
     signIn: { at: null, refusals: 0 },
   },
   state: { _tag: 'SigningIn', who: null },
@@ -39,6 +40,7 @@ export const signedInUpdates: UpdatesOf<typeof CliShape, 'SignedIn'> = {
       runs: [],
       plugins: {},
       routes: {},
+      restartsAsked: {},
       signIn: {
         ...data.model.signIn,
         refusals: refusalsAfterSignOut(data.model, data.at),
@@ -59,6 +61,14 @@ export const signedInUpdates: UpdatesOf<typeof CliShape, 'SignedIn'> = {
   }),
   ReportRequested: (_, { model }) => ({
     model: { reportsAsked: model.reportsAsked + 1 },
+  }),
+  RestartAsked: ({ plugin }, { model }) => ({
+    model: {
+      restartsAsked: {
+        ...model.restartsAsked,
+        [plugin]: (model.restartsAsked[plugin] ?? 0) + 1,
+      },
+    },
   }),
   TunnelAddressChanged: ({ url, key }) => ({
     model: { address: { url, key } },

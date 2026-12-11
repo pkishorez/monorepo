@@ -44,6 +44,7 @@ export interface PluginRow {
   readonly tone: StatusTone;
   readonly stale: boolean;
   readonly line: string;
+  readonly why: string | null;
   readonly running: boolean;
   readonly busy: boolean;
   readonly update: string | null;
@@ -80,6 +81,7 @@ const failedOf = (write: Write | null): Failed | null =>
 const PENDING_LINE: Partial<Record<Change['_tag'], string>> = {
   Stop: 'Stopping…',
   Start: 'Starting…',
+  Reload: 'Reloading…',
 };
 
 const pluginRowsOf = (
@@ -100,6 +102,7 @@ const pluginRowsOf = (
         tone: line === undefined ? shown.tone : 'busy',
         stale: line === undefined && shown.stale,
         line: `${line ?? shown.line}${plugin.runner === 'docker' ? ' · Docker' : ''}`,
+        why: pending === null || pending._tag === 'Reload' ? shown.why : null,
         running:
           pending?._tag === 'Start'
             ? true
@@ -151,12 +154,12 @@ export const groupingOf = ({
   return kept._tag === 'Pending' ? null : (kept.value?.[0]?.by ?? 'app');
 };
 
-export interface AppPlace {
+export interface AppPlace extends Pick<
+  PluginRow,
+  'tone' | 'stale' | 'line' | 'why' | 'busy' | 'failure'
+> {
   readonly id: string;
   readonly name: string;
-  readonly tone: StatusTone;
-  readonly stale: boolean;
-  readonly line: string;
 }
 
 export interface AppGroup {
@@ -176,12 +179,15 @@ export const appGroupsOf = (self: Self & Held): ReadonlyArray<AppGroup> => {
     places: rows.flatMap((computer) =>
       computer.plugins
         .filter(({ plugin }) => plugin === name)
-        .map(({ tone, stale, line }) => ({
+        .map(({ tone, stale, line, why, busy, failure }) => ({
           id: computer.id,
           name: computer.name,
           tone,
           stale,
           line,
+          why,
+          busy,
+          failure,
         })),
     ),
   }));

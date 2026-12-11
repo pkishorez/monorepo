@@ -10,9 +10,11 @@ import {
 } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
+  Failure,
   GlyphTile,
   INSET_ITEM_CLASS,
   INSET_LIST_CLASS,
+  Why,
 } from '../../../view/shared/index.ts';
 import type { PluginTabShape } from '../logic/shared/index.ts';
 
@@ -23,12 +25,19 @@ export function Closed({
   title,
   closed,
   places,
+  reload,
   onComputers,
 }: {
   readonly plugin: string;
   readonly title: string;
   readonly closed: { readonly headline: string; readonly about: string };
   readonly places: ReadonlyArray<Place>;
+  readonly reload: {
+    readonly offered: boolean;
+    readonly busy: boolean;
+    readonly refused: string | null;
+    readonly onReload: () => void;
+  };
   readonly onComputers: () => void;
 }) {
   return (
@@ -47,7 +56,7 @@ export function Closed({
           <List className={INSET_LIST_CLASS} aria-label={`Where ${title} runs`}>
             {places.map((place) => (
               <ListItem
-                key={place.computer}
+                key={place.id}
                 divider="dot"
                 className={INSET_ITEM_CLASS}
               >
@@ -60,17 +69,33 @@ export function Closed({
                     </ListCaption>
                   </ListText>
                 </div>
+                {place.why !== null && (
+                  <Why
+                    why={place.why}
+                    className="pr-(--gutter) pb-3 pl-[calc(var(--gutter)+20px)]"
+                  />
+                )}
               </ListItem>
             ))}
           </List>
         )}
-        <Button
-          variant="secondary"
-          className="self-center"
-          onClick={onComputers}
-        >
-          Open Computers
-        </Button>
+        {reload.refused !== null && (
+          <Failure
+            attempt="Couldn’t reload it."
+            reason={reload.refused}
+            onRetry={reload.onReload}
+          />
+        )}
+        <div className="flex flex-wrap justify-center gap-2">
+          {reload.offered && (
+            <Button disabled={reload.busy} onClick={reload.onReload}>
+              {reload.busy ? 'Reloading…' : 'Reload'}
+            </Button>
+          )}
+          <Button variant="secondary" onClick={onComputers}>
+            Open Computers
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -45,6 +45,7 @@ export const TunnelShape = Actor.define('Tunnel', {
     TunnelUnreachable: {},
     KeyRotated: { key: Schema.String },
     KeyGraceEnded: { key: Schema.String },
+    RestartAsked: { plugin: Schema.String },
   },
   emits: {
     TunnelAddressChanged: {
@@ -52,5 +53,6 @@ export const TunnelShape = Actor.define('Tunnel', {
       key: Schema.String,
     },
     TunnelFailed: { reason: Schema.String },
+    RestartAsked: { plugin: Schema.String },
   },
 });

@@ -9,6 +9,7 @@ import {
   type Wire,
   wholeList,
 } from '@kestack/std-toolkit/replica';
+import { whyOf } from '../../working.js';
 import { type Computer, Transport } from '../../transport.js';
 
 export class Account extends Context.Service<Account, string>()(
@@ -51,7 +52,7 @@ export const Connect = Replica.make('connect', {
               computers.map((computer, order) => ({
                 id: computer.id,
                 name: computer.name,
-                online: computer.online,
+                online: computer.online && whyOf(computer) === null,
                 kind: computer.kind ?? null,
                 order,
               })),

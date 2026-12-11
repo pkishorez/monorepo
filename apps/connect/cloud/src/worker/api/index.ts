@@ -14,7 +14,7 @@ import { HUB_PATH, HubApi } from '@kestack/connect-protocol/hub';
 import { allowsOrigin, pageOfHost } from '@kestack/connect-protocol/forward';
 import { heartbeatHandlers } from './heartbeat.js';
 import { hubHandlers } from './hub.js';
-import type { ApiStore } from './store.js';
+import type { ApiStore, Restart } from './store.js';
 
 const isPageOrigin = (origin: string) => {
   try {
@@ -49,7 +49,10 @@ export const apiOver = (options: ApiOptions) => {
     HeartbeatApi,
     Layer.mergeAll(heartbeatHandlers(store), guard),
   );
-  const hub = server(HubApi, Layer.mergeAll(hubHandlers(store, minCli), guard));
+  const hub = server(
+    HubApi,
+    Layer.mergeAll(hubHandlers(store, minCli, options.restart), guard),
+  );
   const allowed = allowsOrigin(options.origins);
   const authBody = JSON.stringify(
     Schema.encodeSync(AuthInfo.schema)(options.authInfo),
@@ -98,6 +101,7 @@ export interface ApiOptions {
   readonly authInfo: AuthInfo;
   readonly origins: ReadonlyArray<string>;
   readonly minCli: string | null;
+  readonly restart: Restart;
 }
 
 export type { ApiStore } from './store.js';

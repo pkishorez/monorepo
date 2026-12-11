@@ -26,7 +26,7 @@ export const LastGrouping = Replica.read('Computers.Grouping', {
 
 export const ComputersShape = Actor.define('Computers', {
   description:
-    'Every Computer of the Account and every app on its list, grouped by app or by Computer: online or not, its kind, and the apps on it with how each runs, its Status line and a held update; stop or start an app, rename or remove a Computer, or open an app on its own page',
+    'Every Computer of the Account and every app on its list, grouped by app or by Computer: online or not, its kind, and the apps on it with how each runs, its Status line and a held update; stop or start an app, reload one that isn’t working, rename or remove a Computer, or open an app on its own page',
   requires: [Cloud, Listing, Pages, Phone],
   input: Schema.Struct({ account: Schema.String }),
   props: {
@@ -51,7 +51,7 @@ export const ComputersShape = Actor.define('Computers', {
     }),
     ChangeChosen: Schema.Struct({ change: Change }).annotate({
       description:
-        'Stop or Start an app on a Computer, Rename a Computer (null gives back the name it reports) or RemoveComputer; shown at once, and taken back with why if Cloud refuses it',
+        'Stop or Start an app on a Computer, Reload one that isn’t working (its setup checks run again and it starts if they pass), Rename a Computer (null gives back the name it reports) or RemoveComputer; shown at once, and taken back with why if Cloud refuses it',
     }),
     ChangeEnded: { id: Schema.String, reason: Schema.NullOr(Schema.String) },
     FailureDismissed: Schema.Struct({ id: Schema.String }).annotate({

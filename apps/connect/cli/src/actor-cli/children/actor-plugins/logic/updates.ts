@@ -4,6 +4,7 @@ import {
   heldLine,
   keyFor,
   listedOf,
+  missingLine,
   pluginKeys,
   pluginOfKey,
   type PluginsShape,
@@ -20,6 +21,7 @@ type Found = {
   readonly release: Release;
   readonly last: string | null;
   readonly breaks: ReadonlyArray<string>;
+  readonly missing: ReadonlyArray<string>;
   readonly forced: boolean;
   readonly kept: Release | null;
 };
@@ -32,9 +34,9 @@ const keptFor = <A>(
     Object.entries(record).filter(([key]) => keys.includes(key)),
   );
 
-const without = <A>(record: Readonly<Record<string, A>>, plugin: string) =>
+const without = <A>(record: Readonly<Record<string, A>>, name: string) =>
   Object.fromEntries(
-    Object.entries(record).filter(([key]) => key !== plugin),
+    Object.entries(record).filter(([key]) => key !== name),
   ) as Record<string, A>;
 
 const settled = (model: Model, next: Partial<Model>): Partial<Model> => {
@@ -98,15 +100,20 @@ const taking = (
   });
 
 const chosen = (model: Model, found: Found) => {
-  const { plugin, release, last, breaks, forced, kept } = found;
-  if (breaks.length === 0 || release.version === last)
-    return taking(model, plugin, release, false, null);
-  if (forced) return taking(model, plugin, release, true, null);
-  const line = heldLine(plugin, release.version, breaks);
+  const { plugin, release, last, breaks, missing, forced, kept } = found;
+  const readable = breaks.length === 0 || release.version === last;
+  if ((readable || forced) && missing.length === 0)
+    return taking(model, plugin, release, !readable, null);
+  const line =
+    readable || forced
+      ? missingLine(release.version, missing)
+      : heldLine(plugin, release.version, breaks);
   const current = model.taken[plugin];
   if (current !== undefined && current.release.version !== release.version)
     return taking(model, plugin, current.release, current.fresh, line);
   if (kept !== null) return taking(model, plugin, kept, false, line);
+  if (readable || forced)
+    return taking(model, plugin, release, !readable, null);
   return changed(model, {
     taken: without(model.taken, plugin),
     updates: without(model.updates, plugin),
@@ -117,6 +124,26 @@ const chosen = (model: Model, found: Found) => {
 const isCurrent = (model: Model, key: string) =>
   pluginKeys(model).includes(key);
 
+const restarted = (
+  model: Model,
+  plugins: ReadonlyArray<string>,
+  next: Partial<Model> = {},
+) => {
+  const running = plugins.filter((plugin) => Object.hasOwn(model.runs, plugin));
+  const restarts = Object.fromEntries(
+    running.map((plugin) => [plugin, (model.restarts[plugin] ?? 0) + 1]),
+  );
+  return running.length === 0
+    ? { model: next }
+    : told(
+        model,
+        settled(model, {
+          ...next,
+          restarts: { ...model.restarts, ...restarts },
+        }),
+      );
+};
+
 export const init: InitOf<typeof PluginsShape> = (input) => ({
   model: {
     ...input,
@@ -126,6 +153,7 @@ export const init: InitOf<typeof PluginsShape> = (input) => ({
     unavailable: {},
     statuses: {},
     restarts: {},
+    restartsAsked: {},
     hostPort: null,
     places: {},
     said: {},
@@ -150,11 +178,13 @@ export const updates: UpdatesOf<typeof PluginsShape> = {
   HostOpened: ({ port }) => ({ model: { hostPort: port } }),
   PluginPrepared: ({ key, port, token }, { model }) =>
     isCurrent(model, key)
-      ? told(model, { places: { ...model.places, [key]: { port, token } } })
+      ? told(model, {
+          places: { ...model.places, [key]: { port, token } },
+        })
       : {},
-  StatusSet: ({ key, status }, { model }) =>
+  StatusSet: ({ key, token, status }, { model }) =>
     isCurrent(model, key)
-      ? { model: { said: { ...model.said, [key]: status } } }
+      ? { model: { said: { ...model.said, [key]: { token, status } } } }
       : {},
   StatusChanged: ({ key, status }, { model }) =>
     isCurrent(model, key)
@@ -163,16 +193,13 @@ export const updates: UpdatesOf<typeof PluginsShape> = {
         })
       : {},
   ReportRequested: () => ({ emit: { _tag: 'ReportRequested' } }),
-  RestartRequested: ({ plugin }, { model }) =>
-    Object.hasOwn(model.runs, plugin)
-      ? told(
-          model,
-          settled(model, {
-            restarts: {
-              ...model.restarts,
-              [plugin]: (model.restarts[plugin] ?? 0) + 1,
-            },
-          }),
-        )
-      : {},
+  RestartRequested: ({ plugin }, { model }) => restarted(model, [plugin]),
+  RestartsAsked: ({ counts }, { model }) =>
+    restarted(
+      model,
+      Object.keys(counts).filter(
+        (plugin) => counts[plugin] !== model.restartsAsked[plugin],
+      ),
+      { restartsAsked: counts },
+    ),
 };

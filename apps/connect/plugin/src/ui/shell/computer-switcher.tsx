@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import type { ReactNode } from 'react';
 import { CheckIcon, ChevronDownIcon, XIcon } from 'lucide-react';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
@@ -11,6 +12,8 @@ import {
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { feelHere } from '../frame/line.js';
+import { HereContext } from './about/here.js';
+import { whyOf } from '../working.js';
 
 const ROW =
   'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-control outline-none touch-manipulation select-none [-webkit-tap-highlight-color:transparent] transition-colors duration-150 ease-out active:bg-foreground/5 pointer-coarse:active:delay-75 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-foreground/[0.07] hover:bg-foreground/5 pointer-fine:min-h-10';
@@ -31,6 +34,13 @@ export interface ComputerSwitcherProps {
   readonly children: ReactNode;
 }
 
+const useBroken = (key: string) => {
+  const computer = useContext(HereContext)?.session?.computers.find(
+    ({ id }) => id === key,
+  );
+  return computer !== undefined && whyOf(computer) !== null;
+};
+
 function Row({
   place,
   counted,
@@ -42,6 +52,7 @@ function Row({
   readonly current: boolean;
   readonly onPick: () => void;
 }) {
+  const broken = useBroken(place.key);
   return (
     <li>
       <SidebarClose
@@ -51,8 +62,8 @@ function Row({
         className={ROW}
       >
         <StatusDot
-          tone={place.reachable ? 'ready' : 'idle'}
-          stale={!place.reachable}
+          tone={broken ? 'failed' : place.reachable ? 'ready' : 'idle'}
+          stale={!broken && !place.reachable}
         />
         <span
           className={`min-w-0 flex-1 truncate ${place.reachable ? '' : 'text-muted-foreground'}`}
@@ -60,7 +71,9 @@ function Row({
           {place.computer}
         </span>
         {!place.reachable && (
-          <span className="text-caption text-muted-foreground">Away</span>
+          <span className="text-caption text-muted-foreground">
+            {broken ? 'Not working' : 'Away'}
+          </span>
         )}
         {place.count > 0 && (
           <span className="text-caption text-muted-foreground tabular-nums">

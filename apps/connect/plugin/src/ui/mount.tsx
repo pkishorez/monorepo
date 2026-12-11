@@ -11,6 +11,8 @@ import type { AnyDefinition } from '../shared/index.js';
 import { followFrameInsets } from './frame/space.js';
 import { aboutAsked, forgetAboutAsked } from './shell/about/browser.js';
 import { HereContext } from './shell/about/here.js';
+import { NotWorking } from './shell/not-working.js';
+import { workingOf } from './working.js';
 import { type AnyReplica, type KitGives, kitLayer } from './store/kit.js';
 import { tidyWith } from './store/tree/tidy.js';
 import { type Device, deviceHere } from './store/tree/tree.js';
@@ -151,6 +153,7 @@ function Accounts<A extends AnyActor>({
   const [given, setGiven] = useState<Context.Context<Transport> | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [broken, setBroken] = useState(false);
   const [waited, setWaited] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [open, setOpen] = useState(aboutAsked);
@@ -164,7 +167,14 @@ function Accounts<A extends AnyActor>({
       Effect.gen(function* () {
         const context = yield* Layer.buildWithScope(transport, scope);
         setGiven(context);
-        yield* follow(device, setAccount, setSession, setTrouble).pipe(
+        const seen = (found: Session) => {
+          setSession(found);
+          setBroken((was) => {
+            const working = workingOf(found);
+            return working === 'settling' ? was : working === 'broken';
+          });
+        };
+        yield* follow(device, setAccount, seen, setTrouble).pipe(
           Effect.provide(context),
           Effect.scoped,
         );
@@ -213,11 +223,19 @@ function Accounts<A extends AnyActor>({
     return (
       <Clearing title={title} failed={clearing.failed} onReload={reload} />
     );
-  if (layer === null || here === null)
+  if (layer === null || here === null || given === null)
     return waited ? <NotOpenedYet trouble={trouble} /> : null;
   return (
     <HereContext.Provider value={here}>
-      <Mounted key={here.account} App={App} layer={layer} />
+      {broken && here.session !== null ? (
+        <NotWorking
+          title={title}
+          computers={here.session.computers}
+          reload={Context.get(given, Transport).reload}
+        />
+      ) : (
+        <Mounted key={here.account} App={App} layer={layer} />
+      )}
     </HereContext.Provider>
   );
 }

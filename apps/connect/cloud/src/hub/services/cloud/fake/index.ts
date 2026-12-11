@@ -38,6 +38,7 @@ const FakeRun = Schema.Struct({
   status: Schema.NullOr(Status),
   line: Schema.NullOr(Schema.String),
   update: Schema.NullOr(Schema.String),
+  missing: Schema.NullOr(Schema.String),
 });
 type FakeRun = typeof FakeRun.Type;
 
@@ -59,12 +60,15 @@ const Answering = Schema.Literals(['answering', 'slow', 'unreachable']);
 const Pace = Schema.Literals(['quick', 'held']);
 type Pace = typeof Pace.Type;
 
+const ConnectIs = Schema.Literals(['current', 'old']);
+
 const CloudFakeState = Schema.Struct({
   computers: Schema.Record(Schema.String, Schema.Array(FakeComputer)),
   added: Schema.Record(Schema.String, Schema.Array(FakeAdded)),
   made: Schema.Number,
   cloud: Answering,
   pace: Pace,
+  connect: ConnectIs,
 });
 type CloudFakeState = typeof CloudFakeState.Type;
 
@@ -95,6 +99,7 @@ const runOf = (plugin: string, pace: Pace, online: boolean): FakeRun => ({
   status: online ? startedAs(pace) : null,
   line: null,
   update: null,
+  missing: null,
 });
 
 const onAccount = (
@@ -256,7 +261,7 @@ const sameListing = (one: Listing, other: Listing) =>
 const changedOn = (
   computer: FakeComputer,
   change: Exclude<Change, { readonly _tag: 'RemovePlugin' | 'RemoveComputer' }>,
-  pace: Pace,
+  { pace, connect }: Pick<CloudFakeState, 'pace' | 'connect'>,
 ): Effect.Effect<FakeComputer, string> => {
   if (change._tag === 'Rename')
     return Effect.succeed({ ...computer, displayName: change.displayName });
@@ -278,6 +283,18 @@ const changedOn = (
         status: null,
         line: null,
       }));
+    case 'Reload':
+      if (connect === 'old')
+        return Effect.fail(
+          `Update Connect on ${computer.name} to reload from here.`,
+        );
+      return computer.online
+        ? onRun(computer, change.plugin, (run) => ({
+            ...run,
+            status: run.missing === null ? startedAs(pace) : 'Failed',
+            line: run.missing,
+          }))
+        : Effect.fail(`${computer.name} is offline.`);
     case 'Stop':
     case 'Start':
       return computer.runs.some(
@@ -354,7 +371,7 @@ const changed = (now: CloudFakeState, account: string, change: Change) => {
       ),
     );
   return onComputer(now, account, change.computer, (computer) =>
-    changedOn(computer, change, now.pace),
+    changedOn(computer, change, now),
   );
 };
 
@@ -393,6 +410,13 @@ const StatusReport = Schema.Struct({
   line: Schema.NullOr(Schema.String),
 });
 
+const MissingTool = Schema.Struct({
+  email: Schema.String,
+  computer: Schema.String,
+  plugin: Schema.String,
+  missing: Schema.NullOr(Schema.String),
+});
+
 const HeldUpdate = Schema.Struct({
   email: Schema.String,
   computer: Schema.String,
@@ -409,6 +433,7 @@ export const cloud = Fake.make({
     made: 0,
     cloud: 'answering',
     pace: 'quick',
+    connect: 'current',
   },
   controls: {
     ConnectComputer: Fake.control(
@@ -496,6 +521,23 @@ export const cloud = Fake.make({
           ),
         ),
     ),
+    SetMissing: Fake.control(
+      CloudFakeState,
+      MissingTool.annotate({
+        description:
+          'An app’s setup checks find something missing on a Computer, so it is Failed there with what to do. Null is the User installing it: the app stays Failed until it is reloaded.',
+      }),
+      ({ email, computer, plugin, missing }, state) =>
+        onAccount(state, email, (now, account) =>
+          onComputer(now, account, idOf(computer), (found) =>
+            onRun(found, plugin, (run) =>
+              missing === null
+                ? { ...run, missing }
+                : { ...run, missing, status: 'Failed', line: missing },
+            ),
+          ),
+        ),
+    ),
     HoldUpdate: Fake.control(
       CloudFakeState,
       HeldUpdate.annotate({
@@ -517,6 +559,15 @@ export const cloud = Fake.make({
       }),
       ({ pace }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, pace })),
+    ),
+    SetConnect: Fake.control(
+      CloudFakeState,
+      Schema.Struct({ connect: ConnectIs }).annotate({
+        description:
+          'Which Connect every Computer runs: current, or old, from before an app could be reloaded from the Hub.',
+      }),
+      ({ connect }, state) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, connect })),
     ),
     SetCloud: Fake.control(
       CloudFakeState,

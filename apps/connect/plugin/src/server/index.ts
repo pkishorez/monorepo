@@ -1,3 +1,4 @@
+import { hasProgram } from './checks.js';
 import { server } from './server.js';
 import type { PluginServer } from './server.js';
 import { Kit } from './services.js';
@@ -13,7 +14,7 @@ export const serve = (plugin: PluginServer): void => {
   );
 };
 
-export const Plugin = { server, test, ...Kit } as const;
+export const Plugin = { server, test, hasProgram, ...Kit } as const;
 
 export {
   Apps,
@@ -32,5 +33,6 @@ export type {
   StatusService,
   TablesService,
 } from './services.js';
+export type { Check } from './checks.js';
 export type { Handler, Handlers, KitServices, PluginServer } from './server.js';
 export type { Tested } from './test.js';

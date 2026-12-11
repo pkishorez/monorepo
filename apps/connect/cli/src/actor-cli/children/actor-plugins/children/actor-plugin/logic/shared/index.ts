@@ -1,1 +1,1 @@
-export { PluginShape, READY_WITHIN } from './shape.js';
+export { PluginShape, READY_WITHIN, RESTARTS_AFTER } from './shape.js';

@@ -1,13 +1,27 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { rememberDoor } from './commands.ts';
-import type { PluginTabShape } from './shared/index.ts';
+import { reload, rememberDoor } from './commands.ts';
+import { brokenOf, type PluginTabShape } from './shared/index.ts';
 
 export const init: InitOf<typeof PluginTabShape> = (input) => ({
-  model: input,
+  model: { ...input, reloading: false, refused: null },
   state: { _tag: 'Finding' },
 });
 
 export const updates: UpdatesOf<typeof PluginTabShape> = {
+  ReloadChosen: (_, { model, props }) => {
+    const computers = brokenOf({ props });
+    return model.reloading || computers.length === 0
+      ? {}
+      : {
+          model: { reloading: true, refused: null },
+          command: reload({
+            plugin: model.plugin,
+            account: model.account,
+            computers: [...computers],
+          }),
+        };
+  },
+  ReloadEnded: ({ refused }) => ({ model: { reloading: false, refused } }),
   ComputersChosen: () => ({ emit: { _tag: 'ComputersChosen' } }),
 };
 
@@ -24,7 +38,7 @@ export const loadingUpdates: UpdatesOf<typeof PluginTabShape, 'Loading'> = {
   PageOpening: (_, { state }) => ({ state: { ...state, heard: true } }),
   PageDrawn: (_, { model, state }) => ({
     state: { _tag: 'Shown', url: state.url },
-    command: rememberDoor(model),
+    command: rememberDoor({ plugin: model.plugin, account: model.account }),
   }),
   PageFailed: ({ why }, { state }) => ({
     state: { _tag: 'Failed', url: state.url, why },
@@ -34,7 +48,10 @@ export const loadingUpdates: UpdatesOf<typeof PluginTabShape, 'Loading'> = {
       ? {}
       : {
           state: { _tag: 'Shown', url: state.url },
-          command: rememberDoor(model),
+          command: rememberDoor({
+            plugin: model.plugin,
+            account: model.account,
+          }),
         },
 };
 

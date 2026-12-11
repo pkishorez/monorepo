@@ -27,6 +27,7 @@ export {
   FORWARD_MAX_AGE,
   forwardPath,
   HEALTH,
+  RESTART_PATH,
   signForward,
   UI_PATH,
   verifyForward,

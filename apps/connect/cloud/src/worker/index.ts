@@ -15,7 +15,7 @@ import {
 import { MCP_PATH } from '@kestack/connect-protocol/heartbeat';
 import { apiOver } from './api/index.js';
 import { cloudTable, storeOver } from './db/index.js';
-import { doorOver, mcpOver } from './door/index.js';
+import { doorOver, mcpOver, restartOver } from './door/index.js';
 
 export { cloudTable };
 
@@ -27,12 +27,16 @@ export const serveOver = (options: ServeOptions) => {
     mode: 'persistent',
   }).layer;
   const store = storeOver(table);
+  const fetched: typeof globalThis.fetch =
+    options.fetch ?? ((input, init) => fetch(input, init));
+  const now = options.now ?? Date.now;
   const api = apiOver({
     store,
     guard: options.guard,
     authInfo: options.authInfo,
     origins: options.origins,
     minCli: options.minCli ?? null,
+    restart: restartOver({ fetch: fetched, now }),
   });
   const door = doorOver({
     store: {
@@ -40,8 +44,8 @@ export const serveOver = (options: ServeOptions) => {
       plugins: store.plugins.list,
     },
     whoIs: options.whoIs,
-    fetch: options.fetch ?? ((input, init) => fetch(input, init)),
-    now: options.now ?? Date.now,
+    fetch: fetched,
+    now,
     linkKey: options.linkKey,
   });
   const mcp = mcpOver({
@@ -49,8 +53,8 @@ export const serveOver = (options: ServeOptions) => {
       computers: store.computers.list,
       plugins: store.plugins.list,
     },
-    fetch: options.fetch ?? ((input, init) => fetch(input, init)),
-    now: options.now ?? Date.now,
+    fetch: fetched,
+    now,
   });
   const allowed = allowsOrigin(options.origins);
   return (request: Request, hub: Hub = () => Promise.resolve(notFound())) => {

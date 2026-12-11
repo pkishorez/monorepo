@@ -182,6 +182,19 @@ describe('pluginTabsOf', () => {
     expect(tab).toMatchObject({ standing: 'offline', badge: null });
   });
 
+  it('opens what this device kept when it fails on some Computers and the rest are offline', () => {
+    const failed = plugin('todos', { status: { _tag: 'Failed', why: 'x' } });
+    const [both] = pluginTabsOf(
+      listed([
+        computer('mac', [failed]),
+        computer('box', [plugin('todos')], { online: false }),
+      ]),
+    );
+    expect(both).toMatchObject({ standing: 'offline', badge: 'failed' });
+    const [only] = pluginTabsOf(listed([computer('mac', [failed])]));
+    expect(only).toMatchObject({ standing: 'failed', badge: 'failed' });
+  });
+
   it('is starting, with a busy badge, while it comes up', () => {
     const [tab] = pluginTabsOf(
       listed([

@@ -72,6 +72,7 @@ export const Change = Schema.Union([
   Schema.Struct({ _tag: Schema.Literal('TurnOff'), ...PluginAt }),
   Schema.Struct({ _tag: Schema.Literal('Stop'), ...PluginAt }),
   Schema.Struct({ _tag: Schema.Literal('Start'), ...PluginAt }),
+  Schema.Struct({ _tag: Schema.Literal('Reload'), ...PluginAt }),
   Schema.Struct({
     _tag: Schema.Literal('Rename'),
     computer: Schema.String,

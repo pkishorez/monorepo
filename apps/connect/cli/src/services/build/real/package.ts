@@ -17,6 +17,7 @@ import {
   PackageFile,
   PluginPackage,
   Reach,
+  Runner,
   SemVer,
   SERVER_FILE,
   TABLES_FILE,
@@ -37,6 +38,8 @@ const Described = Schema.fromJsonString(
     mcp: Schema.Boolean,
     reach: Schema.optionalKey(Reach),
     takesLinks: Schema.optionalKey(Schema.Boolean),
+    checks: Schema.optionalKey(Schema.Boolean),
+    runs: Schema.optionalKey(Schema.Array(Runner)),
     tables: Schema.optionalKey(Schema.Array(Schema.Unknown)),
   }),
 );
@@ -91,6 +94,8 @@ export const buildPackage = async (root: string): Promise<Built> => {
     mcp: described.mcp,
     ...(described.reach === undefined ? {} : { reach: described.reach }),
     ...(described.takesLinks === true ? { takesLinks: true } : {}),
+    ...(described.checks === true ? { checks: true } : {}),
+    ...(described.runs === undefined ? {} : { runs: described.runs }),
     minCli: described.minCli,
     files,
   });

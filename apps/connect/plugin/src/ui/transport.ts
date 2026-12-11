@@ -13,6 +13,7 @@ import { RpcClient, RpcSerialization } from 'effect/rpc';
 import {
   DoorComputer,
   DoorSession,
+  RESTART_PATH,
   SESSION_PATH,
 } from '@kestack/connect-protocol/forward';
 
@@ -26,6 +27,7 @@ export interface TransportService {
   readonly session: Stream.Stream<Session>;
   readonly trouble?: Stream.Stream<string | null>;
   readonly protocol: (computer: string) => Layer.Layer<RpcClient.Protocol>;
+  readonly reload: (computer: string) => Effect.Effect<void, string>;
 }
 
 export class Transport extends Context.Service<Transport, TransportService>()(
@@ -35,6 +37,10 @@ export class Transport extends Context.Service<Transport, TransportService>()(
 export const COMPUTERS_PATH = '/computers';
 
 const ASK_AGAIN = '15 seconds';
+
+const WATCH_EVERY = '1 second';
+
+const WATCH_TIMES = 20;
 
 const here = (path: string) =>
   new URL(path, globalThis.location?.href ?? 'http://localhost/').href;
@@ -68,6 +74,28 @@ const askSession = Effect.tryPromise({
   ),
 );
 
+const Refusal = Schema.fromJsonString(Schema.Struct({ why: Schema.String }));
+
+const whyOf = (text: string, status: number) =>
+  Option.match(Schema.decodeUnknownOption(Refusal)(text), {
+    onNone: () => `The door answered ${status}.`,
+    onSome: ({ why }) => why,
+  });
+
+const askRestart = (computer: string) =>
+  Effect.tryPromise({
+    try: async () => {
+      const answer = await fetch(
+        here(`/c/${encodeURIComponent(computer)}${RESTART_PATH}`),
+        { method: 'POST', credentials: 'include' },
+      );
+      return answer.ok ? null : whyOf(await answer.text(), answer.status);
+    },
+    catch: () => 'Connect did not answer.',
+  }).pipe(
+    Effect.flatMap((why) => (why === null ? Effect.void : Effect.fail(why))),
+  );
+
 const sameSession = (a: Session, b: Session) =>
   JSON.stringify(a) === JSON.stringify(b);
 
@@ -85,24 +113,33 @@ const real: Layer.Layer<Transport> = Layer.effect(
   Effect.gen(function* () {
     const last = yield* SubscriptionRef.make(Option.none<Session>());
     const trouble = yield* SubscriptionRef.make<string | null>(null);
-    yield* Effect.forkScoped(
-      Effect.repeat(
-        Effect.matchEffect(askSession, {
-          onFailure: (why) => SubscriptionRef.set(trouble, why),
-          onSuccess: (found) =>
-            Effect.andThen(
-              SubscriptionRef.set(trouble, null),
-              SubscriptionRef.set(last, Option.some(found)),
-            ),
-        }),
-        Schedule.spaced(ASK_AGAIN),
-      ),
-    );
+    const scope = yield* Effect.scope;
+    const ask = Effect.matchEffect(askSession, {
+      onFailure: (why) => SubscriptionRef.set(trouble, why),
+      onSuccess: (found) =>
+        Effect.andThen(
+          SubscriptionRef.set(trouble, null),
+          SubscriptionRef.set(last, Option.some(found)),
+        ),
+    });
+    const askSoon = Effect.andThen(Effect.sleep(WATCH_EVERY), ask);
+    yield* Effect.forkScoped(Effect.repeat(ask, Schedule.spaced(ASK_AGAIN)));
     return {
       session: freshFrom(last),
       trouble: SubscriptionRef.changes(trouble),
       protocol: (computer) =>
         sameOrigin(`/c/${encodeURIComponent(computer)}/rpc`),
+      reload: (computer) =>
+        askRestart(computer).pipe(
+          Effect.andThen(askSoon),
+          Effect.andThen(
+            Effect.forkIn(
+              Effect.repeat(askSoon, Schedule.recurs(WATCH_TIMES)),
+              scope,
+            ),
+          ),
+          Effect.asVoid,
+        ),
     };
   }),
 );
@@ -113,6 +150,7 @@ type Given<A> =
 
 export type FakeOptions = {
   readonly protocol: (computer: string) => Layer.Layer<RpcClient.Protocol>;
+  readonly reload?: TransportService['reload'];
 } & (
   | {
       readonly account?: string;
@@ -144,6 +182,7 @@ const fake = (options: FakeOptions): Layer.Layer<Transport> =>
   Layer.succeed(Transport, {
     session: sessionOf(options),
     protocol: options.protocol,
+    reload: options.reload ?? (() => Effect.void),
   });
 
 export const Transports = { real, fake } as const;

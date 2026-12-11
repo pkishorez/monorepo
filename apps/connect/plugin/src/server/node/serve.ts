@@ -24,6 +24,7 @@ import {
 import { RpcClient, RpcSerialization, RpcServer } from 'effect/rpc';
 import { NodeHttpServer } from '@effect/platform-node';
 import {
+  CHECKS_FLAG,
   DESCRIBE_FLAG,
   HOST_PATH,
   HostApi,
@@ -37,6 +38,7 @@ import {
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import { TableSnapshot } from '@kestack/std-toolkit/snapshot';
+import { failedChecks } from '../checks.js';
 import type { PluginServer } from '../server.js';
 import {
   mcpRoutes,
@@ -276,7 +278,7 @@ export const listen = (
   });
 
 const describe = (plugin: PluginServer) => {
-  const { name, title, about, minCli, reach, takesLinks, tools, tables } =
+  const { name, title, about, minCli, reach, takesLinks, runs, tools, tables } =
     plugin.definition;
   return {
     name,
@@ -285,6 +287,8 @@ const describe = (plugin: PluginServer) => {
     minCli,
     ...(reach === undefined ? {} : { reach }),
     ...(takesLinks ? { takesLinks } : {}),
+    ...(plugin.checks.length > 0 ? { checks: true } : {}),
+    ...(runs.length > 1 ? {} : { runs }),
     mcp: tools.length > 0,
     tools,
     tables: tables.map((table: Parameters<typeof TableSnapshot.capture>[0]) =>
@@ -296,6 +300,14 @@ const describe = (plugin: PluginServer) => {
 export const serve = (plugin: PluginServer): void => {
   if (process.argv.includes(DESCRIBE_FLAG)) {
     process.stdout.write(`${JSON.stringify(describe(plugin))}\n`);
+    return;
+  }
+  if (process.argv.includes(CHECKS_FLAG)) {
+    Effect.runPromise(failedChecks(plugin.checks)).then((failed) =>
+      process.stdout.write(`\n${JSON.stringify(failed)}\n`, () =>
+        process.exit(0),
+      ),
+    );
     return;
   }
   const program = Effect.suspend(() => listen(plugin, placeFromEnv())).pipe(

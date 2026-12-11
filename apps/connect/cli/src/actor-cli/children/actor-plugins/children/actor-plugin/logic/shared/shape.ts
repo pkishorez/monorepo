@@ -14,9 +14,10 @@ const Input = Schema.Struct({
   version: Schema.String,
   folder: Schema.String,
   minCli: Schema.String,
+  checks: Schema.Boolean,
   tables: Schema.NullOr(Schema.String),
   fresh: Schema.Boolean,
-  runner: Kind,
+  runner: Schema.NullOr(Kind),
   computer: Schema.String,
   computerId: Schema.String,
   cli: Schema.String,
@@ -29,18 +30,22 @@ const Input = Schema.Struct({
 
 export const READY_WITHIN = '1 minute';
 
+export const RESTARTS_AFTER = ['1 second', '5 seconds', '30 seconds'] as const;
+
 const Log = Schema.Array(Schema.String);
 
 const Place = { port: Schema.Finite, token: Schema.String };
 
 export const PluginShape = Actor.define('Plugin', {
   description:
-    'One Plugin at one Release: prepared, started by its Runner, ready, or Failed until the User restarts it',
+    'One Plugin at one Release: prepared, started by its Runner, ready, started again after a crash, or Failed until the User reloads it or what its setup needs is there',
   requires: [Runner, Store],
   input: Input,
   props: {
     hostPort: Schema.NullOr(Schema.Finite),
-    said: Schema.NullOr(HostStatus),
+    said: Schema.NullOr(
+      Schema.Struct({ token: Schema.String, status: HostStatus }),
+    ),
     credential: Schema.String,
   },
   model: {
@@ -48,19 +53,24 @@ export const PluginShape = Actor.define('Plugin', {
     port: Schema.NullOr(Schema.Finite),
     token: Schema.NullOr(Schema.String),
     readyAt: Schema.NullOr(Schema.Finite),
+    crashes: Schema.Finite,
   },
   state: {
     Preparing: {},
     Starting: { line: Schema.NullOr(Schema.String), kind: StatusKind },
     Ready: { line: Schema.NullOr(Schema.String), kind: StatusKind },
-    Failed: { why: Schema.String, log: Log },
+    Crashed: { why: Schema.String, log: Log },
+    Failed: { why: Schema.String, log: Log, setup: Schema.Boolean },
   },
   message: {
     Prepared: Place,
+    SetupFailed: { missing: Schema.Array(Schema.String) },
+    SetupPassed: {},
     StartFailed: { why: Schema.String },
     StatusSet: { status: HostStatus, log: Log },
     Exited: { code: Schema.NullOr(Schema.Finite), log: Log },
     TimedOut: { log: Log },
+    RestartDue: {},
   },
   emits: {
     Prepared: Place,

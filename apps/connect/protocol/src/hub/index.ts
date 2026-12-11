@@ -10,6 +10,7 @@ export {
   PluginNotFound,
   PluginOff,
   PluginTaken,
+  ReloadFailed,
 } from './hub.js';
 export {
   COMPUTER_ARGUMENT,
