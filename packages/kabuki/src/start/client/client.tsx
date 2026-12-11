@@ -6,11 +6,11 @@ import { Context, Effect, Layer, Scope } from 'effect';
 import { History, Snapshot } from '../../core/index.ts';
 import type { SavedHistory } from '../../core/index.ts';
 import { QueryCache } from '../../query/index.ts';
-import type { Served } from '../../routing/router/index.ts';
+import type { Served } from '../../routing/index.ts';
 import { View } from '../../react/index.ts';
 import type { AppRuntime } from '../../react/index.ts';
 import { Start } from '../app/index.ts';
-import { browser } from '../../routing/router/adapter/browser/index.ts';
+import { browser } from '../../routing/index.ts';
 import {
   NOT_HERE,
   PageContext,

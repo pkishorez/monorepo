@@ -1,8 +1,7 @@
 import type { ActorType, AnyActor, Types } from '../../core/index.ts';
 import type { ViewOf } from '../../react/index.ts';
-import { named } from '../page/index.ts';
-import type { AnyPageBuild, Moving } from '../page/index.ts';
 import {
+  named,
   back,
   backTo,
   forward,
@@ -10,18 +9,24 @@ import {
   push,
   reload,
   replace,
-} from '../route/index.ts';
-import type { AnyRoute, Navigation } from '../route/index.ts';
+} from '../page/index.ts';
+import type {
+  AnyPageBuild,
+  Moving,
+  AnyRoute,
+  Navigation,
+} from '../page/index.ts';
 import { routerActor } from './actor/index.ts';
 import type {
   RouterInput,
   RouterMessage,
   RouterModel,
-  RoutesLike,
   Single,
 } from './actor/index.ts';
 import { define } from './define.ts';
-import { Link, Retry, routerView } from './view/index.ts';
+import { Link, Retry } from './context.tsx';
+import { routerView } from './view.tsx';
+import type { RoutesLike } from './contract/index.ts';
 
 /**
  * The router of an app: one Actor, above the build of the app's root page,

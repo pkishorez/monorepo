@@ -1,4 +1,4 @@
-import { routesOf } from '../route/index.ts';
+import { routesOf, bindPages } from '../page/index.ts';
 import type {
   ChildrenOf,
   Metadata,
@@ -7,12 +7,15 @@ import type {
   RouteOf,
   RoutesApi,
   Tree,
-} from '../route/index.ts';
-import type { RenderMode } from '../route/index.ts';
-import { bindPages } from '../page/index.ts';
-import type { AnyPageDefinition, Rootless } from '../page/index.ts';
-import type { Preload, Rooted } from './actor/index.ts';
-import type { ScrollRestorationOptions } from './scroll/index.ts';
+  RenderMode,
+  AnyPageDefinition,
+  Rootless,
+} from '../page/index.ts';
+import type {
+  Preload,
+  Rooted,
+  ScrollRestorationOptions,
+} from './contract/index.ts';
 
 /*
  * The router of an app, as a definition: `Router.define(App, { … })`. It is

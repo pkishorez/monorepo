@@ -1,5 +1,5 @@
-import type { AnyRoute, RedirectTo } from '../route/index.ts';
-import { NotFoundError, RedirectError } from '../route/index.ts';
+import type { AnyRoute, RedirectTo } from './route/index.ts';
+import { NotFoundError, RedirectError } from './route/index.ts';
 
 /*
  * How a Loader fails on purpose: the place is not found, or the app goes to

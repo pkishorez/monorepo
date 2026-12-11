@@ -1,12 +1,12 @@
 import { Context, Effect, Layer, Schema } from 'effect';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { View } from '../../react/index.ts';
-import type { Navigation } from '../index.ts';
-import { Page, Router } from '../index.ts';
+import type { Navigation } from '../public.ts';
+import { Page, Router } from '../public.ts';
 import type { Types } from '../../core/index.ts';
 import type { Stopped } from '../../core/public.ts';
 import type { LiveInstance } from '../../core/types.ts';
-import { tagsOf } from '../route/index.ts';
+import { tagsOf } from '../page/route/index.ts';
 import type { PageFailure, RedirectTo } from '../page/index.ts';
 
 /*

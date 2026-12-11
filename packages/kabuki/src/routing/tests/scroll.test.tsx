@@ -6,7 +6,7 @@ import { Effect, Layer, Schema } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { View } from '../../react/index.ts';
 import { registry } from '../../react/registry.ts';
-import { Page, Router } from '../index.ts';
+import { Page, Router } from '../public.ts';
 import { Loading } from '../page/index.ts';
 import { QueryCache } from '../../query/index.ts';
 import {
@@ -14,10 +14,10 @@ import {
   useElementScrollRestoration,
   useKeepScrollAnchor,
 } from '../router/scroll/index.ts';
-import { KEY } from '../router/adapter/index.ts';
+import { KEY } from '../router/actor/adapter/contract/index.ts';
 import { serving } from '../router/index.ts';
-import { browser } from '../router/adapter/browser/index.ts';
-import type { ScrollRestorationOptions } from '../router/scroll/index.ts';
+import { browser } from '../router/actor/adapter/browser/index.ts';
+import type { ScrollRestorationOptions } from '../router/contract/index.ts';
 import { selectorOf } from '../router/scroll/selector.ts';
 
 /*

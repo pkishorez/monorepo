@@ -8,15 +8,15 @@ import type {
   ReactNode,
   TouchEvent,
 } from 'react';
-import { MANAGED, tagsOf } from '../../route/index.ts';
+import { MANAGED, tagsOf } from '../page/index.ts';
 import type {
   AnyRoute,
   How,
   Metadata,
   MoveOptions,
   ReloadOptions,
-} from '../../route/index.ts';
-import type { Preload } from '../actor/index.ts';
+} from '../page/index.ts';
+import type { Preload } from './contract/index.ts';
 
 /** One entry of the router's history: its key and its Route. */
 export interface Entry<Route extends AnyRoute = AnyRoute> {

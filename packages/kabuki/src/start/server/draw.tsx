@@ -5,8 +5,8 @@ import { History, Snapshot } from '../../core/index.ts';
 import type { SavedHistory, AnyActor } from '../../core/index.ts';
 import { View } from '../../react/index.ts';
 import type { LazyView } from '../../react/index.ts';
-import { tagsOf } from '../../routing/route/index.ts';
-import type { Served } from '../../routing/router/index.ts';
+import { tagsOf } from '../../routing/index.ts';
+import type { Served } from '../../routing/index.ts';
 import {
   NOT_HERE,
   NotHere,

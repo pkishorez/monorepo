@@ -1,9 +1,5 @@
 import { Context, Effect, Layer } from 'effect';
-import type {
-  AnyLoader,
-  RequiredBy,
-  StaticOf,
-} from '../../routing/route/index.ts';
+import type { AnyLoader, RequiredBy, StaticOf } from '../../routing/index.ts';
 import { branded, refused } from '../app/protocol/index.ts';
 
 /*

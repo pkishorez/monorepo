@@ -1,8 +1,12 @@
 import { Context, Effect, Exit, Layer, Scope, Stream } from 'effect';
-import { Loading } from '../../routing/page/index.ts';
+import { Loading } from '../../routing/index.ts';
 import { Start } from '../app/index.ts';
-import type { Outcome, Place, RenderMode } from '../../routing/route/index.ts';
-import type { Served } from '../../routing/router/index.ts';
+import type {
+  Outcome,
+  Place,
+  RenderMode,
+  Served,
+} from '../../routing/index.ts';
 import {
   DATA,
   PAGES,

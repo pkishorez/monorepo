@@ -1,6 +1,6 @@
 import { Cause, Effect, Layer, Stream } from 'effect';
-import { Loading } from '../../routing/page/index.ts';
-import type { Answer } from '../../routing/page/index.ts';
+import { Loading } from '../../routing/index.ts';
+import type { Answer } from '../../routing/index.ts';
 import {
   PATH,
   dataPath,

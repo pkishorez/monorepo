@@ -41,7 +41,7 @@ import {
   paramsKey,
   pick,
   wholeQuery,
-} from '../route/index.ts';
+} from './route/index.ts';
 import { notFound, redirect } from './failures.ts';
 import type {
   Children,
@@ -54,16 +54,16 @@ import type {
   SaidMode,
   Simplify,
   Value,
-} from '../route/index.ts';
+} from './route/index.ts';
 import {
   PageFailure as PageFailureSchema,
   loaderData,
   loaderRead,
   queryOf,
-} from './loading/index.ts';
-import type { Bound, PageFailure } from './loading/index.ts';
-import { whereSchema } from './where/index.ts';
-import type { Carried, Where } from './where/index.ts';
+} from './query.ts';
+import type { Bound, PageFailure } from './query.ts';
+import { whereSchema } from './where.ts';
+import type { Carried, Where } from './where.ts';
 
 /*
  * A page: an Actor with a place in the URL, in the same two steps as any.

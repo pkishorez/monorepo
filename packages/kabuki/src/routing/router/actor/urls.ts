@@ -1,5 +1,5 @@
-import type { AnyRoute } from '../../route/index.ts';
-import type { RoutesLike } from './shape.ts';
+import type { AnyRoute } from '../../page/index.ts';
+import type { RoutesLike } from '../contract/index.ts';
 
 /*
  * The Router's URLs: a Route written under the app's base, a URL read back

@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Page, Router } from '../../routing/index.ts';
+import { Page, Router } from '../../routing/public.ts';
 import { Loading } from '../../routing/page/index.ts';
 import { View } from '../../react/index.ts';
 import { Start } from '../app/index.ts';

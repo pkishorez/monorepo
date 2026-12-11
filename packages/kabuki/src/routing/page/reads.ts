@@ -1,5 +1,5 @@
-import type { Query } from '../../../query/index.ts';
-import type { Place, Value } from '../../route/index.ts';
+import type { Query } from '../../query/index.ts';
+import type { Place, Value } from './route/index.ts';
 
 /*
  * The pages a Route brings, as the Router asks the Query cache for them:

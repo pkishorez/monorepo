@@ -1,20 +1,15 @@
 import { use, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { MouseEvent } from 'react';
-import { AppContext, View } from '../../../react/index.ts';
-import type { Drawable, ViewOf } from '../../../react/index.ts';
-import type { AnyActor, Address } from '../../../core/index.ts';
-import type { AnyRoute, PlaceData, Value } from '../../route/index.ts';
+import { AppContext, View } from '../../react/index.ts';
+import type { Drawable, ViewOf } from '../../react/index.ts';
+import type { AnyActor, Address } from '../../core/index.ts';
+import type { AnyRoute, PlaceData, Value } from '../page/index.ts';
 import { linkOf, linkOptions } from './context.tsx';
 import type { Drawing, Sends } from './context.tsx';
 import { Frame } from './frame.tsx';
-import type {
-  Moves,
-  RouterMessage,
-  RouterModel,
-  RoutesLike,
-  Urls,
-} from '../actor/index.ts';
-import { Scrolling } from '../scroll/index.ts';
+import type { Moves, RouterMessage, RouterModel, Urls } from './actor/index.ts';
+import { Scrolling } from './scroll/index.ts';
+import type { RoutesLike } from './contract/index.ts';
 
 /*
  * The Router's View: the root page's View inside the Frame and the

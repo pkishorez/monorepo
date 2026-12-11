@@ -1,53 +1,20 @@
-import type {
-  AnyRoute,
-  Codec,
-  How,
-  Metadata,
-  MoveOptions,
-  Place,
-  PlaceData,
-  PlaceSchema,
-  Read,
-  ReloadOptions,
-} from '../../route/index.ts';
 import { Schema } from 'effect';
 import type { Effect } from 'effect';
 import { Actor } from '../../../core/index.ts';
 import type { Command } from '../../../core/index.ts';
-import { moveOptions, reloadOptions } from '../../route/index.ts';
-import type { AnyPageDefinition } from '../../page/index.ts';
-import type { ScrollRestorationOptions } from '../scroll/index.ts';
+import { moveOptions, reloadOptions } from '../../page/index.ts';
+import type {
+  AnyRoute,
+  How,
+  MoveOptions,
+  ReloadOptions,
+} from '../../page/index.ts';
+import type { RoutesLike } from '../contract/index.ts';
 
 /*
  * What the Router knows: its Model, its Messages and its Input, as types
  * and as the Actor definition whose Schemas check them.
  */
-
-/** When a link preloads the Route it goes to: on hover or focus, once it scrolls into view, or never. */
-export type Preload = 'intent' | 'viewport' | false;
-
-/** What the Router reads of its definition besides the Routes. */
-export interface Rooted<G extends AnyPageDefinition> {
-  /** The root page's definition: its build is the Router's one Child. */
-  readonly root: G;
-  readonly options: {
-    readonly base: string;
-    readonly delay: number;
-    readonly preload: { readonly mode: Preload; readonly delay: number };
-    readonly scroll: ScrollRestorationOptions<never>;
-  };
-}
-
-/** What the router needs of its definition. */
-export interface RoutesLike<Route> extends Rooted<AnyPageDefinition> {
-  readonly route: Codec<Route>;
-  readonly read: (url: string) => Read<Route>;
-  readonly path: (route: Route) => string;
-  readonly metadata: (of: Route | string, data?: PlaceData) => Metadata;
-  readonly places: (of: Route | string) => ReadonlyArray<Place>;
-  /** Every place of the tree, as Schemas: what a Loader RPC is made from. */
-  readonly every: ReadonlyArray<PlaceSchema>;
-}
 
 export const HOW: ReadonlyArray<How> = [
   'load',

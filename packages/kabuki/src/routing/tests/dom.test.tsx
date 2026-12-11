@@ -7,11 +7,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { History, Runtime } from '../../core/index.ts';
 import { View } from '../../react/index.ts';
 import { registry } from '../../react/registry.ts';
-import { Page, Router, useRouter } from '../index.ts';
+import { Page, Router, useRouter } from '../public.ts';
 import { Loading } from '../page/index.ts';
 import { QueryCache } from '../../query/index.ts';
-import { keyIn } from '../router/adapter/index.ts';
-import { browser } from '../router/adapter/browser/index.ts';
+import {} from '../router/actor/adapter/contract/index.ts';
+import { keyIn } from '../router/actor/adapter/shared/index.ts';
+import { browser } from '../router/actor/adapter/browser/index.ts';
 
 /*
  * The router drawn in a document: link clicks, the browser Adapter, Back and

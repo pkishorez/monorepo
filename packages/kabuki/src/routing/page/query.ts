@@ -1,13 +1,13 @@
 import { Effect, Option, Schema } from 'effect';
 import type { Scope } from 'effect';
-import { canonical } from '../../../core/index.ts';
-import { Query, QueryCache, QueryResult } from '../../../query/index.ts';
+import { canonical } from '../../core/index.ts';
+import { Query, QueryCache, QueryResult } from '../../query/index.ts';
 
 type AnyQuery = Query<any, any, any, any>;
 import { Loading, askOne } from './loading.ts';
 import type { Answer } from './loading.ts';
 import { Moving } from './moving.ts';
-import type { Codec, PlaceSchema, RenderMode } from '../../route/index.ts';
+import type { Codec, PlaceSchema, RenderMode } from './route/index.ts';
 
 /*
  * A page's Loader, as a Query: `TaskPage.query`, the one the page's own

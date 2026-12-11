@@ -14,7 +14,7 @@ export {
   reload,
   reloadOptions,
   replace,
-} from './navigation/index.ts';
+} from './navigation.ts';
 
 export type { RoutesApi } from './route.ts';
 export type {
@@ -40,7 +40,6 @@ export type {
 export type {
   AnyLoad,
   AnyLoader,
-  AnyPaths,
   LoadError,
   Outcome,
   RedirectTo,
@@ -51,9 +50,4 @@ export type {
   StaticOf,
 } from './loader.ts';
 export type { Metadata, Tag } from './metadata.ts';
-export type {
-  AnyRoute,
-  HashScrollOptions,
-  MoveOptions,
-  ReloadOptions,
-} from './navigation/index.ts';
+export type { AnyRoute, MoveOptions, ReloadOptions } from './navigation.ts';

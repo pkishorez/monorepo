@@ -2,11 +2,13 @@ import type { ReactNode } from 'react';
 import type { Layer } from 'effect';
 import type { AnyActor, Needs } from '../../core/index.ts';
 import type { QueryCache } from '../../query/index.ts';
-import { Router } from '../../routing/index.ts';
-import { serving } from '../../routing/router/index.ts';
-import type { Navigation } from '../../routing/index.ts';
+import { Router, serving } from '../../routing/index.ts';
+import type {
+  Navigation,
+  PageBuild,
+  PageDefinition,
+} from '../../routing/index.ts';
 import type { Attachment, ViewOf } from '../../react/index.ts';
-import type { PageBuild, PageDefinition } from '../../routing/page/index.ts';
 import { APP } from './protocol/index.ts';
 import type {
   DocumentType,

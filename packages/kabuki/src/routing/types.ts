@@ -1,12 +1,9 @@
 export type {
   LoaderEntry,
   Metadata,
+  MoveOptions,
   PageFailure,
   PageQuery,
-} from './page/index.ts';
-export type {
-  MoveOptions,
-  Preload,
   ReloadOptions,
-  RouterOptions,
-} from './router/index.ts';
+} from './page/index.ts';
+export type { Preload, RouterOptions } from './router/index.ts';

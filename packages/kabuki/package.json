@@ -54,9 +54,9 @@
       "default": "./dist/query/types.js"
     },
     "./routing": {
-      "@kestack/source": "./src/routing/index.ts",
-      "types": "./dist/routing/index.d.ts",
-      "default": "./dist/routing/index.js"
+      "@kestack/source": "./src/routing/public.ts",
+      "types": "./dist/routing/public.d.ts",
+      "default": "./dist/routing/public.js"
     },
     "./routing/types": {
       "@kestack/source": "./src/routing/types.ts",

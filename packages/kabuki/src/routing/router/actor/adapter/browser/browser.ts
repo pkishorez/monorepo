@@ -1,5 +1,6 @@
 import { Layer } from 'effect';
-import { Adapter, KEY, keyIn } from '../index.ts';
+import { Adapter, KEY } from '../contract/index.ts';
+import { keyIn } from '../shared/index.ts';
 
 const CHANGED = '@kestack/kabuki/routing:changed';
 

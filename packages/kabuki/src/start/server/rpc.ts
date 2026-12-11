@@ -1,5 +1,5 @@
 import { Cause, Effect, Exit, Fiber, Stream } from 'effect';
-import type { Outcome } from '../../routing/route/index.ts';
+import type { Outcome } from '../../routing/index.ts';
 import { NDJSON, loadable, readAsk, writeLine } from '../app/protocol/index.ts';
 import type { RoutesOnWire, Wanted } from '../app/protocol/index.ts';
 

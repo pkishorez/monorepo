@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import type { Codec, Value } from '../../route/index.ts';
+import type { Codec, Value } from './route/index.ts';
 
 /*
  * Kabuki's part of a Page's Props, `route`: where it sits, and what the

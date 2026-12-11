@@ -1,16 +1,15 @@
 import { Effect, Layer, Stream } from 'effect';
 import type { AnyActor } from '../../../core/index.ts';
-import { Moving } from '../../page/index.ts';
-import type { AnyPageBuild } from '../../page/index.ts';
-import { Navigation } from '../../route/index.ts';
-import type { AnyRoute, Value } from '../../route/index.ts';
+import { Moving, Navigation } from '../../page/index.ts';
+import type { AnyPageBuild, AnyRoute, Value } from '../../page/index.ts';
 import { loadsOf } from './loads.ts';
 import { movesOf } from './moves.ts';
 import { shapeOf } from './shape.ts';
-import type { RouterInput, RouterModel, RoutesLike, Send } from './shape.ts';
+import type { RouterInput, RouterModel, Send } from './shape.ts';
 import { updatesOf } from './updates.ts';
 import { urlsOf } from './urls.ts';
 import { workersOf } from './workers.ts';
+import type { RoutesLike } from '../contract/index.ts';
 
 /*
  * The Router as an Actor: its Shape, made from the Routes, and its Build.

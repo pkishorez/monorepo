@@ -1,33 +1,60 @@
 export { Page, bindPages, named } from './page.ts';
+export { Loading } from './loading.ts';
+export { Moving } from './moving.ts';
+export { dataKeyOf, redirectOf } from './query.ts';
+export { readsOn } from './reads.ts';
 export {
-  Loading,
-  Moving,
-  dataKeyOf,
-  readsOn,
-  redirectOf,
-} from './loading/index.ts';
-export type {
-  Answer,
-  PageFailure,
-  PageRead,
-  PagesRoutes,
-} from './loading/index.ts';
-export type { Href, RedirectOptions } from './failures.ts';
-export type {
-  LoadError,
-  Metadata,
-  NotFoundError,
-  RedirectError,
-  RedirectTo,
-} from '../route/index.ts';
+  MANAGED,
+  Navigation,
+  back,
+  backTo,
+  forward,
+  moveOptions,
+  pathsOf,
+  preload,
+  push,
+  reload,
+  reloadOptions,
+  replace,
+  routesOf,
+  tagsOf,
+} from './route/index.ts';
+
 export type {
   AnyPageBuild,
   AnyPageDefinition,
-  ArgsOf,
   LoaderEntry,
   PageBuild,
-  PageBuilder,
   PageDefinition,
   PageQuery,
   Rootless,
 } from './page.ts';
+export type { Answer } from './loading.ts';
+export type { PageFailure } from './query.ts';
+export type { PageRead, PagesRoutes } from './reads.ts';
+export type {
+  AnyLoader,
+  AnyRoute,
+  ChildrenOf,
+  Codec,
+  How,
+  Metadata,
+  MoveOptions,
+  Nested,
+  Outcome,
+  Place,
+  PlaceData,
+  PlaceSchema,
+  Read,
+  Redirects,
+  RedirectTo,
+  ReloadOptions,
+  RenderMode,
+  RequiredBy,
+  RouteOf,
+  RoutesApi,
+  StaticOf,
+  Tag,
+  Tree,
+  Value,
+} from './route/index.ts';

@@ -43,9 +43,3 @@ export class Adapter extends Context.Service<Adapter, AdapterShape>()(
 
 /** The key the router keeps in a history entry's state. */
 export const KEY = '@kestack/kabuki/routing';
-
-/** The key in a history entry's state, if the router wrote one. */
-export const keyIn = (state: unknown): string | null => {
-  const found = (state as Record<string, unknown> | null | undefined)?.[KEY];
-  return typeof found === 'string' ? found : null;
-};

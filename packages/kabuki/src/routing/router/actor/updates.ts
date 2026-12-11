@@ -1,8 +1,4 @@
-import type {
-  AnyRoute,
-  MoveOptions,
-  ReloadOptions,
-} from '../../route/index.ts';
+import type { AnyRoute, MoveOptions, ReloadOptions } from '../../page/index.ts';
 import { leave, write } from './commands.ts';
 import type { Loads } from './loads.ts';
 import { HOPS, entryOf, saidOf } from './shape.ts';

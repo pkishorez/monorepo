@@ -1,4 +1,4 @@
-import type { AnyRoute } from '../../route/index.ts';
+import type { AnyRoute } from '../../page/index.ts';
 import { go, write } from './commands.ts';
 import { forget } from './loads.ts';
 import type { Loads } from './loads.ts';
@@ -12,9 +12,9 @@ import type {
   PendingMove,
   RouterInput,
   RouterModel,
-  RoutesLike,
 } from './shape.ts';
 import type { Urls } from './urls.ts';
+import type { RoutesLike } from '../contract/index.ts';
 
 /*
  * How the Router's Model moves, purely: a move lands at once when every

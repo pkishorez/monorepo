@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { expect, it } from 'vitest';
-import { Page, Router } from '../index.ts';
+import { Page, Router } from '../public.ts';
 import type { Types } from '../../core/index.ts';
 
 /*

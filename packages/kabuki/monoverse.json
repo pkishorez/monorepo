@@ -1,7 +1,20 @@
 {
   "$schema": "../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**"],
+  "ignore": ["**/tests/**", "src/start/platform/*/**"],
   "areas": {
+    "src": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/query",
+          "reason": "A page's Loader is a Query, so routing is built on it, and an app may fetch with Queries and have no routes."
+        },
+        {
+          "path": "src/react",
+          "reason": "The Router draws itself as a View and Start draws the app, and an app may be drawn with neither."
+        }
+      ]
+    },
     "src/core": {
       "preset": "default",
       "doors": [
@@ -19,8 +32,25 @@
         }
       ]
     },
-    "src/react": { "preset": "default" },
-    "src/query": { "preset": "default" },
-    "src/fake": { "preset": "default" }
+    "src/routing": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/routing",
+          "reason": "Start serves the app by its routes, and an app may have routes and no server."
+        },
+        {
+          "path": "src/routing/page",
+          "reason": "The Router moves between pages and loads what they need, and a page is written without knowing the Router."
+        }
+      ]
+    },
+    "src/start": {
+      "rules": {
+        "imports": {
+          "doors": ["app", "app/protocol", "platform", "platform/*"]
+        }
+      }
+    }
   }
 }

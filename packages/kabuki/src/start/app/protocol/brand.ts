@@ -3,15 +3,15 @@ import type { Effect, Layer } from 'effect';
 import type { Snapshot } from '../../../core/index.ts';
 import type { QueryCache } from '../../../query/index.ts';
 import type { Attachment, ViewOf } from '../../../react/index.ts';
-import type { Served } from '../../../routing/router/index.ts';
 import type {
+  Served,
   Codec,
   Metadata,
   Place,
   PlaceData,
   PlaceSchema,
   RenderMode,
-} from '../../../routing/route/index.ts';
+} from '../../../routing/index.ts';
 
 /*
  * The app as Start holds it, on both sides: what `Start.app` makes, branded

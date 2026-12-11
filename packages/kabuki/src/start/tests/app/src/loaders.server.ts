@@ -1,5 +1,5 @@
 import { Context, Effect, Layer } from 'effect';
-import { Page } from '../../../../routing/index.ts';
+import { Page } from '../../../../routing/public.ts';
 import { Start } from '../../../server/index.ts';
 import { router } from './routes.ts';
 

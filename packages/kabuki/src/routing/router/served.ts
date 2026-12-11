@@ -4,11 +4,17 @@ import { Snapshot } from '../../core/index.ts';
 import { QueryCache } from '../../query/index.ts';
 import type { QueryResult } from '../../query/index.ts';
 import { dataKeyOf, readsOn } from '../page/index.ts';
-import type { PageFailure, PagesRoutes } from '../page/index.ts';
-import type { AnyRoute, Outcome, Value } from '../route/index.ts';
-import type { RouterModel, RoutesLike } from './actor/index.ts';
-import { KEY } from './adapter/index.ts';
+import type {
+  PageFailure,
+  PagesRoutes,
+  AnyRoute,
+  Outcome,
+  Value,
+} from '../page/index.ts';
+import type { RouterModel } from './actor/index.ts';
+import { KEY } from './actor/adapter/contract/index.ts';
 import { keyOf, restores, scriptFor } from './scroll/index.ts';
+import type { RoutesLike } from './contract/index.ts';
 
 /*
  * What a server needs of the Router, and nothing an app reads: `serving`

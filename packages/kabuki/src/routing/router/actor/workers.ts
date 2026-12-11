@@ -1,14 +1,14 @@
-import type { AnyRoute } from '../../route/index.ts';
+import type { AnyRoute, PageFailure, PageRead } from '../../page/index.ts';
 import { Effect, Option, Queue, Stream } from 'effect';
 import { QueryCache } from '../../../query/index.ts';
 import type { QueryResult } from '../../../query/index.ts';
 import { dataKeyOf, readsOn, redirectOf } from '../../page/index.ts';
-import type { PageFailure, PageRead } from '../../page/index.ts';
-import { Adapter } from '../adapter/index.ts';
+import { Adapter } from './adapter/contract/index.ts';
 import type { Loads } from './loads.ts';
-import type { RouterModel, RoutesLike, Send } from './shape.ts';
+import type { RouterModel, Send } from './shape.ts';
 import type { Moves } from './moves.ts';
 import type { Urls } from './urls.ts';
+import type { RoutesLike } from '../contract/index.ts';
 
 /*
  * The Router's Workers: the pending move's load and its wait, a Redirect

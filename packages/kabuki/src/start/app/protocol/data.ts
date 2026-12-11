@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import type { PlaceSchema } from '../../../routing/route/index.ts';
+import type { PlaceSchema } from '../../../routing/index.ts';
 
 /*
  * The Static Data: what a build keeps of each static place, so its Loader runs

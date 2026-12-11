@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { Outcome } from '../../routing/route/index.ts';
+import type { Outcome } from '../../routing/index.ts';
 import { dataPath, loadable, readLine } from '../app/protocol/index.ts';
 import type { RoutesOnWire, Wanted } from '../app/protocol/index.ts';
 import type { Host } from '../platform/index.ts';

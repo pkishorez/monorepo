@@ -1,8 +1,6 @@
 import { Cause, Effect, Exit, Layer } from 'effect';
-import { Loading } from '../../routing/page/index.ts';
-import { pathsOf } from '../../routing/route/index.ts';
-import type { Outcome, PlaceSchema } from '../../routing/route/index.ts';
-import type { Served } from '../../routing/router/index.ts';
+import { Loading, pathsOf } from '../../routing/index.ts';
+import type { Outcome, PlaceSchema, Served } from '../../routing/index.ts';
 import { Start } from '../app/index.ts';
 import {
   DATA,

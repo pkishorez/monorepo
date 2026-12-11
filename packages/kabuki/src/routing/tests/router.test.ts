@@ -6,11 +6,12 @@ import type { Instance, Types } from '../../core/index.ts';
 import { QueryCache } from '../../query/index.ts';
 import { Mutation } from '../../query/public.ts';
 import { View } from '../../react/index.ts';
-import { Navigation, Page, Router } from '../index.ts';
+import { Navigation, Page, Router } from '../public.ts';
 import { Loading } from '../page/index.ts';
-import { Adapter } from '../router/adapter/index.ts';
+import { Adapter } from '../router/actor/adapter/contract/index.ts';
 import { serving } from '../router/index.ts';
-import type { NotFoundError, RedirectTo } from '../page/index.ts';
+import type { RedirectTo } from '../page/index.ts';
+import type { NotFoundError } from '../page/route/index.ts';
 
 /*
  * The Router running in memory, over a Query cache: a move holds up to its
