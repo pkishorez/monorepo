@@ -77,7 +77,9 @@ and Account. The door signs File links for the phone's downloader, at
 `POST /connect/link` and `GET|HEAD /connect/file/<token>`. A link another
 app shares opens "Open in…" with the apps that take links, last used
 first, or goes straight to the only one. Choosing a tab ticks and turning
-an app on or off taps; nothing taps on scroll or load.
+an app on or off taps; nothing taps on scroll or load. In an
+Android browser the same touches are short buzzes, and the rest of the
+Phone line answers "no phone".
 
 The package has two subpaths: `./server` is `serveOver` and `serve` for a
 host, and `./client` is `CloudClient`, the Hub's calls as the Hub makes

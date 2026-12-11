@@ -12,9 +12,9 @@ there; it never checks the platform itself.
 
 `support` is one of three variants. `Feedback` is the device's own haptics
 in the iOS and Android apps, `via` the `TapticEngine` or the `Vibrator`,
-with `impact`, `notification` and `selection`. `VibrateOnly` is a browser
-with the Vibration API, which in practice means Android's browsers: a plain
-buzz of a length, nothing finer. `Unavailable` says why there is none:
+with `impact`, `notification` and `selection`. `VibrateOnly` is an
+Android browser with the Vibration API: a plain buzz of a length, nothing
+finer. `Unavailable` says why there is none:
 `BrowserLacksVibration` (iOS browsers and every desktop browser),
 `DesktopHasNoHaptics` (the desktop app) or `AppLacksPlugin` (an app built
 without `@capacitor/haptics`). A tap that does not play is nothing a page

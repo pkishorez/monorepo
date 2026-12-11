@@ -131,7 +131,7 @@ What the Hub and a page it frames say to each other, by `postMessage`.
 | `FrameTold`                                | The Schema of all the Hub says back: `FrameInsets`, `PhoneAnswered` and `PhoneTold`. |
 | `FrameInsets`                              | The room to keep clear at each edge of the frame, in pixels.                         |
 | `PhoneAsked`, `PhoneAnswered`, `PhoneTold` | The Phone line: one ask, its answer, and news (ADR 0052).                            |
-| `noPhone`                                  | What a page is offered outside Connect's apps.                                       |
+| `noPhone`                                  | What a page is offered where there is no phone to reach.                             |
 | `KEEP_HASH`                                | `#keep`, where the Hub frames an app's page to have it keep its code.                |
 | `KeepAnswer`                               | The Schema of its answer: `Kept`, or `KeepFailed` with `why`.                        |
 | `TIDY_PATH`                                | `/connect/tidy`, the Tidy page the Hub frames to hand a Plan to the kit.             |

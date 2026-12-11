@@ -71,6 +71,13 @@ describe('Haptics support', () => {
       _tag: 'Unavailable',
       reason: 'BrowserLacksVibration',
     });
+    expect(
+      supportOf(plugin, {
+        on: { shell: 'web', os: 'macos' },
+        native: false,
+        vibrates: true,
+      }),
+    ).toMatchObject({ reason: 'BrowserLacksVibration' });
     expect(reason('desktop', 'macos')).toMatchObject({
       reason: 'DesktopHasNoHaptics',
     });

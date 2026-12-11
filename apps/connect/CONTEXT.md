@@ -324,7 +324,8 @@ _Avoid_: webview, embed, portal
 The frame of an app and the Hub, by `postMessage`, in the shapes of
 `protocol/frame/phone.ts`: an app asks to tap, notify, download or take
 shared links, and the Hub's `Phone` asks the phone. Outside Connect's apps,
-or with an older Hub, the answer is "no phone" (ADR 0052).
+or with an older Hub, the answer is "no phone" (ADR 0052), save that the Hub
+in an Android browser still buzzes for a tap.
 _Avoid_: bridge (for this), native API
 
 **Kept file**:

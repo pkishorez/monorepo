@@ -177,7 +177,7 @@ export const phone = Fake.make({
       PhoneFakeState,
       Schema.Struct({ where: Where }).annotate({
         description:
-          'Connect runs in the iPhone or Android app, which has haptics, notifications, background downloads and shared links, or in a browser, which has none of them.',
+          'Connect runs in the iPhone or Android app, which has haptics, notifications, background downloads and shared links, or in a browser that cannot vibrate, which has none of them.',
       }),
       ({ where }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, where })),

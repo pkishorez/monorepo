@@ -25,7 +25,7 @@ export interface VibrateOnly {
 
 /**
  * Why there is no feedback to feel. `BrowserLacksVibration`: a browser
- * without the Vibration API, as on iOS and every desktop.
+ * that cannot vibrate the device, as on iOS and every desktop.
  * `DesktopHasNoHaptics`: the desktop app. `AppLacksPlugin`: an app built
  * without `@capacitor/haptics`.
  */

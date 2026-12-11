@@ -37,6 +37,7 @@ const felt = (call: () => Promise<void>): Effect.Effect<void> =>
 export interface Here {
   readonly on: Platform;
   readonly native: boolean;
+  /** Whether the browser has the Vibration API. */
   readonly vibrates: boolean;
 }
 
@@ -58,7 +59,8 @@ export const supportOf = (
         await plugin.selectionEnd();
       }),
     };
-  if (vibrates && on.shell === 'web')
+  // Desktop Chrome has `navigator.vibrate` too, with nothing to move.
+  if (vibrates && on.shell === 'web' && on.os === 'android')
     return {
       _tag: 'VibrateOnly',
       vibrate: (milliseconds) =>

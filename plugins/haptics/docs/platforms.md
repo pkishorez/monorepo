@@ -33,8 +33,9 @@ No method fails anywhere: a call the device refuses is dropped.
 - **Version.** Ours, over the Vibration API (`navigator.vibrate`).
 - **Android browsers.** `support` is `VibrateOnly`: `vibrate(ms)` buzzes
   for that long. There is no light or heavy, only longer or shorter.
-- **iOS browsers, and every desktop browser.** No Vibration API, so
-  `support` is `Unavailable`, `BrowserLacksVibration`.
+- **iOS browsers, and every desktop browser.** `support` is `Unavailable`,
+  `BrowserLacksVibration`. Safari has no Vibration API; Chrome on a desktop
+  has one that moves nothing, so the service looks at the OS too.
 - **Patterns.** The web plugin also maps the native calls to buzzes
   (impact 10, 20 or 40 ms; a short pattern per outcome; 5 ms per tick), but
   the service never offers them in a browser: there it gives `VibrateOnly`.

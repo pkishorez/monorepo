@@ -9,7 +9,6 @@ import {
   type PhoneDownload,
   type PhoneOffers,
   type SharedLink,
-  type Touch,
 } from '@kestack/connect-protocol/frame';
 import {
   BackgroundDownload,
@@ -20,6 +19,7 @@ import { Notifications } from '@kestack/plugin-notifications';
 import { ShareTarget } from '@kestack/plugin-share-target';
 import { platform } from '@kestack/web-platform/plugins';
 import { type AppAt, Phone } from '../contract/index.ts';
+import { feelOver } from './feel.ts';
 
 const prefixOf = ({ plugin, account }: AppAt) => `${plugin}/${account}/`;
 
@@ -49,22 +49,30 @@ const fromOwnDoor = (url: string, plugin: string) => {
   return origin === null || url.startsWith(`${origin}${FILE_LINK_PREFIX}`);
 };
 
-const quiet = Phone.of({
-  offers: Effect.succeed(noPhone),
-  answer: (_, ask) =>
-    Effect.succeed(
-      ask._tag === 'Hello'
-        ? { _tag: 'Phone', offers: noPhone }
-        : refused('Connect runs in a browser here'),
-    ),
-  news: () => Stream.empty,
-  feel: () => Effect.void,
-  shared: Stream.make([]),
-  hand: () => Effect.void,
-  keepAccounts: () => Effect.void,
-  keepComputers: () => Effect.void,
-  tapped: Stream.empty,
-});
+const browserLayer = Layer.effect(
+  Phone,
+  Effect.gen(function* () {
+    const feel = feelOver(yield* (yield* Haptics).support);
+    const offers: PhoneOffers = { ...noPhone, feel: feel !== null };
+    return Phone.of({
+      offers: Effect.succeed(offers),
+      answer: (_, ask) => {
+        if (ask._tag === 'Hello')
+          return Effect.succeed({ _tag: 'Phone', offers });
+        if (ask._tag === 'Feel' && feel !== null)
+          return Effect.as(feel(ask.touch), done);
+        return Effect.succeed(refused('Connect runs in a browser here'));
+      },
+      news: () => Stream.empty,
+      feel: feel ?? (() => Effect.void),
+      shared: Stream.make([]),
+      hand: () => Effect.void,
+      keepAccounts: () => Effect.void,
+      keepComputers: () => Effect.void,
+      tapped: Stream.empty,
+    });
+  }),
+);
 
 const inApp = () => {
   const { shell } = platform();
@@ -78,12 +86,12 @@ const phoneLayer = Layer.effect(
     const haptics = yield* Haptics;
     const notifications = yield* Notifications;
     const target = yield* ShareTarget;
-    const feelSupport = yield* haptics.support;
+    const feel = feelOver(yield* haptics.support);
     const shareSupport = yield* target.support;
     const downloadSupport = yield* downloads.support;
     const notifySupport = yield* notifications.support;
     const offers: PhoneOffers = {
-      feel: feelSupport._tag === 'Feedback',
+      feel: feel !== null,
       notify: notifySupport._tag !== 'Unavailable',
       download: downloadSupport._tag === 'Background',
       links: shareSupport._tag === 'Receives',
@@ -92,24 +100,6 @@ const phoneLayer = Layer.effect(
       ReadonlyArray<{ readonly link: SharedLink; readonly at: AppAt }>
     >([]);
     const waiting = yield* SubscriptionRef.make<ReadonlyArray<SharedLink>>([]);
-
-    const feel = (touch: Touch): Effect.Effect<void> => {
-      if (!offers.feel || feelSupport._tag !== 'Feedback') return Effect.void;
-      switch (touch) {
-        case 'tick':
-          return feelSupport.selection;
-        case 'tap':
-          return feelSupport.impact('light');
-        case 'snap':
-          return feelSupport.impact('medium');
-        case 'success':
-          return feelSupport.notification('success');
-        case 'warning':
-          return feelSupport.notification('warning');
-        case 'failure':
-          return feelSupport.notification('error');
-      }
-    };
 
     const notify = (title: string, body: string, data: string) =>
       Effect.gen(function* () {
@@ -169,7 +159,7 @@ const phoneLayer = Layer.effect(
         case 'Hello':
           return Effect.succeed({ _tag: 'Phone', offers });
         case 'Feel':
-          return Effect.as(feel(ask.touch), done);
+          return Effect.as(feel?.(ask.touch) ?? Effect.void, done);
         case 'Notify':
           return Effect.as(notify(ask.title, ask.body, at.plugin), done);
         case 'Download':
@@ -284,7 +274,7 @@ const phoneLayer = Layer.effect(
             })),
           ),
         ),
-      feel,
+      feel: feel ?? (() => Effect.void),
       shared: SubscriptionRef.changes(waiting),
       hand: (link, at) =>
         Effect.gen(function* () {
@@ -333,6 +323,6 @@ export const phoneLayerReal: Layer.Layer<Phone> = Layer.unwrap(
             ),
           ),
         )
-      : Layer.succeed(Phone, quiet),
+      : browserLayer.pipe(Layer.provide(Haptics.layer)),
   ),
 );
