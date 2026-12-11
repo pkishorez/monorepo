@@ -1,17 +1,10 @@
 import { View } from '@kestack/kabuki/react';
 import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
-import { Pages } from '../../../shared/pages/index.ts';
-import { PageIntro } from '../../components/index.ts';
+import { Pages } from '../../../pages/index.ts';
+import { PageIntro } from '../shared/index.ts';
 import { AccountsList } from './accounts/index.ts';
 import { PocketView } from './pocket/index.ts';
 import { SyncPanel } from './sync/index.ts';
-
-/*
- * The Replica page, read top to bottom: what a Replica is here, the
- * accounts and how each syncs, and the Pocket of the one picked, which
- * says whether it writes or is read from this device. Beside the accounts,
- * the sync panel: how the shown Pocket's Reads sync, and its open Windows.
- */
 
 const note = 'text-sm text-muted-foreground';
 

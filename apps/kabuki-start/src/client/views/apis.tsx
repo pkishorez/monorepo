@@ -5,21 +5,10 @@ import { Badge } from '@kestack/web-platform/ui-deprecated/components/badge';
 import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { CircleCheckIcon, CircleXIcon } from 'lucide-react';
 import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
-import { OWNER, type Level, LEVELS } from '../../apis/access/index.ts';
-import { HelloHttp } from '../../apis/hello-http/index.ts';
-import { HelloRpc } from '../../apis/hello-rpc/index.ts';
-import { Pages } from '../../shared/pages/index.ts';
-import { PageIntro } from '../components/index.ts';
-
-/*
- * Who the calls go as, then one panel per API Worker: what it is and where
- * it is (the URL its client calls), then its three calls, one per level of
- * access, each with who may make it, the request a click sends, and what
- * came back, the refusal too. Both Workers check the same session cookie
- * with the same Auth Worker, and apply the same rule. Signing in and
- * switching are the header's. While an Account Switch shows, the panels
- * are dimmed and still: what they show is the Account before's.
- */
+import { HelloHttp, HelloRpc, LEVELS, OWNER } from '../../apis/index.ts';
+import type { Level } from '../../apis/index.ts';
+import { Pages } from '../../pages/index.ts';
+import { PageIntro } from './shared/index.ts';
 
 type Self = ViewProps<typeof Pages.ApisLive>;
 type Model = Self['model'];
@@ -50,7 +39,6 @@ const WORKERS = [
   },
 ] as const;
 
-/** What each level is called, and who may make its call. */
 const LEVEL: Readonly<
   Record<Level, { readonly title: string; readonly who: ReactNode }>
 > = {
@@ -119,7 +107,6 @@ function Response({ call }: { readonly call: Call }) {
   );
 }
 
-/** Who the calls go as, in one line. */
 function Caller({ caller }: { readonly caller: Model['caller'] }) {
   return (
     <p
@@ -162,7 +149,6 @@ export const ApisView = View.make(Pages.ApisLive, ({ root, model, send }) => (
   </div>
 ));
 
-/** One panel per Worker; dimmed and still while a switch shows. */
 function Panels({
   model,
   send,

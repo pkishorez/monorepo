@@ -3,8 +3,8 @@ export {
   Invalid,
   NotFound,
   Overdraft,
-  PAGE,
+  PAGE_SIZE,
   PocketRpcs,
-} from './contract/index.ts';
+} from './shared/calls/index.ts';
 export { PocketRpc } from './client/index.ts';
-export { Entry, transferEntryIds, Wallet } from './domain/index.ts';
+export { Entry, transferEntryIds, Wallet } from './shared/records/index.ts';

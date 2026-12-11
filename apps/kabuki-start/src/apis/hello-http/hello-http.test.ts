@@ -1,26 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Principal } from '@kestack/auth-toolkit';
 import { fakeGuard } from '@kestack/auth-toolkit/fake';
-import { OWNER } from '../access/index.ts';
+import { OWNER } from '../shared/access/index.ts';
 import { serve } from './worker.server.ts';
-
-/*
- * The HTTP Worker answered in-process, with `fakeGuard.http({ as })` saying who calls:
- * `/public` for anyone, `/authenticated` for any signed-in User (401
- * otherwise), `/authorized` for the owner alone (403 for anyone else), and
- * the site's preflight allowed with credentials.
- */
 
 const SITE = 'https://start.test';
 
-/** A signed-in User, as the Auth Worker would give one: only what the handler reads. */
 const ada = {
   kind: 'session',
   user: { id: 'u1', name: 'Ada', email: 'ada@demo.test' },
   session: { id: 's1' },
 } as unknown as Principal;
 
-/** The owner, signed in. */
 const owner = {
   kind: 'session',
   user: { id: 'u2', name: 'Kishore', email: OWNER },

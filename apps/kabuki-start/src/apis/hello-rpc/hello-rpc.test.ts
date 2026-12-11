@@ -1,26 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Principal } from '@kestack/auth-toolkit';
 import { fakeGuard } from '@kestack/auth-toolkit/fake';
-import { OWNER } from '../access/index.ts';
+import { OWNER } from '../shared/access/index.ts';
 import { serve } from './worker.server.ts';
-
-/*
- * The RPC Worker answered in-process, with `fakeGuard.rpc({ as })` saying who calls:
- * the public call for anyone, the authenticated one for any signed-in User,
- * the authorized one for the owner alone, and CORS with credentials for the
- * site's origin alone.
- */
 
 const SITE = 'https://start.test';
 
-/** A signed-in User, as the Auth Worker would give one: only what the handler reads. */
 const ada = {
   kind: 'session',
   user: { id: 'u1', name: 'Ada', email: 'ada@demo.test' },
   session: { id: 's1' },
 } as unknown as Principal;
 
-/** The owner, signed in. */
 const owner = {
   kind: 'session',
   user: { id: 'u2', name: 'Kishore', email: OWNER },
@@ -29,7 +20,6 @@ const owner = {
 
 type Tag = 'Public' | 'Authenticated' | 'Authorized';
 
-/** One call as the RPC client writes it: an NDJSON Request frame. */
 const frame = (tag: Tag) =>
   JSON.stringify({
     _tag: 'Request',

@@ -6,18 +6,9 @@ import type { LoaderEntry } from '@kestack/kabuki/routing/types';
 import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { RotateCwIcon } from 'lucide-react';
 import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
-import { Pages, router } from '../../shared/pages/index.ts';
-import type { Place } from '../../shared/pages/index.ts';
-import { PageIntro, clock } from '../components/index.ts';
-
-/*
- * The three Render Modes as three layers, one inside the next. A layer the
- * URL names is live and says, from its `data.loader`, when its Loader ran,
- * since when the Query cache holds the answer and whether it is still
- * fresh, and, from its definition, how long it stays fresh and who it is
- * kept for. A layer the URL does not name is a dashed outline with a link
- * that adds it.
- */
+import { Pages, router } from '../../pages/index.ts';
+import type { Place } from '../../pages/index.ts';
+import { PageIntro, clock } from './shared/index.ts';
 
 type Mode = 'static' | 'dynamic' | 'client';
 
@@ -60,18 +51,11 @@ function Fact({
   );
 }
 
-/**
- * Whether the layer's data is kept. A static layer's is the build's, the
- * same for everyone until the next deploy, whatever is inside it: at `/`
- * the build drew the whole page with it, and once a dynamic layer is
- * inside, the server draws the page per visit around the same data.
- */
 const keptOf = (mode: Mode, mixed: boolean) =>
   mode === 'static' && mixed
     ? 'Its data, by the build; the page around it is drawn per visit'
     : MODES[mode].kept;
 
-/** Each layer's Stale Time, as its definition says it: a static one's data is fresh until the next deploy. */
 const STALE_TIME: Record<Mode, number | undefined> = {
   static: Infinity,
   dynamic: Pages.DynamicLive.page.staleTime,
@@ -84,14 +68,12 @@ const freshFor = (mode: Mode) => {
   return staleTime === 0 ? 'Stale at once' : `${staleTime / 1000} s`;
 };
 
-/** What a live layer says about itself. */
 function Facts({
   mode,
   mixed,
   loader,
 }: {
   readonly mode: Mode;
-  /** Whether a dynamic layer is drawn inside this one. */
   readonly mixed: boolean;
   readonly loader: LoaderEntry<{ readonly at: number }>;
 }) {
@@ -138,7 +120,6 @@ function Facts({
   );
 }
 
-/** A layer the URL names: its name and path, what it says, and the layer inside it. */
 function Live({
   root,
   mode,
@@ -147,13 +128,10 @@ function Live({
   remove,
   children,
 }: {
-  /** The View's root, when the layer is the whole View. */
   readonly root?: Root;
   readonly mode: Mode;
-  /** Whether a dynamic layer is drawn inside this one. */
   readonly mixed?: boolean;
   readonly loader: LoaderEntry<{ readonly at: number }>;
-  /** A link that takes this layer away; none for the outermost. */
   readonly remove?: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -177,7 +155,6 @@ function Live({
   );
 }
 
-/** A layer the URL does not name: an outline, and the link that adds it. */
 function Ghost({
   mode,
   what,

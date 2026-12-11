@@ -1,28 +1,20 @@
 import { Effect } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
 import { type DatabaseError } from '@kestack/std-toolkit/db';
-import { Invalid, NotFound, Overdraft, PAGE } from '../contract/index.ts';
-import { Entry, transferEntryIds, Wallet } from '../domain/index.ts';
-import { pocketTable } from '../storage/index.ts';
-
-/*
- * Pocket's rules, for one User's records. A Wallet's balance is the sum of
- * its live Entries and never goes below zero: a post, a transfer or a
- * deletion that would take it there is refused Overdraft, and nothing is
- * written. Each write is checked against what is stored, then applied in
- * one transaction whose balance changes are checked again as they commit;
- * if another write got in between, it is checked and applied afresh.
- *
- * A write whose ids are already taken did its work before: it answers what
- * is stored instead of doing it again.
- */
+import {
+  Invalid,
+  NotFound,
+  Overdraft,
+  PAGE_SIZE,
+} from '../shared/calls/index.ts';
+import { Entry, transferEntryIds, Wallet } from '../shared/records/index.ts';
+import { pocketTable } from './storage/index.ts';
 
 type Changes = {
   readonly wallets: ReadonlyArray<Entity<Wallet>>;
   readonly entries: ReadonlyArray<Entity<Entry>>;
 };
 
-/** Every record a write stored, sorted by kind. */
 const changes = (stored: ReadonlyArray<object | null>): Changes => {
   const records = stored.filter(
     (record): record is Entity<Wallet | Entry> => record !== null,
@@ -35,13 +27,11 @@ const changes = (stored: ReadonlyArray<object | null>): Changes => {
   };
 };
 
-/** Up to a page of records changed after `after`, oldest change first. */
 const page = <T>(after: Entity<T> | null) => ({
-  limit: PAGE,
+  limit: PAGE_SIZE,
   ...(after === null ? {} : { after }),
 });
 
-/** The caller's live Wallet `id`, or NotFound. */
 const walletOf = (userId: string, id: string) =>
   Effect.flatMap(
     pocketTable.entities.wallets.get({ userId, id }, { excludeDeleted: true }),
@@ -51,8 +41,7 @@ const walletOf = (userId: string, id: string) =>
         : Effect.succeed(wallet),
   );
 
-/** Refuses taking `amount` off `wallet` below zero. */
-const covers = (wallet: Entity<Wallet>, amount: number) =>
+const refuseOverdraft = (wallet: Entity<Wallet>, amount: number) =>
   wallet.value.balance + amount < 0
     ? Effect.fail(
         new Overdraft({
@@ -63,7 +52,6 @@ const covers = (wallet: Entity<Wallet>, amount: number) =>
       )
     : Effect.void;
 
-/** Moves Wallet `id`'s balance by `amount` as the transaction commits, refusing it below zero. */
 const move = (userId: string, id: string, amount: number) =>
   pocketTable.entities.wallets.tx.update(
     { userId, id },
@@ -71,14 +59,10 @@ const move = (userId: string, id: string, amount: number) =>
     { check: (current) => current.balance + amount >= 0 },
   );
 
-/**
- * Runs `write` until it commits: a transaction another write raced is
- * checked and applied again. Storage failing otherwise is a defect.
- */
 const isDatabaseError = (error: unknown): error is DatabaseError =>
   (error as { _tag?: unknown })._tag === 'DatabaseError';
 
-const settle = <A, E, R>(
+const untilCommitted = <A, E, R>(
   write: Effect.Effect<A, E, R>,
 ): Effect.Effect<A, Exclude<E, DatabaseError>, R> =>
   write.pipe(
@@ -97,7 +81,7 @@ const settle = <A, E, R>(
   );
 
 const createWallet = (userId: string, input: { id: string; name: string }) =>
-  settle(
+  untilCommitted(
     Effect.gen(function* () {
       const existing = yield* pocketTable.entities.wallets.get({
         userId,
@@ -115,7 +99,7 @@ const createWallet = (userId: string, input: { id: string; name: string }) =>
   );
 
 const renameWallet = (userId: string, input: { id: string; name: string }) =>
-  settle(
+  untilCommitted(
     Effect.gen(function* () {
       yield* walletOf(userId, input.id);
       return changes([
@@ -131,7 +115,7 @@ const post = (
   userId: string,
   input: { id: string; walletId: string; amount: number; note: string },
 ) =>
-  settle(
+  untilCommitted(
     Effect.gen(function* () {
       const done = yield* pocketTable.entities.entries.get({
         userId,
@@ -148,7 +132,7 @@ const post = (
         return yield* new Invalid({ reason: 'An entry moves some money' });
       }
       const wallet = yield* walletOf(userId, input.walletId);
-      yield* covers(wallet, input.amount);
+      yield* refuseOverdraft(wallet, input.amount);
       return changes(
         yield* pocketTable.transact([
           yield* pocketTable.entities.entries.tx.insert({
@@ -167,7 +151,7 @@ const transfer = (
   userId: string,
   input: { id: string; from: string; to: string; amount: number; note: string },
 ) =>
-  settle(
+  untilCommitted(
     Effect.gen(function* () {
       const ids = transferEntryIds(input.id);
       const done = yield* pocketTable.entities.entries.get({
@@ -190,7 +174,7 @@ const transfer = (
       }
       const from = yield* walletOf(userId, input.from);
       yield* walletOf(userId, input.to);
-      yield* covers(from, -input.amount);
+      yield* refuseOverdraft(from, -input.amount);
       const side = (id: string, walletId: string, amount: number) =>
         pocketTable.entities.entries.tx.insert({
           id,
@@ -213,7 +197,7 @@ const transfer = (
   );
 
 const deleteEntry = (userId: string, input: { id: string }) =>
-  settle(
+  untilCommitted(
     Effect.gen(function* () {
       const entry = yield* pocketTable.entities.entries.get({
         userId,
@@ -222,24 +206,23 @@ const deleteEntry = (userId: string, input: { id: string }) =>
       if (entry === null) {
         return yield* new NotFound({ kind: 'entry', id: input.id });
       }
-      // A transfer is deleted whole: both of its sides.
       const { transferId } = entry.value;
-      const sides =
+      const bothSides =
         transferId === null
           ? [entry]
           : (yield* Effect.forEach(
               Object.values(transferEntryIds(transferId)),
               (id) => pocketTable.entities.entries.get({ userId, id }),
             )).filter((side) => side !== null);
-      const live = sides.filter((side) => !side.meta._d);
+      const live = bothSides.filter((side) => !side.meta._d);
       if (live.length === 0) {
-        const touched = yield* Effect.forEach(sides, (side) =>
+        const touched = yield* Effect.forEach(bothSides, (side) =>
           pocketTable.entities.wallets.get({ userId, id: side.value.walletId }),
         );
-        return changes([...touched, ...sides]);
+        return changes([...touched, ...bothSides]);
       }
       for (const side of live) {
-        yield* covers(
+        yield* refuseOverdraft(
           yield* walletOf(userId, side.value.walletId),
           -side.value.amount,
         );
@@ -250,22 +233,22 @@ const deleteEntry = (userId: string, input: { id: string }) =>
             userId,
             id: side.value.id,
           });
-          return [
-            {
-              ...remove,
-              // Reverse only the live Entry we read, even if the transaction reads a later tombstone.
-              apply: (...args: Parameters<typeof remove.apply>) =>
-                Effect.map(remove.apply(...args), (applied) => ({
-                  ...applied,
-                  write: {
-                    ...applied.write,
-                    condition: {
-                      kind: 'updated' as const,
-                      value: side.meta._u,
-                    },
+          const removeUnlessChangedSinceRead = {
+            ...remove,
+            apply: (...args: Parameters<typeof remove.apply>) =>
+              Effect.map(remove.apply(...args), (applied) => ({
+                ...applied,
+                write: {
+                  ...applied.write,
+                  condition: {
+                    kind: 'updated' as const,
+                    value: side.meta._u,
                   },
-                })),
-            },
+                },
+              })),
+          };
+          return [
+            removeUnlessChangedSinceRead,
             yield* move(userId, side.value.walletId, -side.value.amount),
           ];
         }),
@@ -274,11 +257,6 @@ const deleteEntry = (userId: string, input: { id: string }) =>
     }),
   );
 
-/**
- * Up to a page of Wallet `walletId`'s Entries changed after `after`, oldest
- * change first. Entries are indexed by Account alone, so it reads the
- * Account's pages on until it has a page of the Wallet's or none are left.
- */
 const walletEntries = (
   userId: string,
   walletId: string,
@@ -287,7 +265,7 @@ const walletEntries = (
   Effect.gen(function* () {
     const found: Array<Entity<Entry>> = [];
     let cursor = after;
-    while (found.length < PAGE) {
+    while (found.length < PAGE_SIZE) {
       const { items, hasMore } = yield* pocketTable.entities.entries.query(
         'byUpdate',
         { pk: { userId }, '>=': null },
@@ -298,11 +276,9 @@ const walletEntries = (
       if (!hasMore || last === undefined) break;
       cursor = last;
     }
-    // Later ones come with the next read, after the last one answered.
-    return found.slice(0, PAGE);
+    return found.slice(0, PAGE_SIZE);
   }).pipe(Effect.orDie);
 
-/** What a read or a write does, for the User `userId`, over storage. */
 export const Ledger = {
   wallets: (userId: string, after: Entity<Wallet> | null) =>
     pocketTable.entities.wallets

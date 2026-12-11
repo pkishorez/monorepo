@@ -6,18 +6,8 @@ import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
 import { CircleXIcon, MinusIcon, PlusIcon, RotateCwIcon } from 'lucide-react';
-import { CITIES, Pages } from '../../shared/pages/index.ts';
-import { PageIntro, clock } from '../components/index.ts';
-
-/*
- * The weather of the city picked, as the Query cache gives it: its
- * `data.weather` entry's status (initial, changing, ready) and the
- * QueryResult inside (Pending, Success, Failure), the Success's freshness
- * and whether it is loading again behind it. Below, a report of a
- * temperature: a Mutation the page runs from a Command, its Save button
- * spinning while the page's State is Saving, and a switch that makes the
- * service refuse the next one, to see the change taken back.
- */
+import { CITIES, Pages } from '../../pages/index.ts';
+import { PageIntro, clock } from './shared/index.ts';
 
 type Self = ViewProps<typeof Pages.QueriesLive>;
 type Weather = Self['data']['weather'];
@@ -30,7 +20,6 @@ function Label({ children }: { readonly children: ReactNode }) {
   );
 }
 
-/** The entry's status and its result's tag, as two badges. */
 function Status({ weather }: { readonly weather: Weather }) {
   return (
     <div className="flex items-center gap-2">
@@ -44,7 +33,6 @@ function Status({ weather }: { readonly weather: Weather }) {
   );
 }
 
-/** What the Query cache gives for the city, or what it is waiting for. */
 function Reading({
   city,
   weather,
@@ -119,7 +107,6 @@ function Reading({
   );
 }
 
-/** The report of a temperature: a draft, Save, and the switch that makes it fail. */
 function Report({
   model,
   state,

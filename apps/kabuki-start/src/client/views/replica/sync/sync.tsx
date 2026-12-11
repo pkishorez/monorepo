@@ -7,7 +7,7 @@ import {
   syncOf,
   type Sync,
   watchedBy,
-} from '../../../../shared/pages/index.ts';
+} from '../../../../pages/index.ts';
 
 const STATUS = {
   Reading: {

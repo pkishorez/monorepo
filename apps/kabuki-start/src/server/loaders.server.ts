@@ -1,13 +1,7 @@
 import { Clock, Effect } from 'effect';
 import { Page } from '@kestack/kabuki/routing';
 import { Start } from '@kestack/kabuki/start/server';
-import { router } from '../shared/pages/index.ts';
-
-/*
- * One Loader per page with data. The rendering pages say when they ran;
- * the list of items is fixed; an item takes a second, so a preload has
- * something to save, and an id with no item is not found. Nothing here Requires a Layer.
- */
+import { router } from '../pages/index.ts';
 
 const ITEMS = [
   { id: 1, name: 'Lantern' },

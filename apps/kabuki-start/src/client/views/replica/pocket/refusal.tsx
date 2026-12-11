@@ -1,6 +1,5 @@
 import { CircleAlertIcon } from 'lucide-react';
 
-/** One short line beside where a write was refused. */
 export function Refusal({ reason }: { readonly reason: string | null }) {
   if (reason === null) return null;
   return (

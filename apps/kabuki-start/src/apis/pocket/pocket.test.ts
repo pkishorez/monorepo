@@ -10,14 +10,8 @@ import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeD1SQLite } from '@kestack/std-toolkit/db/sqlite/d1';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { PocketRpc, PocketRpcs, transferEntryIds } from './index.ts';
-import { pocketTable } from './storage/index.ts';
+import { pocketTable } from './ledger/storage/index.ts';
 import { serve } from './worker.server.ts';
-
-/*
- * The Pocket Worker on a D1 database in Miniflare, called through the
- * browser's `PocketRpc`, with `fakeGuard.rpc({ as })` saying whose cookie each request
- * carries. Each test signs in Users of its own, so they share one database.
- */
 
 const SITE = 'https://start.test';
 
@@ -43,7 +37,6 @@ beforeAll(async () => {
 afterAll(() => miniflare?.dispose());
 
 let users = 0;
-/** A User signed in with the cookie, new to this database. */
 const signIn = (name: string) => {
   const id = `${name}-${++users}`;
   return {
@@ -56,13 +49,8 @@ const signIn = (name: string) => {
   };
 };
 
-/** The Auth Guard of every Pocket call, as the contract attaches it. */
 const [guard] = PocketRpcs.requests.get('Wallets')!.middlewares;
 
-/**
- * What auth-toolkit's `browser` Layer does to a guarded call: it signs it
- * as the Account active at the moment, overwriting the call's `expect-user`.
- */
 const signedAsActive = (active: string) =>
   RpcMiddleware.layerClient(guard as never, ({ request, next }) =>
     next({
@@ -71,10 +59,6 @@ const signedAsActive = (active: string) =>
     }),
   ) as Layer.Layer<never>;
 
-/**
- * Runs `program` in a browser whose cookie is `cookie`'s (nobody for null),
- * with `active` as its Active Account.
- */
 const browse = <A, E>(
   cookie: { readonly principal: Principal } | null,
   program: (pocket: PocketRpc['Service']) => Effect.Effect<A, E>,
@@ -101,7 +85,6 @@ const browse = <A, E>(
   );
 };
 
-/** Each User's own view: the client calls as them, with their cookie. */
 const as = <A, E>(
   user: { readonly id: string; readonly principal: Principal },
   program: (
@@ -164,7 +147,6 @@ describe('the Pocket Worker', () => {
     expect(
       await as(bob, (pocket, account) => pocket.wallets(account, null)),
     ).toEqual([]);
-    // A cursor naming Ada positions Bob's read in Bob's records alone.
     const cursor = { ...adas!, meta: { ...adas!.meta, _u: '' } };
     expect(
       await as(bob, (pocket, account) => pocket.wallets(account, cursor)),
@@ -282,7 +264,6 @@ describe('the Pocket Worker', () => {
       ),
     ).toEqual({ cash: 250, bank: 500 });
 
-    // Deleting one side of the transfer deletes both, and puts the money back.
     const deleted = await as(ada, (pocket, account) =>
       pocket.deleteEntry(account, { id: transferEntryIds('t1').to }),
     );
@@ -457,7 +438,6 @@ describe('the Pocket Worker', () => {
             note: '',
           }),
         ),
-        // Without the deposit, the withdrawal would take Cash below zero.
         Effect.flip(pocket.deleteEntry(account, { id: 'in' })),
       ]),
     );
@@ -500,7 +480,6 @@ describe('the Pocket Worker', () => {
       { _tag: 'NotFound', kind: 'wallet', id: 'w' },
       { _tag: 'NotFound', kind: 'entry', id: 'e' },
     ]);
-    // Bob's wallet of the same id is his own.
     await as(bob, (pocket, account) =>
       pocket.createWallet(account, { id: 'w', name: 'Bob' }),
     );
@@ -515,7 +494,6 @@ describe('the Pocket Worker', () => {
 
   it('reads an Entry stored at v1 as v2, its kind told by its sign', async () => {
     const ada = signIn('ada');
-    // The pocket table as it was before Entries had a kind.
     const EntryV1 = EntityESchema.make('Entry', 'id', {
       userId: Schema.String,
       walletId: Schema.String,
@@ -576,7 +554,6 @@ describe('the Pocket Worker', () => {
     await as(bob, (pocket, account) =>
       pocket.createWallet(account, { id: 'w', name: 'Bob' }),
     );
-    // The cookie and the Active Account are Bob's now; Ada's Instance still calls.
     const refused = await browse(
       bob,
       (pocket) =>

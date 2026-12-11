@@ -3,19 +3,11 @@ import { View } from '@kestack/kabuki/react';
 import type { ViewProps } from '@kestack/kabuki/react/types';
 import { CircleCheckIcon, HourglassIcon } from 'lucide-react';
 import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
-import { Pages, router } from '../../shared/pages/index.ts';
-import { PageIntro, clock } from '../components/index.ts';
+import { Pages, router } from '../../pages/index.ts';
+import { PageIntro, clock } from './shared/index.ts';
 import { PreloadLink } from './preload-link.tsx';
 
-/*
- * Preloading as a list and the item it opens. Each link shows its preload
- * live; the item leads with how it arrived: at once from what the hover
- * put in the Query cache, or after a wait. Its copy stays fresh for 30
- * seconds, counted down, and an id with no item is not found.
- */
-
-/** Items the list adds: one that never preloads, to feel the wait, and one with no item. */
-const NEVER = 3;
+const NEVER_PRELOADED = 3;
 const MISSING = { id: 9, name: 'Missing item' };
 
 const second = () => Math.floor(Date.now() / 1000) * 1000;
@@ -24,7 +16,6 @@ const tick = (changed: () => void) => {
   return () => clearInterval(timer);
 };
 
-/** The time now, to the second, drawn again each second; 0 on the server and while hydrating. */
 const useNow = () => useSyncExternalStore(tick, second, () => 0);
 
 function Freshness({ until }: { readonly until: number }) {
@@ -46,17 +37,11 @@ function Freshness({ until }: { readonly until: number }) {
   );
 }
 
-/**
- * How the item's answer arrived, judged by when the Query cache first had
- * it: before the item opened, from a preload or with the page, or after.
- */
 function Arrival({
   opened,
   at,
 }: {
-  /** When the item opened, in ms since the epoch. */
   readonly opened: number;
-  /** When its answer first arrived in the Query cache. */
   readonly at: number;
 }) {
   const waited = at - opened;
@@ -154,8 +139,9 @@ export const ItemsView = View.make(
         <PageIntro title="Preloading">
           Hover an item and watch it load before you click; then click, and it
           opens at once.{' '}
-          {items.find((each) => each.id === NEVER)?.name ?? 'One item'} never
-          preloads, so you can feel the difference.
+          {items.find((each) => each.id === NEVER_PRELOADED)?.name ??
+            'One item'}{' '}
+          never preloads, so you can feel the difference.
         </PageIntro>
         <div className="grid gap-6 md:grid-cols-[17rem_1fr]">
           <nav
@@ -167,7 +153,7 @@ export const ItemsView = View.make(
                 <li key={id}>
                   <PreloadLink
                     to={router.Items.Item({ id })}
-                    preload={id === NEVER ? false : 'intent'}
+                    preload={id === NEVER_PRELOADED ? false : 'intent'}
                     current={
                       shown !== undefined && 'id' in shown && shown.id === id
                     }

@@ -2,11 +2,7 @@ import { useContext } from 'react';
 import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import { XIcon } from 'lucide-react';
-import {
-  type EntryRow,
-  rowsOf,
-  type Rows,
-} from '../../../../shared/pages/index.ts';
+import { type EntryRow, rowsOf, type Rows } from '../../../../pages/index.ts';
 import { LedgerContext, money, signed } from './ledger.ts';
 import { Refusal } from './refusal.tsx';
 
@@ -29,7 +25,6 @@ function Heading() {
   );
 }
 
-/** No wallet watched: no entries sync, and none show. */
 export function Unwatched() {
   return (
     <section aria-labelledby="replica-activity" className="space-y-2">

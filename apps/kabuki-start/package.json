@@ -7,9 +7,7 @@
   "scripts": {
     "dev": "portless alias hello-http-start.kishore 4581 --force && portless alias hello-rpc-start.kishore 4582 --force && portless alias pocket-start.kishore 4583 --force && TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force alchemy dev",
     "build": "vp build",
-    "lint": "pnpm lint:tsc && pnpm lint:laymos",
-    "lint:tsc": "tsc --noEmit",
-    "lint:laymos": "laymos lint",
+    "lint": "vp check && tsc --noEmit && node ../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run",
     "deploy": "alchemy deploy",
     "deploy:prod": "ALLOW_DEPLOY=true alchemy deploy --stage prod"
@@ -30,13 +28,13 @@
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",
     "@cloudflare/workers-types": "catalog:",
+    "@kestack/monoverse": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "alchemy": "catalog:",
-    "laymos": "workspace:*",
     "miniflare": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",

@@ -8,7 +8,7 @@ import {
   rowsOf,
   type Rows,
   type WalletRow,
-} from '../../../../shared/pages/index.ts';
+} from '../../../../pages/index.ts';
 import { LedgerContext, money } from './ledger.ts';
 import { Refusal } from './refusal.tsx';
 

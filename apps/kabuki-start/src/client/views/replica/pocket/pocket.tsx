@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { Pages, rowsOf, watchedBy } from '../../../../shared/pages/index.ts';
+import { Pages, rowsOf, watchedBy } from '../../../../pages/index.ts';
 import { Activity, Unwatched } from './activity.tsx';
 import { LedgerContext, newId } from './ledger.ts';
 import { WalletsList } from './wallets.tsx';

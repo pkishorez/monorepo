@@ -1,19 +1,13 @@
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/routing';
 import { AccountSwitcherView } from '@kestack/web-platform/recipes/account-switcher';
-import { Pages, router } from '../../shared/pages/index.ts';
-import { Layout, PageIntro } from '../components/index.ts';
+import { Pages, router } from '../../pages/index.ts';
+import { Layout, PageIntro } from './shared/index.ts';
 import { ApisView } from './apis.tsx';
 import { ItemsView } from './items.tsx';
 import { QueriesView } from './queries.tsx';
 import { ReplicaView } from './replica/index.ts';
 import { StaticView } from './rendering.tsx';
-
-/*
- * The root page's View: the layout with the Account Switcher in its
- * header, and the one page the URL names. A URL that names no page draws
- * not found, and the server answers 404.
- */
 
 export const AppView = View.make(Pages.AppLive, ({ root, props, children }) => (
   <div {...root}>

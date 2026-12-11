@@ -4,19 +4,8 @@ import { Router } from '@kestack/kabuki/routing';
 import type { Preload } from '@kestack/kabuki/routing/types';
 import { CircleCheckIcon } from 'lucide-react';
 import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
-import type { router } from '../../shared/pages/index.ts';
+import type { router } from '../../pages/index.ts';
 
-/*
- * A link that shows its preload as it happens. Hovering asks the Router to
- * preload; the Router asks the server at `/_kabuki/load`. The link watches
- * those requests finish, with the browser's own Resource Timing, so
- * "Ready" means the data really arrived. A preload of a copy still fresh
- * asks nothing, so a link that was ready stays ready while fresh. Two
- * links hovered at once could each take the other's answer: good enough
- * for a demonstration.
- */
-
-/** When each request to the Loader RPC started and ended, in `performance.now()` time. */
 const loads: Array<{ readonly start: number; readonly end: number }> = [];
 const listeners = new Set<() => void>();
 let observer: PerformanceObserver | undefined;
@@ -38,8 +27,7 @@ const subscribe = (changed: () => void) => {
 
 const count = () => loads.length;
 
-/** How long a preloaded copy stays fresh: the item page's Stale time. */
-const FRESH = 30_000;
+const ITEM_STALE_TIME = 30_000;
 
 export function PreloadLink({
   to,
@@ -49,7 +37,6 @@ export function PreloadLink({
 }: {
   readonly to: typeof router.route.Type;
   readonly preload: Preload;
-  /** Whether it is the page shown. */
   readonly current: boolean;
   readonly children: ReactNode;
 }) {
@@ -57,7 +44,8 @@ export function PreloadLink({
   const [hovered, setHovered] = useState<number | null>(null);
   const load =
     hovered === null ? undefined : loads.find((each) => each.start >= hovered);
-  const fresh = load !== undefined && performance.now() - load.end < FRESH;
+  const fresh =
+    load !== undefined && performance.now() - load.end < ITEM_STALE_TIME;
   const status = !preload
     ? 'Never preloads'
     : load

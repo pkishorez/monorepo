@@ -4,14 +4,6 @@ import { Effect } from 'effect';
 import { START, where } from './stage.ts';
 import { HelloHttpWorker, HelloRpcWorker, PocketWorker } from './workers.ts';
 
-/*
- * The site, as the Web Platform deploys a Kabuki Start app. Where the Auth
- * Worker and each API Worker are is a `VITE_*` env entry, which Vite
- * inlines into the browser's code, under `alchemy dev` and in a deploy
- * alike.
- */
-
-/** An API Worker's URL: its host on this Stage, else whatever Alchemy gave it. */
 const urlOf = (
   known: string | undefined,
   worker: { readonly url: Output.Output<string | undefined> },
