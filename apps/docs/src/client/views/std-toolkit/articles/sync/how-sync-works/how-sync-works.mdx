@@ -66,24 +66,20 @@ newer one. Press Run, then open the logged tasks to see their `_u`.
 
 </Run>
 
-You won't write this yourself. Std Sync does it for you, and more: it keeps
-the copy in TanStack DB Collections, shares it between tabs, keeps it across
-reloads, and sends your edits back.
+You won't write this yourself. A **Replica** does it for you, and more: it
+keeps the copy across reloads, shares it between tabs, lets a screen query
+it, and sends your edits back.
 
 ## The map
 
 The rest of this Part builds on that one question:
 
-- [Collections](/std-toolkit/std-sync): a Std Sync and its Collections, the
-  copy you query, and how edits go back.
+- [The Replica](/std-toolkit/replica): the copy on the device, how a screen
+  reads it, and how edits go back.
 - [Strategies](/std-toolkit/strategies): which changes to fetch first, and
   how often.
 - [Across tabs and offline](/std-toolkit/across-tabs): one copy for every
   tab, and what happens with no signal.
-- [Paced updates](/std-toolkit/paced-updates): fast edits, like typing,
-  sent at a pace the Backend can keep.
-- [With kabuki](/std-toolkit/replica): the same copy, read through an
-  Actor's `data`.
 
 <Callout title="Remember">
   The Backend is the authority; the device shows its copy. The copy asks for
@@ -91,4 +87,4 @@ The rest of this Part builds on that one question:
 </Callout>
 
 So how does a screen read the copy, and send an edit back? Next,
-[Collections](/std-toolkit/std-sync).
+[The Replica](/std-toolkit/replica).

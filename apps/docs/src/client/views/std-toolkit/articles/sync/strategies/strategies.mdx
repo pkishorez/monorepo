@@ -1,15 +1,15 @@
 import { OrderPicture } from './components/order-picture.tsx';
 import { program } from './run/cursor.ts';
 
-A Collection reads the Backend through a **Sync Strategy**. It decides two
+A Replica's Collection reads the Backend through a **Strategy**. It decides two
 things: in what order the copy fills in, and when it asks again. This page
 shows the two built in, the one rule every fetch must keep, and how to load
 only what's on screen.
 
 ## Oldest first, or newest first
 
-`strategy.oldToNew` reads from the oldest change forward, a page at a time,
-then keeps asking for anything newer. `strategy.newToOld` shows the newest
+`oldToNew` reads from the oldest change forward, a page at a time,
+then keeps asking for anything newer. `newToOld` shows the newest
 page first, then fills in older pages behind it, while keeping the top
 fresh.
 
@@ -28,12 +28,15 @@ so far, or `null` the first time. Return only what comes **strictly after**
 it, oldest first. Filter with `>`, never `>=`.
 
 ```ts
-const fetch = ({ after }) =>
+const fetch = ({ after }: { after: Wire | null }) =>
   api.tasksChangedAfter(after === null ? null : after.meta._u);
 ```
 
+A `Wire` is an Entity in encoded form, just as the Backend sends it. Hand it
+over as it came: the Replica reads it with your schema.
+
 Why so strict? With `>=`, every page starts with the last page's final task
-again. Sync notices the cursor isn't moving and stops, but you've paid for a
+again. The Strategy notices the cursor isn't moving and stops, but you've paid for a
 page you already had.
 
 Run it to watch the pages. Each one starts where the last one ended, until a
@@ -56,13 +59,13 @@ returns only what is strictly before.
 
 ```ts
 // Pull: catch up page by page, then ask again every five seconds.
-strategy.oldToNew({ fetch, pollEvery: '5 seconds' });
+oldToNew({ fetch, pollEvery: '5 seconds' });
 
 // Pushed: the Backend replays everything after the cursor, then streams.
-strategy.oldToNew({ subscribe });
+oldToNew({ subscribe });
 
 // Both: catch up by pulling, then stay live on the feed.
-strategy.oldToNew({ fetch, subscribe });
+oldToNew({ fetch, subscribe });
 ```
 
 Without `pollEvery`, a `fetch` catches up once and stops. If a feed drops, it
@@ -70,16 +73,19 @@ opens again from the saved cursor, so nothing is missed.
 
 ## Only what's on screen
 
-A strategy under `global` covers the whole Collection while it's mounted. You
-can instead give one per **Window**: the rows whose key reads one value, like
-the tasks of one board.
+So far one strategy covers the whole Collection. Give the Collection a `by`
+field instead, and it loads in **Windows**: one per value of that field, like
+the tasks of one board. Then `sync` is a function, with one strategy per
+value.
 
 ```ts
-const tasks = app.collection(Task, {
-  sync: {
-    windows: {
-      boardId: (boardId) =>
-        strategy.oldToNew({
+const Board = Replica.make('board', {
+  collections: {
+    tasks: {
+      schema: Task,
+      by: 'boardId',
+      sync: (boardId: string) =>
+        oldToNew({
           fetch: ({ after }) => api.changesOn(boardId, after),
           pollEvery: '5 seconds',
         }),
@@ -88,15 +94,16 @@ const tasks = app.collection(Task, {
 });
 ```
 
-A Window opens when a query filters on its key with `eq`, and its strategy
-runs while that query is there. When the last one leaves, the strategy
-stops, and the rows stay. So a board you opened once still shows offline.
+A Window opens when a Read filters on `boardId` with `eq`, and its strategy
+runs while that Read is there. When the last one leaves, the strategy stops,
+and the rows stay on the device. So a board you opened once still shows
+offline.
 
-| You give  | It is           | It loads                                    |
-| --------- | --------------- | ------------------------------------------- |
-| `global`  | **Eager**       | Everything, once the Collection mounts.     |
-| `windows` | **On-demand**   | Only what a query looks at.                 |
-| both      | **Progressive** | What a query looks at first, then the rest. |
+| You give  | It loads                                     |
+| --------- | -------------------------------------------- |
+| no `by`   | Everything, while any Read uses it.          |
+| `by`      | Only the values a Read asks for.             |
+| no `sync` | Nothing: its rows come only from your edits. |
 
 ## A Backend that's a little late
 
@@ -104,21 +111,30 @@ Some Backends make a write readable a moment after its `_u` was made, from
 replica lag or parallel writers. A cursor that already moved past it would
 skip it for good.
 
-Set `settleWindow: '5 seconds'` on the Collection. The built-in strategies
-then never save their cursor past the newest `_u` read minus five seconds,
-so each poll reads the last five seconds again. Repeats are ignored, since a
-newer `_u` wins. It's off unless you set it.
+Set `settleWindow: '5 seconds'` on the strategy. It then never saves its
+cursor past the newest `_u` read minus five seconds, so each poll reads the
+last five seconds again. Repeats are ignored, since a newer `_u` wins. It's
+off unless you set it.
 
-## Your own
+## A Backend with no cursor
 
-`strategy.make` builds a strategy from a name, a state schema, a starting
-state, and a `run` that yields Entities with the next state. Each yield is
-stored in one write, so a reload resumes where it stopped. The built-in ones
-are made the same way.
+Some Backends can only answer with the whole list, every time. `wholeList`
+reads those. It remembers each row it last kept, writes only the ones that
+changed, and marks a row gone from the list as deleted.
+
+```ts
+const computers = wholeList({
+  schema: Computer,
+  read: () => api.watchComputers(), // a Stream: each answer is the whole list
+});
+```
+
+An answer equal to the last one writes nothing.
 
 <Callout title="Remember">
-  Return only what's strictly after the cursor. Use `global` for everything,
-  `windows` for what's on screen, or both.
+  Return only what's strictly after the cursor. Read the oldest first when you
+  need it all, the newest first when the rest can wait, and use `by` to load
+  only what's on screen.
 </Callout>
 
 So far it's been one tab, online. Next, [Across tabs and

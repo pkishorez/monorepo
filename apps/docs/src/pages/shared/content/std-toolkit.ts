@@ -264,7 +264,7 @@ const TABLE = [
   },
   {
     title: 'Sync',
-    path: '@kestack/std-toolkit/sync',
+    path: '@kestack/std-toolkit/replica',
     groups: [
       {
         docs: [
@@ -277,13 +277,13 @@ const TABLE = [
         ],
       },
       {
-        title: 'Std Sync',
+        title: 'On the device',
         docs: [
           {
-            slug: 'std-sync',
-            title: 'Collections',
+            slug: 'replica',
+            title: 'The Replica',
             summary:
-              'Your server’s rows, kept fresh in a TanStack DB collection.',
+              'A copy of your server’s rows, read through an Actor’s data.',
           },
           {
             slug: 'strategies',
@@ -294,23 +294,6 @@ const TABLE = [
             slug: 'across-tabs',
             title: 'Across tabs and offline',
             summary: 'One copy for every tab, opened offline, edits sent back.',
-          },
-        ],
-      },
-      {
-        title: 'More',
-        docs: [
-          {
-            slug: 'paced-updates',
-            title: 'Paced updates',
-            summary:
-              'Many changes a second, drawn at a pace a screen can keep.',
-          },
-          {
-            slug: 'replica',
-            title: 'With kabuki',
-            summary:
-              'A copy per Key, read through an Actor’s data, for a kabuki app.',
           },
         ],
       },

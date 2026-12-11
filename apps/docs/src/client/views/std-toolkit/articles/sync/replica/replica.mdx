@@ -1,228 +1,184 @@
+import { FlowPicture } from './components/flow-picture.tsx';
 import { WindowPicture } from './components/window-picture.tsx';
+import { program } from './run/board.ts';
 
-Std Sync is for a React app. In a [kabuki](/kabuki) app, an Actor reads
-what it doesn't own through its [`data`](/kabuki/outside-data). This last page shows the
-**Replica**: the copy on the device, read the kabuki way.
+You've seen the idea by hand: a copy on the device that asks for what changed
+after its cursor. A **Replica** does that work for you, and gives your
+screens the copy as something they can query.
 
-## What a Replica is
+It's made for a [kabuki](/kabuki) app: an Actor reads it through its
+[`data`](/kabuki/outside-data), the way it reads anything it doesn't own.
 
-A Replica is one domain's copy of the Backend, kept per **Key**, such as an
-account id. Each Key gets its own **Instance**: a std-toolkit table on the
-device, shown through TanStack DB Collections.
+<Picture caption="A fetch fills the Store, and the screen's Read shows it. An edit shows at once, goes to the Backend, and the Backend's answer replaces it.">
+  <FlowPicture />
+</Picture>
 
-- You read it through a kabuki `data` entry, as you'd read a
-  [Query](/kabuki/queries).
-- You write it with an optimistic **Mutation**: the change shows at once,
-  and goes if the Backend refuses it.
-- A Collection with a `by` field loads in **Windows**, one per value, from
-  IndexedDB, only when something reads them.
-- Every write to the **Store** is broadcast to your app's other tabs.
-- Each Window's fetch runs in one tab: the one holding its Web Lock.
+## Say what to copy
 
-The ideas are the ones you've met; some names change:
-
-| In Std Sync                 | In a Replica                             |
-| --------------------------- | ---------------------------------------- |
-| a Std Sync                  | a Replica, with one Instance per Key     |
-| a Collection                | a Collection: a TanStack DB Collection   |
-| a Sync Strategy             | a Strategy                               |
-| a live query in a component | a **Read**, through an Actor's `data`    |
-| a Mutation Callback         | a **Mutation**, an Effect                |
-| a Sync adapter              | a **Store**                              |
-| Leadership and the Doorbell | a Web Lock per Window, and the broadcast |
-
-It shares no code with Std Sync; you use one or the other.
-
-## Define it
-
-`Replica.make` says what a Replica is: its name, its Key, its Gate, its GC
-Time, and its Collections, each with how it syncs. It runs nothing yet.
+`Replica.make` names the copy and lists its **Collections**: one for each kind
+of thing, with the same schema your table uses, and a `sync` that says how it
+reads the Backend. It runs nothing yet.
 
 ```ts
 import { Schema } from 'effect';
 import { oldToNew, Replica } from '@kestack/std-toolkit/replica';
 
-const Pocket = Replica.make('pocket', {
+const Board = Replica.make('board', {
   key: Schema.String,
   gate: ({ key }) => signedIn(key),
   gcTime: '5 seconds',
   collections: {
-    wallets: {
-      schema: Wallet,
+    boards: {
+      schema: BoardInfo,
       sync: oldToNew({
-        fetch: ({ key, after }) => api.wallets(key, after),
-        pollEvery: '2 seconds',
+        fetch: ({ key, after }) => api.boards(key, after),
+        pollEvery: '5 seconds',
       }),
     },
-    entries: {
-      schema: Entry,
-      by: 'walletId',
-      sync: (walletId: string) =>
+    tasks: {
+      schema: Task,
+      by: 'boardId',
+      sync: (boardId: string) =>
         oldToNew({
-          fetch: ({ key, after }) => api.entries(key, walletId, after),
-          pollEvery: '2 seconds',
+          fetch: ({ key, after }) => api.tasks(key, boardId, after),
+          pollEvery: '5 seconds',
         }),
     },
   },
 });
 ```
 
-`Wallet` and `Entry` are the schemas your tables use. `Pocket.at('acct-1')`
-gives that account's Instance: its own database in the Store, and one
-TanStack DB Collection per Collection, `wallets` and `entries`.
+- The **Key** tells one copy from another: here, whose boards they are. Each
+  Key gets its own database on the device, and `Board.at('ann')` gives Ann's.
+  Leave it out and there is one copy, at `Board.at()`.
+- The **Gate** says whether a copy may fetch now. While it's shut, the copy
+  stays readable and nothing is fetched.
+- The **GC Time** is how long a copy stays open once nothing reads it.
 
-The **Gate** says whether an Instance may fetch now, per Key. While it's
-shut, the Instance stays readable and nothing fetches. **GC Time** is how
-long an Instance, or a Window, stays open once nothing reads it.
+`oldToNew` is a **Strategy**. This one asks for everything changed after the
+newest task it has, then asks again every five seconds.
+[Strategies](/std-toolkit/strategies) shows the others.
 
-`entries` has `by: 'walletId'`, so its `sync` is a function: one Strategy
-per wallet, run only while something reads that wallet's entries. Annotate
-its parameter, `walletId: string`; a type that doesn't match the field
-doesn't compile.
+## Only the board on screen
 
-<Picture caption="A Read of wallet w1 opens its Window, and the stored entries show at once, stale. This tab holds the Window's Web Lock, so it fetches, and every tab hears what it stores. Once no one reads w1, the Window stays for its GC Time, then its rows leave the Collection. The Store keeps them.">
+`tasks` has `by: 'boardId'`, so it loads in **Windows**, one per board, only
+while something reads that board.
+
+<Picture caption="A Read of the work board opens its Window, and the stored tasks show at once, stale. This tab holds the Window's Web Lock, so it fetches, and every tab hears what it stores. Once no one reads it, the Window stays for its GC Time, then its rows leave memory. The Store keeps them.">
   <WindowPicture />
 </Picture>
 
 ## Bind it
 
-A Replica is a Capability. `Replicas.layer` binds it to a Store, for as
-long as your app's Layer lives:
+A Replica is a Capability. `Replicas.layer` binds it to a **Store**, the place
+on the device where copies are kept, for as long as your app's Layer lives:
 
 ```ts
 import { Layer } from 'effect';
 import { Replicas } from '@kestack/std-toolkit/replica';
 import { IdbStore } from '@kestack/std-toolkit/replica/idb';
 
-const layer = Replicas.layer([Pocket], IdbStore.make({ name: 'pocket' })).pipe(
+const layer = Replicas.layer([Board], IdbStore.make({ name: 'my-app' })).pipe(
   Layer.provide(ApiLive),
 );
 ```
 
-What the Gate and the Strategies need, here `ApiLive`, is given to the
-layer itself, not beside it: they run with what the layer was built with.
-So is `OnOutdated`, what your app does when a tab is
-[older than the data](/std-toolkit/across-tabs).
-
-The **Store** is where Instances are kept on the device. `IdbStore.make()` keeps
-each in its own IndexedDB database, named `<name>/<replica>·<key>`, shared by
-every tab. `MemoryStore.make()` is for tests and stories. Leave the Store out,
-`Replicas.layer([Pocket])`, and the layer takes the `Store` your app's Layer
-gives.
+What the Gate and the Strategies need, here `ApiLive`, is given to this
+layer, not beside it.
 
 ## Read it
 
-A **Read** is a named TanStack DB live query over Replicas:
+A **Read** is a named question to the copy, written as a TanStack DB query:
 
 ```ts
 import { eq } from '@tanstack/db';
 
-const WalletEntries = Replica.read('WalletEntries', {
-  uses: [Pocket],
-  args: Schema.Struct({ account: Schema.String, walletId: Schema.String }),
+const BoardTasks = Replica.read('BoardTasks', {
+  uses: [Board],
+  args: Schema.Struct({ user: Schema.String, boardId: Schema.String }),
   query:
-    ({ account, walletId }) =>
+    ({ user, boardId }) =>
     (q) =>
       q
-        .from({ e: Pocket.at(account).entries })
-        .where(({ e }) => eq(e.walletId, walletId))
-        .orderBy(({ e }) => e.date, 'desc'),
+        .from({ task: Board.at(user).tasks })
+        .where(({ task }) => eq(task.boardId, boardId))
+        .orderBy(({ task }) => task.title),
 });
 ```
 
-An Actor reads it through its `data`. `result` goes in the Shape, `follow`
-in the Build, with the args worked out from what the Actor holds:
+Its `where` says what loads. An `eq` on `by` opens one Window, an `inArray`
+one per value.
+
+An Actor reads it through its `data`: `result` goes in the Shape, `follow` in
+the Build, with the args worked out from what the Actor holds.
 
 ```ts
 const Page = Actor.define('Page', {
-  requires: [Pocket],
-  model: { account: Schema.String, walletId: Schema.String },
-  data: { entries: WalletEntries.result },
+  requires: [Board],
+  model: { user: Schema.String, boardId: Schema.String },
+  data: { tasks: BoardTasks.result },
 });
 
 const PageLive = Page.build({
-  init: () => ({ model: { account: 'acct-1', walletId: 'w1' } }),
+  init: () => ({ model: { user: 'ann', boardId: 'work' } }),
   data: {
-    entries: WalletEntries.follow(({ model }) => ({
-      account: model.account,
-      walletId: model.walletId,
+    tasks: BoardTasks.follow(({ model }) => ({
+      user: model.user,
+      boardId: model.boardId,
     })),
   },
 });
 ```
 
-`data.entries` holds a kabuki `QueryResult` of the rows:
+`data.tasks` holds a kabuki `QueryResult` of the rows:
 
-- **Pending** while there are no rows and a scope it opened has never
-  synced on this device. Draw a skeleton only for this.
-- **Success**, the rows in the query's order. `stale` and `fetching` are
-  true until each scope has answered since this tab opened it.
-- **Failure**, the rows and why, while a Strategy keeps failing.
+- **Pending**: there are no rows, and the Backend has never answered for
+  this board on this device. Draw a skeleton only for this.
+- **Success**: the rows. `stale` is true until the Backend has answered since
+  this tab opened the board.
+- **Failure**: the rows, and why the last fetch didn't work.
 
-Its `where` says what loads. An `eq` on `by` opens one Window, an `inArray`
-one Window per value; any other `where` opens the whole Collection. Every
-Actor reading the same Read with the same args shares one live query.
+## Write to it
 
-A row is the Entity's latest value, its meta under `_meta`, beside
-TanStack DB's own fields, such as `$hasPendingWrites`.
-
-## Write it
-
-A **Mutation** makes Optimistic Changes, calls the Backend, and keeps what
+A **Mutation** changes the screen at once, calls the Backend, and keeps what
 the Backend answered:
 
 ```ts
-const Transfer = Replica.mutation('Transfer', {
-  uses: [Pocket],
-  optimistic: ({ account, wallet, amount }: TransferArgs) =>
-    Pocket.at(account).wallets.update(wallet, (draft) => {
-      draft.balance -= amount;
+const renameTask = Replica.mutation('RenameTask', {
+  uses: [Board],
+  optimistic: ({ user, taskId, title }: Rename) =>
+    Board.at(user).tasks.update(taskId, (task) => {
+      task.title = title;
     }),
-  run: (args) => api.transfer(args),
+  run: (rename) => api.renameTask(rename),
 });
 ```
 
-`run` answers the Entities the Backend kept, in the encoded form it sends
-them. Each goes into the Store and shows before the Optimistic Change goes,
-so nothing flickers. If anything fails, every change is rolled back.
+`run` answers the Entities the Backend saved, in the encoded form it sends
+them. They go into the Store and show before the optimistic change is
+dropped, so nothing flickers. If anything fails, the change is undone. The
+screen never shows as saved what wasn't.
 
-`Transfer(args)` is an Effect. Run it from a Command or a Worker:
+`renameTask(args)` is an Effect: run it from a Command.
 
-```ts
-const transfer = Command.make('transfer', {
-  args: TransferArgs,
-  run: (args) =>
-    Transfer(args).pipe(
-      Effect.as({ _tag: 'Transferred' as const, failed: null }),
-      Effect.catch((error) =>
-        Effect.succeed({ _tag: 'Transferred' as const, failed: error.message }),
-      ),
-    ),
-});
+## See it run
+
+Here is all of it at once, with a table in memory as the Backend. Press Run,
+and watch the same list of titles change.
+
+<Run program={program} caption="The page opens with nothing, then the first fetch lands. A new task shows before the Backend answers. The task with no title shows too, until the Backend refuses it and it goes.">
+
+```ts file=./run/board.ts
+
 ```
 
-What `run` answers is kept in the Instance it changed. A Mutation with no
-Optimistic Change names its Instances with `into`:
-`into: ({ account }) => [Pocket.at(account)]`.
-
-## Across tabs
-
-Every tab binds its own Replicas to the same IndexedDB. Each write to an
-Instance's database is broadcast, so every tab with that scope open shows
-it. Only one tab fetches each Window: the one holding its Web Lock. The
-others show what it stores, and one takes over when it lets the Window go.
-
-A tab that comes back into view reads its open Windows from the Store again,
-in case it missed a broadcast.
+</Run>
 
 <Callout title="Remember">
-  A Replica is a std-toolkit table per Key, shown through TanStack DB. Read it
-  through an Actor's `data`, write it with an optimistic Mutation. Windows load
-  from IndexedDB when read, every write reaches every tab, and one tab fetches
-  each Window.
+  A Replica shows the device's copy of what the Backend confirmed, plus your
+  edits on top until the Backend confirms them too. Read it through an Actor's
+  `data`; write to it with a Mutation.
 </Callout>
 
-That's std-toolkit, from a shape to a screen: a schema that keeps every
-version, entities in one table, any database underneath, and a fresh copy on
-every device. Go back to [The big picture](/std-toolkit/introduction) for the
-whole map, or start building with the [Quick start](/std-toolkit/quick-start).
+How often should it ask, and in what order? Next,
+[Strategies](/std-toolkit/strategies).

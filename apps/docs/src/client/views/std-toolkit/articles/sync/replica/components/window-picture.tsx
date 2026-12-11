@@ -24,7 +24,7 @@ const STEPS: ReadonlyArray<Step> = [
     rows: 0,
     stored: 2,
     caption:
-      'The Store holds two entries of wallet w1 from last time. Nothing reads them, so none is loaded.',
+      'The Store holds two tasks of the work board from last time. Nothing reads them, so none is loaded.',
   },
   {
     read: true,
@@ -33,7 +33,7 @@ const STEPS: ReadonlyArray<Step> = [
     stale: true,
     stored: 2,
     caption:
-      'A Page reads WalletEntries for w1. Its where opens Window w1, and the two stored entries show at once, stale.',
+      'A Page reads BoardTasks for work. Its where opens that Window, and the two stored tasks show at once, stale.',
   },
   {
     read: true,
@@ -42,7 +42,7 @@ const STEPS: ReadonlyArray<Step> = [
     stale: false,
     stored: 3,
     caption:
-      'This tab holds the Window’s Web Lock, so its Strategy fetches. A third entry is stored, every tab hears it, and the Read is fresh.',
+      'This tab holds the Window’s Web Lock, so its Strategy fetches. A third task is stored, every tab hears it, and the Read is fresh.',
   },
   {
     read: false,
@@ -57,12 +57,12 @@ const STEPS: ReadonlyArray<Step> = [
     rows: 0,
     stored: 3,
     caption:
-      'Then its rows leave the Collection. The Store keeps all three entries.',
+      'Then its rows leave the Collection. The Store keeps all three tasks.',
   },
 ];
 const CAPTIONS = STEPS.map((each) => each.caption);
 
-const ENTRIES = ['Coffee', 'Rent', 'Train'];
+const TASKS = ['Plan the week', 'Water the plants', 'Call home'];
 
 const reveal = (there: boolean) => ({
   initial: false as const,
@@ -84,10 +84,10 @@ export function WindowPicture() {
           <div className="space-y-2">
             <Box name="Replicas.layer" compact />
             <div className="ml-4 space-y-2 border-l border-border pl-3">
-              <Box name="pocket·acct-1" compact />
+              <Box name="board·ann" compact />
               <div className="ml-4 border-l border-border pl-3">
                 <motion.div {...reveal(now.window !== undefined)}>
-                  <Box name="Window w1" compact flash={flash(1) ?? flash(3)}>
+                  <Box name="Window work" compact flash={flash(1) ?? flash(3)}>
                     <Pill className="whitespace-nowrap">
                       {now.window ?? 'GC Time: 5s'}
                     </Pill>
@@ -101,7 +101,7 @@ export function WindowPicture() {
             className="relative rounded-lg border border-border bg-background p-2 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
           >
             <p className="mb-1.5 flex items-center justify-between gap-2 text-[12px]">
-              <span className="font-medium">WalletEntries</span>
+              <span className="font-medium">BoardTasks</span>
               <span
                 className={`font-mono text-[10px] transition-colors duration-300 ${step === 2 ? 'text-(--field-accent)' : 'text-muted-foreground'}`}
               >
@@ -109,13 +109,13 @@ export function WindowPicture() {
               </span>
             </p>
             <ul className="space-y-1">
-              {ENTRIES.map((entry, index) => (
+              {TASKS.map((task, index) => (
                 <motion.li
-                  key={entry}
+                  key={task}
                   {...reveal(index < now.rows)}
                   className="rounded border border-border px-1.5 text-[10.5px] leading-[18px]"
                 >
-                  {entry}
+                  {task}
                 </motion.li>
               ))}
             </ul>
@@ -125,7 +125,7 @@ export function WindowPicture() {
         <div className="relative mx-auto mt-4 flex max-w-md items-center justify-between rounded-lg border border-dashed border-border px-3 py-2 text-[11px]">
           <span className="font-medium">Store</span>
           <span className="font-mono text-[10px] text-muted-foreground">
-            IndexedDB · {now.stored} entries
+            IndexedDB · {now.stored} tasks
           </span>
           <Flash at={flash(2) ?? flash(4)} />
         </div>

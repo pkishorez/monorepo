@@ -14,7 +14,7 @@ type Step = {
   readonly two?: Row;
   readonly stored: number;
   readonly offline?: boolean;
-  readonly bell?: boolean;
+  readonly broadcast?: boolean;
   readonly lit?: 'one' | 'two';
   readonly caption: string;
 };
@@ -26,7 +26,7 @@ const STEPS: ReadonlyArray<Step> = [
   {
     stored: 2,
     caption:
-      'Two tabs share one store in IndexedDB. Tab 1 leads, so only it reads the Backend.',
+      'Two tabs share one store in IndexedDB. Tab 1 holds the lock, so only it reads the Backend.',
   },
   {
     two: { title: 'Call home', saving: true },
@@ -36,17 +36,16 @@ const STEPS: ReadonlyArray<Step> = [
   {
     two: CALL,
     stored: 3,
-    bell: true,
+    broadcast: true,
     caption:
-      'The Backend confirms it. It goes into the shared store, and the Doorbell rings.',
+      'The Backend confirms it. It goes into the shared store, and every tab is told.',
   },
   {
     one: CALL,
     two: CALL,
     stored: 3,
     lit: 'one',
-    caption:
-      'Tab 1 hears the Doorbell, reads the store again, and shows it too.',
+    caption: 'Tab 1 hears of the write, and shows it too.',
   },
   {
     one: CALL,
@@ -84,12 +83,12 @@ const line =
 
 function Tab({
   name,
-  leads,
+  holds,
   third,
   flash,
 }: {
   readonly name: string;
-  readonly leads: boolean;
+  readonly holds: boolean;
   readonly third: Row | undefined;
   readonly flash?: number | undefined;
 }) {
@@ -97,9 +96,9 @@ function Tab({
     <div className="relative min-w-0 rounded-lg border border-border bg-background shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
       <div className="flex items-center gap-1.5 border-b border-border px-2 py-1">
         <span className="text-[11px] font-medium">{name}</span>
-        {leads && (
+        {holds && (
           <span className="ml-auto rounded-full border border-border px-1.5 font-mono text-[9.5px] text-muted-foreground">
-            leads
+            lock
           </span>
         )}
       </div>
@@ -154,28 +153,28 @@ export function TabsPicture() {
           <div className="grid grid-cols-2 gap-2 sm:gap-3">
             <Tab
               name="Tab 1"
-              leads
+              holds
               third={now.one}
               flash={now.lit === 'one' ? round * 10 + step : undefined}
             />
-            <Tab name="Tab 2" leads={false} third={now.two} />
+            <Tab name="Tab 2" holds={false} third={now.two} />
           </div>
           <div className="mx-auto h-4 w-px bg-border" />
           <div className="relative flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2 text-[11px] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-            <span className="font-medium whitespace-nowrap">Sync Store</span>
+            <span className="font-medium whitespace-nowrap">Store</span>
             <span className="flex items-center gap-2 font-mono text-[10px] whitespace-nowrap text-muted-foreground">
               <motion.span
                 initial={false}
                 animate={
-                  now.bell
+                  now.broadcast
                     ? { opacity: 1, scale: 1 }
                     : { opacity: 0, scale: 0.95 }
                 }
-                transition={now.bell ? ENTER : EXIT}
-                aria-hidden={!now.bell}
+                transition={now.broadcast ? ENTER : EXIT}
+                aria-hidden={!now.broadcast}
                 className="rounded bg-(--field-accent) px-1 text-background"
               >
-                Doorbell
+                broadcast
               </motion.span>
               IndexedDB · {now.stored} tasks
             </span>

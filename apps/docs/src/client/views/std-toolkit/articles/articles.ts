@@ -94,18 +94,12 @@ import deploying, {
 import howSyncWorks, {
   headings as howSyncWorksHeadings,
 } from './sync/how-sync-works/how-sync-works.mdx';
-import stdSync, {
-  headings as stdSyncHeadings,
-} from './sync/std-sync/std-sync.mdx';
 import strategies, {
   headings as strategiesHeadings,
 } from './sync/strategies/strategies.mdx';
 import acrossTabs, {
   headings as acrossTabsHeadings,
 } from './sync/across-tabs/across-tabs.mdx';
-import pacedUpdates, {
-  headings as pacedUpdatesHeadings,
-} from './sync/paced-updates/paced-updates.mdx';
 import replica, {
   headings as replicaHeadings,
 } from './sync/replica/replica.mdx';
@@ -145,9 +139,7 @@ export const STD_TOOLKIT: Record<Slug, Page> = {
   dynamodb: page(dynamodb, dynamodbHeadings),
   deploying: page(deploying, deployingHeadings),
   'how-sync-works': page(howSyncWorks, howSyncWorksHeadings),
-  'std-sync': page(stdSync, stdSyncHeadings),
   strategies: page(strategies, strategiesHeadings),
   'across-tabs': page(acrossTabs, acrossTabsHeadings),
-  'paced-updates': page(pacedUpdates, pacedUpdatesHeadings),
   replica: page(replica, replicaHeadings),
 };

@@ -12,7 +12,7 @@ type Stop = 0 | 1 | 2;
 
 type Step = {
   readonly backend: number;
-  readonly replica: number;
+  readonly store: number;
   readonly screen: number;
   readonly saving?: boolean;
   readonly moving?: {
@@ -28,51 +28,49 @@ const TASKS = ['Plan the week', 'Water the plants', 'Call home'];
 const STEPS: ReadonlyArray<Step> = [
   {
     backend: 2,
-    replica: 0,
+    store: 0,
     screen: 0,
     caption: 'The Backend holds two tasks. This device has none yet.',
   },
   {
     backend: 2,
-    replica: 2,
+    store: 2,
     screen: 0,
     moving: { label: 'fetch', from: 0, to: 1 },
-    caption:
-      'A Sync Strategy fetches what changed, and the Sync Replica keeps it.',
+    caption: 'A Strategy fetches what changed, and the Store keeps it.',
   },
   {
     backend: 2,
-    replica: 2,
+    store: 2,
     screen: 2,
-    caption: 'The Collection shows what the Sync Replica holds, on screen.',
+    caption: 'The screen’s Read shows what the Store holds.',
   },
   {
     backend: 2,
-    replica: 2,
+    store: 2,
     screen: 3,
     saving: true,
     caption: 'You add a task. It shows at once, marked as saving.',
   },
   {
     backend: 2,
-    replica: 2,
+    store: 2,
     screen: 3,
     saving: true,
-    moving: { label: 'onInsert', from: 2, to: 0 },
-    caption: 'The Mutation Callback, onInsert, sends it to the Backend.',
+    moving: { label: 'run', from: 2, to: 0 },
+    caption: 'The Mutation’s run sends it to the Backend.',
   },
   {
     backend: 3,
-    replica: 3,
+    store: 3,
     screen: 3,
     moving: { label: 'saved', from: 0, to: 1 },
-    caption:
-      'The Backend’s answer is kept in the Sync Replica, and the mark goes.',
+    caption: 'The Backend’s answer is kept in the Store, and the mark goes.',
   },
 ];
 const CAPTIONS = STEPS.map((each) => each.caption);
 
-const STOPS = ['Backend', 'Sync Replica', 'Screen'] as const;
+const STOPS = ['Backend', 'Store', 'Screen'] as const;
 
 function StopCard({
   title,
@@ -119,7 +117,7 @@ export function FlowPicture() {
   const walk = useWalkthrough(CAPTIONS);
   const { step, round } = walk;
   const now = STEPS[step]!;
-  const counts = [now.backend, now.replica, now.screen] as const;
+  const counts = [now.backend, now.store, now.screen] as const;
   return (
     <Walkthrough walk={walk}>
       <div className="px-3 py-8 sm:px-8">
