@@ -1261,6 +1261,9 @@ importers:
       '@kestack/mobile-shell':
         specifier: workspace:*
         version: link:../../shells/mobile
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../devtools/monoverse
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.3(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))
@@ -1282,9 +1285,6 @@ importers:
       electron:
         specifier: 'catalog:'
         version: 45.6.1(supports-color@10.2.2)
-      laymos:
-        specifier: workspace:*
-        version: link:../../devtools/laymos
       miniflare:
         specifier: 'catalog:'
         version: 4.20260730.0

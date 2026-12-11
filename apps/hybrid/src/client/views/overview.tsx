@@ -1,13 +1,8 @@
 import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
-import { Pages } from '../../shared/pages/index.ts';
-import { Card, Screen, Section } from '../components/index.ts';
-
-/*
- * Where the app runs and what each service can do there, then the one
- * table that says which code does the work on each platform.
- */
+import { Pages } from '../../pages/index.ts';
+import { Card, Screen, Section } from './shared/index.ts';
 
 const WHERE = [
   {
@@ -40,7 +35,6 @@ const PLATFORMS = [
   ['desktop', 'Desktop'],
 ] as const;
 
-/** One fact about this device: what it is, in a card. */
 function Fact({
   label,
   children,
@@ -56,7 +50,6 @@ function Fact({
   );
 }
 
-/** Each service's own support union: how it goes on in the background, or why it does not. */
 const support = (
   value:
     | { readonly _tag: 'Background'; readonly via: string }

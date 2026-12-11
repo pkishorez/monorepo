@@ -1,0 +1,26 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "ignore": ["**/tests/**", "**/*.test.ts"],
+  "areas": {
+    "src": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/pages",
+          "reason": "The views draw the pages and link to them through the router, so both start from what a page is."
+        },
+        {
+          "path": "src/api",
+          "reason": "The pages call the API server. The door holds only its client, never the server."
+        }
+      ],
+      "exceptions": [
+        {
+          "from": "src/client/views/shared/",
+          "to": "shell.config.ts",
+          "reason": "Every page says when an installed app is too old. The tools that build the apps read that same file at the package's root, so it cannot move into src."
+        }
+      ]
+    }
+  }
+}

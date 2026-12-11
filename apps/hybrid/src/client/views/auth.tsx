@@ -5,16 +5,9 @@ import {
   KestackLoading,
 } from '@kestack/web-platform/ui/components/iframe';
 import { LogInIcon, LogOutIcon, UserRoundIcon } from 'lucide-react';
-import { Pages } from '../../shared/pages/index.ts';
-import { DOCS } from '../docs/index.ts';
-import { Card, Feature, Section } from '../components/index.ts';
-
-/*
- * Who is signed in, with a button to sign in or out, and below it the API
- * Worker's `/whoami` in a frame on its own origin. The frame waits until
- * the page knows who is signed in, and is drawn again whenever that
- * changes, so it loads once and always shows what the cookie says now.
- */
+import { Pages } from '../../pages/index.ts';
+import { DOCS } from './shared/docs/index.ts';
+import { Card, Feature, Section } from './shared/index.ts';
 
 const FRAME = 'h-28 w-full rounded-2xl bg-card shadow-card';
 

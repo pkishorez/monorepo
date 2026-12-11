@@ -7,22 +7,10 @@ import {
   SegmentedControlItem,
 } from '@kestack/web-platform/ui/components/segmented-control';
 import { BellIcon, XIcon } from 'lucide-react';
-import { DELAYS, Pages } from '../../shared/pages/index.ts';
-import { DOCS } from '../docs/index.ts';
+import { DELAYS, Pages } from '../../pages/index.ts';
+import { DOCS } from './shared/docs/index.ts';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import {
-  CARD,
-  Card,
-  Empty,
-  Feature,
-  Hint,
-  Section,
-} from '../components/index.ts';
-
-/*
- * Allow, then a note to send now or in a few seconds, and the ones still
- * waiting for their time, each with a way to cancel it.
- */
+import { CARD, Card, Empty, Feature, Hint, Section } from './shared/index.ts';
 
 const WHEN: Record<(typeof DELAYS)[number], string> = {
   0: 'Now',

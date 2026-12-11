@@ -14,16 +14,10 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
-import { Pages, SIZES, SPEEDS } from '../../shared/pages/index.ts';
-import { DOCS } from '../docs/index.ts';
+import { Pages, SIZES, SPEEDS } from '../../pages/index.ts';
+import { DOCS } from './shared/docs/index.ts';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { CARD, Empty, Feature, Hint, Section } from '../components/index.ts';
-
-/*
- * The size and speed of the next download, its Start button, then every
- * download the service knows, newest first: its progress, and what can
- * be done with it now.
- */
+import { CARD, Empty, Feature, Hint, Section } from './shared/index.ts';
 
 type Self = ViewProps<typeof Pages.DownloadsLive>;
 type Download = Self['model']['downloads'][number];

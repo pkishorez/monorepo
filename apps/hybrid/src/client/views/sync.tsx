@@ -7,16 +7,10 @@ import {
   SegmentedControlItem,
 } from '@kestack/web-platform/ui/components/segmented-control';
 import { RotateCwIcon, SendIcon, Trash2Icon } from 'lucide-react';
-import { FAILS, Pages } from '../../shared/pages/index.ts';
-import { DOCS } from '../docs/index.ts';
+import { FAILS, Pages } from '../../pages/index.ts';
+import { DOCS } from './shared/docs/index.ts';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { CARD, Empty, Feature, Hint, Section } from '../components/index.ts';
-
-/*
- * A note and how the API Worker should treat it, then two columns: the
- * outbox on this device, each job with its state and attempts, and what
- * the Worker received, each key with its attempts and deliveries.
- */
+import { CARD, Empty, Feature, Hint, Section } from './shared/index.ts';
 
 const time = (at: number) => new Date(at).toLocaleTimeString();
 

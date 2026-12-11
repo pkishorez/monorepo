@@ -1,7 +1,7 @@
 import { View } from '@kestack/kabuki/react';
-import { Pages } from '../../shared/pages/index.ts';
-import { DOCS } from '../docs/index.ts';
-import { Feature, TimerControls } from '../components/index.ts';
+import { Pages } from '../../pages/index.ts';
+import { DOCS } from './shared/docs/index.ts';
+import { Feature, TimerControls } from './shared/index.ts';
 
 export const DeskIslandView = View.make(
   Pages.DeskIslandLive,

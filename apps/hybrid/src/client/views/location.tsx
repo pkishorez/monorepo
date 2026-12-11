@@ -2,14 +2,9 @@ import { View } from '@kestack/kabuki/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Switch } from '@kestack/web-platform/ui/components/switch';
 import { MapPinIcon } from 'lucide-react';
-import { Pages } from '../../shared/pages/index.ts';
-import { DOCS } from '../docs/index.ts';
-import { Card, Empty, Feature, Hint, Section } from '../components/index.ts';
-
-/*
- * Allow, then read where the device is once or follow it, with how close
- * the fix is and the last few positions a watch reported.
- */
+import { Pages } from '../../pages/index.ts';
+import { DOCS } from './shared/docs/index.ts';
+import { Card, Empty, Feature, Hint, Section } from './shared/index.ts';
 
 const degrees = (value: number) => value.toFixed(5);
 const time = (at: number) => new Date(at).toLocaleTimeString();
