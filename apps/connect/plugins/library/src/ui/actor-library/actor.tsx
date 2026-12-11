@@ -27,9 +27,13 @@ export const Library = LibraryShape.build({
     opened: Actor.child(Opened, {
       each: openedKeysOf,
       input: (_, key) => whereOfKey(key),
-      props: (data, key) => ({ item: itemAt(data, whereOfKey(key))! }),
+      props: (data, key) => ({
+        item: itemAt(data, whereOfKey(key))!,
+        noted: data.model.noted,
+      }),
       emits: {
         Ended: (_, key) => ({ _tag: 'Ended', ...whereOfKey(key) }),
+        NotesClosed: () => ({ _tag: 'NotesClosed' }),
         Watched: ({ watched }, key) => ({
           _tag: 'Watched',
           ...whereOfKey(key),

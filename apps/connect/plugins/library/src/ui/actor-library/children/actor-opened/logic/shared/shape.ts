@@ -10,7 +10,7 @@ import {
 import { Offline } from '../../../../../services/offline/contract/index.ts';
 import { Shown, Where } from '../../../../logic/shared/index.ts';
 
-export const Tab = Schema.Literals(['summary', 'transcript', 'read', 'page']);
+export const Tab = Schema.Literals(['summary', 'transcript', 'read']);
 export type Tab = typeof Tab.Type;
 
 export const Read = Schema.Struct({
@@ -21,10 +21,10 @@ export type Read = typeof Read.Type;
 
 export const OpenedShape = Actor.define('Opened', {
   description:
-    'One item of the Library, opened: a video plays, the short version when there is one, beside its summary, transcript and cuts; a bookmark shows its summary, its text to read, and its own page where its site allows it.',
+    'One item of the Library, opened: a video plays, the short version when there is one, beside its summary, transcript and cuts; a bookmark is its own page, or its text where its site does not allow that, with its summary and text in a drawer over it.',
   requires: [Transport, Offline],
   input: Where.fields,
-  props: { item: Shown },
+  props: { item: Shown, noted: Schema.Boolean },
   model: {
     ...Where.fields,
     tab: Tab,
@@ -41,7 +41,10 @@ export const OpenedShape = Actor.define('Opened', {
   message: {
     TabPicked: Schema.Struct({ tab: Tab }).annotate({
       description:
-        'Show one part of the item: a video’s summary or transcript; a bookmark’s summary, its text to read, or its page as it is on the web',
+        'Show one part of the item: a video’s summary or transcript; or a bookmark’s summary or its text to read',
+    }),
+    NotesLeft: Schema.Struct({}).annotate({
+      description: 'Close the summary and text, for the page of this bookmark',
     }),
     CutsOpened: Schema.Struct({}).annotate({
       description: 'Show what was cut to make the short version of this video',
@@ -74,6 +77,7 @@ export const OpenedShape = Actor.define('Opened', {
   },
   emits: {
     Ended: {},
+    NotesClosed: {},
     Watched: { watched: Schema.Finite },
     WantAsked: { want: WantChoice },
     TrimAsked: { choice: TrimChoice },

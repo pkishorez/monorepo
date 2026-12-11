@@ -14,7 +14,6 @@ const NAMES: Readonly<Record<Tab, string>> = {
   summary: 'Summary',
   transcript: 'Transcript',
   read: 'Read',
-  page: 'Page',
 };
 
 const isTab = Schema.is(Tab);
@@ -27,13 +26,11 @@ export function Sections({
   self,
   tabs,
   panels,
-  column = '',
   beside = null,
 }: {
   readonly self: Self;
   readonly tabs: ReadonlyArray<Tab>;
   readonly panels: Partial<Readonly<Record<Tab, ReactNode>>>;
-  readonly column?: string;
   readonly beside?: ReactNode;
 }) {
   return (
@@ -46,9 +43,7 @@ export function Sections({
       className="gap-2 pt-3"
     >
       {tabs.length > 1 && (
-        <div
-          className={`flex shrink-0 items-center justify-between gap-2 ${column}`}
-        >
+        <div className="flex shrink-0 items-center justify-between gap-2">
           <TabsList aria-label="What to show">
             {tabs.map((tab) => (
               <TabsTab key={tab} value={tab}>
@@ -61,11 +56,7 @@ export function Sections({
       )}
       <TabsPanels className={BLEED}>
         {tabs.map((tab) => (
-          <TabsPanel
-            key={tab}
-            value={tab}
-            className={tab === 'page' ? '' : PANEL}
-          >
+          <TabsPanel key={tab} value={tab} className={PANEL}>
             {panels[tab]}
           </TabsPanel>
         ))}

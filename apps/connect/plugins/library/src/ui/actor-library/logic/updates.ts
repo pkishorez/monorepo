@@ -54,6 +54,7 @@ export const init: InitOf<typeof LibraryShape> = () => ({
     computer: null,
     query: null,
     opened: null,
+    noted: false,
     draft: null,
     filing: null,
     naming: false,
@@ -290,7 +291,10 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
   ItemOpened: ({ computer, id }, data) =>
     itemAt(data, { computer, id }) === null
       ? {}
-      : { model: { opened: { computer, id }, draft: null } },
+      : { model: { opened: { computer, id }, noted: false, draft: null } },
+  NotesOpened: (_, { model }) =>
+    model.opened === null ? {} : { model: { noted: true } },
+  NotesClosed: () => ({ model: { noted: false } }),
   ItemClosed: () => ({ model: { opened: null } }),
   AddOpened: (_, data) => ({ model: { draft: blank(data), notice: null } }),
   LinkAsked: ({ url }, data) => ({ model: { draft: { ...blank(data), url } } }),

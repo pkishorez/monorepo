@@ -1,14 +1,28 @@
-import { type ReactNode, useState } from 'react';
+import { GlobeIcon } from 'lucide-react';
+import { type ReactNode, useSyncExternalStore } from 'react';
+import { Schema } from 'effect';
+import { useWholeScreen } from '@kestack/connect-plugin/ui';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerTitle,
+} from '@kestack/web-platform/ui/components/drawer';
 import { IFrame } from '@kestack/web-platform/ui/components/iframe';
+import {
+  Tabs,
+  TabsList,
+  TabsTab,
+} from '@kestack/web-platform/ui/components/tabs';
 import type { Block, Notes } from '../../../../../actions.ts';
-import { tabOf, tabsOf } from '../logic/shared/index.ts';
+import { openProps } from '../../../view/shared/index.ts';
+import { Tab, tabOf, tabsOf } from '../logic/shared/index.ts';
 import { Absent, Quiet } from './absent.tsx';
 import type { Self } from './props.ts';
 import { Status } from './status.tsx';
 import { Summary } from './summary.tsx';
-import { Sections } from './sections.tsx';
 
-const COLUMN = 'mx-auto w-full max-w-2xl';
+const isTab = Schema.is(Tab);
 
 const SANDBOX =
   'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms';
@@ -17,6 +31,24 @@ const canFrame = (link: string) => {
   const { origin, protocol } = new URL(link);
   return protocol === 'https:' && origin !== window.location.origin;
 };
+
+const watchConnected = (changed: () => void) => {
+  window.addEventListener('online', changed);
+  window.addEventListener('offline', changed);
+  return () => {
+    window.removeEventListener('online', changed);
+    window.removeEventListener('offline', changed);
+  };
+};
+
+const useConnected = () =>
+  useSyncExternalStore(
+    watchConnected,
+    () => navigator.onLine,
+    () => true,
+  );
+
+const COLUMN = 'mx-auto w-full max-w-2xl';
 
 const BLOCKS: Readonly<Record<Block['kind'], (text: string) => ReactNode>> = {
   heading: (text) => (
@@ -52,10 +84,27 @@ function Reading({ text }: { readonly text: Notes['text'] }) {
   );
 }
 
-function Opening({ self }: { readonly self: Self }) {
-  const { item } = self.props;
+function OpenPage({ url }: { readonly url: string }) {
   return (
-    <>
+    <Button variant="secondary" size="sm" render={<a {...openProps(url)} />}>
+      <GlobeIcon aria-hidden /> Open the web page
+    </Button>
+  );
+}
+
+function Column({ children }: { readonly children: ReactNode }) {
+  return (
+    <div className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-8 @3xl/page:-mx-8 @3xl/page:px-8">
+      <div className={`${COLUMN} flex flex-col gap-5`}>{children}</div>
+    </div>
+  );
+}
+
+function Words({ self }: { readonly self: Self }) {
+  const { item } = self.props;
+  const notes = self.data.read.value?.notes ?? null;
+  return (
+    <Column>
       {item.picture !== null && (
         <img
           src={item.picture}
@@ -64,87 +113,96 @@ function Opening({ self }: { readonly self: Self }) {
           className="aspect-video w-full rounded-2xl bg-muted object-cover"
         />
       )}
-      {item.about !== '' && (
-        <p className="text-body text-pretty text-muted-foreground">
-          {item.about}
-        </p>
+      <div className="flex flex-col items-start gap-3">
+        {item.about !== '' && (
+          <p className="text-body text-pretty text-muted-foreground">
+            {item.about}
+          </p>
+        )}
+        <OpenPage url={item.url} />
+      </div>
+      {item.state !== 'ready' ? null : notes === null ? (
+        <Absent self={self} what="summary and text" />
+      ) : item.want === 'summary' ? (
+        <Summary summary={notes.summary} version="original" onSeek={null} />
+      ) : (
+        <Reading text={notes.text} />
       )}
-    </>
+    </Column>
   );
 }
 
-function Page({ self }: { readonly self: Self }) {
-  const { item } = self.props;
-  const shown = tabOf(self) === 'page';
-  const [visited, setVisited] = useState(shown);
-  if (shown && !visited) setVisited(true);
-  return visited ? (
-    <IFrame
-      src={item.url}
-      title={item.title}
-      sandbox={SANDBOX}
-      referrerPolicy="no-referrer"
-      className="h-full"
-    />
-  ) : (
-    <div className="h-full" />
+function NotesDrawer({
+  self,
+  tabs,
+}: {
+  readonly self: Self;
+  readonly tabs: ReadonlyArray<Tab>;
+}) {
+  const notes = self.data.read.value?.notes ?? null;
+  const picked = tabOf(self);
+  const tab = tabs.includes(picked) ? picked : 'summary';
+  return (
+    <Drawer
+      open={self.props.noted}
+      onOpenChange={(open) => {
+        if (!open) self.send({ _tag: 'NotesLeft' });
+      }}
+    >
+      <DrawerContent className="sm:max-w-2xl">
+        <DrawerTitle className={tabs.length > 1 ? 'sr-only' : ''}>
+          Summary
+        </DrawerTitle>
+        {tabs.length > 1 && (
+          <Tabs
+            value={tab}
+            onValueChange={(next) => {
+              if (isTab(next)) self.send({ _tag: 'TabPicked', tab: next });
+            }}
+          >
+            <TabsList aria-label="What to show">
+              <TabsTab value="summary">Summary</TabsTab>
+              <TabsTab value="read">Text</TabsTab>
+            </TabsList>
+          </Tabs>
+        )}
+        <div className="min-h-[50dvh] pb-4">
+          {notes === null ? (
+            <Absent self={self} what="summary and text" />
+          ) : tab === 'read' ? (
+            <Reading text={notes.text} />
+          ) : (
+            <Summary summary={notes.summary} version="original" onSeek={null} />
+          )}
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
 export function Article({ self }: { readonly self: Self }) {
   const { item } = self.props;
-  const read = self.data.read.value;
-  const notes = read?.notes ?? null;
-  const tabs = tabsOf(self).filter(
-    (tab) => tab !== 'page' || canFrame(item.url),
-  );
-  if (item.state !== 'ready')
-    return (
-      <div
-        className={`${COLUMN} flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain py-3`}
-      >
-        <Status self={self} />
-        <Opening self={self} />
-      </div>
-    );
+  const connected = useConnected();
+  const framed =
+    item.state === 'ready' && item.framed && connected && canFrame(item.url);
+  useWholeScreen(true);
   return (
     <>
-      {item.online && item.error !== null && (
-        <div className={COLUMN}>
-          <Status self={self} />
-        </div>
+      <div className={COLUMN}>
+        <Status self={self} />
+      </div>
+      {framed ? (
+        <IFrame
+          src={item.url}
+          title={item.title}
+          sandbox={SANDBOX}
+          referrerPolicy="no-referrer"
+          className="-mx-4 min-h-0 flex-1 @3xl/page:-mx-8"
+        />
+      ) : (
+        <Words self={self} />
       )}
-      <Sections
-        self={self}
-        tabs={tabs}
-        column={COLUMN}
-        panels={{
-          summary: (
-            <div className={`${COLUMN} flex flex-col gap-5`}>
-              <Opening self={self} />
-              {notes === null ? (
-                <Absent self={self} what="summary and text" />
-              ) : (
-                <Summary
-                  summary={notes.summary}
-                  version="original"
-                  onSeek={null}
-                />
-              )}
-            </div>
-          ),
-          read: (
-            <div className={COLUMN}>
-              {notes === null ? (
-                <Absent self={self} what="summary and text" />
-              ) : (
-                <Reading text={notes.text} />
-              )}
-            </div>
-          ),
-          page: <Page self={self} />,
-        }}
-      />
+      <NotesDrawer self={self} tabs={framed ? tabsOf(self) : ['summary']} />
     </>
   );
 }

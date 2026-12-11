@@ -39,9 +39,12 @@ items of a Computer that is away are dimmed, except what is kept on this
 device: a video, short or full, with its summary and transcript, or a
 bookmark's text and summary.
 
-An open bookmark also shows its own page, in a frame, when its site allows
-that. The Computer checks the page's headers as it reads it, and keeps the
-answer as `framed`. The frame is sandboxed, so the page cannot move the app.
+An open bookmark is its own page, in a frame, when its site allows that, with
+its summary and text in a drawer over it. The Computer checks the page's
+headers as it reads it, and keeps the answer as `framed`. Where the site does
+not, or there is no internet, its text shows instead. The frame is sandboxed,
+so the page cannot move the app. On a phone the Hub hides its tabs meanwhile,
+asked with the kit's `useWholeScreen`.
 
 On a phone it is swiped: between Up next and the Vault; a row in Up next to
 the right for Done, a row in a folder to the left to put it back in Up next;

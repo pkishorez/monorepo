@@ -15,6 +15,7 @@ export const init: InitOf<typeof OpenedShape> = ({ computer, id }) => ({
 
 export const updates: UpdatesOf<typeof OpenedShape> = {
   TabPicked: ({ tab }) => ({ model: { tab } }),
+  NotesLeft: () => ({ emit: { _tag: 'NotesClosed' } }),
   CutsOpened: () => ({ model: { cutting: true } }),
   CutsClosed: () => ({ model: { cutting: false } }),
   VersionPicked: ({ version }) => ({ model: { version } }),

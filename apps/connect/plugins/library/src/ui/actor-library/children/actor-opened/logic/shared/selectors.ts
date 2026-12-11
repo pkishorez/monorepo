@@ -60,11 +60,9 @@ export const srcOf = (data: Data) => {
 export const tabsOf = ({ props: { item } }: Data): ReadonlyArray<Tab> =>
   item.kind === 'video'
     ? ['summary', 'transcript']
-    : [
-        'summary',
-        ...(item.want === 'summary' ? [] : (['read'] as const)),
-        ...(item.framed ? (['page'] as const) : []),
-      ];
+    : item.want === 'summary'
+      ? ['summary']
+      : ['summary', 'read'];
 
 export const tabOf = (data: Data): Tab =>
   tabsOf(data).includes(data.model.tab) ? data.model.tab : 'summary';

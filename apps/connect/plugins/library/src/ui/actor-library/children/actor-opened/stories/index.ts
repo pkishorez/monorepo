@@ -252,10 +252,6 @@ export const bookmarkStories = [
             tabOf(seen) === 'read' && notesOf(seen)?.text.ready === true,
         ),
       }),
-      story('looks at its page as it is on the web', {
-        steps: [pickTab('page')],
-        expect: when((seen) => tabOf(seen) === 'page'),
-      }),
       story('wants only its summary, and there is no text to read', {
         steps: [wants('summary')],
         expect: when((seen) => summed(seen) && !tabsOf(seen).includes('read')),

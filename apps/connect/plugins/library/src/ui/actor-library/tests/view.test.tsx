@@ -213,7 +213,7 @@ it('goes back from a page swiped left to right, to the folder it was opened from
   unmount();
 }, 20_000);
 
-it('shows a bookmark’s own page in a frame once its tab is picked, with Done under it', async () => {
+it('shows a bookmark’s own page first, with its summary and text in a drawer', async () => {
   const { unmount } = await mounted();
   await says('A talk worth watching');
   press('Vault');
@@ -221,13 +221,6 @@ it('shows a bookmark’s own page in a frame once its tab is picked, with Done u
   press('Trips');
   await vi.waitFor(() => expect(buttonOf('Open “On quiet')).toBeDefined());
   press('Open “On quiet');
-  const tab = () =>
-    [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((each) =>
-      each.textContent?.startsWith('Page'),
-    );
-  await vi.waitFor(() => expect(tab()).toBeDefined());
-  expect(document.querySelector('iframe')).toBeNull();
-  tab()?.click();
   await vi.waitFor(() =>
     expect(document.querySelector('iframe')?.src).toBe(
       'https://essays.example.com/on-quiet',
@@ -237,5 +230,14 @@ it('shows a bookmark’s own page in a frame once its tab is picked, with Done u
     'allow-same-origin',
   );
   expect(buttonOf('Put in Up next')).toBeDefined();
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  press('Summary');
+  await vi.waitFor(() =>
+    expect(
+      [...document.querySelectorAll('[role="dialog"] [role="tab"]')].map(
+        (tab) => tab.textContent,
+      ),
+    ).toEqual(['SummarySummary', 'TextText']),
+  );
   unmount();
 }, 20_000);

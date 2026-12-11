@@ -154,6 +154,7 @@ export const LibraryShape = Actor.define('Library', {
     computer: Schema.NullOr(Schema.String),
     query: Schema.NullOr(Schema.String),
     opened: Schema.NullOr(Where),
+    noted: Schema.Boolean,
     draft: Schema.NullOr(Draft),
     filing: Schema.NullOr(Where),
     naming: Schema.Boolean,
@@ -190,6 +191,8 @@ export const LibraryShape = Actor.define('Library', {
       'Open one item, by its Computer and id: a video to watch with its summary, transcript and cuts, a bookmark to read with its summary',
     ),
     ItemClosed: asked({}, 'Close the open item'),
+    NotesOpened: asked({}, 'Show the summary of the open bookmark'),
+    NotesClosed: asked({}, 'Close the summary of the open bookmark'),
     AddOpened: asked({}, 'Open the form that adds a link'),
     Drafted: asked(
       {
