@@ -16,6 +16,10 @@ Hub keeps its loader until `FrameDrawn`. A page that never said
 `FrameOpening`, an older shell kept offline, still shows on its `load`; one
 that says nothing for 20 seconds has failed.
 
+**Opened on its own, the page tells the person.** With no Hub around it, the
+same shell shows "Opening …" when that takes a while, and the reason with Try
+again when the app can't open.
+
 **The Hub does not ask whether a page is kept offline.** It waits 100 ms. A
 page that has drawn by then just fades in. Otherwise the loader shows, for
 300 ms at least so it never blinks, and the page fades in as it leaves.

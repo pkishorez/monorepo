@@ -14,6 +14,7 @@ import { themeScript } from '@kestack/web-platform/theme/script';
 import { serveOver } from '../index.js';
 import { CODE_STORE, KEEPER } from '../door/code.js';
 import {
+  ALONE,
   FRAME_LINE,
   SERVED_NOW,
   UNNAMED,
@@ -460,6 +461,7 @@ describe("a Plugin's door", () => {
 
 const frameLine = (framed: boolean) => {
   const said: Array<unknown> = [];
+  const alone: Array<unknown> = [];
   const root = { childElementCount: 0 };
   let changed: (() => void) | null = null;
   const line = (
@@ -470,6 +472,7 @@ const frameLine = (framed: boolean) => {
     framed,
     root,
     post: (each: unknown) => said.push(each),
+    alone: (each: unknown) => alone.push(each),
     watch: (told: () => void) => {
       changed = told;
       return { stop: () => (changed = null) };
@@ -477,6 +480,7 @@ const frameLine = (framed: boolean) => {
   });
   return {
     said,
+    alone,
     failed: line.failed,
     draws: (count: number) => {
       root.childElementCount = count;
@@ -496,7 +500,7 @@ describe('what a framed page tells the Hub', () => {
     expect(page.said.slice(1)).toEqual([{ _tag: 'FrameDrawn' }]);
   });
 
-  it('says why it failed, and nothing at all when opened on its own', () => {
+  it('says why it failed, and tells itself instead when opened on its own', () => {
     const page = frameLine(true);
     page.failed(new Error('no bundle'));
     page.draws(1);
@@ -504,9 +508,55 @@ describe('what a framed page tells the Hub', () => {
       { _tag: 'FrameFailed', why: 'no bundle' },
     ]);
     const alone = frameLine(false);
-    alone.draws(1);
     alone.failed('no bundle');
     expect(alone.said).toEqual([]);
+    expect(alone.alone).toEqual([
+      { _tag: 'FrameOpening' },
+      { _tag: 'FrameFailed', why: 'no bundle' },
+    ]);
+  });
+});
+
+describe('what a page opened on its own shows', () => {
+  const opened = () => {
+    const shown: Array<unknown> = [];
+    let late = () => {};
+    const tell = (
+      new Function(`${ALONE}\nreturn aloneOver;`)() as (
+        page: object,
+      ) => (said: object) => void
+    )({
+      title: 'Library',
+      after: (_: number, then: () => void) => (late = then),
+      show: (each: unknown) => shown.push(each),
+      hide: () => shown.push(null),
+    });
+    tell({ _tag: 'FrameOpening' });
+    return { shown, tell, late: () => late() };
+  };
+
+  it('says it is opening only when that takes a while, then gets out of the way', () => {
+    const page = opened();
+    expect(page.shown).toEqual([]);
+    page.late();
+    expect(page.shown).toEqual([
+      { title: 'Opening Library…', text: '', again: false },
+    ]);
+    page.tell({ _tag: 'FrameDrawn' });
+    expect(page.shown.at(-1)).toBeNull();
+  });
+
+  it('says why it did not open, with a way to try again, never a blank page', () => {
+    const page = opened();
+    page.tell({ _tag: 'FrameFailed', why: 'No Computer is online.' });
+    page.late();
+    expect(page.shown).toEqual([
+      {
+        title: 'Library didn’t open',
+        text: 'No Computer is online.',
+        again: true,
+      },
+    ]);
   });
 });
 

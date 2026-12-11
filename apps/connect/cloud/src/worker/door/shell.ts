@@ -45,6 +45,10 @@ export const titled = (name: string) =>
 const originOf = (hub: string) =>
   JSON.stringify(`https://${hub}`).replace(/</g, '\\u003c');
 
+const OPENING_AFTER = 300;
+
+const MESSAGE_STYLES = `#message{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;text-wrap:balance;background:Canvas;color:CanvasText;font:16px/24px system-ui,sans-serif;-webkit-font-smoothing:antialiased}#message[hidden],#message [hidden],#message p:empty{display:none}#message h1{margin:0;font-size:17px;font-weight:600}#message p{margin:0;max-width:20rem;opacity:.65}#message button{margin-top:12px;min-height:44px;padding:0 20px;border:0;border-radius:10px;background:CanvasText;color:Canvas;font:500 16px/24px system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#message button:active{opacity:.8}`;
+
 const THEME = themeScript({ defaultTheme: 'dark' });
 
 const RELOADED_KEY = 'connect-plugin:reloaded-for';
@@ -137,6 +141,7 @@ document.addEventListener('visibilitychange', () => {
 export const FRAME_LINE = `const lineOf = (page) => {
   const tell = (said) => {
     if (page.framed) page.post(said);
+    else page.alone(said);
   };
   const drawn = page.watch(() => {
     if (page.root.childElementCount === 0) return;
@@ -152,12 +157,42 @@ export const FRAME_LINE = `const lineOf = (page) => {
   };
 };`;
 
+export const ALONE = `const aloneOver = (page) => {
+  let opened = false;
+  return (said) => {
+    if (said._tag === 'FrameOpening') {
+      page.after(${OPENING_AFTER}, () => {
+        if (!opened) page.show({ title: 'Opening ' + page.title + '…', text: '', again: false });
+      });
+      return;
+    }
+    opened = true;
+    if (said._tag === 'FrameFailed')
+      page.show({ title: page.title + ' didn’t open', text: said.why, again: true });
+    else page.hide();
+  };
+};`;
+
 const SHOW = `const root = document.getElementById('root');
+const message = document.getElementById('message');
+message.querySelector('button').addEventListener('click', () => location.reload());
 document.documentElement.toggleAttribute('data-framed', framed);
 const line = lineOf({
   framed,
   root,
   post: tell,
+  alone: aloneOver({
+    title: document.title,
+    after: (ms, then) => setTimeout(then, ms),
+    show: ({ title, text, again }) => {
+      message.querySelector('h1').textContent = title;
+      message.querySelector('p').textContent = text;
+      message.querySelector('button').hidden = !again;
+      message.hidden = false;
+      if (again) addEventListener('online', () => location.reload(), { once: true });
+    },
+    hide: () => message.remove(),
+  }),
   watch: (changed) => {
     const observer = new MutationObserver(changed);
     observer.observe(root, { childList: true });
@@ -181,6 +216,7 @@ ${WATCH}`;
 const boot = (hub: string) => `${CODE}
 ${KEEPER}
 ${FRAME_LINE}
+${ALONE}
 const framed = window.parent !== window;
 const tell = (said) => parent.postMessage(said, ${originOf(hub)});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('${WORKER_PATH}', { scope: '/' }).catch(() => {});
@@ -207,10 +243,10 @@ export const shellHtml = (plugin: string, hub: string) => {
 <link rel="manifest" href="${MANIFEST_PATH}" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="${APPLE_ICON_PATH}">
 <link rel="icon" href="/ui/assets/icon.svg" type="image/svg+xml">
-<style>html,body,#root{height:100%;margin:0}</style>
+<style>html,body,#root{height:100%;margin:0}${MESSAGE_STYLES}</style>
 <script type="module">${boot(hub)}</script>
 </head>
-<body><div id="root"></div></body>
+<body><div id="root"></div><main id="message" role="status" hidden><h1></h1><p></p><button type="button" hidden>Try again</button></main></body>
 </html>
 `;
 };
