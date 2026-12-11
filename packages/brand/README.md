@@ -10,6 +10,8 @@ Each picture is drawn on a 20 × 20 grid in `currentColor`, by these rules: line
 
 Each web-platform theme gets its own favicons in its own two colours and corner roundness. The theme runtime in [`@kestack/web-platform`](../../platforms/web-platform/README.md) swaps them as the theme changes.
 
+In `src/`, `marks.ts` holds the pictures, `tile.ts` puts one on a tile as SVG text, and `react.tsx` draws one in a page. `scripts/generate.ts` uses them from outside, to write each app's icons. A new picture goes in `marks.ts`, and a change to every tile in `tile.ts`.
+
 ## Install
 
 It is private to this monorepo: add `"@kestack/brand": "workspace:*"`.
@@ -45,11 +47,14 @@ The tile reads the web platform's `--foreground` and `--background`, so it follo
 ```tsx
 import { Mark } from '@kestack/brand/react';
 
-<Mark id="kabuki" className="size-5" />
+<Mark id="kabuki" className="size-5" label="kabuki" />
 <TabBarItem aria-label="kabuki" render={<Link to="/kabuki" />}>
   <Mark id="kabuki" bare />
 </TabBarItem>
 ```
+
+- `label` is what a screen reader says. Without it the mark is hidden from one, as a mark beside its name should be.
+- `bare` has no tile, as an icon among icons.
 
 ### Every app's icons
 
@@ -59,6 +64,8 @@ import { Mark } from '@kestack/brand/react';
 pnpm --filter @kestack/brand brand
 ```
 
-- A site gets `favicon-<theme>.svg` for every theme, `favicon.svg`, the PNGs a browser, a phone and a PWA ask for, and `favicon.ico`.
-- A Mac app gets its `.icns`.
+- A site gets `favicon-<theme>.svg` for every theme, `favicon.svg`, the PNGs a browser, a phone and a PWA ask for, and `favicon.ico`. All but the first are the light theme's, for a page before the theme runtime runs.
+- A Mac app gets its `.icns`: the tile is 824 of 1024, with the corners Apple's icon grid gives.
+- Android's maskable icon keeps the picture inside the middle 80%, as a phone may cut off the rest.
+- A theme's `oklch(…)` colours are written as `#rrggbb`, which every SVG renderer reads.
 - A new mark is one entry in `src/marks.ts`; a new app is one line in `scripts/generate.ts`.

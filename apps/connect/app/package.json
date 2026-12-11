@@ -9,8 +9,7 @@
     "./shell": "./shell.config.ts"
   },
   "scripts": {
-    "lint": "vp check && pnpm lint:tsc",
-    "lint:tsc": "tsc --noEmit",
+    "lint": "vp check && tsc --noEmit && node ../../../devtools/monoverse/src/cli/main.ts lint",
     "mobile": "kestack-mobile sync",
     "android:apk": "cd android && ./gradlew assembleDebug",
     "ios:sim": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
@@ -33,6 +32,7 @@
     "@capacitor/cli": "catalog:",
     "@capacitor/ios": "catalog:",
     "@kestack/mobile-shell": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }

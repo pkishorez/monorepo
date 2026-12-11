@@ -13,11 +13,21 @@ one local Auth Worker for every worktree, never one per app.
 It moved here from `pkishorez/mine`'s `packages/auth` with its Alchemy names
 unchanged: the Stack `KishoreAuth`, the Stage `prod`, and the resources
 `Worker`, `authv2` (the D1 database, retained even if the Stack is destroyed)
-and `AuthSecret` (generated once; a new one signs every User out). See
+and `AuthSecret` (generated once; a new one signs every User out). Alchemy's
+state knows each by its name, so never rename one: that makes a new one. See
 [ADR 0016](../../docs/adr/0016-the-auth-worker-deploys-from-this-monorepo.md).
 
 Any user with a valid Google account may sign in. Fake mode never reaches this
-Worker: it signs in with auth-toolkit's Sign-in fake.
+Worker: it signs in with auth-toolkit's Sign-in fake. Every origin under the
+cookie's domain (`COOKIE_DOMAIN`) is trusted, and no other is. The Hybrid and
+Connect apps sign their web views in through the system's sheet, so the Worker
+lists their schemes.
+
+The code is three files. `alchemy.run.ts` says what is deployed and with which
+settings, `src/worker.ts` hands every path to auth-toolkit, Better Auth under
+`/api/auth` and the login and device pages, and `vite.config.ts` is for local
+development only. A setting goes in the first, and what signing in does goes in
+auth-toolkit.
 
 ## Usage
 
@@ -33,10 +43,12 @@ pnpm -F auth-worker dev
 - Portless serves it at `https://auth.kishore.computer`, named outright so no
   worktree's branch is added in front.
 - It runs Stage `local`, whose D1 and secret stay in `.alchemy/` on this
-  machine.
+  machine, so it needs no Cloudflare account.
 - Nothing is built first: Vite runs the Worker and serves the pages from
   auth-toolkit's source (`vite.config.ts`), so an edit there reloads. A
   deploy bundles auth-toolkit's built `worker` door instead.
+- Vite's own CORS is off. It would refuse every origin but localhost, and the
+  Worker must answer a preflight itself, as it trusts every app's origin.
 - An app's `pnpm dev:real` checks that it answers and stops if it does not.
 
 ### Deploy production

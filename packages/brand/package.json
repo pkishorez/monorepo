@@ -17,13 +17,13 @@
   },
   "scripts": {
     "brand": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source' tsx scripts/generate.ts",
-    "lint": "pnpm lint:tsc",
-    "lint:tsc": "tsc --noEmit"
+    "lint": "tsc --noEmit && node ../../devtools/monoverse/src/cli/main.ts lint"
   },
   "peerDependencies": {
     "react": "^19.0.0"
   },
   "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

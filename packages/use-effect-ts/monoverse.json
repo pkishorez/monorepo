@@ -1,0 +1,8 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "areas": {
+    "src": {
+      "preset": "default"
+    }
+  }
+}

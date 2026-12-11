@@ -8,16 +8,6 @@ import sharp from 'sharp';
 import { appIconSvg, maskableSvg, radiusOf, tileSvg } from '../src/index.ts';
 import type { MarkId, Tone } from '../src/index.ts';
 
-/*
- * `pnpm brand`: draws every app's icons from its mark, into the app.
- *
- * A site gets a favicon for each web-platform theme, in that theme's two
- * colours and corners, `favicon-<theme>.svg`, which the theme runtime
- * swaps in as the theme changes; `favicon.svg` is the light one, for a
- * page before it runs. Then the PNGs a browser, a phone and a PWA ask
- * for, and `favicon.ico`, all light. A Mac app gets its `.icns`.
- */
-
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 type Target =
@@ -33,8 +23,7 @@ const TARGETS: ReadonlyArray<Target> = [
 
 const oklch = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/;
 
-/** A theme's `oklch(…)` as `#rrggbb`, which every SVG renderer reads. */
-const hex = (color: string): string => {
+const oklchToHex = (color: string): string => {
   const match = oklch.exec(color);
   if (!match) return color;
   const [l, c, h] = match.slice(1).map(Number) as [number, number, number];
@@ -62,8 +51,8 @@ const hex = (color: string): string => {
 const tones = THEME_DEFINITIONS.map((theme) => ({
   name: theme.name,
   tone: {
-    tile: hex(theme.values.foreground),
-    ink: hex(theme.values.background),
+    tile: oklchToHex(theme.values.foreground),
+    ink: oklchToHex(theme.values.background),
     radius: radiusOf(Number.parseFloat(theme.values.radius)),
   } satisfies Tone,
 }));
@@ -76,7 +65,6 @@ const png = (svg: string, size: number, box = 20): Promise<Buffer> =>
     .png()
     .toBuffer();
 
-/** PNGs as one `.ico`: its header, an entry per image, then each PNG as it is. */
 const ico = (images: ReadonlyArray<{ size: number; data: Buffer }>): Buffer => {
   const head = Buffer.alloc(6 + 16 * images.length);
   head.writeUInt16LE(1, 2);

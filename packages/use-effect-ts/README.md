@@ -8,7 +8,7 @@ Running an Effect from a React component raises two questions: who owns the fibe
 
 The root export covers imperative runs: fire-and-forget, latest-wins, and one-at-a-time queues, plus a lifecycle hook for a long-lived Effect and a scope hook for custom runners. The `query` subpath wraps TanStack Query so a read-only Effect gets caching, background refresh, and cancellation without a second cache layer. TanStack is a dependency of this Package, and its client, provider, and hook are re-exported so the app has one import path.
 
-The query design and its agreed trade-offs are in [docs/read-query-design.md](./docs/read-query-design.md). Version history is in [CHANGELOG.md](./CHANGELOG.md). Its first consumer, the former `apps/alchemy-console`, shows every hook in a real app; it is kept at the tag `alchemy-console-old`.
+Each hook is a file in `src/`, and `src/query` is the one part below them. `useRunEffect` and `useRunEffectLatest` own their fibers through `useLazyScope`, whose scope exists from the first call, not from the first commit. So they work inside a mount effect and in a handler of the first render, and a component React remounts gets a new scope. A new way to run an Effect is a new hook in `src/`; anything about caching goes in `src/query`. The query design and its agreed trade-offs are in [docs/read-query-design.md](./docs/read-query-design.md). Version history is in [CHANGELOG.md](./CHANGELOG.md). Its first consumer, the former `apps/alchemy-console`, shows every hook in a real app; it is kept at the tag `alchemy-console-old`.
 
 ## Install
 

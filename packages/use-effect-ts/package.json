@@ -34,13 +34,14 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc",
+    "lint": "vp check && pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
     "lint:tsc": "tsc --noEmit"
   },
   "dependencies": {
     "@tanstack/react-query": "catalog:"
   },
   "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
     "@types/react": "catalog:",
     "effect": "catalog:",
     "typescript": "catalog:"

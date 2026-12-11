@@ -1,11 +1,6 @@
 import { Effect, Exit, Scope } from 'effect';
 import { useEffect, useRef } from 'react';
 
-/**
- * A component-owned scope that exists from the first call, not from the first
- * commit. Runners built on it work inside mount effects and first-render
- * handlers; the scope closes on unmount and is recreated if React remounts.
- */
 export function useLazyScope<T>(make: (scope: Scope.Closeable) => T): () => T {
   const makeRef = useRef(make);
   makeRef.current = make;

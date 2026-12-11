@@ -465,6 +465,9 @@ importers:
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../packages/kabuki
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../devtools/monoverse
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -523,6 +526,9 @@ importers:
       '@kestack/mobile-shell':
         specifier: workspace:*
         version: link:../../../shells/mobile
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../devtools/monoverse
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -1307,6 +1313,9 @@ importers:
       '@kestack/desktop-shell':
         specifier: workspace:*
         version: link:../../../../shells/desktop
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../../devtools/monoverse
       electron:
         specifier: 'catalog:'
         version: 45.6.1(supports-color@10.2.2)
@@ -1329,6 +1338,9 @@ importers:
         specifier: 4.1.5
         version: 4.1.5
     devDependencies:
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../../devtools/monoverse
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -1348,6 +1360,9 @@ importers:
         specifier: 4.1.5
         version: 4.1.5
     devDependencies:
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../../devtools/monoverse
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -1872,6 +1887,9 @@ importers:
 
   packages/brand:
     devDependencies:
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../devtools/monoverse
       '@kestack/web-platform':
         specifier: workspace:*
         version: link:../../platforms/web-platform
@@ -1970,6 +1988,9 @@ importers:
         specifier: ^19.0.0
         version: 19.3.1
     devDependencies:
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../devtools/monoverse
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.0

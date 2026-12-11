@@ -6,8 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless auth.kishore --force alchemy dev --stage local",
-    "lint": "pnpm lint:tsc",
-    "lint:tsc": "tsc --noEmit"
+    "lint": "tsc --noEmit && node ../../devtools/monoverse/src/cli/main.ts lint"
   },
   "dependencies": {
     "@kestack/auth-toolkit": "workspace:*",
@@ -17,6 +16,7 @@
     "@alchemy.run/cloudflare": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "@kestack/kabuki": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
     "@types/node": "catalog:",
     "alchemy": "catalog:",
     "typescript": "catalog:typescript6",

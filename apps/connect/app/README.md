@@ -13,6 +13,9 @@ first launch. They are made like Hybrid's, with
 [`@kestack/mobile-shell`](../../../shells/mobile/README.md), from the one
 [`shell.config.ts`](shell.config.ts) here
 ([ADR 0019](../../../docs/adr/0019-a-native-app-loads-the-live-site.md)).
+That file is all the TypeScript there is. What an app is called and which site
+it loads go there, what only Xcode or Gradle can hold goes in `ios/` and
+`android/`, and anything a person sees goes in the Hub.
 
 The Hub reads that config too, through `@kestack/connect-app/shell`.
 Google refuses to sign in inside a web view, so inside an app the Hub signs
