@@ -1,4 +1,4 @@
-import type { IDBConnection } from '../database/index.js';
+import type { IDBConnection } from '../shared/database/index.js';
 
 export const abortQuietly = (transaction: IDBTransaction) => {
   try {

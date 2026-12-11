@@ -1,7 +1,7 @@
 import { Effect, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { Entity } from '../../core/index.js';
-import { newToOld, oldToNew } from '../index.js';
+import { newToOld, oldToNew } from '../shared/strategy/index.js';
 
 /*
  * oldToNew and newToOld, run on their own against a Backend that answers in

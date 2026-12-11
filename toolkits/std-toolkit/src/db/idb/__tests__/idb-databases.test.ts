@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { Context, Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { IDB } from '../index.js';
-import type { IDBLevel, IDBUnderOptions } from '../index.js';
+import type { IDBLevel, IDBUnderOptions } from '../databases/index.js';
 
 const list = IDB.databases(['device'], {
   account: IDB.each(['saved', 'preferences'], {

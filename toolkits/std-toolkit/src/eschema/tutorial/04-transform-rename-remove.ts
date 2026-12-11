@@ -1,4 +1,4 @@
-import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
+import { readEncoded, writeEncoded } from '../shared/model/index.js';
 /**
  * Lesson 4 — Transforms, removing fields, and renaming
  *
@@ -12,7 +12,7 @@ import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
  * Run it:  npx tsx src/tutorial/04-transform-rename-remove.ts
  */
 import { Effect, Schema, SchemaTransformation } from 'effect';
-import { ESchema } from '../index.js';
+import { ESchema } from '../eschema/index.js';
 
 // --- Transform: stored type differs from the in-memory type ---------------
 // A field can be an Effect Schema transformation. Here the wire value is a

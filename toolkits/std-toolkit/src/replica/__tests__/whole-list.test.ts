@@ -1,8 +1,10 @@
 import { Actor, Runtime } from '@kestack/kabuki';
 import { Effect, Schema, Stream, SubscriptionRef } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { EntityESchema } from '../../eschema/index.js';
-import { Replica, Replicas, wholeList } from '../index.js';
+import { EntityESchema } from '../../eschema/entity-eschema/index.js';
+import { Replica } from '../index.js';
+import { Replicas } from '../engine/index.js';
+import { wholeList } from '../shared/strategy/index.js';
 import { MemoryStore } from '../store/memory/index.js';
 import { eventually, run } from './fixtures.js';
 

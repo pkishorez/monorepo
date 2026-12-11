@@ -3,17 +3,17 @@ import { AWSEnvironment } from '@alchemy.run/aws';
 import type { ProviderService } from 'alchemy/Provider';
 import { describe, expect, it } from 'vitest';
 import { DynamoDB as DynamoDBAdapter } from '../../db/dynamodb/index.js';
-import { StdTable } from '../../db/index.js';
+import { StdTable } from '../../db/std-table/table/index.js';
 import {
   StdTableService,
   type StoredItem,
-} from '../../db/std-table/contract/index.js';
+} from '../../db/std-table/shared/table-contract/index.js';
 import {
   readStoredSnapshot,
   type StoredSnapshot,
   type TableMode,
-} from '../../db/table-snapshot/index.js';
-import { EntityESchema } from '../../eschema/index.js';
+} from '../../db/std-table/shared/table-snapshot/index.js';
+import { EntityESchema } from '../../eschema/entity-eschema/index.js';
 import { snapshotProps } from '../dynamodb/dynamodb.js';
 import {
   SnapshotCheck,

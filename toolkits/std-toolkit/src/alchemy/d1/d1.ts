@@ -8,10 +8,10 @@ import {
   type TableMode,
 } from '../../db/sqlite/index.js';
 import { makeD1SQLite } from '../../db/sqlite/drivers/d1/index.js';
-import { assertEntitiesComplete } from '../../db/std-table/table/index.js';
+import { assertEntitiesComplete } from '../../db/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
 import type { TableSource } from '../../snapshot/index.js';
-import type { Providers } from '../collection/index.js';
+import type { Providers } from '../shared/collection/index.js';
 
 interface D1TableOptions {
   readonly table: TableSource;

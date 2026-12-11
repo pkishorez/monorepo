@@ -1,9 +1,13 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Ulid } from '../../../core/index.js';
-import { EntityESchema, ESchema } from '../../../eschema/index.js';
+import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
+import { ESchema } from '../../../eschema/eschema/index.js';
 import { StdTable } from '../table/index.js';
-import { OperationFailure, contractLayer } from '../contract/index.js';
+import {
+  OperationFailure,
+  contractLayer,
+} from '../shared/table-contract/index.js';
 import { makeDeterministicContract } from './deterministic-contract.js';
 
 const table = StdTable.define('op-construction').primary('pk', 'sk').build();

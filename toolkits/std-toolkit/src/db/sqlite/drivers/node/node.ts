@@ -5,7 +5,7 @@ import {
   type SQLiteDriver,
   type SQLiteRow,
   type SQLiteValue,
-} from '../../database/index.js';
+} from '../../shared/database/index.js';
 
 export type NodeSQLiteConfig =
   | { readonly path: string; readonly database?: never }

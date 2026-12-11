@@ -1,12 +1,12 @@
 import { Effect, Schema } from 'effect';
-import type { StoredKey } from '../../std-table/contract/index.js';
-import type { DynamoDBClient } from '../client/index.js';
+import type { StoredKey } from '../../std-table/index.js';
+import type { DynamoDBClient } from '../shared/client/index.js';
 import {
   toNativeKey,
   type NativeItem,
   type ItemSchema,
-} from '../item-schema/index.js';
-import type { TableDefinition } from '../../std-table/definition/index.js';
+} from './item-schema/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
 import { contractFailure } from './failure.js';
 
 export const getItem = (

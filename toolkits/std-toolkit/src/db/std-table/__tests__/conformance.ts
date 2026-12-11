@@ -16,16 +16,17 @@ import {
   Ulid,
   type Entity,
 } from '../../../core/index.js';
-import { EntityESchema, ESchema } from '../../../eschema/index.js';
-import { encodeCompositeKey } from '../key/index.js';
+import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
+import { ESchema } from '../../../eschema/eschema/index.js';
+import { encodeCompositeKey } from '../shared/entity/key/index.js';
 import { StdTable } from '../table/index.js';
-import { StdTableService } from '../contract/index.js';
-import { SnapshotEntities } from '../definition/index.js';
+import { StdTableService } from '../shared/table-contract/index.js';
+import { SnapshotEntities } from '../shared/definition/index.js';
 import { TableSnapshot } from '../../../snapshot/index.js';
 import {
   checkTableSnapshot,
   readStoredSnapshot,
-} from '../../table-snapshot/index.js';
+} from '../shared/table-snapshot/index.js';
 
 const definition = StdTable.define('portable-conformance')
   .primary('pk', 'sk')

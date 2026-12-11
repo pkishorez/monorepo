@@ -6,8 +6,8 @@ import {
   type Each,
   type ShapedByItsList,
   type UnderOptions,
-} from '../../../tree/index.js';
-import type { SQLiteDriver } from '../../database/index.js';
+} from '../../../shared/tree/index.js';
+import type { SQLiteDriver } from '../../shared/database/index.js';
 import { opfsPool, type SQLitePool } from './pool.js';
 
 /*

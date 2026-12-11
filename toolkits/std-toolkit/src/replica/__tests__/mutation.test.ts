@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto';
 import { Cause, Effect, Exit, Fiber, Layer, Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { OnOutdated, Replica } from '../index.js';
-import type { Store } from '../index.js';
+import { OnOutdated } from '../engine/index.js';
+import { Replica } from '../index.js';
+import type { Store } from '../shared/store/index.js';
 import { IdbStore } from '../store/idb/index.js';
 import { MemoryStore } from '../store/memory/index.js';
 import {

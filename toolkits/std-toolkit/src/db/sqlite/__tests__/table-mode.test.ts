@@ -1,9 +1,13 @@
 import { Effect, Exit, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { EntityESchema } from '../../../eschema/index.js';
-import { StdTable } from '../../index.js';
-import type { SQLiteDriver } from '../database/index.js';
-import { SetupRefused, SQLite, type TableMode } from '../index.js';
+import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
+import { StdTable } from '../../std-table/table/index.js';
+import type { SQLiteDriver } from '../shared/database/index.js';
+import {
+  SetupRefused,
+  type TableMode,
+} from '../../std-table/shared/table-snapshot/index.js';
+import { SQLite } from '../index.js';
 import { inMemoryDrivers } from './drivers.js';
 
 const TaskV1 = EntityESchema.make('Task', 'taskId', {

@@ -1,7 +1,7 @@
 import { Layer } from 'effect';
 import * as Provider from 'alchemy/Provider';
-import { AlchemyMigrations } from '../migrations/alchemy/index.js';
-import { Providers } from './collection/index.js';
+import { AlchemyMigrations } from './migrations/index.js';
+import { Providers } from './shared/collection/index.js';
 import { D1Table, D1TableProvider } from './d1/index.js';
 import {
   SnapshotCheck,

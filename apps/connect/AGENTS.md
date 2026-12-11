@@ -65,7 +65,7 @@ When a Computer gets a new Version of a Plugin:
    wiped.
 4. **Migrate.** The Plugin runs its own migrations (below), then serves.
 
-Each Plugin owns its migrations, like std-toolkit's `src/migrations/`:
+Each Plugin owns its migrations, like std-toolkit's `src/db/migrations/`:
 
 - **Records change by ESchema version.** A field added, renamed or reshaped
   is a new `.evolve(...)` on its ESchema. Old rows are upgraded when they

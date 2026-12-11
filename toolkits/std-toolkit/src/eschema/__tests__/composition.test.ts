@@ -1,13 +1,11 @@
-import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
+import { readEncoded, writeEncoded } from '../shared/model/index.js';
 import { it, describe, expect } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
-import {
-  ESchema,
-  EntityESchema,
-  ValueESchema,
-  findOutdatedVersion,
-} from '../index.js';
-import { buildESchemaDefinitions } from '../../snapshot/capture/eschema-capture/index.js';
+import { ESchema } from '../eschema/index.js';
+import { EntityESchema } from '../entity-eschema/index.js';
+import { ValueESchema } from '../value-eschema/index.js';
+import { findOutdatedVersion } from '../shared/model/index.js';
+import { buildESchemaDefinitions } from '../../snapshot/capture/eschema-capture.js';
 
 const Address = ESchema.make('Address', {
   street: Schema.String,

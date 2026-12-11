@@ -1,6 +1,6 @@
 import type { SingletonEntity } from '../../../core/index.js';
-import type { SnapshotValue } from '../definition/index.js';
-import type { TableEffect } from '../entity/index.js';
+import type { SnapshotValue } from '../shared/definition/index.js';
+import type { TableEffect } from '../shared/entity/index.js';
 import { StdTable } from '../table/index.js';
 
 const table = StdTable.make(

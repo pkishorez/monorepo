@@ -1,16 +1,16 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { ESchema } from '../../eschema/eschema/index.js';
+import { EntityESchema } from '../../eschema/entity-eschema/index.js';
+import { ValueESchema } from '../../eschema/value-eschema/index.js';
 import {
-  ESchema,
-  EntityESchema,
-  ValueESchema,
   checkAnnotation,
   type SnapshotType,
-} from '../../eschema/index.js';
+} from '../../eschema/shared/stored-type/index.js';
 import {
   SnapshotDecodeError,
   SnapshotIdentityConflict,
-} from '../domain/index.js';
+} from '../shared/document/index.js';
 import { TableSnapshot } from '../index.js';
 import { snapshotOf } from './helpers.js';
 

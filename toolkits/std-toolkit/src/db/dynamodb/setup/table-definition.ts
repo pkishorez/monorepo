@@ -1,5 +1,5 @@
-import type { TableDefinition } from '../../std-table/definition/index.js';
-import type { CreateTableInput } from '../client/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
+import type { CreateTableInput } from '../shared/client/index.js';
 
 type RawDynamoTable = Pick<
   TableDefinition,

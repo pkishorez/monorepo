@@ -1,8 +1,9 @@
-import { readEncoded } from '../domain/encoded/index.js';
+import { readEncoded } from '../shared/model/index.js';
 import { it, describe, expect } from '@effect/vitest';
 
 import { Effect, Schema } from 'effect';
-import { EntityESchema, ESchemaError } from '../index.js';
+import { EntityESchema } from '../entity-eschema/index.js';
+import { ESchemaError } from '../shared/model/index.js';
 
 describe('ESchema', () => {
   describe('Evolution', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { StdTable } from '../../index.js';
+import { StdTable } from '../../std-table/table/index.js';
 import { DynamoDB } from '../index.js';
 
 describe('DynamoDB table definition', () => {

@@ -4,11 +4,8 @@ import {
   DynamoDB as DynamoDBAdapter,
   type DynamoTableTopology,
 } from '../../db/dynamodb/index.js';
-import {
-  assertEntitiesComplete,
-  type StdTableMeta,
-} from '../../db/std-table/table/index.js';
-import type { TableMode } from '../../db/table-snapshot/index.js';
+import { assertEntitiesComplete, type StdTableMeta } from '../../db/index.js';
+import type { TableMode } from '../../db/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
 import {
   SnapshotCheck,

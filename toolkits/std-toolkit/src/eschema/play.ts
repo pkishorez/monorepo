@@ -1,6 +1,8 @@
-import { readEncoded, writeEncoded } from './domain/encoded/index.js';
+import { readEncoded, writeEncoded } from './shared/model/index.js';
 import { Effect, Schema } from 'effect';
-import { ESchema, EntityESchema, type AnyESchema } from './index.js';
+import { ESchema } from './eschema/index.js';
+import { EntityESchema } from './entity-eschema/index.js';
+import type { AnyESchema } from './shared/model/index.js';
 
 // ─── ESchema (named plain schema, not an entity) ────────────────────────────
 

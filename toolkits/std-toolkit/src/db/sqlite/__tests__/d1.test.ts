@@ -2,7 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { Effect, Layer } from 'effect';
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SQLiteChangesMismatch } from '../database/index.js';
+import { SQLiteChangesMismatch } from '../shared/database/index.js';
 import { makeD1SQLite } from '../drivers/d1/index.js';
 import { SQLite } from '../index.js';
 import {

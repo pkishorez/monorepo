@@ -1,7 +1,9 @@
 import { Effect, Option, Schema } from 'effect';
 import { describe, expect, it } from '@effect/vitest';
-import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
-import { EntityESchema, ESchema, ValueESchema } from '../index.js';
+import { readEncoded, writeEncoded } from '../shared/model/index.js';
+import { EntityESchema } from '../entity-eschema/index.js';
+import { ESchema } from '../eschema/index.js';
+import { ValueESchema } from '../value-eschema/index.js';
 
 const due = new Date('2026-09-01T09:00:00.000Z');
 

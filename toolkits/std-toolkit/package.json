@@ -29,9 +29,9 @@
   "type": "module",
   "exports": {
     "./db": {
-      "@kestack/source": "./src/db/index.ts",
-      "types": "./dist/db/index.d.ts",
-      "default": "./dist/db/index.js"
+      "@kestack/source": "./src/db/public.ts",
+      "types": "./dist/db/public.d.ts",
+      "default": "./dist/db/public.js"
     },
     "./db/dynamodb": {
       "@kestack/source": "./src/db/dynamodb/index.ts",
@@ -99,9 +99,9 @@
       "default": "./dist/core/index.js"
     },
     "./eschema": {
-      "@kestack/source": "./src/eschema/index.ts",
-      "types": "./dist/eschema/index.d.ts",
-      "default": "./dist/eschema/index.js"
+      "@kestack/source": "./src/eschema/public.ts",
+      "types": "./dist/eschema/public.d.ts",
+      "default": "./dist/eschema/public.js"
     },
     "./eschema/testing": {
       "@kestack/source": "./src/eschema/testing/index.ts",
@@ -114,9 +114,9 @@
       "default": "./dist/snapshot/index.js"
     },
     "./snapshot/vitest": {
-      "@kestack/source": "./src/snapshot/vitest/index.ts",
-      "types": "./dist/snapshot/vitest/index.d.ts",
-      "default": "./dist/snapshot/vitest/index.js"
+      "@kestack/source": "./src/snapshot/vitest.ts",
+      "types": "./dist/snapshot/vitest.d.ts",
+      "default": "./dist/snapshot/vitest.js"
     },
     "./replica": {
       "@kestack/source": "./src/replica/index.ts",
@@ -145,12 +145,12 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
     "build:watch": "tsc -p tsconfig.build.json --watch",
     "dynamodb:generate": "bun scripts/dynamodb/generate.ts",
     "dynamodb:local": "docker run --rm -p 8090:8000 amazon/dynamodb-local -jar DynamoDBLocal.jar -sharedDb -inMemory",
     "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc && pnpm lint:laymos && pnpm lint:monoverse",
+    "lint": "vp check && pnpm lint:tsc && pnpm lint:monoverse && pnpm lint:laymos",
     "lint:monoverse": "node ../../devtools/monoverse/src/cli/main.ts lint",
     "stories": "laymos stories",
     "lint:laymos": "laymos lint",
@@ -183,6 +183,7 @@
     "better-sqlite3": "catalog:",
     "effect": "catalog:",
     "fake-indexeddb": "catalog:",
+    "@kestack/monoverse": "workspace:*",
     "laymos": "workspace:*",
     "miniflare": "catalog:",
     "typescript": "catalog:",

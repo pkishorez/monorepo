@@ -7,8 +7,8 @@ import type {
   NextVersion,
   StructFieldsType,
   StructFieldsSchema,
-} from '../domain/schema-model/index.js';
-import { mergeDelta } from '../domain/schema-model/index.js';
+} from '../shared/model/index.js';
+import { mergeDelta } from '../shared/model/index.js';
 import type { ESchema } from './eschema.js';
 
 export class ESchemaBuilder<

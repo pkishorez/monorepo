@@ -1,7 +1,7 @@
 import { createLiveQueryCollection } from '@tanstack/db';
 import { Deferred, Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
-import type { Store } from '../index.js';
+import type { Store } from '../shared/store/index.js';
 import { tableOf } from '../engine/shared/instance/table.js';
 import { MemoryStore } from '../store/memory/index.js';
 import {

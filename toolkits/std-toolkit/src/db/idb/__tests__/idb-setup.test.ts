@@ -1,11 +1,11 @@
 import 'fake-indexeddb/auto';
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { EntityESchema } from '../../../eschema/index.js';
-import { StdTable } from '../../index.js';
+import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
+import { StdTable } from '../../std-table/table/index.js';
 import { IDB } from '../index.js';
 import { makeTableContract } from '../table/index.js';
-import { reconcileIDBStore } from '../upgrade/index.js';
+import { reconcileIDBStore } from '../shared/database/index.js';
 
 // What a table does on its first open: create the store and its indexes.
 const setup = (

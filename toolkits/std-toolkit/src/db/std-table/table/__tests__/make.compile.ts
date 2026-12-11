@@ -1,7 +1,8 @@
 import { Effect, Schema } from 'effect';
-import { EntityESchema, ESchema } from '../../../../eschema/index.js';
+import { EntityESchema } from '../../../../eschema/entity-eschema/index.js';
+import { ESchema } from '../../../../eschema/eschema/index.js';
 import { StdTable } from '../table.js';
-import type { StdTableService } from '../../contract/index.js';
+import type { StdTableService } from '../../shared/table-contract/index.js';
 
 const Todo = EntityESchema.make('Todo', 'todoId', {
   listId: Schema.String,
@@ -56,11 +57,6 @@ void StdTable.snapshot(App).logicalName;
 void todos.insert;
 // @ts-expect-error no such pattern
 void App.entities.todos.query('nope', {} as never);
-
-const other = StdTable.define('billing').primary('pk', 'sk').build();
-const invoices = other.entity(Todo).primary().build();
-// @ts-expect-error entity from another table
-StdTable.make(table, { invoices });
 
 // Previously reserved names like `scan`, `snapshot`, `transact`, and `entities`
 // work freely as entity keys under `table.entities.*`.

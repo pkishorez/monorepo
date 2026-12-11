@@ -2,11 +2,11 @@ import { Effect, Schema } from 'effect';
 import { literal } from 'alchemy/Output';
 import type * as Cloudflare from '@alchemy.run/cloudflare';
 import { expect, it, vi } from 'vitest';
-import { StdTable } from '../../db/index.js';
-import { EntityESchema } from '../../eschema/index.js';
+import { StdTable } from '../../db/std-table/table/index.js';
+import { EntityESchema } from '../../eschema/entity-eschema/index.js';
 import { makeNodeSQLite } from '../../db/sqlite/drivers/node/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
-import type { TableSource } from '../../snapshot/index.js';
+import type { TableSource } from '../../snapshot/capture/index.js';
 
 vi.mock('alchemy', async (importOriginal) => {
   const actual = await importOriginal<object>();

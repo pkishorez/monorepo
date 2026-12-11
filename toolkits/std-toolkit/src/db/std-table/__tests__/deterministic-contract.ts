@@ -14,7 +14,7 @@ import {
   type StoredItem,
   type StdTableContract,
   type StdTableService,
-} from '../contract/index.js';
+} from '../shared/table-contract/index.js';
 
 const target = ({ pk, sk }: StoredKey): string => `${pk}\0${sk}`;
 

@@ -2,21 +2,20 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { Effect, Exit, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { EntityESchema } from '../../../eschema/index.js';
+import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
 import { TableSnapshot } from '../../../snapshot/index.js';
-import { StdTable } from '../../index.js';
+import { StdTable } from '../../std-table/table/index.js';
 import {
   decodeStoredSnapshot,
-  joinTableSnapshot,
   readStoredSnapshot,
-} from '../../table-snapshot/index.js';
+} from '../../std-table/shared/table-snapshot/index.js';
+import { joinTableSnapshot } from '../../std-table/shared/table-snapshot/split.js';
+import { IDB, type IDBConnection } from '../index.js';
 import {
-  IDB,
   SetupRefused,
   type BackfillChoice,
-  type IDBConnection,
   type TableMode,
-} from '../index.js';
+} from '../../std-table/shared/table-snapshot/index.js';
 import { makeTableContract } from '../table/index.js';
 
 const TaskV1 = EntityESchema.make('Task', 'taskId', {

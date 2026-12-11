@@ -4,7 +4,7 @@ import {
   conditionFailed,
   type ItemOutcome,
   type TransactItem,
-} from '../../std-table/contract/index.js';
+} from '../../std-table/index.js';
 
 const failureTag = (cause: unknown) =>
   typeof cause === 'object' && cause !== null && '_tag' in cause

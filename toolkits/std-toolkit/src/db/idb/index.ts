@@ -1,5 +1,5 @@
 export { IDB } from './idb.js';
-export { SetupRefused } from '../table-snapshot/index.js';
+export { SetupRefused } from '../std-table/index.js';
 
 export type {
   IDBConfig,
@@ -19,4 +19,4 @@ export type {
   BackfillChoice,
   SetupRefusedReason,
   TableMode,
-} from '../table-snapshot/index.js';
+} from '../std-table/index.js';

@@ -1,16 +1,16 @@
 import { Effect, Stream } from 'effect';
-import { Migrations } from '../../migrations/index.js';
+import { Migrations } from '../migrations/index.js';
 import type { TableSource as SnapshotSource } from '../../snapshot/index.js';
 import {
   ConditionFailure,
   contractLayer,
   OperationFailure,
-} from '../std-table/contract/index.js';
+} from '../std-table/index.js';
 import {
   assertEntitiesComplete,
   StdTable,
   type StdTableMeta,
-} from '../std-table/table/index.js';
+} from '../std-table/index.js';
 import {
   captureTable,
   checkTableSnapshot,
@@ -18,15 +18,15 @@ import {
   type BackfillChoice,
   type StoredSnapshot,
   type TableMode,
-} from '../table-snapshot/index.js';
+} from '../std-table/index.js';
 import {
   makeIDBDatabase,
   type IDBDatabaseConfig,
   type IDBConnection,
-} from './database/index.js';
+} from './shared/database/index.js';
 import { databases, each, under } from './databases/index.js';
 import { makeTableContract, wipeStore } from './table/index.js';
-import { ensureIDBStore, reconcileIDBStore } from './upgrade/index.js';
+import { ensureIDBStore, reconcileIDBStore } from './shared/database/index.js';
 
 export interface IDBConfig {
   readonly database: IDBConnection;

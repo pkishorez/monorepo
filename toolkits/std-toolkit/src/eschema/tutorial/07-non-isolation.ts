@@ -1,4 +1,4 @@
-import { readEncoded } from '../domain/encoded/index.js';
+import { readEncoded } from '../shared/model/index.js';
 /**
  * Lesson 7 — The composition gotcha: non-isolation
  *
@@ -20,7 +20,7 @@ import { readEncoded } from '../domain/encoded/index.js';
  * Run it:  npx tsx src/tutorial/07-non-isolation.ts
  */
 import { Effect, Schema } from 'effect';
-import { ESchema } from '../index.js';
+import { ESchema } from '../eschema/index.js';
 
 // --- Version A of the world: child has only v1 ----------------------------
 const ChildV1 = ESchema.make('Child', { value: Schema.String }).build();

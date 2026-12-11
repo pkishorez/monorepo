@@ -1,33 +1,24 @@
-export { ESchema } from './eschema/index.js';
 export { EntityESchema } from './entity-eschema/index.js';
-export { ValueESchema } from './value-eschema/index.js';
+export { ESchema } from './eschema/index.js';
 export {
-  ESchemaError,
-  OutdatedVersion,
+  findNestedESchemas,
   findOutdatedVersion,
-} from './domain/eschema-error/index.js';
-export { eschemaOf } from './domain/versioned-schema/index.js';
-// The snapshot type language: how a snapshot describes a field's stored
-// shape, and the annotation that names a check the catalogue does not know.
+  inspectESchema,
+  readEncoded,
+  writeEncoded,
+} from './shared/model/index.js';
 export {
-  checkAnnotation,
   SnapshotTypeSchema,
-} from './domain/snapshot-type/index.js';
+  describeSnapshotType,
+} from './shared/stored-type/index.js';
+export { findUpgradeFailures } from './testing/index.js';
 export type {
-  CheckDescription,
-  SnapshotCheck,
-  SnapshotStructField,
-  SnapshotType,
-} from './domain/snapshot-type/index.js';
-export type {
-  AnyESchema,
-  AnyUnkeyedESchema,
   AnyEntityESchema,
-  AnyEvolvingSchema,
-  EntitySchemaOf,
-  ESchemaIdField,
+  AnyUnkeyedESchema,
   ESchemaType,
-  SingleEntitySchemaOf,
-  ValueEnvelopeEncoded,
-  VersionedCodec,
-} from './domain/schema-model/index.js';
+} from './shared/model/index.js';
+export type {
+  SnapshotCheck,
+  SnapshotType,
+} from './shared/stored-type/index.js';
+export type { UpgradeCheckOptions, UpgradeRoot } from './testing/index.js';

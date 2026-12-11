@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Schema, SchemaGetter } from 'effect';
-import { EntityESchema, ESchema, ValueESchema } from '../../index.js';
+import { EntityESchema } from '../../entity-eschema/index.js';
+import { ESchema } from '../../eschema/index.js';
+import { ValueESchema } from '../../value-eschema/index.js';
 import { expectUpgradable } from '../index.js';
 
 const Priority = ValueESchema.make('Priority', Schema.Literals(['low', 'high']))

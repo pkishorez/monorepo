@@ -282,7 +282,7 @@ with its own id and table name: renaming the table under the same resource
 would make Alchemy replace it and delete the old one, so that is refused too.
 
 When a release changes how std-toolkit itself stores data, the code that
-moves the old layout to the new one is a migration in `src/migrations/`, one
+moves the old layout to the new one is a migration in `src/db/migrations/`, one
 folder per release, run on the next setup or deploy. Tables from before the
 Stored snapshot are moved this way: SQLite files, D1 and Durable Objects
 carry their old contract over, and IndexedDB disposable stores are wiped
@@ -293,5 +293,5 @@ physical table name, leaving the old data in place. There is no override.
 
 Every edge case above is a runnable Story under
 [`stories/evolving-schema/`](../stories/evolving-schema/),
-[`stories/migrations/`](../stories/migrations/), and
-[`stories/snapshot/`](../stories/snapshot/).
+[`stories/migrations/`](../stories/evolving-schema/migrations/), and
+[`stories/snapshot/`](../stories/evolving-schema/snapshot/).

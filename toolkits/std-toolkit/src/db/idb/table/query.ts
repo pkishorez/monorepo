@@ -2,10 +2,10 @@ import type {
   StoredItem,
   QueryPosition,
   QueryRequest,
-} from '../../std-table/contract/index.js';
-import type { TableDefinition } from '../../std-table/definition/index.js';
+} from '../../std-table/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
 import { Schema } from 'effect';
-import { itemSchema } from '../item-schema/index.js';
+import { itemSchema } from './item-schema.js';
 
 type CursorKey = [string, string];
 

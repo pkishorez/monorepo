@@ -1,6 +1,8 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { ESchema, EntityESchema, findOutdatedVersion } from '../index.js';
+import { ESchema } from '../eschema/index.js';
+import { EntityESchema } from '../entity-eschema/index.js';
+import { findOutdatedVersion } from '../shared/model/index.js';
 
 const counter = EntityESchema.make('Counter', 'id', {
   count: Schema.Finite,

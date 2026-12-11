@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { EntityESchema } from '../../eschema/index.js';
-import { SnapshotDecodeError } from '../domain/index.js';
+import { EntityESchema } from '../../eschema/entity-eschema/index.js';
+import { SnapshotDecodeError } from '../shared/document/index.js';
 import { TableSnapshot } from '../index.js';
 import { snapshotOf } from './helpers.js';
 

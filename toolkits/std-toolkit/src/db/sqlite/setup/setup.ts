@@ -1,25 +1,28 @@
 import { Effect } from 'effect';
 import type { TableSnapshot } from '../../../snapshot/index.js';
-import { Migrations } from '../../../migrations/index.js';
+import { Migrations } from '../../migrations/index.js';
 import {
   SnapshotEntities,
   type TableDefinition,
-} from '../../std-table/definition/index.js';
+} from '../../std-table/index.js';
 import {
   ConditionFailure,
   conditionFailed,
   OperationFailure,
   type StdTableContract,
-} from '../../std-table/contract/index.js';
+} from '../../std-table/index.js';
 import {
   checkTableSnapshot,
   type SetupRefused,
   type StoredSnapshot,
   type TableMode,
-} from '../../table-snapshot/index.js';
-import { SQLiteChangesMismatch, type SQLiteDriver } from '../database/index.js';
-import { Statement } from '../statement/index.js';
-import { makeTableContract } from '../table/index.js';
+} from '../../std-table/index.js';
+import {
+  SQLiteChangesMismatch,
+  type SQLiteDriver,
+} from '../shared/database/index.js';
+import { Statement } from '../shared/statement/index.js';
+import { makeTableContract } from '../shared/table/index.js';
 import {
   invalidBaseColumns,
   numberValue,

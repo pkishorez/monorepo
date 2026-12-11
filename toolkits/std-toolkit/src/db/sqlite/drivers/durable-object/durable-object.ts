@@ -3,8 +3,8 @@ import type {
   SQLiteDriver,
   SQLiteRow,
   SQLiteValue,
-} from '../../database/index.js';
-import { SQLiteChangesMismatch } from '../../database/index.js';
+} from '../../shared/database/index.js';
+import { SQLiteChangesMismatch } from '../../shared/database/index.js';
 
 // Wide enough that workerd's `SqlStorage` assigns structurally (its rows
 // admit `ArrayBuffer`, ours don't); the driver narrows every row it returns.

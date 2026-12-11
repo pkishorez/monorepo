@@ -1,9 +1,9 @@
 import { Effect, Fiber, Schema, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Broadcaster, defaultBroadcaster } from '../../../core/index.js';
-import { EntityESchema } from '../../../eschema/index.js';
+import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
 import { StdTable } from '../table/index.js';
-import { contractLayer } from '../contract/index.js';
+import { contractLayer } from '../shared/table-contract/index.js';
 import { makeDeterministicContract } from './deterministic-contract.js';
 
 describe('scan, drift, and reindex', () => {

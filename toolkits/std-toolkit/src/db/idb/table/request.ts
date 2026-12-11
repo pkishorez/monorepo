@@ -1,4 +1,4 @@
-import { OperationFailure } from '../../std-table/contract/index.js';
+import { OperationFailure } from '../../std-table/index.js';
 
 export const requestPromise = <Value>(request: IDBRequest<Value>) =>
   new Promise<Value>((resolve, reject) => {

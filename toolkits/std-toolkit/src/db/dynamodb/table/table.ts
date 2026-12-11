@@ -1,7 +1,7 @@
-import type { TableDefinition } from '../../std-table/definition/index.js';
-import type { StdTableContract } from '../../std-table/contract/index.js';
-import type { DynamoDBClient } from '../client/index.js';
-import { itemSchema } from '../item-schema/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
+import type { StdTableContract } from '../../std-table/index.js';
+import type { DynamoDBClient } from '../shared/client/index.js';
+import { itemSchema } from './item-schema/index.js';
 import {
   hardDeleteAllItems,
   hardDeleteEntityItems,

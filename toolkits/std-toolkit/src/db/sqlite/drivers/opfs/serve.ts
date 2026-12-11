@@ -2,7 +2,7 @@ import {
   SQLiteChangesMismatch,
   type SQLiteRow,
   type SQLiteStatement,
-} from '../../database/index.js';
+} from '../../shared/database/index.js';
 import type { Failure, Op, Reply } from './protocol.js';
 
 /*

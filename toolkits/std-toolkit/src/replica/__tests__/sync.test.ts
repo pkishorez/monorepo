@@ -2,7 +2,7 @@ import { Effect, Layer } from 'effect';
 import { ulid } from 'ulidx';
 import { describe, expect, it } from 'vitest';
 import { Ulid } from '../../core/index.js';
-import { OnOutdated } from '../index.js';
+import { OnOutdated } from '../engine/index.js';
 import { MemoryStore } from '../store/memory/index.js';
 import {
   balances,

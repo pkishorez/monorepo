@@ -1,13 +1,13 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Ulid } from '../../../core/index.js';
-import { EntityESchema } from '../../../eschema/index.js';
+import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
 import { StdTable } from '../table/index.js';
 import {
   ConditionFailure,
   contractLayer,
   type StoredItem,
-} from '../contract/index.js';
+} from '../shared/table-contract/index.js';
 import { makeDeterministicContract } from './deterministic-contract.js';
 
 describe('portable optimistic retry', () => {

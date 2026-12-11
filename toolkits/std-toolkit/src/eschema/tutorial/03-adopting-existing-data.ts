@@ -1,4 +1,4 @@
-import { readEncoded } from '../domain/encoded/index.js';
+import { readEncoded } from '../shared/model/index.js';
 /**
  * Lesson 3 — Adopting eschema for data that already exists
  *
@@ -17,7 +17,7 @@ import { readEncoded } from '../domain/encoded/index.js';
  * Run it:  npx tsx src/tutorial/03-adopting-existing-data.ts
  */
 import { Effect, Schema } from 'effect';
-import { ESchema } from '../index.js';
+import { ESchema } from '../eschema/index.js';
 
 // --- Before eschema -------------------------------------------------------
 // Your old code had a plain struct, and rows like this in the database.

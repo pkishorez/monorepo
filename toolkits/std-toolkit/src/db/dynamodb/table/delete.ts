@@ -3,15 +3,15 @@ import {
   isInternalEntity,
   type ContractFailure,
   type StoredKey,
-} from '../../std-table/contract/index.js';
+} from '../../std-table/index.js';
 import type {
   AttributeValue,
   DynamoDBClient,
   ScanOutput,
-} from '../client/index.js';
-import type { TableDefinition } from '../../std-table/definition/index.js';
-import { buildExpr, exprFilter } from '../expression/index.js';
-import { toNativeKey, itemKey, type NativeItem } from '../item-schema/index.js';
+} from '../shared/client/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
+import { buildExpr, exprFilter } from './expression/index.js';
+import { toNativeKey, itemKey, type NativeItem } from './item-schema/index.js';
 import { contractFailure } from './failure.js';
 
 const deleteMatchingItems = (

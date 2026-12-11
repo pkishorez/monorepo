@@ -1,4 +1,4 @@
-import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
+import { readEncoded, writeEncoded } from '../shared/model/index.js';
 /**
  * Lesson 1 — Your first evolving schema
  *
@@ -10,7 +10,7 @@ import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
  * Run it:  npx tsx src/tutorial/01-first-schema.ts
  */
 import { Effect, Schema } from 'effect';
-import { ESchema } from '../index.js';
+import { ESchema } from '../eschema/index.js';
 
 // `make` takes a name and a field map. `build` freezes it into a usable schema.
 // The name is the schema's identity; there is no version number to pass — the

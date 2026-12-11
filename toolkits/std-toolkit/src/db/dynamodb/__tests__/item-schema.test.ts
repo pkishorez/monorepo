@@ -1,9 +1,9 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { StdTable } from '../../index.js';
-import type { StoredItem } from '../../std-table/contract/index.js';
-import { unmarshall } from '../attribute-value/index.js';
-import { itemSchema } from '../item-schema/index.js';
+import { StdTable } from '../../std-table/table/index.js';
+import type { StoredItem } from '../../std-table/shared/table-contract/index.js';
+import { unmarshall } from '../table/shared/attribute-value/index.js';
+import { itemSchema } from '../table/item-schema/index.js';
 
 const table = StdTable.define('people')
   .primary('PK', 'SK')

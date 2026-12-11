@@ -1,11 +1,9 @@
 import { describe, expect, it } from '@effect/vitest';
 import { Schema } from 'effect';
-import {
-  EntityESchema,
-  ESchema,
-  findOutdatedVersion,
-  ValueESchema,
-} from '../index.js';
+import { EntityESchema } from '../entity-eschema/index.js';
+import { ESchema } from '../eschema/index.js';
+import { findOutdatedVersion } from '../shared/model/index.js';
+import { ValueESchema } from '../value-eschema/index.js';
 
 // What RPC and HTTP do with a payload: its canonical JSON codec.
 const Task = EntityESchema.make('Task', 'id', {

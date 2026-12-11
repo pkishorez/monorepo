@@ -1,6 +1,6 @@
 import { Effect, Layer, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { EntityESchema } from '../../../eschema/index.js';
+import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
 import { makeDeterministicContract } from '../../std-table/__tests__/deterministic-contract.js';
 import { StdTable } from '../../std-table/table/index.js';
 import { makeNodeSQLite } from '../drivers/node/index.js';

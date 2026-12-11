@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { StdTable } from '../../index.js';
+import { StdTable } from '../../std-table/table/index.js';
 import { Schema } from 'effect';
 import type {
   QueryRequest,
   StoredItem,
-} from '../../std-table/contract/index.js';
-import { itemSchema } from '../item-schema/index.js';
-import { Statement } from '../statement/index.js';
+} from '../../std-table/shared/table-contract/index.js';
+import { itemSchema } from '../shared/database/index.js';
+import { Statement } from '../shared/statement/index.js';
 
 const table = StdTable.define('items')
   .primary('pk', 'sk')

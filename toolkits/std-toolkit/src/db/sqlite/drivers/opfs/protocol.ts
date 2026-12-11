@@ -2,7 +2,7 @@ import type {
   SQLiteRow,
   SQLiteStatement,
   SQLiteValue,
-} from '../../database/index.js';
+} from '../../shared/database/index.js';
 
 /*
  * What a page asks the pool's worker, and what it answers. Every ask is

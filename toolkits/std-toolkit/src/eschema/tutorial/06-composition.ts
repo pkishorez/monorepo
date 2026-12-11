@@ -1,4 +1,4 @@
-import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
+import { readEncoded, writeEncoded } from '../shared/model/index.js';
 /**
  * Lesson 6 — Composition: nesting evolving schemas
  *
@@ -16,7 +16,8 @@ import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
  * Run it:  npx tsx src/tutorial/06-composition.ts
  */
 import { Effect, Schema } from 'effect';
-import { ESchema, ValueESchema } from '../index.js';
+import { ESchema } from '../eschema/index.js';
+import { ValueESchema } from '../value-eschema/index.js';
 
 // A nested object-shaped schema.
 const Address = ESchema.make('Address', {

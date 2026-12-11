@@ -5,7 +5,7 @@ import {
   type StoredItem,
   type StoredKey,
   type StdTableContract,
-} from '../contract/index.js';
+} from '../shared/table-contract/index.js';
 
 const SCAN_PAGE_SIZE = 200;
 

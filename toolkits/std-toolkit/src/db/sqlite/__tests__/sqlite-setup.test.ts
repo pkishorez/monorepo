@@ -1,8 +1,8 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { StdTable } from '../../index.js';
-import { StdTableService } from '../../std-table/contract/index.js';
-import type { SQLiteDriver } from '../database/index.js';
+import { StdTable } from '../../std-table/table/index.js';
+import { StdTableService } from '../../std-table/shared/table-contract/index.js';
+import type { SQLiteDriver } from '../shared/database/index.js';
 import { makeNodeSQLite } from '../drivers/node/index.js';
 import { SQLite } from '../index.js';
 

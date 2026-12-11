@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Fiber, Layer, Stream } from 'effect';
-import type { Entity } from '../entity/index.js';
-import { Broadcaster, sharedBroadcaster } from '../broadcaster/index.js';
+import type { Entity } from '../index.js';
+import { Broadcaster, sharedBroadcaster } from '../index.js';
 
 const entity = (id: string): Entity<{ id: string }> => ({
   value: { id },

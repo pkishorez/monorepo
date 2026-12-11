@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { EntityESchema } from '../../../eschema/index.js';
+import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
 import { StdTable } from '../table/index.js';
 
 const table = StdTable.define('write-options').primary('pk', 'sk').build();

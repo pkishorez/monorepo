@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { Effect, type Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
-import type { Store as StoreTag } from '../index.js';
+import type { Store as StoreTag } from '../shared/store/index.js';
 import { IdbStore } from '../store/idb/index.js';
 import { MemoryStore } from '../store/memory/index.js';
 import {

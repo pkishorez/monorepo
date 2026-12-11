@@ -13,12 +13,12 @@ import type {
   StructFieldsEncoded,
   StructFieldsSchema,
   VersionedCodec,
-} from '../domain/schema-model/index.js';
-import { INITIAL_VERSION } from '../domain/schema-model/index.js';
-import { makeObjectSchemaRuntime } from '../domain/object-schema-runtime/index.js';
-import { latestSchema } from '../domain/introspection/index.js';
-import { versionedSchema } from '../domain/versioned-schema/index.js';
-import { entitySchema } from '../domain/entity-schema/index.js';
+} from '../shared/model/index.js';
+import { INITIAL_VERSION } from '../shared/model/index.js';
+import { makeObjectSchemaRuntime } from '../shared/object/index.js';
+import { latestSchema } from '../shared/model/index.js';
+import { versionedSchema } from '../shared/model/index.js';
+import { entitySchema } from '../shared/object/index.js';
 import { EntityESchemaBuilder } from './entity-eschema-builder.js';
 
 function assertName(name: string): void {

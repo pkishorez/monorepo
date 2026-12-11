@@ -1,7 +1,7 @@
 import { Effect, Exit, type Layer } from 'effect';
 import { expect, it } from 'vitest';
 import { providers } from '../alchemy.js';
-import { Providers } from '../collection/index.js';
+import { Providers } from '../shared/collection/index.js';
 
 const registered = (type: string) =>
   Effect.runPromise(

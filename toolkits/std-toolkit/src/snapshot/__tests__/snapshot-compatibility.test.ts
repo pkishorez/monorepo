@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { ESchema } from '../../eschema/index.js';
+import { ESchema } from '../../eschema/eschema/index.js';
 import { snapshotOf } from './helpers.js';
 
 describe('snapshot compatibility', () => {

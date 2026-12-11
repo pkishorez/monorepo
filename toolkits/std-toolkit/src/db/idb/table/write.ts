@@ -3,8 +3,8 @@ import {
   conditionHolds,
   type StoredKey,
   type ItemCondition,
-} from '../../std-table/contract/index.js';
-import { toNativeKey } from '../item-schema/index.js';
+} from '../../std-table/index.js';
+import { toNativeKey } from './item-schema.js';
 import { nativeFailure, requestPromise } from './request.js';
 
 export const storedConditionHolds = async (

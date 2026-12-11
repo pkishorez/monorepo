@@ -4,12 +4,15 @@ import type {
   ItemCondition,
   TransactCheck,
   TransactItem,
-} from '../../std-table/contract/index.js';
-import type { DynamoDBClient, TransactWriteItem } from '../client/index.js';
-import { buildExpr, exprCondition } from '../expression/index.js';
-import type { ItemSchema } from '../item-schema/index.js';
-import type { TableDefinition } from '../../std-table/definition/index.js';
-import { toNativeKey } from '../item-schema/index.js';
+} from '../../std-table/index.js';
+import type {
+  DynamoDBClient,
+  TransactWriteItem,
+} from '../shared/client/index.js';
+import { buildExpr, exprCondition } from './expression/index.js';
+import type { ItemSchema } from './item-schema/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
+import { toNativeKey } from './item-schema/index.js';
 import { contractFailure, transactFailure } from './failure.js';
 
 type DynamoTable = Pick<

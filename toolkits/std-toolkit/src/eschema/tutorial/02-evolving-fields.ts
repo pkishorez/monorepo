@@ -1,4 +1,4 @@
-import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
+import { readEncoded, writeEncoded } from '../shared/model/index.js';
 /**
  * Lesson 2 — Evolving: adding fields over time
  *
@@ -16,7 +16,7 @@ import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
  * Run it:  npx tsx src/tutorial/02-evolving-fields.ts
  */
 import { Effect, Schema } from 'effect';
-import { ESchema } from '../index.js';
+import { ESchema } from '../eschema/index.js';
 
 const User = ESchema.make('User', {
   name: Schema.String,

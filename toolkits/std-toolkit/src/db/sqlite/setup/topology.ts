@@ -1,11 +1,11 @@
 import { Effect } from 'effect';
-import type { TableDefinition } from '../../std-table/definition/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
 import type {
   SQLiteDriver,
   SQLiteRow,
   SQLiteStatement,
-} from '../database/index.js';
-import { Statement } from '../statement/index.js';
+} from '../shared/database/index.js';
+import { Statement } from '../shared/statement/index.js';
 
 type SQLiteTable = Pick<
   TableDefinition,

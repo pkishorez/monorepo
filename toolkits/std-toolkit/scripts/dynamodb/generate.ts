@@ -8,11 +8,11 @@
  * Fetches specs from the AWS GitHub repository.
  *
  * Usage:
- *   bun scripts/generate.ts [output-path]
+ *   bun scripts/dynamodb/generate.ts [output-path]
  *
  * Examples:
- *   bun scripts/generate.ts                         # Default output
- *   bun scripts/generate.ts src/custom/types.ts  # Custom output path
+ *   bun scripts/dynamodb/generate.ts                         # Default output
+ *   bun scripts/dynamodb/generate.ts src/custom/types.ts  # Custom output path
  */
 
 import process from 'node:process';

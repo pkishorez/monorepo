@@ -10,11 +10,11 @@ import type {
   ValueSchema,
   ValueSchemaType,
   VersionedCodec,
-} from '../domain/schema-model/index.js';
-import { INITIAL_VERSION } from '../domain/schema-model/index.js';
-import { latestSchema } from '../domain/introspection/index.js';
-import { versionedSchema } from '../domain/versioned-schema/index.js';
-import { makeValueSchemaRuntime } from './value-schema-runtime/index.js';
+} from '../shared/model/index.js';
+import { INITIAL_VERSION } from '../shared/model/index.js';
+import { latestSchema } from '../shared/model/index.js';
+import { versionedSchema } from '../shared/model/index.js';
+import { makeValueSchemaRuntime } from './value-schema-runtime.js';
 import { ValueESchemaBuilder } from './value-eschema-builder.js';
 
 function assertName(name: string): void {

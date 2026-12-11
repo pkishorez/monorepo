@@ -4,7 +4,7 @@ import {
   type SQLiteDriver,
   type SQLiteRow,
   type SQLiteValue,
-} from '../../database/index.js';
+} from '../../shared/database/index.js';
 
 interface D1Result {
   readonly results: Record<string, unknown>[];

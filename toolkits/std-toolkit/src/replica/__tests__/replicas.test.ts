@@ -2,8 +2,11 @@ import 'fake-indexeddb/auto';
 import { Actor, Runtime } from '@kestack/kabuki';
 import { Context, Effect, Exit, Layer, Schema, Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { EntityESchema } from '../../eschema/index.js';
-import { oldToNew, Replica, Replicas, Store } from '../index.js';
+import { EntityESchema } from '../../eschema/entity-eschema/index.js';
+import { oldToNew } from '../shared/strategy/index.js';
+import { Replica } from '../index.js';
+import { Replicas } from '../engine/index.js';
+import { Store } from '../shared/store/index.js';
 import { IdbStore } from '../store/idb/index.js';
 import { MemoryStore } from '../store/memory/index.js';
 import {

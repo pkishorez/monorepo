@@ -1,18 +1,16 @@
-import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
+import { readEncoded, writeEncoded } from '../shared/model/index.js';
 import { it, describe, expect } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
+import { ESchema } from '../eschema/index.js';
+import { ValueESchema } from '../value-eschema/index.js';
 import {
-  ESchema,
-  ValueESchema,
   type AnyESchema,
   type ESchemaType,
   OutdatedVersion,
-} from '../index.js';
-import type {
-  AnyEvolvingSchema,
-  AnyValueESchema,
-} from '../domain/schema-model/index.js';
-import { ESchemaError } from '../index.js';
+} from '../shared/model/index.js';
+import type { AnyEvolvingSchema } from '../shared/model/index.js';
+import type { AnyValueESchema } from '../shared/model/schema-model.js';
+import { ESchemaError } from '../shared/model/index.js';
 
 describe('ESchema', () => {
   describe('Value', () => {

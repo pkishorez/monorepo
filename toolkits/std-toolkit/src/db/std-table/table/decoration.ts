@@ -7,20 +7,20 @@ import {
   storedTableSnapshot,
   type SnapshotUnreadable,
   type StoredTableSnapshot,
-} from '../../table-snapshot/index.js';
+} from '../shared/table-snapshot/index.js';
 import {
   DatabaseError,
   EntityNotFound,
   PrimaryKeyDrift,
   ReindexConflict,
-} from '../error/index.js';
+} from '../shared/entity/index.js';
 import {
   ConditionFailure,
   isInternalEntity,
   StdTableService,
   type ContractFailure,
   type StoredItem,
-} from '../contract/index.js';
+} from '../shared/table-contract/index.js';
 import {
   definedEntities,
   internalEntities,
@@ -29,7 +29,7 @@ import {
   type KeyedEntityDefinition,
   type SingleEntityDefinition,
   type TableDefinition,
-} from '../definition/index.js';
+} from '../shared/definition/index.js';
 import {
   changesOrEmpty,
   dbError,
@@ -42,7 +42,7 @@ import {
   transactOps,
   type AnyTransactOp,
   type TableEffect,
-} from '../entity/index.js';
+} from '../shared/entity/index.js';
 import { scanStream } from './scan.js';
 import type {
   DriftResult,

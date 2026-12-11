@@ -3,7 +3,7 @@ import {
   contractLayer,
   StdTableService,
   type StdTableContract,
-} from '../contract/index.js';
+} from '../shared/table-contract/index.js';
 
 declare const contract: StdTableContract;
 

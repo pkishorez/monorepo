@@ -5,16 +5,16 @@ import {
   isInternalEntity,
   transactItemKey,
   type StdTableContract,
-} from '../../std-table/contract/index.js';
-import type { IDBConnection } from '../database/index.js';
-import type { TableDefinition } from '../../std-table/definition/index.js';
+} from '../../std-table/index.js';
+import type { IDBConnection } from '../shared/database/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
 import { queryItems } from './query.js';
 import { nativeFailure, requestPromise } from './request.js';
 import { scanItems } from './scan.js';
 import { transactionPromise } from './transaction.js';
 import { abortQuietly, withConnection } from './connection.js';
 import { storedConditionHolds, writeFailure } from './write.js';
-import { toNativeKey, itemSchema } from '../item-schema/index.js';
+import { toNativeKey, itemSchema } from './item-schema.js';
 
 export const makeTableContract = (
   database: IDBConnection,

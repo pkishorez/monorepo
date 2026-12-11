@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Schema } from 'effect';
-import { ESchema, EntityESchema, ValueESchema, eschemaOf } from '../index.js';
+import { ESchema } from '../eschema/index.js';
+import { EntityESchema } from '../entity-eschema/index.js';
+import { ValueESchema } from '../value-eschema/index.js';
+import { eschemaOf } from '../shared/model/index.js';
 
 const Note = ESchema.make('Note', { text: Schema.String }).build();
 const Task = EntityESchema.make('Task', 'taskId', {

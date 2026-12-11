@@ -1,13 +1,10 @@
 import { Effect } from 'effect';
-import {
-  contractLayer,
-  OperationFailure,
-} from '../std-table/contract/index.js';
-import type { TableDefinition } from '../std-table/definition/index.js';
+import { contractLayer, OperationFailure } from '../std-table/index.js';
+import type { TableDefinition } from '../std-table/index.js';
 import {
   assertEntitiesComplete,
   type StdTableMeta,
-} from '../std-table/table/index.js';
+} from '../std-table/index.js';
 import {
   TableSnapshot,
   type TableSource as SnapshotSource,
@@ -16,9 +13,9 @@ import {
   captureTable,
   type SetupRefused,
   type TableMode,
-} from '../table-snapshot/index.js';
-import type { SQLiteDriver } from './database/index.js';
-import { makeTableContract } from './table/index.js';
+} from '../std-table/index.js';
+import type { SQLiteDriver } from './shared/database/index.js';
+import { makeTableContract } from './shared/table/index.js';
 import { setUpSQLiteTable } from './setup/index.js';
 
 export interface SQLiteConfig {
@@ -167,4 +164,4 @@ const setUpFromSnapshot = (
 
 export const SQLite = { bind, setUpFromSnapshot } as const;
 
-export type { SQLiteDriver } from './database/index.js';
+export type { SQLiteDriver } from './shared/database/index.js';

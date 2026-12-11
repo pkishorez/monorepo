@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import * as Output from 'alchemy/Output';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { StdTable } from '../../db/index.js';
+import { StdTable } from '../../db/std-table/table/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
 
 // Each fake resource's `tableName` is an output of the resource itself, so a
@@ -32,7 +32,7 @@ vi.mock('alchemy', async (importOriginal) => {
     Resource: () => resource,
   };
 });
-import { DynamoDB } from '../index.js';
+import { DynamoDB } from '../dynamodb/index.js';
 
 const upstream = (value: unknown) => Object.keys(Output.upstreamAny(value));
 

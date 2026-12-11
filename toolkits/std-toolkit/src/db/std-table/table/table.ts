@@ -4,13 +4,16 @@ import type {
   Entity,
   SingletonEntity,
 } from '../../../core/index.js';
-import type { DatabaseError } from '../error/index.js';
-import type { StoredItem, StdTableService } from '../contract/index.js';
+import type { DatabaseError } from '../shared/entity/index.js';
+import type {
+  StoredItem,
+  StdTableService,
+} from '../shared/table-contract/index.js';
 import type { TableSnapshot } from '../../../snapshot/index.js';
 import type {
   SnapshotUnreadable,
   StoredTableSnapshot,
-} from '../../table-snapshot/index.js';
+} from '../shared/table-snapshot/index.js';
 import {
   Table as DefinitionTable,
   type AccessPatternDefinition,
@@ -25,7 +28,7 @@ import {
   type SnapshotVersionRecord,
   type TableBuilder,
   type TableDefinition,
-} from '../definition/index.js';
+} from '../shared/definition/index.js';
 import type {
   AnyTransactOp,
   KeyedEntity,
@@ -33,7 +36,7 @@ import type {
   SingleEntity,
   TableEffect,
   TransactOp,
-} from '../entity/index.js';
+} from '../shared/entity/index.js';
 import {
   dangerouslyRemoveAllItems,
   driftItem,

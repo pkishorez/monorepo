@@ -4,7 +4,7 @@ import {
   OperationFailure,
   type ItemCondition,
   type TransactItem,
-} from '../../../std-table/contract/index.js';
+} from '../../../std-table/shared/table-contract/index.js';
 import { contractFailure, transactFailure } from '../failure.js';
 
 describe('DynamoDB runtime failure', () => {

@@ -1,9 +1,9 @@
 import { Context, Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { SQLiteChangesMismatch } from '../database/index.js';
+import { SQLiteChangesMismatch } from '../shared/database/index.js';
 import { OpfsSQLite } from '../drivers/opfs/index.js';
-import type { LevelOf } from '../drivers/opfs/index.js';
-import type { SQLiteDriver } from '../database/index.js';
+import type { LevelOf } from '../../shared/tree/index.js';
+import type { SQLiteDriver } from '../shared/database/index.js';
 import { SQLite } from '../index.js';
 import {
   conformanceTable,

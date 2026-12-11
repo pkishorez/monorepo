@@ -1,6 +1,6 @@
 # Context Map
 
-std-toolkit is a cluster of bounded contexts. Each context owns its own ubiquitous language in a local `CONTEXT.md`. The same word may carry a different meaning in two contexts — that is intentional; each definition is scoped to its own context.
+std-toolkit is a cluster of bounded contexts. Each context owns its own ubiquitous language in a local `CONTEXT.md`. The same word may carry a different meaning in two contexts — that is intentional; each definition is scoped to its own context. How the contexts are folders, and which may use which, is told in [the story](./docs/story.md).
 
 ## Contexts
 
@@ -22,7 +22,7 @@ std-toolkit is a cluster of bounded contexts. Each context owns its own ubiquito
 - **db → core, eschema**: the adapters persist core **Entities** whose `value` is validated by an eschema schema.
 - **db → snapshot**: `TableSnapshot.capture` reads a table's topology and registered entities through a structural type, so snapshot never imports db. db imports snapshot for **Adapter setup** alone: setup captures the table snapshot and compares it with the **Stored snapshot**, the three internal entities every table keeps in itself. No layer and no request runs snapshot. The per-table Vitest test lives in snapshot and never touches a database.
 - **alchemy → db, snapshot**: `@kestack/std-toolkit/alchemy` makes deployed tables exist and runs db's snapshot check at deploy, against the **Stored snapshot** in the table, refusing a deploy that is not upgradable before the table is touched. Its baseline is in the table, not in Alchemy state. Nothing depends on alchemy.
-- **db, alchemy → migrations**: setup and the Alchemy providers call `src/migrations/` through fixed entry points, to move data from a layout an earlier release wrote; a migration copies what it needs of the old layout and imports nothing that may change.
+- **db/sqlite, db/idb → db/migrations**: setup calls `src/db/migrations/` through one fixed entry point, to move data from a layout an earlier release wrote; a migration copies what it needs of the old layout and imports nothing that may change. What an earlier release deployed and no longer does is removed by `src/alchemy/migrations/`, so the runtime never loads Alchemy.
 - **db (dynamodb ↔ sqlite ↔ idb ↔ memory)**: a **Shared Kernel**. The single-table topology — **partition key**, **sort key**, **item collection**, `IndexDefinition`, **Table** — is defined once in [db](./src/db/CONTEXT.md); sqlite, idb, and memory mirror dynamodb's topology and each child context records only its divergences.
 - **replica → core, eschema, db**: it carries core **Entities**, reads them through each ESchema's **entity schema**, and keeps them in one StdTable per Replica, a database per Instance, written with `put` and heard through core's **Broadcaster**.
 

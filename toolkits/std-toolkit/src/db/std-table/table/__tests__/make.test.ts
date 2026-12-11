@@ -1,6 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { EntityESchema, ESchema } from '../../../../eschema/index.js';
+import { EntityESchema } from '../../../../eschema/entity-eschema/index.js';
+import { ESchema } from '../../../../eschema/eschema/index.js';
 import { Memory } from '../../../memory/index.js';
 import { StdTable } from '../table.js';
 

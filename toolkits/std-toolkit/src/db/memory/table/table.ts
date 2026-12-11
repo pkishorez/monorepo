@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { TableDefinition } from '../../std-table/definition/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
 import {
   ConditionFailure,
   OperationFailure,
@@ -14,7 +14,7 @@ import {
   type JsonValue,
   type QueryRequest,
   type StdTableContract,
-} from '../../std-table/contract/index.js';
+} from '../../std-table/index.js';
 
 type MemoryTable = Pick<
   TableDefinition,

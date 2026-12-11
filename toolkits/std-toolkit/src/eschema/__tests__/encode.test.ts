@@ -1,8 +1,8 @@
-import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
+import { readEncoded, writeEncoded } from '../shared/model/index.js';
 import { it, describe, expect } from '@effect/vitest';
 
 import { Effect, Schema } from 'effect';
-import { EntityESchema } from '../index.js';
+import { EntityESchema } from '../entity-eschema/index.js';
 
 describe('ESchema', () => {
   describe('Encoding', () => {

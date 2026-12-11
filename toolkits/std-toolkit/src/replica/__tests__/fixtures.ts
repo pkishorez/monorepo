@@ -9,9 +9,13 @@ import {
   OperationFailure,
   StdTableService,
   type QueryRequest,
-} from '../../db/std-table/contract/index.js';
-import { EntityESchema, type AnyEntityESchema } from '../../eschema/index.js';
-import { oldToNew, Replica, Replicas, Store } from '../index.js';
+} from '../../db/std-table/shared/table-contract/index.js';
+import { EntityESchema } from '../../eschema/entity-eschema/index.js';
+import type { AnyEntityESchema } from '../../eschema/shared/model/index.js';
+import { oldToNew } from '../shared/strategy/index.js';
+import { Replica } from '../index.js';
+import { Replicas } from '../engine/index.js';
+import { Store } from '../shared/store/index.js';
 
 /*
  * One small world to test Replica in: a Backend that serves wallets and

@@ -1,4 +1,4 @@
-import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
+import { readEncoded, writeEncoded } from '../shared/model/index.js';
 /**
  * Lesson 5 — Value evolving schemas (whole-value evolution)
  *
@@ -17,7 +17,7 @@ import { readEncoded, writeEncoded } from '../domain/encoded/index.js';
  * Run it:  npx tsx src/tutorial/05-value-eschema.ts
  */
 import { Effect, Schema } from 'effect';
-import { ValueESchema } from '../index.js';
+import { ValueESchema } from '../value-eschema/index.js';
 
 // A status enum. v1 has two states; v2 adds 'review' in the middle.
 const Status = ValueESchema.make(

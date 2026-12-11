@@ -9,8 +9,8 @@ import type {
   NextVersion,
   StructFieldsType,
   StructFieldsSchema,
-} from '../domain/schema-model/index.js';
-import { mergeDelta } from '../domain/schema-model/index.js';
+} from '../shared/model/index.js';
+import { mergeDelta } from '../shared/model/index.js';
 import type { EntityESchema } from './entity-eschema.js';
 
 export class EntityESchemaBuilder<

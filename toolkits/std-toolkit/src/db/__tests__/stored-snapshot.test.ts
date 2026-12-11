@@ -1,13 +1,17 @@
 import { Effect, Schema, type Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { EntityESchema } from '../../eschema/index.js';
+import { EntityESchema } from '../../eschema/entity-eschema/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
-import { StdTable, type StdTableService } from '../index.js';
+import { StdTable } from '../std-table/table/index.js';
+import type { StdTableService } from '../std-table/shared/table-contract/index.js';
 import { Memory } from '../memory/index.js';
 import { SQLite } from '../sqlite/index.js';
 import { inMemoryDrivers } from '../sqlite/__tests__/drivers.js';
-import { StdTableService as Service } from '../std-table/contract/index.js';
-import { checkTableSnapshot, type TableMode } from '../table-snapshot/index.js';
+import { StdTableService as Service } from '../std-table/shared/table-contract/index.js';
+import {
+  checkTableSnapshot,
+  type TableMode,
+} from '../std-table/shared/table-snapshot/index.js';
 
 const makeTable = () => {
   // Declared out of name order: the Stored snapshot keeps the declared order.

@@ -1,5 +1,5 @@
 import BetterSqlite3 from 'better-sqlite3';
-import type { SQLiteDriver } from '../database/index.js';
+import type { SQLiteDriver } from '../shared/database/index.js';
 import { makeBetterSQLite3 } from '../drivers/better-sqlite3/index.js';
 import {
   makeDurableObjectSQLite,

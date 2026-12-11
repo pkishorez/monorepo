@@ -1,9 +1,9 @@
 import { Effect, Schema } from 'effect';
-import type { ScanRequest } from '../../std-table/contract/index.js';
-import type { DynamoDBClient } from '../client/index.js';
+import type { ScanRequest } from '../../std-table/index.js';
+import type { DynamoDBClient } from '../shared/client/index.js';
 import { contractFailure } from './failure.js';
-import type { NativeItem, ItemSchema } from '../item-schema/index.js';
-import type { TableDefinition } from '../../std-table/definition/index.js';
+import type { NativeItem, ItemSchema } from './item-schema/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
 
 type DynamoTable = Pick<
   TableDefinition,

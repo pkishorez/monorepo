@@ -1,26 +1,26 @@
 import type { Layer } from 'effect';
 import { Effect } from 'effect';
 import type { TableSource as SnapshotSource } from '../../snapshot/index.js';
-import type { TableDefinition } from '../std-table/definition/index.js';
+import type { TableDefinition } from '../std-table/index.js';
 import {
   contractLayer,
   type ContractFailure,
   type StdTableService,
-} from '../std-table/contract/index.js';
+} from '../std-table/index.js';
 import {
   assertEntitiesComplete,
   type StdTableMeta,
-} from '../std-table/table/index.js';
+} from '../std-table/index.js';
 import {
   captureTable,
   checkTableSnapshot,
   SetupRefused,
   type TableMode,
-} from '../table-snapshot/index.js';
+} from '../std-table/index.js';
 import {
   makeDynamoDBClient,
   type DynamoDBCredentialsInput,
-} from './client/index.js';
+} from './shared/client/index.js';
 import { makeTableContract } from './table/index.js';
 import {
   DynamoDBNativeError,

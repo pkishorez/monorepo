@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { Schema } from 'effect';
-import { ESchema, EntityESchema, ValueESchema } from '../index.js';
+import { ESchema } from '../eschema/index.js';
+import { EntityESchema } from '../entity-eschema/index.js';
+import { ValueESchema } from '../value-eschema/index.js';
 
 const Child = ESchema.make('Child', { val: Schema.String }).build();
 

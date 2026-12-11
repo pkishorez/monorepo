@@ -65,7 +65,7 @@ The table snapshot a physical table's data was last set up under, with its **Tab
 _Avoid_: Stored contract and Deployed contract (retired terms), contract table, baseline item, schema version row.
 
 **Migration**:
-Code in `src/migrations/` that moves data from a layout std-toolkit no longer writes to the one it does, one folder per release, named after it, importing nothing that may change. Adapter setup and the Alchemy providers call migrations only through fixed entry points (`Migrations.sqlite`, `Migrations.idb`, and `AlchemyMigrations`, kept apart so a runtime bundle never loads Alchemy), which do nothing when none is registered. Deleting one is deleting its folder and its lines in those entry points. Not to be confused with a **Read migration**, which upgrades one value as it is read.
+Code in `src/db/migrations/` that moves data from a layout std-toolkit no longer writes to the one it does, one folder per release, named after it, importing nothing that may change. Adapter setup and the Alchemy providers call migrations only through fixed entry points (`Migrations.sqlite`, `Migrations.idb`, and `AlchemyMigrations`, kept apart so a runtime bundle never loads Alchemy), which do nothing when none is registered. Deleting one is deleting its folder and its lines in those entry points. Not to be confused with a **Read migration**, which upgrades one value as it is read.
 _Avoid_: Schema migration (that is eschema's), upgrade script.
 
 **Stored item**:

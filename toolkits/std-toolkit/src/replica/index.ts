@@ -1,26 +1,22 @@
-export {
-  newToOld,
-  oldToNew,
-  wholeList,
-  OnOutdated,
-  Replica,
-  ReplicaError,
-  ReplicaFailure,
-  Replicas,
-  Store,
-} from './replica.js';
+export { newToOld, oldToNew, wholeList } from './shared/strategy/index.js';
+export { OnOutdated, Replicas } from './engine/index.js';
+export { Replica } from './replica.js';
+export { ReplicaError, ReplicaFailure } from './shared/define/index.js';
+export { Store } from './shared/store/index.js';
 export type {
   CollectionNeeds,
   Collections,
   KeySchema,
+  ReplicaId,
+  ReplicaOf,
+  Row,
+  Strategy,
+  Wire,
+} from './shared/define/index.js';
+export type {
   ReadData,
   ReadFollow,
   ReadResult,
   ReplicaMutation,
-  ReplicaId,
-  ReplicaOf,
   ReplicaRead,
-  Row,
-  Strategy,
-  Wire,
-} from './replica.js';
+} from './engine/index.js';

@@ -7,4 +7,4 @@ export type {
   Group as SQLiteGroup,
   Level as SQLiteLevel,
   LevelOf,
-} from '../../../tree/index.js';
+} from '../../../shared/tree/index.js';

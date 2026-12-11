@@ -3,16 +3,16 @@ import {
   OperationFailure,
   type QueryPosition,
   type QueryRequest,
-} from '../../std-table/contract/index.js';
-import type { AttributeValue, DynamoDBClient } from '../client/index.js';
+} from '../../std-table/index.js';
+import type { AttributeValue, DynamoDBClient } from '../shared/client/index.js';
 import {
   buildExpr,
   keyConditionExpr,
   type KeyConditionExprParameters,
-} from '../expression/index.js';
+} from './expression/index.js';
 import { contractFailure } from './failure.js';
-import type { NativeItem, ItemSchema } from '../item-schema/index.js';
-import type { TableDefinition } from '../../std-table/definition/index.js';
+import type { NativeItem, ItemSchema } from './item-schema/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
 
 type DynamoTable = Pick<
   TableDefinition,

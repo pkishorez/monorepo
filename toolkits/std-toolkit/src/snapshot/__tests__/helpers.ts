@@ -1,4 +1,4 @@
-import { buildESchemaDefinitions } from '../capture/eschema-capture/index.js';
+import { buildESchemaDefinitions } from '../capture/eschema-capture.js';
 import type { TableSnapshot } from '../index.js';
 
 /** A table snapshot holding only the given ESchemas, for tests about schema definitions. */

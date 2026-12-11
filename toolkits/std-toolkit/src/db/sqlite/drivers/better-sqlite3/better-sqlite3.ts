@@ -4,7 +4,7 @@ import {
   SQLiteChangesMismatch,
   type SQLiteDriver,
   type SQLiteRow,
-} from '../../database/index.js';
+} from '../../shared/database/index.js';
 
 export type BetterSQLite3Config =
   | { readonly path: string; readonly database?: never }

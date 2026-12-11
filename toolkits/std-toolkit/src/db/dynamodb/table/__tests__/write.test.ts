@@ -1,8 +1,8 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import type { StoredItem } from '../../../std-table/contract/index.js';
-import type { PutItemInput } from '../../client/generated/types.js';
-import type { DynamoDBClient } from '../../client/index.js';
+import type { StoredItem } from '../../../std-table/shared/table-contract/index.js';
+import type { PutItemInput } from '../../shared/client/generated/types.js';
+import type { DynamoDBClient } from '../../shared/client/index.js';
 import { makeTableContract } from '../table.js';
 
 const table = {

@@ -10,8 +10,11 @@ import {
   type LevelOf,
   type ShapedByItsList,
   type UnderOptions,
-} from '../../tree/index.js';
-import { makeIDBDatabase, type IDBConnection } from '../database/index.js';
+} from '../../shared/tree/index.js';
+import {
+  makeIDBDatabase,
+  type IDBConnection,
+} from '../shared/database/index.js';
 
 /*
  * Every IndexedDB database an app keeps, listed in one place: the database

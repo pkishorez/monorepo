@@ -1,6 +1,6 @@
 import { it, describe, expect } from 'vitest';
 import { Schema } from 'effect';
-import { EntityESchema } from '../index.js';
+import { EntityESchema } from '../entity-eschema/index.js';
 
 describe('ESchema', () => {
   describe('Descriptors', () => {

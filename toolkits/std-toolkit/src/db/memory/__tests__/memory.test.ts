@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import type { StoredItem } from '../../std-table/contract/index.js';
-import { StdTableService } from '../../std-table/contract/index.js';
+import type { StoredItem } from '../../std-table/shared/table-contract/index.js';
+import { StdTableService } from '../../std-table/shared/table-contract/index.js';
 import { StdTable } from '../../std-table/table/index.js';
 import { Memory } from '../index.js';
 

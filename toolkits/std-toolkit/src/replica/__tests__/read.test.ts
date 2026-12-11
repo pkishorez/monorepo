@@ -1,8 +1,9 @@
 import { Actor, Runtime } from '@kestack/kabuki';
 import { Duration, Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { EntityESchema } from '../../eschema/index.js';
-import { Replica, Replicas } from '../index.js';
+import { EntityESchema } from '../../eschema/entity-eschema/index.js';
+import { Replica } from '../index.js';
+import { Replicas } from '../engine/index.js';
 import { MemoryStore } from '../store/memory/index.js';
 import {
   balances,

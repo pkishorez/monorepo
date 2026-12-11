@@ -1,10 +1,7 @@
 import { Schema } from 'effect';
-import type {
-  StoredItem,
-  ScanRequest,
-} from '../../std-table/contract/index.js';
-import type { TableDefinition } from '../../std-table/definition/index.js';
-import { toNativeKey, itemSchema } from '../item-schema/index.js';
+import type { StoredItem, ScanRequest } from '../../std-table/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
+import { toNativeKey, itemSchema } from './item-schema.js';
 
 export const scanItems = async (
   database: IDBDatabase,

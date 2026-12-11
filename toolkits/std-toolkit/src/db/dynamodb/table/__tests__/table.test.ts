@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { StdTable } from '../../../index.js';
-import type { DynamoDBClient } from '../../client/index.js';
+import { StdTable } from '../../../std-table/table/index.js';
+import type { DynamoDBClient } from '../../shared/client/index.js';
 import { makeTableContract } from '../table.js';
 
 describe('DynamoDB runtime', () => {

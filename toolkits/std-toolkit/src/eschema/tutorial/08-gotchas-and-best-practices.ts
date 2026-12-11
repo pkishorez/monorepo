@@ -1,4 +1,4 @@
-import { readEncoded } from '../domain/encoded/index.js';
+import { readEncoded } from '../shared/model/index.js';
 /**
  * Lesson 8 — Gotchas and best practices
  *
@@ -7,7 +7,7 @@ import { readEncoded } from '../domain/encoded/index.js';
  * Run it:  npx tsx src/tutorial/08-gotchas-and-best-practices.ts
  */
 import { Effect, Schema } from 'effect';
-import { ESchema } from '../index.js';
+import { ESchema } from '../eschema/index.js';
 
 // --- 1. `Schema.NullOr`, never `Schema.optional` (enforced) ----------------
 // For an evolvable field, model "no value" as `null`, not as an absent key.

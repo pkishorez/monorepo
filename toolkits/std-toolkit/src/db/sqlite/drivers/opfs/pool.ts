@@ -3,7 +3,7 @@ import {
   SQLiteChangesMismatch,
   type SQLiteDriver,
   type SQLiteRow,
-} from '../../database/index.js';
+} from '../../shared/database/index.js';
 import type {
   Failure,
   FromWorker,

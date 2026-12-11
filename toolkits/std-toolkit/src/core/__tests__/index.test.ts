@@ -1,6 +1,6 @@
 import { it, describe, expect } from '@effect/vitest';
 import { Schema } from 'effect';
-import { EntityMetaSchema } from '../entity/index.js';
+import { EntityMetaSchema } from '../index.js';
 
 import { Effect } from 'effect';
 

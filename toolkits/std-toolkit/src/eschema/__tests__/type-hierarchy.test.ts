@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Schema } from 'effect';
-import {
-  ESchema,
-  EntityESchema,
-  ValueESchema,
-  type AnyESchema,
-  type AnyEntityESchema,
-  type AnyUnkeyedESchema,
-  type ESchemaType,
-} from '../index.js';
+import { ESchema } from '../eschema/index.js';
+import { EntityESchema } from '../entity-eschema/index.js';
+import { ValueESchema } from '../value-eschema/index.js';
 import type {
-  StructFieldsSchema,
-  ValueSchema,
-} from '../domain/schema-model/index.js';
+  AnyESchema,
+  AnyEntityESchema,
+  AnyUnkeyedESchema,
+  ESchemaType,
+} from '../shared/model/index.js';
+import type { StructFieldsSchema, ValueSchema } from '../shared/model/index.js';
 
 function acceptsConcreteESchema<
   V extends string,

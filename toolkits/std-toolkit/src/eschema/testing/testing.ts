@@ -3,9 +3,9 @@ import {
   findNestedESchemas,
   inspectESchema,
   type ESchemaIntrospection,
-} from '../domain/introspection/index.js';
-import { findNonPortableValue } from '../domain/portable-value/index.js';
-import type { AnyEvolvingSchema } from '../domain/schema-model/index.js';
+} from '../shared/model/index.js';
+import { findNonPortableValue } from '../shared/stored-type/index.js';
+import type { AnyEvolvingSchema } from '../shared/model/index.js';
 
 export interface UpgradeCheckOptions {
   /** Generated values per version. Defaults to 100. */

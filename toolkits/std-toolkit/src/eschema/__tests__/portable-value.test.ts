@@ -1,8 +1,10 @@
 import { describe, expect, it } from '@effect/vitest';
 import { Duration, Effect, Schema } from 'effect';
-import { StdTable } from '../../db/index.js';
+import { StdTable } from '../../db/std-table/table/index.js';
 import { Memory } from '../../db/memory/index.js';
-import { EntityESchema, ESchema, ValueESchema } from '../index.js';
+import { EntityESchema } from '../entity-eschema/index.js';
+import { ESchema } from '../eschema/index.js';
+import { ValueESchema } from '../value-eschema/index.js';
 
 const Payload = ESchema.make('Payload', {
   data: ESchema.fromType<{} | null>(),

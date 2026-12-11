@@ -3,9 +3,9 @@ import {
   conditionFailed,
   isInternalEntity,
   type ContractFailure,
-} from '../../std-table/contract/index.js';
-import { SnapshotEntities } from '../../std-table/definition/index.js';
-import type { IDBConnection } from '../database/index.js';
+} from '../../std-table/index.js';
+import { SnapshotEntities } from '../../std-table/index.js';
+import type { IDBConnection } from '../shared/database/index.js';
 import { abortQuietly, withConnection } from './connection.js';
 import { transactionPromise } from './transaction.js';
 import { writeFailure } from './write.js';

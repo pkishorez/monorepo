@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import { Context, Effect } from 'effect';
 import { expect, it } from 'vitest';
-import { IDB, type IDBLevel } from '../../db/idb/index.js';
+import { IDB } from '../../db/idb/index.js';
+import type { IDBLevel } from '../../db/idb/databases/index.js';
 import { IdbStore } from '../store/idb/index.js';
 import {
   entry,

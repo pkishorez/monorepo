@@ -5,7 +5,7 @@ import type {
   ValueEvolution,
   ValueSchema,
   ValueSchemaType,
-} from '../domain/schema-model/index.js';
+} from '../shared/model/index.js';
 import type { ValueESchema } from './value-eschema.js';
 
 export class ValueESchemaBuilder<

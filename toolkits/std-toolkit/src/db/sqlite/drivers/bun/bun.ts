@@ -3,8 +3,8 @@ import type {
   SQLiteDriver,
   SQLiteRow,
   SQLiteValue,
-} from '../../database/index.js';
-import { SQLiteChangesMismatch } from '../../database/index.js';
+} from '../../shared/database/index.js';
+import { SQLiteChangesMismatch } from '../../shared/database/index.js';
 
 export interface BunSQLiteConfig {
   readonly database: BunSQLiteDatabase;

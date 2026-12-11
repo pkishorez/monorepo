@@ -1,6 +1,9 @@
 import { Data, Effect, Schedule } from 'effect';
-import type { TableDefinition } from '../../std-table/definition/index.js';
-import type { DynamoDBClient, KeySchemaElement } from '../client/index.js';
+import type { TableDefinition } from '../../std-table/index.js';
+import type {
+  DynamoDBClient,
+  KeySchemaElement,
+} from '../shared/client/index.js';
 import { getTableDefinition } from './table-definition.js';
 
 export class DynamoDBNativeError extends Data.TaggedError(

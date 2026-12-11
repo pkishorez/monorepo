@@ -7,7 +7,7 @@ import {
   type DynamoIndexKeys,
   type DynamoTableKeys,
 } from '../../db/dynamodb/index.js';
-import { StdTableService } from '../../db/std-table/contract/index.js';
+import { StdTableService } from '../../db/index.js';
 import {
   checkTableSnapshot,
   decodeStoredSnapshot,
@@ -16,9 +16,9 @@ import {
   SetupRefused,
   type StoredSnapshot,
   type TableMode,
-} from '../../db/table-snapshot/index.js';
+} from '../../db/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
-import type { Providers } from '../collection/index.js';
+import type { Providers } from '../shared/collection/index.js';
 
 /** What the code asks of one physical DynamoDB table. */
 export interface TableSnapshotProps {

@@ -4,7 +4,7 @@ import type {
   StoredItem,
   QueryPosition,
   StdTableContract,
-} from '../../std-table/contract/index.js';
+} from '../../std-table/shared/table-contract/index.js';
 import { makeTableContract } from '../table/index.js';
 
 const table = {

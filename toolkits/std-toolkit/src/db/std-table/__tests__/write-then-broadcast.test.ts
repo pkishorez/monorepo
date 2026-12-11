@@ -1,8 +1,11 @@
 import { Deferred, Effect, Fiber, Layer, Schema, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Broadcaster, type Entity } from '../../../core/index.js';
-import { EntityESchema } from '../../../eschema/index.js';
-import { contractLayer, type StdTableService } from '../contract/index.js';
+import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
+import {
+  contractLayer,
+  type StdTableService,
+} from '../shared/table-contract/index.js';
 import { StdTable } from '../table/index.js';
 import { makeDeterministicContract } from './deterministic-contract.js';
 

@@ -3,9 +3,9 @@ import {
   contractLayer,
   type StoredItem,
   type StdTableService,
-} from '../std-table/contract/index.js';
-import type { TableDefinition } from '../std-table/definition/index.js';
-import { assertEntitiesComplete } from '../std-table/table/index.js';
+} from '../std-table/index.js';
+import type { TableDefinition } from '../std-table/index.js';
+import { assertEntitiesComplete } from '../std-table/index.js';
 import { makeTableContract } from './table/index.js';
 
 type TableSource<Name extends string> = Pick<

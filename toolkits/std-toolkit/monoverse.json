@@ -1,34 +1,45 @@
 {
   "$schema": "../../devtools/monoverse/schema.json",
-  "ignore": ["**/__tests__/**", "**/*.test.ts"],
+  "ignore": ["**/__tests__/**"],
   "areas": {
-    "src/replica": {
+    "src": {
       "preset": "default",
+      "doors": [
+        {
+          "path": "src/core",
+          "reason": "The words every layer shares, such as what a saved entity carries, belong to none of them."
+        },
+        {
+          "path": "src/eschema",
+          "reason": "A snapshot, a database and a replica all work on data an ESchema describes."
+        },
+        {
+          "path": "src/snapshot",
+          "reason": "A table checks its snapshot before it is used, and alchemy before a deploy."
+        }
+      ],
       "exceptions": [
         {
-          "from": "src/replica/",
-          "to": "src/core/index.ts",
-          "reason": "Replica is one context of std-toolkit and carries core's Entities, through core's door."
+          "from": "src/{alchemy,replica}/",
+          "to": "src/db/{dynamodb,idb,memory,sqlite}/**/index.ts",
+          "reason": "Each picks the one database it works with, through that database's own entry: db's front page would load every database into every app."
+        }
+      ]
+    },
+    "src/db": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/db",
+          "reason": "Alchemy creates the tables db describes, and a replica keeps its rows in one."
         },
         {
-          "from": "src/replica/",
-          "to": "src/eschema/index.ts",
-          "reason": "Replica reads each Collection through its ESchema, through eschema's door."
+          "path": "src/db/std-table",
+          "reason": "What a table is stays the same in every database, so each one builds on it."
         },
         {
-          "from": "src/replica/",
-          "to": "src/db/index.ts",
-          "reason": "Replica keeps its rows in a StdTable, through db's door."
-        },
-        {
-          "from": "src/replica/store/",
-          "to": "src/db/*/index.ts",
-          "reason": "Each Store adapter is built on its db adapter (idb, memory), through that adapter's door."
-        },
-        {
-          "from": "src/replica/store/sqlite/",
-          "to": "src/db/sqlite/drivers/opfs/index.ts",
-          "reason": "The SQLite Store keeps its files in a pool of the OPFS driver, through that driver's door."
+          "path": "src/db/migrations",
+          "reason": "SQLite and IndexedDB both move their older layouts while they set up a table."
         }
       ]
     }

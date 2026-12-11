@@ -1,12 +1,12 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { marshall } from '../../attribute-value/index.js';
+import { marshall } from '../shared/attribute-value/index.js';
 import type {
   DeleteItemInput,
   ScanInput,
   ScanOutput,
-} from '../../client/generated/types.js';
-import type { DynamoDBClient } from '../../client/index.js';
+} from '../../shared/client/generated/types.js';
+import type { DynamoDBClient } from '../../shared/client/index.js';
 import { makeTableContract } from '../table.js';
 
 const table = {
