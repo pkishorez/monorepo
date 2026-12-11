@@ -1,5 +1,7 @@
 # Agent instructions
 
+- Before designing, building or reviewing a screen, use the
+  `web-platform-guidelines` skill. It holds the words the user names UI by.
 - README files follow [docs/readme-conventions.md](docs/readme-conventions.md).
   Read it before creating or changing any `README.md` in this monorepo.
 - Every changeset bumps `patch`, breaking changes included: the packages are
