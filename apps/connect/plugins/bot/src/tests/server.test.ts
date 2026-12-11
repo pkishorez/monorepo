@@ -15,9 +15,9 @@ import type { ApprovalRow, BotRow, SessionRow } from '../actions.ts';
 import { BotPlugin } from '../plugin.ts';
 import { botServer } from '../server/serve.ts';
 import { fakeHarness } from '../server/services/harness/fake/index.ts';
+import type { Cloud } from '../server/services/upstream/fake/index.ts';
 import {
   CLOUD,
-  Cloud,
   cloudStore,
   fakeUpstream,
 } from '../server/services/upstream/fake/index.ts';

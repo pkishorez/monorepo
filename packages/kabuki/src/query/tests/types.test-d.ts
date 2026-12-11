@@ -1,13 +1,8 @@
 import { Context, Effect, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { expectTypeOf } from 'vitest';
-import {
-  Mutation,
-  Query,
-  QueryCache,
-  QueryDefect,
-  QueryResult,
-} from '../index.ts';
+import type { QueryDefect } from '../index.ts';
+import { Mutation, Query, QueryCache, QueryResult } from '../index.ts';
 import { Actor } from '../../core/index.ts';
 import type { Command, DataEntry } from '../../core/actor/index.ts';
 import type { QueryData, QueryRead } from '../types.ts';

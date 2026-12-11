@@ -10,7 +10,8 @@ import type {
   SDKResultMessage,
   SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
-import { Deferred, Duration, Effect, Exit, Scope, Stream } from 'effect';
+import type { Scope } from 'effect';
+import { Deferred, Duration, Effect, Exit, Stream } from 'effect';
 import {
   ClaudeError,
   type ClaudeAnswer,

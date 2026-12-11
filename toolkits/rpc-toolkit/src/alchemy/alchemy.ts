@@ -1,6 +1,7 @@
 import type { RuntimeContext } from 'alchemy';
 import * as Cloudflare from '@alchemy.run/cloudflare';
-import { Effect, Layer, Scope } from 'effect';
+import type { Layer, Scope } from 'effect';
+import { Effect } from 'effect';
 import { HttpServerRequest } from 'effect/http';
 import type { Rpc as EffectRpc, RpcGroup } from 'effect/rpc';
 import {

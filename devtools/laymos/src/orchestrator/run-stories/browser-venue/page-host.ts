@@ -2,7 +2,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { ResolverFactory } from 'oxc-resolver';
-import type { Plugin, ViteDevServer } from 'vite';
+import type * as Vite from 'vite';
 
 import type { ProofFile } from '../load-stories.js';
 
@@ -45,11 +45,11 @@ export async function startPageHost(
   };
 }
 
-function proofPages(files: readonly ProofFile[]): Plugin {
+function proofPages(files: readonly ProofFile[]): Vite.Plugin {
   const byId = new Map(files.map((file) => [file.id, file.path]));
   return {
     name: 'laymos-proof-pages',
-    configureServer(server: ViteDevServer) {
+    configureServer(server: Vite.ViteDevServer) {
       server.middlewares.use((request, response, next) => {
         const url = request.url ?? '';
         if (!url.startsWith(pagePrefix)) return next();
@@ -86,8 +86,6 @@ function proofPage(path: string): string {
 </html>`;
 }
 
-type Vite = typeof import('vite');
-
 /**
  * Imports `specifier` as the Project has it, else as laymos does: a bundle
  * of laymos, such as DevTools', carries neither Vite nor Playwright.
@@ -108,8 +106,8 @@ export async function importFromProject<T>(
 }
 
 /** Uses the Project's own Vite, so its config and plugins apply; laymos's copy otherwise. */
-async function importVite(projectRoot: string): Promise<Vite> {
-  const vite = await importFromProject<Vite>(projectRoot, 'vite');
+async function importVite(projectRoot: string): Promise<typeof Vite> {
+  const vite = await importFromProject<typeof Vite>(projectRoot, 'vite');
   if (vite !== undefined) return vite;
   throw new Error(
     'Browser Proofs need Vite: add `vite` to the Project’s devDependencies.',

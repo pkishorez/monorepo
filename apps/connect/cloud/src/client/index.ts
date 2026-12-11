@@ -1,5 +1,6 @@
 import { Context, Layer } from 'effect';
-import { RpcClient, type RpcClientError } from 'effect/rpc';
+import type { RpcClient } from 'effect/rpc';
+import { type RpcClientError } from 'effect/rpc';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import {
   versionedClient,

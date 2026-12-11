@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
-import { Context, Effect, Layer, Schema, Scope, SubscriptionRef } from 'effect';
+import type { Scope } from 'effect';
+import { Context, Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
 import { McpProtocol, McpServer } from 'effect/ai';
 import { HttpRouter } from 'effect/http';

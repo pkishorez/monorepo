@@ -1,4 +1,6 @@
-import { Effect, Scope } from 'effect';
+import type { Scope } from 'effect';
+import { Effect } from 'effect';
+import type * as Playwright from 'playwright-core';
 
 import type { DeviceKind } from '../../../story/schema/index.js';
 import type { ProofFile } from '../load-stories.js';
@@ -29,10 +31,7 @@ export function openBrowserVenue(
       'Browser Proofs need playwright-core: add it to the Project’s devDependencies.';
     const playwright = yield* Effect.tryPromise({
       try: () =>
-        importFromProject<typeof import('playwright-core')>(
-          projectRoot,
-          'playwright-core',
-        ),
+        importFromProject<typeof Playwright>(projectRoot, 'playwright-core'),
       catch: () => missing,
     }).pipe(
       Effect.flatMap((found) =>

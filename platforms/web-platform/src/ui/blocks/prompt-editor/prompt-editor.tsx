@@ -72,14 +72,16 @@ export type PromptEditorProps = {
   readonly ref?: Ref<PromptEditorHandle>;
 };
 
-type Module = typeof import('./editor/index.ts');
+const fetchEditor = () => import('./editor/index.ts');
+
+type Module = Awaited<ReturnType<typeof fetchEditor>>;
 
 let loaded: Module | null = null;
 let loading: Promise<Module> | null = null;
 
 /** CodeMirror, fetched once for every editor on the page. */
 const load = () =>
-  (loading ??= import('./editor/index.ts').then((module) => {
+  (loading ??= fetchEditor().then((module) => {
     loaded = module;
     return module;
   }));

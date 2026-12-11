@@ -26,7 +26,8 @@
       "types": "./dist/oxlint/index.d.ts",
       "default": "./dist/oxlint/index.js"
     },
-    "./schema.json": "./schema.json"
+    "./schema.json": "./schema.json",
+    "./workspace.schema.json": "./workspace.schema.json"
   },
   "bin": {
     "monoverse": "bin/monoverse.mjs"
@@ -35,6 +36,7 @@
     "bin/",
     "dist/",
     "schema.json",
+    "workspace.schema.json",
     "README.md",
     "LICENSE"
   ],

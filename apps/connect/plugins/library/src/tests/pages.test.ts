@@ -1,4 +1,5 @@
-import { Effect, Exit, Layer } from 'effect';
+import type { Layer } from 'effect';
+import { Effect, Exit } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { type Fetch, framedOf, pagesOver } from '../server/pages.ts';
 import { Pages } from '../server/services.ts';

@@ -1,10 +1,10 @@
 import { Effect, Option } from 'effect';
 
+import type { Forbidden } from '../../authz/middleware/index.js';
 import {
   AccountChanged,
   bearerToken,
   EXPECT_USER,
-  Forbidden,
   Unauthenticated,
   Unavailable,
   type Policy,

@@ -102,7 +102,6 @@ export const Shape = Schema.Union(
   SimpleShapeSchema('document'),
 );
 
-// eslint-disable-next-line ts/no-redeclare
 export type Shape = Schema.Schema.Type<typeof Shape>;
 
 // Metadata

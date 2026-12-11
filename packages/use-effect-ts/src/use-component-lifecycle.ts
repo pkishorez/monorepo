@@ -30,6 +30,5 @@ export function useComponentLifecycle<A, E>(
         ),
       );
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectRef, ...deps]);
 }

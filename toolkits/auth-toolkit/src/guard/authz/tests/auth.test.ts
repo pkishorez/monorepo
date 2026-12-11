@@ -1,5 +1,7 @@
-import { Effect, Layer, Schema } from 'effect';
-import { Rpc, RpcClient, RpcGroup, RpcTest } from 'effect/rpc';
+import type { Layer } from 'effect';
+import { Effect, Schema } from 'effect';
+import type { RpcClient } from 'effect/rpc';
+import { Rpc, RpcGroup, RpcTest } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
 
 import { fakeGuard } from '../../fake/index.js';

@@ -1,4 +1,5 @@
-import { Context, Data, Effect, Layer, Schema } from 'effect';
+import type { Effect } from 'effect';
+import { Context, Data, Layer, Schema } from 'effect';
 
 /**
  * Entity names starting with this belong to std-toolkit: the table's own

@@ -1,4 +1,5 @@
-import { Context, Effect, Layer } from 'effect';
+import type { Effect } from 'effect';
+import { Context, Layer } from 'effect';
 
 import type { FileGraph } from '../../domain/file-graph/index.js';
 import type { CruiseError } from './errors.js';

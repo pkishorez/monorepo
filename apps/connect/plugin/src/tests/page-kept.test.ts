@@ -1,7 +1,7 @@
+import type { Layer } from 'effect';
 import {
   Deferred,
   Effect,
-  Layer,
   type Scope,
   Schema,
   Stream,

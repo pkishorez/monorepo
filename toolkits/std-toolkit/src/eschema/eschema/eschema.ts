@@ -15,7 +15,7 @@ import type {
   VersionedCodec,
 } from '../domain/schema-model/index.js';
 import { fromType, id, INITIAL_VERSION } from '../domain/schema-model/index.js';
-import { ESchemaError } from '../domain/eschema-error/index.js';
+import type { ESchemaError } from '../domain/eschema-error/index.js';
 import { makeObjectSchemaRuntime } from '../domain/object-schema-runtime/index.js';
 import { latestSchema } from '../domain/introspection/index.js';
 import { versionedSchema } from '../domain/versioned-schema/index.js';

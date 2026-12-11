@@ -1,4 +1,5 @@
 import { Router } from '@kestack/kabuki/routing';
+// oxlint-disable-next-line import/no-cycle -- Router.define(() => App) reads the pages on first use, so a page may build hrefs with the router that lists it
 import { App } from './actor.ts';
 
 /*

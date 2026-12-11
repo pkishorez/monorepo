@@ -1,4 +1,5 @@
-import { Effect, Layer } from 'effect';
+import type { Layer } from 'effect';
+import { Effect } from 'effect';
 import type { TableSource as SnapshotSource } from '../../snapshot/index.js';
 import type { TableDefinition } from '../std-table/definition/index.js';
 import {

@@ -1,4 +1,5 @@
-import { Cause, Clock, Logger, References } from 'effect';
+import type { Clock } from 'effect';
+import { Cause, Logger, References } from 'effect';
 import { OtlpResource } from 'effect/observability';
 import type { RequestQueue } from './request-queue.js';
 import { nextSequence, sequenceAttribute } from '../../sequence/index.js';

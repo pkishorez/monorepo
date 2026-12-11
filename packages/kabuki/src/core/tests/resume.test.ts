@@ -1,7 +1,8 @@
 import { Effect, Fiber, Schema, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { Actor, History, Runtime, Snapshot } from '../index.ts';
+import type { Snapshot } from '../index.ts';
+import { Actor, History, Runtime } from '../index.ts';
 import type { AnyActor } from '../actor/index.ts';
 import type { SavedHistory } from '../types.ts';
 import {

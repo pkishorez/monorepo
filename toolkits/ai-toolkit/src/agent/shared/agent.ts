@@ -1,4 +1,5 @@
-import { Duration, Effect, Scope, Stream } from 'effect';
+import type { Scope } from 'effect';
+import { Duration, Effect, Stream } from 'effect';
 import {
   Failed,
   NoRequest,

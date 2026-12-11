@@ -28,7 +28,7 @@ vi.mock('@alchemy.run/aws/DynamoDB', async () => ({
 vi.mock('alchemy', async (importOriginal) => {
   const resource = await fakeResource();
   return {
-    ...(await importOriginal<typeof import('alchemy')>()),
+    ...(await importOriginal<object>()),
     Resource: () => resource,
   };
 });

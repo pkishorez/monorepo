@@ -11,12 +11,10 @@ import {
   world,
 } from './fixtures/world.js';
 
-const run = <A, E>(effect: Effect.Effect<A, E, import('effect').Scope.Scope>) =>
+const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
-const timed = <A, E>(
-  effect: Effect.Effect<A, E, import('effect').Scope.Scope>,
-) =>
+const timed = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(
     Effect.scoped(effect).pipe(Effect.provide(TestClock.layer())),
   );

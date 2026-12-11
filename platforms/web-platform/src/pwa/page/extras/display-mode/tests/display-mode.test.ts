@@ -1,4 +1,5 @@
-import { Effect, Layer, SubscriptionRef } from 'effect';
+import type { Layer } from 'effect';
+import { Effect, SubscriptionRef } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeBrowser } from '../../../../../../test/pwa/fake-browser.js';
 import { DisplayMode } from '../index.js';

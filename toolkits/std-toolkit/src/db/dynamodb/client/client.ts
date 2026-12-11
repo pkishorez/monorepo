@@ -4,7 +4,7 @@ import {
   makeSignedRequest,
   type DynamoDBClientConfig,
 } from './signed-request.js';
-import { DynamoDBClientError } from './client-error.js';
+import type { DynamoDBClientError } from './client-error.js';
 
 type ClientMethod<T> = T extends (
   input: infer Input,

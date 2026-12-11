@@ -1,6 +1,7 @@
 import { Context, Effect, Layer, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
-import { Actor, Address, History, Runtime, Snapshot } from '../index.ts';
+import type { Runtime } from '../index.ts';
+import { Actor, Address, History, Snapshot } from '../index.ts';
 import type { Types } from '../actor/index.ts';
 import type { Instance } from '../types.ts';
 import {

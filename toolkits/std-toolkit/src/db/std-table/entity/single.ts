@@ -1,7 +1,8 @@
 import { Effect, Stream } from 'effect';
 import { nextUlid, type SingletonEntity } from '../../../core/index.js';
 import type { AnyUnkeyedESchema } from '../../../eschema/index.js';
-import { CheckRefused, DatabaseError, NoItemToUpdate } from '../error/index.js';
+import type { DatabaseError } from '../error/index.js';
+import { CheckRefused, NoItemToUpdate } from '../error/index.js';
 import {
   StdTableService,
   type ContractFailure,

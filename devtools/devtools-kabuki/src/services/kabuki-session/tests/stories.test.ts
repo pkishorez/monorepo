@@ -6,12 +6,12 @@ import { KabukiSession } from '../contract/index.ts';
 import type { Told } from '../contract/index.ts';
 import { inPage } from '../real/index.ts';
 import { running, started } from './diary.ts';
+import type { Lights } from './lamp.ts';
 import {
   BROKEN,
   DIMMED,
   LIT,
   Lamp,
-  Lights,
   SWITCHED_ON,
   lampWorld,
   lights,

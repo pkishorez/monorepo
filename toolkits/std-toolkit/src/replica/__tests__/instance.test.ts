@@ -1,6 +1,7 @@
 import { createLiveQueryCollection } from '@tanstack/db';
 import { Deferred, Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
+import type { Store } from '../index.js';
 import { tableOf } from '../engine/shared/instance/table.js';
 import { MemoryStore } from '../store/memory/index.js';
 import {
@@ -56,7 +57,7 @@ const fakeDocument = Effect.acquireRelease(
 /** Writes Entities into the Store as another tab would, but no tab hears it. */
 const writeUnheard = (
   tab: Tab,
-  store: Layer.Layer<import('../index.js').Store>,
+  store: Layer.Layer<Store>,
   entities: ReadonlyArray<Wire>,
 ) =>
   Effect.gen(function* () {

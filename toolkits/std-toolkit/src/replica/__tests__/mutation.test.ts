@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { Cause, Effect, Exit, Fiber, Layer, Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { OnOutdated, Replica } from '../index.js';
+import type { Store } from '../index.js';
 import { IdbStore } from '../store/idb/index.js';
 import { MemoryStore } from '../store/memory/index.js';
 import {
@@ -24,7 +25,7 @@ import {
  */
 
 const setUpOn = (
-  store: Layer.Layer<import('../index.js').Store> = MemoryStore.make(),
+  store: Layer.Layer<Store> = MemoryStore.make(),
   extra: Layer.Layer<never> = Layer.empty,
 ) =>
   Effect.gen(function* () {

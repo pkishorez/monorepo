@@ -42,9 +42,14 @@ A new package, released for the first time. It holds the rules this monorepo's c
 - `@kestack/monoverse/oxlint` exports an oxlint JS plugin, `monoverse`, and `rules`, every oxlint rule this monorepo turns on, to spread into a lint config.
 - `@oxlint/plugins` is an optional peer.
 - `monoverse/no-comments` reports every comment except those tools read: `oxlint-disable…` with a reason after `--`, `@ts-expect-error`, `/// <reference>`, bundler hints, and a shebang.
+- In a package without `"private": true`, `monoverse/no-comments` also allows a documentation comment on an exported declaration or its member. It starts with one sentence, has 10 lines at most, and uses no tag but `@example` and `@deprecated`.
+- `monoverse lint` reports a documentation comment on something the package's `exports` do not lead to, in every published package of the workspace.
+- `monoverse.workspace.json`, at the repository's root, lists in `commentsNotCleanedYet` the packages exempt from `monoverse/no-comments`, and in `ignore` the files no rule reads. `monoverse lint` fails when a listed package no longer needs its place. Its JSON Schema ships as `@kestack/monoverse/workspace.schema.json`.
+- `monoverse/no-comment-text` reports `// text` written as the text of a JSX element, where it is drawn on the screen.
 - `monoverse/no-star` reports `import * as` and `export *` of the package's own files.
 - `monoverse/values-before-types` keeps an index file's value exports before its type exports.
-- `rules` also turns on `typescript/ban-ts-comment`, `unicorn/no-abusive-eslint-disable` and `react/jsx-no-comment-textnodes`.
+- `rules` also turns on `typescript/ban-ts-comment`, `typescript/consistent-type-imports`, `unicorn/no-abusive-eslint-disable`, `eqeqeq` (with `== null` allowed) and `import/no-cycle`.
+- `plugins` names the oxlint plugins `rules` needs: oxlint's defaults, and `import`.
 
 **Patch**
 

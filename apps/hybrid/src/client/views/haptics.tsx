@@ -1,6 +1,7 @@
 import { View } from '@kestack/kabuki/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { FEELS, Pages } from '../../shared/pages/index.ts';
+import type { FEELS } from '../../shared/pages/index.ts';
+import { Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
 import { Card, Feature, Hint, Section } from '../components/index.ts';
 

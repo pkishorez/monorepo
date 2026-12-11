@@ -23,7 +23,7 @@ its own doors, exceptions and restrictions. `monoverse lint` checks it from
 the command line, in a commit hook and in CI, and the Monoverse Tool in
 [@kestack/devtools](../devtools/README.md) marks the same problems on the
 package's folder tree, through the same functions. A package without a
-`monoverse.json` is not checked.
+`monoverse.json` has no folder rules.
 
 A file may import any file in its own module; below it, the index file of
 any module, at any depth; beside or above it, only a door. Doors, opened by
@@ -49,7 +49,9 @@ Monoverse is meant to replace [laymos](../laymos/README.md) lint.
 
 It also holds the oxlint rules the code inside each file follows, such as
 `no-comments`, `no-star` and `values-before-types`, so every rule this
-monorepo adopts lives in one package. Why each rule is on, and which were
+monorepo adopts lives in one package. `monoverse lint` finishes one of them: it
+follows a published package's `exports` to tell whether anyone can reach the
+thing a documentation comment is on. DevTools does not show that check. Why each rule is on, and which were
 weighed and left off, is in
 [docs/lint-rules.md](docs/lint-rules.md).
 
@@ -87,14 +89,19 @@ pnpm add -D @kestack/monoverse
 
 ### `@kestack/monoverse/oxlint`
 
-| Export    | What it does                                                                                         |
-| --------- | ---------------------------------------------------------------------------------------------------- |
-| `default` | The oxlint JS plugin `monoverse`, with its rules `no-comments`, `no-star` and `values-before-types`. |
-| `rules`   | Every oxlint rule this monorepo turns on, plugin and built-in, each set to `error`, to spread in.    |
+| Export    | What it does                                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `default` | The oxlint JS plugin `monoverse`, with its rules `no-comments`, `no-star`, `no-comment-text` and `values-before-types`. |
+| `rules`   | Every oxlint rule this monorepo turns on, plugin and built-in, to spread in.                                            |
+| `plugins` | The oxlint plugins `rules` needs: oxlint's defaults, and `import`.                                                      |
 
 ### `@kestack/monoverse/schema.json`
 
 The JSON Schema of `monoverse.json`, for its `$schema`.
+
+### `@kestack/monoverse/workspace.schema.json`
+
+The JSON Schema of `monoverse.workspace.json`, for its `$schema`.
 
 ## Usage
 
@@ -103,7 +110,9 @@ The JSON Schema of `monoverse.json`, for its `$schema`.
 Give a package a `monoverse.json`, then run `monoverse lint`. Inside a
 package it checks that package; anywhere else in the repository, every
 workspace package with a `monoverse.json`. `--staged` checks only the
-packages that hold a staged file, each one whole, for a commit hook.
+packages that hold a staged file, each one whole, for a commit hook. A
+published package's documentation comments are checked with or without a
+`monoverse.json`.
 
 ```json
 {
@@ -129,7 +138,7 @@ packages/invalid
 packages/web
   packages/web/src/start.ts:1:22  './feature/part.ts' reaches inside src/feature. Import src/feature through its index file, and export what you need from there.
 
-monoverse: 2 problems in 2 of 2 packages.
+monoverse: 2 problems in 2 of 3 packages.
 ```
 
 - Each key of `areas` is a folder, relative to the package; `"."` is the
@@ -281,40 +290,56 @@ project.importsOf('alias/src/start.ts');
 
 ### Turn on the oxlint rules
 
-Load the plugin in a Vite+ `lint` config and spread `rules` over the files that
-follow them. This is the monorepo's root `vite.config.ts`.
+Load the plugin in a Vite+ `lint` config and spread in `rules`, with the
+`plugins` they need. A package not cleaned up yet goes on the `exempt` list of
+`no-comments`, by its `package.json` name.
 
 ```ts
 import { defineConfig } from 'vite-plus';
-import { rules as monoverseRules } from './devtools/monoverse/src/oxlint/index.ts';
+import { plugins, rules } from './devtools/monoverse/src/oxlint/index.ts';
+import workspace from './monoverse.workspace.json' with { type: 'json' };
 
 export default defineConfig({
   lint: {
+    plugins: [...plugins],
     jsPlugins: [
       {
         name: 'monoverse',
         specifier: './devtools/monoverse/src/oxlint/index.ts',
       },
     ],
-    options: { reportUnusedDisableDirectives: 'warn' },
-    overrides: [
-      {
-        files: ['devtools/devtools/**', 'devtools/monoverse/**'],
-        rules: monoverseRules,
-      },
-    ],
+    options: { reportUnusedDisableDirectives: 'error' },
+    rules: {
+      ...rules,
+      'monoverse/no-comments': [
+        'error',
+        { exempt: workspace.commentsNotCleanedYet },
+      ],
+    },
+    ignorePatterns: workspace.ignore,
   },
 });
 ```
 
-```text
-src/start.ts:3:1: error monoverse(no-comments): Comments are not allowed. Say it in code (a name, a type, a test), or move the note to this package's docs/.
+```json
+{
+  "$schema": "./node_modules/@kestack/monoverse/workspace.schema.json",
+  "commentsNotCleanedYet": ["docs"],
+  "ignore": ["**/*.gen.ts"]
+}
 ```
 
+- `monoverse lint` reads the same `monoverse.workspace.json`, at the
+  repository's root. It fails when a listed package holds no refused comment
+  any more, so the list only shrinks, and says how many comments are left.
 - Outside this repository, the specifier is `@kestack/monoverse/oxlint`, and
-  `rules` comes from the same import.
-- `no-comments` lets through only what a tool reads: `oxlint-disable…` with
-  the rules named and a reason after `--`, `@ts-expect-error`, `/// <reference>`,
+  `rules` and `plugins` come from the same import.
+- `no-comments` lets through what a tool reads: `oxlint-disable…` with the
+  rules named and a reason after `--`, `@ts-expect-error`, `/// <reference>`,
   bundler hints and a shebang. It has no autofix, and cannot itself be turned
   off.
+- In a package without `"private": true`, it also lets through a `/** */` on an
+  exported declaration or its member: one sentence first, 10 lines at most,
+  and no tag but `@example` and `@deprecated`. `monoverse lint` then refuses
+  one on something the package's `exports` do not lead to.
 - The plugin must be named `monoverse`, the prefix `rules` uses.

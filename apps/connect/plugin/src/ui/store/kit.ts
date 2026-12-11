@@ -5,7 +5,8 @@ import {
   type ReplicaOf,
   type Store,
 } from '@kestack/std-toolkit/replica';
-import { fakePhone, Phone, phoneLayer } from '../phone/phone.js';
+import type { Phone } from '../phone/phone.js';
+import { fakePhone, phoneLayer } from '../phone/phone.js';
 import type { Here } from '../services/here/contract/index.js';
 import { fakeHere } from '../services/here/fake/index.js';
 import type { Transport } from '../shared/index.js';

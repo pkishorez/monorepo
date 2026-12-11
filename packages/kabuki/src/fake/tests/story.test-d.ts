@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import type { Effect } from 'effect';
 import type { Scope } from 'effect';
 import { expectTypeOf } from 'vitest';
 import { FakeWorld, Story } from '../index.ts';

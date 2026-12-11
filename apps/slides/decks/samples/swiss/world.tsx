@@ -1,8 +1,8 @@
 import { useMemo, useRef } from 'react';
+import type { THREE } from '@slides/kit';
 import {
   ParticleMorph,
   PointerLight,
-  THREE,
   World,
   forms,
   smoothDamp,

@@ -1,4 +1,5 @@
-import { Context, Effect, Layer } from 'effect';
+import type { Context, Layer } from 'effect';
+import { Effect } from 'effect';
 import {
   each,
   under as underCatalog,

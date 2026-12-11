@@ -1,4 +1,5 @@
-import { Cause, Effect, Queue, Schema, Semaphore, Stream } from 'effect';
+import type { Cause } from 'effect';
+import { Effect, Queue, Schema, Semaphore, Stream } from 'effect';
 import type { Entity } from '../../core/index.js';
 import { Memory } from '../../db/memory/index.js';
 import { EntityESchema } from '../../eschema/index.js';

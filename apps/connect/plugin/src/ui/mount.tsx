@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Context, Effect, Exit, Fiber, Layer, Scope, Stream } from 'effect';
+import type { Context } from 'effect';
+import { Effect, Exit, Fiber, Layer, Scope, Stream } from 'effect';
 import {
   CircleAlertIcon,
   CloudOffIcon,

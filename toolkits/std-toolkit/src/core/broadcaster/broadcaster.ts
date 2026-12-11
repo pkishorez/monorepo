@@ -1,4 +1,5 @@
-import { Context, Stream } from 'effect';
+import type { Stream } from 'effect';
+import { Context } from 'effect';
 import type { Entity } from '../entity/index.js';
 
 export type ChangeNotice<T = unknown> = Entity<T>;

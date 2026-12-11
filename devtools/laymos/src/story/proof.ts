@@ -1,12 +1,5 @@
-import {
-  Cause,
-  Context,
-  Duration,
-  Effect,
-  Exit,
-  References,
-  Scope,
-} from 'effect';
+import type { Scope } from 'effect';
+import { Cause, Context, Duration, Effect, Exit, References } from 'effect';
 import {
   makeTraceRecorder,
   type CapturedSpan,

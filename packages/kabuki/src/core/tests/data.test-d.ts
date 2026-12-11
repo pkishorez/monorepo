@@ -1,6 +1,7 @@
 import { Context, Effect, Schema } from 'effect';
 import { expectTypeOf } from 'vitest';
-import { Actor, Runtime } from '../index.ts';
+import type { Runtime } from '../index.ts';
+import { Actor } from '../index.ts';
 import type { Types } from '../actor/index.ts';
 import type { Needs } from '../runtime/index.ts';
 import type {

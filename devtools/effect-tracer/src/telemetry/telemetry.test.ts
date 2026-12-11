@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { AddressInfo } from 'node:net';
+import type { AddressInfo } from 'node:net';
 import { Effect, Metric } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import { makeDevTelemetryLayer } from './dev-telemetry/index.js';

@@ -1,6 +1,7 @@
 import { createServer as createHttpServer } from 'node:http';
 import { createServer } from 'node:net';
-import { Duration, Effect, Layer, Schema, Scope, Stream } from 'effect';
+import type { Scope } from 'effect';
+import { Duration, Effect, Layer, Schema, Stream } from 'effect';
 import { HttpRouter } from 'effect/http';
 import { Rpc, RpcGroup, RpcSerialization, RpcServer } from 'effect/rpc';
 import { NodeHttpServer } from '@effect/platform-node';

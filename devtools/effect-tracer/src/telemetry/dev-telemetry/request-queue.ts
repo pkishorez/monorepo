@@ -1,4 +1,5 @@
-import { Cause, Duration, Effect, Fiber, Queue } from 'effect';
+import type { Cause, Duration } from 'effect';
+import { Effect, Fiber, Queue } from 'effect';
 import { HttpBody, HttpClient, HttpClientRequest } from 'effect/http';
 
 export interface ExportRequest {

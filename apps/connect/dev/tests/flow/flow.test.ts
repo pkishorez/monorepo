@@ -3,6 +3,7 @@ import { FetchHttpClient } from 'effect/http';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HUB_LIVE_PATH, type LiveLine } from '@kestack/connect-protocol/live';
 import { Plugin, Transports } from '@kestack/connect-plugin/ui';
+import type { Transport } from '@kestack/connect-plugin/ui';
 import { TodosPlugin } from '../../../plugins/todos/src/plugin.ts';
 import {
   CONNECT,
@@ -37,9 +38,7 @@ const browserFetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   return world.answer(request);
 }) as typeof globalThis.fetch;
 
-const inTodosUi = <A, E>(
-  program: Effect.Effect<A, E, import('@kestack/connect-plugin/ui').Transport>,
-) =>
+const inTodosUi = <A, E>(program: Effect.Effect<A, E, Transport>) =>
   Effect.runPromise(
     program.pipe(
       Effect.provide(Transports.real),

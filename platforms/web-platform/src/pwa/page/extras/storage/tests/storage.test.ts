@@ -1,4 +1,5 @@
-import { Effect, Layer, Option } from 'effect';
+import type { Layer } from 'effect';
+import { Effect, Option } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeBrowser } from '../../../../../../test/pwa/fake-browser.js';
 import { StoragePersistence } from '../index.js';

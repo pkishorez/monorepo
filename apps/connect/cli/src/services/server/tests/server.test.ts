@@ -2,7 +2,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
-import { Effect, Scope, Stream } from 'effect';
+import type { Scope } from 'effect';
+import { Effect, Stream } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FORWARD_HEADER, signForward } from '@kestack/connect-protocol/forward';
 import {

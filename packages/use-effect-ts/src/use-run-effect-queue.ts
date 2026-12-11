@@ -33,7 +33,6 @@ export function useRunEffectQueue<Args extends any[], A, E>(
     });
   };
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(runFromQueue, [scope]);
 
   return (...args: Args) => {

@@ -2,6 +2,7 @@ import { mkdir, rename, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { Effect, Schema } from 'effect';
+import type * as Sherpa from 'sherpa-onnx-node';
 import { download, exists, failed, hashOf, untar } from './fetch.ts';
 
 export const SHERPA_VERSION = '1.13.8';
@@ -121,7 +122,5 @@ export const installRuntime = (
     }
   });
 
-export const requireSherpa = (
-  folder: string,
-): typeof import('sherpa-onnx-node') =>
+export const requireSherpa = (folder: string): typeof Sherpa =>
   createRequire(join(folder, RUNTIME, 'index.js'))('sherpa-onnx-node');

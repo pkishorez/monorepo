@@ -1,6 +1,7 @@
 import { configFile } from '../shared/config/index.ts';
 import { joinPath, listTree, parentOf } from '../shared/tree/index.ts';
 import { type PackageReport, checkPackage } from './check.ts';
+import { type CommentReport, checkComments } from './comments.ts';
 import { type Import, type Project, sourcesOf } from './source.ts';
 export { isSource, sourceExtensions } from './source.ts';
 
@@ -20,6 +21,8 @@ export const openProject = (project: Project): OpenProject => {
       [...new Set(options.packages ?? packages)].map((pkg) =>
         checkPackage(sources, tree, pkg),
       ),
+    comments: ({ packages: pkgs, ignore = [] }) =>
+      checkComments(sources, tree, [...new Set(pkgs)], ignore),
   };
 };
 
@@ -36,6 +39,7 @@ export type {
   ViolationKind,
   Warning,
 } from './check.ts';
+export type { CommentReport, Unreachable } from './comments.ts';
 export type { Import, Project } from './source.ts';
 export interface CheckOptions {
   readonly packages?: readonly string[];
@@ -45,4 +49,9 @@ export interface OpenProject {
   readonly packageOf: (path: string) => string;
   readonly importsOf: (file: string) => readonly Import[];
   readonly check: (options?: CheckOptions) => readonly PackageReport[];
+  readonly comments: (options: CommentOptions) => readonly CommentReport[];
+}
+export interface CommentOptions {
+  readonly packages: readonly string[];
+  readonly ignore?: readonly string[];
 }

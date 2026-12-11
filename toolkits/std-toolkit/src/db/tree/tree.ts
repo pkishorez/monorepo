@@ -1,4 +1,5 @@
-import { Context, Effect, Exit, Layer } from 'effect';
+import type { Context } from 'effect';
+import { Effect, Exit, Layer } from 'effect';
 
 /*
  * Every database an app keeps, listed in one place, one level at a time,

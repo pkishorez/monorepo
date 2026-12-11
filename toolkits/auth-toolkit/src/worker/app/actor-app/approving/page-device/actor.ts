@@ -9,6 +9,7 @@ import {
   deviceHref,
 } from '../../../api/index.ts';
 import { titled } from '../../metadata.ts';
+// oxlint-disable-next-line import/no-cycle -- Router.define(() => App) reads the pages on first use, so a page may build hrefs with the router that lists it
 import { router } from '../../routes.ts';
 import { followPageAccounts, readyData } from '../../shown.ts';
 

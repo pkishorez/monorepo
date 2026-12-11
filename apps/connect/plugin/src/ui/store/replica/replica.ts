@@ -12,8 +12,10 @@ import type {
   StreamAction,
 } from '../../../shared/index.js';
 import { client } from '../../client.js';
-import { Transport, usable } from '../../shared/index.js';
-import { Account, sessionHere } from '../../shared/index.js';
+import type { Transport } from '../../shared/index.js';
+import { usable } from '../../shared/index.js';
+import type { Account } from '../../shared/index.js';
+import { sessionHere } from '../../shared/index.js';
 
 type Identified = Schema.Struct<{ readonly id: Schema.Codec<string, string> }>;
 

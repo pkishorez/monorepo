@@ -9,7 +9,8 @@ import {
   Queue,
   Schema,
 } from 'effect';
-import { HttpServerRequest, HttpServerResponse } from 'effect/http';
+import type { HttpServerResponse } from 'effect/http';
+import { HttpServerRequest } from 'effect/http';
 import {
   RpcSerialization,
   RpcServer,

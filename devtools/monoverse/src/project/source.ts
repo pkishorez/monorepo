@@ -44,6 +44,7 @@ export interface Sources {
   readonly files: ReadonlySet<string>;
   readonly read: (file: string) => string | undefined;
   readonly parse: (file: string) => Parsed | undefined;
+  readonly resolve: (file: string, specifier: string) => string | undefined;
 }
 
 export const sourcesOf = (project: Project): Sources => {
@@ -85,6 +86,7 @@ export const sourcesOf = (project: Project): Sources => {
   return {
     files,
     read,
+    resolve: target,
     parse: (file: string): Parsed | undefined => {
       if (parsed.has(file)) return parsed.get(file);
       const text = isSource(file) ? read(file) : undefined;

@@ -17,6 +17,51 @@ export const workspaceOf = (root: string): ((pkg: string) => boolean) => {
     !exclude.some((glob) => posix.matchesGlob(pkg, clean(glob)));
 };
 
+export const workspaceFile = 'monoverse.workspace.json';
+
+export const readSettings = (text: string | undefined): Settings => {
+  if (text === undefined) return { notCleaned: [], ignore: [], problems: [] };
+  let json: unknown;
+  try {
+    json = JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch (cause) {
+    return broken(`is not JSON: ${(cause as Error).message}`);
+  }
+  if (typeof json !== 'object' || json === null || Array.isArray(json))
+    return broken('must be an object.');
+  const given = json as Readonly<Record<string, unknown>>;
+  const unknownKey = Object.keys(given).find(
+    (key) => !['$schema', notCleanedKey, 'ignore'].includes(key),
+  );
+  if (unknownKey !== undefined)
+    return broken(`has "${unknownKey}", which is not one of its keys.`);
+  for (const key of [notCleanedKey, 'ignore'])
+    if (given[key] !== undefined && !isStrings(given[key]))
+      return broken(`"${key}" must be a list of strings.`);
+  return {
+    notCleaned: (given[notCleanedKey] ?? []) as readonly string[],
+    ignore: (given.ignore ?? []) as readonly string[],
+    problems: [],
+  };
+};
+
+export const notCleanedKey = 'commentsNotCleanedYet';
+
+export interface Settings {
+  readonly notCleaned: readonly string[];
+  readonly ignore: readonly string[];
+  readonly problems: readonly string[];
+}
+
+const broken = (problem: string): Settings => ({
+  notCleaned: [],
+  ignore: [],
+  problems: [`${workspaceFile} ${problem}`],
+});
+
+const isStrings = (value: unknown): boolean =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
 const read = (path: string): string | undefined => {
   try {
     return readFileSync(path, 'utf8');

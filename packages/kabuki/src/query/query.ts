@@ -1,5 +1,5 @@
-import { Effect, Schema } from 'effect';
-import type { Scope } from 'effect';
+import { Schema } from 'effect';
+import type { Scope, Effect } from 'effect';
 import { Command } from '../core/actor/index.ts';
 import type { DataWritten } from '../core/actor/index.ts';
 import { QueryCache } from './cache.ts';

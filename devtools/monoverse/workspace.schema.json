@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "monoverse.workspace.json",
+  "description": "What `monoverse lint` and the lint config share across a whole repository, at its root.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "commentsNotCleanedYet": {
+      "description": "The packages, by the name in their package.json, that still hold comments and are exempt from monoverse/no-comments and from nothing else. The list only shrinks: naming a package that holds no refused comment is an error.",
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
+    "ignore": {
+      "description": "Globs, relative to the root, of files no lint rule reads: generated files and fixtures. A folder covers everything inside it.",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": false
+}

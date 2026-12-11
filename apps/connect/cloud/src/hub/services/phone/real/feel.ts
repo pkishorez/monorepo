@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import type { Effect } from 'effect';
 import type { Touch } from '@kestack/connect-protocol/frame';
 import type { HapticsSupport } from '@kestack/plugin-haptics';
 

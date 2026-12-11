@@ -9,7 +9,7 @@ import { TableSnapshot } from '../../snapshot/index.js';
 import type { TableSource } from '../../snapshot/index.js';
 
 vi.mock('alchemy', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('alchemy')>();
+  const actual = await importOriginal<object>();
   const { Effect } = await import('effect');
   return {
     ...actual,

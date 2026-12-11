@@ -13,9 +13,9 @@ import {
 } from '../server/actor-bot/logic/shared/index.ts';
 import { Door } from '../server/services/door/contract/index.ts';
 import { layer as door } from '../server/services/door/real/index.ts';
+import type { Cloud } from '../server/services/upstream/fake/index.ts';
 import {
   CLOUD,
-  Cloud,
   cloudStore,
   fakeUpstream,
 } from '../server/services/upstream/fake/index.ts';

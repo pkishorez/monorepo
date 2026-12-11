@@ -1,4 +1,4 @@
-import { JsonSchema, Schema } from 'effect';
+import type { JsonSchema, Schema } from 'effect';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { EntityMeta, SingleEntityMeta } from '../../../core/index.js';
 

@@ -1,13 +1,13 @@
 import { Effect, Fiber, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { Query, QueryCache, QueryStore } from '../index.ts';
+import type { Weather } from './fixtures.ts';
 import {
   answered,
   cached,
   peek,
   reader,
   server,
-  Weather,
   wait,
   weatherQuery,
 } from './fixtures.ts';

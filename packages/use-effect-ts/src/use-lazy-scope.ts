@@ -24,7 +24,6 @@ export function useLazyScope<T>(make: (scope: Scope.Closeable) => T): () => T {
       current.current = null;
       if (owned) void Effect.runPromise(Scope.close(owned.scope, Exit.void));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return ensure;
 }

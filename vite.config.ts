@@ -1,40 +1,39 @@
 import { defineConfig } from 'vite-plus';
-import { rules as monoverseRules } from './devtools/monoverse/src/oxlint/index.ts';
+import {
+  plugins as monoversePlugins,
+  rules as monoverseRules,
+} from './devtools/monoverse/src/oxlint/index.ts';
+import workspace from './monoverse.workspace.json' with { type: 'json' };
+
+const noUseEffect = {
+  name: 'react',
+  importNames: ['useEffect'],
+  message:
+    'Derive during render, use an event handler, useSyncExternalStore, a Lifetime, or useMotionValueEvent. If an effect is truly needed, disable this line and say why.',
+};
 
 export default defineConfig({
   lint: {
+    plugins: [...monoversePlugins],
     jsPlugins: [
       {
         name: 'monoverse',
         specifier: './devtools/monoverse/src/oxlint/index.ts',
       },
     ],
-    options: { reportUnusedDisableDirectives: 'warn' },
+    options: { reportUnusedDisableDirectives: 'error' },
     rules: {
-      'monoverse/no-star': 'error',
-      'monoverse/values-before-types': 'error',
+      ...monoverseRules,
+      'monoverse/no-comments': [
+        'error',
+        { exempt: workspace.commentsNotCleanedYet },
+      ],
     },
-    ignorePatterns: [
-      '.claude/worktrees/**',
-      'dist/**',
-      '*.gen.ts',
-      '**/std-toolkit/db-dynamodb/src/generated/**',
-      '**/__tests__/fixtures/**',
-      '**/test/fixtures/**',
-      '**/tests/fixtures/**',
-      'platforms/web-platform/src/ui-deprecated/components/primitives/*.tsx',
-    ],
+    ignorePatterns: ['.claude/worktrees/**', 'dist/**', ...workspace.ignore],
     overrides: [
       {
-        files: [
-          'devtools/devtools/**',
-          'devtools/monoverse/**',
-          'devtools/devtools-kabuki/**',
-          'toolkits/ai-toolkit/**',
-          'apps/connect/**',
-          'apps/slides/src/**',
-        ],
-        rules: monoverseRules,
+        files: ['apps/slides/src/**'],
+        rules: { 'monoverse/no-comments': ['error', { exempt: [] }] },
       },
       {
         // Kabuki apps keep state in Nodes and motion in the Frame. A
@@ -46,19 +45,7 @@ export default defineConfig({
           'packages/kabuki/src/**',
         ],
         rules: {
-          'no-restricted-imports': [
-            'error',
-            {
-              paths: [
-                {
-                  name: 'react',
-                  importNames: ['useEffect'],
-                  message:
-                    'Derive during render, use an event handler, useSyncExternalStore, a Lifetime, or useMotionValueEvent. If an effect is truly needed, disable this line and say why.',
-                },
-              ],
-            },
-          ],
+          'no-restricted-imports': ['error', { paths: [noUseEffect] }],
         },
       },
     ],
@@ -72,7 +59,6 @@ export default defineConfig({
       '.claude/worktrees/**',
       'dist/**',
       '*.gen.ts',
-      '**/std-toolkit/db-dynamodb/src/generated/**',
       '**/__tests__/fixtures/**',
       '**/test/fixtures/**',
       'platforms/web-platform/src/ui-deprecated/components/primitives/*.tsx',

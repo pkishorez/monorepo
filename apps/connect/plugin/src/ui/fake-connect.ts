@@ -1,6 +1,7 @@
-import { Effect, Layer, Schema, Scope, Stream, SubscriptionRef } from 'effect';
+import type { Scope } from 'effect';
+import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import type { RpcClient } from 'effect/rpc';
-import { PluginStatus } from '@kestack/connect-protocol/heartbeat';
+import type { PluginStatus } from '@kestack/connect-protocol/heartbeat';
 import { Fake } from '@kestack/kabuki/fake';
 import type { Control } from '@kestack/kabuki/fake/types';
 import { Phone } from './phone/phone.js';

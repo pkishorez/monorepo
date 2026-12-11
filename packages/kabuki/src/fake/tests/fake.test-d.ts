@@ -2,7 +2,8 @@ import { Context, Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { expectTypeOf } from 'vitest';
 import { Fake, FakeWorld } from '../index.ts';
 import type { StateOf } from '../types.ts';
-import { Computers, OnOutdated, computers, newBuild } from './fakes.ts';
+import type { Computers } from './fakes.ts';
+import { OnOutdated, computers, newBuild } from './fakes.ts';
 
 /*
  * A Fake's state is typed by its Schema alone: `initial`, each control's

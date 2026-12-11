@@ -35,12 +35,15 @@ export { type ContractsRule } from './shared/contracts/index.ts';
 export { type ImportsRule } from './shared/imports/index.ts';
 export type {
   CheckOptions,
+  CommentOptions,
+  CommentReport,
   Excepted,
   Import,
   OpenProject,
   PackageReport,
   PackageResult,
   Project,
+  Unreachable,
   Violation,
   ViolationKind,
   Warning,

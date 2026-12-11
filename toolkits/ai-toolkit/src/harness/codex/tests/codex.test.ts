@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Duration, Effect, Fiber, Layer, Stream } from 'effect';
+import type { Duration } from 'effect';
+import { Effect, Fiber, Layer, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { Codex, CodexError, type Live, type Out } from '../contract/index.ts';
 import { layer as fakeDriverLayer } from '../fake/driver.ts';

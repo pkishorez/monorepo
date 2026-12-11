@@ -3,6 +3,7 @@ import { Command } from '@kestack/kabuki';
 import { Navigation, Page, Router } from '@kestack/kabuki/routing';
 import { Api } from '../api/index.ts';
 import { Consent, ConsentLive } from './approving/page-consent/actor.ts';
+// oxlint-disable-next-line import/no-cycle -- Router.define(() => App) reads the pages on first use, so a page may build hrefs with the router that lists it
 import { Device, DeviceLive } from './approving/page-device/actor.ts';
 import { ErrorPage, ErrorPageLive } from './page-error/actor.ts';
 import { Home, HomeLive } from './page-home/actor.ts';

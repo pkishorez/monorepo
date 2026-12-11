@@ -2,6 +2,7 @@ import { mkdir, rename, rm } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { Effect } from 'effect';
+import type * as Sherpa from 'sherpa-onnx-node';
 import { download, exists, failed, hashOf, sizeOf } from './fetch.ts';
 import { heardWords } from './words.ts';
 
@@ -103,10 +104,7 @@ export const RATE = 16_000;
 
 const THREADS = Math.max(1, Math.min(4, availableParallelism() - 1));
 
-export const loadModel = (
-  folder: string,
-  load: () => typeof import('sherpa-onnx-node'),
-) =>
+export const loadModel = (folder: string, load: () => typeof Sherpa) =>
   Effect.gen(function* () {
     const sherpa = yield* Effect.try({
       try: load,

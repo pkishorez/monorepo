@@ -1,6 +1,7 @@
 import { Effect, Option } from 'effect';
 import type { WorkerBuildInfo } from '../../../contract/config/index.js';
-import { fetchNetwork, GlobalScope } from '../../global-scope/index.js';
+import type { GlobalScope } from '../../global-scope/index.js';
+import { fetchNetwork } from '../../global-scope/index.js';
 import { matchPrecache, SHELL_URL } from '../../precache/index.js';
 
 /** A file opened in a tab, or Kabuki Start's own address: never a page of the app. */
