@@ -21,7 +21,7 @@ import {
 } from '../../../view/shared/index.ts';
 import { NoApps } from './no-apps.tsx';
 import { PluginRow } from './plugin-row.tsx';
-import { RenameSheet } from './rename-sheet.tsx';
+import { RenameDialog } from './rename-dialog.tsx';
 
 function Standing({ computer }: { readonly computer: ComputerRow }) {
   if (computer.removing) return <>Removing…</>;
@@ -133,7 +133,7 @@ export function ComputerSection({
           ))}
         </List>
       )}
-      <RenameSheet
+      <RenameDialog
         key={renaming.round}
         opened={renaming}
         name={computer.name}
