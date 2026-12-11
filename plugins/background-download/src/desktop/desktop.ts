@@ -16,30 +16,14 @@ import {
 import { finished } from '../shared/index.ts';
 import { type Entry, openStore } from './store.ts';
 
-/*
- * The desktop version: the shell's main process downloads, with
- * Chromium's network stack and the app's own cookies (`net.fetch` in the
- * default session), into the plugin's folder. It goes on while the
- * window is closed, as long as the app runs: on macOS the app keeps
- * running with no window, so `support.background` is true there. A
- * download cut off by a quit carries on at the next launch, from where it
- * stopped when the server takes a Range.
- *
- * The page has no URL it may load a file from, so `src` answers none and
- * the service reads the file through `read`, as on iOS.
- */
-
-/** How often a running download tells the page how far it got. */
-const PROGRESS_EVERY = 250;
+const PROGRESS_TOLD_EVERY_MS = 250;
 
 const absolute = (url: string): string => {
   try {
     const parsed = new URL(url);
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:')
       return parsed.href;
-  } catch {
-    // fall through
-  }
+  } catch {}
   throw new PluginError('Failed', `Not an absolute http(s) URL: ${url}`);
 };
 
@@ -53,7 +37,6 @@ const toDownload = (entry: Entry): Download => ({
   error: entry.error,
 });
 
-/** The total size a response says, counting what a resumed one already has. */
 const totalOf = (response: Response, had: number): number | null => {
   const range = response.headers.get('content-range');
   const whole = range === null ? null : /\/(\d+)$/.exec(range)?.[1];
@@ -80,8 +63,7 @@ export default desktopPlugin<BackgroundDownloadPlugin>(
       return entry;
     };
 
-    /** Whether `id` is still the download this run started, not cancelled or removed since. */
-    const current = (id: string, signal: AbortSignal) =>
+    const stillWanted = (id: string, signal: AbortSignal) =>
       !signal.aborted && store.get(id) !== undefined;
 
     const run = async (start: Entry) => {
@@ -114,7 +96,7 @@ export default desktopPlugin<BackgroundDownloadPlugin>(
         const count = new Transform({
           transform(chunk: Buffer, _encoding, next) {
             entry = { ...entry, received: entry.received + chunk.length };
-            if (Date.now() - toldAt >= PROGRESS_EVERY) {
+            if (Date.now() - toldAt >= PROGRESS_TOLD_EVERY_MS) {
               toldAt = Date.now();
               put(entry, true);
             }
@@ -127,14 +109,14 @@ export default desktopPlugin<BackgroundDownloadPlugin>(
           createWriteStream(path, { flags: resumed ? 'a' : 'w' }),
           { signal },
         );
-        if (!current(entry.id, signal)) return;
+        if (!stillWanted(entry.id, signal)) return;
         put({
           ...entry,
           state: 'done',
           total: entry.total ?? entry.received,
         });
       } catch (error) {
-        if (!current(entry.id, signal)) return;
+        if (!stillWanted(entry.id, signal)) return;
         put({
           ...entry,
           state: 'failed',
@@ -150,7 +132,6 @@ export default desktopPlugin<BackgroundDownloadPlugin>(
       running.delete(id);
     };
 
-    // A download a quit cut off carries on.
     for (const entry of store.all())
       if (!finished(entry.state)) void run(entry);
 

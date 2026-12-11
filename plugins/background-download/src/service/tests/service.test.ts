@@ -31,7 +31,6 @@ const download = (id: string, extra: Partial<Download> = {}): Download => ({
   ...extra,
 });
 
-/** A raw plugin that remembers its listeners, like Capacitor's proxy. */
 const fakePlugin = () => {
   const listeners = new Set<(download: Download) => void>();
   const plugin: BackgroundDownloadPlugin = {

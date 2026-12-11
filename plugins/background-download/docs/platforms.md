@@ -19,6 +19,8 @@ promises, where it stops, and what an app must add.
   `received`.
 - Redirects are followed. An HTTP error status ends the download `failed`
   with `error` set to `HTTP <status>`.
+- `cancel` or `remove` can land while the last bytes are being stored. The file
+  stored after that is deleted, so no file is left without a download.
 - Records live on disk. After a reload or relaunch the plugin compares them
   with what the system still runs: live downloads continue, and one the
   system no longer knows is marked `failed` with a reason. None stays
@@ -35,6 +37,8 @@ the plugin's `read`, 2 MB at a time as base64, into one `Blob` and returns
 `application/octet-stream`. App code calls `src` the same way either way.
 
 - Today only iOS does this; Android and the web always have a URL.
+- Reading stops at the end of the file, and at an empty answer too, so a wrong
+  `eof` cannot keep it going forever.
 - The whole file lands in the page's memory, and crosses the bridge a third
   bigger as base64. That suits files of tens of megabytes. A film should
   play from a platform with a URL, or from a bundled iOS app.
@@ -69,14 +73,21 @@ fails. A page holds a Web Lock per download while it runs it; the next
 page load marks a download whose lock nobody holds `failed` ("The page
 closed before the download finished").
 
+**After a reload**, the page compares its records with what the browser still
+runs, and every call waits for that first. A download the browser still runs is
+followed again, and one it no longer knows is `failed`. One that has a result
+is left alone: the worker is storing it at that moment.
+
 Limits:
 
 - Foreground downloads stop when the page closes, reloads or is frozen. On
   iOS Safari, a PWA download runs only while it is on screen.
 - Before it uses Background Fetch the page asks the active service worker
-  whether the plugin runs there, and waits up to 3 seconds for the answer.
+  whether the plugin runs there, and waits up to 3 seconds for the answer:
+  without the plugin, nothing would store the file.
   On the first visit, before a service worker is active, downloads run in
-  the foreground.
+  the foreground. The answer is kept for as long as the page is open, except
+  while there is no active service worker yet: then it asks again.
 - Background Fetch reports no total unless the server sends
   `Content-Length`; `total` stays `null` until the download ends.
 - Chrome schedules a Background Fetch through its download service. With
@@ -91,6 +102,19 @@ Limits:
   unloads or the download is removed.
 - Several tabs share the records and hear each other's changes; `remove`
   in one tab stops a download another tab runs.
+
+How the cache and the records are kept:
+
+- A cache finds a file by its URL. Each download gets a made-up URL from its
+  id, so two downloads of one address stay apart.
+- The browser hands over a body already unpacked. So only the headers that
+  describe it are kept, its type and file name, and not its length or
+  compression.
+- A change to a record reads and writes it in one transaction, so the page and
+  the worker never overwrite each other. It never brings back a record that was
+  removed.
+- A BroadcastChannel does not hear its own messages, so each tab tells itself
+  about its own changes.
 
 Setup: name the worker plugin in the PWA's service worker.
 
@@ -119,6 +143,11 @@ it in `downloads.json`.
   answers none and the service reads it through `read` into a blob URL, as
   on iOS. Fine for tens of megabytes, not for films.
 - **Cancel.** A cancelled download's partial file is deleted.
+- **The records.** A change is written at once, and progress at most once a
+  second, so a crash loses at most a second of it. The size of the file on disk
+  says how far the download really got, so that is where it carries on. When
+  `downloads.json` cannot be read, the list starts empty rather than the plugin
+  not starting at all.
 
 ## iOS
 
@@ -135,6 +164,12 @@ which `<video>`, `<img>` and `fetch` can load. With `server.url` set the
 page is on an https origin that cannot load the `capacitor:` scheme, so
 the plugin answers `url: null` and the service reads the file instead (see
 [Apps that load a live site](#apps-that-load-a-live-site)).
+
+With `whenDone`, iOS shows a notification when the download ends while the app
+is not on screen, even with the app closed, if the person allowed
+notifications. Its `data` comes back through the `tapped` stream of
+[`@kestack/plugin-notifications`](../../notifications). Android's own download
+notification says it there, and the other platforms ignore `whenDone`.
 
 Limits:
 

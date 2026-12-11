@@ -1,7 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb';
 import type { Channel, Env, Locks } from '../outbox.ts';
 
-/** A scripted server: each call takes the next reply for its URL; the last one repeats. */
 export const fakeFetch = (
   replies: Record<string, ReadonlyArray<number | 'network'>>,
 ) => {
@@ -32,7 +31,6 @@ export const fakeFetch = (
   return {
     fetch,
     calls,
-    /** Holds every reply until the returned function is called. */
     hold: () => {
       let release!: () => void;
       gate = new Promise((resolve) => (release = resolve));
@@ -44,7 +42,6 @@ export const fakeFetch = (
   };
 };
 
-/** Web Locks shared by every outbox given it, counting how many hold the lock at once. */
 export const fakeLocks = () => {
   let tail: Promise<unknown> = Promise.resolve();
   let holders = 0;
@@ -67,7 +64,6 @@ export const fakeLocks = () => {
   return { locks, state };
 };
 
-/** BroadcastChannels that deliver to every other channel of the same name. */
 export const fakeChannels = () => {
   const open = new Set<{
     name: string;
@@ -96,7 +92,6 @@ export const fakeChannels = () => {
   };
 };
 
-/** A clock that `wait` moves forward at once. */
 export const fakeClock = (start = 1_700_000_000_000) => {
   const clock = { time: start };
   return {
@@ -108,7 +103,6 @@ export const fakeClock = (start = 1_700_000_000_000) => {
   };
 };
 
-/** An outbox environment over fresh fakes; override any part. */
 export const fakeEnv = (overrides: Partial<Env> = {}) => {
   const server = fakeFetch({});
   const { now, wait, clock } = fakeClock();

@@ -19,6 +19,8 @@ The app asks `service` what the device can play. In the iOS and Android apps,
 Capacitor's own `@capacitor/haptics` plays it. Anywhere else, `service` loads
 `browser`, only then.
 
+What each platform does, and why, is in [docs/platforms.md](./platforms.md).
+
 ## The doors
 
 There are none, and no exceptions. A part uses only the parts below it, and

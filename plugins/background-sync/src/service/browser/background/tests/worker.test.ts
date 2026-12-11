@@ -7,7 +7,6 @@ import { drainForSync } from '../worker.ts';
 
 const url = (id: string) => `https://api.test/${id}`;
 
-/** A service worker global with just what the plugin touches. */
 const fakeWorker = (
   replies: Record<string, ReadonlyArray<number | 'network'>> = {},
 ) => {

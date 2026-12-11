@@ -228,7 +228,6 @@ describe('crash recovery', () => {
     const indexedDB = new IDBFactory();
     const before = openOutbox({ indexedDB, fetch: server.fetch });
     await before.enqueue({ id: 'a', url: url('a') });
-    // The page dies mid-send: the job is `sending` and its request never finishes.
     const release = server.hold();
     void before.drain();
     await expect

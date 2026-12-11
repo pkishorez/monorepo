@@ -3,12 +3,15 @@
 How each platform asks for permission and reads a position, the setup each
 needs, and where each stops. On every platform a read asks for a fresh fix
 (`maximumAge: 0`), waits 15 seconds unless told otherwise, and only while
-the app is open.
+the app is open. A position's `accuracy` is in metres: the device is within that
+distance 95 times out of 100.
 
 ## iOS
 
 - **Version.** `@capacitor/geolocation`, which the app installs and
   `cap sync` builds in. It reads Core Location.
+  Our web version has the same name and methods as Capacitor's plugin, so one
+  contract covers both.
 - **Setup.** Add `NSLocationWhenInUseUsageDescription` to the app's
   `Info.plist`: the sentence the system prompt shows. Without it the
   prompt never appears.

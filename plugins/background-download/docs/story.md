@@ -35,6 +35,8 @@ other browsers, `browser` downloads the file itself while the page is open.
 `shared` says when a download is over, and turns a file's bytes into text and
 back, since only text can cross from an app to its page.
 
+What each platform does, and why, is in [docs/platforms.md](./platforms.md).
+
 ## The doors
 
 A part uses only the parts below it, and `contract` and `shared`, which are

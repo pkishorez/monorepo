@@ -7,6 +7,8 @@ No method fails anywhere: a call the device refuses is dropped.
 
 - **Version.** `@capacitor/haptics`, which the app installs and `cap sync`
   builds in. `support` is `Feedback` via `TapticEngine`.
+  Our web version has the same name and methods as Capacitor's plugin, so one
+  contract covers both.
 - **What plays.** `impact` is a light, medium or heavy tap; `notification`
   is the system's success, warning or error pattern; `selection` is one
   picker tick (start, changed, end).

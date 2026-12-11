@@ -8,12 +8,6 @@ const REASONS: ReadonlyArray<Reason> = [
   'Failed',
 ];
 
-/**
- * A call the platform refused. `Exists`: `start` with an id already known.
- * `NotFound`: no such download, or no file for it yet. `Failed`: anything
- * else, such as a device with no storage for downloads right now; the
- * message says what.
- */
 export class DownloadError extends Schema.TaggedError<DownloadError>()(
   'DownloadError',
   {
@@ -22,7 +16,6 @@ export class DownloadError extends Schema.TaggedError<DownloadError>()(
   },
 ) {}
 
-/** The reason carried by any rejection: web or native. Unknown codes are `Failed`. */
 const reasonOf = (error: unknown): Reason => {
   const code =
     typeof error === 'object' && error !== null && 'code' in error

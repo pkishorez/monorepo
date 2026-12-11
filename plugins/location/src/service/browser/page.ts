@@ -7,13 +7,6 @@ import type {
   WatchCallback,
 } from '../../contract/index.ts';
 
-/**
- * The Geolocation plugin in a browser and the desktop app: the browser's
- * Geolocation API, and its Permissions API to read the person's answer
- * without asking. A browser asks only when a position is first read, so
- * `requestPermissions` reads one and drops it.
- */
-
 const copy = (position: GeolocationPosition): Position => ({
   timestamp: position.timestamp,
   coords: {
@@ -26,7 +19,6 @@ const copy = (position: GeolocationPosition): Position => ({
   },
 });
 
-/** Whether the browser can read a position at all: an https page with the API. */
 export const canLocate = (): boolean =>
   typeof navigator !== 'undefined' && navigator.geolocation !== undefined;
 

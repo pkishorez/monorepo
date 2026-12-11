@@ -3,10 +3,15 @@
 How each platform asks, shows and schedules, the setup each needs, and
 where each stops.
 
+In the iOS and Android apps, a tap on a notification is kept by the native code
+until the page listens, so `tapped` also gives the one that opened the app.
+
 ## iOS
 
 - **Version.** `@capacitor/local-notifications`, which the app installs and
   `cap sync` builds in. `support` is `Ready` once allowed.
+  Our web version has the same name and methods as Capacitor's plugin, so one
+  contract covers both.
 - **Setup.** None.
 - **Permission.** `request` shows the system prompt. A no makes `support`
   `Denied`; only the person can change it, in Settings.

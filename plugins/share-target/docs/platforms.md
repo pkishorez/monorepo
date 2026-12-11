@@ -8,6 +8,13 @@
 | Desktop app    | `Unavailable`, `DesktopApp`     | none                                                           |
 | App without it | `Unavailable`, `AppLacksPlugin` | none                                                           |
 
+In both apps the native code gives each share an id when it arrives and keeps
+its text until the app calls `taken`. Calling `taken` with an unknown id is not
+an error.
+
+Other apps share a link alone, or words with a link in them. The first web link
+is taken, without the punctuation that ends its sentence.
+
 ## iOS
 
 - A share extension is a target of its own. Add it once:

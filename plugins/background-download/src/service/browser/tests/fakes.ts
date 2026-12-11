@@ -1,4 +1,3 @@
-// Test fixtures: in-memory stand-ins for the browser APIs the web half uses.
 import { IDBFactory } from 'fake-indexeddb';
 import { vi } from 'vitest';
 import type {
@@ -7,7 +6,6 @@ import type {
 } from '../store/index.ts';
 import { PING } from '../store/index.ts';
 
-/** Cache Storage that keeps bodies as bytes. */
 export class FakeCaches {
   readonly caches = new Map<string, Map<string, Response>>();
   async open(name: string) {
@@ -48,7 +46,6 @@ export class FakeCaches {
   }
 }
 
-/** BroadcastChannel over one in-memory bus; like the real one, a sender never hears itself. */
 export const makeBroadcastChannel = () => {
   const open = new Set<FakeBroadcastChannel>();
   class FakeBroadcastChannel {
@@ -73,7 +70,6 @@ export const makeBroadcastChannel = () => {
 
 type Listener = (event: Event) => void;
 
-/** A service worker global: records listeners and dispatches extendable events. */
 export class FakeWorkerGlobal {
   readonly listeners = new Map<string, Listener[]>();
   readonly opened: string[] = [];
@@ -90,7 +86,6 @@ export class FakeWorkerGlobal {
   addEventListener(type: string, listener: Listener) {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   }
-  /** Dispatches like the browser and resolves when every `waitUntil` settles. */
   async dispatch(type: string, fields: Record<string, unknown>): Promise<void> {
     const waits: Promise<unknown>[] = [];
     const event = Object.assign(new Event(type), fields, {
@@ -111,12 +106,10 @@ export interface FakeRegistration extends BackgroundFetchRegistration {
   progress(downloaded: number): void;
 }
 
-/** Background Fetch: the test decides when each registration progresses and ends. */
 export class FakeBackgroundFetch implements BackgroundFetchManager {
   readonly registrations = new Map<string, FakeRegistration>();
   readonly requests: Request[] = [];
   refuse: Error | undefined;
-  /** Never answers `fetch`, as Chrome on Android sometimes does. */
   hang = false;
   constructor(private readonly worker: FakeWorkerGlobal) {}
 
@@ -168,7 +161,6 @@ export class FakeBackgroundFetch implements BackgroundFetchManager {
     return [...this.registrations.keys()];
   }
 
-  /** The browser finished: the worker gets the event, then the registration is gone. */
   async succeed(id: string, response: Response) {
     const registration = this.registrations.get(id)!;
     registration.response = response;
@@ -198,7 +190,6 @@ export class FakeBackgroundFetch implements BackgroundFetchManager {
   }
 }
 
-/** A navigator whose service worker answers the plugin's ping when `plugin` is true. */
 export const fakeServiceWorker = (
   backgroundFetch: FakeBackgroundFetch,
   options: { plugin: boolean } = { plugin: true },
@@ -218,7 +209,6 @@ export const fakeServiceWorker = (
   };
 };
 
-/** Fresh browser globals for one test. */
 export const installBrowser = (
   options: { navigator?: Record<string, unknown> } = {},
 ) => {
@@ -230,7 +220,6 @@ export const installBrowser = (
   return { caches };
 };
 
-/** A response whose body the test feeds chunk by chunk. */
 export const streamed = (
   headers: Record<string, string> = {},
   status = 200,
@@ -248,14 +237,12 @@ export const streamed = (
   };
 };
 
-/** Lets pending promises, IndexedDB requests and timers run. */
 export const settle = async (times = 10) => {
   for (let index = 0; index < times; index++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
 };
 
-/** Polls until `check` passes. */
 export const eventually = async (
   check: () => Promise<boolean> | boolean,
   tries = 200,

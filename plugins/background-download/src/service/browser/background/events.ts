@@ -5,11 +5,9 @@ import type {
 } from '../store/index.ts';
 import { finishedEntry } from '../store/index.ts';
 
-/** The parts of a Background Fetch event the handlers read. */
 export interface BackgroundFetchEvent extends Event {
   readonly registration: BackgroundFetchRegistration;
   waitUntil(promise: Promise<unknown>): void;
-  /** Only on success and fail events. */
   updateUI?(options: { title?: string }): Promise<void>;
 }
 
@@ -38,7 +36,6 @@ const running = (entry: Entry, next: Partial<Entry>): Entry | undefined =>
 const tellUser = (event: BackgroundFetchEvent, title: string) =>
   event.updateUI?.({ title }).catch(() => {});
 
-/** The body arrived: store it, then mark the download `done` (or `failed` on an HTTP error). */
 export const succeed = async (
   store: Store,
   event: BackgroundFetchEvent,
@@ -80,12 +77,10 @@ export const succeed = async (
       error: null,
     }),
   );
-  // Removed or cancelled while the body was stored: keep no orphan file.
   if (done === undefined) await store.dropFile(id).catch(() => {});
   else await tellUser(event, `${entry.title} is ready`);
 };
 
-/** The browser gave up: mark the download `failed` with the clearest reason it has. */
 export const fail = async (
   store: Store,
   event: BackgroundFetchEvent,
@@ -110,7 +105,6 @@ export const fail = async (
   if (next !== undefined) await tellUser(event, `${next.title} failed`);
 };
 
-/** Stopped from the browser's download UI, or by `cancel`. */
 export const abort = async (
   store: Store,
   event: BackgroundFetchEvent,

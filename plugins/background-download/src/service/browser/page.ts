@@ -1,8 +1,3 @@
-/**
- * The web implementation Capacitor loads in a browser or PWA. Background
- * Fetch when the browser has it and the service worker runs the worker
- * plugin; otherwise a fetch this page runs while it stays open.
- */
 import { WebPlugin } from '@capacitor/core';
 import {
   type BackgroundDownloadPlugin,
@@ -38,9 +33,7 @@ const absolute = (url: string): string => {
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
       return parsed.href;
     }
-  } catch {
-    // fall through
-  }
+  } catch {}
   throw new PluginError('Failed', `Not an absolute http(s) URL: ${url}`);
 };
 
@@ -53,14 +46,11 @@ export class BackgroundDownloadWeb
   private readonly store = openStore({
     onChange: (download) => this.tell(download),
   });
-  /** This page's foreground downloads. */
   private readonly running = new Map<string, AbortController>();
-  /** Blob URLs handed out by `src`, revoked when replaced or removed. */
   private readonly urls = new Map<string, string>();
   private manager:
     | Promise<BackgroundFetchManager | null | undefined>
     | undefined;
-  /** Every method waits for the reload check first. */
   private readonly ready: Promise<void>;
 
   constructor() {
@@ -112,9 +102,6 @@ export class BackgroundDownloadWeb
           manager,
         );
       } catch {
-        // The browser may refuse a Background Fetch (Chrome on Android does
-        // without the site's automatic-downloads permission): download it
-        // here instead, while the page is open, rather than not at all.
         const inPage = await this.store.change(entry.id, (current) => ({
           ...current,
           mode: 'foreground',
@@ -125,7 +112,6 @@ export class BackgroundDownloadWeb
     return toDownload((await this.store.get(entry.id)) ?? entry);
   }
 
-  /** Downloads `entry` in this page: it goes on only while the page is open. */
   private inPage(entry: Entry): void {
     const controller = new AbortController();
     this.running.set(entry.id, controller);
@@ -200,7 +186,6 @@ export class BackgroundDownloadWeb
     return { data: toBase64(bytes), eof: end >= file.size };
   }
 
-  /** The stored file of a `done` download. */
   private async file(id: string): Promise<Response> {
     await this.ready;
     const entry = await this.store.get(id);
@@ -227,7 +212,6 @@ export class BackgroundDownloadWeb
     this.notifyListeners('change', download);
   }
 
-  /** Decided once per page, except while no service worker is active yet. */
   private async background(): Promise<BackgroundFetchManager | undefined> {
     this.manager ??= findManager().catch(() => null);
     const manager = await this.manager;

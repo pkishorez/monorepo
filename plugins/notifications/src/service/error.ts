@@ -1,6 +1,5 @@
 import { Schema } from 'effect';
 
-/** A notification did not show or was not scheduled; the message says why. */
 export class NotificationError extends Schema.TaggedError<NotificationError>()(
   'NotificationError',
   { message: Schema.String },

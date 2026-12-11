@@ -1,7 +1,3 @@
-/**
- * Background Fetch: the browser downloads, even after every tab closes, and
- * the worker plugin stores the result.
- */
 import {
   type BackgroundFetchManager,
   type BackgroundFetchRegistration,
@@ -11,8 +7,8 @@ import {
   type Store,
 } from './store/index.ts';
 
-const PING_TIMEOUT = 3000;
-const READY_TIMEOUT = 5000;
+const PING_TIMEOUT_MS = 3000;
+const READY_TIMEOUT_MS = 5000;
 
 const within = <A>(promise: Promise<A>, ms: number, fallback: A): Promise<A> =>
   new Promise((resolve) => {
@@ -29,7 +25,6 @@ const within = <A>(promise: Promise<A>, ms: number, fallback: A): Promise<A> =>
     );
   });
 
-/** Whether the active worker runs this package's worker plugin. */
 const pluginRuns = (worker: ServiceWorker): Promise<boolean> =>
   new Promise((resolve) => {
     const channel = new MessageChannel();
@@ -38,12 +33,11 @@ const pluginRuns = (worker: ServiceWorker): Promise<boolean> =>
       channel.port1.close();
       resolve(runs);
     };
-    const timer = setTimeout(() => end(false), PING_TIMEOUT);
+    const timer = setTimeout(() => end(false), PING_TIMEOUT_MS);
     channel.port1.onmessage = () => end(true);
     worker.postMessage({ type: PING }, [channel.port2]);
   });
 
-/** The browser's Background Fetch manager, when it has one and a service worker is registered. */
 export const browserManager = async (): Promise<
   { manager: BackgroundFetchManager; worker: ServiceWorker } | undefined
 > => {
@@ -54,7 +48,11 @@ export const browserManager = async (): Promise<
   let registration = await container.getRegistration().catch(() => undefined);
   if (registration === undefined) return undefined;
   if (registration.active === null) {
-    registration = await within(container.ready, READY_TIMEOUT, registration);
+    registration = await within(
+      container.ready,
+      READY_TIMEOUT_MS,
+      registration,
+    );
   }
   const manager = (
     registration as ServiceWorkerRegistration & {
@@ -67,11 +65,6 @@ export const browserManager = async (): Promise<
     : { manager, worker };
 };
 
-/**
- * The manager to start new downloads with: only when the active service
- * worker runs the plugin that finishes them. `null`: settled, there is none.
- * `undefined`: no active service worker yet, so ask again later.
- */
 export const findManager = async (): Promise<
   BackgroundFetchManager | null | undefined
 > => {
@@ -83,14 +76,8 @@ export const findManager = async (): Promise<
   return (await pluginRuns(found.worker)) ? found.manager : null;
 };
 
-/** How long the browser gets to accept a Background Fetch before the page downloads it itself. */
-const START_TIMEOUT = 10_000;
+const START_TIMEOUT_MS = 10_000;
 
-/**
- * `fetch()` can stay pending: Chrome on Android hands it to its download
- * service and may never answer. Past `ms` it counts as refused, and a
- * registration that turns up later is aborted, so the file is not fetched twice.
- */
 const startedWithin = (
   started: Promise<BackgroundFetchRegistration>,
   ms: number,
@@ -114,7 +101,6 @@ const startedWithin = (
     );
   });
 
-/** Hands the download to the browser. Rejects when the browser refuses it, or does not answer. */
 export const startBackground = async (
   store: Store,
   manager: BackgroundFetchManager,
@@ -126,7 +112,7 @@ export const startBackground = async (
       [new Request(entry.url, { headers: entry.headers })],
       { title: entry.title },
     ),
-    START_TIMEOUT,
+    START_TIMEOUT_MS,
   );
   await store.change(entry.id, (current) =>
     finishedEntry(current)
@@ -141,13 +127,8 @@ export const startBackground = async (
   return registration;
 };
 
-const POLL = 1000;
+const POLL_EVERY_MS = 1000;
 
-/**
- * Records progress while this page is open; the worker records the end.
- * Chrome does not always fire `progress`, so the page also reads the
- * browser's own record every second until it has a result.
- */
 export const watch = (
   store: Store,
   registration: BackgroundFetchRegistration,
@@ -183,16 +164,12 @@ export const watch = (
         record(current);
       })
       .catch(() => clearInterval(timer));
-  }, POLL);
+  }, POLL_EVERY_MS);
 };
 
 const LOST =
   'The browser ended this download without reporting how. Start it again.';
 
-/**
- * After a reload: picks up the downloads the browser still runs, and fails
- * the ones it no longer knows (the worker records every one it finishes).
- */
 export const reconcileBackground = async (
   store: Store,
   manager: BackgroundFetchManager | undefined,
@@ -214,7 +191,6 @@ export const reconcileBackground = async (
               },
         );
       }
-      // A result means the worker is handling it right now.
       continue;
     }
     await store.change(entry.id, (current) =>
@@ -232,7 +208,6 @@ export const reconcileBackground = async (
   }
 };
 
-/** Stops the browser's download, when it still runs one under this id. */
 export const abortBackground = async (
   manager: BackgroundFetchManager | undefined,
   id: string,

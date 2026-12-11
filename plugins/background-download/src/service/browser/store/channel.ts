@@ -2,7 +2,6 @@ import type { Download } from '../../../contract/index.ts';
 
 const CHANNEL = 'kestack-background-download';
 
-/** What one context tells the others: the page's tabs and the worker. */
 export type Message =
   | { readonly type: 'change'; readonly download: Download }
   | { readonly type: 'removed'; readonly id: string };
@@ -19,7 +18,6 @@ const silent: Channel = {
   close: () => {},
 };
 
-/** One BroadcastChannel per context; it never hears its own messages. */
 export const openChannel = (): Channel => {
   if (typeof BroadcastChannel === 'undefined') return silent;
   const channel = new BroadcastChannel(CHANNEL);

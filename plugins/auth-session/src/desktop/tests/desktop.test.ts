@@ -13,7 +13,6 @@ const shell = {
   minBuild: 1,
 };
 
-/** The plugin, with the app's scheme links under the test's control. */
 const make = () => {
   const listeners = new Set<(url: string) => void>();
   const focus = vi.fn();

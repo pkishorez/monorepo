@@ -5,15 +5,6 @@ import type {
   Permissions,
 } from '../../contract/index.ts';
 
-/**
- * The LocalNotifications plugin in a browser and the desktop app: the
- * Notification API. A page's notification shows at once; one for later
- * waits on a timer, so only while the page is open, which is why the
- * service offers no scheduling here. Android's browsers refuse
- * `new Notification`, so there it goes through the service worker.
- */
-
-/** Whether the browser has notifications at all. */
 export const canNotify = (): boolean =>
   typeof globalThis.Notification === 'function';
 

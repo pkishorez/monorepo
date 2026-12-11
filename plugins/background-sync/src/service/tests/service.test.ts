@@ -9,7 +9,6 @@ import { supportOf } from '../support.ts';
 
 const url = (id: string) => `https://api.test/${id}`;
 
-/** The real web plugin over fakes, with a count of live listeners. */
 const webPlugin = () => {
   const plugin = new BackgroundSyncWeb({
     indexedDB: new IDBFactory(),

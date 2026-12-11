@@ -22,11 +22,6 @@ const messageOf = (error: unknown) =>
       ? error
       : 'The sign-in sheet failed.';
 
-/**
- * `open` over the plugin. A plugin that says it has no sheet after
- * `support` said it has one is a broken build, not a failure the page
- * can act on, so it is a defect.
- */
 const open =
   (plugin: AuthSessionPlugin) =>
   (url: string, scheme: string): Effect.Effect<string, AuthSessionError> =>
@@ -49,7 +44,6 @@ const open =
       }),
     );
 
-/** The service's members over any raw plugin (web, native, or a test fake), on `on`. */
 export const bridge = (plugin: AuthSessionPlugin, on: Platform = here()) => ({
   support: Effect.tryPromise(() => plugin.support()).pipe(
     Effect.map(({ available }) => available),

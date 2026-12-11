@@ -1,17 +1,6 @@
-/**
- * The service-worker half of the web implementation. Named in
- * `pwa({ plugins: ['@kestack/plugin-background-download/worker'] })`, it
- * finishes Background Fetch downloads while no page is open.
- *
- * Imports nothing that touches `window` or `@capacitor/core`.
- */
 import { openStore, PING } from '../store/index.ts';
 import { abort, type BackgroundFetchEvent, fail, succeed } from './events.ts';
 
-/**
- * The parts of `ServiceWorkerGlobalScope` this plugin uses. A real worker
- * global fits it, so this plugin fits web-platform's `WorkerPlugin`.
- */
 export interface WorkerScope {
   addEventListener(type: string, listener: (event: Event) => void): void;
   readonly clients: {
@@ -40,7 +29,6 @@ const isPing = (data: unknown): boolean =>
 
 const NAME = '@kestack/plugin-background-download';
 
-/** Logs a handler's failure; the event still ends, so the browser is not kept waiting. */
 const settle = (promise: Promise<void>): Promise<void> =>
   promise.catch((cause: unknown) => console.error(`[${NAME}]`, cause));
 
@@ -66,8 +54,6 @@ export const worker: WorkerPlugin = {
       else await global.clients.openWindow(global.registration.scope);
     });
 
-    // The page asks before it trusts Background Fetch: without this plugin
-    // nothing would finish its downloads.
     global.addEventListener('message', (event) => {
       const message = event as PingEvent;
       if (isPing(message.data)) message.ports[0]?.postMessage({ type: PING });

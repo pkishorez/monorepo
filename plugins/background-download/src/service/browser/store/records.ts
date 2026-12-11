@@ -1,9 +1,7 @@
 import { type Download, PluginError } from '../../../contract/index.ts';
 
-/** A download as the web keeps it: the public fields plus what the page needs to run it. */
 export interface Entry extends Download {
   readonly headers: Record<string, string>;
-  /** `background`: Background Fetch runs it. `foreground`: a page's fetch runs it. */
   readonly mode: 'background' | 'foreground';
   readonly createdAt: number;
 }
@@ -56,7 +54,6 @@ const database = (): Promise<IDBDatabase> => {
   return connection;
 };
 
-/** Runs `use` in one transaction and resolves with what it returned, once the transaction commits. */
 const transact = async <A>(
   mode: IDBTransactionMode,
   use: (store: IDBObjectStore, done: (value: A) => void) => void,
@@ -91,7 +88,6 @@ export const read = (id: string): Promise<Entry | undefined> =>
     request.onsuccess = () => done(request.result as Entry | undefined);
   });
 
-/** Adds a new entry. `false` when the id is taken, even by another tab at the same moment. */
 export const add = (entry: Entry): Promise<boolean> =>
   transact<boolean>('readwrite', (store, done) => {
     done(false);
@@ -103,11 +99,6 @@ export const add = (entry: Entry): Promise<boolean> =>
     };
   });
 
-/**
- * Reads, changes and writes one entry in a single transaction, so the page and
- * the worker never overwrite each other. `change` returns `undefined` to leave
- * it as it is; a missing entry is never brought back.
- */
 export const update = (
   id: string,
   change: (entry: Entry) => Entry | undefined,

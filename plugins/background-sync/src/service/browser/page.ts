@@ -13,13 +13,6 @@ import {
 } from './outbox/index.ts';
 import { browserEnv, type PageEnv } from './browser.ts';
 
-/**
- * The BackgroundSync plugin in a browser or PWA. Jobs go to the shared
- * IndexedDB outbox. With Background Sync, the service worker sends them even
- * after the page closes; the page also sends them itself on load, when the
- * network comes back and when it is shown again, so nothing waits on a worker
- * that lacks the plugin.
- */
 export class BackgroundSyncWeb
   extends WebPlugin
   implements BackgroundSyncPlugin
@@ -37,20 +30,12 @@ export class BackgroundSyncWeb
     void this.send();
   }
 
-  /**
-   * Background only where a sync can be registered: a browser may have the
-   * API yet refuse it (Electron: "Background Sync is disabled"). The tag
-   * it registers only asks the worker to drain, which an empty outbox
-   * ends at once.
-   */
   async support(): Promise<Support> {
     return { background: await this.registerSync() };
   }
 
   async enqueue(request: EnqueueRequest): Promise<Job> {
     const job = await this.outbox.enqueue(request);
-    // The worker sends it once the page is gone; while the page is open it
-    // sends and retries too. The outbox lock keeps the two from sending twice.
     await this.registerSync();
     void this.send();
     return job;
@@ -72,7 +57,6 @@ export class BackgroundSyncWeb
     this.schedule(await this.outbox.drain({ all: true }));
   }
 
-  /** Sends what is due, then wakes up again for the next backoff while the page is open. */
   private async send(): Promise<void> {
     try {
       const left = await this.outbox.drain();
@@ -85,7 +69,6 @@ export class BackgroundSyncWeb
 
   private schedule(left: Left): void {
     clearTimeout(this.timer);
-    // Offline, nothing can be sent: the `online` watcher sends again when it is back.
     if (left.nextAt === null || this.env.online?.() === false) return;
     const delay = Math.max(0, left.nextAt - (this.env.now ?? Date.now)());
     this.timer = setTimeout(() => void this.send(), delay);
@@ -99,7 +82,6 @@ export class BackgroundSyncWeb
     }
   }
 
-  /** Asks the service worker to drain; false when Background Sync is missing or refused. */
   private async registerSync(): Promise<boolean> {
     const sync = await this.syncManager();
     if (sync === undefined) return false;

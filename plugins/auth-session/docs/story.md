@@ -27,6 +27,8 @@ leaves the page to sign in, and comes back.
 `accounts`, also in `service`, gives that sheet to auth-toolkit, so most apps
 never call it themselves.
 
+What each platform does, and why, is in [docs/platforms.md](./platforms.md).
+
 ## The doors
 
 There are none, and no exceptions. A part uses only the parts below it, and

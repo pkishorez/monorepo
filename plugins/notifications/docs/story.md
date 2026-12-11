@@ -20,6 +20,8 @@ Capacitor's own `@capacitor/local-notifications` shows each one, now or later.
 Anywhere else, the desktop app included, `service` loads `browser`, only then,
 and offers only the ones shown at once.
 
+What each platform does, and why, is in [docs/platforms.md](./platforms.md).
+
 ## The doors
 
 There are none, and no exceptions. A part uses only the parts below it, and

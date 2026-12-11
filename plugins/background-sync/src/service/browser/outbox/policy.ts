@@ -1,20 +1,17 @@
 import type { Job } from '../../../contract/index.ts';
 
-/** A job as the outbox keeps it: the public job plus when it may next be tried. */
 export interface Stored extends Job {
   readonly nextAt: number;
 }
 
-/** What one try came back with: an HTTP status, or a network error. */
 export type Outcome =
   | { readonly status: number }
   | { readonly status: null; readonly error: string };
 
 export const MAX_ATTEMPTS = 10;
-const BASE_DELAY = 1_000;
-const MAX_DELAY = 5 * 60_000;
+const BASE_DELAY_MS = 1_000;
+const MAX_DELAY_MS = 5 * 60_000;
 
-/** 2xx is sent; network errors, 408, 429 and 5xx are worth another try; any other status is final. */
 export const classify = (
   status: number | null,
 ): 'sent' | 'retry' | 'failed' => {
@@ -24,11 +21,9 @@ export const classify = (
   return 'failed';
 };
 
-/** Wait before the next try, after `attempts` tries: 1s, 2s, 4s, ... capped at 5 minutes. */
 export const backoff = (attempts: number): number =>
-  Math.min(BASE_DELAY * 2 ** Math.max(0, attempts - 1), MAX_DELAY);
+  Math.min(BASE_DELAY_MS * 2 ** Math.max(0, attempts - 1), MAX_DELAY_MS);
 
-/** The job after one try ended with `outcome` at `now`. */
 export const settle = (job: Stored, outcome: Outcome, now: number): Stored => {
   const attempts = job.attempts + 1;
   const status = outcome.status;
@@ -55,7 +50,6 @@ export const settle = (job: Stored, outcome: Outcome, now: number): Stored => {
   return { ...job, state: 'failed', attempts, status, error };
 };
 
-/** The public job, without the outbox's own bookkeeping. */
 export const toJob = (stored: Stored): Job => {
   const { nextAt, ...job } = stored;
   void nextAt;

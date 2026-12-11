@@ -2,7 +2,6 @@ import { PluginError } from '../../../contract/index.ts';
 
 const CACHE = 'kestack-downloads';
 
-/** Cache keys are URLs; one made-up URL per id keeps two downloads of one URL apart. */
 const keyOf = (id: string): string =>
   `https://kestack-background-download.invalid/${encodeURIComponent(id)}`;
 
@@ -15,7 +14,6 @@ const cache = (): Promise<Cache> => {
     : storage.open(CACHE);
 };
 
-/** Keeps only the headers that describe the body, which is stored decoded. */
 const describing = (headers: Headers): Headers => {
   const kept = new Headers();
   for (const name of ['content-type', 'content-disposition']) {
@@ -25,7 +23,6 @@ const describing = (headers: Headers): Headers => {
   return kept;
 };
 
-/** Stores the body under the id; resolves once all of it is read. */
 export const saveFile = async (
   id: string,
   response: Response,

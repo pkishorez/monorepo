@@ -21,6 +21,8 @@ and save it, even with the app closed. `service` asks them for it, and keeps
 only the first link in the text. Anywhere else, `service` says there is no
 way to receive one, and why.
 
+What each platform does, and why, is in [docs/platforms.md](./platforms.md).
+
 ## The doors
 
 There are none, and no exceptions. A part uses only the parts below it, and

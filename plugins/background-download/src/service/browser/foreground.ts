@@ -1,27 +1,19 @@
-/**
- * The fallback without Background Fetch: this page fetches the file itself,
- * streams it into the cache, and records progress. It runs only while the
- * page is open; a Web Lock tells other tabs and the next load whether it
- * still runs.
- */
 import { type Entry, finishedEntry, type Store } from './store/index.ts';
 
-const PROGRESS_EVERY = 250;
+const PROGRESS_SAVED_EVERY_MS = 250;
 
 const lockName = (id: string) => `kestack-background-download/${id}`;
 
 const locks = (): LockManager | undefined =>
   (globalThis.navigator as Navigator | undefined)?.locks;
 
-/** Holds this download's lock while `run` runs, where the browser has Web Locks. */
-const holding = (id: string, run: () => Promise<void>): Promise<void> => {
+const holdingLock = (id: string, run: () => Promise<void>): Promise<void> => {
   const manager = locks();
   return manager === undefined
     ? run()
     : manager.request(lockName(id), run).then(() => {});
 };
 
-/** `null` when the server did not say, or said it for a compressed body. */
 const totalOf = (response: Response): number | null => {
   const encoding = response.headers.get('content-encoding');
   if (encoding !== null && encoding !== 'identity') return null;
@@ -40,14 +32,9 @@ const counting = (count: (bytes: number) => void) =>
 const active = (entry: Entry, next: Partial<Entry>): Entry | undefined =>
   finishedEntry(entry) ? undefined : { ...entry, ...next };
 
-/**
- * Downloads `entry` into the store. Never rejects: every outcome ends in the
- * entry's state. An aborted `signal` means it was cancelled or removed.
- */
 const ATTEMPTS = 3;
 
-/** A dropped connection, which is worth trying again; not an HTTP answer. */
-const isNetwork = (cause: unknown) =>
+const isDroppedConnection = (cause: unknown) =>
   cause instanceof TypeError ||
   (cause instanceof Error && /network/i.test(cause.message));
 
@@ -58,7 +45,7 @@ export const runForeground = (
   attempt = 1,
 ): Promise<void> => {
   let retry = false;
-  return holding(entry.id, async () => {
+  return holdingLock(entry.id, async () => {
     const { id } = entry;
     const failWith = (error: string) =>
       store.change(id, (current) =>
@@ -86,7 +73,7 @@ export const runForeground = (
         response.body?.pipeThrough(
           counting((bytes) => {
             received += bytes;
-            if (Date.now() - written < PROGRESS_EVERY) return;
+            if (Date.now() - written < PROGRESS_SAVED_EVERY_MS) return;
             written = Date.now();
             const now = received;
             void store
@@ -107,12 +94,11 @@ export const runForeground = (
           error: null,
         }),
       );
-      // Cancelled or removed while the body was stored: keep no orphan file.
       if (done === undefined) await store.dropFile(id).catch(() => {});
     } catch (cause) {
       await store.dropFile(id).catch(() => {});
       if (signal.aborted) return;
-      if (attempt < ATTEMPTS && isNetwork(cause)) {
+      if (attempt < ATTEMPTS && isDroppedConnection(cause)) {
         retry = true;
         return;
       }
@@ -130,10 +116,6 @@ export const runForeground = (
 const CLOSED =
   'The page closed before the download finished. Without Background Fetch, a download runs only while the app is open. Start it again.';
 
-/**
- * After a reload: a foreground download whose lock nobody holds lost its page,
- * so it is marked `failed` instead of staying `running` forever.
- */
 export const reconcileForeground = async (
   store: Store,
   entries: ReadonlyArray<Entry>,

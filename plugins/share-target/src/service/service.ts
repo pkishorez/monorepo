@@ -15,7 +15,6 @@ import type { SharedLink, ShareTargetSupport } from './support.ts';
 
 const LINK = /\bhttps?:\/\/[^\s<>"']+/i;
 
-/** The first web link in shared text, without the punctuation that ends a sentence. */
 export const linkIn = (text: string): string | null => {
   const found = LINK.exec(text)?.[0].replace(/[.,;:!?)\]]+$/, '');
   if (found === undefined) return null;
@@ -85,11 +84,9 @@ const plugin = (): ShareTargetPlugin =>
       import('./browser/index.ts').then((page) => new page.ShareTargetWeb()),
   });
 
-/** Links other apps share to this one, through the system's share sheet. */
 export class ShareTarget extends Context.Service<
   ShareTarget,
   {
-    /** `Receives` in the iOS and Android apps, with the links; `Unavailable` and why elsewhere. */
     readonly support: Effect.Effect<ShareTargetSupport>;
   }
 >()('@kestack/plugin-share-target/ShareTarget') {

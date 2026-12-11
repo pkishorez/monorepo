@@ -67,14 +67,12 @@ const ready = (plugin: GeolocationPlugin): Ready => ({
     ),
 });
 
-/** Where the page is and what runs there, as the service reads them. */
 export interface Here {
   readonly on: Platform;
   readonly native: boolean;
   readonly locates: boolean;
 }
 
-/** The support union for `here`, over `plugin`, read afresh each time. */
 export const supportOf = (
   plugin: GeolocationPlugin,
   { on, native, locates }: Here,
@@ -122,11 +120,9 @@ const plugin = (): GeolocationPlugin =>
 const canLocate = () =>
   typeof navigator !== 'undefined' && navigator.geolocation !== undefined;
 
-/** Where the device is, once or as it moves, with the person's permission. */
 export class Location extends Context.Service<
   Location,
   {
-    /** What location can do here: `Ready`, `NeedsPermission`, `Denied`, or `Unavailable` and why. Read afresh each time. */
     readonly support: Effect.Effect<LocationSupport>;
   }
 >()('@kestack/plugin-location/Location') {

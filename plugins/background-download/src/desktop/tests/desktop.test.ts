@@ -13,11 +13,6 @@ vi.mock('electron', () => ({
 
 const { default: plugin } = await import('../desktop.ts');
 
-/*
- * The desktop version against a real HTTP server: made-up bytes, with
- * Range, and a slow route that can be cut off.
- */
-
 const bytes = (size: number) =>
   Buffer.from(Array.from({ length: size }, (_, at) => at % 251));
 
@@ -47,7 +42,7 @@ beforeAll(async () => {
     });
     if (url.pathname === '/slow') {
       response.write(body.subarray(from, from + 1024));
-      return; // never ends: the test cancels it
+      return;
     }
     response.end(body.subarray(from));
   });
@@ -163,12 +158,9 @@ describe('the desktop download', () => {
       title: 'R',
     });
     await until(() => (first.changes.at(-1)?.received ?? 0) >= 1024);
-    // Counted before it is written: wait until the 1 KB is on disk too.
     const file = join(first.dataDir, 'files', 'r');
     await until(() => existsSync(file) && statSync(file).size >= 1024);
-    // A quit: the plugin is gone with its download unfinished on disk.
     const again = make(first.dataDir);
-    // The server's slow route stops after 1 KB, so the resumed request asks for the rest.
     await until(() => ranges.includes('bytes=1024-'));
     expect((await again.methods.get({ id: 'r' })).download?.state).toBe(
       'running',

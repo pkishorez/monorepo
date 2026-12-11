@@ -1,21 +1,10 @@
 import { WEB_NAME } from './names.ts';
 import type { Stored } from './policy.ts';
 
-/**
- * The IndexedDB store both the page and the service worker read and write:
- * database `kestack-background-sync`, object store `jobs`, keyed by job id.
- */
 export interface Store {
-  /** Adds a new job; resolves false when the id is already taken. */
   readonly add: (job: Stored) => Promise<boolean>;
   readonly get: (id: string) => Promise<Stored | null>;
-  /** Every job, oldest first. */
   readonly all: () => Promise<ReadonlyArray<Stored>>;
-  /**
-   * Reads and writes one job in a single transaction. `change` returns the
-   * new job, or null to leave it. Resolves the written job, or null when the
-   * job is gone or unchanged.
-   */
   readonly update: (
     id: string,
     change: (job: Stored) => Stored | null,
@@ -55,7 +44,6 @@ export const openStore = (factory: IDBFactory): Store => {
   let db: Promise<IDBDatabase> | undefined;
   const database = () => {
     db ??= connect(factory).then((value) => {
-      // Another context upgrading the database closes this one; reopen next time.
       value.onversionchange = () => {
         value.close();
         db = undefined;
@@ -72,7 +60,6 @@ export const openStore = (factory: IDBFactory): Store => {
       const tx = await transaction('readwrite');
       const request = tx.objectStore(STORE).add(job);
       return new Promise((resolve, reject) => {
-        // A taken key fails the request: report it, and keep it from surfacing as an uncaught error.
         request.onerror = (event) => {
           if (request.error?.name !== 'ConstraintError') return;
           event.preventDefault();

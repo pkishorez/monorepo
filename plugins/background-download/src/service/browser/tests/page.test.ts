@@ -264,7 +264,6 @@ describe('after a reload', () => {
     vi.stubGlobal('fetch', () => new Promise(() => {}));
     const before = new BackgroundDownloadWeb();
     await before.start(request('a'));
-    // The page closes: nothing runs it any more, and nothing holds its lock.
     const after = new BackgroundDownloadWeb();
     const download = (await after.get({ id: 'a' })).download;
     expect(download?.state).toBe('failed');
@@ -385,7 +384,6 @@ describe('Background Fetch', () => {
     try {
       let settled = false;
       const started = page.start(request('a')).finally(() => (settled = true));
-      // Storage work between steps runs on real I/O; step the clock until start settles.
       for (let step = 0; step < 100 && !settled; step++) {
         await new Promise((resolve) =>
           queueMicrotask(() => resolve(undefined)),

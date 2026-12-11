@@ -31,6 +31,8 @@ part of it. When the network comes back, the browser wakes it, and it sends
 what is still in the same `outbox`. Only one of the two sends at a time, so a
 request is not sent by both.
 
+What each platform does, and why, is in [docs/platforms.md](./platforms.md).
+
 ## The doors
 
 A part uses only the parts below it, and `contract`, which is open to every

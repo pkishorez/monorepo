@@ -5,25 +5,18 @@ import {
   type Outbox,
 } from '../outbox/index.ts';
 
-/** A service-worker plugin, as `@kestack/web-platform/pwa/worker` runs it. */
 export interface WorkerPlugin {
   readonly name: string;
   readonly start: (global: ServiceWorkerGlobalScope) => void;
 }
 
-/** The Background Sync event; not in TypeScript's DOM types. */
 interface SyncEvent extends ExtendableEvent {
   readonly tag: string;
   readonly lastChance?: boolean;
 }
 
-/** How long one sync event keeps waiting out short backoffs before handing back to the browser. */
-const BUDGET = 60_000;
+const BUDGET_MS = 60_000;
 
-/**
- * Drains the outbox on the `kestack-background-sync` sync event. When jobs are
- * still pending at the end, the event fails, so the browser fires it again later.
- */
 export const backgroundSync: WorkerPlugin = {
   name: '@kestack/plugin-background-sync',
   start: (global) => {
@@ -37,10 +30,9 @@ export const backgroundSync: WorkerPlugin = {
   },
 };
 
-/** Rejects while jobs are left, which tells the browser to retry the sync later. */
 export const drainForSync = async (
   outbox: Outbox,
-  budget: number = BUDGET,
+  budget: number = BUDGET_MS,
 ): Promise<void> => {
   const left = await outbox.drainUntilIdle(budget);
   if (left.count > 0) {

@@ -23,6 +23,8 @@ Capacitor's own `@capacitor/share` opens it, and in the desktop app on a Mac,
 Anywhere else, `service` loads `browser`, only then, or copies the link to the
 clipboard itself.
 
+What each platform does, and why, is in [docs/platforms.md](./platforms.md).
+
 ## The doors
 
 There are none, and no exceptions. A part uses only the parts below it, and

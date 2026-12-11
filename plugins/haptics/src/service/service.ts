@@ -26,22 +26,15 @@ const OUTCOME: Record<Outcome, NotificationType> = {
   error: 'ERROR',
 };
 
-/**
- * A call that may not be felt. A tap that does not play is nothing a page
- * can act on, so a refusal is dropped rather than failed.
- */
 const felt = (call: () => Promise<void>): Effect.Effect<void> =>
   Effect.tryPromise(call).pipe(Effect.ignore);
 
-/** Where the page is and what runs there, as the service reads them. */
 export interface Here {
   readonly on: Platform;
   readonly native: boolean;
-  /** Whether the browser has the Vibration API. */
   readonly vibrates: boolean;
 }
 
-/** The support union for `here`, over `plugin`. */
 export const supportOf = (
   plugin: HapticsPlugin,
   { on, native, vibrates }: Here,
@@ -59,7 +52,6 @@ export const supportOf = (
         await plugin.selectionEnd();
       }),
     };
-  // Desktop Chrome has `navigator.vibrate` too, with nothing to move.
   if (vibrates && on.shell === 'web' && on.os === 'android')
     return {
       _tag: 'VibrateOnly',
@@ -85,11 +77,9 @@ const plugin = (): HapticsPlugin =>
 const canVibrate = () =>
   typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
 
-/** Touch feedback: taps, outcomes and ticks the person feels. */
 export class Haptics extends Context.Service<
   Haptics,
   {
-    /** What touch feedback can do here: `Feedback`, `VibrateOnly`, or `Unavailable` and why. */
     readonly support: Effect.Effect<HapticsSupport>;
   }
 >()('@kestack/plugin-haptics/Haptics') {

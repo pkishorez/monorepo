@@ -14,7 +14,6 @@ import {
 import { toNotificationError } from './error.ts';
 import type { Note, NotificationsSupport, Pending } from './support.ts';
 
-/** A fresh 31-bit id, as Android requires of a notification's. */
 const freshId = () => Math.floor(Math.random() * 2 ** 31);
 
 const toPending = ({
@@ -46,16 +45,13 @@ const showWith =
       catch: toNotificationError,
     }).pipe(Effect.asVoid);
 
-/** Where the page is and what runs there, as the service reads them. */
 export interface Here {
   readonly on: Platform;
   readonly native: boolean;
   readonly notifies: boolean;
-  /** Whether the page is a PWA opened from the home screen. */
   readonly installed: boolean;
 }
 
-/** The support union for `here`, over `plugin`, read afresh each time. */
 export const supportOf = (
   plugin: LocalNotificationsPlugin,
   { on, native, notifies, installed }: Here,
@@ -147,11 +143,9 @@ const installed = () =>
   (window.matchMedia?.('(display-mode: standalone)').matches === true ||
     (navigator as { readonly standalone?: boolean }).standalone === true);
 
-/** Notifications from the app: now everywhere they exist, and for later in the apps. */
 export class Notifications extends Context.Service<
   Notifications,
   {
-    /** What notifications can do here: `Ready`, `ShowOnly`, `NeedsPermission`, `Denied`, or `Unavailable` and why. Read afresh each time. */
     readonly support: Effect.Effect<NotificationsSupport>;
   }
 >()('@kestack/plugin-notifications/Notifications') {

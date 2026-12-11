@@ -9,7 +9,6 @@ import { fromBase64 } from '../shared/index.ts';
 import { type DownloadError, toDownloadError } from './error.ts';
 import { type DownloadSupport, supportOf } from './support.ts';
 
-/** Copies only the contract's fields, so the service hands out exactly a `Download`. */
 const toDownload = (raw: Download): Download => ({
   id: raw.id,
   url: raw.url,
@@ -23,13 +22,8 @@ const toDownload = (raw: Download): Download => ({
 const attempt = <A>(call: () => Promise<A>): Effect.Effect<A, DownloadError> =>
   Effect.tryPromise({ try: call, catch: toDownloadError });
 
-/** Bytes per `read` call: base64 makes each answer a third bigger on the bridge. */
 export const CHUNK = 2 * 1024 * 1024;
 
-/**
- * Reads the whole file through `read`, chunk by chunk, into one Blob. All of
- * it lands in memory, so this suits files of tens of megabytes, not films.
- */
 const readAll = (
   plugin: BackgroundDownloadPlugin,
   id: string,
@@ -45,17 +39,14 @@ const readAll = (
       const bytes = fromBase64(chunk.data);
       parts.push(bytes);
       offset += bytes.length;
-      // An empty chunk ends it too, so a wrong `eof` cannot loop forever.
       if (chunk.eof || bytes.length === 0) return new Blob(parts, { type });
     }
   });
 
-/** The service's members over any raw plugin (web, native, or a test fake), on `on`. */
 export const bridge = (
   plugin: BackgroundDownloadPlugin,
   on: Platform = here(),
 ) => {
-  /** Blob URLs `src` built from `read`, revoked when replaced or removed, as the web page does. */
   const urls = new Map<string, string>();
   const revoke = (id: string) => {
     const url = urls.get(id);
@@ -96,7 +87,6 @@ export const bridge = (
         Effect.orDie,
       ),
 
-    /** The plugin's URL, or, when it has none the page can load, a blob URL of the file read through `read`. */
     src: (id: string): Effect.Effect<string, DownloadError> =>
       attempt(() => plugin.src({ id })).pipe(
         Effect.flatMap(({ url, type }) =>
@@ -113,7 +103,6 @@ export const bridge = (
         ),
       ),
 
-    /** Up to `length` bytes of a `done` download's file from `offset`; `eof` when none follow. */
     read: (
       id: string,
       offset: number,
@@ -126,7 +115,6 @@ export const bridge = (
         Effect.map(({ data, eof }) => ({ bytes: fromBase64(data), eof })),
       ),
 
-    /** One plugin listener per run of the stream, removed when the stream ends. */
     changes: Stream.callback<Download>((queue) =>
       Effect.acquireRelease(
         Effect.promise(() =>

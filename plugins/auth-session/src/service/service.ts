@@ -4,25 +4,15 @@ import { PLUGIN_NAME, type AuthSessionPlugin } from '../contract/index.ts';
 import { bridge } from './bridge.ts';
 import type { AuthSessionSupport } from './support.ts';
 
-/**
- * The raw plugin for where the page runs: ASWebAuthenticationSession on
- * iOS, a Custom Tab on Android, the system browser from the desktop shell,
- * and in a browser the web one, which has no sheet.
- */
 const plugin = (): AuthSessionPlugin =>
   pluginFor<AuthSessionPlugin>(PLUGIN_NAME, {
     web: () =>
       import('./browser/index.ts').then((page) => new page.AuthSessionWeb()),
   });
 
-/** Sign-in through the operating system's sign-in sheet, in a native app. */
 export class AuthSession extends Context.Service<
   AuthSession,
   {
-    /**
-     * What sign-in can do here: a `Sheet` to `open` in the apps, or
-     * `Unavailable` and why, as in a browser.
-     */
     readonly support: Effect.Effect<AuthSessionSupport>;
   }
 >()('@kestack/plugin-auth-session/AuthSession') {
@@ -31,11 +21,6 @@ export class AuthSession extends Context.Service<
     () => bridge(plugin()),
   );
 
-  /**
-   * This service in the shape of auth-toolkit's `SignInSheet`, for
-   * `browser({ url, sheet })`: `scheme` is the one the app is opened with
-   * when sign-in ends, which the Auth Worker lists in `nativeSchemes`.
-   */
   static readonly signInSheet = (scheme: string) =>
     Effect.map(AuthSession, ({ support }) => ({
       scheme,

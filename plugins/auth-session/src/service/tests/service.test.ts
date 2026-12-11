@@ -9,7 +9,6 @@ import { AuthSession, AuthSessionError } from '../index.ts';
 const callback = 'app.test://signed-in?code=abc';
 const ios: Platform = { shell: 'ios', os: 'ios' };
 
-/** A raw plugin whose `open` answers with `answer`, like native code would. */
 const fakePlugin = (answer: () => Promise<{ url: string }>) =>
   ({
     support: async () => ({ available: true }),
@@ -30,7 +29,6 @@ const run = <A, E>(
 
 const support = Effect.flatMap(AuthSession, (auth) => auth.support);
 
-/** Opens the sheet, which the test expects to be there. */
 const open = Effect.gen(function* () {
   const here = yield* support;
   if (here._tag !== 'Sheet') return yield* Effect.die('no sheet');

@@ -9,7 +9,11 @@ kept across restarts. It also covers what each platform cannot do.
 - **Store.** IndexedDB database `kestack-background-sync`, object store
   `jobs`, keyed by job id. The page and the service worker share it. An
   enqueue with a taken id fails inside the same transaction, so two tabs
-  cannot both add it.
+  cannot both add it. When another tab needs a newer version of the database,
+  this one closes its own and opens it again at the next call.
+- **Order.** Oldest first, by the time a job was added. Two jobs added by one
+  page in the same millisecond are given different times, so they keep their
+  order.
 - **One sender.** A context sends only while it holds the Web Lock
   `kestack-background-sync`, so the page and the worker never send the same
   job at once. Without Web Locks, sends are serialized only within one
@@ -19,6 +23,10 @@ kept across restarts. It also covers what each platform cannot do.
   `sending` when a drain takes the lock was cut off by a reload or crash. It
   goes back to `pending` and is sent again. The server's idempotency check
   absorbs the repeat.
+- **One bad job.** When storage fails for one job, the drain goes on with the
+  rest.
+- **The reply** is read to its end and dropped, so the browser can free the
+  connection.
 - **Changes.** Every write is announced on BroadcastChannel
   `kestack-background-sync`. The page relays changes from the worker to
   `changes`.
@@ -33,6 +41,9 @@ kept across restarts. It also covers what each platform cannot do.
   pending, it rejects the event's `waitUntil` promise, so the browser fires
   the sync again later, on its own schedule (minutes apart, a few times).
   `support` is `Background` via `BackgroundSync`.
+- **Asking for `support` registers a sync.** A browser may have the API and
+  still refuse it, so trying is the only way to know. The sync only asks the
+  worker to drain, and with an empty outbox that ends at once.
 - **Without it** (Safari, Firefox, and the iOS home-screen PWA): only the
   page sends, while it is open. `support` is `WhileOpen`,
   `BrowserLacksBackgroundSync`.

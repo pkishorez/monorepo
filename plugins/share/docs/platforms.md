@@ -7,8 +7,11 @@ where the page copies instead.
 
 - **Version.** `@capacitor/share`, which the app installs and `cap sync`
   builds in. `support` is `ShareSheet` via `iOS`.
+  Our web version has the same name and methods as Capacitor's plugin, so one
+  contract covers both.
 - **Setup.** None.
 - **What it reports.** Closing the sheet fails `share` with `Cancelled`.
+  Capacitor says it only in words, "Share canceled", so the service reads them.
   A share that went through succeeds; which app was picked is not passed on.
 - **Without the plugin.** `support` is `CopyOnly`. The service offers the
   web view's Web Share only in a browser.

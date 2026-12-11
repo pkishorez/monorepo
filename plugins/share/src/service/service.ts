@@ -25,11 +25,9 @@ const VIA = {
   web: 'WebShare',
 } as const;
 
-/** The words a paste gets: the link when there is one, else the title and the words. */
 export const pasted = ({ title, text, url }: Content): string =>
   url ?? [title, text].filter((each) => each !== undefined).join('\n');
 
-/** Where the page is and what runs there, as the service reads them. */
 export interface Here {
   readonly on: Platform;
   readonly native: boolean;
@@ -37,7 +35,6 @@ export interface Here {
   readonly copy: (text: string) => Promise<void>;
 }
 
-/** The support union for `here`, over `plugin`. */
 export const supportOf = (
   plugin: SharePlugin,
   { on, native, webShare, copy }: Here,
@@ -66,11 +63,9 @@ const plugin = (): SharePlugin =>
     web: () => import('./browser/index.ts').then((page) => new page.ShareWeb()),
   });
 
-/** Sharing what the person is looking at with another app, or copying it where there is no share sheet. */
 export class Share extends Context.Service<
   Share,
   {
-    /** What sharing can do here: a `ShareSheet`, or `CopyOnly`. */
     readonly support: Effect.Effect<ShareSupport>;
   }
 >()('@kestack/plugin-share/Share') {

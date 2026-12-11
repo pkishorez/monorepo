@@ -1,8 +1,11 @@
-/** Base64 of bytes, in slices so a large chunk does not overflow the call stack. */
+const ARGUMENTS_A_CALL_CAN_TAKE = 0x8000;
+
 export const toBase64 = (bytes: Uint8Array): string => {
   let binary = '';
-  for (let at = 0; at < bytes.length; at += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  for (let at = 0; at < bytes.length; at += ARGUMENTS_A_CALL_CAN_TAKE) {
+    binary += String.fromCharCode(
+      ...bytes.subarray(at, at + ARGUMENTS_A_CALL_CAN_TAKE),
+    );
   }
   return btoa(binary);
 };

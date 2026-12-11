@@ -22,6 +22,8 @@ else, the desktop app included, `service` loads `browser`, only then. Each
 version fails in its own words, and `service` turns them into one
 `LocationError`.
 
+What each platform does, and why, is in [docs/platforms.md](./platforms.md).
+
 ## The doors
 
 There are none, and no exceptions. A part uses only the parts below it, and
