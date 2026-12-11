@@ -19,7 +19,7 @@ export const Plugin = {
   appUrl,
 } as const;
 
-export { NotSaved, PageShell, Place } from './actor-page/index.js';
+export { NotSaved, PageShell, PageStack, Place } from './actor-page/index.js';
 export {
   Computer,
   Reach,

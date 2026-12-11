@@ -134,6 +134,7 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 | `Session`         | The Schema of one answer of `/connect/computers`: the Active Account and its Computers.                                                                                                                             |
 | `Reach`           | The Schema of whether this page reaches Connect: it answers, this device is offline, or it is silent and why.                                                                                                       |
 | `PageShell`       | The layout of an App inside its Page: buttons at the top right (`end`), a page opened from another (`inner`, with its own title, line and way back), a dock at the foot, and the gutter.                            |
+| `PageStack`       | An App's pages, each over the one before it: a swipe to the right goes back, as the back button does, and the page below keeps its place. Each is a `PageShell`, with `inner` from the second on.                   |
 | `NotSaved`        | One red line for a change a Computer did not take, with Try again.                                                                                                                                                  |
 | `fakeConnect`     | Computers, their Status and this phone's network as a Fake's state and Controls, for an App's Stories.                                                                                                              |
 
@@ -193,12 +194,12 @@ export default Plugin.server(TodosPlugin, {
 
 ### Check the Computer before starting
 
-Video can do nothing without two programs, so it says how to install each
+Library can do little without two programs, so it says how to install each
 one that is missing. The User sees the messages in the Hub and on the app's
 own page.
 
 ```ts
-export default Plugin.server(VideoPlugin, {
+export default Plugin.server(LibraryPlugin, {
   checks: [
     Plugin.hasProgram(
       'yt-dlp',
@@ -322,7 +323,7 @@ export default Plugin.ui(BooksPlugin, BooksView, {
   twice, the second time over `Transports.fake({ session: Stream.never, … })`,
   to see what a page opened offline shows.
 - A Plugin's own `layer` may use what the kit gives (`Files`, `Account`,
-  `Transport`, `Phone` and the Replicas), as Video's offline copies use `Files`.
+  `Transport`, `Phone` and the Replicas), as Library's offline copies use `Files`.
 - `Files.at(computer).keep({ key, title, path })` keeps one of the Plugin's
   Files on this device. In a browser it streams it into OPFS. Inside
   Connect's apps the phone downloads it through a signed File link, even

@@ -9,10 +9,12 @@ import {
 import type { ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeftIcon } from 'lucide-react';
+import { motion, useMotionValue, useTransform } from 'motion/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import type { Line } from '../../logic/shared/index.js';
 import { GUTTER, HAIRLINE } from './classes.js';
 import { PageContext } from './page-context.js';
+import { PageLayerContext } from './page-layer.js';
 import { StatusLine } from './status-line.js';
 
 export interface PageShellProps {
@@ -33,13 +35,19 @@ function InnerTitle({
   back,
   onBack,
 }: NonNullable<PageShellProps['inner']>) {
+  const layer = useContext(PageLayerContext);
+  const still = useMotionValue(0);
+  const opacity = useTransform(layer?.gone ?? still, [0, 0.6], [1, 0]);
   return (
-    <div className="flex min-w-0 items-start gap-0.5">
+    <motion.div
+      style={{ opacity }}
+      className="flex min-w-0 items-start gap-0.5"
+    >
       <Button
         variant="ghost"
         size="icon"
         aria-label={`Back to ${back}`}
-        onClick={onBack}
+        onClick={layer?.back ?? onBack}
         className="-mt-1.5 -ml-3 shrink-0 pointer-fine:-mt-0.5"
       >
         <ChevronLeftIcon aria-hidden />
@@ -54,21 +62,21 @@ function InnerTitle({
           />
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
-const useEdges = () => {
+const useEdges = (covered: boolean) => {
   const { scrolled } = useContext(PageContext);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
   const measure = useCallback(() => {
     const at = scroller.current;
-    if (at === null) return;
+    if (at === null || covered) return;
     scrolled(at.scrollTop > 2);
     setOver(at.scrollHeight - at.scrollTop - at.clientHeight > 2);
-  }, [scrolled]);
+  }, [covered, scrolled]);
   useEffect(() => {
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -100,21 +108,28 @@ const useFadeBetween = (
 
 export function PageShell({ end, inner, dock, children }: PageShellProps) {
   const page = useContext(PageContext);
-  const { scroller, content, over, measure } = useEdges();
+  const layer = useContext(PageLayerContext);
+  const covered = layer?.covered ?? false;
+  const { scroller, content, over, measure } = useEdges(covered);
   useFadeBetween(page.computer, scroller, content);
   const docked = dock !== undefined && dock !== null;
   const within = inner !== undefined;
   const { within: tell } = page;
   useLayoutEffect(() => {
+    if (covered) return;
     tell(within);
     return () => tell(false);
-  }, [tell, within]);
+  }, [tell, within, covered]);
+  useLayoutEffect(() => {
+    if (layer !== null) layer.onBack.current = inner?.onBack ?? (() => {});
+  });
   return (
     <div className="flex h-full min-h-0 flex-col">
       {page.title !== null &&
         within &&
+        !covered &&
         createPortal(<InnerTitle {...inner} />, page.title)}
-      {page.end !== null && createPortal(end, page.end)}
+      {page.end !== null && !covered && createPortal(end, page.end)}
       <div
         ref={scroller}
         onScroll={measure}
