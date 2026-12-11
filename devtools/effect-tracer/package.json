@@ -35,8 +35,7 @@
     "build": "tsc",
     "build:watch": "tsc --watch",
     "fmt": "vp fmt",
-    "lint": "vp check src package.json tsconfig.json laymos.config.json && pnpm lint:tsc && pnpm lint:laymos",
-    "lint:laymos": "laymos lint",
+    "lint": "vp check src package.json tsconfig.json monoverse.json && pnpm lint:tsc && node ../monoverse/src/cli/main.ts lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vp test src",
     "test:watch": "vp test src --watch"
@@ -56,6 +55,7 @@
     "@opentelemetry/semantic-conventions": "catalog:"
   },
   "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "effect": "catalog:",

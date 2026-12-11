@@ -28,16 +28,15 @@
   ],
   "exports": {
     ".": {
-      "@kestack/source": "./src/capacitor/index.ts",
-      "types": "./dist/capacitor/index.d.ts",
-      "default": "./dist/capacitor/index.js"
+      "@kestack/source": "./src/cli/capacitor/index.ts",
+      "types": "./dist/cli/capacitor/index.d.ts",
+      "default": "./dist/cli/capacitor/index.js"
     }
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc && laymos lint",
-    "lint:tsc": "tsc --noEmit",
+    "lint": "vp check && tsc --noEmit && node ../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run"
   },
   "dependencies": {
@@ -48,9 +47,9 @@
     "@kestack/web-platform": "workspace:*"
   },
   "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@types/node": "catalog:",
-    "laymos": "workspace:*",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

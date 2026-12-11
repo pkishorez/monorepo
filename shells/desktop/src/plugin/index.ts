@@ -1,4 +1,3 @@
-// What a plugin's desktop version is written with.
 export { desktopPlugin } from './plugin.ts';
 
 export type {

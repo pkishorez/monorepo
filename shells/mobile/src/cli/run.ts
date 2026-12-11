@@ -9,26 +9,14 @@ import {
   indexPage,
   offlinePage,
   WEB_DIR,
-} from '../capacitor/index.ts';
+} from './capacitor/index.ts';
 import {
   checkAndroidManifest,
   checkIosPlist,
   NativeProjectError,
   stampAndroid,
   stampIos,
-} from '../native/index.ts';
-
-/*
- * `kestack-mobile sync [--url <https://...>]`, run in the app's folder:
- *
- * 1. Read    the app's `shell.config.ts`.
- * 2. Write   Capacitor's config and the shell's own pages from it. The
- *            shells load `--url`, else `SHELL_URL`, else the config's
- *            `url`: a PR's preview or a dev server for testing.
- * 3. Stamp   the config's `build` on the iOS and Android projects there
- *            are, and check each against the config.
- * 4. Sync    with Capacitor, which adds every plugin's native half.
- */
+} from './native/index.ts';
 
 const USAGE = 'Usage: kestack-mobile sync [--url <https://...>]';
 
@@ -63,8 +51,7 @@ const write = (path: string, text: string) => {
   writeFileSync(path, text);
 };
 
-/** Rewrites `path` with `change`, if the project has it. */
-const update = (path: string, change: (text: string) => string) => {
+const updateIfPresent = (path: string, change: (text: string) => string) => {
   if (!existsSync(path)) return false;
   const before = readFileSync(path, 'utf8');
   const after = change(before);
@@ -75,20 +62,23 @@ const update = (path: string, change: (text: string) => string) => {
 const stamp = (root: string, shell: ShellConfig, url: string) => {
   const android = join(root, 'android');
   if (existsSync(android)) {
-    update(join(android, 'app/build.gradle'), (text) =>
+    updateIfPresent(join(android, 'app/build.gradle'), (text) =>
       stampAndroid(text, shell),
     );
-    update(join(android, 'app/src/main/AndroidManifest.xml'), (text) => {
-      checkAndroidManifest(text, shell);
-      return text;
-    });
+    updateIfPresent(
+      join(android, 'app/src/main/AndroidManifest.xml'),
+      (text) => {
+        checkAndroidManifest(text, shell);
+        return text;
+      },
+    );
   }
   const ios = join(root, 'ios/App');
   if (existsSync(ios)) {
-    update(join(ios, 'App.xcodeproj/project.pbxproj'), (text) =>
+    updateIfPresent(join(ios, 'App.xcodeproj/project.pbxproj'), (text) =>
       stampIos(text, shell),
     );
-    update(join(ios, 'App/Info.plist'), (text) => {
+    updateIfPresent(join(ios, 'App/Info.plist'), (text) => {
       checkIosPlist(text, url);
       return text;
     });
@@ -132,7 +122,6 @@ const sync = async (args: ReadonlyArray<string>) => {
   capacitorSync(root);
 };
 
-/** Runs `kestack-mobile` with its arguments. */
 export const run = async (args: ReadonlyArray<string>) => {
   const [command, ...rest] = args;
   if (command === 'sync') await sync(rest);

@@ -45,17 +45,17 @@ const tolerateUnavailableCollector = <Exporter extends object>(
     },
   });
 
-// A batch processor rejects a flush with its own timer when the exporter is
-// slow, so a missing collector must be tolerated here too, not only in the
-// exporter.
+const tolerateFlushTimeout = (flushed: Promise<void>): Promise<void> =>
+  flushed.catch(() => undefined);
+
 const sequencedSpans = (inner: SpanProcessor): SpanProcessor => ({
   onStart: (span, context) => {
     span.setAttribute(sequenceAttribute, nextSequence());
     inner.onStart(span, context);
   },
   onEnd: (span) => inner.onEnd(span),
-  forceFlush: () => inner.forceFlush().catch(() => undefined),
-  shutdown: () => inner.shutdown().catch(() => undefined),
+  forceFlush: () => tolerateFlushTimeout(inner.forceFlush()),
+  shutdown: () => tolerateFlushTimeout(inner.shutdown()),
 });
 
 const sequencedLogs = (inner: LogRecordProcessor): LogRecordProcessor => ({
@@ -63,8 +63,8 @@ const sequencedLogs = (inner: LogRecordProcessor): LogRecordProcessor => ({
     record.setAttribute(sequenceAttribute, nextSequence());
     inner.onEmit(record, context);
   },
-  forceFlush: () => inner.forceFlush().catch(() => undefined),
-  shutdown: () => inner.shutdown().catch(() => undefined),
+  forceFlush: () => tolerateFlushTimeout(inner.forceFlush()),
+  shutdown: () => tolerateFlushTimeout(inner.shutdown()),
 });
 
 export const makeOtlpLayer = (options: {

@@ -1,9 +1,3 @@
-/*
- * The one page of the desktop shell's own, shown when the site cannot be
- * reached and its service worker has nothing yet: the first launch
- * without a network. It opens the site again once back online.
- */
-
 const escape = (text: string) =>
   text.replace(
     /[&<>"']/g,
@@ -13,7 +7,6 @@ const escape = (text: string) =>
       ]!,
   );
 
-/** The offline page for the app `name` on the site `url`, as a data URL. */
 export const offlinePage = (name: string, url: string) => {
   const html = `<!doctype html>
 <html lang="en">

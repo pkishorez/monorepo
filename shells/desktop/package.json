@@ -45,8 +45,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc && laymos lint",
-    "lint:tsc": "tsc --noEmit",
+    "lint": "vp check && tsc --noEmit && node ../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run"
   },
   "dependencies": {
@@ -59,10 +58,10 @@
     "vite": "^8.0.0"
   },
   "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@types/node": "catalog:",
     "electron": "catalog:",
-    "laymos": "workspace:*",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

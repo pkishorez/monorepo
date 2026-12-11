@@ -29,15 +29,12 @@ interface RequestQueueOptions {
   readonly shutdownTimeout: Duration.Input;
 }
 
-/** Creates the ordered, batching transport used by development telemetry. */
 export const makeRequestQueue = (options: RequestQueueOptions) =>
   Effect.gen(function* () {
     const queue = yield* Queue.unbounded<ExportRequest, Cause.Done>();
     const pending = new Map<string | symbol, ExportRequest>();
     let closed = false;
 
-    // OTLP permits multiple resource groups in one request. Preserve each
-    // record's resource/scope metadata while combining requests by signal URL.
     const flush = () => {
       const batches = new Map<string, ExportRequest>();
       for (const request of pending.values()) {
@@ -119,7 +116,6 @@ export const makeRequestQueue = (options: RequestQueueOptions) =>
     return {
       offer: (request) => offer(Symbol(), request),
       offerProvisionalSpan: (spanKey, request) => offer(spanKey, request),
-      // Replace the provisional record if it has not been flushed yet.
       offerCompletedSpan: (spanKey, request) => offer(spanKey, request),
     } satisfies RequestQueue;
   });

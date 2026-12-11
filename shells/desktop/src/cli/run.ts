@@ -6,19 +6,6 @@ import { pathToFileURL } from 'node:url';
 import type { ShellConfig } from '@kestack/web-platform/shell/config';
 import { bundleDesktop, OUT_DIR } from './bundle.ts';
 
-/*
- * `kestack-desktop <command> [--url <https://...>]`, run in the app's
- * folder:
- *
- * - `build`    bundle the desktop app into `.shell/desktop`;
- * - `dev`      build it, then run it with Electron;
- * - `package`  build it, then make the app a person installs (a `.app`
- *              on macOS) in `.shell/desktop-app`, registered for the
- *              shell's scheme so the system browser's sign-in comes back.
- *
- * The app loads `--url`, else `SHELL_URL`, else the config's `url`.
- */
-
 const USAGE =
   'Usage: kestack-desktop <build|dev|package> [--url <https://...>]';
 
@@ -48,15 +35,19 @@ const loadShell = async (root: string): Promise<ShellConfig> => {
   return module.default ?? fail('shell.config.ts has no default export.');
 };
 
-/** Whether this CLI reads workspace packages from source, as it does in the kestack monorepo. */
-const fromSource = () =>
+const runsFromSource = () =>
   process.execArgv.some((arg) => arg.includes('@kestack/source'));
 
 const build = async (args: ReadonlyArray<string>) => {
   const root = process.cwd();
   const shell = await loadShell(root);
   const url = urlFrom(args, shell);
-  const built = await bundleDesktop({ root, shell, url, source: fromSource() });
+  const built = await bundleDesktop({
+    root,
+    shell,
+    url,
+    fromSource: runsFromSource(),
+  });
   console.log(
     `kestack-desktop: ${shell.name} ${shell.build} loads ${url}, with ${
       built.halves.length === 0 ? 'no desktop plugins' : built.halves.join(', ')
@@ -104,7 +95,6 @@ const packageApp = async (args: ReadonlyArray<string>) => {
   console.log(`kestack-desktop: made ${made}`);
 };
 
-/** Runs `kestack-desktop` with its arguments. */
 export const run = async (args: ReadonlyArray<string>) => {
   const [command, ...rest] = args;
   if (command === 'build') await build(rest);

@@ -3,20 +3,8 @@ import type {
   DesktopAnswer,
   DesktopBridge,
 } from '@kestack/web-platform/plugins';
-import {
-  ARGUMENT,
-  CALL,
-  EVENT,
-  type ShellArgument,
-} from '../channels/index.ts';
-
-/*
- * The page's one door into the desktop shell: `kestackShell` on its
- * window, put there before the page's own scripts run, so `platform()`
- * reads `desktop` from the first line of the app. It can call a plugin's
- * method and listen to a plugin's events, and nothing else of Electron or
- * Node is in reach of the page.
- */
+import { ARGUMENT, CALL, EVENT } from '../contract/index.ts';
+import type { ShellArgument } from '../contract/index.ts';
 
 const argument = process.argv.find((each) => each.startsWith(ARGUMENT));
 const { os, build, plugins }: ShellArgument =

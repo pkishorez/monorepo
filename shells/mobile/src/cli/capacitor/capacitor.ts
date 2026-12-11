@@ -1,25 +1,12 @@
 import type { ShellConfig } from '@kestack/web-platform/shell/config';
 
-/*
- * What Capacitor needs to make the iOS and Android shells, from the app's
- * one shell config. The shells load the live site, as a browser does
- * (ADR 0019): the same origin, cookies and service worker everywhere.
- * Capacitor still wants a web folder with an `index.html`; it holds the
- * one page of the shell's own, shown when the first launch finds no
- * network.
- */
-
-/** Where the shell's own pages go, beside the app's `package.json`. */
 export const WEB_DIR = '.shell/mobile';
 
-/** The `capacitor.config.json` for `shell`, loading `url`. */
 export const capacitorConfig = (shell: ShellConfig, url: string) => ({
   appId: shell.id,
   appName: shell.name,
   webDir: WEB_DIR,
   server: { url, errorPath: 'offline.html' },
-  // iOS runs a web view's service worker only on its App-Bound Domains,
-  // and then lets it navigate only there.
   ios: { limitsNavigationsToAppBoundDomains: true },
 });
 
@@ -32,7 +19,6 @@ const escape = (text: string) =>
       ]!,
   );
 
-/** The page shown when the first launch finds no network: it opens the site once back online. */
 export const offlinePage = (shell: ShellConfig, url: string) => `<!doctype html>
 <html lang="en">
   <head>
@@ -63,7 +49,6 @@ export const offlinePage = (shell: ShellConfig, url: string) => `<!doctype html>
 </html>
 `;
 
-/** Capacitor's required `index.html`: never shown, as the shells load the live site. */
 export const indexPage = (shell: ShellConfig) => `<!doctype html>
 <meta charset="utf-8" />
 <title>${escape(shell.name)}</title>

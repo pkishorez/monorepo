@@ -25,7 +25,8 @@ permissions. The app is registered for its scheme (its id), so the system
 browser's sign-in comes back to it. It is made from the same
 `shell.config.ts` as [`@kestack/mobile-shell`](../mobile); how plugins,
 platforms and shells fit together is in
-[docs/plugins.md](../../docs/plugins.md).
+[docs/plugins.md](../../docs/plugins.md). How this one is split, and where a
+change goes, is in [docs/story.md](./docs/story.md).
 
 ## Install
 
@@ -96,7 +97,11 @@ export default desktopPlugin<GreeterPlugin>('Greeter', ({ dataDir, emit }) => ({
 
 - A thrown value's `code` reaches the page's service with its message.
 - `emit` reaches the page's `addListener` on that event.
-- `dataDir` is the plugin's own folder, kept across launches.
+- `dataDir` is the plugin's own folder, kept across launches, and `shell` the
+  app's `shell.config.ts`.
+- `onOpenUrl` hears the URLs the app is opened with on its scheme, such as where
+  the system browser's sign-in ends. Call what it returns to stop.
+- `focus` brings the app's window to the front.
 - For some operating systems only, pass them: `desktopPlugin(name, make, { os: ['macos'] })`.
   Elsewhere the shell never calls `make`, and the page gets the web version,
   whose `support` says why it cannot work. Load native code inside `make`.

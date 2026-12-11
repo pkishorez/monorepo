@@ -1,7 +1,0 @@
-{
-  "$schema": "../../devtools/laymos/schema.json",
-  "sourceRoots": ["src"],
-  "rules": {
-    "src/cli": ["src/capacitor", "src/native"]
-  }
-}

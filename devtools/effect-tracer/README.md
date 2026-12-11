@@ -20,6 +20,9 @@ exporting provisional spans while they run.
 [laymos](../laymos/README.md) Stories use the recorder to attach traces to
 reports, and `apps/docs` uses it to drive a live trace panel.
 
+How the code is split, and where a change goes, is in
+[docs/story.md](./docs/story.md).
+
 ## Install
 
 ```sh

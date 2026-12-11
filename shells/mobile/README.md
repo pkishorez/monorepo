@@ -22,7 +22,8 @@ half of every plugin the app depends on. The desktop shell,
 [`@kestack/desktop-shell`](../desktop), is made from the same file.
 
 How plugins, platforms and shells fit together is in
-[docs/plugins.md](../../docs/plugins.md).
+[docs/plugins.md](../../docs/plugins.md). How this one is split, and where a
+change goes, is in [docs/story.md](./docs/story.md).
 
 ## Install
 

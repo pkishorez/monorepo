@@ -9,21 +9,13 @@ import type {
   DesktopPlugin,
 } from '../../plugin/index.ts';
 
-/*
- * The plugins the main process runs, and the one door the page calls
- * them through. A call is answered only for a page on the site's own
- * origin, in a window's main frame; everything else is refused.
- */
-
 type Method = (options: unknown) => unknown;
 
-/** The desktop OS Node reports, by the name the page knows it by. */
 export const desktopOs = (
   platform: NodeJS.Platform = process.platform,
 ): DesktopOs =>
   platform === 'darwin' ? 'macos' : platform === 'win32' ? 'windows' : 'linux';
 
-/** A thrown value as the page sees it: its message, and the plugin's `code` when it has one. */
 export const answerOf = (error: unknown): DesktopAnswer => {
   const code =
     typeof error === 'object' && error !== null && 'code' in error
@@ -44,11 +36,8 @@ export const answerOf = (error: unknown): DesktopAnswer => {
 
 export interface PluginHostOptions {
   readonly shell: ShellConfig;
-  /** The OS the shell runs on: a plugin for other ones is never made. */
   readonly os: DesktopOs;
-  /** The site's origin: the only one whose pages may call. */
   readonly origin: string;
-  /** Where each plugin keeps its folder. */
   readonly dataRoot: string;
   readonly plugins: ReadonlyArray<DesktopPlugin>;
   readonly emit: (plugin: string, event: string, data: unknown) => void;
@@ -56,7 +45,6 @@ export interface PluginHostOptions {
   readonly focus: () => void;
 }
 
-/** Makes every plugin for this OS, and answers the page's calls to them. */
 export const pluginHost = (options: PluginHostOptions) => {
   const made = new Map<string, Readonly<Record<string, unknown>>>();
   for (const plugin of options.plugins) {
@@ -79,8 +67,7 @@ export const pluginHost = (options: PluginHostOptions) => {
     );
   }
 
-  /** Whether `event` came from the site's page in a window's main frame. */
-  const trusted = (event: Pick<IpcMainInvokeEvent, 'senderFrame'>) => {
+  const fromTheSitesPage = (event: Pick<IpcMainInvokeEvent, 'senderFrame'>) => {
     const frame = event.senderFrame;
     if (frame === null || frame.parent !== null) return false;
     try {
@@ -96,7 +83,7 @@ export const pluginHost = (options: PluginHostOptions) => {
     method: unknown,
     input: unknown,
   ): Promise<DesktopAnswer> => {
-    if (!trusted(event))
+    if (!fromTheSitesPage(event))
       return answerOf(new Error('Only the app’s own page may call the shell.'));
     const methods = typeof plugin === 'string' ? made.get(plugin) : undefined;
     const run =

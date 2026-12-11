@@ -117,7 +117,6 @@ class ExportedSpan extends Tracer.NativeSpan {
   }
 }
 
-/** Creates the Effect tracer that exports provisional and completed spans. */
 export const makeTracer = (options: SpanExporterOptions) =>
   Tracer.make({
     span: (spanOptions) => new ExportedSpan(spanOptions, options),

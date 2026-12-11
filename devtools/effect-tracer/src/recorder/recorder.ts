@@ -9,6 +9,7 @@ import {
   References,
   Tracer,
 } from 'effect';
+import type { Fiber } from 'effect';
 import { nextSequence } from '../sequence/index.js';
 
 const DEFAULT_MAX_SPANS = 2_000;
@@ -83,10 +84,9 @@ export interface CapturedTrace {
 
 export interface TraceRecorderOptions {
   /**
-   * Stop recording after this many spans. Guards against unbounded programs -
-   * a loop wrapped in `Effect.withSpan` would otherwise exhaust memory.
+   * Stops recording after this many spans, 2000 unless set.
    *
-   * @default 2000
+   * A loop wrapped in `Effect.withSpan` would otherwise use up the memory.
    */
   readonly maxSpans?: number;
   /** Called as each span ends, for consumers that stream spans while the program runs. */
@@ -96,43 +96,36 @@ export interface TraceRecorderOptions {
   /** Called once, when `maxSpans` is first exceeded. */
   readonly onTruncated?: (limit: number) => void;
   /**
-   * Renders values that are not JSON-serialisable. Defaults to `String`.
+   * Writes a value JSON cannot hold as text, `String` unless set.
    *
-   * Exists so callers with a richer formatter (Vitest's `stringify`, say) keep
-   * their output rather than inheriting this package's.
+   * A caller with a richer formatter, such as Vitest's `stringify`, keeps its
+   * own output this way.
    */
   readonly formatValue?: (value: unknown) => string;
   /**
-   * Throw from {@link TraceRecorder.snapshot} if any span is still running.
+   * Makes `snapshot` throw while any span is still running, `false` unless set.
    *
-   * Suits batch consumers - a test that finished with an open span recorded
-   * something incoherent. Interactive consumers want the default `false`, where
-   * unfinished spans are reported with `status: 'running'`.
-   *
-   * @default false
+   * It suits a test, where an open span at the end means the recording is wrong.
+   * A live view leaves it off and reads `status: 'running'` instead.
    */
   readonly requireFinishedSpans?: boolean;
 }
 
 export interface TraceRecorder {
-  /**
-   * Installs the recorder's tracer and logger onto an Effect. Spans and logs
-   * produced anywhere inside it are recorded; nothing outside it is.
-   */
+  /** Records the spans and logs made anywhere inside an Effect, and nothing outside it. */
   readonly instrument: <A, E, R>(
     effect: Effect.Effect<A, E, R>,
   ) => Effect.Effect<A, E, R>;
-  /**
-   * Installs the recorder's tracer and logger into a Runtime once. Every
-   * Effect that Runtime subsequently runs is recorded, without wrapping each
-   * one in {@link TraceRecorder.instrument}.
-   */
+  /** Records every Effect a Runtime runs, without wrapping each one in `instrument`. */
   readonly layer: Layer.Layer<never>;
-  /** Everything recorded so far. Safe to call at any point, including mid-run. */
+  /** Gives everything recorded so far, at any time, even while the program runs. */
   readonly snapshot: () => CapturedTrace;
 }
 
 type NativeSpanOptions = ConstructorParameters<typeof Tracer.NativeSpan>[0];
+
+const unrecordedSpan = (options: NativeSpanOptions) =>
+  new Tracer.NativeSpan(options);
 
 class RecordedSpan extends Tracer.NativeSpan {
   readonly sequence: number;
@@ -180,8 +173,7 @@ export function makeTraceRecorder(
           truncated = true;
           onTruncated?.(maxSpans);
         }
-        // Still a real span, so children nest correctly - it is just not recorded.
-        return new Tracer.NativeSpan(spanOptions);
+        return unrecordedSpan(spanOptions);
       }
       const span = new RecordedSpan(spanOptions, nextSequence(), (ended) => {
         onSpanEnd?.(normalizeSpan(ended, toValue));
@@ -199,11 +191,8 @@ export function makeTraceRecorder(
       id: `log-${sequence}`,
       sequence,
       spanId: logOptions.fiber.cache.span?.spanId ?? null,
-      // The tracer stamps spans from Clock's nanosecond source while
-      // `logOptions.date` comes from `Date.now()`. Mixing them lets a log sort
-      // before the span it was written inside, so read the same clock here.
       timestamp: nanosToMillis(
-        logOptions.fiber.getRef(Clock.Clock).currentTimeNanosUnsafe(),
+        spanClockOf(logOptions.fiber).currentTimeNanosUnsafe(),
       ),
       level,
       message: toValue(
@@ -232,7 +221,7 @@ export function makeTraceRecorder(
         }
       }
     }
-    const normalized = sortSpans(
+    const normalized = parentsFirst(
       spans.map((span) => normalizeSpan(span, toValue)),
     );
     const recordedIds = new Set(normalized.map(({ spanId }) => spanId));
@@ -319,15 +308,15 @@ function normalizeSpan(
   };
 }
 
+function spanClockOf(fiber: Fiber.Fiber<unknown, unknown>): Clock.Clock {
+  return fiber.getRef(Clock.Clock);
+}
+
 function nanosToMillis(nanos: bigint): number {
   return Number(nanos) / 1_000_000;
 }
 
-/**
- * Orders spans parent-first, siblings by start time. Spans whose parent was not
- * recorded (a truncated or out-of-scope parent) are treated as roots.
- */
-function sortSpans(spans: readonly CapturedSpan[]): CapturedSpan[] {
+function parentsFirst(spans: readonly CapturedSpan[]): CapturedSpan[] {
   const byId = new Map(spans.map((span) => [span.spanId, span]));
   const children = new Map<string | null, CapturedSpan[]>();
   for (const span of spans) {

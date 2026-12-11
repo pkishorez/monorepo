@@ -5,93 +5,132 @@ import {
   ipcMain,
   session,
   shell as system,
-  type WebContents,
 } from 'electron';
+import type { WebContents } from 'electron';
 import type { ShellConfig } from '@kestack/web-platform/shell/config';
 import type { DesktopPlugin } from '../../plugin/index.ts';
-import {
-  ARGUMENT,
-  CALL,
-  EVENT,
-  type ShellArgument,
-} from '../channels/index.ts';
+import { ARGUMENT, CALL, EVENT } from '../contract/index.ts';
+import type { ShellArgument } from '../contract/index.ts';
 import { appLinks } from './links.ts';
 import { offlinePage } from './offline.ts';
 import { desktopOs, pluginHost } from './plugins.ts';
 
-/*
- * The desktop shell: one window on the live site, as a browser tab would
- * be, with the app's plugins in its main process.
- *
- * 1. App      named and kept by its id (its folder, its one instance, its
- *             scheme), so every app made with this shell is its own.
- * 2. Window   the site in the default session, which is kept on disk, so
- *             its service worker, caches and cookies outlive a restart.
- *             Contexts are isolated and sandboxed; the preload script
- *             gives the page `kestackShell` and nothing else.
- * 3. Bridge   the page's calls to the plugins, answered only for the
- *             site's own origin.
- * 4. Guard    the window stays on the site: any other link opens in the
- *             system browser, and only the site is granted permissions.
- * 5. Offline  the shell's own page when the site cannot be reached and
- *             its service worker has nothing yet.
- *
- * On macOS, closing the window leaves the app running, as Mac apps do, so
- * work in the main process (a download) goes on; the Dock icon opens the
- * window again.
- */
-
 export interface StartOptions {
   readonly shell: ShellConfig;
-  /** The live site this build loads: the config's `url` unless the build was pointed elsewhere. */
   readonly url: string;
-  /** The desktop versions of the app's plugins. */
   readonly plugins: ReadonlyArray<DesktopPlugin>;
-  /** The bundled preload script. */
   readonly preload: string;
 }
 
-/** Network failures that mean the site cannot be reached, rather than a page that failed. */
-const UNREACHABLE = new Set([
-  -21, // NETWORK_CHANGED
-  -100, // CONNECTION_CLOSED
-  -101, // CONNECTION_RESET
-  -102, // CONNECTION_REFUSED
-  -104, // CONNECTION_FAILED
-  -105, // NAME_NOT_RESOLVED
-  -106, // INTERNET_DISCONNECTED
-  -109, // ADDRESS_UNREACHABLE
-  -118, // CONNECTION_TIMED_OUT
-  -137, // NAME_RESOLUTION_FAILED
-]);
+const netErrors = {
+  NETWORK_CHANGED: -21,
+  CONNECTION_CLOSED: -100,
+  CONNECTION_RESET: -101,
+  CONNECTION_REFUSED: -102,
+  CONNECTION_FAILED: -104,
+  NAME_NOT_RESOLVED: -105,
+  INTERNET_DISCONNECTED: -106,
+  ADDRESS_UNREACHABLE: -109,
+  CONNECTION_TIMED_OUT: -118,
+  NAME_RESOLUTION_FAILED: -137,
+};
+
+const siteUnreachable = new Set(Object.values(netErrors));
 
 const isWeb = (url: string) => /^https?:/i.test(url);
 
-/** Starts the desktop shell: call once, from the bundled main script. */
-export const start = ({ shell, url, plugins, preload }: StartOptions) => {
-  const origin = new URL(url).origin;
-  const sameSite = (target: string) => {
-    try {
-      return new URL(target).origin === origin;
-    } catch {
-      return false;
-    }
-  };
+interface Site {
+  readonly url: string;
+  readonly origin: string;
+  readonly holds: (target: string) => boolean;
+}
 
-  // 1. The app.
+const siteAt = (url: string): Site => {
+  const origin = new URL(url).origin;
+  return {
+    url,
+    origin,
+    holds: (target) => {
+      try {
+        return new URL(target).origin === origin;
+      } catch {
+        return false;
+      }
+    },
+  };
+};
+
+const keepDataUnderId = (shell: ShellConfig) => {
   app.setName(shell.name);
   app.setPath('userData', join(app.getPath('appData'), shell.id));
+};
+
+const openLinksOnScheme = (scheme: string) => {
+  if (app.isPackaged || process.platform === 'darwin')
+    app.setAsDefaultProtocolClient(scheme);
+  else
+    app.setAsDefaultProtocolClient(scheme, process.execPath, [
+      resolve(process.argv[1] ?? '.'),
+    ]);
+};
+
+const keepWindowOnSite = (contents: WebContents, site: Site) => {
+  const openInSystemBrowser = (target: string) => {
+    if (isWeb(target)) void system.openExternal(target);
+  };
+  contents.on('will-navigate', (event, target) => {
+    if (site.holds(target)) return;
+    event.preventDefault();
+    openInSystemBrowser(target);
+  });
+  contents.setWindowOpenHandler(({ url: target }) => {
+    const madeByPage = target.startsWith(`blob:${site.origin}/`);
+    if (madeByPage || site.holds(target))
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          webPreferences: { contextIsolation: true, sandbox: true },
+        },
+      };
+    openInSystemBrowser(target);
+    return { action: 'deny' };
+  });
+};
+
+const showOfflinePageWhenUnreachable = (
+  contents: WebContents,
+  site: Site,
+  name: string,
+) => {
+  contents.on(
+    'did-fail-load',
+    (_event, code, _description, failed, isMainFrame) => {
+      if (isMainFrame && site.holds(failed) && siteUnreachable.has(code))
+        void contents.loadURL(offlinePage(name, site.url));
+    },
+  );
+};
+
+const grantPermissionsOnlyTo = (site: Site) => {
+  session.defaultSession.setPermissionRequestHandler(
+    (_contents, _permission, callback, details) =>
+      callback(site.holds(details.requestingUrl)),
+  );
+  session.defaultSession.setPermissionCheckHandler(
+    (_contents, _permission, requestingOrigin) => site.holds(requestingOrigin),
+  );
+};
+
+export const start = ({ shell, url, plugins, preload }: StartOptions) => {
+  const site = siteAt(url);
+
+  keepDataUnderId(shell);
   if (!app.requestSingleInstanceLock()) {
     app.quit();
     return;
   }
   const links = appLinks(shell.id);
-  if (app.isPackaged || process.platform === 'darwin')
-    app.setAsDefaultProtocolClient(shell.id);
-  else
-    app.setAsDefaultProtocolClient(shell.id, process.execPath, [
-      resolve(process.argv[1] ?? '.'),
-    ]);
+  openLinksOnScheme(shell.id);
   links.fromArgs(process.argv);
 
   let window: BrowserWindow | undefined;
@@ -111,15 +150,13 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
     focus();
   });
 
-  // 3. The bridge.
-  const pages = () =>
+  const pagesOnSite = () =>
     BrowserWindow.getAllWindows()
       .map((each) => each.webContents)
-      .filter((contents: WebContents) => sameSite(contents.getURL()));
+      .filter((contents) => site.holds(contents.getURL()));
   let host: ReturnType<typeof pluginHost> | undefined;
   const os = desktopOs();
 
-  // 2. The window.
   const open = () => {
     const argument: ShellArgument = {
       os,
@@ -146,36 +183,8 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
     created.on('closed', () => {
       if (window === created) window = undefined;
     });
-
-    // 4. The guard.
-    const contents = created.webContents;
-    contents.on('will-navigate', (event, target) => {
-      if (sameSite(target)) return;
-      event.preventDefault();
-      if (isWeb(target)) void system.openExternal(target);
-    });
-    contents.setWindowOpenHandler(({ url: target }) => {
-      // A file the page made, or another page of the site: a plain window.
-      if (target.startsWith(`blob:${origin}/`) || sameSite(target))
-        return {
-          action: 'allow',
-          overrideBrowserWindowOptions: {
-            webPreferences: { contextIsolation: true, sandbox: true },
-          },
-        };
-      if (isWeb(target)) void system.openExternal(target);
-      return { action: 'deny' };
-    });
-
-    // 5. Offline.
-    contents.on(
-      'did-fail-load',
-      (_event, code, _description, failed, isMainFrame) => {
-        if (isMainFrame && sameSite(failed) && UNREACHABLE.has(code))
-          void contents.loadURL(offlinePage(shell.name, url));
-      },
-    );
-
+    keepWindowOnSite(created.webContents, site);
+    showOfflinePageWhenUnreachable(created.webContents, site, shell.name);
     void created.loadURL(url);
     return created;
   };
@@ -188,21 +197,15 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
   });
 
   void app.whenReady().then(() => {
-    session.defaultSession.setPermissionRequestHandler(
-      (_contents, _permission, callback, details) =>
-        callback(sameSite(details.requestingUrl)),
-    );
-    session.defaultSession.setPermissionCheckHandler(
-      (_contents, _permission, requestingOrigin) => sameSite(requestingOrigin),
-    );
+    grantPermissionsOnlyTo(site);
     host = pluginHost({
       shell,
       os,
-      origin,
+      origin: site.origin,
       dataRoot: join(app.getPath('userData'), 'plugins'),
       plugins,
       emit: (plugin, event, data) => {
-        for (const page of pages()) page.send(EVENT, plugin, event, data);
+        for (const page of pagesOnSite()) page.send(EVENT, plugin, event, data);
       },
       onOpenUrl: links.listen,
       focus,

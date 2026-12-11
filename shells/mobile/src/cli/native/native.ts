@@ -1,25 +1,9 @@
 import type { ShellConfig } from '@kestack/web-platform/shell/config';
 
-/*
- * The app's iOS and Android projects, kept in step with its shell config.
- * They are made once (`cap add ios`, `cap add android`) and kept in the
- * app's repository, as they hold signing and the app's icons. A sync
- * stamps the config's `build` on both, and refuses a project that would
- * not work with the config, saying what to change:
- *
- * - its id is the config's `id`;
- * - iOS lists the site's domain among its App-Bound Domains, without
- *   which its web view runs no service worker;
- * - Android opens the app for the sign-in sheet's scheme, the config's
- *   `id`, as iOS's ASWebAuthenticationSession needs nothing for.
- */
-
-/** A problem with a native project, with what to change. */
 export class NativeProjectError extends Error {
   override readonly name = 'NativeProjectError';
 }
 
-/** Android's `app/build.gradle` with `versionCode` set to `build`. */
 export const stampAndroid = (gradle: string, shell: ShellConfig): string => {
   const id = /applicationId\s+"([^"]+)"/.exec(gradle)?.[1];
   if (id !== shell.id)
@@ -33,7 +17,6 @@ export const stampAndroid = (gradle: string, shell: ShellConfig): string => {
   return gradle.replace(/versionCode\s+\d+/, `versionCode ${shell.build}`);
 };
 
-/** Android's manifest must open the app for the sign-in sheet's scheme. */
 export const checkAndroidManifest = (
   manifest: string,
   shell: ShellConfig,
@@ -50,11 +33,6 @@ export const checkAndroidManifest = (
     );
 };
 
-/**
- * iOS's `project.pbxproj` with every `CURRENT_PROJECT_VERSION` set to
- * `build`. The app's bundle id is the shell's id, and an extension's, such
- * as a widget's, starts with it, as iOS requires.
- */
 export const stampIos = (project: string, shell: ShellConfig): string => {
   const ids = [
     ...project.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";]+)"?;/g),
@@ -76,7 +54,6 @@ export const stampIos = (project: string, shell: ShellConfig): string => {
   );
 };
 
-/** The domains iOS lets the web view run a service worker on, from its Info.plist. */
 const boundDomains = (plist: string): ReadonlyArray<string> => {
   const list =
     /<key>WKAppBoundDomains<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(
@@ -88,7 +65,6 @@ const boundDomains = (plist: string): ReadonlyArray<string> => {
   );
 };
 
-/** iOS's Info.plist must list `url`'s domain, or a parent of it, among its App-Bound Domains. */
 export const checkIosPlist = (plist: string, url: string): void => {
   const host = new URL(url).hostname;
   const bound = boundDomains(plist).some(
