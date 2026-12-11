@@ -1,82 +1,76 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { Plugin } from '@kestack/connect-plugin/ui';
 import type { Bookmark } from '../../../../actions.ts';
-import type { BookmarksShape } from './shape.ts';
+import type { Asked, BookmarksShape, Change } from './shape.ts';
 
 type Data = InstanceOf<typeof BookmarksShape>;
 
-export interface Place {
-  readonly key: string;
-  readonly computer: string;
-  readonly reachable: boolean;
-}
-
-export interface Listed extends Place {
-  readonly count: number;
-}
+type Full = Data['model'];
 
 export interface Shown extends Bookmark {
   readonly writable: boolean;
+  readonly unsaved: Change | null;
 }
 
-export const placesOf = (data: Data): ReadonlyArray<Place> =>
-  Plugin.computersOf(data.data.computers.value).map((computer) => ({
-    key: computer.id,
-    computer: computer.name,
-    reachable: computer.online,
-  }));
+export interface UnsavedLink {
+  readonly change: Extract<Change, { _tag: 'Save' }>;
+  readonly refused: boolean;
+}
 
-export const pickOf = (
-  places: ReadonlyArray<Place>,
-  wanted: ReadonlyArray<string | null>,
-): Place | null => {
-  for (const key of wanted) {
-    const found = places.find((place) => place.key === key);
-    if (found !== undefined) return found;
-  }
-  return places.find((place) => place.reachable) ?? places[0] ?? null;
-};
+const sameTarget = (one: Change, other: Change) =>
+  one._tag === 'Save' || other._tag === 'Save'
+    ? one._tag === 'Save' && other._tag === 'Save' && one.url === other.url
+    : one.id === other.id;
 
-export const heardOf = (data: Data) =>
-  data.data.computers.value._tag !== 'Pending';
+export const without = <A extends Asked>(
+  unsaved: ReadonlyArray<A>,
+  computer: string,
+  change: Change,
+) =>
+  unsaved.filter(
+    (each) => each.computer !== computer || !sameTarget(each.change, change),
+  );
 
-export const pickedOf = (data: Data) =>
-  pickOf(placesOf(data), [
-    data.model.picked,
-    Plugin.pickedOf(data.data.picked.value),
-  ]);
+export const startedOf = (
+  model: Pick<Full, 'latest' | 'unsaved'>,
+  computer: string,
+  change: Change,
+) => ({
+  latest: [{ computer, change }, ...without(model.latest, computer, change)],
+  unsaved: without(model.unsaved, computer, change),
+});
 
-export const settlingOf = (data: Data): ReadonlyArray<string> => {
-  const picked = pickedOf(data);
-  return picked === null || picked.key === data.model.picked
-    ? []
-    : [picked.key];
-};
+export const isLatestOf = (
+  { latest }: Pick<Full, 'latest'>,
+  computer: string,
+  change: Change,
+) =>
+  latest.some(
+    (each) =>
+      each.computer === computer &&
+      JSON.stringify(each.change) === JSON.stringify(change),
+  );
 
-export const switchesOf = (data: Data) => placesOf(data).length > 1;
+const unsavedHere = ({ model, props }: Data) =>
+  model.unsaved.filter(({ computer }) => computer === props.computer.id);
 
-const resultOf = (data: Data) => {
-  const picked = pickedOf(data);
-  const entry = data.data.bookmarks;
-  return picked === null ||
-    picked.key !== data.model.picked ||
-    entry.status !== 'ready'
-    ? null
-    : entry.value;
-};
+export const unsavedLinksOf = (data: Data): ReadonlyArray<UnsavedLink> =>
+  unsavedHere(data).flatMap(({ change, refused }) =>
+    change._tag === 'Save' ? [{ change, refused }] : [],
+  );
+
+const resultOf = ({ data }: Data) =>
+  data.bookmarks.status === 'ready' ? data.bookmarks.value : null;
 
 export const isPending = (data: Data) => {
-  const picked = pickedOf(data);
-  if (picked === null || !picked.reachable) return false;
   const result = resultOf(data);
   return result === null || result._tag === 'Pending';
 };
 
 export const allOf = (data: Data): ReadonlyArray<Shown> => {
-  const picked = pickedOf(data);
   const result = resultOf(data);
-  if (picked === null || result === null || result._tag === 'Pending')
-    return [];
+  if (result === null || result._tag === 'Pending') return [];
+  const { reachable } = data.props.computer;
+  const unsaved = unsavedHere(data).map(({ change }) => change);
   return [...(result.value ?? [])]
     .sort((a, b) => b.savedAt - a.savedAt)
     .map((bookmark) => ({
@@ -92,9 +86,28 @@ export const allOf = (data: Data): ReadonlyArray<Shown> => {
       video: bookmark.video,
       savedAt: bookmark.savedAt,
       metaFetchedAt: bookmark.metaFetchedAt,
-      writable: picked.reachable && bookmark._meta !== undefined,
+      writable: reachable && bookmark._meta !== undefined,
+      unsaved:
+        unsaved.find(
+          (change) => change._tag !== 'Save' && change.id === bookmark.id,
+        ) ?? null,
     }));
 };
+
+export const knownTagsOf = (data: Data): ReadonlyArray<string> => {
+  const counts = new Map<string, number>();
+  for (const bookmark of allOf(data))
+    for (const tag of bookmark.tags)
+      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return [...counts]
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .map(([tag]) => tag);
+};
+
+export const tagOf = (data: Data) =>
+  data.model.tag !== null && knownTagsOf(data).includes(data.model.tag)
+    ? data.model.tag
+    : null;
 
 const wordsOf = (text: string) =>
   text
@@ -115,7 +128,8 @@ const holds = (bookmark: Bookmark, words: ReadonlyArray<string>) => {
 };
 
 export const shownOf = (data: Data): ReadonlyArray<Shown> => {
-  const { filter, tag, query } = data.model;
+  const { filter, query } = data.model;
+  const tag = tagOf(data);
   const words = wordsOf(query);
   return allOf(data).filter(
     (bookmark) =>
@@ -128,32 +142,14 @@ export const shownOf = (data: Data): ReadonlyArray<Shown> => {
 
 export const isNarrowedOf = (data: Data) =>
   data.model.filter !== 'all' ||
-  data.model.tag !== null ||
+  tagOf(data) !== null ||
   wordsOf(data.model.query).length > 0;
 
 export const unreadOf = (data: Data) =>
   allOf(data).filter((bookmark) => !bookmark.read).length;
 
-export const listedOf = (data: Data): ReadonlyArray<Listed> => {
-  const picked = pickedOf(data);
-  const unread = unreadOf(data);
-  return placesOf(data).map((place) => ({
-    ...place,
-    count: place.key === picked?.key ? unread : 0,
-  }));
-};
-
-export const whyNotSaveOf = (data: Data): string | null => {
-  if (!heardOf(data)) return null;
-  const picked = pickedOf(data);
-  if (picked === null) return 'No Computer runs Bookmarks yet.';
-  if (!picked.reachable)
-    return `Can’t reach ${picked.computer}, so nothing can be saved here for now.`;
-  return null;
-};
-
-export const canSaveOf = (data: Data) =>
-  data.model.draft.trim() !== '' && whyNotSaveOf(data) === null;
+export const canSaveOf = ({ model, props }: Data) =>
+  model.draft.trim() !== '' && props.computer.reachable;
 
 export const rowOf = (data: Data, id: string) =>
   allOf(data).find((bookmark) => bookmark.id === id) ?? null;
@@ -175,19 +171,5 @@ export const tagsFrom = (text: string): ReadonlyArray<string> =>
     ),
   ].slice(0, TAGS_MAX);
 
-export const knownTagsOf = (data: Data): ReadonlyArray<string> => {
-  const counts = new Map<string, number>();
-  for (const bookmark of allOf(data))
-    for (const tag of bookmark.tags)
-      counts.set(tag, (counts.get(tag) ?? 0) + 1);
-  return [...counts]
-    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
-    .map(([tag]) => tag);
-};
-
-export const sharedReadyOf = (data: Data): ReadonlyArray<string> => {
-  const picked = pickedOf(data);
-  return heardOf(data) && picked !== null && picked.reachable
-    ? data.model.shared.map(({ id }) => id)
-    : [];
-};
+export const sharedReadyOf = ({ model, props }: Data): ReadonlyArray<string> =>
+  props.computer.confirmed ? model.shared.map(({ id }) => id) : [];

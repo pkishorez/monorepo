@@ -15,6 +15,7 @@ import {
 } from '@kestack/web-platform/ui/components/segmented-control';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import type { Shown } from '../logic/shared/index.ts';
+import { Under } from './card.tsx';
 import { durationOf, percentOf, savedOf } from './format.ts';
 
 export type Version = 'original' | 'trimmed';
@@ -151,24 +152,26 @@ export function Player({
   version,
   screen,
   trim,
-  problem,
+  online,
   onClose,
   onVersion,
   onWatch,
   onKeep,
   onForget,
+  onChangeRetried,
 }: {
   readonly video: Shown | null;
   readonly open: boolean;
   readonly version: Version;
   readonly screen: ReactNode;
   readonly trim: ReactNode;
-  readonly problem: string | null;
+  readonly online: boolean;
   readonly onClose: () => void;
   readonly onVersion: (version: Version) => void;
   readonly onWatch: () => void;
   readonly onKeep: () => void;
   readonly onForget: () => void;
+  readonly onChangeRetried: () => void;
 }) {
   const about = [video?.channel ?? null, durationOf(video?.duration ?? null)]
     .filter((part) => part !== null)
@@ -201,13 +204,12 @@ export function Player({
           <Versions video={video} version={version} onVersion={onVersion} />
         )}
         {trim}
-        {problem !== null && (
-          <p
-            role="alert"
-            className="text-caption text-pretty text-(--failed-foreground,var(--destructive))"
-          >
-            {problem}
-          </p>
+        {video !== null && video.unsaved !== null && (
+          <Under
+            video={video}
+            online={online}
+            onChangeRetried={onChangeRetried}
+          />
         )}
         <DrawerActions>
           {video !== null && (

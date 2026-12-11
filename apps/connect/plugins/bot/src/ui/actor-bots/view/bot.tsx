@@ -10,11 +10,12 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import {
   busyOf,
+  missedOf,
   scheduleText,
   sessionsOfBot,
   type ShownBot,
 } from '../logic/shared/index.ts';
-import { SessionItem, when } from './bits.tsx';
+import { MissedRow, SessionItem, when } from './bits.tsx';
 import type { BodyProps } from './props.ts';
 
 const appsText = (bot: ShownBot) => {
@@ -61,6 +62,9 @@ export function Bot({
   const { send } = self;
   const sessions = sessionsOfBot(self, bot);
   const running = busyOf(self, 'run');
+  const missed = missedOf(self, bot.computer, 'Run').filter(
+    ({ change }) => change.bot === bot.id,
+  );
   return (
     <div className="flex flex-col gap-7">
       <section className="flex flex-col gap-4">
@@ -89,24 +93,30 @@ export function Bot({
           </Button>
           <Button
             variant="secondary"
+            disabled={!bot.online}
             onClick={() => send({ _tag: 'EditAsked' })}
           >
             Edit
           </Button>
         </div>
-        {!bot.online && (
-          <p className="text-caption text-muted-foreground">
-            {bot.computerName} is away. Its bots run once it’s back.
-          </p>
-        )}
       </section>
       <ListSection title="Sessions">
-        {sessions.length === 0 ? (
+        {sessions.length + missed.length === 0 ? (
           <p className="text-body text-muted-foreground">
             None yet. Run it, or send it a message below.
           </p>
         ) : (
           <List aria-label="Sessions">
+            {missed.map((each) => (
+              <MissedRow
+                key={each.change.message ?? ''}
+                title={each.change.message ?? 'Run now'}
+                text="Not started"
+                online={bot.online}
+                onRetry={() => send({ ...each, _tag: 'ChangeRetried' })}
+                onDrop={() => send({ ...each, _tag: 'Dropped' })}
+              />
+            ))}
             {sessions.map((session) => (
               <SessionItem
                 key={session.id}

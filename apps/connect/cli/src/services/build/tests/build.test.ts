@@ -103,6 +103,7 @@ describe('a built Plugin', () => {
       ).toBe(true);
     expect(/:root\{--hairline:1px/.test(css)).toBe(true);
     expect(/\.bg-background[,{]/.test(css)).toBe(true);
+    expect(css.includes('.text-\\[1\\.625rem\\]\\/8')).toBe(true);
     expect(/@font-face\{font-family:Inter Variable/.test(css)).toBe(true);
     const js = readFileSync(join(out, 'ui.mjs'), 'utf8');
     expect(js.includes('jsxDEV')).toBe(false);

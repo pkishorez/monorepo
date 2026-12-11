@@ -10,10 +10,8 @@ import {
 import { Input } from '@kestack/web-platform/ui/components/input';
 import type { Adding } from '../logic/shared/index.ts';
 
-const describe = (adding: Adding) =>
-  adding.target === null
-    ? 'No Computer that runs Video can be reached now, so it can’t be saved yet.'
-    : `It downloads on ${adding.target.computer}, one video at a time, to play from anywhere.`;
+const describe = ({ target }: Adding) =>
+  `It downloads on ${target.name}, one video at a time, to play from anywhere.`;
 
 export function Adder({
   adding,
@@ -24,7 +22,7 @@ export function Adder({
 }: {
   readonly adding: Adding | null;
   readonly onDraft: (url: string) => void;
-  readonly onPick: (place: string) => void;
+  readonly onPick: (computer: string) => void;
   readonly onSave: () => void;
   readonly onDismiss: () => void;
 }) {
@@ -61,17 +59,17 @@ export function Adder({
           {adding !== null && adding.targets.length > 1 && (
             <ul aria-label="Save to" className="flex flex-wrap gap-1.5">
               {adding.targets.map((place) => (
-                <li key={place.key}>
+                <li key={place.id}>
                   <Button
                     type="button"
                     size="sm"
                     variant={
-                      place.key === adding.target?.key ? 'primary' : 'secondary'
+                      place.id === adding.target.id ? 'primary' : 'secondary'
                     }
-                    aria-pressed={place.key === adding.target?.key}
-                    onClick={() => onPick(place.key)}
+                    aria-pressed={place.id === adding.target.id}
+                    onClick={() => onPick(place.id)}
                   >
-                    {place.computer}
+                    {place.name}
                   </Button>
                 </li>
               ))}
@@ -85,11 +83,7 @@ export function Adder({
           <Button
             type="submit"
             form="video-add"
-            disabled={
-              adding === null ||
-              adding.target === null ||
-              adding.url.trim() === ''
-            }
+            disabled={adding === null || adding.url.trim() === ''}
           >
             Save
           </Button>

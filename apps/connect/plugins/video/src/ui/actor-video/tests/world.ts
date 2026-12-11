@@ -7,12 +7,7 @@ import {
   SubscriptionRef,
 } from 'effect';
 import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
-import {
-  Computer,
-  Phone,
-  Plugin,
-  Transports,
-} from '@kestack/connect-plugin/ui';
+import { fakeConnect, Plugin } from '@kestack/connect-plugin/ui';
 import { Fake } from '@kestack/kabuki/fake';
 import { VideoPlugin } from '../../../plugin.ts';
 import { videoServer } from '../../../server/index.ts';
@@ -32,27 +27,9 @@ const Trimming = Schema.Struct({
   speechFails: Schema.NullOr(Schema.String),
 });
 
-const Shared = Schema.Struct({
-  id: Schema.String,
-  url: Schema.String,
-  at: Schema.Finite,
-});
-
-const World = Schema.Struct({
-  shared: Schema.Array(Shared),
-  taken: Schema.Array(Schema.String),
-  computers: Schema.Array(Computer),
-  silent: Schema.Array(Schema.String),
-  trimming: Trimming,
-});
+const World = Schema.Struct({ ...fakeConnect.fields, trimming: Trimming });
 
 type World = typeof World.Type;
-
-export const COMPUTERS: World['computers'] = [
-  { id: 'ada', name: 'Ada-MacBook', online: true },
-  { id: 'studio', name: 'Studio', online: true },
-  { id: 'nas', name: 'Basement NAS', online: false },
-];
 
 const stored = {
   list: 'videos',
@@ -129,17 +106,6 @@ export const serverOn = (
     { computer },
   ).pipe(Effect.orDie);
 
-const edited =
-  (state: SubscriptionRef.SubscriptionRef<World>, computer: string) =>
-  (edit: (world: World) => World) =>
-    Effect.flatMap(SubscriptionRef.get(state), (now) =>
-      now.computers.some(({ id }) => id === computer)
-        ? SubscriptionRef.set(state, edit(now))
-        : Effect.fail(`no Computer ${computer}`),
-    );
-
-const Named = Schema.Struct({ computer: Schema.String });
-
 const Nothing = Schema.Struct({});
 
 const trimmed =
@@ -166,52 +132,11 @@ const following = (knobs: Tools, now: World['trimming']) =>
     }
   });
 
-const silenced = (
-  state: SubscriptionRef.SubscriptionRef<World>,
-  computer: string,
-  answering: Layer.Layer<never>,
-) =>
-  Layer.unwrap(
-    Effect.map(SubscriptionRef.get(state), ({ silent }) =>
-      silent.includes(computer)
-        ? Layer.effectContext(Effect.fail(`${computer} stopped answering`))
-        : answering,
-    ),
-  );
-
-const phoneOf = (state: SubscriptionRef.SubscriptionRef<World>) =>
-  Layer.succeed(Phone, {
-    offers: Effect.succeed({
-      feel: true,
-      notify: true,
-      download: false,
-      links: true,
-    }),
-    feel: () => Effect.void,
-    notify: () => Effect.void,
-    links: SubscriptionRef.changes(state).pipe(
-      Stream.flatMap((now) =>
-        Stream.fromIterable(
-          now.shared.filter(({ id }) => !now.taken.includes(id)),
-        ),
-      ),
-      Stream.changesWith((a, b) => a.id === b.id),
-    ),
-    took: (id) =>
-      SubscriptionRef.update(state, (now) => ({
-        ...now,
-        taken: [...now.taken, id],
-      })),
-  });
-
-export const computers = Fake.make({
-  name: 'computers',
+export const connect = Fake.make({
+  name: 'connect',
   state: World,
   initial: {
-    computers: COMPUTERS,
-    silent: [],
-    shared: [],
-    taken: [],
+    ...fakeConnect.initial,
     trimming: {
       claudeAway: false,
       held: false,
@@ -220,30 +145,7 @@ export const computers = Fake.make({
     },
   },
   controls: {
-    LinkShared: Fake.control(
-      World,
-      Schema.Struct({ url: Schema.String }).annotate({
-        description:
-          'Another app on the phone shares a link, and the Hub gives it to Video',
-      }),
-      ({ url }, state) =>
-        SubscriptionRef.update(state, (now) => ({
-          ...now,
-          shared: [
-            ...now.shared,
-            { id: `link-${now.shared.length + 1}`, url, at: 0 },
-          ],
-        })),
-    ),
-    PluginTurnedOff: Fake.control(World, Named, ({ computer }, state) =>
-      edited(
-        state,
-        computer,
-      )((now) => ({
-        ...now,
-        computers: now.computers.filter(({ id }) => id !== computer),
-      })),
-    ),
+    ...fakeConnect.controls(World),
     ClaudeGoesAway: Fake.control(World, Nothing, (_, state) =>
       trimmed(state)({ claudeAway: true }),
     ),
@@ -261,28 +163,10 @@ export const computers = Fake.make({
     SpeechModelUnreachable: Fake.control(World, Nothing, (_, state) =>
       trimmed(state)({ speechFails: 'Could not reach huggingface.co' }),
     ),
-    ComputerGoesAway: Fake.control(World, Named, ({ computer }, state) =>
-      edited(
-        state,
-        computer,
-      )((now) => ({
-        ...now,
-        computers: now.computers.map((each) =>
-          each.id === computer ? { ...each, online: false } : each,
-        ),
-      })),
-    ),
-    ComputerStopsAnswering: Fake.control(World, Named, ({ computer }, state) =>
-      edited(
-        state,
-        computer,
-      )((now) => ({ ...now, silent: [...now.silent, computer] })),
-    ),
   },
   layer: (state) =>
     Layer.unwrap(
       Effect.gen(function* () {
-        const protocols = new Map<string, Layer.Layer<never>>();
         const knobs = tools();
         yield* Effect.forkScoped(
           Stream.runForEach(
@@ -293,36 +177,16 @@ export const computers = Fake.make({
             (now) => following(knobs, now),
           ),
         );
-        for (const { id } of COMPUTERS)
-          protocols.set(
-            id,
-            (yield* serverOn(id, id === 'ada' ? knobs : tools(), [
+        const given = yield* fakeConnect.serving(state, (computer) =>
+          Effect.map(
+            serverOn(computer, computer === 'ada' ? knobs : tools(), [
               ...SEEDS,
               ...ABROAD,
-            ])).protocol as Layer.Layer<never>,
-          );
-        return Plugin.layer({
-          replicas: [VideoReplica],
-          phone: phoneOf(state),
-          transport: Transports.fake({
-            session: SubscriptionRef.changes(state).pipe(
-              Stream.map((now) => ({
-                account: 'test',
-                computers: now.computers,
-              })),
-              Stream.changesWith(
-                (a, b) => JSON.stringify(a) === JSON.stringify(b),
-              ),
-            ),
-            protocol: (computer) =>
-              silenced(
-                state,
-                computer,
-                protocols.get(computer) ??
-                  Layer.effectContext(Effect.die(computer)),
-              ) as never,
-          }),
-        });
+            ]),
+            ({ protocol }) => protocol,
+          ),
+        );
+        return Plugin.layer({ replicas: [VideoReplica], ...given });
       }),
     ),
 });

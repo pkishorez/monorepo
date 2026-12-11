@@ -7,7 +7,7 @@ import {
   setRead as setReadAction,
   setTags as setTagsAction,
 } from '../../../actions.ts';
-import { BookmarksReplica } from './shared/index.ts';
+import { BookmarksReplica, Change } from './shared/index.ts';
 
 const siteOf = (url: string) => {
   try {
@@ -68,117 +68,83 @@ const RemoveBookmark = Plugin.mutation(BookmarksReplica, removeBookmark, {
   answer: ({ input }) => ({ removed: [input.id] }),
 });
 
-const WHY: Readonly<Record<string, string>> = {
-  NotALink: 'That isn’t a web link. Paste an address like example.com/page.',
-  BookmarkNotFound: 'That link is already gone.',
-};
-
-const LATER =
-  'Couldn’t save the link you shared. Connect keeps it and asks again next time it opens.';
-
-const failedOf = (exit: Exit.Exit<unknown, unknown>) => {
-  if (Exit.isSuccess(exit)) return null;
+const tagOf = (exit: Exit.Failure<unknown, unknown>) => {
   const error = Cause.squash(exit.cause);
-  const tag =
-    typeof error === 'object' &&
-    error !== null &&
-    '_tag' in error &&
-    typeof error._tag === 'string'
-      ? error._tag
-      : '';
-  return (
-    WHY[tag] ?? 'Couldn’t reach that Computer, so nothing changed. Try again.'
-  );
+  return typeof error === 'object' && error !== null && '_tag' in error
+    ? error._tag
+    : null;
 };
 
-const ended = (exit: Exit.Exit<unknown, unknown>) => ({
-  _tag: 'Ended' as const,
-  failed: failedOf(exit),
-});
+const run = (computer: string, change: Change) => {
+  switch (change._tag) {
+    case 'Save':
+      return Effect.exit(
+        SaveBookmark({ computer, input: { url: change.url } }),
+      );
+    case 'Read':
+      return Effect.exit(
+        SetRead({ computer, input: { id: change.id, read: change.read } }),
+      );
+    case 'Tag':
+      return Effect.exit(
+        SetTags({ computer, input: { id: change.id, tags: change.tags } }),
+      );
+    case 'Remove':
+      return Effect.exit(
+        RemoveBookmark({ computer, input: { id: change.id } }),
+      );
+  }
+};
+
+type Outcome = 'saved' | 'refused' | 'missed';
+
+const outcomeOf = (exit: Exit.Exit<unknown, unknown>): Outcome => {
+  if (Exit.isSuccess(exit)) return 'saved';
+  const tag = tagOf(exit);
+  return tag === 'BookmarkNotFound'
+    ? 'saved'
+    : tag === 'NotALink'
+      ? 'refused'
+      : 'missed';
+};
+
+const answerTheShare = (link: string, outcome: Outcome) =>
+  Effect.gen(function* () {
+    const phone = yield* Phone;
+    if (outcome !== 'missed') yield* phone.took(link);
+    yield* phone.feel(outcome === 'saved' ? 'success' : 'failure');
+  });
 
 export const save = Command.make('save', {
-  args: Schema.Struct({ place: Schema.String, url: Schema.String }),
-  run: ({ place, url }) =>
-    Effect.map(
-      Effect.exit(SaveBookmark({ computer: place, input: { url } })),
-      ended,
-    ),
-});
-
-export const saveShared = Command.make('saveShared', {
-  args: Schema.Struct({
-    place: Schema.String,
-    url: Schema.String,
-    link: Schema.String,
-  }),
-  run: ({ place, url, link }) =>
+  args: Schema.Struct({ computer: Schema.String, change: Change }),
+  run: ({ computer, change }) =>
     Effect.gen(function* () {
-      const phone = yield* Phone;
-      const exit = yield* Effect.exit(
-        SaveBookmark({ computer: place, input: { url } }),
-      );
-      const failed = failedOf(exit);
-      if (failed === null || failed === WHY['NotALink'])
-        yield* phone.took(link);
-      yield* phone.feel(failed === null ? 'success' : 'failure');
-      return {
-        _tag: 'Ended' as const,
-        failed: failed === null || failed === WHY['NotALink'] ? failed : LATER,
-      };
+      const outcome = outcomeOf(yield* run(computer, change));
+      if (change._tag === 'Save' && change.link !== null)
+        yield* answerTheShare(change.link, outcome);
+      return outcome === 'saved'
+        ? undefined
+        : {
+            _tag: 'Failed' as const,
+            computer,
+            change,
+            refused: outcome === 'refused',
+          };
     }),
 });
 
-export const setRead = Command.make('setRead', {
-  args: Schema.Struct({
-    place: Schema.String,
-    id: Schema.String,
-    read: Schema.Boolean,
-  }),
-  run: ({ place, id, read }) =>
-    Effect.map(
-      Effect.exit(SetRead({ computer: place, input: { id, read } })),
-      ended,
-    ),
-});
-
-export const setTags = Command.make('setTags', {
-  args: Schema.Struct({
-    place: Schema.String,
-    id: Schema.String,
-    tags: Schema.Array(Schema.String),
-  }),
-  run: ({ place, id, tags }) =>
-    Effect.map(
-      Effect.exit(SetTags({ computer: place, input: { id, tags } })),
-      ended,
-    ),
-});
-
-export const remove = Command.make('remove', {
-  args: Schema.Struct({ place: Schema.String, id: Schema.String }),
-  run: ({ place, id }) =>
-    Effect.map(
-      Effect.exit(RemoveBookmark({ computer: place, input: { id } })),
-      ended,
-    ),
-});
-
-export const remember = Command.make('remember', {
-  args: Schema.Struct({ place: Schema.String }),
-  run: ({ place }) => Effect.ignore(Plugin.pick(place)),
+export const decline = Command.make('decline', {
+  args: Schema.Struct({ link: Schema.String }),
+  run: ({ link }) => Effect.flatMap(Phone, (phone) => phone.took(link)),
 });
 
 export const toVideo = Command.make('toVideo', {
-  args: Schema.Struct({ url: Schema.String }),
-  run: ({ url }) =>
+  args: Schema.Struct({ id: Schema.String, url: Schema.String }),
+  run: ({ id, url }) =>
     Effect.sync(() => {
       const video = Plugin.appUrl('video', { add: url });
-      if (video === null)
-        return {
-          _tag: 'Ended' as const,
-          failed: 'The Video app can’t be reached from here.',
-        };
-      (globalThis.top ?? globalThis).location.assign(video);
-      return { _tag: 'Ended' as const, failed: null };
+      if (video === null) return { _tag: 'VideoMissed' as const, id };
+      (globalThis.top ?? globalThis).location.href = video;
+      return undefined;
     }),
 });

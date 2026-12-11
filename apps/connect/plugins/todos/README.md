@@ -18,15 +18,13 @@ start, keeps the list, and writes each change to the table before the list
 shows it, so the table is the truth across a restart and every `watch`
 hears each change, from the UI or from an agent.
 
-Its UI is one Kabuki Actor, `Todos`. It lists every Computer that runs
-todos in a sidebar and shows the to-dos of the one picked, which is where a
-new to-do goes. `TodosReplica` (`Plugin.replica` over `watch`) keeps each
+Its UI is one Kabuki Actor, `Todos`, with `shows: 'one'`: the to-dos of the
+Computer the kit's Page gives it, which is where a new to-do goes.
+`TodosReplica` (`Plugin.replica` over `watch`) keeps each
 Computer's to-dos on this device, one Instance per Computer, so a reload
-offline still shows them and the Computers, read-only. Adding, marking and
-removing are `Plugin.mutation`s: the change shows at once, and goes back
-with why if the Computer refuses it. The Computer picked is `Plugin.pick`,
-kept per account on this device; the sidebar counts the open to-dos of the
-one shown.
+offline still shows them, read-only. Adding, marking and removing are
+`Plugin.mutation`s: the change shows at once. One the Computer did not take
+says so on its own row, with Try again.
 
 ## Usage
 

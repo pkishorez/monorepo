@@ -31,8 +31,8 @@ has "Save to Video", which takes the whole window to the Video Plugin's page
 on the same stage with `?add=<link>`, through `Plugin.appUrl`. As in todos,
 `BookmarksReplica` keeps each Computer's links on this device, so a reload
 offline still shows them, read-only, and saving, marking read, tagging and
-removing are `Plugin.mutation`s that show at once and go back with why if
-the Computer refuses them. Search filters the rows kept here.
+removing are `Plugin.mutation`s that show at once. One the Computer did not
+take says so on its own row, with Try again. Search filters the rows kept here.
 
 ## Usage
 

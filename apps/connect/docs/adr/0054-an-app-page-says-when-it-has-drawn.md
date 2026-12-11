@@ -1,5 +1,7 @@
 # An app's page says when it has drawn, and the Hub keeps it open
 
+> **Status:** partly replaced by [ADR 0057](./0057-every-app-gets-one-page-from-the-kit.md). The Hub draws no line under a shown page: the page says what is wrong itself.
+
 The Hub shows each app's page in a frame on another origin (ADR 0039), so it
 can't look inside. It used the frame's `load`, which says nothing about the
 app: in Chromium it fires before `ui.mjs` has arrived, and in WebKit before

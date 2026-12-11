@@ -12,8 +12,8 @@ import type {
   StreamAction,
 } from '../../../shared/index.js';
 import { client } from '../../client.js';
-import { Transport } from '../../transport.js';
-import { Account, sessionHere } from './connect.js';
+import { Transport, usable } from '../../shared/index.js';
+import { Account, sessionHere } from '../../shared/index.js';
 
 type Identified = Schema.Struct<{ readonly id: Schema.Codec<string, string> }>;
 
@@ -88,10 +88,10 @@ const rowSchemaOf = (name: string, action: ListAction) => {
   )(name, 'id', rest).build();
 };
 
-const onlineOf = (computer: string) =>
+const usableOf = (computer: string) =>
   sessionHere.pipe(
     Stream.map(({ computers }) =>
-      computers.some(({ id, online }) => id === computer && online),
+      computers.some((each) => each.id === computer && usable(each)),
     ),
     Stream.changes,
   );
@@ -127,7 +127,7 @@ export const replica = <
   );
   const followed = Replica.make(definition.name, {
     key: Schema.String,
-    gate: ({ key }: { readonly key: string }) => onlineOf(key),
+    gate: ({ key }: { readonly key: string }) => usableOf(key),
     gcTime: '30 seconds',
     collections: made as never,
   });

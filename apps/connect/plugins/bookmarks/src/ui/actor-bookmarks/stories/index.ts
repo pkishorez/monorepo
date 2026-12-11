@@ -1,18 +1,10 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance } from '@kestack/kabuki/types';
-import { Plugin } from '@kestack/connect-plugin/ui';
 import { Bookmarks } from '../index.ts';
 
 const story = Story.for(Bookmarks);
 
 type Seen = Instance<typeof Bookmarks>;
-
-const computersOf = (seen: Seen) =>
-  seen.data?.computers?.value === undefined
-    ? []
-    : Plugin.computersOf(seen.data.computers.value);
-
-const computerCountOf = (seen: Seen) => computersOf(seen).length;
 
 const savedOn = (seen: Seen) => {
   const result = seen.data?.bookmarks?.value;
@@ -20,11 +12,6 @@ const savedOn = (seen: Seen) => {
     ? []
     : (result.value ?? []);
 };
-
-const showing = (key: string) => (seen: Seen) => seen.model.picked === key;
-
-const away = (computer: string) => (seen: Seen) =>
-  computersOf(seen).some((each) => each.id === computer && !each.online);
 
 const keeps = (url: string, title: string) => (seen: Seen) =>
   savedOn(seen).some(
@@ -38,106 +25,104 @@ const POST = 'https://example.com/post';
 
 const VIDEO = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 
-const turnedOff = (computer: string) =>
-  Story.control('computers', 'PluginTurnedOff', { computer });
-
 const SHARED = 'https://example.com/shared-from-safari';
 
+const on = (name: string, computer = 'ada') =>
+  Story.control('connect', name, { computer });
+
+const saves = (url: string) => [
+  story.send({ _tag: 'Drafted', url }),
+  story.send({ _tag: 'SaveAsked' }),
+];
+
+const unsaved = (url: string, refused: boolean) => (seen: Seen) =>
+  seen.model.unsaved.some(
+    (each) =>
+      each.change._tag === 'Save' &&
+      each.change.url === url &&
+      each.refused === refused,
+  ) && savedOn(seen).length === 0;
+
+const later = { _tag: 'Save', url: 'example.com/later', link: null } as const;
+
 export const stories = [
-  story('Opens Bookmarks on several Computers', {
-    expect: (seen) =>
-      computerCountOf(seen) === 3 && seen.model.picked === 'ada',
+  story('Opens Bookmarks', {
+    expect: ({ props }) =>
+      props?.computer.id === 'ada' && props.computer.reachable,
     next: [
       story('gets a link shared from another app on the phone', {
-        steps: [Story.control('computers', 'LinkShared', { url: SHARED })],
+        steps: [Story.control('connect', 'LinkShared', { url: SHARED })],
         expect: (seen) =>
           seen.model.shared.length === 0 &&
           savedOn(seen).some((bookmark) => bookmark.url === SHARED),
       }),
-      story('picks Ada-MacBook', {
-        steps: [story.send({ _tag: 'Picked', place: 'ada' })],
-        expect: showing('ada'),
+      story('saves a link, and its title arrives', {
+        steps: saves('example.com/post'),
+        expect: keeps(POST, 'A post worth reading'),
         next: [
-          story('saves a link, and its title arrives', {
-            steps: [
-              story.send({ _tag: 'Drafted', url: 'example.com/post' }),
-              story.send({ _tag: 'SaveAsked' }),
-            ],
-            expect: keeps(POST, 'A post worth reading'),
-            next: [
-              story('searches for words in its title', {
-                steps: [
-                  story.send({ _tag: 'Searched', text: 'worth reading' }),
-                ],
-                expect: (seen) =>
-                  seen.model.query === 'worth reading' &&
-                  keeps(POST, 'A post worth reading')(seen),
-              }),
-              story('saves a video link, and shows only videos', {
-                steps: [
-                  story.send({ _tag: 'Drafted', url: VIDEO }),
-                  story.send({ _tag: 'SaveAsked' }),
-                  story.send({ _tag: 'Filtered', filter: 'videos' }),
-                ],
-                expect: (seen) =>
-                  seen.model.filter === 'videos' &&
-                  savedOn(seen).some(
-                    (bookmark) =>
-                      bookmark.url === VIDEO &&
-                      bookmark.video &&
-                      bookmark.title === 'A video worth watching',
-                  ),
-              }),
-              story('Ada-MacBook goes away', {
-                steps: [
-                  Story.control('computers', 'ComputerGoesAway', {
-                    computer: 'ada',
-                  }),
-                ],
-                expect: (seen) =>
-                  away('ada')(seen) &&
-                  keeps(POST, 'A post worth reading')(seen),
-              }),
-            ],
+          story('searches for words in its title', {
+            steps: [story.send({ _tag: 'Searched', text: 'worth reading' })],
+            expect: (seen) =>
+              seen.model.query === 'worth reading' &&
+              keeps(POST, 'A post worth reading')(seen),
           }),
-          story('pastes something that is not a link, which goes again', {
+          story('saves a video link, and shows only videos', {
             steps: [
-              story.send({ _tag: 'Drafted', url: 'not a link' }),
-              story.send({ _tag: 'SaveAsked' }),
+              ...saves(VIDEO),
+              story.send({ _tag: 'Filtered', filter: 'videos' }),
             ],
             expect: (seen) =>
-              (seen.model.problem ?? '').startsWith('That isn’t a web link') &&
-              !savedOn(seen).some((bookmark) => bookmark.url === 'not a link'),
+              seen.model.filter === 'videos' &&
+              savedOn(seen).some(
+                (bookmark) =>
+                  bookmark.url === VIDEO &&
+                  bookmark.video &&
+                  bookmark.title === 'A video worth watching',
+              ),
           }),
-          story('Ada-MacBook stops answering', {
+          story('its Computer goes away, and the link stays', {
+            steps: [on('ComputerGoesAway')],
+            expect: (seen) =>
+              seen.props?.computer.reachable === false &&
+              keeps(POST, 'A post worth reading')(seen),
+          }),
+        ],
+      }),
+      story('pastes something wrong', {
+        steps: saves('not a link'),
+        expect: unsaved('not a link', true),
+        next: [
+          story('its Computer stops answering', {
             steps: [
-              Story.control('computers', 'ComputerStopsAnswering', {
-                computer: 'ada',
+              story.send({
+                _tag: 'Dropped',
+                change: { _tag: 'Save', url: 'not a link', link: null },
               }),
+              on('ComputerStopsAnswering'),
             ],
-            expect: showing('ada'),
+            expect: ({ model }) => model.unsaved.length === 0,
             next: [
-              story('saves a link, which goes again', {
-                steps: [
-                  story.send({ _tag: 'Drafted', url: 'example.com/later' }),
-                  story.send({ _tag: 'SaveAsked' }),
+              story('saves a link, which isn’t saved', {
+                steps: saves(later.url),
+                expect: unsaved(later.url, false),
+                next: [
+                  story('tries again once its Computer answers', {
+                    steps: [
+                      on('ComputerComesBack'),
+                      story.send({ _tag: 'RetryAsked', change: later }),
+                    ],
+                    expect: (seen) =>
+                      seen.model.unsaved.length === 0 &&
+                      savedOn(seen).some(
+                        ({ url }) => url === 'https://example.com/later',
+                      ),
+                  }),
                 ],
-                expect: (seen) =>
-                  (seen.model.problem ?? '').startsWith('Couldn’t reach') &&
-                  savedOn(seen).length === 0,
               }),
             ],
           }),
         ],
       }),
-      story('picks Basement NAS, which is away', {
-        steps: [story.send({ _tag: 'Picked', place: 'nas' })],
-        expect: (seen) => showing('nas')(seen) && away('nas')(seen),
-      }),
     ],
-  }),
-  story('Opens Bookmarks on one Computer', {
-    steps: [turnedOff('studio'), turnedOff('nas')],
-    expect: (seen) => computerCountOf(seen) === 1,
   }),
 ];

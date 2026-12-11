@@ -42,7 +42,8 @@ picked, and Connect is told only once it is. A trimmed copy kept on the
 device goes when its video is trimmed again or removed.
 `VideoReplica` keeps each Computer's list on this device, so a reload
 offline still shows it, read-only, and saving, retrying and removing are
-`Plugin.mutation`s that show at once and go back with why if refused.
+`Plugin.mutation`s that show at once. One the Computer did not take says so
+under its video, with Try again.
 
 Trimming makes a shorter copy beside the original, at
 `videos/<id>/trimmed-<when>.mp4`, one video at a time, in plain steps:

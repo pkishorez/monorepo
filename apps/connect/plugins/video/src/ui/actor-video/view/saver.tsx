@@ -1,8 +1,8 @@
 import { ArrowUpIcon, ClapperboardIcon } from 'lucide-react';
 import { useRef } from 'react';
+import type { Place } from '@kestack/connect-plugin/ui';
 import { useShortcut } from '@kestack/web-platform/ui/blocks/page';
 import { LINK_MAX } from '../../../actions.ts';
-import type { Place } from '../logic/shared/index.ts';
 
 const FIELD =
   'h-12 w-full min-w-0 rounded-full bg-foreground/[0.055] pr-14 pl-11 text-control text-foreground outline-none [-webkit-tap-highlight-color:transparent] placeholder:text-muted-foreground transition-[background-color,box-shadow] duration-150 ease-out focus:bg-background focus:shadow-[0_0_0_1px_var(--color-border),0_1px_3px_oklch(0_0_0/0.06)] disabled:cursor-not-allowed disabled:opacity-60 pointer-fine:h-11';
@@ -12,18 +12,17 @@ const SEND =
 
 export function Saver({
   draft,
-  picked,
+  computer,
   canSave,
   onDraft,
   onSave,
 }: {
   readonly draft: string;
-  readonly picked: Place | null;
+  readonly computer: Place;
   readonly canSave: boolean;
   readonly onDraft: (url: string) => void;
   readonly onSave: () => void;
 }) {
-  const blocked = picked === null || !picked.reachable;
   const field = useRef<HTMLInputElement>(null);
   useShortcut('n', () => field.current?.focus());
   const shown = draft.trim() !== '';
@@ -48,19 +47,17 @@ export function Saver({
         inputMode="url"
         value={draft}
         onChange={(event) => onDraft(event.currentTarget.value)}
-        aria-label={
-          picked === null
-            ? 'Video link to save'
-            : `Video link to save on ${picked.computer}`
+        aria-label={`Video link to save on ${computer.name}`}
+        placeholder={
+          computer.reachable ? 'Paste a video link' : 'Read-only for now'
         }
-        placeholder="Paste a video link"
         autoComplete="off"
         autoCapitalize="off"
         autoCorrect="off"
         spellCheck={false}
         enterKeyHint="go"
         maxLength={LINK_MAX}
-        disabled={blocked}
+        disabled={!computer.reachable}
         className={FIELD}
       />
       <button

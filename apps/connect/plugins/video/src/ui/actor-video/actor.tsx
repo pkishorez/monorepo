@@ -16,9 +16,7 @@ export const Video = VideoShape.build({
   on: updates,
   workers,
   data: {
-    computers: Plugin.Computers.follow(() => ({})),
-    picked: Plugin.Picked.follow(() => ({})),
-    videos: VideosOn.follow(({ model }) => ({ computer: model.picked ?? '' })),
+    videos: VideosOn.follow(({ props }) => ({ computer: props.computer.id })),
     asked: {
       read: ({ set }) =>
         Effect.flatMap(Address, (address) =>
@@ -26,15 +24,15 @@ export const Video = VideoShape.build({
         ),
     },
     copies: {
-      args: ({ model }) => ({ computer: model.picked ?? '' }),
+      args: ({ props }) => ({ computer: props.computer.id }),
       read: ({ args, set }) =>
         Effect.flatMap(Offline, (offline) =>
           Stream.runForEach(offline.copies(args.computer), set),
         ),
     },
     transcript: {
-      args: ({ model }) => ({
-        computer: model.picked ?? '',
+      args: ({ model, props }) => ({
+        computer: props.computer.id,
         id: model.watching ? (model.playing ?? '') : '',
         version: model.version,
         stamp: model.stamp,
@@ -61,8 +59,8 @@ export const Video = VideoShape.build({
               ),
     },
     summary: {
-      args: ({ model }) => ({
-        computer: model.picked ?? '',
+      args: ({ model, props }) => ({
+        computer: props.computer.id,
         id: model.watching ? (model.playing ?? '') : '',
         stamp: model.stamp,
       }),

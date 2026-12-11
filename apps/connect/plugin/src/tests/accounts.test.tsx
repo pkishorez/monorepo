@@ -6,34 +6,34 @@ import { Account, Plugin, type Session, Transports } from '../ui/index.ts';
 import { deviceHere } from '../ui/store/tree/tree.ts';
 import { BooksPlugin } from './books.ts';
 import { files as names, freshPool } from './pool.ts';
+import './media.ts';
 
 vi.mock('../ui/store/tree/pool.ts', async () => ({
   poolHere: (await import('./pool.ts')).pool,
 }));
 
 const Page = Actor.define('Page', {
-  requires: [Plugin.Connect, Account],
+  requires: [Account],
+  props: Plugin.All,
   data: {
     account: { schema: Schema.String, initial: '' },
-    computers: Plugin.Computers.result,
   },
 }).build({
   data: {
     account: { read: ({ set }) => Effect.flatMap(Account, set) },
-    computers: Plugin.Computers.follow(() => ({})),
   },
 });
 
 const PageView = View.make(Page, (self) => (
   <p>
     {self.data.account.value}:{' '}
-    {Plugin.computersOf(self.data.computers.value)
-      .map(({ name, online }) => `${name} ${online ? 'online' : 'offline'}`)
+    {self.props.computers
+      .map(({ name, reachable }) => `${name} ${reachable ? 'online' : 'away'}`)
       .join(', ')}
   </p>
 ));
 
-const page = Plugin.ui(BooksPlugin, PageView);
+const page = Plugin.ui(BooksPlugin, PageView, { shows: 'all' });
 
 beforeEach(() => {
   freshPool();
@@ -58,7 +58,9 @@ const mounted = (session: Stream.Stream<Session>) => {
 };
 
 const seen = (root: HTMLElement, text: string) =>
-  vi.waitFor(() => expect(root.textContent).toBe(text), { timeout: 5_000 });
+  vi.waitFor(() => expect(root.textContent).toContain(text), {
+    timeout: 5_000,
+  });
 
 it('mounts the account a fresh Session answers, and another account on a Store of its own', async () => {
   const session = Effect.runSync(
@@ -98,9 +100,9 @@ it('lists the Computers it kept, offline, when it is opened offline', async () =
       Stream.never,
     ),
   );
-  await seen(first.root, 'ada: Mac online, NAS offline');
+  await seen(first.root, 'ada: Mac online, NAS away');
   first.unmount();
   const offline = mounted(Stream.never);
-  await seen(offline.root, 'ada: Mac offline, NAS offline');
+  await seen(offline.root, '2 Computers');
   offline.unmount();
 });

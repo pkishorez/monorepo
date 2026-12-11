@@ -8,6 +8,7 @@ import {
   catalogueProblemOf,
   heardOf,
   linkOf,
+  missedOf,
   problemsOf,
   sessionShownOf,
   sessionsOf,
@@ -50,6 +51,16 @@ const said = (text: string) => (seen: Seen) =>
 
 const slow = (on: boolean) =>
   Story.control('connect', 'ClaudeSlowsDown', { slow: on });
+
+const on = (name: string) => Story.control('connect', name, { computer: MINI });
+
+const HELLO = 'What is left to do?';
+
+const sent = {
+  _tag: 'Send',
+  session: 'session-1',
+  text: HELLO,
+} as const;
 
 const answered = (approve: boolean) =>
   story.send({ _tag: 'Answered', computer: MINI, approval: ASKED, approve });
@@ -200,12 +211,26 @@ export const stories = [
         expect: (seen) => sessionShownOf(seen)?.state === 'failed',
       }),
       story('the Mac mini goes away', {
-        steps: [
-          Story.control('connect', 'ComputerGoesAway', { computer: MINI }),
-        ],
+        steps: [on('ComputerGoesAway')],
         expect: (seen) =>
-          waitingOf(seen).every((approval) => !approval.online) &&
-          waitingOf(seen).length > 0,
+          heardOf(seen) &&
+          waitingOf(seen).length > 0 &&
+          waitingOf(seen).every((approval) => !approval.online),
+        next: [
+          story('opens a session, which is read once it is back', {
+            steps: [
+              story.send({
+                _tag: 'SessionOpened',
+                computer: MINI,
+                id: TIDYING,
+              }),
+              on('ComputerComesBack'),
+            ],
+            expect: (seen) =>
+              sessionShownOf(seen)?.online === true &&
+              (transcriptOf(seen)?.length ?? 0) > 0,
+          }),
+        ],
       }),
       story('Connect’s Cloud can’t be reached, and a new bot is asked for', {
         steps: [
@@ -213,6 +238,69 @@ export const stories = [
           story.send({ _tag: 'NewBotAsked' }),
         ],
         expect: (seen) => catalogueProblemOf(seen) !== null,
+      }),
+    ],
+  }),
+  story('Opens Bot just before the Mac mini stops answering', {
+    expect: settled,
+    next: [
+      story('it stops, and an approval is not answered', {
+        steps: [on('ComputerStopsAnswering'), answered(true)],
+        expect: (seen) =>
+          missedOf(seen, MINI, 'Answer').length === 1 &&
+          waitingOf(seen).length === 1,
+        next: [
+          story('it answers again, and the approval is given', {
+            steps: [on('ComputerComesBack'), answered(true)],
+            expect: (seen) =>
+              missedOf(seen, MINI, 'Answer').length === 0 &&
+              waitingOf(seen).length === 0,
+          }),
+        ],
+      }),
+      story('a message written to it is not sent', {
+        steps: [
+          story.send({
+            _tag: 'SessionOpened',
+            computer: MINI,
+            id: 'session-1',
+          }),
+          on('ComputerStopsAnswering'),
+          story.send({ _tag: 'MessageDrafted', text: HELLO }),
+          story.send({ _tag: 'SendAsked' }),
+        ],
+        expect: (seen) => missedOf(seen, MINI, 'Send').length === 1,
+        next: [
+          story('it answers again, and the message is tried again', {
+            steps: [
+              on('ComputerComesBack'),
+              story.send({
+                _tag: 'ChangeRetried',
+                computer: MINI,
+                change: sent,
+              }),
+            ],
+            expect: (seen) =>
+              seen.model.missed.length === 0 && said(HELLO)(seen),
+          }),
+          story('gives up on the message', {
+            steps: [
+              story.send({ _tag: 'Dropped', computer: MINI, change: sent }),
+            ],
+            expect: (seen) => seen.model.missed.length === 0,
+          }),
+        ],
+      }),
+      story('a bot edited there is not saved', {
+        steps: [
+          story.send({ _tag: 'BotOpened', computer: MINI, id: TIDY }),
+          story.send({ _tag: 'EditAsked' }),
+          on('ComputerStopsAnswering'),
+          story.send({ _tag: 'SaveAsked' }),
+        ],
+        expect: (seen) =>
+          seen.model.page._tag === 'Editor' &&
+          missedOf(seen, MINI, 'Save').length === 1,
       }),
     ],
   }),

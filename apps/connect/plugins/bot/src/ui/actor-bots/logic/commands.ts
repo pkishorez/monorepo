@@ -11,7 +11,7 @@ import {
 } from '../../../actions.ts';
 import { BotPlugin } from '../../../plugin.ts';
 import { AppPick, Schedule, Web } from '../../../tables.ts';
-import { answerKey, BotReplica } from './shared/index.ts';
+import { BotReplica, Change } from './shared/index.ts';
 
 const SaveBot = Plugin.mutation(BotReplica, saveBot, { into: 'bots' });
 
@@ -54,31 +54,35 @@ const Answer = Plugin.mutation(BotReplica, answerAction, {
   },
 });
 
-const WHY: Readonly<Record<string, string>> = {
-  BotNotFound: 'That bot is gone.',
-  SessionNotFound: 'That session is gone.',
-  SessionBusy: 'It’s still working. Send this once it stops.',
-  ApprovalNotFound: 'That request is gone.',
-  AlreadyAnswered: 'That was already answered.',
-};
+const GONE: ReadonlySet<unknown> = new Set([
+  'BotNotFound',
+  'SessionNotFound',
+  'ApprovalNotFound',
+  'AlreadyAnswered',
+]);
 
-const whyOf = (exit: Exit.Exit<unknown, unknown>) => {
-  if (Exit.isSuccess(exit)) return null;
+const tagOf = (exit: Exit.Failure<unknown, unknown>) => {
   const error = Cause.squash(exit.cause);
-  const tag =
-    typeof error === 'object' && error !== null && '_tag' in error
-      ? String(error._tag)
-      : '';
-  return (
-    WHY[tag] ?? 'Couldn’t reach that Computer, so nothing changed. Try again.'
-  );
+  return typeof error === 'object' && error !== null && '_tag' in error
+    ? error._tag
+    : null;
 };
 
-const ended = (key: string) => (exit: Exit.Exit<unknown, unknown>) => ({
-  _tag: 'Ended' as const,
-  key,
-  failed: whyOf(exit),
-});
+const ended = (
+  computer: string,
+  change: Change,
+  exit: Exit.Exit<unknown, unknown>,
+) => {
+  const tag = Exit.isSuccess(exit) ? null : tagOf(exit);
+  return Exit.isSuccess(exit) || GONE.has(tag)
+    ? { _tag: 'Ended' as const, computer, change }
+    : {
+        _tag: 'Failed' as const,
+        computer,
+        change,
+        why: tag === 'SessionBusy' ? 'it’s still working' : null,
+      };
+};
 
 export const save = Command.make('save', {
   args: Schema.Struct({
@@ -96,28 +100,24 @@ export const save = Command.make('save', {
       const exit = yield* Effect.exit(SaveBot({ computer, input }));
       return Exit.isSuccess(exit)
         ? { _tag: 'Saved' as const, computer, id: exit.value.id }
-        : ended('save')(exit);
+        : ended(computer, { _tag: 'Save' }, exit);
     }),
 });
 
 export const remove = Command.make('remove', {
-  args: Schema.Struct({ computer: Schema.String, id: Schema.String }),
-  run: ({ computer, id }) =>
+  args: Schema.Struct({ computer: Schema.String, change: Change.cases.Remove }),
+  run: ({ computer, change }) =>
     Effect.map(
-      Effect.exit(RemoveBot({ computer, input: { id } })),
-      ended('remove'),
+      Effect.exit(RemoveBot({ computer, input: { id: change.id } })),
+      (exit) => ended(computer, change, exit),
     ),
 });
 
 export const run = Command.make('run', {
-  args: Schema.Struct({
-    computer: Schema.String,
-    bot: Schema.String,
-    message: Schema.NullOr(Schema.String),
-    link: Schema.NullOr(Schema.String),
-  }),
-  run: ({ computer, bot, message, link }) =>
+  args: Schema.Struct({ computer: Schema.String, change: Change.cases.Run }),
+  run: ({ computer, change }) =>
     Effect.gen(function* () {
+      const { bot, message, link } = change;
       const exit = yield* Effect.exit(
         RunBot({ computer, input: { bot, message } }),
       );
@@ -126,47 +126,49 @@ export const run = Command.make('run', {
       if (Exit.isSuccess(exit) && link !== null) yield* phone.took(link);
       return Exit.isSuccess(exit)
         ? { _tag: 'Started' as const, computer, id: exit.value.id, link }
-        : ended('run')(exit);
+        : ended(computer, change, exit);
     }),
 });
 
 export const send = Command.make('send', {
-  args: Schema.Struct({
-    computer: Schema.String,
-    session: Schema.String,
-    text: Schema.String,
-  }),
-  run: ({ computer, session, text }) =>
+  args: Schema.Struct({ computer: Schema.String, change: Change.cases.Send }),
+  run: ({ computer, change }) =>
     Effect.map(
-      Effect.exit(SendMessage({ computer, input: { session, text } })),
-      ended('send'),
+      Effect.exit(
+        SendMessage({
+          computer,
+          input: { session: change.session, text: change.text },
+        }),
+      ),
+      (exit) => ended(computer, change, exit),
     ),
 });
 
 export const stop = Command.make('stop', {
-  args: Schema.Struct({ computer: Schema.String, session: Schema.String }),
-  run: ({ computer, session }) =>
+  args: Schema.Struct({ computer: Schema.String, change: Change.cases.Stop }),
+  run: ({ computer, change }) =>
     Effect.map(
-      Effect.exit(StopSession({ computer, input: { session } })),
-      ended('stop'),
+      Effect.exit(
+        StopSession({ computer, input: { session: change.session } }),
+      ),
+      (exit) => ended(computer, change, exit),
     ),
 });
 
 export const answer = Command.make('answer', {
-  args: Schema.Struct({
-    computer: Schema.String,
-    approval: Schema.String,
-    approve: Schema.Boolean,
-  }),
-  run: ({ computer, approval, approve }) =>
+  args: Schema.Struct({ computer: Schema.String, change: Change.cases.Answer }),
+  run: ({ computer, change }) =>
     Effect.gen(function* () {
       const phone = yield* Phone;
       yield* phone.feel('tap');
       const exit = yield* Effect.exit(
-        Answer({ computer, input: { approval, approve } }),
+        Answer({
+          computer,
+          input: { approval: change.approval, approve: change.approve },
+        }),
       );
       yield* phone.feel(Exit.isSuccess(exit) ? 'success' : 'failure');
-      return ended(answerKey(approval, approve))(exit);
+      return ended(computer, change, exit);
     }),
 });
 
@@ -187,6 +189,6 @@ export const favourites = Command.make('favourites', {
       );
       return Exit.isSuccess(exit)
         ? { _tag: 'Starred' as const, computer, status: exit.value }
-        : ended('favourites')(exit);
+        : ended(computer, { _tag: 'Star' }, exit);
     }),
 });

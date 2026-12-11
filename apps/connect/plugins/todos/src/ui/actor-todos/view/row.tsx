@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
+import { RotateCwIcon } from 'lucide-react';
 import { SwipeRow } from '@kestack/web-platform/recipes/swipe-row';
 import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
 import type { Shown } from '../logic/shared/index.ts';
@@ -78,23 +79,51 @@ const useSettling = (done: boolean, onMark: (done: boolean) => void) => {
   return { shown: settling || done, toggle };
 };
 
+function Retry({
+  title,
+  disabled,
+  onRetry,
+}: {
+  readonly title: string;
+  readonly disabled: boolean;
+  readonly onRetry: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-label={`“${title}” wasn’t saved. Try again`}
+      onClick={onRetry}
+      className="relative mt-2 flex h-9 shrink-0 items-center gap-1.5 self-start rounded-full px-2.5 text-caption text-(--failed-foreground,var(--destructive)) outline-none touch-manipulation select-none [-webkit-tap-highlight-color:transparent] transition-opacity duration-150 ease-out after:absolute after:-inset-y-1 after:inset-x-0 focus-visible:outline-2 focus-visible:outline-ring active:opacity-60 disabled:opacity-50 pointer-fine:mt-1"
+    >
+      <RotateCwIcon aria-hidden className="size-3.5" strokeWidth={2.25} />
+      Try again
+    </button>
+  );
+}
+
 export function Row({
   ref,
   todo,
+  online,
   onMark,
   onRemove,
+  onRetry,
 }: {
   readonly ref?: Ref<HTMLLIElement>;
   readonly todo: Shown;
+  readonly online: boolean;
   readonly onMark: (done: boolean) => void;
   readonly onRemove: () => void;
+  readonly onRetry: () => void;
 }) {
+  const removable = todo.writable || todo.unsaved?._tag === 'Add';
   const { shown, toggle } = useSettling(todo.done, onMark);
   const removeOn = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== 'Delete' && event.key !== 'Backspace') return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
       return;
-    if (!todo.writable) return;
+    if (!removable) return;
     event.preventDefault();
     focusBeside(event.currentTarget);
     onRemove();
@@ -110,7 +139,7 @@ export function Row({
     >
       <SwipeRow
         direction="left"
-        enabled={todo.writable}
+        enabled={removable}
         sounds={false}
         onSwipe={onRemove}
         className="rounded-2xl"
@@ -125,6 +154,9 @@ export function Row({
             />
             <Title title={todo.title} done={shown} />
           </label>
+          {todo.unsaved !== null && (
+            <Retry title={todo.title} disabled={!online} onRetry={onRetry} />
+          )}
         </div>
       </SwipeRow>
     </motion.li>

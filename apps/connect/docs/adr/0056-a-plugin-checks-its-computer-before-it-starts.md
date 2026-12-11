@@ -1,5 +1,7 @@
 # A Plugin checks its Computer before it starts, and can be reloaded from the Browser
 
+> **Status:** partly replaced by [ADR 0057](./0057-every-app-gets-one-page-from-the-kit.md). The kit shows one message, for one Computer, and lists each with its reason and Reload in the drawer.
+
 A Plugin may need something its package does not bring: Video needs `yt-dlp`
 and `ffmpeg`, Bot needs Claude Code. Until now it started anyway and failed
 later, and the Hub cut the reason short. A Plugin that failed stayed so until

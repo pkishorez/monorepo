@@ -23,6 +23,27 @@ export const BookmarksOn = Replica.read('BookmarksOn', {
 export const Filter = Schema.Literals(['all', 'unread', 'videos']);
 export type Filter = typeof Filter.Type;
 
+export const Change = Schema.TaggedUnion({
+  Save: { url: Schema.String, link: Schema.NullOr(Schema.String) },
+  Read: { id: Schema.String, read: Schema.Boolean },
+  Tag: { id: Schema.String, tags: Schema.Array(Schema.String) },
+  Remove: { id: Schema.String },
+});
+export type Change = typeof Change.Type;
+
+export const Asked = Schema.Struct({
+  computer: Schema.String,
+  change: Change,
+});
+export type Asked = typeof Asked.Type;
+
+export const Unsaved = Schema.Struct({
+  computer: Schema.String,
+  change: Change,
+  refused: Schema.Boolean,
+});
+export type Unsaved = typeof Unsaved.Type;
+
 const asked = <F extends Schema.Struct.Fields>(
   fields: F,
   description: string,
@@ -30,24 +51,24 @@ const asked = <F extends Schema.Struct.Fields>(
 
 export const BookmarksShape = Actor.define('Bookmarks', {
   description:
-    'Every Computer that runs Bookmarks in a sidebar, and the links saved on the one picked, newest first, kept on this device: writable while it is online, each change shown at once, and the last this device saw, read-only, while it is away.',
-  requires: [BookmarksReplica, Plugin.Connect, Transport, Phone],
+    'The links saved on one Computer, newest first, kept on this device: writable while it is online, each change shown at once, and the last this device saw, read-only, while it is away.',
+  requires: [BookmarksReplica, Transport, Phone],
+  props: Plugin.One,
   model: {
     draft: Schema.String,
-    picked: Schema.NullOr(Schema.String),
-    problem: Schema.NullOr(Schema.String),
+    latest: Schema.Array(Asked),
+    unsaved: Schema.Array(Unsaved),
     query: Schema.String,
     filter: Filter,
     tag: Schema.NullOr(Schema.String),
     tagging: Schema.NullOr(Schema.String),
     tagsDraft: Schema.String,
+    noVideo: Schema.NullOr(Schema.String),
     shared: Schema.Array(
       Schema.Struct({ id: Schema.String, url: Schema.String }),
     ),
   },
   data: {
-    computers: Plugin.Computers.result,
-    picked: Plugin.Picked.result,
     bookmarks: BookmarksOn.result,
   },
   message: {
@@ -55,13 +76,9 @@ export const BookmarksShape = Actor.define('Bookmarks', {
       { url: Schema.String.check(Schema.isMaxLength(LINK_MAX)) },
       'Type or paste the link to save next',
     ),
-    Picked: asked(
-      { place: Schema.String },
-      'Show one Computer, by its id, and save the next link to it; this device remembers it for next time',
-    ),
     SaveAsked: asked(
       {},
-      'Save the typed link to the Computer shown, at once; it goes again if that Computer refuses it, and a link already saved there is not saved twice; refused while it is away',
+      'Save the typed link to the Computer shown, at once; a link already saved there is not saved twice; refused while it is away',
     ),
     Searched: asked(
       { text: Schema.String },
@@ -101,9 +118,17 @@ export const BookmarksShape = Actor.define('Bookmarks', {
       { id: Schema.String },
       'Leave for the Video app with this video link, to save it there',
     ),
-    Settled: { place: Schema.String },
+    RetryAsked: asked(
+      { change: Change },
+      'Try a change again that its Computer did not save',
+    ),
+    Dropped: asked(
+      { change: Change },
+      'Give up on a change that its Computer did not save',
+    ),
     LinkShared: { id: Schema.String, url: Schema.String },
     SharedPicked: { id: Schema.String },
-    Ended: { failed: Schema.NullOr(Schema.String) },
+    Failed: Unsaved.fields,
+    VideoMissed: { id: Schema.String },
   },
 });

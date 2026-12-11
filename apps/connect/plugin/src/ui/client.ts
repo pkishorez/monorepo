@@ -6,7 +6,7 @@ import type {
   AnyDefinition,
   ComputerClient,
 } from '../shared/index.js';
-import { Transport } from './transport.js';
+import { Transport } from './shared/index.js';
 
 export interface Client<D extends AnyDefinition> {
   readonly on: (computer: string) => ComputerClient<ActionsOf<D>, Transport>;

@@ -1,0 +1,31 @@
+import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import { clear, keep } from './commands.js';
+import type { AboutShape } from './shared/index.js';
+
+export const init: InitOf<typeof AboutShape> = () => ({
+  model: {
+    confirming: false,
+    clearing: false,
+    persisted: null,
+    asking: false,
+    refused: false,
+  },
+});
+
+export const updates: UpdatesOf<typeof AboutShape> = {
+  ClearAsked: () => ({ model: { confirming: true } }),
+  ClearCancelled: (_, { model }) =>
+    model.clearing ? {} : { model: { confirming: false } },
+  ClearConfirmed: (_, { model }) =>
+    model.clearing || !model.confirming
+      ? {}
+      : { model: { clearing: true }, command: clear({}) },
+  KeepAsked: (_, { model }) =>
+    model.asking || model.persisted !== false
+      ? {}
+      : { model: { asking: true, refused: false }, command: keep({}) },
+  PersistedKnown: ({ persisted }) => ({ model: { persisted } }),
+  KeepAnswered: ({ granted }) => ({
+    model: { asking: false, persisted: granted, refused: !granted },
+  }),
+};

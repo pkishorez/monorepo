@@ -22,16 +22,17 @@ export const Bots = BotsShape.build({
   on: updates,
   workers,
   data: {
-    computers: Plugin.Computers.follow(() => ({})),
     messages: {
       args: messagesArgsOf,
       read: ({ args, set }) =>
         args.session === ''
           ? set(null)
-          : Stream.runForEach(
-              bot.on(args.computer).messages({ session: args.session }),
-              set,
-            ).pipe(Effect.ignore),
+          : !args.reachable
+            ? Effect.void
+            : Stream.runForEach(
+                bot.on(args.computer).messages({ session: args.session }),
+                set,
+              ).pipe(Effect.ignore),
     },
     catalogue: {
       args: catalogueArgsOf,

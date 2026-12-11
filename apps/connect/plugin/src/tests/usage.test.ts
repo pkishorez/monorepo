@@ -4,9 +4,11 @@ import { Replica } from '@kestack/std-toolkit/replica';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Plugin as Server } from '../server/index.ts';
 import { type Computer, Plugin, Transports } from '../ui/index.ts';
+import { fakeHere } from '../ui/services/here/fake/index.ts';
+import { accountBytes, Computers, usageBytes } from '../ui/shared/index.ts';
 import { kitLayer } from '../ui/store/kit.ts';
 import { poolDevice } from '../ui/store/tree/tree.ts';
-import { accountBytes, placeOf, usageBytes } from '../ui/store/tree/usage.ts';
+import { placeOf } from '../ui/store/tree/usage.ts';
 import { BooksPlugin, booksServer, watchBooks } from './books.ts';
 import { files as names, freshPool, pool } from './pool.ts';
 
@@ -23,11 +25,11 @@ const BooksOn = Replica.read('UsageBooksOn', {
 
 const Shelves = Actor.define('UsageShelves', {
   requires: [Books, Plugin.Connect],
-  data: { nas: BooksOn.result, computers: Plugin.Computers.result },
+  data: { nas: BooksOn.result, computers: Computers.result },
 }).build({
   data: {
     nas: BooksOn.follow(() => ({ computer: 'nas' })),
-    computers: Plugin.Computers.follow(() => ({})),
+    computers: Computers.follow(() => ({})),
   },
 });
 
@@ -107,7 +109,7 @@ const synced = (account: string) =>
     );
     const device = poolDevice(pool());
     const context = yield* Layer.build(
-      kitLayer({ account, replicas: [Books], device }).pipe(
+      kitLayer({ account, replicas: [Books], device, here: fakeHere() }).pipe(
         Layer.provideMerge(
           Transports.fake({
             account,

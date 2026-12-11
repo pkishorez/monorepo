@@ -17,10 +17,10 @@ import {
   keepIn,
   ROOT_FOLDER,
 } from './files.js';
-import { lineHere } from '../../frame/line.js';
+import { lineHere, type Usage } from '../../shared/index.js';
 import { keeperAt, memoryKeeper, writerHere } from './kept/index.js';
 import { poolHere } from './pool.js';
-import { measureTree, type Usage } from './usage.js';
+import { measureTree } from './usage.js';
 
 const list = OpfsSQLite.databases(['device'], {
   account: OpfsSQLite.each(['replica']),

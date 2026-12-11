@@ -2,11 +2,13 @@ import { Effect, Layer, type Scope, Stream, SubscriptionRef } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { type Computer, Plugin, Transports } from '@kestack/connect-plugin/ui';
 import { Runtime } from '@kestack/kabuki';
+import type { LiveInstance } from '@kestack/kabuki/types';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { fakeAddress } from '../../services/address/fake/index.ts';
 import type { Copy } from '../../services/offline/contract/index.ts';
 import { fakeOffline } from '../../services/offline/fake/index.ts';
-import { Video, VideoReplica } from '../index.ts';
+import page from '../../index.tsx';
+import { type Video, VideoReplica } from '../index.ts';
 import { serverOn } from './world.ts';
 
 type Answer = 'answers' | 'waits' | 'fails';
@@ -34,7 +36,7 @@ const openedWith = (options: {
               Effect.fail('ada stopped answering'),
             ) as never);
     };
-    const app = yield* Runtime.scoped(Video, {
+    const app = yield* Runtime.scoped(page.Page.actor, {
       layer: Layer.mergeAll(
         Plugin.layer({
           replicas: [VideoReplica],
@@ -54,7 +56,13 @@ const opened = (asked: string | null = null) => openedWith({ asked });
 
 type App = Effect.Success<ReturnType<typeof opened>>['app'];
 
-const seen = (app: App) => app.snapshot.root;
+const seen = (app: App) => {
+  const { root } = app;
+  return root._tag === 'Shown'
+    ? (root.children as unknown as { readonly app: LiveInstance<typeof Video> })
+        .app
+    : null;
+};
 
 const until = (app: App, holds: () => boolean) =>
   Effect.gen(function* () {
@@ -62,11 +70,11 @@ const until = (app: App, holds: () => boolean) =>
       if (holds()) return;
       yield* Effect.sleep('10 millis');
     }
-    throw new Error(`it never held: ${JSON.stringify(seen(app).model)}`);
+    throw new Error(`it never held: ${JSON.stringify(seen(app)?.model)}`);
   });
 
 const onAda = (app: App) => {
-  const result = seen(app).data?.videos?.value;
+  const result = seen(app)?.data?.videos?.value;
   return result === undefined || result._tag === 'Pending'
     ? []
     : (result.value ?? []);
@@ -88,7 +96,7 @@ describe('Video', () => {
       Effect.gen(function* () {
         const { app } = yield* opened();
         yield* until(app, () => onAda(app).length === 2);
-        app.root.send({ _tag: 'RetryAsked', id: 'trip' });
+        seen(app)?.send({ _tag: 'RetryAsked', id: 'trip' });
         yield* until(app, () =>
           onAda(app).some(
             ({ id, state }) => id === 'trip' && state === 'ready',
@@ -102,17 +110,17 @@ describe('Video', () => {
       Effect.gen(function* () {
         const { app, copies } = yield* opened();
         yield* until(app, () => onAda(app).length === 2);
-        app.root.send({ _tag: 'KeepAsked', id: 'talk' });
+        seen(app)?.send({ _tag: 'KeepAsked', id: 'talk' });
         yield* until(app, () =>
-          (seen(app).data?.copies?.value ?? []).some(
+          (seen(app)?.data?.copies?.value ?? []).some(
             ({ state }) => state === 'kept',
           ),
         );
-        app.root.send({ _tag: 'Played', id: 'talk' });
-        yield* until(app, () => seen(app).model.src === 'blob:fake/ada:talk');
-        app.root.send({ _tag: 'Removed', id: 'talk' });
+        seen(app)?.send({ _tag: 'Played', id: 'talk' });
+        yield* until(app, () => seen(app)?.model.src === 'blob:fake/ada:talk');
+        seen(app)?.send({ _tag: 'Removed', id: 'talk' });
         yield* until(app, () => onAda(app).length === 1);
-        expect(seen(app).model.playing).toBeNull();
+        expect(seen(app)?.model.playing).toBeNull();
         expect(yield* SubscriptionRef.get(copies)).toEqual([]);
       }),
     ));
@@ -122,15 +130,15 @@ describe('Video', () => {
       Effect.gen(function* () {
         const { app } = yield* opened();
         yield* until(app, () => onAda(app).length === 2);
-        app.root.send({ _tag: 'KeepAsked', id: 'talk' });
+        seen(app)?.send({ _tag: 'KeepAsked', id: 'talk' });
         yield* until(
           app,
-          () => (seen(app).data?.copies?.value ?? []).length === 1,
+          () => (seen(app)?.data?.copies?.value ?? []).length === 1,
         );
-        app.root.send({ _tag: 'CopyRemoved', id: 'talk' });
+        seen(app)?.send({ _tag: 'CopyRemoved', id: 'talk' });
         yield* until(
           app,
-          () => (seen(app).data?.copies?.value ?? []).length === 0,
+          () => (seen(app)?.data?.copies?.value ?? []).length === 0,
         );
         expect(onAda(app).map(({ id }) => id)).toEqual(['talk', 'trip']);
       }),
@@ -142,18 +150,14 @@ describe('Video', () => {
         const { app, computers } = yield* opened();
         yield* until(app, () => onAda(app).length === 2);
         yield* away(computers);
-        yield* until(app, () =>
-          Plugin.computersOf(
-            seen(app).data?.computers?.value ?? { _tag: 'Pending' },
-          ).every(({ online }) => !online),
-        );
-        app.root.send({ _tag: 'Played', id: 'talk' });
-        app.root.send({ _tag: 'KeepAsked', id: 'talk' });
-        app.root.send({ _tag: 'RetryAsked', id: 'trip' });
-        app.root.send({ _tag: 'Removed', id: 'talk' });
+        yield* until(app, () => seen(app)?.props?.computer.reachable === false);
+        seen(app)?.send({ _tag: 'Played', id: 'talk' });
+        seen(app)?.send({ _tag: 'KeepAsked', id: 'talk' });
+        seen(app)?.send({ _tag: 'RetryAsked', id: 'trip' });
+        seen(app)?.send({ _tag: 'Removed', id: 'talk' });
         yield* Effect.sleep('50 millis');
-        expect(seen(app).model.playing).toBeNull();
-        expect(seen(app).data?.copies?.value).toEqual([]);
+        expect(seen(app)?.model.playing).toBeNull();
+        expect(seen(app)?.data?.copies?.value).toEqual([]);
         expect(onAda(app)).toHaveLength(2);
       }),
     ));
@@ -165,18 +169,19 @@ describe('Video', () => {
         yield* until(
           app,
           () =>
-            seen(app).data?.asked?.value !== null && onAda(app).length === 2,
+            seen(app)?.data?.asked?.value === 'youtu.be/dQw4w9WgXcQ' &&
+            onAda(app).length === 2,
         );
-        app.root.send({
+        seen(app)?.send({
           _tag: 'AddDrafted',
           url: 'https://youtu.be/dQw4w9WgXcQ?si=1',
         });
-        app.root.send({ _tag: 'AddConfirmed' });
+        seen(app)?.send({ _tag: 'AddConfirmed' });
         yield* until(app, () =>
           onAda(app).some(({ url }) => url === 'https://youtu.be/dQw4w9WgXcQ'),
         );
         expect(yield* SubscriptionRef.get(address)).toBeNull();
-        expect(seen(app).model.picked).toBe('ada');
+        expect(seen(app)?.props?.computer.id).toBe('ada');
       }),
     ));
 
@@ -187,13 +192,11 @@ describe('Video', () => {
         yield* until(
           app,
           () =>
-            seen(app).data?.asked?.value === 'not a link' &&
+            seen(app)?.data?.asked?.value === 'not a link' &&
             onAda(app).length === 2,
         );
-        app.root.send({ _tag: 'AddConfirmed' });
-        yield* until(app, () =>
-          (seen(app).model.problem ?? '').startsWith('That isn’t'),
-        );
+        seen(app)?.send({ _tag: 'AddConfirmed' });
+        yield* until(app, () => seen(app)?.model.unsaved[0]?.refused === true);
         expect(yield* SubscriptionRef.get(address)).toBe('not a link');
       }),
     ));
@@ -205,8 +208,8 @@ describe('Video', () => {
         const { app } = yield* openedWith({ answer: () => answer });
         yield* until(app, () => onAda(app).length === 2);
         answer = 'waits';
-        app.root.send({ _tag: 'Drafted', url: 'vimeo.com/22' });
-        app.root.send({ _tag: 'SaveAsked' });
+        seen(app)?.send({ _tag: 'Drafted', url: 'vimeo.com/22' });
+        seen(app)?.send({ _tag: 'SaveAsked' });
         yield* until(app, () =>
           onAda(app).some(
             ({ url, state, _meta }) =>
@@ -218,18 +221,18 @@ describe('Video', () => {
       }),
     ));
 
-  it('takes a retry back, and says why, when its Computer fails', () =>
+  it('takes a retry back, to try once more, when its Computer fails', () =>
     live(
       Effect.gen(function* () {
         let answer: Answer = 'answers';
         const { app } = yield* openedWith({ answer: () => answer });
         yield* until(app, () => onAda(app).length === 2);
         answer = 'fails';
-        app.root.send({ _tag: 'RetryAsked', id: 'trip' });
+        seen(app)?.send({ _tag: 'RetryAsked', id: 'trip' });
         yield* until(
           app,
           () =>
-            (seen(app).model.problem ?? '').startsWith('Couldn’t reach') &&
+            seen(app)?.model.unsaved[0]?.change._tag === 'Again' &&
             onAda(app).some(
               ({ id, state }) => id === 'trip' && state === 'failed',
             ),
@@ -251,7 +254,7 @@ describe('Video', () => {
         yield* until(
           app,
           () =>
-            seen(app).model.picked === 'ada' &&
+            seen(app)?.props?.computer.reachable === false &&
             onAda(app)
               .map(({ id }) => id)
               .join() === 'talk,trip',

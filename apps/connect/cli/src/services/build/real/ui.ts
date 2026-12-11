@@ -19,9 +19,8 @@ const UI_STYLES = 'src/ui/styles.css';
 
 const VITE_CONFIG = 'vite.config.ts';
 
-const SHELL = join(
-  dirname(fileURLToPath(import.meta.resolve('@kestack/connect-plugin/ui'))),
-  'shell',
+const KIT_UI = dirname(
+  fileURLToPath(import.meta.resolve('@kestack/connect-plugin/ui')),
 );
 
 const posix = (path: string) => path.split('\\').join('/');
@@ -108,7 +107,7 @@ const sources = (tmp: string, root: string) => {
   return [
     `@source ${quoted(src)};`,
     ...NEVER_DRAWN.map((path) => `@source not ${quoted(join(src, path))};`),
-    `@source ${quoted(relative(tmp, SHELL))};`,
+    `@source ${quoted(relative(tmp, KIT_UI))};`,
   ];
 };
 

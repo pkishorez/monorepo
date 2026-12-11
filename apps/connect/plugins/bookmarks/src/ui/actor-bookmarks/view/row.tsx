@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
+import { NotSaved } from '@kestack/connect-plugin/ui';
 import { SwipeRow } from '@kestack/web-platform/recipes/swipe-row';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -133,24 +134,72 @@ function Actions({
   );
 }
 
+function Under({
+  bookmark,
+  noVideo,
+  online,
+  onRetry,
+}: {
+  readonly bookmark: Shown;
+  readonly noVideo: boolean;
+  readonly online: boolean;
+  readonly onRetry: () => void;
+}) {
+  if (bookmark.unsaved !== null)
+    return (
+      <NotSaved
+        text="Change not saved"
+        about={bookmark.title}
+        online={online}
+        onRetry={onRetry}
+      />
+    );
+  if (noVideo)
+    return (
+      <span
+        role="alert"
+        className="truncate text-caption text-(--failed-foreground,var(--destructive))"
+      >
+        The Video app can’t be reached from here
+      </span>
+    );
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 text-caption text-muted-foreground">
+      <span className="truncate">{bookmark.site}</span>
+      <span aria-hidden>·</span>
+      <span className="shrink-0 tabular-nums">
+        {SAVED_ON.format(bookmark.savedAt)}
+      </span>
+      {bookmark.metaFetchedAt === null && (
+        <span className="shrink-0 animate-pulse">· Reading page…</span>
+      )}
+    </span>
+  );
+}
+
 export function Row({
   bookmark,
+  noVideo,
+  online,
   onOpen,
   onRead,
   onTags,
   onTag,
   onVideo,
   onRemove,
+  onRetry,
 }: {
   readonly bookmark: Shown;
+  readonly noVideo: boolean;
+  readonly online: boolean;
   readonly onOpen: () => void;
   readonly onRead: (read: boolean) => void;
   readonly onTags: () => void;
   readonly onTag: (tag: string) => void;
   readonly onVideo: () => void;
   readonly onRemove: () => void;
+  readonly onRetry: () => void;
 }) {
-  const fetching = bookmark.metaFetchedAt === null;
   return (
     <motion.li
       layout="position"
@@ -176,30 +225,24 @@ export function Row({
           />
           <Icon bookmark={bookmark} />
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <a
-              href={bookmark.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onOpen}
-              className="-m-1 flex min-w-0 flex-col gap-0.5 rounded-lg p-1 outline-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <span className="line-clamp-2 text-control font-medium wrap-anywhere text-pretty text-foreground transition-colors duration-200 ease-out group-data-read/row:font-normal group-data-read/row:text-muted-foreground">
+            <div className="relative flex min-w-0 flex-col gap-0.5">
+              <a
+                href={bookmark.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={onOpen}
+                className="line-clamp-2 text-control font-medium wrap-anywhere text-pretty text-foreground outline-none transition-colors duration-200 ease-out [-webkit-tap-highlight-color:transparent] group-data-read/row:font-normal group-data-read/row:text-muted-foreground after:absolute after:-inset-1 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-ring"
+              >
                 {!bookmark.read && <span className="sr-only">Unread: </span>}
                 {bookmark.title}
-              </span>
-              <span className="flex min-w-0 items-center gap-1.5 text-caption text-muted-foreground">
-                <span className="truncate">{bookmark.site}</span>
-                <span aria-hidden>·</span>
-                <span className="shrink-0 tabular-nums">
-                  {SAVED_ON.format(bookmark.savedAt)}
-                </span>
-                {fetching && (
-                  <span className="shrink-0 animate-pulse">
-                    · Reading page…
-                  </span>
-                )}
-              </span>
-            </a>
+              </a>
+              <Under
+                bookmark={bookmark}
+                noVideo={noVideo}
+                online={online}
+                onRetry={onRetry}
+              />
+            </div>
             <Tags tags={bookmark.tags} onTag={onTag} />
             {bookmark.video && (
               <Button

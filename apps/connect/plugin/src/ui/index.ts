@@ -2,14 +2,8 @@ import { appUrl } from './app-url.js';
 import { client } from './client.js';
 import { ui } from './mount.js';
 import { layer } from './store/kit.js';
-import {
-  Computers,
-  computersOf,
-  Connect,
-  pick,
-  Picked,
-  pickedOf,
-} from './store/replica/connect.js';
+import { All, One } from './actor-page/index.js';
+import { Connect } from './shared/index.js';
 import { mutation } from './store/replica/mutation.js';
 import { replica } from './store/replica/replica.js';
 
@@ -19,21 +13,24 @@ export const Plugin = {
   replica,
   mutation,
   Connect,
-  Computers,
-  computersOf,
-  Picked,
-  pickedOf,
-  pick,
+  One,
+  All,
   layer,
   appUrl,
 } as const;
 
-export { ComputerSwitcher, ComputerTitle } from './shell/computer-switcher.js';
-export { PageShell } from './shell/page-shell.js';
-export { Computer, Session, Transport, Transports } from './transport.js';
-export { Account } from './store/replica/connect.js';
+export { NotSaved, PageShell, Place } from './actor-page/index.js';
+export {
+  Computer,
+  Reach,
+  Session,
+  Transport,
+  Transports,
+} from './shared/index.js';
+export { Account } from './shared/index.js';
 export { Files } from './store/tree/files.js';
 export { KeepFailed, KeptFile } from './store/tree/kept/index.js';
+export { fakeConnect } from './fake-connect.js';
 export { fakePhone, Phone } from './phone/phone.js';
 export type { Client } from './client.js';
 export type { PluginUi } from './mount.js';
@@ -47,9 +44,5 @@ export type { FilesAt, FilesService } from './store/tree/files.js';
 export type { ToKeep } from './store/tree/kept/index.js';
 export type { FakePhone, Note, PhoneService } from './phone/phone.js';
 export type { SharedLink, Touch } from '@kestack/connect-protocol/frame';
-export type {
-  ComputerSwitcherProps,
-  SwitcherComputer,
-} from './shell/computer-switcher.js';
-export type { PageShellProps } from './shell/page-shell.js';
-export type { FakeOptions, TransportService } from './transport.js';
+export type { PageShellProps } from './actor-page/index.js';
+export type { FakeOptions, TransportService } from './shared/index.js';

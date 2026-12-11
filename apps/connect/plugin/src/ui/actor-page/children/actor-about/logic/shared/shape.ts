@@ -1,0 +1,60 @@
+import { Schema } from 'effect';
+import { Actor } from '@kestack/kabuki';
+import { UiUpdate } from '@kestack/connect-protocol/forward';
+import { Here } from '../../../../../services/here/contract/index.js';
+import { Account } from '../../../../../shared/index.js';
+
+export const Kept = Schema.Union([
+  Schema.TaggedStruct('Measured', {
+    total: Schema.Finite,
+    computers: Schema.Array(
+      Schema.Struct({ id: Schema.String, bytes: Schema.Finite }),
+    ),
+    others: Schema.Struct({ count: Schema.Finite, bytes: Schema.Finite }),
+  }),
+  Schema.TaggedStruct('Unmeasured', {}),
+]);
+export type Kept = typeof Kept.Type;
+
+const asked = (description: string) =>
+  Schema.Struct({}).annotate({ description });
+
+export const AboutShape = Actor.define('About', {
+  description:
+    'The app’s version here, what this device keeps of it for each Computer, and clearing that',
+  requires: [Here, Account],
+  props: {
+    title: Schema.String,
+    device: Schema.Literals(['phone', 'device']),
+    names: Schema.Array(
+      Schema.Struct({ id: Schema.String, name: Schema.String }),
+    ),
+    served: Schema.NullOr(Schema.String),
+  },
+  model: {
+    confirming: Schema.Boolean,
+    clearing: Schema.Boolean,
+    persisted: Schema.NullOr(Schema.Boolean),
+    asking: Schema.Boolean,
+    refused: Schema.Boolean,
+  },
+  data: {
+    loaded: {
+      schema: Schema.Struct({
+        version: Schema.NullOr(Schema.String),
+        update: Schema.NullOr(UiUpdate),
+      }),
+    },
+    kept: { schema: Kept },
+  },
+  message: {
+    ClearAsked: asked('Ask to clear what this device keeps of the app'),
+    ClearCancelled: asked('Keep it after all'),
+    ClearConfirmed: asked(
+      'Clear every account’s copy of the app on this device, then reload; nothing on a Computer changes',
+    ),
+    KeepAsked: asked('Ask the browser never to clear it by itself'),
+    PersistedKnown: { persisted: Schema.NullOr(Schema.Boolean) },
+    KeepAnswered: { granted: Schema.Boolean },
+  },
+});

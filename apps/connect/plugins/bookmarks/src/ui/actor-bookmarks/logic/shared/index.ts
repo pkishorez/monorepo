@@ -1,28 +1,27 @@
 export {
-  BookmarksOn,
-  BookmarksReplica,
-  BookmarksShape,
-  Filter,
-} from './shape.ts';
-export {
   allOf,
   canSaveOf,
-  heardOf,
   isNarrowedOf,
   isPending,
   knownTagsOf,
-  listedOf,
-  pickedOf,
-  pickOf,
-  placesOf,
   rowOf,
-  settlingOf,
   sharedReadyOf,
   shownOf,
-  switchesOf,
+  tagOf,
   taggingOf,
   tagsFrom,
   unreadOf,
-  whyNotSaveOf,
+  unsavedLinksOf,
+  isLatestOf,
+  startedOf,
+  without,
 } from './selectors.ts';
-export type { Listed, Place, Shown } from './selectors.ts';
+export {
+  BookmarksOn,
+  BookmarksReplica,
+  BookmarksShape,
+  Change,
+  Filter,
+  Unsaved,
+} from './shape.ts';
+export type { Shown, UnsavedLink } from './selectors.ts';

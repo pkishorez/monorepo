@@ -11,15 +11,18 @@ import {
   botShownOf,
   busyOf,
   canSaveOf,
+  draftComputerOf,
   heardOf,
   linkOf,
+  lineOn,
   linkText,
+  missedOf,
   needsYouOf,
-  problemsOf,
   sessionShownOf,
+  whereOf,
 } from '../logic/shared/index.ts';
 import { Ask } from './ask.tsx';
-import { BackTitle, Notice, stateOf, UnderTitle } from './bits.tsx';
+import { Problems, stateOf } from './bits.tsx';
 import { Bot } from './bot.tsx';
 import { Bots } from './bots.tsx';
 import { Editor } from './editor.tsx';
@@ -38,20 +41,6 @@ function Loading() {
         />
       ))}
     </div>
-  );
-}
-
-function Problems({ self }: { readonly self: BodyProps }) {
-  const problems = problemsOf(self);
-  return (
-    <>
-      {problems.map((problem) => (
-        <Notice key={problem.computer}>{problem.text}</Notice>
-      ))}
-      {self.model.problem !== null && (
-        <Notice tone="alert">{self.model.problem}</Notice>
-      )}
-    </>
   );
 }
 
@@ -103,7 +92,6 @@ function Home({ self }: { readonly self: BodyProps }) {
   const onBots = self.model.page._tag === 'Bots';
   return (
     <PageShell
-      title="Bot"
       end={
         <Button
           variant="ghost"
@@ -118,7 +106,6 @@ function Home({ self }: { readonly self: BodyProps }) {
       <div className="flex flex-1 flex-col gap-5">
         <Tabs self={self} />
         <Shared self={self} />
-        <Problems self={self} />
         {!heardOf(self) ? (
           <Loading />
         ) : onBots ? (
@@ -126,6 +113,7 @@ function Home({ self }: { readonly self: BodyProps }) {
         ) : (
           <Inbox self={self} />
         )}
+        <Problems self={self} />
       </div>
     </PageShell>
   );
@@ -140,14 +128,12 @@ function Gone({
 }) {
   return (
     <PageShell
-      title={
-        <BackTitle
-          label="Inbox"
-          onBack={() => self.send({ _tag: 'InboxShown' })}
-        >
-          {what}
-        </BackTitle>
-      }
+      inner={{
+        title: what,
+        line: '',
+        back: 'Inbox',
+        onBack: () => self.send({ _tag: 'InboxShown' }),
+      }}
     >
       {heardOf(self) ? (
         <p className="text-body text-muted-foreground">
@@ -165,23 +151,19 @@ function BotPage({ self }: { readonly self: BodyProps }) {
   if (bot === null) return <Gone self={self} what="Bot" />;
   return (
     <PageShell
-      title={
-        <BackTitle label="Bots" onBack={() => self.send({ _tag: 'BackAsked' })}>
-          {bot.name}
-        </BackTitle>
-      }
-      subtitle={<UnderTitle>{bot.computerName}</UnderTitle>}
+      inner={{
+        title: bot.name,
+        line: lineOn(self, bot.computer),
+        back: 'Bots',
+        onBack: () => self.send({ _tag: 'BackAsked' }),
+      }}
       dock={
-        <Ask
-          self={self}
-          placeholder={`Ask ${bot.name}…`}
-          reason={bot.online ? undefined : `${bot.computerName} is away.`}
-        />
+        <Ask self={self} placeholder={`Ask ${bot.name}…`} online={bot.online} />
       }
     >
       <div className="flex flex-col gap-5">
-        <Problems self={self} />
         <Bot self={self} bot={bot} />
+        <Problems self={self} computer={bot.computer} />
       </div>
     </PageShell>
   );
@@ -193,34 +175,26 @@ function SessionPage({ self }: { readonly self: BodyProps }) {
   const running = session.state === 'running';
   return (
     <PageShell
-      title={
-        <BackTitle
-          label={session.botName}
-          onBack={() => self.send({ _tag: 'BackAsked' })}
-        >
-          {session.title}
-        </BackTitle>
-      }
-      subtitle={
-        <UnderTitle>
-          {session.botName} · {stateOf(session).text}
-        </UnderTitle>
-      }
+      inner={{
+        title: session.title,
+        line:
+          session.trouble ?? `${session.botName} · ${stateOf(session).text}`,
+        back: session.botName,
+        onBack: () => self.send({ _tag: 'BackAsked' }),
+      }}
       dock={
         <Ask
           self={self}
           placeholder={`Reply to ${session.botName}`}
           running={running}
           stopping={busyOf(self, 'stop')}
-          reason={
-            session.online ? undefined : `${session.computerName} is away.`
-          }
+          online={session.online}
         />
       }
     >
-      <div className="flex flex-col gap-5">
-        <Problems self={self} />
+      <div className="flex flex-1 flex-col gap-5">
         <Session self={self} session={session} />
+        <Problems self={self} computer={session.computer} />
       </div>
     </PageShell>
   );
@@ -231,16 +205,16 @@ function EditorPage({ self }: { readonly self: BodyProps }) {
   const page = model.page;
   const isNew = page._tag === 'Editor' && page.id === null;
   const saving = busyOf(self, 'save');
+  const missed = missedOf(self, null, 'Save').length > 0;
+  const computer = draftComputerOf(self);
   return (
     <PageShell
-      title={
-        <BackTitle
-          label={isNew ? 'Bots' : model.draft.name}
-          onBack={() => send({ _tag: 'BackAsked' })}
-        >
-          {isNew ? 'New bot' : 'Edit bot'}
-        </BackTitle>
-      }
+      inner={{
+        title: isNew ? 'New bot' : 'Edit bot',
+        line: computer === null ? '' : lineOn(self, computer),
+        back: isNew ? 'Bots' : model.draft.name,
+        onBack: () => send({ _tag: 'BackAsked' }),
+      }}
       dock={
         <Button
           className="w-full"
@@ -249,6 +223,8 @@ function EditorPage({ self }: { readonly self: BodyProps }) {
         >
           {saving ? (
             <Spinner aria-label="Saving" />
+          ) : missed ? (
+            <span role="alert">Couldn’t save. Try again</span>
           ) : isNew ? (
             'Make bot'
           ) : (
@@ -258,13 +234,11 @@ function EditorPage({ self }: { readonly self: BodyProps }) {
       }
     >
       <div className="flex flex-col gap-5">
-        {model.problem !== null && (
-          <Notice tone="alert">{model.problem}</Notice>
-        )}
         <Editor self={self} />
         {!isNew && (
           <Button
             variant="ghost"
+            disabled={computer === null || !whereOf(self, computer).online}
             className="self-start text-(--failed-foreground,var(--destructive))"
             onClick={() => send({ _tag: 'RemoveAsked' })}
           >

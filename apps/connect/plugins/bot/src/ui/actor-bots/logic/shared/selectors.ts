@@ -1,5 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { Plugin } from '@kestack/connect-plugin/ui';
+import type { Place } from '@kestack/connect-plugin/ui';
 import type {
   ApprovalRow,
   BotRow,
@@ -8,12 +8,13 @@ import type {
   Status,
 } from '../../../../actions.ts';
 import type { AppPick, Schedule } from '../../../../tables.ts';
-import type { BotsShape, Draft, Seen } from './shape.ts';
+import type { BotsShape, Change, Draft, Missed, Seen } from './shape.ts';
 
 type Full = InstanceOf<typeof BotsShape>;
 
 type Data = {
   readonly model: Full['model'];
+  readonly props?: Full['props'];
   readonly data?: {
     readonly [K in keyof Full['data']]?: {
       readonly value: Full['data'][K]['value'];
@@ -25,12 +26,7 @@ export interface Where {
   readonly computer: string;
   readonly computerName: string;
   readonly online: boolean;
-}
-
-export interface Place {
-  readonly id: string;
-  readonly name: string;
-  readonly online: boolean;
+  readonly trouble: Place['trouble'];
 }
 
 export interface ShownBot extends BotRow, Where {}
@@ -49,6 +45,7 @@ export interface ShownApproval
 }
 
 export interface Problem {
+  readonly id: string;
   readonly computer: string;
   readonly text: string;
 }
@@ -59,29 +56,19 @@ const RECENT_MAX = 6;
 
 const WAITING_TOO = 'waiting';
 
-const computersOf = (data: Data) => data.data?.computers?.value ?? null;
-
-export const placesOf = (data: Data): ReadonlyArray<Place> => {
-  const computers = computersOf(data);
-  return computers === null ? [] : placesIn(computers);
-};
-
-const placesIn = (computers: NonNullable<ReturnType<typeof computersOf>>) =>
-  Plugin.computersOf(computers).map(({ id, name, online }) => ({
-    id,
-    name,
-    online,
-  }));
+export const placesOf = (data: Data): ReadonlyArray<Place> =>
+  data.props?.computers ?? [];
 
 export const computerKeysOf = (data: Data) =>
   placesOf(data).map(({ id }) => id);
 
-const whereOf = (data: Data, computer: string): Where => {
+export const whereOf = (data: Data, computer: string): Where => {
   const place = placesOf(data).find(({ id }) => id === computer);
   return {
     computer,
     computerName: place?.name ?? 'A Computer',
-    online: place?.online ?? false,
+    online: place?.reachable ?? false,
+    trouble: place?.trouble ?? null,
   };
 };
 
@@ -91,10 +78,10 @@ const seenAll = (data: Data): ReadonlyArray<Seen> => {
 };
 
 export const heardOf = (data: Data) =>
-  computersOf(data) !== null &&
-  computersOf(data)?._tag !== 'Pending' &&
-  computerKeysOf(data).every((key) =>
-    data.model.seen.some((seen) => seen.computer === key && seen.heard),
+  placesOf(data).every(
+    ({ id, reachable }) =>
+      !reachable ||
+      data.model.seen.some((seen) => seen.computer === id && seen.heard),
   );
 
 export const severalOf = (data: Data) => placesOf(data).length > 1;
@@ -246,11 +233,21 @@ export const problemsOf = (data: Data): ReadonlyArray<Problem> =>
     if (status === null || status.state === 'ready') return [];
     return [
       {
+        id: place.id,
         computer: place.name,
         text: `${STATUS_TEXT[status.state]} on ${place.name}, so its bots can’t run.${status.problem === null ? '' : ` ${status.problem}`}`,
       },
     ];
   });
+
+export const lineOn = (data: Data, computer: string) => {
+  const { trouble, computerName } = whereOf(data, computer);
+  const status = statusOn(data, computer);
+  if (trouble !== null) return trouble;
+  return status === null || status.state === 'ready'
+    ? computerName
+    : { tone: 'failed' as const, text: STATUS_TEXT[status.state] };
+};
 
 export const modelsOf = (
   data: Data,
@@ -279,13 +276,16 @@ export const draftComputerOf = (data: Data): string | null => {
   const draft = data.model.draft;
   if (draft.computer !== null) return draft.computer;
   const places = placesOf(data);
-  return (places.find(({ online }) => online) ?? places[0])?.id ?? null;
+  return (places.find(({ reachable }) => reachable) ?? places[0])?.id ?? null;
 };
 
 export interface AppChoice {
   readonly name: string;
   readonly title: string;
-  readonly computers: ReadonlyArray<Place>;
+  readonly computers: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+  }>;
   readonly pick: AppPick | null;
 }
 
@@ -303,7 +303,7 @@ export const appChoicesOf = (data: Data): ReadonlyArray<AppChoice> | null => {
       title,
       computers: catalogue.computers
         .filter((computer) => computer.apps.some((app) => app.name === name))
-        .map(({ id, name: label, online }) => ({ id, name: label, online })),
+        .map(({ id, name: label }) => ({ id, name: label })),
       pick: data.model.draft.apps.find(({ plugin }) => plugin === name) ?? null,
     }))
     .sort((a, b) => a.title.localeCompare(b.title));
@@ -314,10 +314,12 @@ export const catalogueProblemOf = (data: Data) =>
 
 export const canSaveOf = (data: Data) => {
   const draft = data.model.draft;
+  const computer = draftComputerOf(data);
   return (
     draft.name.trim() !== '' &&
     draft.instructions.trim() !== '' &&
-    draftComputerOf(data) !== null &&
+    computer !== null &&
+    whereOf(data, computer).online &&
     !data.model.busy.includes('save')
   );
 };
@@ -331,8 +333,53 @@ export const linkText = (url: string) => {
   return plain.length > LINK_MAX ? `${plain.slice(0, LINK_MAX - 1)}…` : plain;
 };
 
-export const answerKey = (approval: string, approve: boolean) =>
+export const busyKey = (change: Change) =>
+  change._tag === 'Answer'
+    ? answerKey(change.approval, change.approve)
+    : change._tag.toLowerCase();
+
+const answerKey = (approval: string, approve: boolean) =>
   `${approval}:${approve ? 'approve' : 'decline'}`;
+
+const targetOf = (change: Change) => {
+  switch (change._tag) {
+    case 'Save':
+    case 'Star':
+      return change._tag;
+    case 'Remove':
+      return `bot:${change.id}`;
+    case 'Run':
+      return `run:${change.bot}:${change.message ?? ''}`;
+    case 'Send':
+      return `send:${change.session}:${change.text}`;
+    case 'Stop':
+      return `stop:${change.session}`;
+    case 'Answer':
+      return `answer:${change.approval}`;
+  }
+};
+
+export const without = (
+  missed: ReadonlyArray<Missed>,
+  computer: string,
+  change: Change,
+) =>
+  missed.filter(
+    (each) =>
+      each.computer !== computer || targetOf(each.change) !== targetOf(change),
+  );
+
+export const missedOf = <T extends Change['_tag']>(
+  { model }: Data,
+  computer: string | null,
+  ...tags: ReadonlyArray<T>
+) =>
+  model.missed.flatMap((each) =>
+    (computer === null || each.computer === computer) &&
+    tags.some((tag) => tag === each.change._tag)
+      ? [{ ...each, change: each.change as Extract<Change, { _tag: T }> }]
+      : [],
+  );
 
 export const answeringOf = (
   data: Data,
@@ -349,18 +396,23 @@ export const busyOf = (data: Data, key: string) =>
 
 export const messagesOf = (data: Data) => data.data?.messages?.value ?? null;
 
-type Held = Pick<Full, 'model'>;
-
-export const catalogueArgsOf = ({ model }: Held) => ({
+export const catalogueArgsOf = ({ model }: Pick<Full, 'model'>) => ({
   computer: model.page._tag === 'Editor' ? (model.draft.computer ?? '') : '',
 });
 
-export const messagesArgsOf = ({ model }: Held) => {
-  const page = model.page;
-  return page._tag === 'Session'
-    ? { computer: page.computer, session: page.id }
-    : { computer: '', session: '' };
-};
+export const messagesArgsOf = ({
+  model: { page },
+  props,
+}: Pick<Full, 'model' | 'props'>) =>
+  page._tag === 'Session'
+    ? {
+        computer: page.computer,
+        session: page.id,
+        reachable: props.computers.some(
+          ({ id, reachable }) => id === page.computer && reachable,
+        ),
+      }
+    : { computer: '', session: '', reachable: false };
 
 export const draftOfBot = (bot: ShownBot): Draft => ({
   computer: bot.computer,

@@ -1,25 +1,20 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { Plugin } from '@kestack/connect-plugin/ui';
+import type { Place } from '@kestack/connect-plugin/ui';
 import type { Video } from '../../../../actions.ts';
 import type { Copy } from '../../../services/offline/contract/index.ts';
 import {
+  type Change,
   keyOf,
   trimmedKeyOf,
   trimmedKeysOf,
+  type Asked,
+  type Unsaved,
   type VideoShape,
 } from './shape.ts';
 
 type Data = InstanceOf<typeof VideoShape>;
 
-export interface Place {
-  readonly key: string;
-  readonly computer: string;
-  readonly reachable: boolean;
-}
-
-export interface Listed extends Place {
-  readonly count: number;
-}
+type Full = Data['model'];
 
 export interface Shown extends Video {
   readonly key: string;
@@ -30,75 +25,76 @@ export interface Shown extends Video {
   readonly trimmed: boolean;
   readonly trimming: boolean;
   readonly saved: number | null;
+  readonly unsaved: Unsaved | null;
+  readonly lost: boolean;
 }
 
 export interface Adding {
   readonly url: string;
-  readonly target: Place | null;
+  readonly target: Place;
   readonly targets: ReadonlyArray<Place>;
 }
 
-export const placesOf = (data: Data): ReadonlyArray<Place> =>
-  Plugin.computersOf(data.data.computers.value).map((computer) => ({
-    key: computer.id,
-    computer: computer.name,
-    reachable: computer.online,
-  }));
+export interface UnsavedLink {
+  readonly change: Extract<Change, { _tag: 'Save' }>;
+  readonly refused: boolean;
+}
 
-const pickOf = (
-  places: ReadonlyArray<Place>,
-  wanted: ReadonlyArray<string | null>,
-): Place | null => {
-  for (const key of wanted) {
-    const found = places.find((place) => place.key === key);
-    if (found !== undefined) return found;
-  }
-  return places.find((place) => place.reachable) ?? places[0] ?? null;
-};
+const sameTarget = (one: Change, other: Change) =>
+  one._tag === 'Save' || other._tag === 'Save'
+    ? one._tag === 'Save' && other._tag === 'Save' && one.url === other.url
+    : one.id === other.id;
 
-export const heardOf = (data: Data) =>
-  data.data.computers.value._tag !== 'Pending';
+export const without = <A extends Asked>(
+  unsaved: ReadonlyArray<A>,
+  computer: string,
+  change: Change,
+) =>
+  unsaved.filter(
+    (each) => each.computer !== computer || !sameTarget(each.change, change),
+  );
 
-export const pickedOf = (data: Data) =>
-  pickOf(placesOf(data), [
-    data.model.picked,
-    Plugin.pickedOf(data.data.picked.value),
-  ]);
+export const startedOf = (
+  model: Pick<Full, 'latest' | 'unsaved'>,
+  computer: string,
+  change: Change,
+) => ({
+  latest: [{ computer, change }, ...without(model.latest, computer, change)],
+  unsaved: without(model.unsaved, computer, change),
+});
 
-export const settlingOf = (data: Data): ReadonlyArray<string> => {
-  const picked = pickedOf(data);
-  return picked === null || picked.key === data.model.picked
-    ? []
-    : [picked.key];
-};
+export const isLatestOf = (
+  { latest }: Pick<Full, 'latest'>,
+  computer: string,
+  change: Change,
+) =>
+  latest.some(
+    (each) =>
+      each.computer === computer &&
+      JSON.stringify(each.change) === JSON.stringify(change),
+  );
 
-export const switchesOf = (data: Data) => placesOf(data).length > 1;
+const unsavedHere = ({ model, props }: Data) =>
+  model.unsaved.filter(({ computer }) => computer === props.computer.id);
 
-const resultOf = (data: Data) => {
-  const picked = pickedOf(data);
-  const entry = data.data.videos;
-  return picked === null ||
-    picked.key !== data.model.picked ||
-    entry.status !== 'ready'
-    ? null
-    : entry.value;
-};
+export const unsavedLinksOf = (data: Data): ReadonlyArray<UnsavedLink> =>
+  unsavedHere(data).flatMap(({ change, refused }) =>
+    change._tag === 'Save' ? [{ change, refused }] : [],
+  );
+
+const resultOf = ({ data }: Data) =>
+  data.videos.status === 'ready' ? data.videos.value : null;
 
 export const isPending = (data: Data) => {
-  const picked = pickedOf(data);
-  if (picked === null || !picked.reachable) return false;
   const result = resultOf(data);
   return result === null || result._tag === 'Pending';
 };
 
-const busy = (video: Video) =>
-  video.state === 'queued' || video.state === 'downloading';
-
 export const allOf = (data: Data): ReadonlyArray<Shown> => {
-  const picked = pickedOf(data);
+  const { computer } = data.props;
   const result = resultOf(data);
-  if (picked === null || result === null || result._tag === 'Pending')
-    return [];
+  if (result === null || result._tag === 'Pending') return [];
+  const unsaved = unsavedHere(data);
   const copies =
     data.data.copies.status === 'ready' ? data.data.copies.value : [];
   return [...(result.value ?? [])]
@@ -123,23 +119,25 @@ export const allOf = (data: Data): ReadonlyArray<Shown> => {
         trimmedUrl: row.trimmedUrl ?? null,
         language: row.language ?? null,
       };
-      const key = keyOf(picked.key, video.id);
+      const key = keyOf(computer.id, video.id);
       const copy = copies.find((each) => each.key === key) ?? null;
       const edit = video.edit ?? null;
       const trimmedKey =
-        edit === null ? null : trimmedKeyOf(picked.key, video.id, edit.askedAt);
+        edit === null
+          ? null
+          : trimmedKeyOf(computer.id, video.id, edit.askedAt);
       const trimmedCopy =
         copies.find((each) => each.key === trimmedKey) ?? null;
       const trimmed = edit?.state === 'ready';
       return {
         ...video,
         key,
-        writable: picked.reachable && _meta !== undefined,
+        writable: computer.reachable && _meta !== undefined,
         copy,
         trimmedCopy,
         playable:
           video.state === 'ready' &&
-          (picked.reachable ||
+          (computer.reachable ||
             copy?.state === 'kept' ||
             trimmedCopy?.state === 'kept'),
         trimmed,
@@ -148,6 +146,11 @@ export const allOf = (data: Data): ReadonlyArray<Shown> => {
           trimmed && edit.length !== null && video.duration !== null
             ? Math.max(0, video.duration - edit.length)
             : null,
+        unsaved:
+          unsaved.find(
+            ({ change }) => change._tag !== 'Save' && change.id === video.id,
+          ) ?? null,
+        lost: data.model.lost === video.id,
       };
     });
 };
@@ -155,45 +158,18 @@ export const allOf = (data: Data): ReadonlyArray<Shown> => {
 export const rowOf = (data: Data, id: string) =>
   allOf(data).find((video) => video.id === id) ?? null;
 
-export const countOf = (data: Data): string | null => {
-  const all = allOf(data);
-  if (all.length === 0) return null;
-  const waiting = all.filter(busy).length;
-  if (waiting > 0) return `${waiting} downloading`;
-  return all.length === 1 ? '1 video' : `${all.length} videos`;
-};
+export const canSaveOf = ({ model, props }: Data) =>
+  model.draft.trim() !== '' && props.computer.reachable;
 
-export const listedOf = (data: Data): ReadonlyArray<Listed> => {
-  const picked = pickedOf(data);
-  const busyHere = allOf(data).filter(busy).length;
-  return placesOf(data).map((place) => ({
-    ...place,
-    count: place.key === picked?.key ? busyHere : 0,
-  }));
-};
-
-export const whyNotSaveOf = (data: Data): string | null => {
-  if (!heardOf(data)) return null;
-  const picked = pickedOf(data);
-  if (picked === null) return 'No Computer runs Video yet.';
-  if (!picked.reachable)
-    return `Can’t reach ${picked.computer}, so nothing can be saved here for now.`;
-  return null;
-};
-
-export const canSaveOf = (data: Data) =>
-  data.model.draft.trim() !== '' && whyNotSaveOf(data) === null;
-
-export const addingOf = (data: Data): Adding | null => {
-  const asked = data.data.asked.value;
-  if (asked === null || data.model.addClosed || !heardOf(data)) return null;
-  const targets = placesOf(data).filter((place) => place.reachable);
-  const picked = pickedOf(data);
-  return {
-    url: data.model.addDraft ?? asked,
-    target: picked !== null && picked.reachable ? picked : (targets[0] ?? null),
-    targets,
-  };
+export const addingOf = ({ data, model, props }: Data): Adding | null => {
+  const asked = data.asked.value;
+  if (asked === null || model.addClosed) return null;
+  const targets = props.computers.filter(({ reachable }) => reachable);
+  const wanted = model.addTo ?? props.computer.id;
+  const target = targets.find(({ id }) => id === wanted) ?? targets[0];
+  return target === undefined
+    ? null
+    : { url: model.addDraft ?? asked, target, targets };
 };
 
 export const playingOf = (data: Data) =>
@@ -242,37 +218,32 @@ export const summaryOf = (data: Data) => {
   return entry.status === 'ready' ? entry.value : null;
 };
 
-export const sharedReadyOf = (data: Data): ReadonlyArray<string> => {
-  const picked = pickedOf(data);
-  return heardOf(data) && picked !== null && picked.reachable
-    ? data.model.shared.map(({ id }) => id)
-    : [];
-};
+export const sharedReadyOf = ({ model, props }: Data): ReadonlyArray<string> =>
+  props.computer.confirmed ? model.shared.map(({ id }) => id) : [];
 
 export const trimmedCopiesOf = (
   data: Data,
   id: string,
 ): ReadonlyArray<string> => {
-  const picked = pickedOf(data);
   const copies = data.data.copies;
-  return picked === null || copies.status !== 'ready'
+  return copies.status !== 'ready'
     ? []
     : copies.value
         .map(({ key }) => key)
-        .filter((key) => key.startsWith(trimmedKeysOf(picked.key, id)));
+        .filter((key) =>
+          key.startsWith(trimmedKeysOf(data.props.computer.id, id)),
+        );
 };
 
-export const outdatedOf = (data: Data): ReadonlyArray<string> => {
-  const picked = pickedOf(data);
-  if (picked === null) return [];
-  return allOf(data).flatMap((video) =>
+export const outdatedOf = (data: Data): ReadonlyArray<string> =>
+  allOf(data).flatMap((video) =>
     video.trimmed &&
     video.edit &&
     !(data.model.playing === video.id && data.model.src !== null)
       ? trimmedCopiesOf(data, video.id).filter(
           (key) =>
-            key !== trimmedKeyOf(picked.key, video.id, video.edit!.askedAt),
+            key !==
+            trimmedKeyOf(data.props.computer.id, video.id, video.edit!.askedAt),
         )
       : [],
   );
-};

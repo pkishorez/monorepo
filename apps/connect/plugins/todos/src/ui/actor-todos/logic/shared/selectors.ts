@@ -1,18 +1,9 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { Plugin } from '@kestack/connect-plugin/ui';
-import type { TodosShape } from './shape.ts';
+import type { Asked, Change, TodosShape } from './shape.ts';
 
 type Data = InstanceOf<typeof TodosShape>;
 
-export interface Place {
-  readonly key: string;
-  readonly computer: string;
-  readonly reachable: boolean;
-}
-
-export interface Listed extends Place {
-  readonly count: number;
-}
+type Full = Data['model'];
 
 export interface Shown {
   readonly id: string;
@@ -20,100 +11,101 @@ export interface Shown {
   readonly done: boolean;
   readonly createdAt: number;
   readonly writable: boolean;
+  readonly unsaved: Change | null;
 }
 
-export const placesOf = (data: Data): ReadonlyArray<Place> =>
-  Plugin.computersOf(data.data.computers.value).map((computer) => ({
-    key: computer.id,
-    computer: computer.name,
-    reachable: computer.online,
-  }));
+export const sameTarget = (one: Change, other: Change) =>
+  one._tag === 'Add' || other._tag === 'Add'
+    ? one._tag === other._tag &&
+      'title' in one &&
+      'title' in other &&
+      one.title === other.title
+    : one.id === other.id;
 
-export const pickOf = (
-  places: ReadonlyArray<Place>,
-  wanted: ReadonlyArray<string | null>,
-): Place | null => {
-  for (const key of wanted) {
-    const found = places.find((place) => place.key === key);
-    if (found !== undefined) return found;
-  }
-  return places.find((place) => place.reachable) ?? places[0] ?? null;
-};
+const unsavedOf = ({ model, props }: Data): ReadonlyArray<Change> =>
+  model.unsaved
+    .filter(({ computer }) => computer === props.computer.id)
+    .map(({ change }) => change);
 
-export const heardOf = (data: Data) =>
-  data.data.computers.value._tag !== 'Pending';
+export const without = <A extends Asked>(
+  unsaved: ReadonlyArray<A>,
+  computer: string,
+  change: Change,
+) =>
+  unsaved.filter(
+    (each) => each.computer !== computer || !sameTarget(each.change, change),
+  );
 
-export const pickedOf = (data: Data) =>
-  pickOf(placesOf(data), [
-    data.model.picked,
-    Plugin.pickedOf(data.data.picked.value),
-  ]);
+export const startedOf = (
+  model: Pick<Full, 'latest' | 'unsaved'>,
+  computer: string,
+  change: Change,
+) => ({
+  latest: [{ computer, change }, ...without(model.latest, computer, change)],
+  unsaved: without(model.unsaved, computer, change),
+});
 
-export const settlingOf = (data: Data): ReadonlyArray<string> => {
-  const picked = pickedOf(data);
-  return picked === null || picked.key === data.model.picked
-    ? []
-    : [picked.key];
-};
+export const isLatestOf = (
+  { latest }: Pick<Full, 'latest'>,
+  computer: string,
+  change: Change,
+) =>
+  latest.some(
+    (each) =>
+      each.computer === computer &&
+      JSON.stringify(each.change) === JSON.stringify(change),
+  );
 
-export const switchesOf = (data: Data) => placesOf(data).length > 1;
-
-const resultOf = (data: Data) => {
-  const picked = pickedOf(data);
-  const entry = data.data.todos;
-  return picked === null ||
-    picked.key !== data.model.picked ||
-    entry.status !== 'ready'
-    ? null
-    : entry.value;
-};
+const resultOf = ({ data }: Data) =>
+  data.todos.status === 'ready' ? data.todos.value : null;
 
 export const isPending = (data: Data) => {
-  const picked = pickedOf(data);
-  if (picked === null || !picked.reachable) return false;
   const result = resultOf(data);
   return result === null || result._tag === 'Pending';
 };
 
 export const shownOf = (data: Data): ReadonlyArray<Shown> => {
-  const picked = pickedOf(data);
   const result = resultOf(data);
-  if (picked === null || result === null || result._tag === 'Pending')
-    return [];
+  if (result === null || result._tag === 'Pending') return [];
+  const { reachable } = data.props.computer;
+  const unsaved = unsavedOf(data);
   return (result.value ?? []).map((todo) => ({
     id: todo.id,
     title: todo.title,
     done: todo.done,
     createdAt: todo.createdAt,
-    writable: picked.reachable && todo._meta !== undefined,
+    writable: reachable && todo._meta !== undefined,
+    unsaved:
+      unsaved.find((each) => each._tag !== 'Add' && each.id === todo.id) ??
+      null,
   }));
 };
 
-export const openOf = (data: Data) =>
-  shownOf(data).filter((todo) => !todo.done);
+const unaddedOf = (data: Data): ReadonlyArray<Shown> =>
+  unsavedOf(data).flatMap((change) =>
+    change._tag === 'Add'
+      ? [
+          {
+            id: `unsaved:${change.title}`,
+            title: change.title,
+            done: false,
+            createdAt: 0,
+            writable: false,
+            unsaved: change,
+          },
+        ]
+      : [],
+  );
+
+export const openOf = (data: Data) => [
+  ...unaddedOf(data),
+  ...shownOf(data).filter((todo) => !todo.done),
+];
 
 export const doneOf = (data: Data) => shownOf(data).filter((todo) => todo.done);
 
-export const listedOf = (data: Data): ReadonlyArray<Listed> => {
-  const picked = pickedOf(data);
-  const open = openOf(data).length;
-  return placesOf(data).map((place) => ({
-    ...place,
-    count: place.key === picked?.key ? open : 0,
-  }));
-};
-
-export const whyNotAddOf = (data: Data): string | null => {
-  if (!heardOf(data)) return null;
-  const picked = pickedOf(data);
-  if (picked === null) return 'No Computer runs Todos yet.';
-  if (!picked.reachable)
-    return `Can’t reach ${picked.computer}, so nothing can be added here for now.`;
-  return null;
-};
-
-export const canAddOf = (data: Data) =>
-  data.model.draft.trim() !== '' && whyNotAddOf(data) === null;
+export const canAddOf = ({ model, props }: Data) =>
+  model.draft.trim() !== '' && props.computer.reachable;
 
 export const rowOf = (data: Data, id: string) =>
   shownOf(data).find((todo) => todo.id === id) ?? null;

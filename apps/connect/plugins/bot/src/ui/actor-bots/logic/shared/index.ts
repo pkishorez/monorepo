@@ -1,4 +1,12 @@
-export { BotReplica, BotsShape, Draft, Page, Seen } from './shape.ts';
+export {
+  BotReplica,
+  BotsShape,
+  Change,
+  Draft,
+  Missed,
+  Page,
+  Seen,
+} from './shape.ts';
 export {
   appChoicesOf,
   approvalsOf,
@@ -9,7 +17,8 @@ export {
   answeringOf,
   linkOf,
   linkText,
-  answerKey,
+  lineOn,
+  busyKey,
   busyOf,
   canSaveOf,
   catalogueArgsOf,
@@ -22,6 +31,7 @@ export {
   inboxOf,
   messagesArgsOf,
   messagesOf,
+  missedOf,
   modelsOf,
   needsYouOf,
   placesOf,
@@ -34,12 +44,13 @@ export {
   statusOn,
   transcriptOf,
   waitingOf,
+  whereOf,
+  without,
 } from './selectors.ts';
 
 export type {
   AppChoice,
   Line,
-  Place,
   Problem,
   ShownApproval,
   ShownBot,

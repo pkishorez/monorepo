@@ -25,6 +25,7 @@ const isFilter = (value: string): value is Filter =>
 export function Finder({
   query,
   filter,
+  unread,
   tag,
   onSearch,
   onFilter,
@@ -32,6 +33,7 @@ export function Finder({
 }: {
   readonly query: string;
   readonly filter: Filter;
+  readonly unread: number;
   readonly tag: string | null;
   readonly onSearch: (text: string) => void;
   readonly onFilter: (filter: Filter) => void;
@@ -63,8 +65,15 @@ export function Finder({
           className="shrink-0"
         >
           {FILTERS.map(({ value, label }) => (
-            <SegmentedControlItem key={value} value={value}>
+            <SegmentedControlItem
+              key={value}
+              value={value}
+              className="flex-auto"
+            >
               {label}
+              {value === 'unread' && unread > 0 && (
+                <span className="tabular-nums opacity-60">{unread}</span>
+              )}
             </SegmentedControlItem>
           ))}
         </SegmentedControl>

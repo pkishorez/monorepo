@@ -44,6 +44,7 @@
     "@tanstack/db": "catalog:",
     "effect": "catalog:",
     "lucide-react": "catalog:",
+    "motion": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

@@ -1,17 +1,18 @@
-import { Effect, Layer, type Scope, Stream } from 'effect';
+import { Effect, Layer, type Scope, Stream, SubscriptionRef } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
 import { type Computer, Plugin, Transports } from '@kestack/connect-plugin/ui';
 import { Runtime } from '@kestack/kabuki';
+import type { LiveInstance } from '@kestack/kabuki/types';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { BookmarksPlugin } from '../../../plugin.ts';
 import { bookmarksServer } from '../../../server.ts';
 import { fakeMeta } from '../../../tests/meta.ts';
-import { Bookmarks, BookmarksReplica } from '../index.ts';
+import page from '../../index.tsx';
+import { type Bookmarks, BookmarksReplica } from '../index.ts';
 
-const COMPUTERS: ReadonlyArray<Computer> = [
-  { id: 'ada', name: 'Ada-MacBook', online: true },
-  { id: 'nas', name: 'Basement NAS', online: false },
+const ada = (online: boolean): ReadonlyArray<Computer> => [
+  { id: 'ada', name: 'Ada-MacBook', online },
 ];
 
 type Answer = 'answers' | 'waits' | 'fails';
@@ -22,51 +23,69 @@ const openedWith = (options: {
   readonly offline?: boolean;
 }) =>
   Effect.gen(function* () {
-    const ada = yield* ServerPlugin.test(
+    const server = yield* ServerPlugin.test(
       BookmarksPlugin,
       bookmarksServer(fakeMeta()),
       { computer: 'ada' },
     );
+    const computers = yield* SubscriptionRef.make(ada(true));
     const protocol = (computer: string) => {
       if (computer !== 'ada') return Layer.effectContext(Effect.die(computer));
       const answer = options.answer?.() ?? 'answers';
       return answer === 'answers'
-        ? ada.protocol
+        ? server.protocol
         : answer === 'waits'
           ? Layer.effectContext(Effect.never)
           : (Layer.effectContext(
               Effect.fail('ada stopped answering'),
             ) as never);
     };
-    const app = yield* Runtime.scoped(Bookmarks, {
+    const app = yield* Runtime.scoped(page.Page.actor, {
       layer: Plugin.layer({
         replicas: [BookmarksReplica],
         transport: options.offline
           ? Transports.fake({ session: Stream.never, protocol })
-          : Transports.fake({ computers: COMPUTERS, protocol }),
+          : Transports.fake({ computers, protocol }),
         ...(options.store === undefined ? {} : { store: options.store }),
       }),
     });
-    return { app, ada };
+    return {
+      app,
+      ada: server,
+      goesAway: SubscriptionRef.set(computers, ada(false)),
+    };
   });
 
 const opened = openedWith({});
 
 type App = Effect.Success<typeof opened>['app'];
 
-const seen = (app: App) => app.snapshot.root;
+const seen = (app: App) => {
+  const { root } = app;
+  return root._tag === 'Shown'
+    ? (
+        root.children as unknown as {
+          readonly app: LiveInstance<typeof Bookmarks>;
+        }
+      ).app
+    : null;
+};
 
-const until = (app: App, holds: (now: ReturnType<typeof seen>) => boolean) =>
+const until = (
+  app: App,
+  holds: (now: LiveInstance<typeof Bookmarks>) => boolean,
+) =>
   Effect.gen(function* () {
     for (let tries = 0; tries < 200; tries++) {
-      if (holds(seen(app))) return;
+      const now = seen(app);
+      if (now !== null && holds(now)) return;
       yield* Effect.sleep('10 millis');
     }
     throw new Error('it never held');
   });
 
 const onAda = (app: App) => {
-  const result = seen(app).data?.bookmarks?.value;
+  const result = seen(app)?.data?.bookmarks?.value;
   return result === undefined || result._tag === 'Pending'
     ? []
     : (result.value ?? []);
@@ -76,7 +95,7 @@ const ready = (app: App) =>
   until(
     app,
     (now) =>
-      now.model.picked === 'ada' &&
+      now.props?.computer.reachable &&
       now.data?.bookmarks?.value._tag === 'Success',
   );
 
@@ -92,9 +111,9 @@ describe('Bookmarks', () => {
           url: 'https://example.com/post',
         });
         yield* until(app, () => onAda(app).length === 1);
-        app.root.send({ _tag: 'Opened', id: saved.id });
+        seen(app)?.send({ _tag: 'Opened', id: saved.id });
         yield* until(app, () => onAda(app)[0]?.read === true);
-        app.root.send({ _tag: 'ReadSet', id: saved.id, read: false });
+        seen(app)?.send({ _tag: 'ReadSet', id: saved.id, read: false });
         yield* until(app, () => onAda(app)[0]?.read === false);
       }),
     ));
@@ -109,13 +128,13 @@ describe('Bookmarks', () => {
         });
         yield* ada.client.save_bookmark({ url: 'https://example.org/other' });
         yield* until(app, () => onAda(app).length === 2);
-        app.root.send({ _tag: 'TagsOpened', id: saved.id });
-        yield* until(app, () => seen(app).model.tagsDraft === 'old');
-        app.root.send({
+        seen(app)?.send({ _tag: 'TagsOpened', id: saved.id });
+        yield* until(app, () => seen(app)?.model.tagsDraft === 'old');
+        seen(app)?.send({
           _tag: 'TagsDrafted',
           text: 'Recipes, old,  , recipes',
         });
-        app.root.send({ _tag: 'TagsSaved' });
+        seen(app)?.send({ _tag: 'TagsSaved' });
         yield* until(app, () =>
           onAda(app).some(
             (bookmark) =>
@@ -123,9 +142,9 @@ describe('Bookmarks', () => {
               bookmark.tags.join() === 'recipes,old',
           ),
         );
-        expect(seen(app).model.tagging).toBeNull();
-        app.root.send({ _tag: 'TagPicked', tag: 'recipes' });
-        yield* until(app, () => seen(app).model.tag === 'recipes');
+        expect(seen(app)?.model.tagging).toBeNull();
+        seen(app)?.send({ _tag: 'TagPicked', tag: 'recipes' });
+        yield* until(app, () => seen(app)?.model.tag === 'recipes');
       }),
     ));
 
@@ -137,7 +156,7 @@ describe('Bookmarks', () => {
           url: 'https://example.com/post',
         });
         yield* until(app, () => onAda(app).length === 1);
-        app.root.send({ _tag: 'Removed', id: saved.id });
+        seen(app)?.send({ _tag: 'Removed', id: saved.id });
         yield* until(app, () => onAda(app).length === 0);
       }),
     ));
@@ -145,12 +164,13 @@ describe('Bookmarks', () => {
   it('refuses to save while the Computer shown is away', () =>
     live(
       Effect.gen(function* () {
-        const { app } = yield* opened;
-        app.root.send({ _tag: 'Picked', place: 'nas' });
-        yield* until(app, () => seen(app).model.picked === 'nas');
-        app.root.send({ _tag: 'Drafted', url: 'https://example.com' });
-        app.root.send({ _tag: 'SaveAsked' });
-        expect(seen(app).model.draft).toBe('https://example.com');
+        const { app, goesAway } = yield* opened;
+        yield* ready(app);
+        yield* goesAway;
+        yield* until(app, (now) => now.props?.computer.reachable === false);
+        seen(app)?.send({ _tag: 'Drafted', url: 'https://example.com' });
+        seen(app)?.send({ _tag: 'SaveAsked' });
+        expect(seen(app)?.model.draft).toBe('https://example.com');
         expect(onAda(app)).toEqual([]);
       }),
     ));
@@ -162,8 +182,8 @@ describe('Bookmarks', () => {
         const { app } = yield* openedWith({ answer: () => answer });
         yield* ready(app);
         answer = 'waits';
-        app.root.send({ _tag: 'Drafted', url: 'example.com/post' });
-        app.root.send({ _tag: 'SaveAsked' });
+        seen(app)?.send({ _tag: 'Drafted', url: 'example.com/post' });
+        seen(app)?.send({ _tag: 'SaveAsked' });
         yield* until(app, () =>
           onAda(app).some(
             (bookmark) =>
@@ -175,7 +195,7 @@ describe('Bookmarks', () => {
       }),
     ));
 
-  it('takes a saved link back, and says why, when its Computer fails', () =>
+  it('sets a link apart, and a change on its link, to try again when its Computer fails', () =>
     live(
       Effect.gen(function* () {
         let answer: Answer = 'answers';
@@ -185,13 +205,13 @@ describe('Bookmarks', () => {
         });
         yield* until(app, () => onAda(app).length === 1);
         answer = 'fails';
-        app.root.send({ _tag: 'Drafted', url: 'example.org/other' });
-        app.root.send({ _tag: 'SaveAsked' });
-        app.root.send({ _tag: 'ReadSet', id: saved.id, read: true });
+        seen(app)?.send({ _tag: 'Drafted', url: 'example.org/other' });
+        seen(app)?.send({ _tag: 'SaveAsked' });
+        seen(app)?.send({ _tag: 'ReadSet', id: saved.id, read: true });
         yield* until(
           app,
           (now) =>
-            (now.model.problem ?? '').startsWith('Couldn’t reach') &&
+            now.model.unsaved.length === 2 &&
             onAda(app).length === 1 &&
             onAda(app)[0]?.read === false,
         );
@@ -218,7 +238,7 @@ describe('Bookmarks', () => {
         yield* until(
           app,
           (now) =>
-            now.model.picked === 'ada' &&
+            !now.props?.computer.reachable &&
             onAda(app)[0]?.title === 'A post worth reading',
         );
       }),
@@ -232,10 +252,8 @@ describe('Bookmarks', () => {
           url: 'https://youtu.be/dQw4w9WgXcQ',
         });
         yield* until(app, () => onAda(app).length === 1);
-        app.root.send({ _tag: 'SentToVideo', id: saved.id });
-        yield* until(app, () =>
-          (seen(app).model.problem ?? '').includes('Video app'),
-        );
+        seen(app)?.send({ _tag: 'SentToVideo', id: saved.id });
+        yield* until(app, (now) => now.model.noVideo === saved.id);
       }),
     ));
 });

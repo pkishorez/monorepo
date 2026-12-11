@@ -1,25 +1,15 @@
 import { CheckIcon, CircleDashedIcon } from 'lucide-react';
 import { LayoutGroup, MotionConfig } from 'motion/react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import {
-  ComputerSwitcher,
-  ComputerTitle,
-  PageShell,
-} from '@kestack/connect-plugin/ui';
-import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
+import { PageShell } from '@kestack/connect-plugin/ui';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import {
   canAddOf,
   doneOf,
-  heardOf,
   isPending,
-  listedOf,
   openOf,
-  type Place,
-  pickedOf,
-  switchesOf,
+  type Shown,
   type TodosShape,
-  whyNotAddOf,
 } from '../logic/shared/index.ts';
 import { Composer } from './composer.tsx';
 import { Done } from './done.tsx';
@@ -43,19 +33,7 @@ function Loading() {
   );
 }
 
-const bannerOf = (picked: Place | null) => picked !== null && !picked.reachable;
-
-function Banner({ picked }: { readonly picked: Place | null }) {
-  if (picked === null || picked.reachable) return null;
-  return (
-    <StaleBanner className="mb-5">
-      Can’t reach {picked.computer}. These to-dos are the last this device
-      saved, and read-only.
-    </StaleBanner>
-  );
-}
-
-function Nothing({ picked }: { readonly picked: Place | null }) {
+function Nothing({ computer }: BodyProps['props']) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-8 pb-16 text-center">
       <CircleDashedIcon
@@ -64,34 +42,32 @@ function Nothing({ picked }: { readonly picked: Place | null }) {
         className="mb-3 size-10 text-muted-foreground/60"
       />
       <p className="text-lede font-medium text-balance">Nothing to do</p>
-      {(picked === null || picked.reachable) && (
+      {computer.reachable && (
         <p className="max-w-72 text-body text-pretty text-muted-foreground">
-          {picked === null
-            ? 'Each to-do is kept on the Computer you add it to.'
-            : `Add one below. It’s kept on ${picked.computer}.`}
+          Add one below. It’s kept on {computer.name}.
         </p>
       )}
     </div>
   );
 }
 
-function Content({
-  self,
-  picked,
-}: {
-  readonly self: BodyProps;
-  readonly picked: Place | null;
-}) {
-  const { send } = self;
+function Content({ self }: { readonly self: BodyProps }) {
+  const { props, send } = self;
   const open = openOf(self);
   const done = doneOf(self);
-  if (!heardOf(self) || isPending(self)) return <Loading />;
-  if (open.length === 0 && done.length === 0)
-    return <Nothing picked={picked} />;
+  if (isPending(self)) return <Loading />;
+  if (open.length === 0 && done.length === 0) return <Nothing {...props} />;
   const lists = {
+    online: props.computer.reachable,
     onMark: (id: string, isDone: boolean) =>
       send({ _tag: 'Marked', id, done: isDone }),
-    onRemove: (id: string) => send({ _tag: 'Removed', id }),
+    onRemove: ({ id, unsaved }: Shown) =>
+      unsaved?._tag === 'Add'
+        ? send({ _tag: 'Dropped', change: unsaved })
+        : send({ _tag: 'Removed', id }),
+    onRetry: ({ unsaved }: Shown) => {
+      if (unsaved !== null) send({ _tag: 'RetryAsked', change: unsaved });
+    },
   };
   return (
     <MotionConfig reducedMotion="user">
@@ -114,70 +90,21 @@ function Content({
   );
 }
 
-const countOf = (self: BodyProps) => {
-  const left = openOf(self).length;
-  if (left > 0) return `${left} to do`;
-  return doneOf(self).length > 0 ? 'All done' : null;
-};
-
-const subtitleOf = (self: BodyProps) => {
-  if (!heardOf(self) || isPending(self)) return undefined;
-  const count = countOf(self);
-  return count === null ? undefined : (
-    <span className="tabular-nums">{count}</span>
-  );
-};
-
 export function Body(self: BodyProps) {
-  const { model, send } = self;
-  const picked = pickedOf(self);
-  const switches = switchesOf(self);
-  const why = bannerOf(picked) ? null : whyNotAddOf(self);
-  const reason =
-    model.problem !== null ? (
-      <span
-        role="alert"
-        className="text-(--failed-foreground,var(--destructive))"
-      >
-        {model.problem}
-      </span>
-    ) : (
-      why
-    );
-  const page = (
+  const { model, props, send } = self;
+  return (
     <PageShell
-      title={
-        switches && picked !== null ? (
-          <ComputerTitle computer={picked.computer} />
-        ) : (
-          'Todos'
-        )
-      }
-      subtitle={subtitleOf(self)}
       dock={
         <Composer
           draft={model.draft}
-          picked={picked}
-          reason={reason}
+          computer={props.computer}
           canAdd={canAddOf(self)}
           onDraft={(title) => send({ _tag: 'Drafted', title })}
           onAdd={() => send({ _tag: 'AddAsked' })}
         />
       }
     >
-      <Banner picked={picked} />
-      <Content key={picked?.key ?? ''} self={self} picked={picked} />
+      <Content key={props.computer.id} self={self} />
     </PageShell>
-  );
-  return (
-    <ComputerSwitcher
-      title="Todos"
-      counted="open"
-      computers={listedOf(self)}
-      picked={picked?.key ?? null}
-      onPick={(place) => send({ _tag: 'Picked', place })}
-    >
-      {page}
-    </ComputerSwitcher>
   );
 }

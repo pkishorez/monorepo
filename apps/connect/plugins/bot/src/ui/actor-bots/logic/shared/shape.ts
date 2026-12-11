@@ -59,6 +59,28 @@ export const Draft = Schema.Struct({
 });
 export type Draft = typeof Draft.Type;
 
+export const Change = Schema.TaggedUnion({
+  Save: {},
+  Star: {},
+  Remove: { id: Schema.String },
+  Run: {
+    bot: Schema.String,
+    message: Schema.NullOr(Schema.String),
+    link: Schema.NullOr(Schema.String),
+  },
+  Send: { session: Schema.String, text: Schema.String },
+  Stop: { session: Schema.String },
+  Answer: { approval: Schema.String, approve: Schema.Boolean },
+});
+export type Change = typeof Change.Type;
+
+export const Missed = Schema.Struct({
+  computer: Schema.String,
+  change: Change,
+  why: Schema.NullOr(Schema.String),
+});
+export type Missed = typeof Missed.Type;
+
 const asked = <F extends Schema.Struct.Fields>(
   fields: F,
   description: string,
@@ -79,7 +101,8 @@ export type SharedLink = typeof SharedLink.Type;
 export const BotsShape = Actor.define('Bots', {
   description:
     'Every bot on every Computer, in three places: the Inbox (what needs the person, what is running, what just finished), a bot (its job, its sessions, Run now), and a session (what the bot said and did, with its approvals); and the form that makes or edits a bot.',
-  requires: [BotReplica, Plugin.Connect, Transport, Phone],
+  requires: [BotReplica, Transport, Phone],
+  props: Plugin.All,
   model: {
     page: Page,
     seen: Schema.Array(Seen),
@@ -87,10 +110,9 @@ export const BotsShape = Actor.define('Bots', {
     message: Schema.String,
     shared: Schema.Array(SharedLink),
     busy: Schema.Array(Schema.String),
-    problem: Schema.NullOr(Schema.String),
+    missed: Schema.Array(Missed),
   },
   data: {
-    computers: Plugin.Computers.result,
     messages: {
       schema: Schema.NullOr(Schema.Array(MessageSchema)),
       initial: null,
@@ -184,6 +206,14 @@ export const BotsShape = Actor.define('Bots', {
       { id: Schema.String },
       'Forget a link shared from another app without giving it to a bot',
     ),
+    ChangeRetried: asked(
+      { computer: Schema.String, change: Change },
+      'Try a change again that its Computer did not take',
+    ),
+    Dropped: asked(
+      { computer: Schema.String, change: Change },
+      'Give up on a change that its Computer did not take',
+    ),
     LinkShared: { id: Schema.String, url: Schema.String },
     Seen: Seen,
     Saved: { computer: Schema.String, id: Schema.String },
@@ -193,6 +223,7 @@ export const BotsShape = Actor.define('Bots', {
       link: Schema.NullOr(Schema.String),
     },
     Starred: { computer: Schema.String, status: Status },
-    Ended: { key: Schema.String, failed: Schema.NullOr(Schema.String) },
+    Ended: { computer: Schema.String, change: Change },
+    Failed: Missed.fields,
   },
 });

@@ -1,27 +1,16 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance } from '@kestack/kabuki/types';
-import { Plugin } from '@kestack/connect-plugin/ui';
 import { Video } from '../index.ts';
 
 const story = Story.for(Video);
 
 type Seen = Instance<typeof Video>;
 
-const computersOf = (seen: Seen) =>
-  seen.data?.computers?.value === undefined
-    ? []
-    : Plugin.computersOf(seen.data.computers.value);
-
-const computerCountOf = (seen: Seen) => computersOf(seen).length;
-
-const showing = (key: string) => (seen: Seen) => seen.model.picked === key;
-
-const away = (computer: string) => (seen: Seen) =>
-  computersOf(seen).some((each) => each.id === computer && !each.online);
+const showing = (id: string) => (seen: Seen) => seen.props?.computer.id === id;
 
 const savedOn = (place: string, seen: Seen) => {
   const result = seen.data?.videos?.value;
-  return seen.model.picked !== place ||
+  return !showing(place)(seen) ||
     result === undefined ||
     result._tag === 'Pending'
     ? []
@@ -95,23 +84,36 @@ const TALK = 'https://vimeo.com/76979871';
 
 const SHARED = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 
-const turnedOff = (computer: string) =>
-  Story.control('computers', 'PluginTurnedOff', { computer });
+const saves = (url: string) => [
+  story.send({ _tag: 'Drafted', url }),
+  story.send({ _tag: 'SaveAsked' }),
+];
+
+const unsaved = (url: string, refused: boolean) => (seen: Seen) =>
+  seen.model.unsaved.some(
+    ({ change, refused: isRefused }) =>
+      change._tag === 'Save' && change.url === url && isRefused === refused,
+  ) && !savedOn('ada', seen).some((video) => video.url === url);
+
+const later = {
+  _tag: 'Save',
+  url: 'vimeo.com/33',
+  link: null,
+  asked: false,
+} as const;
 
 export const stories = [
-  story('Opens Video on several Computers', {
+  story('Opens Video', {
     expect: (seen) =>
-      computerCountOf(seen) === 3 && seen.model.picked === 'ada',
+      showing('ada')(seen) && seen.props?.computer.reachable === true,
     next: [
       story('gets a video link shared from another app on the phone', {
-        steps: [Story.control('computers', 'LinkShared', { url: SHARED })],
+        steps: [Story.control('connect', 'LinkShared', { url: SHARED })],
         expect: (seen) =>
           seen.model.shared.length === 0 && has('ada', SHARED, 'ready')(seen),
       }),
-      story('picks Ada-MacBook', {
-        steps: [story.send({ _tag: 'Picked', place: 'ada' })],
-        expect: (seen) =>
-          showing('ada')(seen) && has('ada', TALK, 'ready')(seen),
+      story('sees the videos on Ada-MacBook', {
+        expect: has('ada', TALK, 'ready'),
         next: [
           story('plays the talk from Ada-MacBook', {
             steps: [story.send({ _tag: 'Played', id: 'talk' })],
@@ -176,7 +178,7 @@ export const stories = [
               }),
               story('trims the talk, and the cutting takes a while', {
                 steps: [
-                  Story.control('computers', 'TrimHolds', {}),
+                  Story.control('connect', 'TrimHolds', {}),
                   trimmingTalk,
                 ],
                 expect: (seen) => {
@@ -189,22 +191,22 @@ export const stories = [
                     expect: (seen) => editOf('talk')(seen) === null,
                   }),
                   story('the trim finishes', {
-                    steps: [Story.control('computers', 'TrimGoesOn', {})],
+                    steps: [Story.control('connect', 'TrimGoesOn', {})],
                     expect: trimmedReady,
                   }),
                   story('the cutting fails', {
                     steps: [
-                      Story.control('computers', 'CuttingFails', {
+                      Story.control('connect', 'CuttingFails', {
                         why: 'ffmpeg could not cut the picture',
                       }),
-                      Story.control('computers', 'TrimGoesOn', {}),
+                      Story.control('connect', 'TrimGoesOn', {}),
                     ],
                     expect: trimFailed('ffmpeg could not cut the picture'),
                   }),
                 ],
               }),
               story('Claude goes away', {
-                steps: [Story.control('computers', 'ClaudeGoesAway', {})],
+                steps: [Story.control('connect', 'ClaudeGoesAway', {})],
                 expect: () => true,
                 next: [
                   story('trims the talk without Claude', {
@@ -233,11 +235,7 @@ export const stories = [
                     'the speech model can’t be fetched, and the trim fails',
                     {
                       steps: [
-                        Story.control(
-                          'computers',
-                          'SpeechModelUnreachable',
-                          {},
-                        ),
+                        Story.control('connect', 'SpeechModelUnreachable', {}),
                         trimmingTalk,
                       ],
                       expect: trimFailed('Could not reach huggingface.co'),
@@ -255,13 +253,13 @@ export const stories = [
                 'Ada-MacBook goes away, and the talk plays from this device',
                 {
                   steps: [
-                    Story.control('computers', 'ComputerGoesAway', {
+                    Story.control('connect', 'ComputerGoesAway', {
                       computer: 'ada',
                     }),
                     story.send({ _tag: 'Played', id: 'talk' }),
                   ],
                   expect: (seen) =>
-                    away('ada')(seen) &&
+                    seen.props?.computer.reachable === false &&
                     seen.model.playing === 'talk' &&
                     seen.model.src === 'blob:fake/ada:talk',
                 },
@@ -269,42 +267,35 @@ export const stories = [
             ],
           }),
           story('saves a video link, and it downloads', {
-            steps: [
-              story.send({ _tag: 'Drafted', url: 'vimeo.com/22' }),
-              story.send({ _tag: 'SaveAsked' }),
-            ],
+            steps: saves('vimeo.com/22'),
             expect: has('ada', 'https://vimeo.com/22', 'ready'),
             next: [
-              story('pastes something that is not a link, which goes again', {
-                steps: [
-                  story.send({ _tag: 'Drafted', url: 'not a link' }),
-                  story.send({ _tag: 'SaveAsked' }),
-                ],
-                expect: (seen) =>
-                  (seen.model.problem ?? '').startsWith(
-                    'That isn’t a web link',
-                  ) &&
-                  !savedOn('ada', seen).some(
-                    (video) => video.url === 'not a link',
-                  ),
+              story('pastes something that is not a link', {
+                steps: saves('not a link'),
+                expect: unsaved('not a link', true),
               }),
-              story(
-                'Ada-MacBook stops answering, and a saved link goes again',
-                {
-                  steps: [
-                    Story.control('computers', 'ComputerStopsAnswering', {
-                      computer: 'ada',
-                    }),
-                    story.send({ _tag: 'Drafted', url: 'vimeo.com/33' }),
-                    story.send({ _tag: 'SaveAsked' }),
-                  ],
-                  expect: (seen) =>
-                    (seen.model.problem ?? '').startsWith('Couldn’t reach') &&
-                    !savedOn('ada', seen).some(
-                      (video) => video.url === 'vimeo.com/33',
-                    ),
-                },
-              ),
+              story('Ada-MacBook stops answering, and a link isn’t saved', {
+                steps: [
+                  Story.control('connect', 'ComputerStopsAnswering', {
+                    computer: 'ada',
+                  }),
+                  ...saves(later.url),
+                ],
+                expect: unsaved(later.url, false),
+                next: [
+                  story('tries again once Ada-MacBook answers', {
+                    steps: [
+                      Story.control('connect', 'ComputerComesBack', {
+                        computer: 'ada',
+                      }),
+                      story.send({ _tag: 'ChangeRetried', change: later }),
+                    ],
+                    expect: (seen) =>
+                      seen.model.unsaved.length === 0 &&
+                      has('ada', 'https://vimeo.com/33', 'ready')(seen),
+                  }),
+                ],
+              }),
             ],
           }),
         ],
@@ -318,10 +309,6 @@ export const stories = [
             'This video is in German',
           ),
       }),
-      story('picks Basement NAS, which is away', {
-        steps: [story.send({ _tag: 'Picked', place: 'nas' })],
-        expect: (seen) => showing('nas')(seen) && away('nas')(seen),
-      }),
     ],
   }),
   story('Opens Video from a link to save', {
@@ -334,6 +321,15 @@ export const stories = [
         expect: (seen) =>
           seen.data?.asked?.value === null && has('ada', SHARED, 'ready')(seen),
       }),
+      story('saves it on Studio, which is shown', {
+        steps: [
+          story.send({ _tag: 'AddPicked', computer: 'studio' }),
+          story.send({ _tag: 'AddConfirmed' }),
+        ],
+        expect: (seen) =>
+          seen.data?.asked?.value === null &&
+          has('studio', SHARED, 'ready')(seen),
+      }),
       story('does not save it', {
         steps: [story.send({ _tag: 'AddDismissed' })],
         expect: (seen) =>
@@ -342,9 +338,5 @@ export const stories = [
           !savedOn('ada', seen).some((video) => video.url === SHARED),
       }),
     ],
-  }),
-  story('Opens Video on one Computer', {
-    steps: [turnedOff('studio'), turnedOff('nas')],
-    expect: (seen) => computerCountOf(seen) === 1,
   }),
 ];

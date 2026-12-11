@@ -1,7 +1,7 @@
 import { it } from 'vitest';
 import { expectUpgradable } from '@kestack/std-toolkit/eschema/testing';
 import { expectTableShippable } from '@kestack/std-toolkit/snapshot/vitest';
-import { ComputerRow, PickedRow } from '../ui/store/replica/connect.ts';
+import { ComputerRow, PickedRow } from '../ui/shared/index.ts';
 import { deviceTable, LastAccount } from '../ui/store/tree/tree.ts';
 
 it('keeps the device table safe to ship', async () => {

@@ -1,26 +1,39 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Context, Effect, Exit, Fiber, Layer, Scope, Stream } from 'effect';
+import {
+  CircleAlertIcon,
+  CloudOffIcon,
+  EraserIcon,
+  MonitorIcon,
+  WifiOffIcon,
+} from 'lucide-react';
 import { Runtime } from '@kestack/kabuki';
 import { Kabuki } from '@kestack/kabuki/react';
 import type { ViewOf } from '@kestack/kabuki/react/types';
 import type { AnyActor, Needs } from '@kestack/kabuki/types';
+import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import type { AnyDefinition } from '../shared/index.js';
+import {
+  type AppOf,
+  pageOf,
+  type PageView,
+  type Shows,
+  Still,
+} from './actor-page/index.js';
 import { followFrameInsets } from './frame/space.js';
-import { aboutAsked, forgetAboutAsked } from './shell/about/browser.js';
-import { HereContext } from './shell/about/here.js';
-import { NotWorking } from './shell/not-working.js';
-import { workingOf } from './working.js';
+import { deviceWord, layer as hereLayer } from './services/here/real/index.js';
 import { type AnyReplica, type KitGives, kitLayer } from './store/kit.js';
 import { tidyWith } from './store/tree/tidy.js';
 import { type Device, deviceHere } from './store/tree/tree.js';
-import { type Session, Transport, Transports } from './transport.js';
+import { type Reach, Transport, Transports } from './shared/index.js';
 
 export interface PluginUi<D extends AnyDefinition, A extends AnyActor> {
   readonly definition: D;
   readonly App: ViewOf<A>;
+  readonly Page: PageView;
   readonly mount: (
     root: HTMLElement,
     options?: {
@@ -31,39 +44,90 @@ export interface PluginUi<D extends AnyDefinition, A extends AnyActor> {
   readonly tidy: (plan: unknown) => Promise<void>;
 }
 
-const WAIT = 3_000;
+const WAIT = 2_000;
 
-function Mounted<A extends AnyActor>({
-  App,
+function Mounted({
+  Page,
+  title,
   layer,
+  closed,
 }: {
-  readonly App: ViewOf<A>;
+  readonly Page: PageView;
+  readonly title: string;
   readonly layer: Layer.Layer<any>;
+  readonly closed: RefObject<Promise<void>>;
 }) {
   const [runtime, setRuntime] = useState<ReturnType<
-    typeof Runtime.make<A>
+    typeof Runtime.make<PageView['actor']>
   > | null>(null);
   useEffect(() => {
-    const made = Runtime.make(App.actor as AnyActor, {
-      layer,
-    }) as ReturnType<typeof Runtime.make<A>>;
+    const made = Runtime.make(Page.actor, { layer });
     setRuntime(made);
     return () => {
       setRuntime(null);
-      void made.dispose();
+      closed.current = made.dispose();
     };
-  }, [App, layer]);
-  return runtime === null ? null : <Kabuki of={runtime} view={App} />;
+  }, [Page, layer, closed]);
+  return runtime === null ? (
+    <Still title={title} />
+  ) : (
+    <Kabuki of={runtime} view={Page} />
+  );
 }
 
-function NotOpenedYet({ trouble }: { readonly trouble: string | null }) {
+const notOpenedYet = (
+  title: string,
+  reach: Reach,
+): {
+  readonly icon: ReactNode;
+  readonly says: string;
+  readonly text: string;
+  readonly progress: boolean;
+} => {
+  switch (reach._tag) {
+    case 'Offline':
+      return {
+        icon: <WifiOffIcon />,
+        says: `This ${deviceWord()} is offline`,
+        text: `Nothing is saved here yet. ${title} opens once you’re back online.`,
+        progress: false,
+      };
+    case 'Silent':
+      return {
+        icon: <CloudOffIcon />,
+        says: 'Connect isn’t answering',
+        text: `${title} opens by itself once it does.`,
+        progress: true,
+      };
+    case 'Answers':
+      return {
+        icon: <MonitorIcon />,
+        says: 'Connecting…',
+        text: 'Reaching your Computers. The first time takes a moment.',
+        progress: true,
+      };
+  }
+};
+
+function NotOpenedYet({
+  title,
+  reach,
+}: {
+  readonly title: string;
+  readonly reach: Reach;
+}) {
+  const { icon, says, text, progress } = notOpenedYet(title, reach);
   return (
-    <div className="flex flex-col gap-1 p-4 text-caption text-muted-foreground">
-      <p>Open this page once online, and it keeps a copy for offline.</p>
-      {trouble !== null && (
-        <p role="status">Couldn’t learn your account here: {trouble}.</p>
-      )}
-    </div>
+    <Still title={title}>
+      <PageMessage
+        icon={icon}
+        title={says}
+        progress={progress}
+        className="h-full"
+      >
+        {text}
+      </PageMessage>
+    </Still>
   );
 }
 
@@ -76,65 +140,59 @@ function Clearing({
   readonly failed: string | null;
   readonly onReload: () => void;
 }) {
-  if (failed === null)
-    return (
-      <p
-        role="status"
-        className="flex items-center gap-2 p-4 text-caption text-muted-foreground"
-      >
-        <Spinner aria-hidden />
-        Clearing {title} on this device…
-      </p>
-    );
   return (
-    <div className="flex flex-col items-start gap-3 p-4">
-      <p role="alert" className="text-body text-pretty">
-        Couldn’t clear all of {title} here. {failed}
-      </p>
-      <Button variant="secondary" onClick={onReload}>
-        Reload
-      </Button>
-    </div>
+    <Still title={title}>
+      <PageMessage
+        icon={failed === null ? <EraserIcon /> : <CircleAlertIcon />}
+        title={
+          failed === null ? `Clearing ${title}…` : `Couldn’t clear all of it`
+        }
+        progress={failed === null}
+        action={
+          failed === null ? undefined : (
+            <Button onClick={onReload}>Reload</Button>
+          )
+        }
+        className="h-full"
+      >
+        {failed ?? 'The page reloads by itself.'}
+      </PageMessage>
+    </Still>
   );
 }
 
 const follow = (
   device: Device,
   set: (account: string) => void,
-  seen: (session: Session) => void,
-  troubled: (why: string | null) => void,
+  reached: (reach: Reach) => void,
 ) =>
   Effect.gen(function* () {
     let current = yield* device.lastAccount;
     if (current !== null) set(current);
     const transport = yield* Transport;
-    if (transport.trouble !== undefined)
-      yield* Effect.forkScoped(
-        Stream.runForEach(transport.trouble, (why) =>
-          Effect.sync(() => troubled(why)),
-        ),
-      );
-    yield* Stream.runForEach(transport.session, (session) =>
-      Effect.andThen(
-        session.account === current
-          ? Effect.void
-          : Effect.andThen(
-              device.remember(session.account),
-              Effect.sync(() => {
-                current = session.account;
-                set(session.account);
-              }),
-            ),
-        Effect.sync(() => seen(session)),
+    yield* Effect.forkScoped(
+      Stream.runForEach(transport.reach, (reach) =>
+        Effect.sync(() => reached(reach)),
       ),
+    );
+    yield* Stream.runForEach(transport.session, ({ account }) =>
+      account === current
+        ? Effect.void
+        : Effect.andThen(
+            device.remember(account),
+            Effect.sync(() => {
+              current = account;
+              set(account);
+            }),
+          ),
     );
   });
 
 const whyOf = (cause: unknown) =>
   cause instanceof Error ? cause.message : String(cause);
 
-function Accounts<A extends AnyActor>({
-  App,
+function Accounts({
+  Page,
   title,
   device,
   transport,
@@ -142,7 +200,7 @@ function Accounts<A extends AnyActor>({
   own,
   reload,
 }: {
-  readonly App: ViewOf<A>;
+  readonly Page: PageView;
   readonly title: string;
   readonly device: Device;
   readonly transport: Layer.Layer<Transport>;
@@ -152,29 +210,18 @@ function Accounts<A extends AnyActor>({
 }) {
   const [given, setGiven] = useState<Context.Context<Transport> | null>(null);
   const [account, setAccount] = useState<string | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [broken, setBroken] = useState(false);
+  const [reach, setReach] = useState<Reach>({ _tag: 'Answers' });
   const [waited, setWaited] = useState(false);
-  const [trouble, setTrouble] = useState<string | null>(null);
-  const [open, setOpen] = useState(aboutAsked);
   const [clearing, setClearing] = useState<{
     readonly failed: string | null;
   } | null>(null);
-  useEffect(forgetAboutAsked, []);
   useEffect(() => {
     const scope = Effect.runSync(Scope.make());
     const fiber = Effect.runFork(
       Effect.gen(function* () {
         const context = yield* Layer.buildWithScope(transport, scope);
         setGiven(context);
-        const seen = (found: Session) => {
-          setSession(found);
-          setBroken((was) => {
-            const working = workingOf(found);
-            return working === 'settling' ? was : working === 'broken';
-          });
-        };
-        yield* follow(device, setAccount, seen, setTrouble).pipe(
+        yield* follow(device, setAccount, setReach).pipe(
           Effect.provide(context),
           Effect.scoped,
         );
@@ -188,55 +235,50 @@ function Accounts<A extends AnyActor>({
       );
     };
   }, [device, transport]);
+  const here = useMemo(
+    () =>
+      hereLayer({
+        usage: device.usage,
+        onClear: () => setClearing({ failed: null }),
+      }),
+    [device],
+  );
+  const closed = useRef(Promise.resolve());
+  const wiping = clearing !== null;
+  useEffect(() => {
+    if (!wiping) return;
+    closed.current
+      .then(() => Effect.runPromise(device.keepAccounts([])))
+      .then(reload, (cause) => setClearing({ failed: whyOf(cause) }));
+  }, [wiping, device, reload]);
   const layer = useMemo(
     () =>
       given === null || account === null
         ? null
         : own.pipe(
-            Layer.provideMerge(kitLayer({ account, replicas, device })),
+            Layer.provideMerge(kitLayer({ account, replicas, device, here })),
             Layer.provideMerge(Layer.succeedContext(given)),
           ),
-    [given, account, replicas, device, own],
-  );
-  const here = useMemo(
-    () =>
-      account === null
-        ? null
-        : {
-            title,
-            account,
-            session: session?.account === account ? session : null,
-            usage: device.usage,
-            open,
-            onOpenChange: setOpen,
-            onClear: () => {
-              setOpen(false);
-              setClearing({ failed: null });
-              Effect.runPromise(device.keepAccounts([])).then(reload, (cause) =>
-                setClearing({ failed: whyOf(cause) }),
-              );
-            },
-          },
-    [title, account, session, device, open, reload],
+    [given, account, replicas, device, here, own],
   );
   if (clearing !== null)
     return (
       <Clearing title={title} failed={clearing.failed} onReload={reload} />
     );
-  if (layer === null || here === null || given === null)
-    return waited ? <NotOpenedYet trouble={trouble} /> : null;
-  return (
-    <HereContext.Provider value={here}>
-      {broken && here.session !== null ? (
-        <NotWorking
-          title={title}
-          computers={here.session.computers}
-          reload={Context.get(given, Transport).reload}
-        />
-      ) : (
-        <Mounted key={here.account} App={App} layer={layer} />
-      )}
-    </HereContext.Provider>
+  if (layer !== null)
+    return (
+      <Mounted
+        key={account}
+        Page={Page}
+        title={title}
+        layer={layer}
+        closed={closed}
+      />
+    );
+  return waited || reach._tag !== 'Answers' ? (
+    <NotOpenedYet title={title} reach={reach} />
+  ) : (
+    <Still title={title} />
   );
 }
 
@@ -252,41 +294,47 @@ type OwnLayer<
   Rs extends ReadonlyArray<AnyReplica>,
 > = Layer.Layer<Own<A, Rs>, never, Transport | KitGives<Rs>>;
 
-interface Options<Rs, L> {
+interface Options<S, Rs, L> {
+  readonly shows: S;
   readonly replicas?: Rs;
   readonly layer?: L;
 }
 
-type UiOptions<A extends AnyActor, Rs extends ReadonlyArray<AnyReplica>> = [
-  Own<A, Rs>,
-] extends [never]
-  ? [options?: Options<Rs, Layer.Layer<never>>]
-  : [
-      options: Options<Rs, OwnLayer<A, Rs>> & {
-        readonly layer: OwnLayer<A, Rs>;
-      },
-    ];
+type UiOptions<
+  A extends AnyActor,
+  S extends Shows,
+  Rs extends ReadonlyArray<AnyReplica>,
+> = [Own<A, Rs>] extends [never]
+  ? Options<S, Rs, Layer.Layer<never>>
+  : Options<S, Rs, OwnLayer<A, Rs>> & { readonly layer: OwnLayer<A, Rs> };
 
 export const ui = <
   D extends AnyDefinition,
   A extends AnyActor,
+  const S extends Shows,
   const Rs extends ReadonlyArray<AnyReplica> = readonly [],
 >(
   definition: D,
-  App: ViewOf<A>,
-  ...[options]: UiOptions<A, Rs>
+  App: ViewOf<A> & AppOf<A, S>,
+  options: UiOptions<A, S, Rs>,
 ): PluginUi<D, A> => {
-  const replicas = (options?.replicas ?? []) as ReadonlyArray<AnyReplica>;
-  const own = (options?.layer ?? Layer.empty) as Layer.Layer<any>;
+  const replicas = (options.replicas ?? []) as ReadonlyArray<AnyReplica>;
+  const own = (options.layer ?? Layer.empty) as Layer.Layer<any>;
+  const Page = pageOf({
+    title: definition.title,
+    shows: options.shows,
+    App: App as unknown as ViewOf<AnyActor>,
+  });
   return {
     definition,
     App,
+    Page,
     mount: (element, given = {}) => {
       const unfollow = followFrameInsets();
       const root = createRoot(element);
       root.render(
         <Accounts
-          App={App}
+          Page={Page}
           title={definition.title}
           device={deviceHere()}
           transport={given.transport ?? Transports.real}

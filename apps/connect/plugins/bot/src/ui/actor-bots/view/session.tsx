@@ -4,6 +4,7 @@ import {
   CircleDashedIcon,
   HandIcon,
 } from 'lucide-react';
+import { NotSaved } from '@kestack/connect-plugin/ui';
 import { Message, Writing } from '@kestack/web-platform/ui/blocks/chat';
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
@@ -11,10 +12,12 @@ import {
   approvalsOfSession,
   answeringOf,
   type Line,
+  missedOf,
   type ShownSession,
   transcriptOf,
 } from '../logic/shared/index.ts';
 import { ApprovalCard } from './approval.tsx';
+import { Drop } from './bits.tsx';
 import type { BodyProps } from './props.ts';
 
 const OUTCOME = {
@@ -97,6 +100,15 @@ export function Session({
   const approvals = approvalsOfSession(self, session).filter(
     ({ state }) => state === 'waiting',
   );
+  const missed = missedOf(self, session.computer, 'Send', 'Stop').filter(
+    ({ change }) => change.session === session.id,
+  );
+  if (lines === null && !session.online)
+    return (
+      <p className="flex flex-1 items-center justify-center px-8 text-center text-body text-pretty text-muted-foreground">
+        You can read this once {session.computerName} is back.
+      </p>
+    );
   if (lines === null)
     return (
       <div aria-busy className="flex flex-col gap-4">
@@ -118,6 +130,9 @@ export function Session({
           key={approval.id}
           approval={approval}
           answering={answeringOf(self, approval.id)}
+          missed={missedOf(self, approval.computer, 'Answer').some(
+            ({ change }) => change.approval === approval.id,
+          )}
           showBot={false}
           onAnswer={(approve) =>
             send({
@@ -144,6 +159,39 @@ export function Session({
           {session.error}
         </p>
       )}
+      {missed.map((each) => {
+        const { change } = each;
+        const retry = () => send({ ...each, _tag: 'ChangeRetried' });
+        if (change._tag === 'Stop')
+          return session.state !== 'running' ? null : (
+            <NotSaved
+              key="stop"
+              text="Not stopped"
+              about="Stop"
+              online={session.online}
+              onRetry={retry}
+            />
+          );
+        return (
+          <div key={change.text} className="flex flex-col gap-1">
+            <Message from="user">
+              <p className="whitespace-pre-wrap">{change.text}</p>
+            </Message>
+            <div className="flex items-center gap-2 self-end">
+              <NotSaved
+                text={each.why === null ? 'Not sent' : `Not sent, ${each.why}`}
+                about={change.text}
+                online={session.online}
+                onRetry={retry}
+              />
+              <Drop
+                about={change.text}
+                onDrop={() => send({ ...each, _tag: 'Dropped' })}
+              />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

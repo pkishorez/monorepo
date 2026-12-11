@@ -1,18 +1,14 @@
-export { TodosOn, TodosReplica, TodosShape } from './shape.ts';
 export {
   canAddOf,
   doneOf,
-  heardOf,
   isPending,
-  listedOf,
   openOf,
-  pickedOf,
-  pickOf,
-  placesOf,
   rowOf,
-  settlingOf,
+  sameTarget,
   shownOf,
-  switchesOf,
-  whyNotAddOf,
+  isLatestOf,
+  startedOf,
+  without,
 } from './selectors.ts';
-export type { Listed, Place, Shown } from './selectors.ts';
+export { Change, TodosOn, TodosReplica, TodosShape, Unsaved } from './shape.ts';
+export type { Shown } from './selectors.ts';

@@ -9,13 +9,13 @@ export function Ask({
   placeholder,
   running = false,
   stopping = false,
-  reason,
+  online,
 }: {
   readonly self: BodyProps;
   readonly placeholder: string;
   readonly running?: boolean;
   readonly stopping?: boolean;
-  readonly reason?: string | undefined;
+  readonly online: boolean;
 }) {
   const { model, send } = self;
   return (
@@ -24,17 +24,16 @@ export function Ask({
         onSend={() => send({ _tag: 'SendAsked' })}
         running={running}
         onStop={() => send({ _tag: 'StopAsked' })}
-        stopDisabled={stopping}
-        sendDisabled={model.message.trim() === ''}
+        stopDisabled={stopping || !online}
+        sendDisabled={!online || model.message.trim() === ''}
         stopLabel="Stop"
-        {...(reason === undefined ? {} : { reason })}
       >
         <ComposerTextarea
           name="text"
           aria-label="Message"
-          placeholder={placeholder}
+          placeholder={online ? placeholder : 'Read-only for now'}
           value={model.message}
-          disabled={reason !== undefined}
+          disabled={!online}
           onChange={(event) =>
             send({ _tag: 'MessageDrafted', text: event.currentTarget.value })
           }

@@ -11,7 +11,15 @@ import { Replica, Store } from '@kestack/std-toolkit/replica';
 import { describe, expect, it, vi } from 'vitest';
 import { Plugin as Server } from '../server/index.ts';
 import { type Computer, Plugin, Transports } from '../ui/index.ts';
+import { fakeHere } from '../ui/services/here/fake/index.ts';
 import { kitLayer } from '../ui/store/kit.ts';
+import {
+  Computers,
+  lastSeenOf,
+  pick,
+  Picked,
+  pickedOf,
+} from '../ui/shared/index.ts';
 import { memoryDevice } from '../ui/store/tree/tree.ts';
 import {
   addBook,
@@ -70,13 +78,13 @@ const Shelves = Actor.define('Shelves', {
   data: {
     mac: BooksOn.result,
     nas: BooksOn.result,
-    computers: Plugin.Computers.result,
+    computers: Computers.result,
   },
 }).build({
   data: {
     mac: BooksOn.follow(() => ({ computer: 'mac' })),
     nas: BooksOn.follow(() => ({ computer: 'nas' })),
-    computers: Plugin.Computers.follow(() => ({})),
+    computers: Computers.follow(() => ({})),
   },
 });
 
@@ -106,9 +114,12 @@ const world = Effect.gen(function* () {
   });
   const device = memoryDevice();
   const context = yield* Layer.build(
-    kitLayer({ account: 'test', replicas: [Books], device }).pipe(
-      Layer.provideMerge(transport),
-    ),
+    kitLayer({
+      account: 'test',
+      replicas: [Books],
+      device,
+      here: fakeHere(),
+    }).pipe(Layer.provideMerge(transport)),
   );
   const runtime = yield* Runtime.scoped(Shelves, {
     layer: Layer.succeedContext(context),
@@ -134,7 +145,7 @@ describe('Plugin.replica', () => {
           expect(rows('mac')).toEqual([]);
         });
         const computers = runtime.root.data.computers.value;
-        expect(Plugin.computersOf(computers).map(({ id }) => id)).toEqual([
+        expect(lastSeenOf(computers).map(({ id }) => id)).toEqual([
           'mac',
           'nas',
         ]);
@@ -243,13 +254,13 @@ describe('Plugin.layer', () => {
         const Pick = Actor.define('Pick', {
           requires: [Plugin.Connect],
           data: {
-            computers: Plugin.Computers.result,
-            picked: Plugin.Picked.result,
+            computers: Computers.result,
+            picked: Picked.result,
           },
         }).build({
           data: {
-            computers: Plugin.Computers.follow(() => ({})),
-            picked: Plugin.Picked.follow(() => ({})),
+            computers: Computers.follow(() => ({})),
+            picked: Picked.follow(() => ({})),
           },
         });
         const runtime = yield* Runtime.scoped(Pick, {
@@ -257,7 +268,7 @@ describe('Plugin.layer', () => {
         });
         yield* eventually(() =>
           expect(
-            Plugin.computersOf(runtime.root.data.computers.value).map(
+            lastSeenOf(runtime.root.data.computers.value).map(
               ({ name, online }) => [name, online],
             ),
           ).toEqual([
@@ -265,10 +276,10 @@ describe('Plugin.layer', () => {
             ['NAS', true],
           ]),
         );
-        expect(Plugin.pickedOf(runtime.root.data.picked.value)).toBeNull();
-        yield* Plugin.pick('nas').pipe(Effect.provide(context));
+        expect(pickedOf(runtime.root.data.picked.value)).toBeNull();
+        yield* pick('nas').pipe(Effect.provide(context));
         yield* eventually(() =>
-          expect(Plugin.pickedOf(runtime.root.data.picked.value)).toBe('nas'),
+          expect(pickedOf(runtime.root.data.picked.value)).toBe('nas'),
         );
       }),
     ));

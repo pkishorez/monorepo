@@ -7,7 +7,7 @@ import type {
   PhoneNews,
 } from '@kestack/connect-protocol/frame';
 import { keeperAt, type KeptFile } from '../ui/store/tree/kept/kept.ts';
-import type { Line } from '../ui/frame/line.ts';
+import type { Line } from '../ui/shared/index.ts';
 import {
   fileOf,
   PIECE,

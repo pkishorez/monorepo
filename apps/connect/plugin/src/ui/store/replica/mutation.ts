@@ -10,7 +10,7 @@ import {
 } from '@kestack/std-toolkit/replica';
 import type { Action, ArgsOf, Fields } from '../../../shared/index.js';
 import { client } from '../../client.js';
-import type { Transport } from '../../transport.js';
+import type { Transport } from '../../shared/index.js';
 import { definitionOf } from './replica.js';
 
 type CollectionsOfReplica<R> =

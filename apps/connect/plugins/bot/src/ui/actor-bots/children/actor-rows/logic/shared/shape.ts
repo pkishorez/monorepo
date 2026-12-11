@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/std-toolkit/replica';
-import { Plugin, Transport } from '@kestack/connect-plugin/ui';
+import { Transport } from '@kestack/connect-plugin/ui';
 import { BotReplica, Seen } from '../../../../logic/shared/index.ts';
 
 const onComputer = Schema.Struct({ computer: Schema.String });
@@ -36,7 +36,7 @@ export const ApprovalsOn = Replica.read('ApprovalsOn', {
 export const RowsShape = Actor.define('Rows', {
   description:
     'One Computer’s bots, sessions and approvals, kept on this device, and how Claude is there; it tells the page each time they change.',
-  requires: [BotReplica, Plugin.Connect, Transport],
+  requires: [BotReplica, Transport],
   input: { computer: Schema.String },
   model: { computer: Schema.String },
   data: {

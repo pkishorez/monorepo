@@ -18,7 +18,7 @@ const Empty = Actor.define('Empty', {}).build({});
 const page = Plugin.ui(
   BooksPlugin,
   View.make(Empty, () => null),
-  { replicas: [Books] },
+  { shows: 'one', replicas: [Books] },
 );
 
 const indexedDBNames = async () =>

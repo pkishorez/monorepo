@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
+import { NotSaved } from '@kestack/connect-plugin/ui';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Menu,
@@ -19,7 +20,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
-import type { Shown } from '../logic/shared/index.ts';
+import type { Change, Shown } from '../logic/shared/index.ts';
 import {
   durationOf,
   percentOf,
@@ -52,6 +53,56 @@ const lineOf = (video: Shown) => {
     .filter((part) => part !== null)
     .join(' · ');
 };
+
+const SAYS: Readonly<Record<Change['_tag'], string>> = {
+  Save: 'Not saved',
+  Again: 'Didn’t start again',
+  Remove: 'Not removed',
+  Trim: 'The trim didn’t start',
+  Untrim: 'The trim goes on',
+  Keep: 'Not kept on this device',
+};
+
+export function Under({
+  video,
+  online,
+  onChangeRetried,
+}: {
+  readonly video: Shown;
+  readonly online: boolean;
+  readonly onChangeRetried: () => void;
+}) {
+  const { unsaved } = video;
+  if (unsaved !== null)
+    return (
+      <NotSaved
+        text={
+          unsaved.why === null
+            ? SAYS[unsaved.change._tag]
+            : `${SAYS[unsaved.change._tag]}: ${unsaved.why}`
+        }
+        about={video.title ?? video.url}
+        online={online}
+        onRetry={onChangeRetried}
+      />
+    );
+  if (video.lost)
+    return (
+      <p
+        role="alert"
+        className="truncate text-caption text-(--failed-foreground,var(--destructive))"
+      >
+        No longer on this device
+      </p>
+    );
+  return (
+    <p
+      className={`truncate text-caption ${video.state === 'failed' ? 'text-(--failed-foreground,var(--destructive))' : 'text-muted-foreground'}`}
+    >
+      {lineOf(video)}
+    </p>
+  );
+}
 
 function Picture({ video }: { readonly video: Shown }) {
   const [broken, setBroken] = useState(false);
@@ -221,6 +272,8 @@ function Actions({
 
 export function Card({
   video,
+  online,
+  onChangeRetried,
   onPlay,
   onKeep,
   onForget,
@@ -230,6 +283,8 @@ export function Card({
   onRemove,
 }: {
   readonly video: Shown;
+  readonly online: boolean;
+  readonly onChangeRetried: () => void;
   readonly onPlay: () => void;
   readonly onKeep: () => void;
   readonly onForget: () => void;
@@ -262,11 +317,11 @@ export function Card({
           <p className="line-clamp-2 text-control font-medium wrap-anywhere text-pretty">
             {title}
           </p>
-          <p
-            className={`truncate text-caption ${video.state === 'failed' ? 'text-(--failed-foreground,var(--destructive))' : 'text-muted-foreground'}`}
-          >
-            {lineOf(video)}
-          </p>
+          <Under
+            video={video}
+            online={online}
+            onChangeRetried={onChangeRetried}
+          />
         </div>
         <Actions
           video={video}

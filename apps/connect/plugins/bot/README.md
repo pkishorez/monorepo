@@ -34,7 +34,8 @@ every bot, session and approval in its `bot` table and starts each bot on
 its schedule, a missed run once on waking; one `Session` Child runs each
 running session. Entries are stored raw and projected to messages on read.
 The UI is a second tree, `Bots`, with one `Rows` Child per Computer, so the
-Inbox, the bots and their sessions show every Computer together.
+Inbox, the bots and their sessions show every Computer together
+(`shows: 'all'`). While one is away, only what is on it fades.
 
 ## Usage
 

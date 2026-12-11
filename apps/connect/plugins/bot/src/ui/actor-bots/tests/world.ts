@@ -1,11 +1,6 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
-import {
-  Computer,
-  Phone,
-  Plugin,
-  Transports,
-} from '@kestack/connect-plugin/ui';
+import { fakeConnect, Plugin } from '@kestack/connect-plugin/ui';
 import { Fake } from '@kestack/kabuki/fake';
 import { BotPlugin } from '../../../plugin.ts';
 import { botServer } from '../../../server/serve.ts';
@@ -26,22 +21,13 @@ import { BotReplica } from '../index.ts';
 const Claude = Schema.Literals(['ready', 'missing', 'signedOut']);
 
 const World = Schema.Struct({
-  computers: Schema.Array(Computer),
+  ...fakeConnect.fields,
   claude: Schema.Record(Schema.String, Claude),
   held: Schema.Boolean,
-  shared: Schema.Array(
-    Schema.Struct({ id: Schema.String, url: Schema.String, at: Schema.Finite }),
-  ),
-  taken: Schema.Array(Schema.String),
   cloud: Cloud,
 });
 
 type World = typeof World.Type;
-
-export const COMPUTERS: World['computers'] = [
-  { id: 'mini', name: 'Mac mini', online: true },
-  { id: 'air', name: 'MacBook Air', online: true },
-];
 
 const PROBLEM: Readonly<Record<typeof Claude.Type, string | null>> = {
   ready: null,
@@ -131,86 +117,34 @@ const serverOn = (
     { computer },
   ).pipe(Effect.orDie);
 
-export const INITIAL: World = {
-  computers: COMPUTERS,
-  claude: { mini: 'ready', air: 'ready' },
-  held: false,
-  shared: [],
-  taken: [],
-  cloud: CLOUD,
-};
-
-export const fakeTransport = (state: SubscriptionRef.SubscriptionRef<World>) =>
+const serve = (
+  state: SubscriptionRef.SubscriptionRef<World>,
+  cloud: CloudStore,
+  computer: string,
+) =>
   Effect.gen(function* () {
-    const cloud = cloudOf(state);
-    const protocols = new Map<string, Layer.Layer<never>>();
-    for (const { id } of COMPUTERS) {
-      const server = yield* serverOn(state, cloud, id);
-      if (id === 'mini') yield* Effect.orDie(seeded(server.client));
-      protocols.set(id, server.protocol as Layer.Layer<never>);
-    }
-    return Transports.fake({
-      session: SubscriptionRef.changes(state).pipe(
-        Stream.map((now) => ({ account: 'test', computers: now.computers })),
-        Stream.changesWith((a, b) => JSON.stringify(a) === JSON.stringify(b)),
-      ),
-      protocol: (computer) =>
-        (protocols.get(computer) ??
-          Layer.effectContext(Effect.die(computer))) as never,
-    });
-  });
-
-const phoneOf = (state: SubscriptionRef.SubscriptionRef<World>) =>
-  Layer.succeed(Phone, {
-    offers: Effect.succeed({
-      feel: true,
-      notify: true,
-      download: false,
-      links: true,
-    }),
-    feel: () => Effect.void,
-    notify: () => Effect.void,
-    links: SubscriptionRef.changes(state).pipe(
-      Stream.flatMap((now) =>
-        Stream.fromIterable(
-          now.shared.filter(({ id }) => !now.taken.includes(id)),
-        ),
-      ),
-      Stream.changesWith((a, b) => a.id === b.id),
-    ),
-    took: (id) =>
-      SubscriptionRef.update(state, (now) => ({
-        ...now,
-        taken: [...now.taken, id],
-      })),
+    const server = yield* serverOn(state, cloud, computer);
+    if (computer === 'mini') yield* Effect.orDie(seeded(server.client));
+    return server.protocol;
   });
 
 const Named = Schema.Struct({ computer: Schema.String });
 
-const set = (
-  state: SubscriptionRef.SubscriptionRef<World>,
-  edit: (world: World) => World,
-) => SubscriptionRef.update(state, edit);
-
 export const connect = Fake.make({
   name: 'connect',
   state: World,
-  initial: INITIAL,
+  initial: {
+    ...fakeConnect.initial,
+    computers: [
+      { id: 'mini', name: 'Mac mini', online: true },
+      { id: 'air', name: 'MacBook Air', online: true },
+    ],
+    claude: { mini: 'ready', air: 'ready' },
+    held: false,
+    cloud: CLOUD,
+  },
   controls: {
-    ComputerGoesAway: Fake.control(
-      World,
-      Named.annotate({
-        description:
-          'One Computer stops answering, as when it sleeps or loses its network.',
-      }),
-      ({ computer }, state) =>
-        set(state, (now) => ({
-          ...now,
-          computers: now.computers.map((each) =>
-            each.id === computer ? { ...each, online: false } : each,
-          ),
-        })),
-    ),
+    ...fakeConnect.controls(World),
     ClaudeSignsOut: Fake.control(
       World,
       Named.annotate({
@@ -218,9 +152,9 @@ export const connect = Fake.make({
           'Claude Code on one Computer is signed out, so its bots can’t run.',
       }),
       ({ computer }, state) =>
-        set(state, (now) => ({
+        SubscriptionRef.update(state, (now) => ({
           ...now,
-          claude: { ...now.claude, [computer]: 'signedOut' },
+          claude: { ...now.claude, [computer]: 'signedOut' as const },
         })),
     ),
     ClaudeSlowsDown: Fake.control(
@@ -229,22 +163,8 @@ export const connect = Fake.make({
         description:
           'Claude takes its time to finish each run while slow is true, so a run stays Running.',
       }),
-      ({ slow }, state) => set(state, (now) => ({ ...now, held: slow })),
-    ),
-    LinkShared: Fake.control(
-      World,
-      Schema.Struct({ url: Schema.String }).annotate({
-        description:
-          'Another app on the phone shares a link, and the Hub gives it to Bot',
-      }),
-      ({ url }, state) =>
-        set(state, (now) => ({
-          ...now,
-          shared: [
-            ...now.shared,
-            { id: `link-${now.shared.length + 1}`, url, at: 0 },
-          ],
-        })),
+      ({ slow }, state) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, held: slow })),
     ),
     CloudGoesAway: Fake.control(
       World,
@@ -253,17 +173,19 @@ export const connect = Fake.make({
           'Connect’s Cloud can’t be reached, so bots can’t list or use apps.',
       }),
       (_, state) =>
-        set(state, (now) => ({ ...now, cloud: { ...now.cloud, away: true } })),
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          cloud: { ...now.cloud, away: true },
+        })),
     ),
   },
   layer: (state) =>
     Layer.unwrap(
-      Effect.map(fakeTransport(state), (transport) =>
-        Plugin.layer({
-          replicas: [BotReplica],
-          transport,
-          phone: phoneOf(state),
-        }),
+      Effect.map(
+        fakeConnect.serving(state, (computer) =>
+          serve(state, cloudOf(state), computer),
+        ),
+        (given) => Plugin.layer({ replicas: [BotReplica], ...given }),
       ),
     ),
 });

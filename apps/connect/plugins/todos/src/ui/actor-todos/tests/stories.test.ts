@@ -1,11 +1,11 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { FakeWorld, Story } from '@kestack/kabuki/fake';
-import { Todos } from '../index.ts';
 import { stories } from '../stories/index.ts';
-import { computers } from './world.ts';
+import page from '../../index.tsx';
+import { connect } from './world.ts';
 
-const world = FakeWorld.make([computers], { stories });
+const world = FakeWorld.make([connect], { stories });
 
 describe('Todos stories', () => {
   for (const { id } of Story.list(world.stories))
@@ -14,7 +14,7 @@ describe('Todos stories', () => {
       async () => {
         const report = await Effect.runPromise(
           Effect.scoped(
-            Effect.flatMap(Story.headless(Todos, world), (stage) =>
+            Effect.flatMap(Story.headless(page.Page.actor, world), (stage) =>
               Story.play(stage, id),
             ),
           ),

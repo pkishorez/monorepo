@@ -9,7 +9,13 @@ import {
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { botsOf, scheduleText, severalOf } from '../logic/shared/index.ts';
+import {
+  botsOf,
+  missedOf,
+  scheduleText,
+  severalOf,
+} from '../logic/shared/index.ts';
+import { fadeOf, MissedRow } from './bits.tsx';
 import type { BodyProps } from './props.ts';
 
 export function Bots({ self }: { readonly self: BodyProps }) {
@@ -37,27 +43,47 @@ export function Bots({ self }: { readonly self: BodyProps }) {
     );
   return (
     <List aria-label="Bots">
-      {bots.map((bot) => (
-        <ListItem key={`${bot.computer}:${bot.id}`}>
-          <button
-            type="button"
-            onClick={() =>
-              send({ _tag: 'BotOpened', computer: bot.computer, id: bot.id })
-            }
-            className={rowClass({ lines: 2 })}
-          >
-            <ListText>
-              <ListTitle>{bot.name}</ListTitle>
-              <ListCaption>
-                {[scheduleText(bot.schedule), several ? bot.computerName : null]
-                  .filter((part) => part !== null)
-                  .join(' · ')}
-              </ListCaption>
-            </ListText>
-            <ListChevron />
-          </button>
-        </ListItem>
-      ))}
+      {bots.map((bot) => {
+        const key = `${bot.computer}:${bot.id}`;
+        const missed = missedOf(self, bot.computer, 'Remove').find(
+          ({ change }) => change.id === bot.id,
+        );
+        if (missed !== undefined)
+          return (
+            <MissedRow
+              key={key}
+              title={bot.name}
+              text="Not removed"
+              online={bot.online}
+              onRetry={() => send({ ...missed, _tag: 'ChangeRetried' })}
+              onDrop={() => send({ ...missed, _tag: 'Dropped' })}
+            />
+          );
+        return (
+          <ListItem key={key} className={fadeOf(bot.online)}>
+            <button
+              type="button"
+              onClick={() =>
+                send({ _tag: 'BotOpened', computer: bot.computer, id: bot.id })
+              }
+              className={rowClass({ lines: 2 })}
+            >
+              <ListText>
+                <ListTitle>{bot.name}</ListTitle>
+                <ListCaption>
+                  {[
+                    scheduleText(bot.schedule),
+                    several ? bot.computerName : null,
+                  ]
+                    .filter((part) => part !== null)
+                    .join(' · ')}
+                </ListCaption>
+              </ListText>
+              <ListChevron />
+            </button>
+          </ListItem>
+        );
+      })}
     </List>
   );
 }

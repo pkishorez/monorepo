@@ -9,3 +9,4 @@ The bot Plugin is new. Make a bot from a name, instructions and the apps it may 
 - A run missed while the Computer slept runs once when it wakes.
 - The Inbox, every bot and every session show all your Computers together. It says plainly when Claude Code is missing or signed out on a Computer.
 - Share a link to Connect from another app on your phone and pick Bot: it asks which bot the link is for. A bot that needs you while Connect is in the background sends a notification, and approving taps back.
+- While a Computer is away, only its bots, sessions and approvals fade, and nothing moves. A message, a run or an answer it did not take says so where it was made, with Try again.

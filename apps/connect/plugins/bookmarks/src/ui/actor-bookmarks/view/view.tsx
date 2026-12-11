@@ -1,34 +1,26 @@
 import { BookmarkIcon, SearchXIcon } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, MotionConfig } from 'motion/react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import {
-  ComputerSwitcher,
-  ComputerTitle,
-  PageShell,
-} from '@kestack/connect-plugin/ui';
-import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
+import { PageShell, type Place } from '@kestack/connect-plugin/ui';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import {
   allOf,
   type BookmarksShape,
   canSaveOf,
-  heardOf,
   isNarrowedOf,
   isPending,
   knownTagsOf,
-  listedOf,
-  type Place,
-  pickedOf,
   shownOf,
-  switchesOf,
+  tagOf,
   taggingOf,
   unreadOf,
-  whyNotSaveOf,
+  unsavedLinksOf,
 } from '../logic/shared/index.ts';
 import { Finder } from './finder.tsx';
 import { Row } from './row.tsx';
 import { Saver } from './saver.tsx';
 import { Tags } from './tags.tsx';
+import { UnsavedRow } from './unsaved-row.tsx';
 
 type BodyProps = ViewPropsOf<typeof BookmarksShape>;
 
@@ -48,26 +40,16 @@ function Loading() {
   );
 }
 
-function Banner({ picked }: { readonly picked: Place | null }) {
-  if (picked === null || picked.reachable) return null;
-  return (
-    <StaleBanner>
-      Can’t reach {picked.computer}. These links are the last this device saved,
-      and read-only.
-    </StaleBanner>
-  );
-}
-
 function Nothing({
-  picked,
+  computer,
   narrowed,
 }: {
-  readonly picked: Place | null;
+  readonly computer: Place;
   readonly narrowed: boolean;
 }) {
   const Icon = narrowed ? SearchXIcon : BookmarkIcon;
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-8 py-16 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-8 pb-16 text-center">
       <Icon
         aria-hidden
         strokeWidth={1.5}
@@ -76,38 +58,47 @@ function Nothing({
       <p className="text-lede font-medium text-balance">
         {narrowed ? 'No links match' : 'No links yet'}
       </p>
-      <p className="max-w-72 text-body text-pretty text-muted-foreground">
-        {narrowed
-          ? 'Try other words, or show them all.'
-          : picked === null || !picked.reachable
-            ? 'Each link is kept on the Computer you save it to.'
-            : `Paste one above. It’s kept on ${picked.computer}.`}
-      </p>
+      {(narrowed || computer.reachable) && (
+        <p className="max-w-72 text-body text-pretty text-muted-foreground">
+          {narrowed
+            ? 'Try other words, or show them all.'
+            : `Paste one above. It’s kept on ${computer.name}.`}
+        </p>
+      )}
     </div>
   );
 }
 
-function Content({
-  self,
-  picked,
-}: {
-  readonly self: BodyProps;
-  readonly picked: Place | null;
-}) {
-  const { send } = self;
-  if (!heardOf(self) || isPending(self)) return <Loading />;
+function Content({ self }: { readonly self: BodyProps }) {
+  const { model, props, send } = self;
+  const online = props.computer.reachable;
   const shown = shownOf(self);
-  if (shown.length === 0)
-    return <Nothing picked={picked} narrowed={isNarrowedOf(self)} />;
+  const unsaved = unsavedLinksOf(self);
+  if (isPending(self)) return <Loading />;
+  if (shown.length === 0 && unsaved.length === 0)
+    return <Nothing computer={props.computer} narrowed={isNarrowedOf(self)} />;
   return (
     <MotionConfig reducedMotion="user">
       <LayoutGroup>
         <ul aria-label="Bookmarks" className="-mx-2 flex flex-col">
           <AnimatePresence initial={false} mode="popLayout">
+            {unsaved.map((link) => (
+              <UnsavedRow
+                key={`unsaved:${link.change.url}`}
+                link={link}
+                online={online}
+                onRetry={() =>
+                  send({ _tag: 'RetryAsked', change: link.change })
+                }
+                onDrop={() => send({ _tag: 'Dropped', change: link.change })}
+              />
+            ))}
             {shown.map((bookmark) => (
               <Row
                 key={bookmark.id}
                 bookmark={bookmark}
+                noVideo={model.noVideo === bookmark.id}
+                online={online}
                 onOpen={() => send({ _tag: 'Opened', id: bookmark.id })}
                 onRead={(read) =>
                   send({ _tag: 'ReadSet', id: bookmark.id, read })
@@ -116,6 +107,10 @@ function Content({
                 onTag={(tag) => send({ _tag: 'TagPicked', tag })}
                 onVideo={() => send({ _tag: 'SentToVideo', id: bookmark.id })}
                 onRemove={() => send({ _tag: 'Removed', id: bookmark.id })}
+                onRetry={() => {
+                  if (bookmark.unsaved !== null)
+                    send({ _tag: 'RetryAsked', change: bookmark.unsaved });
+                }}
               />
             ))}
           </AnimatePresence>
@@ -125,74 +120,31 @@ function Content({
   );
 }
 
-const subtitleOf = (self: BodyProps) => {
-  if (!heardOf(self) || isPending(self) || allOf(self).length === 0)
-    return undefined;
-  const unread = unreadOf(self);
-  return (
-    <span className="tabular-nums">
-      {unread > 0 ? `${unread} unread` : 'All read'}
-    </span>
-  );
-};
-
-function Problem({
-  self,
-  picked,
-}: {
-  readonly self: BodyProps;
-  readonly picked: Place | null;
-}) {
-  const why = picked !== null && !picked.reachable ? null : whyNotSaveOf(self);
-  const text = self.model.problem ?? why;
-  if (text === null) return null;
-  return (
-    <p
-      role={self.model.problem === null ? undefined : 'alert'}
-      className={`px-4 text-center text-caption text-pretty ${self.model.problem === null ? 'text-muted-foreground' : 'text-(--failed-foreground,var(--destructive))'}`}
-    >
-      {text}
-    </p>
-  );
-}
-
 export function Body(self: BodyProps) {
-  const { model, send } = self;
-  const picked = pickedOf(self);
-  const switches = switchesOf(self);
-  const page = (
-    <PageShell
-      title={
-        switches && picked !== null ? (
-          <ComputerTitle computer={picked.computer} />
-        ) : (
-          'Bookmarks'
-        )
-      }
-      subtitle={subtitleOf(self)}
-    >
+  const { model, props, send } = self;
+  return (
+    <PageShell>
       <div className="flex flex-col gap-4 pb-4">
-        <Banner picked={picked} />
         <Saver
           draft={model.draft}
-          picked={picked}
+          computer={props.computer}
           canSave={canSaveOf(self)}
           onDraft={(url) => send({ _tag: 'Drafted', url })}
           onSave={() => send({ _tag: 'SaveAsked' })}
         />
-        <Problem self={self} picked={picked} />
         {allOf(self).length > 0 && (
           <Finder
             query={model.query}
             filter={model.filter}
-            tag={model.tag}
+            unread={unreadOf(self)}
+            tag={tagOf(self)}
             onSearch={(text) => send({ _tag: 'Searched', text })}
             onFilter={(filter) => send({ _tag: 'Filtered', filter })}
             onTag={(tag) => send({ _tag: 'TagPicked', tag })}
           />
         )}
       </div>
-      <Content key={picked?.key ?? ''} self={self} picked={picked} />
+      <Content key={props.computer.id} self={self} />
       <Tags
         bookmark={taggingOf(self)}
         draft={model.tagsDraft}
@@ -202,16 +154,5 @@ export function Body(self: BodyProps) {
         onClose={() => send({ _tag: 'TagsClosed' })}
       />
     </PageShell>
-  );
-  return (
-    <ComputerSwitcher
-      title="Bookmarks"
-      counted="unread"
-      computers={listedOf(self)}
-      picked={picked?.key ?? null}
-      onPick={(place) => send({ _tag: 'Picked', place })}
-    >
-      {page}
-    </ComputerSwitcher>
   );
 }

@@ -1,5 +1,4 @@
 import { View } from '@kestack/kabuki/react';
-import { Plugin } from '@kestack/connect-plugin/ui';
 import {
   BookmarksOn,
   BookmarksShape,
@@ -14,10 +13,8 @@ export const Bookmarks = BookmarksShape.build({
   on: updates,
   workers,
   data: {
-    computers: Plugin.Computers.follow(() => ({})),
-    picked: Plugin.Picked.follow(() => ({})),
-    bookmarks: BookmarksOn.follow(({ model }) => ({
-      computer: model.picked ?? '',
+    bookmarks: BookmarksOn.follow(({ props }) => ({
+      computer: props.computer.id,
     })),
   },
 });

@@ -1,36 +1,26 @@
 import { ClapperboardIcon } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, MotionConfig } from 'motion/react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import {
-  ComputerSwitcher,
-  ComputerTitle,
-  PageShell,
-} from '@kestack/connect-plugin/ui';
-import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
+import { PageShell } from '@kestack/connect-plugin/ui';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import {
   addingOf,
   allOf,
   canSaveOf,
-  countOf,
-  heardOf,
   isPending,
-  listedOf,
-  type Place,
-  pickedOf,
   playingOf,
   srcOf,
   summaryOf,
-  switchesOf,
   transcriptOf,
+  unsavedLinksOf,
   versionOf,
   watchingOf,
   type VideoShape,
-  whyNotSaveOf,
 } from '../logic/shared/index.ts';
 import { Adder } from './adder.tsx';
 import { Card } from './card.tsx';
 import { Saver } from './saver.tsx';
+import { UnsavedCard } from './unsaved-card.tsx';
 import { Watching } from './watching.tsx';
 
 type BodyProps = ViewPropsOf<typeof VideoShape>;
@@ -53,48 +43,59 @@ function Loading() {
   );
 }
 
-function Banner({ picked }: { readonly picked: Place | null }) {
-  if (picked === null || picked.reachable) return null;
+function Nothing({ computer }: BodyProps['props']) {
   return (
-    <StaleBanner>
-      Can’t reach {picked.computer}. These videos are the last this device saw;
-      the ones kept on this device still play.
-    </StaleBanner>
-  );
-}
-
-function Nothing({ picked }: { readonly picked: Place | null }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-8 py-16 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-8 pb-16 text-center">
       <ClapperboardIcon
         aria-hidden
         strokeWidth={1.5}
         className="mb-3 size-10 text-muted-foreground/60"
       />
       <p className="text-lede font-medium text-balance">No videos yet</p>
-      <p className="max-w-72 text-body text-pretty text-muted-foreground">
-        {picked === null || !picked.reachable
-          ? 'Each video downloads on the Computer you save it to.'
-          : `Paste a link above. It downloads on ${picked.computer}.`}
-      </p>
+      {computer.reachable && (
+        <p className="max-w-72 text-body text-pretty text-muted-foreground">
+          Paste a link above. It downloads on {computer.name}.
+        </p>
+      )}
     </div>
   );
 }
 
 function Content({ self }: { readonly self: BodyProps }) {
-  const { send } = self;
-  if (!heardOf(self) || isPending(self)) return <Loading />;
+  const { props, send } = self;
+  const online = props.computer.reachable;
+  if (isPending(self)) return <Loading />;
   const shown = allOf(self);
-  if (shown.length === 0) return <Nothing picked={pickedOf(self)} />;
+  const unsaved = unsavedLinksOf(self);
+  if (shown.length === 0 && unsaved.length === 0) return <Nothing {...props} />;
   return (
     <MotionConfig reducedMotion="user">
       <LayoutGroup>
         <ul aria-label="Videos" className={GRID}>
           <AnimatePresence initial={false} mode="popLayout">
+            {unsaved.map((link) => (
+              <UnsavedCard
+                key={`unsaved:${link.change.url}`}
+                link={link}
+                online={online}
+                onRetry={() =>
+                  send({ _tag: 'ChangeRetried', change: link.change })
+                }
+                onDrop={() => send({ _tag: 'Dropped', change: link.change })}
+              />
+            ))}
             {shown.map((video) => (
               <Card
                 key={video.id}
                 video={video}
+                online={online}
+                onChangeRetried={() => {
+                  if (video.unsaved !== null)
+                    send({
+                      _tag: 'ChangeRetried',
+                      change: video.unsaved.change,
+                    });
+                }}
                 onPlay={() => send({ _tag: 'Played', id: video.id })}
                 onKeep={() => send({ _tag: 'KeepAsked', id: video.id })}
                 onForget={() => send({ _tag: 'CopyRemoved', id: video.id })}
@@ -115,66 +116,28 @@ function Content({ self }: { readonly self: BodyProps }) {
   );
 }
 
-function Problem({
-  self,
-  picked,
-}: {
-  readonly self: BodyProps;
-  readonly picked: Place | null;
-}) {
-  const why = picked !== null && !picked.reachable ? null : whyNotSaveOf(self);
-  const text = self.model.problem ?? why;
-  if (text === null) return null;
-  return (
-    <p
-      role={self.model.problem === null ? undefined : 'alert'}
-      className={`px-4 text-center text-caption text-pretty ${self.model.problem === null ? 'text-muted-foreground' : 'text-(--failed-foreground,var(--destructive))'}`}
-    >
-      {text}
-    </p>
-  );
-}
-
 export function Body(self: BodyProps) {
-  const { model, send } = self;
-  const picked = pickedOf(self);
-  const switches = switchesOf(self);
+  const { model, props, send } = self;
   const playing = playingOf(self);
   const version = versionOf(self);
-  const count = heardOf(self) && !isPending(self) ? countOf(self) : null;
-  const page = (
-    <PageShell
-      title={
-        switches && picked !== null ? (
-          <ComputerTitle computer={picked.computer} />
-        ) : (
-          'Video'
-        )
-      }
-      subtitle={
-        count === null ? undefined : (
-          <span className="tabular-nums">{count}</span>
-        )
-      }
-    >
-      <div className="flex flex-col gap-4 pb-5">
-        <Banner picked={picked} />
+  return (
+    <PageShell>
+      <div className="pb-5">
         <Saver
           draft={model.draft}
-          picked={picked}
+          computer={props.computer}
           canSave={canSaveOf(self)}
           onDraft={(url) => send({ _tag: 'Drafted', url })}
           onSave={() => send({ _tag: 'SaveAsked' })}
         />
-        <Problem self={self} picked={picked} />
       </div>
-      <Content key={picked?.key ?? ''} self={self} />
+      <Content key={props.computer.id} self={self} />
       <Watching
         video={playing}
         src={srcOf(self)}
         version={version}
         choice={model.choice}
-        problem={model.problem}
+        online={props.computer.reachable}
         watching={watchingOf(self)}
         pane={model.pane}
         transcript={transcriptOf(self)}
@@ -199,6 +162,10 @@ export function Body(self: BodyProps) {
             id: playing.id,
           })
         }
+        onChangeRetried={() => {
+          if (playing !== null && playing.unsaved !== null)
+            send({ _tag: 'ChangeRetried', change: playing.unsaved.change });
+        }}
         onForget={() =>
           playing !== null &&
           send({
@@ -210,21 +177,10 @@ export function Body(self: BodyProps) {
       <Adder
         adding={addingOf(self)}
         onDraft={(url) => send({ _tag: 'AddDrafted', url })}
-        onPick={(place) => send({ _tag: 'Picked', place })}
+        onPick={(computer) => send({ _tag: 'AddPicked', computer })}
         onSave={() => send({ _tag: 'AddConfirmed' })}
         onDismiss={() => send({ _tag: 'AddDismissed' })}
       />
     </PageShell>
-  );
-  return (
-    <ComputerSwitcher
-      title="Video"
-      counted="downloading"
-      computers={listedOf(self)}
-      picked={picked?.key ?? null}
-      onPick={(place) => send({ _tag: 'Picked', place })}
-    >
-      {page}
-    </ComputerSwitcher>
   );
 }

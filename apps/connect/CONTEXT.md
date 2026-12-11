@@ -174,16 +174,27 @@ Computers an account still runs the Plugin on). Its names are frozen, as
 everything on a Plugin origin is.
 _Avoid_: delete list, purge
 
-**About screen**:
-What a Plugin page's info button opens, or `?about` (`ABOUT_QUERY`) on
-load, from the kit with no code in the Plugin: the Version each Computer
-runs, as the Session names it, whether the page is updating, from the
-attributes the shell sets on the page's root (`UI_LOADED_ATTRIBUTE`,
-`UI_UPDATE_ATTRIBUTE`), and the Offline copy this device keeps per
-Computer. Its Clear deletes every account's Offline copy of that Plugin,
-never the shell's cache, and reloads. The Hub's Settings → Device lists
-each app's About screen and clears only the Hub's own Offline copy.
-_Avoid_: info page, settings (in a Plugin), app storage
+**Page**:
+What the kit draws around every App: its title, the line under it, the
+drawer and the message shown when there is nothing to show. `Plugin.ui`'s
+`shows` says whether the App shows one Computer or all of them (ADR 0057).
+_Avoid_: shell (in a Plugin UI), wrapper, frame (that is the iframe)
+
+**Status line**:
+The one line under an app's title. It names the Computer, or counts them,
+and says what is wrong when something is.
+_Avoid_: banner, notice, subtitle
+
+**About**:
+The second tab of a Page's drawer, which `?about` (`ABOUT_QUERY`) opens on
+load, with no code in the Plugin: the Version the page runs and whether it
+is updating, from the attributes the shell sets on the page's root
+(`UI_LOADED_ATTRIBUTE`, `UI_UPDATE_ATTRIBUTE`) and the Session's `ui`, and
+the Offline copy this device keeps per Computer. Its Clear deletes every
+account's Offline copy of that Plugin, never the shell's cache, and reloads.
+The Hub's Settings → Device lists each app's About and clears only the Hub's
+own Offline copy.
+_Avoid_: About screen, info page, settings (in a Plugin), app storage
 
 ### A Plugin's three parts
 
@@ -313,14 +324,13 @@ server, { layer? })` runs it in memory and returns the typed client.
 _Avoid_: ConnectServerHost, Host API (for a Plugin's author)
 
 **UI door**:
-`@kestack/connect-plugin/ui`. `Plugin.ui(def, App, { replicas, layer? })`
-mounts the screen once per account, on that account's own Store, and
-gives the Tidy page `tidy(plan)`. `Plugin.replica(def, { rows: { from:
+`@kestack/connect-plugin/ui`. `Plugin.ui(def, App, { shows, replicas,
+layer? })` mounts the App in its Page once per account, on that account's
+own Store, and gives the Tidy page `tidy(plan)`. The App gets its Computers
+as Props, `Plugin.One` or `Plugin.All`. `Plugin.replica(def, { rows: { from:
 watch } })` keeps each Computer's rows on the device, one Instance per
 Computer; `Plugin.mutation(replica, action, { into, optimistic, answer? })`
-writes through one action, optimistically. `Plugin.Computers` and
-`Plugin.Picked` read what the kit keeps; `Plugin.pick` remembers a
-Computer. `Plugin.client(def).on(computer).<action>(…)` calls one
+writes through one action, optimistically. `Plugin.client(def).on(computer).<action>(…)` calls one
 Computer at `/c/<computer>/rpc` on the same origin. `Plugin.layer` gives
 an App the same kit in memory, for tests and Stories.
 _Avoid_: page runtime, boot, Directory (in a Plugin UI), tab, version-log

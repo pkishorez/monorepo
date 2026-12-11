@@ -25,6 +25,7 @@ import {
   appChoicesOf,
   catalogueProblemOf,
   draftComputerOf,
+  missedOf,
   modelsOf,
   placesOf,
 } from '../logic/shared/index.ts';
@@ -232,13 +233,24 @@ function Models({
   const { send } = self;
   const models = modelsOf(self, computer);
   if (computer === null || models.length === 0) return null;
+  const missed = missedOf(self, computer, 'Star').length > 0;
   const chosen =
     self.model.draft.model === '' ? models[0]!.id : self.model.draft.model;
   return (
     <FieldSet>
       <FieldLegend className="text-label">Model</FieldLegend>
-      <FieldDescription>
-        Starred models come first; the first is the one new bots start with.
+      <FieldDescription className="grid *:[grid-area:1/1]">
+        <span className={missed ? 'invisible' : undefined}>
+          Starred models come first; the first is the one new bots start with.
+        </span>
+        {missed && (
+          <span
+            role="alert"
+            className="text-(--failed-foreground,var(--destructive))"
+          >
+            Couldn’t save that star. Tap it again.
+          </span>
+        )}
       </FieldDescription>
       <ul
         role="radiogroup"
@@ -368,7 +380,7 @@ export function Editor({ self }: { readonly self: BodyProps }) {
               <SegmentedControlItem
                 key={place.id}
                 value={place.id}
-                disabled={!place.online}
+                disabled={!place.reachable}
               >
                 {place.name}
               </SegmentedControlItem>

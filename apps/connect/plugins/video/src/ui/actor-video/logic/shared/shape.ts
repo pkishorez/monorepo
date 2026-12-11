@@ -49,6 +49,34 @@ export const Pane = Schema.Literals(['transcript', 'summary']);
 
 export type Pane = typeof Pane.Type;
 
+export const Change = Schema.TaggedUnion({
+  Save: {
+    url: Schema.String,
+    link: Schema.NullOr(Schema.String),
+    asked: Schema.Boolean,
+  },
+  Again: { id: Schema.String },
+  Remove: { id: Schema.String },
+  Trim: { id: Schema.String, choice: TrimChoice },
+  Untrim: { id: Schema.String },
+  Keep: { id: Schema.String, version: Version },
+});
+export type Change = typeof Change.Type;
+
+export const Asked = Schema.Struct({
+  computer: Schema.String,
+  change: Change,
+});
+export type Asked = typeof Asked.Type;
+
+export const Unsaved = Schema.Struct({
+  computer: Schema.String,
+  change: Change,
+  refused: Schema.Boolean,
+  why: Schema.NullOr(Schema.String),
+});
+export type Unsaved = typeof Unsaved.Type;
+
 const asked = <F extends Schema.Struct.Fields>(
   fields: F,
   description: string,
@@ -58,14 +86,18 @@ const Link = Schema.String.check(Schema.isMaxLength(LINK_MAX));
 
 export const VideoShape = Actor.define('Video', {
   description:
-    'Every Computer that runs Video in a sidebar, and the videos saved on the one picked, newest first, each downloading there one at a time: play a ready one from its Computer, or keep it on this device to play while away. A video can be trimmed on its Computer into a shorter copy, and watched full screen with its transcript, summary and chapters. A link the page is opened with, ?add=<link>, is offered to save; one shared from another app on the phone is saved to the Computer shown.',
-  requires: [VideoReplica, Plugin.Connect, Transport, Offline, Address, Phone],
+    'The videos saved on one Computer, newest first, each downloading there one at a time: play a ready one from its Computer, or keep it on this device to play while away. A video can be trimmed on its Computer into a shorter copy, and watched full screen with its transcript, summary and chapters. A link the page is opened with, ?add=<link>, is offered to save; one shared from another app on the phone is saved to the Computer shown.',
+  requires: [VideoReplica, Transport, Offline, Address, Phone],
+  props: Plugin.One,
+  emits: { ComputerPicked: { computer: Schema.String } },
   model: {
     draft: Schema.String,
-    picked: Schema.NullOr(Schema.String),
-    problem: Schema.NullOr(Schema.String),
+    latest: Schema.Array(Asked),
+    unsaved: Schema.Array(Unsaved),
+    lost: Schema.NullOr(Schema.String),
     addDraft: Schema.NullOr(Schema.String),
     addClosed: Schema.Boolean,
+    addTo: Schema.NullOr(Schema.String),
     playing: Schema.NullOr(Schema.String),
     src: Schema.NullOr(Schema.String),
     version: Version,
@@ -78,8 +110,6 @@ export const VideoShape = Actor.define('Video', {
     ),
   },
   data: {
-    computers: Plugin.Computers.result,
-    picked: Plugin.Picked.result,
     videos: VideosOn.result,
     asked: { schema: Schema.NullOr(Schema.String), initial: null },
     copies: { schema: Schema.Array(Copy), initial: [] },
@@ -90,19 +120,19 @@ export const VideoShape = Actor.define('Video', {
     Drafted: asked({ url: Link }, 'Type or paste the video link to save next'),
     SaveAsked: asked(
       {},
-      'Save the typed link to the Computer shown, at once, which downloads it; it goes again if that Computer refuses it, and a link already saved there is not saved twice; refused while it is away',
-    ),
-    Picked: asked(
-      { place: Schema.String },
-      'Show one Computer, by its id, and save the next video to it; this device remembers it for next time',
+      'Save the typed link to the Computer shown, at once, which downloads it; a link already saved there is not saved twice; refused while it is away',
     ),
     AddDrafted: asked(
       { url: Link },
       'Edit the link the page was opened with, before saving it',
     ),
+    AddPicked: asked(
+      { computer: Schema.String },
+      'Pick the Computer, by its id, to save the link the page was opened with to',
+    ),
     AddConfirmed: asked(
       {},
-      'Save the link the page was opened with to the Computer shown, and drop it from the address',
+      'Save the link the page was opened with to the Computer picked for it, show that Computer, and drop it from the address',
     ),
     AddDismissed: asked(
       {},
@@ -163,14 +193,18 @@ export const VideoShape = Actor.define('Video', {
       'Remove the trimmed copy of one video, by its id, kept on this device',
     ),
     Refreshed: { stamp: Schema.String },
-    Settled: { place: Schema.String },
+    ChangeRetried: asked(
+      { change: Change },
+      'Try a change again that its Computer, or this device, did not save',
+    ),
+    Dropped: asked(
+      { change: Change },
+      'Give up on a change that its Computer, or this device, did not save',
+    ),
     LinkShared: { id: Schema.String, url: Schema.String },
     SharedPicked: { id: Schema.String },
     CopyOutdated: { key: Schema.String },
-    Opened: {
-      src: Schema.NullOr(Schema.String),
-      failed: Schema.NullOr(Schema.String),
-    },
-    Ended: { failed: Schema.NullOr(Schema.String) },
+    Opened: { src: Schema.NullOr(Schema.String) },
+    Failed: Unsaved.fields,
   },
 });

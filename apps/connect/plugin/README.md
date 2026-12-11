@@ -37,15 +37,15 @@ on its own signs in and opens offline as it does in the frame.
 
 A Plugin that needs something on the Computer lists `checks` in
 `Plugin.server`: each gives `true` or what to do about it. The CLI runs them
-before the Plugin starts and before it takes an update. When a Plugin works
-on none of its Computers, and none is offline, `Plugin.ui` shows why on each
-with a Reload button in place of the App
+before the Plugin starts and before it takes an update
 ([ADR 0056](../docs/adr/0056-a-plugin-checks-its-computer-before-it-starts.md)).
 
-Every page also gets an About screen from `PageShell`'s info button, or
-from `?about` on load: the Version each Computer runs, whether the page is
-updating, what this device keeps per Computer, and a button that clears
-this app's data here and reloads, keeping the door's cached shell.
+Every App is drawn inside the same Page, which the kit owns: the title, the
+line under it that names the Computer or says what is wrong, and a drawer
+with every Computer and what this device keeps. When there is nothing to
+show, the Page says why in the App's place. So an App never draws a header, a
+list of Computers or an offline banner
+([ADR 0057](../docs/adr/0057-every-app-gets-one-page-from-the-kit.md)).
 
 What a page keeps on this device lives in SQLite files in OPFS, in one
 pool named `connect-plugin`, because iOS wipes a frame's IndexedDB at
@@ -109,33 +109,33 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 
 ### `./ui`
 
-| Export               | What it does                                                                                                                                                                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Plugin.ui`          | Makes the Plugin's UI from its root Kabuki View and its Replicas, mounted once per account on that account's Store, with a `tidy` the Tidy page runs.                                                               |
-| `Plugin.replica`     | Declares the Plugin's Replica from its whole-list streams: one Instance per Computer, its rows' ESchema derived from each stream's output.                                                                          |
-| `Plugin.mutation`    | Turns one action into an optimistic write on one Computer's Instance: its answer kept as rows put or removed, rolled back if it fails.                                                                              |
-| `Plugin.Connect`     | The kit's own Replica, `connect`: the Computers the last fresh Session listed, and the Computer last picked.                                                                                                        |
-| `Plugin.Computers`   | The Read of the Computers that run the Plugin, kept on this device, in the order Connect lists them.                                                                                                                |
-| `Plugin.computersOf` | The Computers a `Computers` result shows, each online only while that result is fresh.                                                                                                                              |
-| `Plugin.Picked`      | The Read of the Computer last picked, for this account on this device.                                                                                                                                              |
-| `Plugin.pickedOf`    | The Computer a `Picked` result shows, or `null`.                                                                                                                                                                    |
-| `Plugin.pick`        | Remembers the Computer picked, for this account on this device.                                                                                                                                                     |
-| `Plugin.layer`       | The Layer `Plugin.ui` gives an App, in memory, over a given Transport, and a given Store to open it again: for tests and Stories.                                                                                   |
-| `Plugin.client`      | Calls the Plugin on one Computer with `.on(computer)`, with each action's own error.                                                                                                                                |
-| `Plugin.appUrl`      | The address of another Plugin's page beside this one, on the same stage, with the given query.                                                                                                                      |
-| `Transport`          | The Service the UI reaches Connect through: each fresh Session, the RPC protocol to one Computer, and `reload`, which restarts the Plugin there.                                                                    |
-| `Transports.real`    | Asks `/connect/computers` every 15 seconds on the page's own origin, and calls `/c/<computer>/rpc` there, with its cookie.                                                                                          |
-| `Transports.fake`    | Runs over the protocols a test or Story gives, and its Computers for one account, or the Sessions it gives.                                                                                                         |
-| `Account`            | The Service holding the account the App is mounted for.                                                                                                                                                             |
-| `Files`              | The Service where the App keeps a Computer's Files on this device: its private folder in OPFS. `at(computer)` keeps a file by key (`keep`, `kept`, `get`, `drop`), which the phone downloads inside Connect's apps. |
-| `KeptFile`           | The Schema of one kept file: `Keeping` with its progress, `Kept` with its size, or `Failed` with why.                                                                                                               |
-| `Phone`              | The Service for the phone the page runs on inside Connect's apps: `feel` a tap, `notify`, the `links` shared to this app and `took` each. In a browser only `feel` works, on Android inside the Hub.                |
-| `fakePhone`          | A `Phone` for tests and Stories, which records what it felt and notified, and shares a link when asked.                                                                                                             |
-| `Computer`           | The Schema of one Computer.                                                                                                                                                                                         |
-| `Session`            | The Schema of one answer of `/connect/computers`: the Active Account and its Computers.                                                                                                                             |
-| `PageShell`          | The layout every Plugin's page shares: a header with the About button, a 16px gutter, and a dock at the foot.                                                                                                       |
-| `ComputerSwitcher`   | With two Computers or more, puts the page beside a list of them, each with its status, "Not working" where the Plugin failed, and a count, to pick one.                                                             |
-| `ComputerTitle`      | The page title that opens that list on a phone: the picked Computer's name.                                                                                                                                         |
+| Export            | What it does                                                                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Plugin.ui`       | Makes the Plugin's UI from its root Kabuki View, what it `shows` and its Replicas: the kit's Page around the App, mounted once per account on that account's Store, with a `tidy` the Tidy page runs.               |
+| `Plugin.One`      | The Props of an App that shows one Computer: the `computer` picked, and all `computers`.                                                                                                                            |
+| `Plugin.All`      | The Props of an App that shows every Computer together: `computers`.                                                                                                                                                |
+| `Place`           | The Schema of one Computer in those Props: its name, whether it is `reachable`, whether Connect has `confirmed` that since this page opened, and what is wrong there.                                               |
+| `Plugin.replica`  | Declares the Plugin's Replica from its whole-list streams: one Instance per Computer, its rows' ESchema derived from each stream's output.                                                                          |
+| `Plugin.mutation` | Turns one action into an optimistic write on one Computer's Instance: its answer kept as rows put or removed, rolled back if it fails.                                                                              |
+| `Plugin.Connect`  | The kit's own Replica, `connect`: the Computers the last fresh Session listed, and the Computer last picked.                                                                                                        |
+| `Plugin.layer`    | The Layer `Plugin.ui` gives an App, in memory, over a given Transport, and a given Store to open it again: for tests and Stories.                                                                                   |
+| `Plugin.client`   | Calls the Plugin on one Computer with `.on(computer)`, with each action's own error.                                                                                                                                |
+| `Plugin.appUrl`   | The address of another Plugin's page beside this one, on the same stage, with the given query.                                                                                                                      |
+| `Transport`       | The Service the UI reaches Connect through: each fresh Session, the RPC protocol to one Computer, and `reload`, which restarts the Plugin there.                                                                    |
+| `Transports.real` | Asks `/connect/computers` every 15 seconds on the page's own origin, and calls `/c/<computer>/rpc` there, with its cookie.                                                                                          |
+| `Transports.fake` | Runs over the protocols a test or Story gives, and its Computers for one account, or the Sessions it gives.                                                                                                         |
+| `Account`         | The Service holding the account the App is mounted for.                                                                                                                                                             |
+| `Files`           | The Service where the App keeps a Computer's Files on this device: its private folder in OPFS. `at(computer)` keeps a file by key (`keep`, `kept`, `get`, `drop`), which the phone downloads inside Connect's apps. |
+| `KeptFile`        | The Schema of one kept file: `Keeping` with its progress, `Kept` with its size, or `Failed` with why.                                                                                                               |
+| `KeepFailed`      | The error when a file could not be kept on this device, with `why`.                                                                                                                                                 |
+| `Phone`           | The Service for the phone the page runs on inside Connect's apps: `feel` a tap, `notify`, the `links` shared to this app and `took` each. In a browser only `feel` works, on Android inside the Hub.                |
+| `fakePhone`       | A `Phone` for tests and Stories, which records what it felt and notified, and shares a link when asked.                                                                                                             |
+| `Computer`        | The Schema of one Computer.                                                                                                                                                                                         |
+| `Session`         | The Schema of one answer of `/connect/computers`: the Active Account and its Computers.                                                                                                                             |
+| `Reach`           | The Schema of whether this page reaches Connect: it answers, this device is offline, or it is silent and why.                                                                                                       |
+| `PageShell`       | The layout of an App inside its Page: buttons at the top right (`end`), a page opened from another (`inner`, with its own title, line and way back), a dock at the foot, and the gutter.                            |
+| `NotSaved`        | One red line for a change a Computer did not take, with Try again.                                                                                                                                                  |
+| `fakeConnect`     | Computers, their Status and this phone's network as a Fake's state and Controls, for an App's Stories.                                                                                                              |
 
 ## Usage
 
@@ -298,17 +298,21 @@ const RemoveBook = Plugin.mutation(Books, removeBook, {
   answer: ({ input }) => ({ removed: [input.id] }),
 });
 
-export default Plugin.ui(BooksPlugin, BooksView, { replicas: [Books] });
+export default Plugin.ui(BooksPlugin, BooksView, {
+  shows: 'one',
+  replicas: [Books],
+});
 ```
 
 - A Collection follows a stream with no input whose every answer is the
   whole list of rows with an `id`. Its Instance is `books·<computer>`, in
   the Store `connect-plugin:account:<account>:replica`, and it fetches only
   while that Computer is online in a fresh Session.
-- An Actor requires `[Books, Plugin.Connect]` and reads `BooksOn`,
-  `Plugin.Computers` and `Plugin.Picked` through its `data`;
-  `Plugin.computersOf` marks every Computer offline until the page has a
-  fresh Session. `yield* AddBook({ computer, input })` runs from a Command.
+- The root Actor has `props: Plugin.One`, requires `[Books]` and reads
+  `BooksOn` through its `data`, at `props.computer.id`. Disable writing while
+  `props.computer.reachable` is false; the Page already says why.
+  `yield* AddBook({ computer, input })` runs from a Command.
+- An App picks a Computer itself by emitting `ComputerPicked { computer }`.
 - `answer` may be left out only when the action's output is a row. Writes
   need the Computer online; nothing is queued while it is away.
 - Each fresh Session prunes the Instances and Files of Computers it no

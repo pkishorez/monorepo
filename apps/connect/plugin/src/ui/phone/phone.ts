@@ -5,7 +5,7 @@ import {
   type SharedLink,
   type Touch,
 } from '@kestack/connect-protocol/frame';
-import { type Line, lineHere } from '../frame/line.js';
+import { type Line, lineHere } from '../shared/index.js';
 
 export interface Note {
   readonly title: string;

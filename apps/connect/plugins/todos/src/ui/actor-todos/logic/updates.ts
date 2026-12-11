@@ -1,47 +1,55 @@
-import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { add, mark, remember, remove } from './commands.ts';
-import { canAddOf, pickedOf, rowOf, type TodosShape } from './shared/index.ts';
+import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
+import { save } from './commands.ts';
+import {
+  canAddOf,
+  type Change,
+  rowOf,
+  type TodosShape,
+  isLatestOf,
+  startedOf,
+  without,
+} from './shared/index.ts';
+
+type Data = InstanceOf<typeof TodosShape>;
 
 export const init: InitOf<typeof TodosShape> = () => ({
-  model: { draft: '', picked: null, problem: null },
+  model: { draft: '', latest: [], unsaved: [] },
 });
+
+const saving = ({ model, props }: Data, change: Change) => ({
+  model: startedOf(model, props.computer.id, change),
+  command: save({ computer: props.computer.id, change }),
+});
+
+const changing = (data: Data, change: Exclude<Change, { _tag: 'Add' }>) =>
+  rowOf(data, change.id)?.writable === true ? saving(data, change) : {};
 
 export const updates: UpdatesOf<typeof TodosShape> = {
   Drafted: ({ title }) => ({ model: { draft: title } }),
-  Picked: ({ place }) => ({
-    model: { picked: place, problem: null },
-    command: remember({ place }),
-  }),
-  Settled: ({ place }) => ({ model: { picked: place } }),
   AddAsked: (_, data) => {
-    const target = pickedOf(data);
-    return target === null || !canAddOf(data)
+    if (!canAddOf(data)) return {};
+    const { model, command } = saving(data, {
+      _tag: 'Add',
+      title: data.model.draft.trim(),
+    });
+    return { model: { ...model, draft: '' }, command };
+  },
+  Marked: ({ id, done }, data) => changing(data, { _tag: 'Mark', id, done }),
+  Removed: ({ id }, data) => changing(data, { _tag: 'Remove', id }),
+  RetryAsked: ({ change }, data) =>
+    data.props.computer.reachable ? saving(data, change) : {},
+  Dropped: ({ change }, { model, props }) => ({
+    model: { unsaved: without(model.unsaved, props.computer.id, change) },
+  }),
+  Failed: ({ computer, change }, { model }) =>
+    !isLatestOf(model, computer, change)
       ? {}
       : {
-          model: { draft: '', problem: null },
-          command: add({ place: target.key, title: data.model.draft.trim() }),
-        };
-  },
-  Marked: ({ id, done }, data) => {
-    const picked = pickedOf(data);
-    const row = rowOf(data, id);
-    return picked === null || row === null || !row.writable
-      ? {}
-      : {
-          model: { problem: null },
-          command: mark({ place: picked.key, id, done }),
-        };
-  },
-  Removed: ({ id }, data) => {
-    const picked = pickedOf(data);
-    const row = rowOf(data, id);
-    return picked === null || row === null || !row.writable
-      ? {}
-      : {
-          model: { problem: null },
-          command: remove({ place: picked.key, id }),
-        };
-  },
-  Ended: ({ failed }) =>
-    failed === null ? {} : { model: { problem: failed } },
+          model: {
+            unsaved: [
+              { computer, change },
+              ...without(model.unsaved, computer, change),
+            ],
+          },
+        },
 };

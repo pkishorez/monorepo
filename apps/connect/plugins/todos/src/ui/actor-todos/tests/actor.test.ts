@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
 import { type Computer, Plugin, Transports } from '@kestack/connect-plugin/ui';
 import { Runtime } from '@kestack/kabuki';
+import type { LiveInstance } from '@kestack/kabuki/types';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { TodosPlugin } from '../../../plugin.ts';
 import server from '../../../server.ts';
-import { Todos, TodosReplica } from '../index.ts';
+import page from '../../index.tsx';
+import { type Todos, TodosReplica } from '../index.ts';
 
 const ADA: ReadonlyArray<Computer> = [
   { id: 'ada', name: 'Ada-MacBook', online: true },
@@ -36,7 +38,7 @@ const opened = (options: {
     const transport = options.offline
       ? Transports.fake({ session: Stream.never, protocol })
       : Transports.fake({ computers: ADA, protocol });
-    const app = yield* Runtime.scoped(Todos, {
+    const app = yield* Runtime.scoped(page.Page.actor, {
       layer: Plugin.layer({
         transport,
         replicas: [TodosReplica],
@@ -48,19 +50,26 @@ const opened = (options: {
 
 type App = Effect.Success<ReturnType<typeof opened>>['app'];
 
-const seen = (app: App) => app.snapshot.root;
+const seen = (app: App) => {
+  const { root } = app;
+  return root._tag === 'Shown'
+    ? (root.children as unknown as { readonly app: LiveInstance<typeof Todos> })
+        .app
+    : null;
+};
 
-const until = (app: App, holds: (now: ReturnType<typeof seen>) => boolean) =>
+const until = (app: App, holds: (now: LiveInstance<typeof Todos>) => boolean) =>
   Effect.gen(function* () {
     for (let tries = 0; tries < 300; tries++) {
-      if (holds(seen(app))) return;
+      const now = seen(app);
+      if (now !== null && holds(now)) return;
       yield* Effect.sleep('10 millis');
     }
     throw new Error('it never held');
   });
 
 const rowsOf = (app: App) => {
-  const result = seen(app).data?.todos?.value;
+  const result = seen(app)?.data?.todos?.value;
   return result === undefined || result._tag === 'Pending'
     ? []
     : (result.value ?? []);
@@ -70,7 +79,8 @@ const ready = (app: App) =>
   until(
     app,
     (now) =>
-      now.model.picked === 'ada' && now.data?.todos?.value._tag === 'Success',
+      now.props?.computer.reachable &&
+      now.data?.todos?.value._tag === 'Success',
   );
 
 const titles = (app: App) => rowsOf(app).map(({ title }) => title);
@@ -79,8 +89,8 @@ const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
 const added = (app: App, title: string) => {
-  app.root.send({ _tag: 'Drafted', title });
-  app.root.send({ _tag: 'AddAsked' });
+  seen(app)?.send({ _tag: 'Drafted', title });
+  seen(app)?.send({ _tag: 'AddAsked' });
 };
 
 describe('Todos', () => {
@@ -114,7 +124,7 @@ describe('Todos', () => {
       }),
     ));
 
-  it('takes an added to-do back, and says why, when its Computer fails', () =>
+  it('sets an added to-do apart, to try again, when its Computer fails', () =>
     live(
       Effect.gen(function* () {
         let answer: Answer = 'answers';
@@ -125,8 +135,7 @@ describe('Todos', () => {
         yield* until(
           app,
           (now) =>
-            (now.model.problem ?? '').startsWith('Couldn’t reach') &&
-            !titles(app).includes('Buy milk'),
+            now.model.unsaved.length === 1 && !titles(app).includes('Buy milk'),
         );
       }),
     ));
@@ -139,11 +148,11 @@ describe('Todos', () => {
         const milk = yield* ada.client.add_todo({ title: 'Buy milk' });
         yield* until(app, () => titles(app).includes('Buy milk'));
         answer = 'waits';
-        app.root.send({ _tag: 'Marked', id: milk.id, done: true });
+        seen(app)?.send({ _tag: 'Marked', id: milk.id, done: true });
         yield* until(app, () => rowsOf(app)[0]?.done === true);
         answer = 'fails';
-        app.root.send({ _tag: 'Removed', id: milk.id });
-        yield* until(app, (now) => now.model.problem !== null);
+        seen(app)?.send({ _tag: 'Removed', id: milk.id });
+        yield* until(app, (now) => now.model.unsaved.length === 1);
         expect(titles(app)).toEqual(['Buy milk']);
       }),
     ));
@@ -163,14 +172,8 @@ describe('Todos', () => {
         yield* until(
           app,
           (now) =>
-            now.model.picked === 'ada' && titles(app).includes('Buy milk'),
+            !now.props?.computer.reachable && titles(app).includes('Buy milk'),
         );
-        const computers = seen(app).data?.computers?.value;
-        expect(
-          computers === undefined
-            ? []
-            : Plugin.computersOf(computers).map(({ online }) => online),
-        ).toEqual([false]);
       }),
     ));
 });

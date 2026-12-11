@@ -13,7 +13,7 @@ export function Watching({
   src,
   version,
   choice,
-  problem,
+  online,
   watching,
   pane,
   transcript,
@@ -28,12 +28,13 @@ export function Watching({
   onCancel,
   onKeep,
   onForget,
+  onChangeRetried,
 }: {
   readonly video: Shown | null;
   readonly src: string | null;
   readonly version: Version;
   readonly choice: Choice;
-  readonly problem: string | null;
+  readonly online: boolean;
   readonly watching: boolean;
   readonly pane: Pane;
   readonly transcript: Transcript | null;
@@ -48,6 +49,7 @@ export function Watching({
   readonly onCancel: () => void;
   readonly onKeep: () => void;
   readonly onForget: () => void;
+  readonly onChangeRetried: () => void;
 }) {
   const at = useRef(0);
   const player = useRef<HTMLVideoElement | null>(null);
@@ -96,7 +98,8 @@ export function Watching({
             />
           )
         }
-        problem={problem}
+        online={online}
+        onChangeRetried={onChangeRetried}
         onClose={onClose}
         onVersion={onVersion}
         onWatch={onWatch}

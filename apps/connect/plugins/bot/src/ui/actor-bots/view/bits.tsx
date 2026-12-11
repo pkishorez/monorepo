@@ -1,5 +1,5 @@
-import { ChevronLeftIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { XIcon } from 'lucide-react';
+import { NotSaved } from '@kestack/connect-plugin/ui';
 import {
   ListCaption,
   ListChevron,
@@ -11,7 +11,8 @@ import {
 } from '@kestack/web-platform/ui/blocks/list';
 import type { StatusTone } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import type { ShownSession } from '../logic/shared/index.ts';
+import { problemsOf, type ShownSession } from '../logic/shared/index.ts';
+import type { BodyProps } from './props.ts';
 
 const MINUTE = 60_000;
 
@@ -59,6 +60,9 @@ const STATE: Readonly<
 
 export const stateOf = (session: ShownSession) => STATE[session.state];
 
+export const fadeOf = (online: boolean) =>
+  `transition-opacity duration-200 ease-out ${online ? '' : 'opacity-50'}`;
+
 export function SessionItem({
   session,
   showBot,
@@ -79,7 +83,7 @@ export function SessionItem({
     .filter((part) => part !== null && part !== '')
     .join(' · ');
   return (
-    <ListItem divider="dot">
+    <ListItem divider="dot" className={fadeOf(session.online)}>
       <button type="button" onClick={onOpen} className={rowClass({ lines: 2 })}>
         <ListDot tone={state.tone} stale={!session.online} />
         <ListText>
@@ -95,48 +99,72 @@ export function SessionItem({
   );
 }
 
-export function BackTitle({
-  label,
-  onBack,
-  children,
+export function MissedRow({
+  title,
+  text,
+  online,
+  onRetry,
+  onDrop,
 }: {
-  readonly label: string;
-  readonly onBack: () => void;
-  readonly children: ReactNode;
+  readonly title: string;
+  readonly text: string;
+  readonly online: boolean;
+  readonly onRetry: () => void;
+  readonly onDrop: () => void;
 }) {
   return (
-    <span className="-ms-2.5 flex min-w-0 items-center gap-0.5">
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={`Back to ${label}`}
-        onClick={onBack}
-        className="shrink-0"
-      >
-        <ChevronLeftIcon aria-hidden />
-      </Button>
-      <span className="min-w-0 truncate">{children}</span>
-    </span>
+    <ListItem>
+      <div className={rowClass({ lines: 2, press: false })}>
+        <ListText>
+          <ListTitle>{title}</ListTitle>
+          <NotSaved
+            text={text}
+            about={title}
+            online={online}
+            onRetry={onRetry}
+          />
+        </ListText>
+        <Drop about={title} onDrop={onDrop} />
+      </div>
+    </ListItem>
   );
 }
 
-export function UnderTitle({ children }: { readonly children: ReactNode }) {
-  return <span className="ps-9 pointer-fine:ps-7">{children}</span>;
-}
-
-export function Notice({
-  tone = 'quiet',
-  children,
+export function Drop({
+  about,
+  onDrop,
 }: {
-  readonly tone?: 'quiet' | 'alert';
-  readonly children: ReactNode;
+  readonly about: string;
+  readonly onDrop: () => void;
 }) {
   return (
-    <p
-      role={tone === 'alert' ? 'alert' : undefined}
-      className={`rounded-xl px-3.5 py-2.5 text-caption text-pretty ${tone === 'alert' ? 'bg-(--failed-background,var(--muted)) text-(--failed-foreground,var(--destructive))' : 'bg-muted text-muted-foreground'}`}
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={`Give up on “${about}”`}
+      onClick={onDrop}
+      className="-me-2 shrink-0"
     >
-      {children}
-    </p>
+      <XIcon aria-hidden />
+    </Button>
   );
+}
+
+export function Problems({
+  self,
+  computer,
+}: {
+  readonly self: BodyProps;
+  readonly computer?: string;
+}) {
+  return problemsOf(self)
+    .filter(({ id }) => computer === undefined || id === computer)
+    .map(({ id, text }) => (
+      <p
+        key={id}
+        className="rounded-xl bg-muted px-3.5 py-2.5 text-caption text-pretty text-muted-foreground"
+      >
+        {text}
+      </p>
+    ));
 }

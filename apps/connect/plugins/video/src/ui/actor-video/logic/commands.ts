@@ -1,4 +1,4 @@
-import { Cause, Effect, Exit, Schema } from 'effect';
+import { Cause, Effect, Exit, Option, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Phone, Plugin } from '@kestack/connect-plugin/ui';
 import {
@@ -10,7 +10,7 @@ import {
 } from '../../../actions.ts';
 import { Address } from '../../services/address/contract/index.ts';
 import { Offline } from '../../services/offline/contract/index.ts';
-import { VideoReplica } from './shared/index.ts';
+import { Change, VideoReplica } from './shared/index.ts';
 
 const SaveVideo = Plugin.mutation(VideoReplica, saveVideo, {
   into: 'videos',
@@ -82,74 +82,58 @@ const CancelTrim = Plugin.mutation(VideoReplica, cancelTrim, {
   into: 'videos',
 });
 
-const WHY: Readonly<Record<string, string>> = {
-  NotALink:
-    'That isn’t a web link. Paste a video’s address, like youtube.com/watch?v=….',
-  VideoNotFound: 'That video is already gone.',
-};
-
-const LATER =
-  'Couldn’t save the link you shared. Connect keeps it and asks again next time it opens.';
-
-const failedOf = (exit: Exit.Exit<unknown, unknown>) => {
-  if (Exit.isSuccess(exit)) return null;
-  const error = Cause.squash(exit.cause);
-  const tagged =
-    typeof error === 'object' && error !== null && '_tag' in error
-      ? (error as { readonly _tag: unknown; readonly why?: unknown })
-      : null;
-  if (tagged?._tag === 'OfflineFailed' && typeof tagged.why === 'string')
-    return `Couldn’t keep it on this device: ${tagged.why}`;
-  return (
-    WHY[typeof tagged?._tag === 'string' ? tagged._tag : ''] ??
-    'Couldn’t reach that Computer, so nothing changed. Try again.'
-  );
-};
-
-const ended = (exit: Exit.Exit<unknown, unknown>) => ({
-  _tag: 'Ended' as const,
-  failed: failedOf(exit),
+const tagged = Schema.Struct({
+  _tag: Schema.String,
+  why: Schema.optionalKey(Schema.String),
 });
+
+const endedOf = (
+  computer: string,
+  change: Change,
+  exit: Exit.Exit<unknown, unknown>,
+) => {
+  if (Exit.isSuccess(exit)) return undefined;
+  const error = Option.getOrNull(
+    Schema.decodeUnknownOption(tagged)(Cause.squash(exit.cause)),
+  );
+  if (error?._tag === 'VideoNotFound') return undefined;
+  return {
+    _tag: 'Failed' as const,
+    computer,
+    change,
+    refused: error?._tag === 'NotALink',
+    why: error?._tag === 'OfflineFailed' ? (error.why ?? null) : null,
+  };
+};
 
 const dropAsked = Effect.flatMap(Address, (address) => address.drop);
 
 export const save = Command.make('save', {
-  args: Schema.Struct({ place: Schema.String, url: Schema.String }),
-  run: ({ place, url }) =>
-    Effect.map(
-      Effect.exit(SaveVideo({ computer: place, input: { url } })),
-      ended,
-    ),
-});
-
-export const add = Command.make('add', {
-  args: Schema.Struct({ place: Schema.String, url: Schema.String }),
-  run: ({ place, url }) =>
+  args: Schema.Struct({ computer: Schema.String, change: Change.cases.Save }),
+  run: ({ computer, change }) =>
     Effect.gen(function* () {
       const exit = yield* Effect.exit(
-        SaveVideo({ computer: place, input: { url } }),
+        SaveVideo({ computer, input: { url: change.url } }),
       );
-      if (Exit.isSuccess(exit)) yield* dropAsked;
-      return ended(exit);
+      const ended = endedOf(computer, change, exit);
+      if (change.asked && ended === undefined) yield* dropAsked;
+      if (change.link !== null) {
+        const phone = yield* Phone;
+        if (ended === undefined || ended.refused)
+          yield* phone.took(change.link);
+        yield* phone.feel(ended === undefined ? 'success' : 'failure');
+      }
+      return ended;
     }),
 });
 
-export const saveShared = Command.make('saveShared', {
-  args: Schema.Struct({
-    place: Schema.String,
-    url: Schema.String,
-    link: Schema.String,
-  }),
-  run: ({ place, url, link }) =>
+export const decline = Command.make('decline', {
+  args: Change.cases.Save,
+  run: ({ link, asked }) =>
     Effect.gen(function* () {
-      const phone = yield* Phone;
-      const failed = failedOf(
-        yield* Effect.exit(SaveVideo({ computer: place, input: { url } })),
-      );
-      const settled = failed === null || failed === WHY['NotALink'];
-      if (settled) yield* phone.took(link);
-      yield* phone.feel(failed === null ? 'success' : 'failure');
-      return { _tag: 'Ended' as const, failed: settled ? failed : LATER };
+      if (asked) yield* dropAsked;
+      if (link !== null)
+        yield* Effect.flatMap(Phone, (phone) => phone.took(link));
     }),
 });
 
@@ -159,77 +143,76 @@ export const dismiss = Command.make('dismiss', {
 });
 
 export const retry = Command.make('retry', {
-  args: Schema.Struct({ place: Schema.String, id: Schema.String }),
-  run: ({ place, id }) =>
+  args: Schema.Struct({ computer: Schema.String, change: Change.cases.Again }),
+  run: ({ computer, change }) =>
     Effect.map(
-      Effect.exit(RetryVideo({ computer: place, input: { id } })),
-      ended,
+      Effect.exit(RetryVideo({ computer, input: { id: change.id } })),
+      (exit) => endedOf(computer, change, exit),
     ),
 });
 
 export const remove = Command.make('remove', {
   args: Schema.Struct({
-    place: Schema.String,
-    id: Schema.String,
+    computer: Schema.String,
+    change: Change.cases.Remove,
     keys: Schema.Array(Schema.String),
   }),
-  run: ({ place, id, keys }) =>
+  run: ({ computer, change, keys }) =>
     Effect.gen(function* () {
       const exit = yield* Effect.exit(
-        RemoveVideo({ computer: place, input: { id } }),
+        RemoveVideo({ computer, input: { id: change.id } }),
       );
       if (Exit.isSuccess(exit))
         yield* Effect.flatMap(Offline, (offline) =>
-          Effect.forEach(keys, (key) =>
-            offline.remove({ computer: place, key }),
-          ),
+          Effect.forEach(keys, (key) => offline.remove({ computer, key })),
         );
-      return ended(exit);
+      return endedOf(computer, change, exit);
     }),
 });
 
 export const trim = Command.make('trim', {
-  args: Schema.Struct({
-    place: Schema.String,
-    id: Schema.String,
-    choice: Schema.Literals(['fillers', 'light', 'normal', 'heavy']),
-  }),
-  run: ({ place, id, choice }) =>
+  args: Schema.Struct({ computer: Schema.String, change: Change.cases.Trim }),
+  run: ({ computer, change }) =>
     Effect.gen(function* () {
       const exit = yield* Effect.exit(
-        TrimVideo({ computer: place, input: { id, choice } }),
+        TrimVideo({
+          computer,
+          input: { id: change.id, choice: change.choice },
+        }),
       );
       const phone = yield* Phone;
       yield* phone.feel(Exit.isSuccess(exit) ? 'tap' : 'failure');
-      return ended(exit);
+      return endedOf(computer, change, exit);
     }),
 });
 
 export const untrim = Command.make('untrim', {
-  args: Schema.Struct({ place: Schema.String, id: Schema.String }),
-  run: ({ place, id }) =>
+  args: Schema.Struct({ computer: Schema.String, change: Change.cases.Untrim }),
+  run: ({ computer, change }) =>
     Effect.map(
-      Effect.exit(CancelTrim({ computer: place, input: { id } })),
-      ended,
+      Effect.exit(CancelTrim({ computer, input: { id: change.id } })),
+      (exit) => endedOf(computer, change, exit),
     ),
 });
 
 export const keep = Command.make('keep', {
   args: Schema.Struct({
     computer: Schema.String,
+    change: Change.cases.Keep,
     key: Schema.String,
     title: Schema.String,
     url: Schema.String,
   }),
-  run: (copy) =>
+  run: ({ computer, change, ...copy }) =>
     Effect.gen(function* () {
       const phone = yield* Phone;
       yield* phone.feel('tap');
-      return ended(
-        yield* Effect.exit(
-          Effect.flatMap(Offline, (offline) => offline.keep(copy)),
+      const exit = yield* Effect.exit(
+        Effect.flatMap(Offline, (offline) =>
+          offline.keep({ computer, ...copy }),
         ),
       );
+      return endedOf(computer, change, exit);
     }),
 });
 
@@ -256,7 +239,6 @@ export const open = Command.make('open', {
       (exit) => ({
         _tag: 'Opened' as const,
         src: Exit.isSuccess(exit) ? exit.value : null,
-        failed: failedOf(exit),
       }),
     ),
 });
@@ -264,9 +246,4 @@ export const open = Command.make('open', {
 export const close = Command.make('close', {
   args: Schema.Struct({ src: Schema.String }),
   run: ({ src }) => Effect.flatMap(Offline, (offline) => offline.close(src)),
-});
-
-export const remember = Command.make('remember', {
-  args: Schema.Struct({ place: Schema.String }),
-  run: ({ place }) => Effect.ignore(Plugin.pick(place)),
 });

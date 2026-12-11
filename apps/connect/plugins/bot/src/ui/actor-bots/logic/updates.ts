@@ -10,11 +10,12 @@ import {
   stop,
 } from './commands.ts';
 import {
-  answerKey,
   answeringOf,
+  busyKey,
   botShownOf,
   type BotsShape,
   canSaveOf,
+  type Change,
   defaultModelOf,
   type Draft,
   draftComputerOf,
@@ -22,6 +23,8 @@ import {
   linkOf,
   sessionShownOf,
   statusOn,
+  whereOf,
+  without,
 } from './shared/index.ts';
 
 type Data = InstanceOf<typeof BotsShape>;
@@ -44,18 +47,64 @@ export const init: InitOf<typeof BotsShape> = () => ({
     message: '',
     shared: [],
     busy: [],
-    problem: null,
+    missed: [],
   },
 });
 
-const busy = (data: Data, key: string) => [
-  ...data.model.busy.filter((each) => each !== key),
-  key,
-];
+const withoutForm = ({ model }: Data) =>
+  model.missed.filter(
+    ({ change }) => change._tag !== 'Save' && change._tag !== 'Star',
+  );
+
+const started = (data: Data, computer: string, change: Change) => {
+  const missed = without(data.model.missed, computer, change);
+  return change._tag === 'Send'
+    ? without(missed, computer, { _tag: 'Stop', session: change.session })
+    : missed;
+};
+
+const asking = (data: Data, computer: string, change: Change) => ({
+  missed: started(data, computer, change),
+  busy: [
+    ...data.model.busy.filter((each) => each !== busyKey(change)),
+    busyKey(change),
+  ],
+});
+
+const settled = (data: Data, change: Change) =>
+  data.model.busy.filter((each) => each !== busyKey(change));
 
 const drafted = (data: Data, edit: Partial<Draft>) => ({
-  model: { draft: { ...data.model.draft, ...edit }, problem: null },
+  model: {
+    draft: { ...data.model.draft, ...edit },
+    missed: withoutForm(data),
+  },
 });
+
+type Sent = Exclude<Change, { _tag: 'Save' | 'Star' }>;
+
+const commandOf = (computer: string, change: Sent) => {
+  switch (change._tag) {
+    case 'Remove':
+      return remove({ computer, change });
+    case 'Run':
+      return run({ computer, change });
+    case 'Send':
+      return send({ computer, change });
+    case 'Stop':
+      return stop({ computer, change });
+    case 'Answer':
+      return answer({ computer, change });
+  }
+};
+
+const sending = (data: Data, computer: string, change: Sent) =>
+  !whereOf(data, computer).online || data.model.busy.includes(busyKey(change))
+    ? null
+    : {
+        model: asking(data, computer, change),
+        command: commandOf(computer, change),
+      };
 
 const appsWith = (
   data: Data,
@@ -67,13 +116,12 @@ const appsWith = (
   );
 
 const shown = (page: Data['model']['page']) => ({
-  model: { page, message: '', problem: null },
+  model: { page, message: '' },
 });
 
 const atBot = (data: Data, computer: string, id: string) => ({
   page: { _tag: 'Bot' as const, computer, id },
   message: linkOf(data)?.url ?? '',
-  problem: null,
 });
 
 export const updates: UpdatesOf<typeof BotsShape> = {
@@ -103,7 +151,7 @@ export const updates: UpdatesOf<typeof BotsShape> = {
           model: { ...data.model, draft: EMPTY },
         }),
       },
-      problem: null,
+      missed: withoutForm(data),
     },
   }),
   EditAsked: (_, data) => {
@@ -114,7 +162,7 @@ export const updates: UpdatesOf<typeof BotsShape> = {
           model: {
             page: { _tag: 'Editor', computer: bot.computer, id: bot.id },
             draft: draftOfBot(bot),
-            problem: null,
+            missed: withoutForm(data),
           },
         };
   },
@@ -155,7 +203,7 @@ export const updates: UpdatesOf<typeof BotsShape> = {
       return {};
     const draft = data.model.draft;
     return {
-      model: { busy: busy(data, 'save'), problem: null },
+      model: asking(data, computer, { _tag: 'Save' }),
       command: save({
         computer,
         id: page.id,
@@ -173,75 +221,70 @@ export const updates: UpdatesOf<typeof BotsShape> = {
   },
   RemoveAsked: (_, data) => {
     const bot = botShownOf(data);
-    return bot === null
+    if (bot === null) return {};
+    const sent = sending(data, bot.computer, { _tag: 'Remove', id: bot.id });
+    return sent === null
       ? {}
-      : {
-          model: { page: { _tag: 'Bots' }, problem: null },
-          command: remove({ computer: bot.computer, id: bot.id }),
-        };
+      : { ...sent, model: { ...sent.model, page: { _tag: 'Bots' } } };
   },
   RunAsked: (_, data) => {
     const bot = botShownOf(data);
-    return bot === null || data.model.busy.includes('run')
+    return bot === null
       ? {}
-      : {
-          model: { busy: busy(data, 'run'), problem: null },
-          command: run({
-            computer: bot.computer,
-            bot: bot.id,
-            message: null,
-            link: null,
-          }),
-        };
+      : (sending(data, bot.computer, {
+          _tag: 'Run',
+          bot: bot.id,
+          message: null,
+          link: null,
+        }) ?? {});
   },
   MessageDrafted: ({ text }) => ({ model: { message: text } }),
   SendAsked: (_, data) => {
     const text = data.model.message.trim();
     if (text === '') return {};
     const session = sessionShownOf(data);
-    if (session !== null)
-      return session.state === 'running'
-        ? {}
-        : {
-            model: { message: '', busy: busy(data, 'send'), problem: null },
-            command: send({
-              computer: session.computer,
+    const bot = botShownOf(data);
+    const sent =
+      session !== null
+        ? session.state === 'running'
+          ? null
+          : sending(data, session.computer, {
+              _tag: 'Send',
               session: session.id,
               text,
-            }),
-          };
-    const bot = botShownOf(data);
-    return bot === null || data.model.busy.includes('run')
+            })
+        : bot !== null
+          ? sending(data, bot.computer, {
+              _tag: 'Run',
+              bot: bot.id,
+              message: text,
+              link: linkOf(data)?.id ?? null,
+            })
+          : null;
+    return sent === null
       ? {}
-      : {
-          model: { message: '', busy: busy(data, 'run'), problem: null },
-          command: run({
-            computer: bot.computer,
-            bot: bot.id,
-            message: text,
-            link: linkOf(data)?.id ?? null,
-          }),
-        };
+      : { ...sent, model: { ...sent.model, message: '' } };
   },
   StopAsked: (_, data) => {
     const session = sessionShownOf(data);
     return session === null
       ? {}
-      : {
-          model: { busy: busy(data, 'stop') },
-          command: stop({ computer: session.computer, session: session.id }),
-        };
+      : (sending(data, session.computer, {
+          _tag: 'Stop',
+          session: session.id,
+        }) ?? {});
   },
   Answered: ({ computer, approval, approve }, data) =>
     answeringOf(data, approval) !== null
       ? {}
-      : {
-          model: {
-            busy: busy(data, answerKey(approval, approve)),
-            problem: null,
-          },
-          command: answer({ computer, approval, approve }),
-        },
+      : (sending(data, computer, { _tag: 'Answer', approval, approve }) ?? {}),
+  ChangeRetried: ({ computer, change }, data) =>
+    change._tag === 'Save' || change._tag === 'Star'
+      ? {}
+      : (sending(data, computer, change) ?? {}),
+  Dropped: ({ computer, change }, data) => ({
+    model: { missed: without(data.model.missed, computer, change) },
+  }),
   LinkShared: ({ id, url }, data) =>
     data.model.shared.some((each) => each.id === id)
       ? {}
@@ -249,7 +292,6 @@ export const updates: UpdatesOf<typeof BotsShape> = {
           model: {
             shared: [...data.model.shared, { id, url }],
             page: { _tag: 'Bots' },
-            problem: null,
           },
         },
   LinkDropped: ({ id }, data) => ({
@@ -262,7 +304,10 @@ export const updates: UpdatesOf<typeof BotsShape> = {
     const models = status.favourites.includes(model)
       ? status.favourites.filter((each) => each !== model)
       : [...status.favourites, model];
-    return { command: favourites({ computer, models }) };
+    return {
+      model: { missed: withoutForm(data) },
+      command: favourites({ computer, models }),
+    };
   },
   Seen: (seen, data) => ({
     model: {
@@ -294,10 +339,14 @@ export const updates: UpdatesOf<typeof BotsShape> = {
       message: '',
     },
   }),
-  Ended: ({ key, failed }, data) => ({
+  Ended: ({ change }, data) => ({ model: { busy: settled(data, change) } }),
+  Failed: ({ computer, change, why }, data) => ({
     model: {
-      busy: data.model.busy.filter((each) => each !== key),
-      problem: failed,
+      busy: settled(data, change),
+      missed: [
+        ...without(data.model.missed, computer, change),
+        { computer, change, why },
+      ],
     },
   }),
 };

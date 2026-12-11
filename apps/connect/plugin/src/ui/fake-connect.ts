@@ -1,0 +1,271 @@
+import { Effect, Layer, Schema, Scope, Stream, SubscriptionRef } from 'effect';
+import type { RpcClient } from 'effect/rpc';
+import { PluginStatus } from '@kestack/connect-protocol/heartbeat';
+import { Fake } from '@kestack/kabuki/fake';
+import { Phone } from './phone/phone.js';
+import { Computer, Reach, Transports, usable } from './shared/index.js';
+
+const Link = Schema.Struct({
+  id: Schema.String,
+  url: Schema.String,
+  at: Schema.Finite,
+});
+
+const fields = {
+  computers: Schema.Array(Computer),
+  unanswering: Schema.Array(Schema.String),
+  reach: Reach,
+  slow: Schema.Boolean,
+  reloadFails: Schema.NullOr(Schema.String),
+  shared: Schema.Array(Link),
+  taken: Schema.Array(Schema.String),
+};
+
+const Connected = Schema.Struct(fields);
+type Connected = typeof Connected.Type;
+
+type State<W extends Connected> = SubscriptionRef.SubscriptionRef<W>;
+
+const initial: Connected = {
+  computers: [
+    { id: 'ada', name: 'Ada-MacBook', online: true },
+    { id: 'studio', name: 'Studio', online: true },
+    { id: 'nas', name: 'Basement NAS', online: false },
+  ],
+  unanswering: [],
+  reach: { _tag: 'Answers' },
+  slow: false,
+  reloadFails: null,
+  shared: [],
+  taken: [],
+};
+
+const same = <A>(one: A, other: A) =>
+  JSON.stringify(one) === JSON.stringify(other);
+
+const changed = <W extends Connected>(
+  state: State<W>,
+  change: (now: W) => Partial<Connected>,
+) => SubscriptionRef.update(state, (now) => ({ ...now, ...change(now) }));
+
+const onOne =
+  <W extends Connected>(state: State<W>, computer: string) =>
+  (change: (now: W) => Partial<Connected>) =>
+    Effect.flatMap(SubscriptionRef.get(state), (now) =>
+      now.computers.some(({ id }) => id === computer)
+        ? changed(state, change)
+        : Effect.fail(`no Computer ${computer}`),
+    );
+
+const turned =
+  <W extends Connected>(state: State<W>, computer: string) =>
+  (to: Partial<Computer>) =>
+    onOne(
+      state,
+      computer,
+    )((now) => ({
+      computers: now.computers.map((each) =>
+        each.id === computer ? { ...each, ...to } : each,
+      ),
+    }));
+
+const asked = <F extends Schema.Struct.Fields>(of: F, description: string) =>
+  Schema.Struct(of).annotate({ description });
+
+const Named = (description: string) =>
+  asked({ computer: Schema.String }, description);
+
+const statuses = (status: PluginStatus) => ({ online: true, status });
+
+const controls = <W extends Connected>(
+  World: Schema.Codec<W, unknown, never, never>,
+) => ({
+  ComputerGoesAway: Fake.control(
+    World,
+    Named('One Computer sleeps or loses its network'),
+    ({ computer }, state) => turned(state, computer)({ online: false }),
+  ),
+  ComputerComesBack: Fake.control(
+    World,
+    Named('One Computer is online again'),
+    ({ computer }, state) =>
+      Effect.andThen(
+        changed(state, (now) => ({
+          unanswering: now.unanswering.filter((id) => id !== computer),
+        })),
+        turned(state, computer)({ online: true }),
+      ),
+  ),
+  ComputerStopsAnswering: Fake.control(
+    World,
+    Named('One Computer looks online, and every call to it fails'),
+    ({ computer }, state) =>
+      onOne(
+        state,
+        computer,
+      )((now) => ({ unanswering: [...now.unanswering, computer] })),
+  ),
+  PluginTurnedOff: Fake.control(
+    World,
+    Named('The app is turned off on one Computer, which leaves the list'),
+    ({ computer }, state) =>
+      onOne(
+        state,
+        computer,
+      )((now) => ({
+        computers: now.computers.filter(({ id }) => id !== computer),
+      })),
+  ),
+  PluginGetsReady: Fake.control(
+    World,
+    asked(
+      { computer: Schema.String, line: Schema.NullOr(Schema.String) },
+      'The app starts on one Computer, with what it says it is doing',
+    ),
+    ({ computer, line }, state) =>
+      turned(state, computer)(statuses({ _tag: 'Starting', line })),
+  ),
+  PluginRuns: Fake.control(
+    World,
+    Named('The app is ready on one Computer'),
+    ({ computer }, state) =>
+      turned(state, computer)(statuses({ _tag: 'Ready' })),
+  ),
+  PluginFails: Fake.control(
+    World,
+    asked(
+      { computer: Schema.String, why: Schema.String },
+      'The app can’t run on one Computer, and says why',
+    ),
+    ({ computer, why }, state) =>
+      turned(state, computer)(statuses({ _tag: 'Failed', why })),
+  ),
+  PluginStopped: Fake.control(
+    World,
+    Named('The app is stopped on one Computer'),
+    ({ computer }, state) =>
+      turned(state, computer)(statuses({ _tag: 'Stopped' })),
+  ),
+  ReloadsFail: Fake.control(
+    World,
+    asked({ why: Schema.String }, 'Every reload asked for is refused'),
+    ({ why }, state) => changed(state, () => ({ reloadFails: why })),
+  ),
+  PhoneGoesOffline: Fake.control(
+    World,
+    asked({}, 'This phone loses its network'),
+    (_, state) => changed(state, () => ({ reach: { _tag: 'Offline' } })),
+  ),
+  ConnectStopsAnswering: Fake.control(
+    World,
+    asked({}, 'Connect’s Cloud can’t be reached'),
+    (_, state) =>
+      changed(state, () => ({
+        reach: { _tag: 'Silent', why: 'the door answered 502' },
+      })),
+  ),
+  ConnectSlowsDown: Fake.control(
+    World,
+    asked({}, 'Connect takes its time to say which Computers there are'),
+    (_, state) => changed(state, () => ({ slow: true })),
+  ),
+  ConnectAnswers: Fake.control(
+    World,
+    asked({}, 'This phone reaches Connect again, at once'),
+    (_, state) =>
+      changed(state, () => ({ reach: { _tag: 'Answers' }, slow: false })),
+  ),
+  LinkShared: Fake.control(
+    World,
+    asked(
+      { url: Schema.String },
+      'Another app on the phone shares a link, and the Hub gives it to this one',
+    ),
+    ({ url }, state) =>
+      changed(state, (now) => ({
+        shared: [
+          ...now.shared,
+          { id: `link-${now.shared.length + 1}`, url, at: 0 },
+        ],
+      })),
+  ),
+});
+
+type Protocol = Layer.Layer<RpcClient.Protocol>;
+
+const answering = <W extends Connected>(
+  state: State<W>,
+  computer: string,
+  protocol: Protocol,
+): Protocol =>
+  Layer.unwrap(
+    Effect.map(SubscriptionRef.get(state), ({ computers, unanswering }) =>
+      unanswering.includes(computer) ||
+      !computers.some((each) => each.id === computer && usable(each))
+        ? (Layer.effectContext(
+            Effect.fail(`${computer} stopped answering`),
+          ) as never)
+        : protocol,
+    ),
+  );
+
+const phoneOf = <W extends Connected>(state: State<W>) =>
+  Layer.succeed(Phone, {
+    offers: Effect.succeed({
+      feel: true,
+      notify: true,
+      download: false,
+      links: true,
+    }),
+    feel: () => Effect.void,
+    notify: () => Effect.void,
+    links: SubscriptionRef.changes(state).pipe(
+      Stream.flatMap((now) =>
+        Stream.fromIterable(
+          now.shared.filter(({ id }) => !now.taken.includes(id)),
+        ),
+      ),
+      Stream.changesWith((one, other) => one.id === other.id),
+    ),
+    took: (id) => changed(state, (now) => ({ taken: [...now.taken, id] })),
+  });
+
+const serving = <W extends Connected>(
+  state: State<W>,
+  serve: (computer: string) => Effect.Effect<Protocol, never, Scope.Scope>,
+) =>
+  Effect.gen(function* () {
+    const protocols = new Map<string, Protocol>();
+    const { computers } = yield* SubscriptionRef.get(state);
+    for (const { id } of computers) protocols.set(id, yield* serve(id));
+    const now = SubscriptionRef.changes(state);
+    return {
+      phone: phoneOf(state),
+      transport: Transports.fake({
+        session: now.pipe(
+          Stream.filter(({ reach, slow }) => reach._tag === 'Answers' && !slow),
+          Stream.map(({ computers }) => ({ account: 'test', computers })),
+          Stream.changesWith(same),
+        ),
+        reach: now.pipe(
+          Stream.map(({ reach }) => reach),
+          Stream.changesWith(same),
+        ),
+        protocol: (computer) =>
+          answering(
+            state,
+            computer,
+            protocols.get(computer) ??
+              (Layer.effectContext(Effect.die(computer)) as never),
+          ),
+        reload: (computer) =>
+          Effect.flatMap(SubscriptionRef.get(state), ({ reloadFails }) =>
+            reloadFails === null
+              ? turned(state, computer)(statuses({ _tag: 'Ready' }))
+              : Effect.fail(reloadFails),
+          ),
+      }),
+    };
+  });
+
+export const fakeConnect = { fields, initial, controls, serving } as const;
