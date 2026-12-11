@@ -34,6 +34,7 @@ export type {
   PackageResult,
   Violation,
   ViolationKind,
+  Warning,
 } from './check.ts';
 export type { Import, Project } from './source.ts';
 export interface CheckOptions {

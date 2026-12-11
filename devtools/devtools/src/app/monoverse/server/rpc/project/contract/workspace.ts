@@ -35,13 +35,15 @@ export const ViolationSchema = Schema.Struct({
     'contract',
     'restriction',
     'unused-exception',
+    'cycle',
+    'unused-door',
     'stale-restriction',
   ]),
   message: Schema.String,
 }).annotate({
   title: 'Violation',
   description:
-    "One thing that breaks its Package's monoverse.json rules, at a file relative to the root, as @kestack/monoverse judges it for `monoverse lint`: an import statement, a contract, or an exception or restriction of the monoverse.json itself.",
+    "One thing that breaks its Package's monoverse.json rules, at a file relative to the root, as @kestack/monoverse judges it for `monoverse lint`: an import statement, a contract, a cycle of modules, or a door, exception or restriction of the monoverse.json itself.",
 });
 
 export type Violation = typeof ViolationSchema.Type;
@@ -61,18 +63,32 @@ export const ExceptedSchema = Schema.Struct({
 
 export type Excepted = typeof ExceptedSchema.Type;
 
+export const WarningSchema = Schema.Struct({
+  from: Schema.String,
+  line: Schema.Number,
+  column: Schema.Number,
+  message: Schema.String,
+}).annotate({
+  title: 'Warning',
+  description:
+    'What `monoverse lint` says of a Package without failing it, such as too many doors and exceptions named in its monoverse.json, at a file relative to the root.',
+});
+
+export type Warning = typeof WarningSchema.Type;
+
 export const CheckSchema = Schema.TaggedUnion({
   Unchecked: {},
   Invalid: { file: Schema.String, message: Schema.String },
   Checked: {
     violations: Schema.Array(ViolationSchema),
+    warnings: Schema.Array(WarningSchema),
     excepted: Schema.Array(ExceptedSchema),
     doors: Schema.Array(Schema.String),
   },
 }).annotate({
   title: 'Check',
   description:
-    "What a Package's monoverse.json makes of its imports at a branch: none, a file that cannot be read, or its Violations, the imports a door or an exception lets through, and its door folders, relative to the root.",
+    "What a Package's monoverse.json makes of its imports at a branch: none, a file that cannot be read, or its Violations and Warnings, the imports a door or an exception lets through, and its doors, folders or files relative to the root.",
 });
 
 export type Check = typeof CheckSchema.Type;
@@ -133,13 +149,13 @@ export type Workspace = typeof WorkspaceSchema.Type;
 export const PackageContentsSchema = Schema.Struct({
   path: Schema.String,
   files: Schema.Array(Schema.String),
-  sourceRoots: Schema.Array(Schema.String),
+  areas: Schema.Array(Schema.String),
   imports: Schema.Array(ImportSchema),
   check: CheckSchema,
 }).annotate({
   title: 'Package Contents',
   description:
-    "One Package's files, its Source roots, its file import graph (every import from a source file to another source file of the same Package, resolved as its Check resolves it), and its Check.",
+    "One Package's files, the folders of its Areas, its file import graph (every import from a source file to another source file of the same Package, resolved as its Check resolves it), and its Check.",
 });
 
 export type PackageContents = typeof PackageContentsSchema.Type;

@@ -76,19 +76,21 @@ _Avoid_: package switcher, package picker
 
 **monoverse.json**:
 The file beside a Package's `package.json` that turns its rules on, the
-same for `monoverse lint` and for Monoverse: its Source roots, the files
-it ignores, a preset or its own rules, and the exceptions and
+same for `monoverse lint` and for Monoverse: the files it ignores, and its
+Areas, each with a preset or its own rules, and the doors, exceptions and
 restrictions it adds, each with its reason. A Package without one is
 drawn but never checked.
 _Avoid_: laymos.config.json, lint config
 
-**Source root**:
-A folder of a Package whose files its rules check: the `sourceRoots` of
-its monoverse.json. Without a monoverse.json that can be read, the whole
-Package is its one Source root.
+**Area**:
+A folder of a Package with rules of its own in the Package's monoverse.json,
+under `areas`. A file follows the Area with the longest folder that holds
+it. Without a monoverse.json that can be read, the whole Package is its one
+Area, with no rules.
+_Avoid_: Source root, zone
 
 **Ignored file**:
-A file of a Package outside its Source roots: shown dimmed unless the
+A file of a Package in none of its Areas: shown dimmed unless the
 settings leave the ignored files out, and never checked. Its imports are
 still drawn.
 _Avoid_: excluded file, git-ignored file (never shown at all)
@@ -105,14 +107,16 @@ _Avoid_: edge, dependency (that is a Package dependency), link
 One import a Package's monoverse.json lets through although it is beside or
 above the importing file, so it bends the rule that a folder imports only
 what is below it: through a door such as `logic/shared/` or a
-`contract/`, or through one of its `exceptions`. Drawn violet. Never
+`contract/`, through a door the monoverse.json names, or through one of its
+`exceptions`, each with the reason it gives. Drawn violet. Never
 counted up the tree: the folders it leaves show it as Reach instead.
 _Avoid_: allowed import, waiver
 
 **Door**:
-A folder its Package's rules open to everything inside the folder that
-holds it, such as `logic/shared/` or a `contract/`, as @kestack/monoverse
-lists them. Marked with how many folders come in through it; dimmed when
+A folder, or one source file, open to everything inside the folder that
+holds it: one a preset opens by name, such as `logic/shared/` or a
+`contract/`, or one the monoverse.json names with its reason, as
+@kestack/monoverse lists them. Marked with how many folders come in through it; dimmed when
 none does, so a door nothing needs is easy to drop.
 _Avoid_: public folder
 
@@ -153,7 +157,7 @@ What a Package's monoverse.json makes of its imports at a branch, worked
 out on the server by @kestack/monoverse, the engine `monoverse lint`
 runs, on the branch's files on disk: its worktree, or for a branch none
 has checked out, a copy of its commit. None without the file, a sentence
-saying why when the file cannot be read, or its Violations.
+saying why when the file cannot be read, or its Violations and Warnings.
 _Avoid_: lint run, analysis
 
 **Violation**:
@@ -162,9 +166,17 @@ restriction forbid, or a contract that breaks them, with `monoverse
 lint`'s own sentence saying why and what to do, at its line and column:
 drawn red, and counted on the file, every folder above it, and the
 Package. An exception that lets nothing through, or a restriction that
-covers no file, is one on the monoverse.json itself. A Package cycle is
-drawn red too, but is never a Violation.
+covers no file, is one on the monoverse.json itself, as is a door no import
+needs. Modules of one Package that import each other in a cycle are one too,
+at the import that closes it. A Package cycle is drawn red too, but is never
+a Violation.
 _Avoid_: error, lint failure
+
+**Warning**:
+What `monoverse lint` says of a Package without failing it: so far, that its
+monoverse.json names more than three doors and exceptions. Listed with the
+selection that holds the monoverse.json, never counted up the tree.
+_Avoid_: soft violation
 
 **Project picker**:
 Where a Project is chosen: the Projects already added, newest first, and

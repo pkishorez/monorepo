@@ -1,7 +1,19 @@
 {
   "$schema": "../../../../devtools/monoverse/schema.json",
-  "sourceRoots": ["src"],
   "ignore": ["**/tests/**", "**/*.test.ts"],
-  "preset": "kabuki",
-  "doors": ["src/plugin.ts", "src/actions.ts", "src/tables.ts"]
+  "areas": {
+    "src": {
+      "preset": "kabuki",
+      "doors": [
+        {
+          "path": "src/plugin.ts",
+          "reason": "The ui/ reads and calls the Plugin this defines, as its server does."
+        },
+        {
+          "path": "src/actions.ts",
+          "reason": "The ui/ sends these actions and holds a title to the same limit as the server."
+        }
+      ]
+    }
+  }
 }

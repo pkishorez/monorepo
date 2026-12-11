@@ -227,7 +227,7 @@ export function Folder({ root, state, props, send, file }: FolderProps) {
         faded={(row) =>
           changesOn && settings.unchanged === 'dim' && row.status === null
         }
-        ignored={(path) => isIgnored(path, state.sourceRoots)}
+        ignored={(path) => isIgnored(path, state.areas)}
         allOpenInside={allOpenInside}
         onToggle={(path) => send({ _tag: 'FolderToggled', path })}
         onShow={(path) => send({ _tag: 'Selected', path })}

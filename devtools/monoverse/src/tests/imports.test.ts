@@ -1,6 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { listTree, presets } from '../index.ts';
-import { importMessage, judgeImport } from '../shared/imports/index.ts';
+import { type ImportsRule, type Tree, listTree, presets } from '../index.ts';
+import {
+  type OpenDoors,
+  importMessage,
+  judgeImport as judgeThrough,
+} from '../shared/imports/index.ts';
+
+const judgeImport = (
+  tree: Tree,
+  rule: ImportsRule,
+  importer: string,
+  target: string,
+  held: Partial<OpenDoors> = {},
+) =>
+  judgeThrough(
+    tree,
+    rule,
+    { area: '', folders: rule.doors, named: [], ...held },
+    importer,
+    target,
+  );
 
 const tree = listTree([
   'package.json',
@@ -125,13 +144,14 @@ describe("an Actor's Stories, stories/", () => {
   it('may import the index file of the Actor that holds it', () => {
     expect(judgeStory('actor-x/stories/index.ts', 'actor-x/index.ts')).toEqual({
       ok: true,
+      tree: true,
     });
     expect(
       judgeStory(
         'actor-x/children/actor-y/stories/index.ts',
         'actor-x/children/actor-y/index.ts',
       ),
-    ).toEqual({ ok: true });
+    ).toEqual({ ok: true, tree: true });
   });
 
   it('may import the Stories of any Actor below its own, at any depth', () => {
@@ -142,6 +162,7 @@ describe("an Actor's Stories, stories/", () => {
     ])
       expect(judgeStory('actor-x/stories/index.ts', below)).toEqual({
         ok: true,
+        tree: true,
       });
   });
 
@@ -202,7 +223,7 @@ describe("an Actor's Stories, stories/", () => {
         'src/actor-x/stories/index.ts',
         'src/actor-x/index.ts',
       ),
-    ).toEqual({ ok: false, reason: 'door', doors: ['shared'] });
+    ).toEqual({ ok: false, reason: 'door', doors: ['shared', 'contract'] });
   });
 });
 
@@ -327,7 +348,7 @@ describe('importMessage', () => {
   });
 });
 
-describe('a door file, from "doors"', () => {
+describe('a door named in "doors"', () => {
   const plugin = listTree([
     'package.json',
     'src/plugin.ts',
@@ -336,23 +357,54 @@ describe('a door file, from "doors"', () => {
     'src/ui/index.tsx',
     'src/ui/actor-x/index.ts',
     'src/ui/actor-x/view/view.tsx',
+    'src/core/index.ts',
+    'src/core/actor/index.ts',
+    'src/core/actor/part.ts',
+    'src/core/actor/deep/index.ts',
+    'src/core/engine/index.ts',
   ]);
-  const rule = { ...kabuki, doorFiles: ['src/plugin.ts'] };
+  const judgeNamed = (from: string, to: string) =>
+    judgeImport(plugin, kabuki, from, to, {
+      named: ['src/plugin.ts', 'src/core/actor'],
+    });
+  const refused = { ok: false, reason: 'door', doors: kabuki.doors };
 
-  it('is open to every file below its folder', () => {
+  it('opens a file to every file below its folder, and no other file', () => {
+    const view = 'src/ui/actor-x/view/view.tsx';
+    expect(judgeNamed(view, 'src/plugin.ts')).toEqual({
+      ok: true,
+      door: 'src/plugin.ts',
+      named: true,
+    });
+    expect(judgeNamed(view, 'src/actions.ts')).toEqual(refused);
+  });
+
+  it("opens a module's index file, and nothing else in it", () => {
+    const engine = 'src/core/engine/index.ts';
+    expect(judgeNamed(engine, 'src/core/actor/index.ts')).toEqual({
+      ok: true,
+      door: 'src/core/actor',
+      named: true,
+    });
+    for (const inner of ['part.ts', 'deep/index.ts'])
+      expect(judgeNamed(engine, `src/core/actor/${inner}`)).toEqual(refused);
+  });
+
+  it('stays shut to files outside the folder that holds it', () => {
+    expect(judgeNamed('src/ui/index.tsx', 'src/core/actor/index.ts')).toEqual(
+      refused,
+    );
+  });
+
+  it('is not needed where a door folder already opens the module', () => {
     expect(
       judgeImport(
         plugin,
-        rule,
-        'src/ui/actor-x/view/view.tsx',
-        'src/plugin.ts',
+        { doors: ['actor'] },
+        'src/core/engine/index.ts',
+        'src/core/actor/index.ts',
+        { named: ['src/core/actor'] },
       ),
-    ).toEqual({ ok: true, door: 'src/plugin.ts' });
-  });
-
-  it('opens only the files it names', () => {
-    expect(
-      judgeImport(plugin, rule, 'src/ui/index.tsx', 'src/actions.ts'),
-    ).toEqual({ ok: false, reason: 'door', doors: kabuki.doors });
+    ).toEqual({ ok: true, door: 'src/core/actor' });
   });
 });

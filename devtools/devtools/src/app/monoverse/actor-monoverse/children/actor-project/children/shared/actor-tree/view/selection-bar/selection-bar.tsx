@@ -27,6 +27,7 @@ export interface SelectionColours {
   readonly uses: string;
   readonly usedBy: string;
   readonly broken: string;
+  readonly warned: string;
   readonly excepted: string;
 }
 
@@ -115,6 +116,15 @@ export function SelectionBar({
           what="show what is wrong"
           icon={TriangleAlertIcon}
           colour={colours.broken}
+        />
+      ) : null}
+      {findings.warnings.length > 0 ? (
+        <FindingList
+          findings={findings.warnings}
+          word={findings.warnings.length === 1 ? 'warning' : 'warnings'}
+          what="show what it warns of"
+          icon={TriangleAlertIcon}
+          colour={colours.warned}
         />
       ) : null}
       {findings.excepted.length > 0 ? (

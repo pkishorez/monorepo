@@ -19,7 +19,7 @@ export const updates: UpdatesOf<typeof PackageShape> = {
   Retried: (_, { model }) => ({ model: { tries: model.tries + 1 } }),
   Left: () => ({ emit: { _tag: 'Left' } }),
   Opened: ({ path }) => ({ emit: { _tag: 'Opened', path } }),
-  Viewed: ({ path, files, sourceRoots }) => ({
-    emit: { _tag: 'Viewed', path, files, sourceRoots },
+  Viewed: ({ path, files, areas }) => ({
+    emit: { _tag: 'Viewed', path, files, areas },
   }),
 };

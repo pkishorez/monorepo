@@ -49,7 +49,7 @@ const unchangedChoices: ReadonlyArray<{
   { value: 'hide', label: 'Hide' },
 ];
 
-const ignoredHint = "A Package's files outside its source roots";
+const ignoredHint = "A Package's files in none of its areas";
 const outsideHint =
   'With one folder shown, the folders outside it that it connects to';
 

@@ -42,7 +42,7 @@ beforeAll(() => {
   write('packages/clean/package.json', '{ "name": "clean" }');
   write(
     'packages/clean/monoverse.json',
-    '{ "sourceRoots": ["src"], "preset": "default" }',
+    '{ "areas": { "src": { "preset": "default" } } }',
   );
   write('packages/clean/src/a/index.ts', 'export const a = 1;\n');
   write(
@@ -60,7 +60,7 @@ describe('monoverse lint', () => {
       "packages/app/src/start.ts:4:24  './feature/actor-feature/logic/shape.ts' reaches inside",
     );
     expect(out).toContain(
-      'packages/invalid/monoverse.json:1:1  monoverse.json needs exactly one of "preset" and "rules".',
+      'packages/invalid/monoverse.json:1:1  monoverse.json "areas.src" needs exactly one of "preset" and "rules".',
     );
     expect(out).not.toContain('extra/app');
     expect(out).toMatch(/monoverse: \d+ problems in 2 of 3 packages\.\n$/);
@@ -132,7 +132,7 @@ describe('monoverse lint', () => {
     write('packages/other/package.json', '{ "name": "other" }');
     write(
       'packages/other/monoverse.json',
-      '{ "sourceRoots": ["src"], "preset": "default" }',
+      '{ "areas": { "src": { "preset": "default" } } }',
     );
     git('add', 'packages/other');
     git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x');
@@ -141,6 +141,36 @@ describe('monoverse lint', () => {
       status: 0,
       out: 'monoverse: checked 2 packages, no problems.\n',
     });
+  });
+
+  it('prints a warning, and still passes', () => {
+    write('packages/loose/package.json', '{ "name": "loose" }');
+    const names = ['a', 'b', 'c', 'd'];
+    write(
+      'packages/loose/monoverse.json',
+      JSON.stringify({
+        areas: {
+          src: {
+            preset: 'default',
+            doors: names.map((name) => ({ path: `src/${name}`, reason: 'r' })),
+          },
+        },
+      }),
+    );
+    for (const name of names)
+      write(`packages/loose/src/${name}/index.ts`, 'export const x = 1;\n');
+    write(
+      'packages/loose/src/user/index.ts',
+      names.map((name) => `import '../${name}/index.ts';\n`).join(''),
+    );
+    const { status, out } = lint('packages/loose');
+    expect(status).toBe(0);
+    expect(out).toContain(
+      '  monoverse.json:1:1  warning: This package names 4 doors and exceptions',
+    );
+    expect(out).toContain(
+      'monoverse: checked 1 package, no problems, and 1 warning.\n',
+    );
   });
 
   it('refuses a command it does not know', () => {

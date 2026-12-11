@@ -17,10 +17,8 @@ export function foldersHolding(
 
 export function isIgnored(
   path: string,
-  sourceRoots: ReadonlyArray<string> | null,
+  areas: ReadonlyArray<string> | null,
 ): boolean {
-  if (sourceRoots === null) return false;
-  return !sourceRoots.some(
-    (root) => isWithin(path, root) || isWithin(root, path),
-  );
+  if (areas === null) return false;
+  return !areas.some((area) => isWithin(path, area) || isWithin(area, path));
 }

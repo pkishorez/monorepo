@@ -1,6 +1,7 @@
 import {
   type Tree,
   enclosing,
+  isAtOrInside,
   isIndexFile,
   isInside,
   moduleOf,
@@ -12,6 +13,7 @@ import {
 export const judgeImport = (
   tree: Tree,
   rule: ImportsRule,
+  doors: OpenDoors,
   importer: string,
   target: string,
 ): ImportVerdict => {
@@ -27,25 +29,20 @@ export const judgeImport = (
       ? { ok: true }
       : { ok: false, reason: 'inside', module: targetModule };
 
-  if (!isIndexFile(target))
-    return isDoorFile(importer, target, rule, root)
-      ? { ok: true, door: target }
-      : { ok: false, reason: 'door', doors: rule.doors };
-  if (inTree(importer, target, rule, root)) return { ok: true };
-  const door = doorOf(importer, parentOf(target), rule, root);
-  return door === undefined
-    ? { ok: false, reason: 'door', doors: rule.doors }
-    : { ok: true, door };
+  if (isIndexFile(target)) {
+    if (inTree(importer, target, rule, root)) return { ok: true, tree: true };
+    const door = doorOf(importer, parentOf(target), doors, root);
+    if (door !== undefined) return { ok: true, door };
+  }
+  const named = doors.named.find(
+    (path) =>
+      (path === target || (isIndexFile(target) && path === parentOf(target))) &&
+      isInside(importer, parentOf(path)),
+  );
+  return named === undefined
+    ? { ok: false, reason: 'door', doors: doors.folders }
+    : { ok: true, door: named, named: true };
 };
-
-const isDoorFile = (
-  importer: string,
-  target: string,
-  rule: ImportsRule,
-  root: string,
-): boolean =>
-  (rule.doorFiles ?? []).includes(relativeTo(root, target)) &&
-  isInside(importer, parentOf(target));
 
 const inTree = (
   importer: string,
@@ -62,21 +59,29 @@ const inTree = (
   });
 };
 
+export const isDoor = (path: string, doors: OpenDoors, root: string): boolean =>
+  doors.named.includes(path) || ownersOf(path, doors, root).length > 0;
+
+const ownersOf = (
+  folder: string,
+  { area, folders }: OpenDoors,
+  root: string,
+): readonly string[] =>
+  isAtOrInside(folder, area)
+    ? folders
+        .map((pattern) => ownerThrough(folder, pattern))
+        .filter((owner): owner is string => owner !== undefined)
+        .filter((owner) => isAtOrInside(owner, root))
+    : [];
+
 const doorOf = (
   importer: string,
   dir: string,
-  rule: ImportsRule,
+  doors: OpenDoors,
   root: string,
 ): string | undefined =>
   [dir, parentOf(dir)].find((folder) =>
-    rule.doors.some((door) => {
-      const owner = ownerThrough(folder, door);
-      return (
-        owner !== undefined &&
-        (owner === root || isInside(owner, root)) &&
-        isInside(importer, owner)
-      );
-    }),
+    ownersOf(folder, doors, root).some((owner) => isInside(importer, owner)),
   );
 
 export const importMessage = (
@@ -89,17 +94,26 @@ export const importMessage = (
     return `'${what}' reaches inside ${module}. Import ${module} through its index file, and export what you need from there.`;
   }
   return verdict.doors.length === 0
-    ? `'${what}' is beside or above this file, and this package has no doors. Move what you need below the files that use it.`
+    ? `'${what}' is beside or above this file, where there are no doors. Move what you need below the files that use it.`
     : `'${what}' is beside or above this file and is not a door. Import a door's index file (${verdict.doors.join(', ')}), or move what you need into one.`;
 };
 
 export interface ImportsRule {
   readonly doors: readonly string[];
   readonly trees?: readonly string[];
-  readonly doorFiles?: readonly string[];
+}
+export interface OpenDoors {
+  readonly area: string;
+  readonly folders: readonly string[];
+  readonly named: readonly string[];
 }
 export type ImportVerdict =
-  | { readonly ok: true; readonly door?: string }
+  | {
+      readonly ok: true;
+      readonly door?: string;
+      readonly named?: true;
+      readonly tree?: true;
+    }
   | {
       readonly ok: false;
       readonly reason: 'inside';

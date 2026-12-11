@@ -109,14 +109,14 @@ export const updates: UpdatesOf<typeof ProjectShape> = {
   FileOpened: ({ path }, { props }) => ({
     model: { open: { _tag: 'File', path, package: props.package } },
   }),
-  FolderViewed: ({ path, files, sourceRoots }, data) => {
+  FolderViewed: ({ path, files, areas }, data) => {
     const { props } = data;
     const open = {
       _tag: 'Folder' as const,
       path,
       package: props.package,
       files,
-      sourceRoots,
+      areas,
     };
     if (props.changes || !viewedForChanges(data, path))
       return { model: { open } };

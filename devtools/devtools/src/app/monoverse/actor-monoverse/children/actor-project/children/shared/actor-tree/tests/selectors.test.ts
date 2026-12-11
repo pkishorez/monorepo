@@ -37,13 +37,13 @@ describe('in a Package', () => {
 
   test("a selection's findings are the Violations of the files it holds, named from the Package", () => {
     expect(
-      findingsWithin('pkg/src/a', 'pkg', broken, [], []).violations,
+      findingsWithin('pkg/src/a', 'pkg', broken, [], [], []).violations,
     ).toEqual([
       { message: broken[0]?.message, where: 'src/a/x.ts → src/b/y.ts' },
       { message: broken[1]?.message, where: 'src/a/x.ts → src/c/z.ts' },
     ]);
     expect(
-      findingsWithin('pkg/src/b', 'pkg', broken, [], []).violations,
+      findingsWithin('pkg/src/b', 'pkg', broken, [], [], []).violations,
     ).toEqual([]);
     expect(
       findingsWithin(
@@ -52,11 +52,12 @@ describe('in a Package', () => {
         [{ from: 'pkg/src/c.ts', message: 'm' }],
         [],
         [],
+        [],
       ).violations,
     ).toEqual([{ message: 'm', where: 'src/c.ts' }]);
   });
 
-  test('an excepted import never counts up the tree, and lists apart from the Violations', () => {
+  test('a warning and an excepted import never count up the tree, and list apart from the Violations', () => {
     const excepted = [
       {
         from: 'pkg/src/a/x.ts',
@@ -67,13 +68,24 @@ describe('in a Package', () => {
         message: "'../shared/index.ts' comes in through the door src/shared.",
       },
     ];
+    const warned = [
+      {
+        from: 'pkg/src/a/x.ts',
+        line: 1,
+        column: 1,
+        message: 'Names 4 doors and exceptions.',
+      },
+    ];
     const findings = findingsOf(broken, []);
     expect(findings.violations.get('pkg')).toBe(3);
-    expect(findingsWithin('pkg/src/a', 'pkg', broken, excepted, [])).toEqual({
+    expect(
+      findingsWithin('pkg/src/a', 'pkg', broken, warned, excepted, []),
+    ).toEqual({
       violations: [
         { message: broken[0]?.message, where: 'src/a/x.ts → src/b/y.ts' },
         { message: broken[1]?.message, where: 'src/a/x.ts → src/c/z.ts' },
       ],
+      warnings: [{ message: warned[0]?.message, where: 'src/a/x.ts:1:1' }],
       excepted: [
         {
           message: excepted[0]?.message,
@@ -94,7 +106,8 @@ describe('in a Package', () => {
     expect(violations.get('pkg/monoverse.json')).toBe(1);
     expect(violations.get('pkg')).toBe(4);
     expect(
-      findingsWithin('pkg/monoverse.json', 'pkg', [unused], [], []).violations,
+      findingsWithin('pkg/monoverse.json', 'pkg', [unused], [], [], [])
+        .violations,
     ).toEqual([{ message: unused.message, where: 'monoverse.json:7:5' }]);
   });
 });
@@ -102,6 +115,7 @@ describe('in a Package', () => {
 describe('in the repo', () => {
   const checked: Check = {
     _tag: 'Checked',
+    warnings: [],
     excepted: [
       {
         from: 'devtools/app/src/a.ts',
@@ -136,6 +150,7 @@ describe('in the repo', () => {
       check: {
         _tag: 'Checked',
         violations: [],
+        warnings: [],
         excepted: [],
         doors: [],
       } as Check,
@@ -172,6 +187,7 @@ describe('in the repo', () => {
       _tag: 'Checked',
       excepted: [],
       violations: [],
+      warnings: [],
       doors: [],
     });
     expect(checks.get('packages/plain')).toEqual({ _tag: 'Unchecked' });
@@ -189,10 +205,10 @@ describe('in the repo', () => {
       },
     ];
     expect(
-      findingsWithin('devtools/app', '', cycle, [], packages).violations,
+      findingsWithin('devtools/app', '', cycle, [], [], packages).violations,
     ).toHaveLength(2);
     expect(
-      findingsWithin('devtools', '', cycle, [], packages).violations,
+      findingsWithin('devtools', '', cycle, [], [], packages).violations,
     ).toEqual([
       ...cycleFindings,
       {
@@ -205,7 +221,7 @@ describe('in the repo', () => {
       },
     ]);
     expect(
-      findingsWithin('packages/plain', '', cycle, [], packages).violations,
+      findingsWithin('packages/plain', '', cycle, [], [], packages).violations,
     ).toEqual(cycleFindings);
   });
 });

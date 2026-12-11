@@ -40,7 +40,7 @@ const input = (base: string | null) => ({
   title: 'src',
   files,
   changed,
-  sourceRoots: null,
+  areas: null,
 });
 
 const folderOf = (base: string | null, selected: string | null = null) => ({
@@ -50,7 +50,7 @@ const folderOf = (base: string | null, selected: string | null = null) => ({
   title: 'src',
   files,
   changed,
-  sourceRoots: null,
+  areas: null,
   selected,
   showing: false,
   closed: [],
@@ -127,7 +127,7 @@ describe('Viewer', () => {
         ({ path }) => path,
       ),
     ).toEqual(['src/a/x.ts', 'src/b.ts']);
-    const rooted = { ...folderOf('main'), sourceRoots: ['src/a'] };
+    const rooted = { ...folderOf('main'), areas: ['src/a'] };
     expect(entriesOf(rooted, settings())).toContainEqual({
       path: 'src/b.ts',
       status: null,

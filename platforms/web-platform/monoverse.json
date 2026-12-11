@@ -1,27 +1,30 @@
 {
   "$schema": "../../devtools/monoverse/schema.json",
-  "sourceRoots": ["src/ui"],
   "ignore": ["**/tests/**", "**/*.test.ts", "**/*.test.tsx"],
-  "rules": {
-    "imports": {
-      "doors": ["shared", "foundations", "components/*", "blocks/*"]
+  "areas": {
+    "src/ui": {
+      "rules": {
+        "imports": {
+          "doors": ["shared", "foundations", "components/*", "blocks/*"]
+        }
+      },
+      "restrictions": [
+        {
+          "from": "src/ui/foundations/",
+          "to": "src/ui/components/",
+          "reason": "Foundations sit below components and never import them."
+        },
+        {
+          "from": "src/ui/foundations/",
+          "to": "src/ui/blocks/",
+          "reason": "Foundations sit below blocks and never import them."
+        },
+        {
+          "from": "src/ui/components/",
+          "to": "src/ui/blocks/",
+          "reason": "Components sit below blocks and never import them."
+        }
+      ]
     }
-  },
-  "restrictions": [
-    {
-      "from": "src/ui/foundations/",
-      "to": "src/ui/components/",
-      "reason": "Foundations sit below components and never import them."
-    },
-    {
-      "from": "src/ui/foundations/",
-      "to": "src/ui/blocks/",
-      "reason": "Foundations sit below blocks and never import them."
-    },
-    {
-      "from": "src/ui/components/",
-      "to": "src/ui/blocks/",
-      "reason": "Components sit below blocks and never import them."
-    }
-  ]
+  }
 }

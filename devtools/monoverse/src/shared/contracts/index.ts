@@ -2,6 +2,7 @@ import type { Declaration, Expression, Program } from 'oxc-parser';
 import {
   type Tree,
   enclosing,
+  isAtOrInside,
   isIndexFile,
   isInside,
   joinPath,
@@ -59,11 +60,12 @@ export const contractFindings = (
   rule: ContractsRule,
   file: string,
   root: string,
+  area: string,
   exports: readonly Export[],
   resolve: (specifier: string) => string | undefined,
 ): readonly ContractFinding[] => {
   const findings: ContractFinding[] = [];
-  const missing = missingContract(tree, rule, file, root);
+  const missing = missingContract(tree, rule, file, root, area);
   if (missing !== undefined) {
     const name = relativeTo(root, missing);
     findings.push({
@@ -73,7 +75,7 @@ export const contractFindings = (
   }
   const contract = rule.folders
     .map((pattern) => enclosing(parentOf(file), pattern, root)?.folder)
-    .find((folder) => folder !== undefined);
+    .find((folder) => folder !== undefined && isAtOrInside(folder, area));
   if (contract === undefined) return findings;
   const name = relativeTo(root, contract);
 
@@ -116,6 +118,7 @@ const missingContract = (
   rule: ContractsRule,
   file: string,
   root: string,
+  area: string,
 ): string | undefined => {
   if (!isIndexFile(file)) return undefined;
   return (rule.required ?? [])
@@ -126,7 +129,9 @@ const missingContract = (
       const folder = holder
         ? enclosing(parentOf(file), holder, root)?.folder
         : undefined;
-      return folder !== undefined && !tree.isModule(joinPath(folder, last))
+      return folder !== undefined &&
+        isAtOrInside(folder, area) &&
+        !tree.isModule(joinPath(folder, last))
         ? folder
         : undefined;
     })

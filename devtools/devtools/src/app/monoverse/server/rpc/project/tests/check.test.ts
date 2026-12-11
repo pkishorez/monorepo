@@ -22,27 +22,34 @@ const files: Record<string, string> = {
     '{\n  // A comment, as tsconfig allows.\n  "compilerOptions": { "paths": { "@/*": ["./src/*"] } }\n}\n',
   'packages/app/monoverse.json': JSON.stringify(
     {
-      sourceRoots: ['./src/'],
       ignore: ['./**/tests/**'],
-      rules: {
-        imports: { doors: ['./shared/'] },
-        contracts: {
-          folders: ['services/*/contract'],
-          required: ['services/*/contract'],
+      areas: {
+        './src/': {
+          rules: {
+            imports: { doors: ['./shared/'] },
+            contracts: {
+              folders: ['services/*/contract'],
+              required: ['services/*/contract'],
+            },
+          },
+          exceptions: [
+            {
+              from: 'src/host/',
+              to: 'src/other/thing.ts',
+              reason: 'The host wires the parts itself.',
+            },
+            { from: 'src/nowhere/', to: 'src/other/', reason: 'Lets nothing.' },
+          ],
+          restrictions: [
+            {
+              from: 'src/pure/',
+              to: 'react',
+              reason: 'pure code has no React.',
+            },
+            { from: 'src/gone/', to: 'react', reason: 'no such folder.' },
+          ],
         },
       },
-      exceptions: [
-        {
-          from: 'src/host/',
-          to: 'src/other/thing.ts',
-          reason: 'The host wires the parts itself.',
-        },
-        { from: 'src/nowhere/', to: 'src/other/', reason: 'Lets nothing.' },
-      ],
-      restrictions: [
-        { from: 'src/pure/', to: 'react', reason: 'pure code has no React.' },
-        { from: 'src/gone/', to: 'react', reason: 'no such folder.' },
-      ],
     },
     null,
     2,
@@ -87,7 +94,7 @@ const files: Record<string, string> = {
   'packages/plain/src/b/c.ts': 'export const c = 1;\n',
   'packages/broken/package.json': '{"name":"broken"}\n',
   'packages/broken/monoverse.json':
-    '{"sourceRoots":["src"],"preset":"default","rules":{}}\n',
+    '{"areas":{"src":{"preset":"default","rules":{}}}}\n',
 };
 
 let root: string;
@@ -151,9 +158,9 @@ describe("a Package's Check", () => {
     expect(workspace.cycles).toEqual([{ packages: ['app', 'plain'] }]);
   });
 
-  test("on reading a Package: its Source roots, every file's imports, and only the checked files' Violations", async () => {
+  test("on reading a Package: the folders of its Areas, every file's imports, and only the checked files' Violations", async () => {
     const contents = await read('packages/app');
-    expect(contents.sourceRoots).toEqual(['packages/app/src']);
+    expect(contents.areas).toEqual(['packages/app/src']);
     expect(contents.imports).toContainEqual([
       'packages/app/src/tests/main.test.ts',
       'packages/app/src/other/thing.ts',
@@ -216,7 +223,7 @@ describe("a Package's Check", () => {
 
   test('a Package without a monoverse.json is the whole Package, unchecked', async () => {
     const contents = await read('packages/plain');
-    expect(contents.sourceRoots).toEqual(['packages/plain']);
+    expect(contents.areas).toEqual(['packages/plain']);
     expect(contents.imports).toContainEqual([
       'packages/plain/src/a/index.ts',
       'packages/plain/src/b/c.ts',
@@ -226,7 +233,7 @@ describe("a Package's Check", () => {
 
   test('a monoverse.json that cannot be read says why, and checks nothing', async () => {
     const contents = await read('packages/broken');
-    expect(contents.sourceRoots).toEqual(['packages/broken']);
+    expect(contents.areas).toEqual(['packages/broken']);
     expect(contents.check).toMatchObject({
       _tag: 'Invalid',
       file: 'packages/broken/monoverse.json',
@@ -249,6 +256,10 @@ describe("a Package's Check", () => {
                 ...rest,
                 file: from,
                 kind: reason,
+              })),
+              warnings: check.warnings.map(({ from, ...rest }) => ({
+                ...rest,
+                file: from,
               })),
               excepted: check.excepted.map(({ from, ...rest }) => ({
                 ...rest,
@@ -275,6 +286,14 @@ describe("a Package's Check", () => {
                     message,
                   }),
                 ),
+                warnings: result.warnings.map(
+                  ({ file, line, column, message }) => ({
+                    file,
+                    line,
+                    column,
+                    message,
+                  }),
+                ),
                 excepted: result.excepted.map(
                   ({ by, file, line, column, to, message }) => ({
                     by,
@@ -295,7 +314,7 @@ describe("a Package's Check", () => {
   test('a monoverse.json saved with a byte order mark reads as without one', async () => {
     await writeFile(
       join(root, 'packages/plain/monoverse.json'),
-      '﻿{"sourceRoots":["src"],"preset":"default"}\n',
+      '﻿{"areas":{"src":{"preset":"default"}}}\n',
     );
     const contents = await read('packages/plain');
     expect(contents.check._tag).toBe('Checked');
@@ -314,8 +333,7 @@ describe('a branch no worktree has', () => {
       git(repo, 'checkout', '-q', '-b', 'checked');
       const commit: Record<string, string> = {
         '.gitignore': 'node_modules\n',
-        [core('monoverse.json')]:
-          '{"sourceRoots":["src"],"preset":"default"}\n',
+        [core('monoverse.json')]: '{"areas":{"src":{"preset":"default"}}}\n',
         [core('tsconfig.json')]:
           '{"extends":"@fixture/base/tsconfig.json","compilerOptions":{"paths":{"@/*":["./src/*"]}}}\n',
         [core('src/lib/index.ts')]: "export * from './deep.js';\n",
@@ -348,6 +366,7 @@ describe('a branch no worktree has', () => {
       expect(fromGit.contents.check).toEqual(fromGit.check);
       expect(fromGit.check).toEqual({
         _tag: 'Checked',
+        warnings: [],
         excepted: expect.any(Array),
         doors: expect.any(Array),
         violations: [
@@ -383,8 +402,7 @@ describe('a branch no worktree has', () => {
         'tsconfig.base.json':
           '{"compilerOptions":{"paths":{"@core/*":["./packages/core/src/*"]}}}\n',
         [core('tsconfig.json')]: '{"extends":"../../tsconfig.base.json"}\n',
-        [core('monoverse.json')]:
-          '{"sourceRoots":["src"],"preset":"default"}\n',
+        [core('monoverse.json')]: '{"areas":{"src":{"preset":"default"}}}\n',
         [core('src/lib/index.ts')]: "export * from './deep.js';\n",
         [core('src/lib/deep.ts')]: 'export const deep = 1;\n',
         [core('src/alias.ts')]: "import '@core/lib/deep.ts';\n",
@@ -403,6 +421,7 @@ describe('a branch no worktree has', () => {
       const fromGit = await checkAt();
       expect(fromGit.check).toEqual({
         _tag: 'Checked',
+        warnings: [],
         excepted: expect.any(Array),
         doors: expect.any(Array),
         violations: [

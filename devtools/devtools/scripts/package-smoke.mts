@@ -148,7 +148,7 @@ try {
   const project = path.join(testRoot, 'project');
   for (const [file, text] of Object.entries({
     'package.json': '{"name":"smoke"}',
-    'monoverse.json': '{"sourceRoots":["src"],"preset":"default"}',
+    'monoverse.json': '{"areas":{"src":{"preset":"default"}}}',
     'src/a/b.ts': 'export const b = 1;',
     'src/a/index.ts': "export * from './b.ts';",
     'src/main.ts': "import { b } from './a/b.ts';",

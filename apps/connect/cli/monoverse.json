@@ -1,28 +1,31 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "sourceRoots": ["src"],
   "ignore": ["**/tests/**", "**/*.test.ts"],
-  "preset": "kabuki",
-  "exceptions": [
-    {
-      "from": "src/commands/",
-      "to": "src/services/*/real/index.ts",
-      "reason": "The commands are main.ts split by command: each puts the real Services together for its command."
-    },
-    {
-      "from": "src/commands/",
-      "to": "src/folders/index.ts",
-      "reason": "Every command finds its Computer's folders."
-    },
-    {
-      "from": "src/commands/run/serve.ts",
-      "to": "src/actor-cli/index.ts",
-      "reason": "Running a Computer runs the Cli."
-    },
-    {
-      "from": "src/commands/run/serve.ts",
-      "to": "src/devtools/index.ts",
-      "reason": "Running a Computer runs the Cli headless and shows it in DevTools."
+  "areas": {
+    "src": {
+      "preset": "kabuki",
+      "exceptions": [
+        {
+          "from": "src/commands/",
+          "to": "src/services/*/real/index.ts",
+          "reason": "The commands are main.ts split by command: each puts the real Services together for its command."
+        },
+        {
+          "from": "src/commands/",
+          "to": "src/folders/index.ts",
+          "reason": "Every command finds its Computer's folders."
+        },
+        {
+          "from": "src/commands/run/serve.ts",
+          "to": "src/actor-cli/index.ts",
+          "reason": "Running a Computer runs the Cli."
+        },
+        {
+          "from": "src/commands/run/serve.ts",
+          "to": "src/devtools/index.ts",
+          "reason": "Running a Computer runs the Cli headless and shows it in DevTools."
+        }
+      ]
     }
-  ]
+  }
 }

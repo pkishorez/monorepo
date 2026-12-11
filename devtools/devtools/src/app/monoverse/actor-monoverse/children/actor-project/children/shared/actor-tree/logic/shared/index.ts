@@ -31,6 +31,7 @@ export type {
   SelectionFindings,
   Structure,
   TreePackage,
+  Warned,
   TreeProps,
 } from './shape.js';
 export type {

@@ -8,10 +8,8 @@ export const treeInput = ({
 }: InstanceOf<typeof PackageShape, 'Contents'>) => ({
   open: [
     ...new Set([
-      ...foldersHolding(state.contents.path, state.contents.sourceRoots),
-      ...state.contents.sourceRoots.filter(
-        (root) => root !== state.contents.path,
-      ),
+      ...foldersHolding(state.contents.path, state.contents.areas),
+      ...state.contents.areas.filter((area) => area !== state.contents.path),
     ]),
   ],
 });
@@ -38,6 +36,10 @@ export const treeProps = ({
           }),
         )
       : [],
+  warned:
+    state.contents.check._tag === 'Checked'
+      ? state.contents.check.warnings
+      : [],
   excepted:
     state.contents.check._tag === 'Checked'
       ? state.contents.check.excepted.map(
@@ -53,7 +55,7 @@ export const treeProps = ({
       : [],
   doors:
     state.contents.check._tag === 'Checked' ? state.contents.check.doors : [],
-  sourceRoots: state.contents.sourceRoots,
+  areas: state.contents.areas,
   changes: props.changes,
   unchanged: props.unchanged,
   ignored: props.ignored,

@@ -1,5 +1,14 @@
 {
-  "sourceRoots": ["src"],
-  "preset": "kabuki",
-  "rules": { "imports": { "doors": ["shared"] } }
+  "areas": {
+    "src": {
+      "preset": "kabuki",
+      "rules": {
+        "imports": {
+          "doors": [
+            "shared"
+          ]
+        }
+      }
+    }
+  }
 }

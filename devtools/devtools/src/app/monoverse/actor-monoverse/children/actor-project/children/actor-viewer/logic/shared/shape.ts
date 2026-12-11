@@ -24,7 +24,7 @@ const FolderFields = {
   title: Schema.String,
   files: Schema.Array(Schema.String),
   changed: Schema.Array(ChangedPathSchema),
-  sourceRoots: Schema.NullOr(Schema.Array(Schema.String)),
+  areas: Schema.NullOr(Schema.Array(Schema.String)),
 };
 
 export const FolderSettingsSchema = Schema.Struct({

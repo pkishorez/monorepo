@@ -41,6 +41,15 @@ const ExceptedLinkSchema = Schema.Struct({
 
 export type ExceptedLink = typeof ExceptedLinkSchema.Type;
 
+const WarnedSchema = Schema.Struct({
+  from: Schema.String,
+  line: Schema.Number,
+  column: Schema.Number,
+  message: Schema.String,
+});
+
+export type Warned = typeof WarnedSchema.Type;
+
 export interface Findings {
   readonly violations: ReadonlyMap<string, number>;
   readonly cycles: ReadonlyMap<string, number>;
@@ -68,6 +77,7 @@ export interface Finding {
 
 export interface SelectionFindings {
   readonly violations: ReadonlyArray<Finding>;
+  readonly warnings: ReadonlyArray<Finding>;
   readonly excepted: ReadonlyArray<Finding>;
 }
 
@@ -78,11 +88,12 @@ const TreePropsSchema = Schema.Struct({
   packages: Schema.Array(TreePackageSchema),
   links: Schema.Array(ImportSchema),
   broken: Schema.Array(BrokenLinkSchema),
+  warned: Schema.Array(WarnedSchema),
   excepted: Schema.Array(ExceptedLinkSchema),
   doors: Schema.Array(Schema.String),
   shown: ShownSchema,
   outside: Schema.Boolean,
-  sourceRoots: Schema.NullOr(Schema.Array(Schema.String)),
+  areas: Schema.NullOr(Schema.Array(Schema.String)),
   changes: Schema.NullOr(Schema.Array(ChangedPathSchema)),
   unchanged: UnchangedSchema,
   ignored: Schema.Boolean,
@@ -127,7 +138,7 @@ export const TreeShape = Actor.define('Tree', {
     Viewed: {
       path: Schema.String,
       files: Schema.Array(Schema.String),
-      sourceRoots: Schema.NullOr(Schema.Array(Schema.String)),
+      areas: Schema.NullOr(Schema.Array(Schema.String)),
     },
   },
 });

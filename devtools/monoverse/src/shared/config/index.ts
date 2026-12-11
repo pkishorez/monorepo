@@ -6,7 +6,10 @@ import { isInside } from '../tree/index.ts';
 export const configFile = 'monoverse.json';
 
 export const presets: Readonly<Record<PresetName, Rules>> = {
-  default: { imports: { doors: ['shared'] } },
+  default: {
+    imports: { doors: ['shared', 'contract'] },
+    contracts: { folders: ['contract'] },
+  },
   kabuki: {
     imports: {
       doors: [
@@ -27,6 +30,13 @@ export const presets: Readonly<Record<PresetName, Rules>> = {
       folders: ['capabilities/*/contract', 'services/*/contract'],
       required: ['services/*/contract'],
     },
+    restrictions: [
+      {
+        from: '**/logic/**',
+        to: 'react',
+        reason: 'logic/ is pure and imports no React; components go in view/.',
+      },
+    ],
   },
 };
 
@@ -50,8 +60,18 @@ export const matches = (path: string, glob: string): boolean =>
   posix.matchesGlob(path, `${glob}/**`) ||
   (glob.endsWith('/**') && posix.matchesGlob(path, glob.slice(0, -3)));
 
+export const areaOf = (config: Config, path: string): Area | undefined =>
+  config.areas.reduce<Area | undefined>(
+    (best, area) =>
+      holds(area, path) &&
+      (best === undefined || area.folder.length > best.folder.length)
+        ? area
+        : best,
+    undefined,
+  );
+
 export const isChecked = (config: Config, path: string): boolean =>
-  config.sourceRoots.some((root) => path === root || isInside(path, root)) &&
+  areaOf(config, path) !== undefined &&
   !/\.d\.[cm]?ts$/.test(path) &&
   !/\.min\.[cm]?js$/.test(path) &&
   !config.ignore.some((glob) => matches(path, glob));
@@ -59,18 +79,28 @@ export const isChecked = (config: Config, path: string): boolean =>
 export interface Rules {
   readonly imports?: ImportsRule;
   readonly contracts?: ContractsRule;
+  readonly restrictions?: readonly Pass[];
 }
 export interface Pass {
   readonly from: string;
   readonly to: string;
   readonly reason: string;
 }
-export interface Config {
-  readonly sourceRoots: readonly string[];
-  readonly ignore: readonly string[];
+export interface Door {
+  readonly path: string;
+  readonly reason: string;
+}
+export interface Area {
+  readonly name: string;
+  readonly folder: string;
   readonly rules: Rules;
+  readonly doors: readonly Door[];
   readonly exceptions: readonly Pass[];
   readonly restrictions: readonly Pass[];
+}
+export interface Config {
+  readonly ignore: readonly string[];
+  readonly areas: readonly Area[];
 }
 export type PresetName = 'default' | 'kabuki';
 export type ConfigResult =
@@ -88,72 +118,153 @@ const invalid = (message: string): never => {
   throw new Invalid(message);
 };
 
+const holds = (area: Area, path: string): boolean =>
+  path === area.folder || isInside(path, area.folder);
+
+const moved: Readonly<Record<string, string>> = {
+  sourceRoots:
+    'Name each folder it listed as an area: "areas": { "src": { "preset": "default" } }.',
+  preset: 'Give it to each area: "areas": { "src": { "preset": … } }.',
+  rules: 'Give them to each area: "areas": { "src": { "rules": … } }.',
+  doors:
+    'List each door in the area that holds it, with its reason: "areas": { "src": { "doors": [{ "path": …, "reason": … }] } }.',
+  exceptions:
+    'List each one in the area its "from" is in: "areas": { "src": { "exceptions": […] } }.',
+  restrictions:
+    'List each one in the area its "from" is in: "areas": { "src": { "restrictions": […] } }.',
+};
+
 const readConfig = (json: unknown): Config => {
   const top = object(json, 'the file');
-  keys(
-    top,
-    [
-      '$schema',
-      'sourceRoots',
-      'ignore',
-      'preset',
-      'rules',
-      'doors',
-      'exceptions',
-      'restrictions',
-    ],
-    '',
+  const old = Object.keys(top).find((key) => Object.hasOwn(moved, key));
+  if (old !== undefined)
+    invalid(
+      `has "${old}" at the top, where it no longer belongs. ${moved[old]}`,
+    );
+  keys(top, ['$schema', 'ignore', 'areas'], '');
+  if (top.areas === undefined) invalid('needs "areas".');
+  const areas = Object.entries(object(top.areas, '"areas"')).map(
+    ([name, given]) => readArea(name, given),
   );
-  if (Object.hasOwn(top, 'preset') === Object.hasOwn(top, 'rules'))
-    invalid('needs exactly one of "preset" and "rules".');
-  return {
-    sourceRoots: strings(top.sourceRoots, 'sourceRoots', true).map(folder),
+  if (areas.length === 0) invalid('"areas" must name at least one folder.');
+  for (const [i, area] of areas.entries()) {
+    const twin = areas.slice(0, i).find((a) => a.folder === area.folder);
+    if (twin !== undefined)
+      invalid(`"areas" has "${twin.name}" and "${area.name}", one folder.`);
+  }
+  const config = {
     ignore:
       top.ignore === undefined ? [] : strings(top.ignore, 'ignore').map(glob),
-    rules: withDoorFiles(
-      Object.hasOwn(top, 'preset') ? preset(top.preset) : rules(top.rules),
-      top.doors,
-    ),
-    exceptions: passes(top.exceptions, 'exceptions'),
-    restrictions: passes(top.restrictions, 'restrictions'),
+    areas,
   };
-};
-
-const withDoorFiles = (given: Rules, doors: unknown): Rules => {
-  if (doors === undefined) return given;
-  if (given.imports === undefined)
-    return invalid('has "doors", but its rules have no imports rule to open.');
-  return {
-    ...given,
-    imports: {
-      ...given.imports,
-      doorFiles: strings(doors, 'doors').map(doorFile),
-    },
-  };
-};
-
-const doorFile = (entry: string): string => {
-  const clean = entry.replace(/^(\.\/)+/, '');
-  if (
-    !/\.[cm]?[jt]sx?$/.test(clean) ||
-    clean.startsWith('/') ||
-    clean.split('/').includes('..')
-  )
-    invalid(
-      `"doors" has "${entry}", which is not a source file inside the package, such as "src/plugin.ts".`,
+  for (const area of areas) {
+    area.doors.forEach(({ path }, i) =>
+      held(config, area, path, `doors[${i}].path`, path),
     );
-  return clean;
+    for (const key of ['exceptions', 'restrictions'] as const)
+      area[key].forEach(({ from }, i) =>
+        held(config, area, fixedPart(from), `${key}[${i}].from`, from),
+      );
+  }
+  return config;
+};
+
+const readArea = (name: string, value: unknown): Area => {
+  const at = `areas.${name}`;
+  const given = object(value, `"${at}"`);
+  keys(
+    given,
+    ['preset', 'rules', 'doors', 'exceptions', 'restrictions'],
+    `${at}.`,
+  );
+  if (Object.hasOwn(given, 'preset') === Object.hasOwn(given, 'rules'))
+    invalid(`"${at}" needs exactly one of "preset" and "rules".`);
+  const read = Object.hasOwn(given, 'preset')
+    ? preset(given.preset, `${at}.preset`)
+    : rules(given.rules, `${at}.rules`);
+  if (given.doors !== undefined && read.imports === undefined)
+    invalid(`"${at}" has "doors", but its rules have no imports rule to open.`);
+  return {
+    name,
+    folder: folder(name),
+    rules: read,
+    doors: doors(given.doors, `${at}.doors`),
+    exceptions: passes(given.exceptions, `${at}.exceptions`),
+    restrictions: passes(given.restrictions, `${at}.restrictions`),
+  };
+};
+
+const fixedPart = (from: string): string => {
+  const parts = from.split('/');
+  const end = parts.findIndex((part) => /[*?[\]{}()!]/.test(part));
+  return (end === -1 ? parts : parts.slice(0, end)).join('/');
+};
+
+const held = (
+  config: Config,
+  area: Area,
+  path: string,
+  key: string,
+  written: string,
+): void => {
+  const owner = areaOf(config, path);
+  if (owner === area) return;
+  invalid(
+    `"areas.${area.name}.${key}" is "${written}", which is not in the area "${area.name}". ${
+      owner === undefined
+        ? 'No area holds it.'
+        : `Move it to the area "${owner.name}".`
+    }`,
+  );
+};
+
+const doors = (value: unknown, what: string): readonly Door[] =>
+  entries(value, what).map(({ at, given }) => {
+    const entry = object(
+      given,
+      `"${at}", a door's { "path": …, "reason": … },`,
+    );
+    keys(entry, ['path', 'reason'], `${at}.`);
+    const { path } = entry;
+    const clean =
+      typeof path === 'string'
+        ? path.replace(/^(\.\/)+/, '').replace(/\/+$/, '')
+        : '';
+    if (
+      clean === '' ||
+      clean === '.' ||
+      clean.startsWith('/') ||
+      clean.split('/').includes('..') ||
+      clean.includes('*')
+    )
+      invalid(
+        `"${at}.path" must be one module folder or source file inside the package, such as "src/core" or "src/plugin.ts".`,
+      );
+    return { path: clean, reason: why(entry, at) };
+  });
+
+const entries = (
+  value: unknown,
+  what: string,
+): ReadonlyArray<{ readonly at: string; readonly given: unknown }> => {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) return invalid(`"${what}" must be a list.`);
+  return value.map((given: unknown, i) => ({ at: `${what}[${i}]`, given }));
+};
+
+const why = (entry: Record<string, unknown>, at: string): string => {
+  const { reason } = entry;
+  return typeof reason === 'string' && reason.trim() !== ''
+    ? reason
+    : invalid(`"${at}.reason" must say why.`);
 };
 
 const glob = (entry: string): string =>
   entry.replace(/^(\.\/)+/, '').replace(/\/+$/, '/**');
 
-const passes = (value: unknown, what: string): readonly Pass[] => {
-  if (value === undefined) return [];
-  if (!Array.isArray(value)) return invalid(`"${what}" must be a list.`);
-  return value.map((item: unknown, i) => {
-    const at = `${what}[${i}]`;
-    const entry = object(item, `"${at}"`);
+const passes = (value: unknown, what: string): readonly Pass[] =>
+  entries(value, what).map(({ at, given }) => {
+    const entry = object(given, `"${at}"`);
     keys(entry, ['from', 'to', 'reason'], `${at}.`);
     const path = (key: 'from' | 'to'): string => {
       const text = entry[key];
@@ -165,62 +276,56 @@ const passes = (value: unknown, what: string): readonly Pass[] => {
         );
       return glob(text);
     };
-    const reason = entry.reason;
-    if (typeof reason !== 'string' || reason.trim() === '')
-      invalid(`"${at}.reason" must say why.`);
-    return { from: path('from'), to: path('to'), reason: reason as string };
+    const reason = why(entry, at);
+    return { from: path('from'), to: path('to'), reason };
   });
-};
 
-const preset = (value: unknown): Rules => {
+const preset = (value: unknown, at: string): Rules => {
   if (typeof value === 'string' && Object.hasOwn(presets, value))
     return presets[value as PresetName];
   return invalid(
-    `"preset" is ${JSON.stringify(value)}; use one of ${Object.keys(presets)
+    `"${at}" is ${JSON.stringify(value)}; use one of ${Object.keys(presets)
       .map((name) => `"${name}"`)
       .join(', ')}.`,
   );
 };
 
-const rules = (value: unknown): Rules => {
-  const given = object(value, '"rules"');
-  keys(given, ['imports', 'contracts'], 'rules.');
+const rules = (value: unknown, at: string): Rules => {
+  const given = object(value, `"${at}"`);
+  keys(given, ['imports', 'contracts'], `${at}.`);
+  const patterns = (list: unknown, what: string) =>
+    strings(list, `${at}.${what}`).map(pattern);
   const result: { imports?: ImportsRule; contracts?: ContractsRule } = {};
   if (given.imports !== undefined) {
-    const imports = object(given.imports, '"rules.imports"');
-    keys(imports, ['doors', 'trees'], 'rules.imports.');
+    const imports = object(given.imports, `"${at}.imports"`);
+    keys(imports, ['doors', 'trees'], `${at}.imports.`);
     result.imports = {
-      doors: strings(imports.doors, 'rules.imports.doors').map(pattern),
+      doors: patterns(imports.doors, 'imports.doors'),
       ...(imports.trees === undefined
         ? {}
-        : {
-            trees: strings(imports.trees, 'rules.imports.trees').map(pattern),
-          }),
+        : { trees: patterns(imports.trees, 'imports.trees') }),
     };
   }
   if (given.contracts !== undefined) {
-    const contracts = object(given.contracts, '"rules.contracts"');
-    keys(contracts, ['folders', 'required'], 'rules.contracts.');
+    const contracts = object(given.contracts, `"${at}.contracts"`);
+    keys(contracts, ['folders', 'required'], `${at}.contracts.`);
     result.contracts = {
-      folders: strings(contracts.folders, 'rules.contracts.folders').map(
-        pattern,
-      ),
+      folders: patterns(contracts.folders, 'contracts.folders'),
       ...(contracts.required === undefined
         ? {}
-        : {
-            required: strings(
-              contracts.required,
-              'rules.contracts.required',
-            ).map(pattern),
-          }),
+        : { required: patterns(contracts.required, 'contracts.required') }),
     };
   }
   return result;
 };
 
 const folder = (entry: string): string => {
-  if (entry.startsWith('/') || entry.split('/').includes('..'))
-    invalid(`"sourceRoots" has "${entry}", which is not inside the package.`);
+  if (
+    entry.trim() === '' ||
+    entry.startsWith('/') ||
+    entry.split('/').includes('..')
+  )
+    invalid(`"areas" has "${entry}", which is not inside the package.`);
   const clean = posix.normalize(entry).replace(/\/$/, '');
   return clean === '.' ? '' : clean;
 };
@@ -253,16 +358,7 @@ const keys = (
     );
 };
 
-const strings = (
-  value: unknown,
-  what: string,
-  required = false,
-): readonly string[] => {
-  if (value === undefined && required) invalid(`needs "${what}".`);
-  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string'))
-    invalid(`"${what}" must be a list of strings.`);
-  const list = value as readonly string[];
-  if (required && list.length === 0)
-    invalid(`"${what}" must name at least one folder.`);
-  return list;
-};
+const strings = (value: unknown, what: string): readonly string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string')
+    ? value
+    : invalid(`"${what}" must be a list of strings.`);

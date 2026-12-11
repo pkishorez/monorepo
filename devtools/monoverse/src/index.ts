@@ -1,4 +1,5 @@
 export {
+  areaOf,
   configFile,
   isChecked,
   matches,
@@ -22,8 +23,10 @@ export {
 } from './shared/tree/index.ts';
 
 export type {
+  Area,
   Config,
   ConfigResult,
+  Door,
   Pass,
   PresetName,
   Rules,
@@ -40,5 +43,6 @@ export type {
   Project,
   Violation,
   ViolationKind,
+  Warning,
 } from './project/index.ts';
 export type { Tree } from './shared/tree/index.ts';

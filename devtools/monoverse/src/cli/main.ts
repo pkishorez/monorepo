@@ -104,22 +104,29 @@ const main = (args: readonly string[]): number => {
   const path = (file: string) => posixPath(relative(cwd, join(root, file)));
   let problems = 0;
   let failed = 0;
+  let warnings = 0;
   for (const report of reports) {
     const told = tell(report, path);
-    if (told.length === 0) continue;
+    const warned = warn(report, path);
+    if (told.length + warned.length === 0) continue;
     problems += told.length;
-    failed += 1;
+    warnings += warned.length;
+    if (told.length > 0) failed += 1;
     console.log(`${report.path === '' ? '.' : report.path}`);
-    for (const line of told) console.log(`  ${line}`);
+    for (const line of [...told, ...warned]) console.log(`  ${line}`);
     console.log('');
   }
   const packages = `${reports.length} ${reports.length === 1 ? 'package' : 'packages'}`;
+  const aside =
+    warnings === 0
+      ? ''
+      : `, and ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`;
   if (problems === 0) {
-    console.log(`monoverse: checked ${packages}, no problems.`);
+    console.log(`monoverse: checked ${packages}, no problems${aside}.`);
     return 0;
   }
   console.log(
-    `monoverse: ${problems} ${problems === 1 ? 'problem' : 'problems'} in ${failed} of ${packages}.`,
+    `monoverse: ${problems} ${problems === 1 ? 'problem' : 'problems'} in ${failed} of ${packages}${aside}.`,
   );
   return 1;
 };
@@ -139,6 +146,16 @@ const tell = (
       );
   }
 };
+
+const warn = (
+  { result }: PackageReport,
+  path: (file: string) => string,
+): readonly string[] =>
+  result._tag === 'Checked'
+    ? result.warnings.map(
+        (w) => `${path(w.file)}:${w.line}:${w.column}  warning: ${w.message}`,
+      )
+    : [];
 
 const envWithoutHookGitDir = (({ GIT_DIR, ...rest }) =>
   rest.GIT_WORK_TREE === undefined ? rest : { GIT_DIR, ...rest })(process.env);

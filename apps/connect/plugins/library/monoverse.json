@@ -1,7 +1,27 @@
 {
   "$schema": "../../../../devtools/monoverse/schema.json",
-  "sourceRoots": ["src"],
   "ignore": ["**/tests/**", "**/*.test.ts"],
-  "preset": "kabuki",
-  "doors": ["src/plugin.ts", "src/actions.ts", "src/tables.ts", "src/links.ts"]
+  "areas": {
+    "src": {
+      "preset": "kabuki",
+      "doors": [
+        {
+          "path": "src/plugin.ts",
+          "reason": "The ui/ calls the Plugin this defines and the server/ serves it, so both name it."
+        },
+        {
+          "path": "src/actions.ts",
+          "reason": "The ui/ sends these actions, and reads their answers and limits from the shapes the server answers in."
+        },
+        {
+          "path": "src/tables.ts",
+          "reason": "The server/ keeps its rows in this table, and the ui/ shows them in the same words: kinds, wants and cuts."
+        },
+        {
+          "path": "src/links.ts",
+          "reason": "The ui/ must read a link as the server/ does, so an item being added is known as the same one, with the same site and title."
+        }
+      ]
+    }
+  }
 }

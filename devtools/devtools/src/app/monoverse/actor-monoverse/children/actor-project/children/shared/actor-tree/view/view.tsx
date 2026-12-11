@@ -41,11 +41,12 @@ export function Body({
     packages,
     links,
     broken,
+    warned,
     excepted,
     doors,
     shown,
     outside,
-    sourceRoots,
+    areas,
     changes,
     unchanged,
     ignored: ignoredShown,
@@ -114,9 +115,9 @@ export function Body({
     return all.filter(
       ({ node }) =>
         (!hiding || changeOf.has(node.path)) &&
-        (ignoredShown || !isIgnored(node.path, sourceRoots)),
+        (ignoredShown || !isIgnored(node.path, areas)),
     );
-  }, [tree, isOpen, hiding, changeOf, ignoredShown, sourceRoots]);
+  }, [tree, isOpen, hiding, changeOf, ignoredShown, areas]);
   const faded = useCallback(
     (path: string) =>
       isOutside(path) ||
@@ -164,6 +165,7 @@ export function Body({
     selected,
     base,
     broken,
+    warned,
     excepted,
     packages,
   );
@@ -175,8 +177,8 @@ export function Body({
     return (path: string) => !kept.has(path) && !isWithin(path, selected);
   }, [selected, connections]);
   const ignored = useCallback(
-    (path: string) => isIgnored(path, sourceRoots),
-    [sourceRoots],
+    (path: string) => isIgnored(path, areas),
+    [areas],
   );
 
   const latest = useRef({

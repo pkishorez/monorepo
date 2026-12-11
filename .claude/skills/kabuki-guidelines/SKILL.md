@@ -51,7 +51,7 @@ A door is open to everything inside the folder that holds it:
 `actor-tree/logic/shared/` is open to all of `actor-tree/`, its `view/`
 and its Children alike. `monoverse lint` from
 [@kestack/monoverse](../../../devtools/monoverse/README.md) checks all of
-this in every package whose `monoverse.json` sets `"preset": "kabuki"`;
+this in every area whose `monoverse.json` sets `"preset": "kabuki"`;
 the files its `ignore` names, such as tests, are skipped.
 
 ## The app
@@ -306,9 +306,8 @@ Anything that branches on data or computes belongs in `logic/`.
 
 ## Rules
 
-`monoverse lint` checks rules 2 and 3, and the first half of 4 where the
-package's `monoverse.json` restricts `logic/` from `react`, as DevTools'
-does. `vp lint` checks rule 8 with `monoverse/no-comments`. The rest are for
+`monoverse lint` checks rules 2 and 3, and the first half of 4: the preset
+refuses `react` in `logic/`. `vp lint` checks rule 8 with `monoverse/no-comments`. The rest are for
 review.
 
 1. **Closed folders.** Each folder holds only its listed names. Only the

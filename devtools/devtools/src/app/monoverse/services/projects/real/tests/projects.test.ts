@@ -54,7 +54,7 @@ const answers: Partial<
     Effect.succeed({
       path: 'packages/a',
       files: [],
-      sourceRoots: ['packages/a/src'],
+      areas: ['packages/a/src'],
       imports: [
         ['packages/a/src/x/y.ts', 'packages/a/src/z.ts'],
         ['packages/a/src/z.ts', 'packages/a/src/x/y.ts'],
@@ -62,6 +62,7 @@ const answers: Partial<
       check: {
         _tag: 'Checked',
         violations: [violation],
+        warnings: [],
         excepted: [],
         doors: [],
       },
@@ -109,6 +110,7 @@ describe('Projects service', () => {
         expect(check).toEqual({
           _tag: 'Checked',
           violations: [violation],
+          warnings: [],
           excepted: [],
           doors: [],
         });

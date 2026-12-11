@@ -4,22 +4,34 @@ The rules this monorepo's code follows: the folder rules a package's monoverse.j
 
 ## Big picture
 
-A codebase stays easy to change when every folder is private and code is
-shared only through a few named folders. A package says which folders those
-are in one `monoverse.json` beside its `package.json`. `monoverse lint`
-checks it from the command line, in a commit hook and in CI, and the
-Monoverse Tool in [@kestack/devtools](../devtools/README.md) marks the same
-problems on the package's folder tree, through the same functions. A
-package without a `monoverse.json` is not checked.
+A package is one job, split into a tree of smaller ones. Each folder with an
+index file is a **module**: one part, private behind that file. A module
+imports only its children. A sibling or a parent is imported only through a
+**door**, or by a single **exception** with its reason. Few doors and
+exceptions mean the folders follow the parts, and the package stays easy to
+change.
 
-A folder with an index file is a **module**. A file may import any file in
-its own module; below it, the index file of any module, at any depth;
-beside or above it, only a **door**: the index file of a door folder such as
-`logic/shared/`, or of a folder directly inside one. A package can let a
-few imports through with `exceptions`, and refuse more with
-`restrictions`, each with its reason. Beside its violations, a check tells
-each import a door or an exception lets through, so a view can show where
-the parent-to-child rule bends.
+```text
+src/main.ts ──► src/app ──► src/app/view       a child: always open
+                  │
+                  └───────► src/shared         beside it: only a door
+```
+
+A package says what its rules are in one `monoverse.json` beside its
+`package.json`, by **area**: a folder, with a preset or its own rules, and
+its own doors, exceptions and restrictions. `monoverse lint` checks it from
+the command line, in a commit hook and in CI, and the Monoverse Tool in
+[@kestack/devtools](../devtools/README.md) marks the same problems on the
+package's folder tree, through the same functions. A package without a
+`monoverse.json` is not checked.
+
+A file may import any file in its own module; below it, the index file of
+any module, at any depth; beside or above it, only a door. Doors, opened by
+a preset's folder names such as `shared/` or named one by one, are open to
+everything below the folder that holds them. Modules that import each other
+in a cycle are a problem, whatever lets the imports through. Beside its
+violations, a check tells each import a door or an exception lets through,
+so a view can show where the parent-to-child rule bends.
 
 Every import is followed the way TypeScript and Node follow it: relative
 paths, `.js` written for `.ts`, folder index files, tsconfig `paths`
@@ -30,9 +42,9 @@ package is judged, in an `import`, an `export … from` or an `import()` of
 a string literal, type-only ones included. A file in another package,
 nested ones included, or in `node_modules`, is not.
 
-The `kabuki` preset fills the doors in for a Kabuki app, following the
+The `kabuki` preset fills the rules in for a Kabuki app, following the
 [kabuki-guidelines](../../.claude/skills/kabuki-guidelines/SKILL.md) skill.
-It is meant to replace [laymos](../laymos/README.md) lint.
+Monoverse is meant to replace [laymos](../laymos/README.md) lint.
 
 It also holds the oxlint rules the code inside each file follows, such as
 `no-comments`, `no-star` and `values-before-types`, so every rule this
@@ -58,8 +70,9 @@ pnpm add -D @kestack/monoverse
 | `checkProject`     | Checks every package with a `monoverse.json`, or the ones named, and reports each package's problems and the imports a door or an exception lets through. |
 | `configFile`       | The file name, `monoverse.json`.                                                                                                                          |
 | `parseConfig`      | Reads a `monoverse.json`'s text into its settings, with the preset expanded, or says what is wrong.                                                       |
+| `areaOf`           | The area a file of the package belongs to, the one with the longest folder that holds it, or none.                                                        |
 | `presets`          | The ready-made rules, `default` and `kabuki`.                                                                                                             |
-| `isChecked`        | Whether a package checks a file: inside a source root, not a declaration or minified file, and not ignored.                                               |
+| `isChecked`        | Whether a package checks a file: inside an area, not a declaration or minified file, and not ignored.                                                     |
 | `matches`          | Whether a glob matches a path, a folder or package name covering everything inside it.                                                                    |
 | `sourceExtensions` | The extensions of the files the rules read.                                                                                                               |
 | `isSource`         | Whether a file has one of those extensions.                                                                                                               |
@@ -94,16 +107,23 @@ packages that hold a staged file, each one whole, for a commit hook.
 ```json
 {
   "$schema": "./node_modules/@kestack/monoverse/schema.json",
-  "sourceRoots": ["src"],
   "ignore": ["**/tests/**", "**/*.test.ts"],
-  "preset": "kabuki"
+  "areas": {
+    "src": {
+      "preset": "default",
+      "doors": [
+        { "path": "src/core/actor", "reason": "Every part is built on Actors." }
+      ]
+    },
+    "src/app": { "preset": "kabuki" }
+  }
 }
 ```
 
 ```text
 $ monoverse lint
 packages/invalid
-  packages/invalid/monoverse.json:1:1  monoverse.json needs exactly one of "preset" and "rules".
+  packages/invalid/monoverse.json:1:1  monoverse.json "areas.src" needs exactly one of "preset" and "rules".
 
 packages/web
   packages/web/src/start.ts:1:22  './feature/part.ts' reaches inside src/feature. Import src/feature through its index file, and export what you need from there.
@@ -111,28 +131,35 @@ packages/web
 monoverse: 2 problems in 2 of 2 packages.
 ```
 
-- `sourceRoots` are the folders checked, relative to the package; `"."`
-  is the whole package. `ignore` are globs of files skipped.
-- Give exactly one of `preset` and `rules`. Any other key is an error, and
-  a broken `monoverse.json` is told once, on itself.
-- `default` has one door, `shared`. `kabuki` has the doors `logic/shared`,
-  `view/shared`, `children/shared`, `capabilities/*/contract`,
-  `services/*/contract`, `server/rpc/contract`, `server/rpc/*/contract`,
-  `server/db`, `http/*/contract` and `mcp/*/contract`, and requires each
-  `services/<name>/` to have its `contract/`, which exports only
-  `Context.Service` and error classes as values.
+- Each key of `areas` is a folder, relative to the package; `"."` is the
+  whole package. A file belongs to the area with the longest folder that
+  holds it, and takes nothing from an area around it. A file in no area is
+  not checked. `ignore` are globs of files skipped, in every area.
+- Every path and glob is relative to the package, in an area too.
+- An area has exactly one of `preset` and `rules`, and may have `doors`,
+  `exceptions` and `restrictions`. Any other key is an error, and a broken
+  `monoverse.json` is told once, on itself.
+- `default` has two door folders, `shared/` and `contract/`. A `contract/`
+  exports only `Context.Service` and error classes as values.
+- `kabuki` has the door folders `logic/shared`, `view/shared`,
+  `children/shared`, `capabilities/*/contract`, `services/*/contract`,
+  `server/rpc/contract`, `server/rpc/*/contract`, `server/db`,
+  `http/*/contract` and `mcp/*/contract`. It requires each
+  `services/<name>/` to have its `contract/`, holds it and
+  `capabilities/*/contract/` to the same rule as above, and refuses `react`
+  in any `logic/`.
 - `kabuki` also has the tree `stories`, which follows the Actor tree: a
   `stories/` folder may import the index file of the folder that holds
   it, `actor-x/stories/` its Actor's `actor-x/index.ts`, and the
   `stories/index.ts` of any Actor below that one, at any depth. Nothing
-  else beside or above it that a door does not open. In a package's own
+  else beside or above it that a door does not open. In an area's own
   `rules`, `imports.trees` names such folders.
-- `doors` names source files, relative to the package, that open as doors
-  on top of the imports rule: every file below a door file's folder may
-  import it. A Connect Plugin opens `src/plugin.ts` and `src/actions.ts` to
-  its `src/ui/` this way.
+- Whether a module is a door is for the area that holds it to say: above,
+  code in `src/app` may import `src/shared/`, a door of `src`, and nothing
+  else beside `src/app`. A contract is judged by its own area, and an
+  import by the exceptions and restrictions of the area it is in.
 - Paths are printed from where it runs, so a terminal can open them. It
-  exits 1 on any problem.
+  exits 1 on any problem. A warning is printed too, and fails nothing.
 - With `--staged`, the files and their text are the index's, what the
   commit will hold, so a file staged in part is judged as staged. Imports
   are still resolved on the disk, so a target must also be there.
@@ -140,40 +167,73 @@ monoverse: 2 problems in 2 of 2 packages.
   `pnpm-workspace.yaml`, else the `workspaces` of `package.json`; when
   neither names any, every package is.
 
-### Let an import through, or refuse one
+### Open a door, let an import through, or refuse one
 
-Every glob is relative to the package, and a folder covers everything
-inside it. An exception lifts what the imports rule refuses; a restriction
-refuses more, and no exception lifts it. This is DevTools' own.
+Prefer none of these: move code below what uses it, or into `shared/`. When
+the tree cannot hold as it is, say so once, with the reason.
 
 ```json
 {
-  "sourceRoots": ["src"],
-  "ignore": ["**/tests/**", "**/*.test.ts", "**/*.test.tsx"],
-  "preset": "kabuki",
-  "exceptions": [
-    {
-      "from": "src/cli/serve/",
-      "to": "src/app/*/server/index.ts",
-      "reason": "The CLI hosts every Tool's server: it is the one place that puts them together."
+  "areas": {
+    "src": {
+      "preset": "kabuki",
+      "doors": [
+        {
+          "path": "src/plugin.ts",
+          "reason": "The ui/ calls the Plugin this defines and the server/ serves it."
+        }
+      ],
+      "exceptions": [
+        {
+          "from": "src/cli/serve/",
+          "to": "src/app/*/server/index.ts",
+          "reason": "The CLI hosts every Tool's server: it is the one place that puts them together."
+        }
+      ],
+      "restrictions": [
+        {
+          "from": "src/services/**",
+          "to": "react",
+          "reason": "A service runs outside React; only a View draws."
+        }
+      ]
     }
-  ],
-  "restrictions": [
-    {
-      "from": "src/**/logic/**",
-      "to": "react",
-      "reason": "logic/ is pure and imports no React; components go in view/."
-    }
-  ]
+  }
 }
 ```
 
+- A door's `path` is a module folder, which opens its index file, or a
+  source file. Either is open to every file below the folder that holds it:
+  `src/core/actor` to all of `src/core/`.
+- An exception lifts what the imports rule refuses, from one place to
+  another. A restriction refuses more, and no exception lifts it. Their
+  `from` and `to` are globs, and a folder covers everything inside it.
 - A restriction's `to` is a path in the package when the import lands on
   one, and otherwise the import as written: `"react"` covers `react` and
   `react/jsx-runtime`, and `"@effect/*"` every `@effect` package.
-- An exception that lets nothing through, and a restriction whose `from`
-  covers no checked file, are problems too, told once on the
-  `monoverse.json`, so neither outlives the code it was written for.
+- A door's `path` and an entry's `from` must be in the area that lists them.
+- A door no import needs, an exception that lets nothing through, and a
+  restriction whose `from` covers no checked file are problems too, told
+  once on the `monoverse.json`, so none outlives the code it was written
+  for. A preset's own restriction is never one.
+- More than three doors and exceptions named in one `monoverse.json` is a
+  warning. The folders a preset opens do not count.
+
+### Break a cycle
+
+Doors and exceptions let modules import each other, and nothing lets them do
+so in a circle:
+
+```text
+src/a/one.ts:1:19  '../b/index.ts' closes a cycle: src/a → src/b → src/a. Move what they share below one of them, or into a door that imports neither.
+```
+
+- The path names modules. A module above the importing file is named by the
+  file that was imported, since the rest of it was not.
+- A child that imports its parent through a door, and is imported by it, is
+  not a cycle by itself: at least one import in the path goes sideways.
+- The imports `stories/` makes as a tree are not counted, nor are imports
+  the rules already refuse.
 
 ### Check from a tool
 
@@ -200,11 +260,13 @@ project.importsOf('alias/src/start.ts');
 - `check({ packages })` checks only the packages named; one without a
   `monoverse.json` comes back `Unchecked`.
 - A Violation's `kind` is `inside`, `door`, `contract`, `restriction`,
-  `unused-exception` or `stale-restriction`; `to` is the file imported,
-  when there is one.
+  `cycle`, `unused-door`, `unused-exception` or `stale-restriction`; `to`
+  is the file imported, when there is one.
+- A `Checked` result gives `warnings` beside its `violations`, each of kind
+  `loose`: too many named doors and exceptions.
 - A `Checked` result also gives `excepted`, each import a door or an
   exception lets through, with `by` saying which, and `doors`, every door
-  folder that holds a checked file, so a view can mark the doors nothing
+  folder that holds a checked file and every named door, so a view can mark the doors nothing
   uses.
 - Imports are resolved on the disk under `root`, and only a file in
   `files` is a target. `read` may hand over each file's text instead of

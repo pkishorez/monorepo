@@ -56,11 +56,11 @@ export const Project = ProjectShape.build({
           emits: {
             Entered: ({ path }) => ({ _tag: 'Entered', package: path }),
             Opened: ({ path }) => ({ _tag: 'FileOpened', path }),
-            Viewed: ({ path, files, sourceRoots }) => ({
+            Viewed: ({ path, files, areas }) => ({
               _tag: 'FolderViewed',
               path,
               files,
-              sourceRoots,
+              areas,
             }),
           },
         }),
@@ -72,11 +72,11 @@ export const Project = ProjectShape.build({
           emits: {
             Left: () => ({ _tag: 'Left' }),
             Opened: ({ path }) => ({ _tag: 'FileOpened', path }),
-            Viewed: ({ path, files, sourceRoots }) => ({
+            Viewed: ({ path, files, areas }) => ({
               _tag: 'FolderViewed',
               path,
               files,
-              sourceRoots,
+              areas,
             }),
           },
         }),
@@ -89,11 +89,11 @@ export const Project = ProjectShape.build({
           props: packageProps,
           emits: {
             Opened: ({ path }) => ({ _tag: 'FileOpened', path }),
-            Viewed: ({ path, files, sourceRoots }) => ({
+            Viewed: ({ path, files, areas }) => ({
               _tag: 'FolderViewed',
               path,
               files,
-              sourceRoots,
+              areas,
             }),
           },
         }),

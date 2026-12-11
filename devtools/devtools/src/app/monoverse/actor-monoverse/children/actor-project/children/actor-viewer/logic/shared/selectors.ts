@@ -34,7 +34,7 @@ export function entriesOf(
   for (const path of paths) {
     const status = statusOf.get(path) ?? null;
     if (status === 'deleted' && !settings.deleted) continue;
-    const ignored = isIgnored(path, state.sourceRoots);
+    const ignored = isIgnored(path, state.areas);
     if (ignored && !settings.ignored) continue;
     entries.push({ path, status, ignored });
   }
@@ -56,7 +56,7 @@ function allOpen(
     state.base,
     state.files,
     state.changed,
-    state.sourceRoots,
+    state.areas,
     settings.unchanged,
     settings.deleted,
     settings.ignored,

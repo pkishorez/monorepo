@@ -103,6 +103,7 @@ const outlineColours = {
   uses: 'var(--outline-uses)',
   usedBy: 'var(--outline-used-by)',
   broken: 'var(--outline-broken)',
+  warned: 'var(--color-muted-foreground)',
   excepted: 'var(--outline-excepted)',
 };
 

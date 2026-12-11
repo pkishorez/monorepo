@@ -1,6 +1,9 @@
 {
   "$schema": "./schema.json",
-  "sourceRoots": ["src"],
   "ignore": ["src/tests/**"],
-  "preset": "default"
+  "areas": {
+    "src": {
+      "preset": "default"
+    }
+  }
 }
