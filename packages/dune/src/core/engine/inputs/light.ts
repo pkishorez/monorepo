@@ -1,5 +1,5 @@
-import type { Program } from '../../platform/webgl/index.ts';
-import { finePointer, inputs, join } from './inputs.ts';
+import type { Program } from '../gpu/index.ts';
+import { finePointer, inputs, join } from './sources.ts';
 
 /*
  * The light as one canvas reads it. What moves it is its Source: the

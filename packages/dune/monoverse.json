@@ -1,0 +1,23 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "ignore": ["**/tests/**"],
+  "areas": {
+    "src": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/core",
+          "reason": "react wraps the core in components, and the core never knows of it."
+        },
+        {
+          "path": "src/core/effect",
+          "reason": "lighting is written as an Effect, and the engine runs any Effect: what one is belongs to neither."
+        },
+        {
+          "path": "src/core/engine/gpu",
+          "reason": "inputs sets its values on the programs that passes builds and runs, so both need what a program is."
+        }
+      ]
+    }
+  }
+}

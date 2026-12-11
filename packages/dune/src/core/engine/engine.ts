@@ -1,22 +1,22 @@
-import type { EffectInstance } from '../effect/define/index.ts';
+import type { EffectInstance } from '../effect/index.ts';
 import {
   allocate,
   place,
   requestPaint,
   upload,
   type Api,
-} from '../platform/html-in-canvas/index.ts';
+} from './snapshot/index.ts';
+import { createTexture, createTriangle, type Program } from './gpu/index.ts';
+import { Clock, everyFrame } from './frame.ts';
 import {
-  createTexture,
-  createTriangle,
-  type Program,
-} from '../platform/webgl/index.ts';
-import { Clock, everyFrame } from './frame/index.ts';
-import { Lamps, type Lamp } from './lamps/index.ts';
-import { Light, type LightSource } from './light/index.ts';
+  Lamps,
+  Light,
+  Pointer,
+  type Lamp,
+  type LightSource,
+} from './inputs/index.ts';
 import { Passes } from './passes/index.ts';
-import { Pointer } from './pointer/index.ts';
-import { Meter, type Stats } from './stats/index.ts';
+import { Meter, type Stats } from './stats.ts';
 
 /*
  * The engine behind one canvas. It owns the WebGL context and, each frame

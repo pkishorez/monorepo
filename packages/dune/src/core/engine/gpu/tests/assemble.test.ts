@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defineEffect, num } from '../../effect/define/index.ts';
+import { defineEffect, num } from '../../../effect/index.ts';
 import {
   effectShader,
   isAnimated,

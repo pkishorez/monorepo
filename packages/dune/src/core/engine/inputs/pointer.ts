@@ -1,5 +1,4 @@
-import type { Program } from '../../platform/webgl/index.ts';
-import { MAX_CLICKS } from '../../shader/index.ts';
+import { MAX_CLICKS, type Program } from '../gpu/index.ts';
 
 /*
  * The pointer as effects read it: where it is, eased so a light glides

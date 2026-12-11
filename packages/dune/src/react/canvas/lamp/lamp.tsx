@@ -6,8 +6,8 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import type { Lamp as EngineLamp } from '../../core/index.ts';
-import { LampsContext } from '../canvas/index.ts';
+import type { Lamp as EngineLamp } from '../../../core/index.ts';
+import { LampsContext } from './context.ts';
 
 /*
  * A lamp is an element that gives off light: inside an <HtmlCanvas>, the

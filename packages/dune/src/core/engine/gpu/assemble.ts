@@ -1,4 +1,4 @@
-import type { EffectDefinition } from '../effect/define/index.ts';
+import type { EffectDefinition } from '../../effect/index.ts';
 import { COLOUR } from './colour.glsl.ts';
 import { INPUTS } from './inputs.glsl.ts';
 import { NOISE } from './noise.glsl.ts';

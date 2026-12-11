@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { Lamp } from '../../core/index.ts';
+import type { Lamp } from '../../../core/index.ts';
 
 /** How a lamp inside an <HtmlCanvas> joins it: returns its removal. */
 export type Lamps = { readonly add: (lamp: Lamp) => () => void };

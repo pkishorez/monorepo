@@ -16,7 +16,7 @@ import {
   type LightSource,
   type Stats,
 } from '../../core/index.ts';
-import { LampsContext, type Lamps } from './context.ts';
+import { LampsContext, type Lamps } from './lamp/index.ts';
 import { useApi } from './support.ts';
 
 /*

@@ -3,22 +3,20 @@ import {
   hexToRgb,
   type EffectDefinition,
   type EffectInstance,
-} from '../../effect/define/index.ts';
+} from '../../effect/index.ts';
 import {
+  PASSTHROUGH,
   ShaderError,
   createProgram,
   createTarget,
   deleteTarget,
-  type Program,
-  type Target,
-} from '../../platform/webgl/index.ts';
-import {
-  PASSTHROUGH,
   effectShader,
   isAnimated,
   memoryShader,
   prepareShader,
-} from '../../shader/index.ts';
+  type Program,
+  type Target,
+} from '../gpu/index.ts';
 
 /*
  * The effects, run in order over the HTML: each reads the one before and

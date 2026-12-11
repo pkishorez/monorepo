@@ -1,4 +1,4 @@
-import { color, defineEffect, num } from '../../define/index.ts';
+import { color, defineEffect, num } from '../effect/index.ts';
 import { LIGHT } from './light.glsl.ts';
 import { SURFACE } from './surface.glsl.ts';
 

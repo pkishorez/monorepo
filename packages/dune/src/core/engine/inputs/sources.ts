@@ -1,4 +1,4 @@
-import { listenTilt } from '../../platform/tilt/index.ts';
+import { listenTilt } from './tilt.ts';
 
 /*
  * What can move the light, one copy for the whole page, so every canvas

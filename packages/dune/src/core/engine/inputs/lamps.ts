@@ -1,6 +1,5 @@
-import { hexToRgb } from '../../effect/define/index.ts';
-import type { Program } from '../../platform/webgl/index.ts';
-import { MAX_LAMPS } from '../../shader/index.ts';
+import { hexToRgb } from '../../effect/index.ts';
+import { MAX_LAMPS, type Program } from '../gpu/index.ts';
 
 /*
  * Lamps are elements in the HTML that give off light: a button, a badge,

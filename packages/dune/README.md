@@ -28,8 +28,9 @@ Web Animations API there, without painting, so the snapshot shows only where
 they end. Run them on the main thread instead: in Motion, an element with an
 `onUpdate` keeps its animations there.
 
-Terms are in [CONTEXT.md](./CONTEXT.md) and decisions in
-[docs/adr/](./docs/adr/).
+How the code is split, and where a change goes, is in
+[docs/story.md](./docs/story.md). Terms are in [CONTEXT.md](./CONTEXT.md) and
+decisions in [docs/adr/](./docs/adr/).
 
 ## Install
 
