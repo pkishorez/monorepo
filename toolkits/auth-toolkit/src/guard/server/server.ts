@@ -17,13 +17,17 @@ import {
   protectedResourceMetadata,
   withChallenge,
 } from './protected-resource.js';
-import { resolve, resolver } from './verification/index.js';
+import { resolve, resolver, type AuthService } from './verification/index.js';
 
-export type { AuthOptions, HttpGuard, RpcGuard };
+export type { AuthOptions, AuthService, HttpGuard, RpcGuard };
 
 const targetOf = (options: AuthOptions) => {
   checkOptions(options);
-  return { url: options.url, resource: options.oauth?.resource };
+  return {
+    url: options.url,
+    resource: options.oauth?.resource,
+    service: options.service,
+  };
 };
 
 /**
@@ -61,10 +65,12 @@ const rpc = (options: AuthOptions): RpcGuard =>
 function http(options: {
   readonly url: string;
   readonly oauth: HttpOAuthOptions;
+  readonly service?: AuthOptions['service'];
 }): HttpGuard<HttpRouter.HttpRouter>;
 function http(options: {
   readonly url: string;
   readonly oauth?: undefined;
+  readonly service?: AuthOptions['service'];
 }): HttpGuard;
 function http(
   options: AuthOptions<HttpOAuthOptions>,

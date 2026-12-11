@@ -129,7 +129,7 @@ door from source under `alchemy dev`, as `apps/auth` does.
 
 | Export      | What it does                                                                                                                                |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.rpc`  | The Guard's server half for Effect RPC: verifies each call against the Auth Worker.                                                         |
+| `auth.rpc`  | The Guard's server half for Effect RPC: verifies each call against the Auth Worker, over its service binding when given as `service`.       |
 | `auth.http` | The same for Effect HttpApi; with `oauth` it is a Resource Server and serves its Protected Resource Metadata.                               |
 | `authAs`    | The Guard's server half for Effect RPC calls whose caller was found out before they arrived, such as over a socket verified at its upgrade. |
 | `verify`    | Without Effect: resolves who a plain `Request` is from, or null.                                                                            |

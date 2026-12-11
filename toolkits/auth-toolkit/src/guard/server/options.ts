@@ -1,3 +1,5 @@
+import type { AuthService } from './verification/index.js';
+
 /** Makes a backend a Resource Server: it also accepts Access Tokens the
  * Auth Worker issued for `resource`. */
 export interface OAuthOptions {
@@ -19,6 +21,10 @@ export interface AuthOptions<OAuth extends OAuthOptions = OAuthOptions> {
   /** The Auth Worker's deployed URL, e.g. `https://auth.example.com`. */
   readonly url: string;
   readonly oauth?: OAuth | undefined;
+  /** The service binding to the Auth Worker, e.g. `env.AUTH`. Sign-ins are
+   * then checked over it, which skips the public network and is not billed
+   * as a request. Without it they are checked at `url`. */
+  readonly service?: AuthService | undefined;
 }
 
 /** Throws unless `options` name the Auth Worker's `url`. */

@@ -1,6 +1,12 @@
 import type { Session, User } from 'better-auth';
 import { createAuthClient } from 'better-auth/client';
 
+/** The Auth Worker as another Worker on the same Cloudflare account reaches
+ * it: a service binding, as Cloudflare gives it in `env`. */
+export interface AuthService {
+  readonly fetch: typeof globalThis.fetch;
+}
+
 /** What Server-Side Verification returns for a Sign-in. */
 export interface VerifyPayload {
   session: Session;
@@ -16,6 +22,7 @@ export interface VerifyPayload {
 export const verifySignIn = async (
   url: string,
   request: Request,
+  service?: AuthService,
 ): Promise<VerifyPayload | null> => {
   const authorization = request.headers.get('authorization');
   const cookie = request.headers.get('cookie');
@@ -35,6 +42,12 @@ export const verifySignIn = async (
   const { data, error } = await client.getSession({
     fetchOptions: {
       headers,
+      ...(service === undefined
+        ? {}
+        : {
+            customFetchImpl: (input: RequestInfo | URL, init?: RequestInit) =>
+              service.fetch(input, init),
+          }),
       onSuccess: ({ response }) => {
         if (!authorization) {
           refreshedCookies = response.headers.getSetCookie();

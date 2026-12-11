@@ -41,6 +41,26 @@ describe('verifySignIn', () => {
     });
   });
 
+  it('asks over the service binding it is given', async () => {
+    const service = {
+      fetch: vi.fn(async function (this: unknown) {
+        return Response.json(this === service);
+      }),
+    };
+    await verifySignIn(
+      'https://auth.example.com',
+      new Request('https://api.example.com/whoami', {
+        headers: { cookie: 'session=abc' },
+      }),
+      service,
+    );
+    const [{ fetchOptions }] = mocks.getSession.mock.calls[0]!;
+    const answer = await fetchOptions.customFetchImpl(
+      'https://auth.example.com',
+    );
+    expect(await answer.json()).toBe(true);
+  });
+
   it('forwards a Device Login token instead of the cookie and reports no refreshed cookies', async () => {
     mocks.getSession.mockImplementation(
       async ({ fetchOptions }: { fetchOptions: { onSuccess: Function } }) => {
