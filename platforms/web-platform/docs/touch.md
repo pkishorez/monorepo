@@ -45,7 +45,8 @@ glossary's: see [CONTEXT.md](../CONTEXT.md) and, for Code, `apps/code/CONTEXT.md
   has focus it keeps to the top half of the screen, scrolling there, with that
   field at its top. It does so on the press, before the focus, so iOS finds the
   field clear of the keyboard and never moves the page. Put its title and main
-  button in a `DialogBar`, which holds at the top.
+  button in a `DialogBar`, which holds at the top. On touch no field has focus
+  as it opens, so the whole box is seen first.
 - Never put a field in a drawer. It sits where the keyboard rises, and can only
   get out of the way by knowing the keyboard's height. In a frame, as every
   Connect app is, iOS never tells it.

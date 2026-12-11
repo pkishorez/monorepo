@@ -55,7 +55,8 @@ import { isField, typedIn } from './typing.ts';
  * how it looks, and one choice: its shape on a phone.
  *
  * `phone="top"` is for a dialog that is typed in: the box hangs from the
- * top of a phone, as tall as what it holds. While a field in it has focus
+ * top of a phone, as tall as what it holds. It opens with no field in
+ * focus there, so the whole of it is seen first. While a field has focus
  * it keeps to the top half, which a keyboard never reaches, and scrolls
  * there with that field at its top, so the page behind never moves. How is
  * in `typing.ts`.
@@ -100,12 +101,17 @@ const PressAbove = createContext<((event: Event) => void) | undefined>(
 /** What UI SDK counts as a phone, when a popup of its own picks a sheet. */
 const PHONE = '(max-width: 640px) and (pointer: coarse)';
 
-const watchPhone = (onChange: () => void) => {
-  const query = window.matchMedia(PHONE);
+const TOUCH = '(pointer: coarse)';
+
+const watchOf = (media: string) => (onChange: () => void) => {
+  const query = window.matchMedia(media);
   query.addEventListener('change', onChange);
   return () => query.removeEventListener('change', onChange);
 };
+const watchPhone = watchOf(PHONE);
 const onPhone = () => window.matchMedia(PHONE).matches;
+const watchTouch = watchOf(TOUCH);
+const onTouch = () => window.matchMedia(TOUCH).matches;
 // A server can't tell, so it draws a dialog, which is closed anyway.
 const notOnPhone = () => false;
 
@@ -259,6 +265,9 @@ export function DialogContent({
   const sheet = useContext(Sheet);
   const pressAbove = useContext(PressAbove);
   const atTop = useContext(AtTop);
+  // A field in focus as it opens would raise the keyboard over the rest,
+  // or on iOS, which allows no keyboard then, only make the box small.
+  const rests = useSyncExternalStore(watchTouch, onTouch, notOnPhone) && atTop;
   return (
     <div
       data-slot="dialog-layer"
@@ -307,6 +316,7 @@ export function DialogContent({
           <ContentPrimitive
             {...props}
             {...(inline === undefined ? {} : { inline })}
+            {...(rests ? { initialFocus: 'content' as const } : {})}
             {...(atTop ? typedIn : {})}
             data-zone-gesture="disabled"
             className={cn(atTop ? TOP_CLASS : CONTENT_CLASS, className)}

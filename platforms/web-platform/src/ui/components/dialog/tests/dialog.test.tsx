@@ -130,7 +130,7 @@ describe('Dialog', () => {
       act(() =>
         root.render(
           <Dialog defaultOpen phone="top">
-            <DialogContent>
+            <DialogContent initialFocus="input">
               <DialogTitle>Edit profile</DialogTitle>
               <button type="button">Pick</button>
               <label>
@@ -150,6 +150,13 @@ describe('Dialog', () => {
             new MouseEvent('mousedown', { bubbles: true }),
           ),
       );
+
+    it('opens at its full height, with no field in focus, on a touch screen', async () => {
+      const box = opened();
+      await act(() => new Promise((next) => setTimeout(next, 50)));
+      expect(box.hasAttribute('data-typing')).toBe(false);
+      expect(document.activeElement?.tagName).not.toBe('INPUT');
+    });
 
     it('keeps to the top half from the press, before the focus it brings', () => {
       const box = opened();
