@@ -82,7 +82,9 @@ const plainVerdict = (comment: Comment): CommentVerdict => {
   if (/^oxlint-(disable|enable)/.test(text)) return directiveVerdict(text);
   const allowed =
     (comment.type === 'Line' &&
-      (text.startsWith('@ts-') || /^\/\s*<reference\s/.test(comment.value))) ||
+      (text.startsWith('@ts-') ||
+        text === '@internal' ||
+        /^\/\s*<reference\s/.test(comment.value))) ||
     (comment.type === 'Block' && bundlerHints.includes(text));
   return { kind: allowed ? 'allowed' : 'comment' };
 };

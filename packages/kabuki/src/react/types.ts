@@ -12,10 +12,12 @@ export type {
 export type { KabukiProps } from './kabuki.tsx';
 
 /**
- * What a View draws from, typed from the Actor's Shape alone,
- * `typeof FolderViewerShape`: `ViewProps` without its Children and
- * Address, which only the built Actor knows. For a component the View
- * renders and hands each Child's View to as a prop of its own.
+ * What a View draws from, typed from the Actor's Shape alone, `typeof
+ * FolderViewerShape`: `ViewProps` without its Children and Address, which only
+ * the built Actor knows.
+ *
+ * For a component the View renders and hands each Child's View to as a prop of
+ * its own.
  */
 export type ViewPropsOf<S> =
   S extends Defined<

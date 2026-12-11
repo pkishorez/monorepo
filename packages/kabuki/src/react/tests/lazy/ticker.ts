@@ -1,7 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '../../../core/index.ts';
 
-/** An Actor kept eager, whose View is loaded lazily from `ticker-view.tsx`. */
 export const Ticker = Actor.define('Ticker', {
   model: Schema.Struct({ count: Schema.Number }),
   message: Schema.TaggedUnion({ Ticked: {} }),

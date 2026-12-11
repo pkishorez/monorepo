@@ -4,13 +4,6 @@ import { Actor, Address, History, Snapshot } from '../public.ts';
 import type { Entry, Instance, SavedSnapshot } from '../types.ts';
 import { Board, Counter, run, historyOf, scoped, seek } from './fixtures.ts';
 
-/*
- * A Snapshot: the app as data, and its Time. One entry gives the next
- * Snapshot, changing only the Instances on its way; an Instance's story is
- * its entries along the History, and the Snapshots after them; and a
- * Snapshot is saved as JSON and loaded again, if it still fits the code.
- */
-
 const Shelf = Actor.define('Shelf', {
   model: Schema.Struct({ open: Schema.Boolean, title: Schema.String }),
   message: Schema.TaggedUnion({
@@ -34,7 +27,6 @@ const COUNTER = Address.check(Shelf, 'Shelf/counter#1')!;
 
 const ROOT = Snapshot.init(Shelf).root.address;
 
-/** A History of Messages to the Shelf and its Counter, the n-th Sent at Time n. */
 const story = (
   ...sends: ReadonlyArray<
     readonly [Address, { readonly _tag: string; readonly title?: string }]
@@ -50,7 +42,6 @@ const story = (
     })),
   );
 
-/** The entries of a History for one Instance, by id. */
 const sentTo = (
   history: History,
   address: Address,
@@ -73,7 +64,6 @@ describe('a Snapshot', () => {
       children: {},
       invoked: {},
     });
-    // The same value each time it is asked.
     expect(Snapshot.init(Shelf)).toBe(Snapshot.init(Shelf));
   });
 
@@ -94,23 +84,18 @@ describe('a Snapshot', () => {
     const opened = play(first, 1, ROOT, { _tag: 'Opened' });
     const bumped = play(opened, 2, COUNTER, { _tag: 'Bumped' });
     const retitled = play(bumped, 3, ROOT, { _tag: 'Retitled', title: 'mine' });
-    // Its Time is the Time of the last entry played.
     expect([first.at, opened.at, bumped.at, retitled.at]).toEqual([0, 1, 2, 3]);
     expect(retitled.root.model).toEqual({ open: true, title: 'mine' });
-    // The first entry started the Counter, and the second changed it, and the Shelf that holds it.
     expect(Snapshot.at(first, COUNTER)).toBeUndefined();
     expect(Snapshot.at(opened, COUNTER)?.model).toEqual({ count: 0 });
     expect(Snapshot.at(bumped, COUNTER)?.model).toEqual({ count: 1 });
     expect(bumped.root).not.toBe(opened.root);
     expect(bumped.root.model).toBe(opened.root.model);
-    // The third was for the Shelf alone.
     expect(retitled.root).not.toBe(bumped.root);
     expect(Snapshot.at(retitled, COUNTER)).toBe(Snapshot.at(bumped, COUNTER));
-    // An entry that changes nothing keeps the whole tree, and moves only the Time.
     const quiet = play(retitled, 4, ROOT, { _tag: 'Opened' });
     expect(quiet.root).toBe(retitled.root);
     expect(quiet.at).toBe(4);
-    // Every Snapshot it was played from is as it was.
     expect(first).toEqual(Snapshot.init(Shelf));
     expect(Snapshot.at(opened, COUNTER)?.model).toEqual({ count: 0 });
   });
@@ -130,7 +115,6 @@ describe('a Snapshot', () => {
     expect(handled.outcome).toBe('handled');
     expect(handled.snapshot.at).toBe(7);
     expect(handled.snapshot.root.children.counter?.address).toBe(COUNTER);
-    // The Snapshot it was given is as it was.
     expect(first).toEqual(Snapshot.init(Shelf));
     const dropped = Snapshot.next(
       Shelf,
@@ -157,14 +141,12 @@ describe("an Instance's story", () => {
     const counterAfter = (entry: number | null) =>
       Snapshot.at(History.snapshot(Shelf, history, entry), COUNTER);
     expect(sentTo(history, COUNTER)).toEqual([1]);
-    // Started by 0, changed by 1, untouched by 2, stopped by 3.
     expect(counterAfter(null)).toBeUndefined();
     expect(counterAfter(0)?.model).toEqual({ count: 0 });
     expect(counterAfter(1)?.model).toEqual({ count: 1 });
     expect(counterAfter(2)).toEqual(counterAfter(1));
     expect(counterAfter(3)).toBeUndefined();
     expect(counterAfter(4)).toBeUndefined();
-    // The Counter Invoked again is another Instance, with its own story.
     const again = Address.check(Shelf, 'Shelf/counter#2')!;
     expect(sentTo(history, again)).toEqual([]);
     expect(
@@ -183,7 +165,6 @@ describe("an Instance's story", () => {
     expect(sentTo(history, ROOT)).toEqual([0, 1]);
     const start = History.snapshot(Shelf, history, null);
     expect(start.root).toBe(history.start.root);
-    // The first changed nothing; the second did.
     expect(History.snapshot(Shelf, history, 0).root).toBe(start.root);
     expect(History.snapshot(Shelf, history, 1).root).not.toBe(start.root);
     expect(History.snapshot(Shelf, history, 1).root.model.title).toBe('x');
@@ -206,7 +187,6 @@ describe("an Instance's story", () => {
         });
         expect(Snapshot.at(seek(app, null), COUNTER)).toBeUndefined();
         expect(sentTo(historyOf(app), COUNTER, null)).toEqual([]);
-        // Replayed from the Messages alone, it is what the Runtime holds.
         expect(seek(app, 2)).toEqual(app.snapshot);
       }),
     ));
@@ -216,7 +196,6 @@ describe('a saved Snapshot', () => {
   const through = (saved: SavedSnapshot): SavedSnapshot =>
     JSON.parse(JSON.stringify(saved));
 
-  /** The Shelf open, its Counter at 1, at Time 3. */
   const open = History.snapshot(
     Shelf,
     story(
@@ -234,7 +213,6 @@ describe('a saved Snapshot', () => {
     const loaded = Snapshot.load(Shelf, through(saved));
     expect(loaded).toEqual(open);
     expect(Snapshot.at(loaded, COUNTER)?.model).toEqual({ count: 1 });
-    // Saved again, it is the same JSON; and it plays on as the one it was saved from.
     expect(Snapshot.save(Shelf, loaded)).toEqual(saved);
     const closed: Entry = {
       to: ROOT,
@@ -282,7 +260,6 @@ describe('a saved Snapshot', () => {
     expect((saved.root.children.page as Instance).model).toEqual({
       note: { at: new Date(7).toISOString(), text: null },
     });
-    // In memory, every value is decoded again.
     expect(Snapshot.load(Diary, saved)).toEqual(snapshot);
   });
 
@@ -365,7 +342,6 @@ describe('a saved Snapshot', () => {
         model: Schema.Struct({ open: Schema.Boolean, name: Schema.String }),
       }).build({ init: () => ({ model: { open: false, name: '' } }) });
       expect(() => Snapshot.load(Renamed, saved)).toThrow(fits);
-      // Nothing is taken from it: the code as it is now still makes its own.
       expect(Snapshot.init(Renamed).root.model).toEqual({
         open: false,
         name: '',

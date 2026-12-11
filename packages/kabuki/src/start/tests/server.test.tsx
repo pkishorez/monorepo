@@ -18,11 +18,6 @@ import served, {
 } from './app/src/loaders.server.ts';
 import { router } from './app/src/routes.ts';
 
-/*
- * Start's Worker for a small site: each Render Mode's HTML, status codes,
- * cache headers, lazy Views' preloads, and the Loader RPC.
- */
-
 const build: Build = {
   id: 'build-1',
   base: '/',
@@ -50,7 +45,6 @@ const page = async (path: string, init?: RequestInit) => {
   const response = await get(path, init);
   return { response, html: await response.text() };
 };
-/** The Page the server wrote as JSON. */
 const saved = (html: string) =>
   JSON.parse(
     /<script type="application\/json" id="kabuki-start">(.*?)<\/script>/s.exec(
@@ -80,7 +74,6 @@ describe('a static page', () => {
       '<script type="module" src="/assets/entry.js"></script>',
     );
     expect(html).toContain('<p>home</p>');
-    // A History that starts from the page as drawn, with no entry after it.
     expect(saved(html).saved).toMatchObject({
       start: { root: { address: started.app.actor.name }, at: 0 },
       entries: [],
@@ -101,7 +94,6 @@ describe('a static page', () => {
     const before = Date.now();
     const { html } = await page('/blog/hello');
     expect(html).not.toContain('loading…');
-    /** The `data.loader` the saved Snapshot keeps for the page `name`. */
     const loaderOf = (at: any, name: string): any =>
       at?.actor === name
         ? at.data?.loader
@@ -111,7 +103,6 @@ describe('a static page', () => {
             .find(Boolean);
     const { root } = saved(html).saved.start;
     const post = loaderOf(root, 'Post');
-    // Keyed as the page's own read keys it: its args' canonical JSON.
     expect(post.key).toBe('{"slug":"hello"}');
     expect(post.value).toMatchObject({
       _tag: 'Success',
@@ -136,7 +127,6 @@ describe('a static page', () => {
 
   it('is drawn once per build, and leaves the Cache with its own Cache-Control', async () => {
     const kept = new Map<string, Response>();
-    // As a zone's Browser Cache TTL does to what comes out of the Cache.
     const raised = (response: Response) => {
       const copy = new Response(response.clone().body, response);
       copy.headers.set(
@@ -204,7 +194,6 @@ describe('a dynamic page', () => {
   });
 
   it('runs the Loaders of nested places at once', async () => {
-    // Each of the two Loaders waits for the other to start.
     const { html } = await page('/account/settings', {
       headers: { cookie: 'user=ada' },
     });
@@ -228,7 +217,6 @@ describe('a client place', () => {
     expect(html).toContain('<title>Dashboard</title>');
     expect(html).toContain('<main id="app"><p>loading…</p></main>');
     expect(runs).toEqual([]);
-    // Nothing above it is drawn per request.
     expect(response.headers.get('cache-control')).toBe(
       'public, max-age=0, s-maxage=31536000, no-transform',
     );
@@ -339,7 +327,6 @@ describe('lazy Views', () => {
     expect(head).toContain(
       '<link rel="modulepreload" href="/assets/lab.js" data-kabuki-view="src/lab.tsx">',
     );
-    // What the entry preloads already is not written twice.
     expect(head.split('/assets/react.js')).toHaveLength(2);
   });
 });
@@ -381,11 +368,9 @@ describe('other requests', () => {
   });
 });
 
-/** What the visitor may be made from: a service the layer gives. */
 class Word extends Context.Service<Word, { readonly word: string }>()(
   'test/Word',
 ) {}
-/** Who is visiting: a visitor service, made from the request. */
 class Visitor extends Context.Service<Visitor, { readonly name: string }>()(
   'test/Visitor',
 ) {}
@@ -393,7 +378,6 @@ class Visitor extends Context.Service<Visitor, { readonly name: string }>()(
 describe('what an app writes', () => {
   const greeting = Layer.succeed(Greeting, { word: 'Hi' });
   const seen = Layer.succeed(Visitor, { name: 'ada' });
-  /** Visitor, made from Word. */
   const fromWord = Layer.effect(
     Visitor,
     Effect.gen(function* () {
@@ -409,11 +393,9 @@ describe('what an app writes', () => {
     expect(served.layers.layer).toBe(greeting);
     // @ts-expect-error a static Loader Requires Greeting, which only the visitor gives
     Server.server({ visitor: greeting }).loaders(loaders);
-    // A Layer written in place is typed as written.
     Server.server({ layer: Layer.succeed(Greeting, { word: 'Hi' }) }).loaders(
       loaders,
     );
-    // The env is typed as the app says the platform gives it.
     Server.server({
       layer: Layer.effect(
         Greeting,
@@ -453,7 +435,6 @@ describe('what an app writes', () => {
     }).loaders(loaders);
     // @ts-expect-error the visitor Requires Word, which the layer does not give
     Server.server({ layer: greeting, visitor: fromWord }).loaders(loaders);
-    // The visitor may read the request; the layer, made once, may not.
     const fromRequest = Layer.effect(
       Visitor,
       Server.Request.use((request) =>
@@ -470,7 +451,6 @@ describe('what an app writes', () => {
   it('keeps the visitor from static Loaders, whose pages everyone shares', () => {
     const visiting = router.loaders({
       ...loaders,
-      // Account is dynamic: it may ask who is visiting.
       Account: () =>
         Effect.gen(function* () {
           return { name: (yield* Visitor).name };
@@ -479,7 +459,6 @@ describe('what an app writes', () => {
     Server.server({ layer: greeting, visitor: seen }).loaders(visiting);
     const leaking = router.loaders({
       ...loaders,
-      // Blog is static: what it answers is kept for everyone.
       Blog: () =>
         Effect.gen(function* () {
           yield* Visitor;
@@ -488,7 +467,6 @@ describe('what an app writes', () => {
     });
     // @ts-expect-error a static Loader Requires Visitor, which only the visitor gives
     Server.server({ layer: greeting, visitor: seen }).loaders(leaking);
-    // Nor may a static place list its paths with it: a build lists them before anyone visits.
     const listing = router.loaders({
       ...loaders,
       'Blog.Post': {
@@ -502,7 +480,6 @@ describe('what an app writes', () => {
     });
     // @ts-expect-error a static place's paths Require Visitor, which only the visitor gives
     Server.server({ layer: greeting, visitor: seen }).loaders(listing);
-    // What the layer gives, they may: the paths are listed with it.
     Server.server({ layer: greeting }).loaders(
       router.loaders({
         ...loaders,
@@ -516,7 +493,6 @@ describe('what an app writes', () => {
         },
       }),
     );
-    // A dynamic Loader may add headers to its response; a static one may not.
     Server.server({ layer: greeting }).loaders(
       router.loaders({
         ...loaders,
@@ -600,7 +576,6 @@ describe('what an app writes', () => {
 });
 
 describe('the Loaders’ Layers', () => {
-  /** A server whose Layers count how often each is made. */
   const counted = (
     word: () => Effect.Effect<{ readonly word: string }> = () =>
       Effect.succeed({ word: 'Hi' }),
@@ -857,7 +832,6 @@ describe('the Pages', () => {
       render: 'static',
     });
     expect(by['Account']?.render).toBe('dynamic');
-    // A client place under a dynamic one: the server still draws the dynamic one.
     expect(by['Account.Activity']?.render).toBe('dynamic');
     expect(by['Dashboard']?.render).toBe('client');
     expect(by['Sketch']?.render).toBe('client');

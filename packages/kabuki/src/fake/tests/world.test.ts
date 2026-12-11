@@ -14,12 +14,6 @@ import { Fake, FakeWorld } from '../index.ts';
 import type { FakeNow } from '../types.ts';
 import { Computers, OnOutdated, computers, newBuild } from './fakes.ts';
 
-/*
- * A FakeWorld starts its Fakes each time its Layer is built, from their
- * `initial` or from `start`, and lets them go as its Scope closes. Its
- * controls change the state the Fakes' Layers read.
- */
-
 const run = <A>(effect: Effect.Effect<A, string, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
@@ -138,7 +132,6 @@ describe('FakeWorld', () => {
           yield* Effect.flip(world.control('computers', 'SignIn', {})),
         ).toBe('The Fake World has not started: build its layer first');
 
-        // The next build starts again from `initial`.
         const context = yield* Layer.build(world.layer);
         expect(yield* Context.get(context, Computers).names).toEqual(['mac']);
       }),

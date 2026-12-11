@@ -1,12 +1,6 @@
 import type { Assets } from '../contract/index.ts';
 import { ENTRY } from './entries.ts';
 
-/*
- * Vite's client manifest, read into the files the Worker writes in a page:
- * the entry's, and each lazy View's, by its id, which is the key of its
- * module in the manifest.
- */
-
 interface Chunk {
   readonly file: string;
   readonly name?: string;
@@ -18,7 +12,6 @@ interface Chunk {
 
 export type Manifest = Readonly<Record<string, Chunk>>;
 
-/** A chunk's script, its styles and those of every chunk it imports, and those chunks. */
 const assetsOf = (manifest: Manifest, key: string, base: string): Assets => {
   const styles = new Set<string>();
   const preloads = new Set<string>();

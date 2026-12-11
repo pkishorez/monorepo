@@ -3,11 +3,6 @@ import { cloudflare, serve } from '../platform/cloudflare/index.ts';
 import { nitro, serve as serve$ } from '../platform/nitro/index.ts';
 import type { Handler, Host } from '../platform/index.ts';
 
-/*
- * The adapters: what the Vite plugin builds for, and the server that hands
- * each request to Start with its env and, on Cloudflare, its Cache.
- */
-
 const recording = () => {
   const hosts: Array<Host> = [];
   const handler: Handler = {

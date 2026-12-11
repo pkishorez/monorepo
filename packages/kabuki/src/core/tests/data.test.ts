@@ -27,8 +27,6 @@ import {
   timed,
 } from './fixtures.ts';
 
-/* Data: what an Actor reads from outside, as Workers the Runtime owns. */
-
 const Task = Schema.Struct({
   id: Schema.String,
   title: Schema.String,
@@ -42,7 +40,6 @@ const taskOf = (id: string): Task => ({
   due: new Date(id.charCodeAt(0)),
 });
 
-/** Where values come from: whether the app is online, and each task, after 10 ms. */
 class Remote extends Context.Service<
   Remote,
   {
@@ -51,7 +48,6 @@ class Remote extends Context.Service<
   }
 >()('test/Remote') {}
 
-/** The ids each task read asked for, in order. */
 const asked: Array<string> = [];
 
 const remote = Effect.gen(function* () {
@@ -81,7 +77,6 @@ const PanelLive = Panel.build({
   init: () => ({ model: { taskId: 'a', looks: 0 } }),
   on: {
     Picked: ({ id }) => ({ model: { taskId: id } }),
-    // An Update reads data beside the Model.
     Looked: (_, { model, data }) => ({
       model: { looks: model.looks + (data.task.status === 'ready' ? 1 : 0) },
     }),
@@ -123,7 +118,6 @@ describe('Data', () => {
             online: { status: 'initial', value: true },
             task: { status: 'initial', value: null },
           });
-          // Nothing is kept: the Snapshot holds no data until a value is set.
           expect(app.snapshot.root).not.toHaveProperty('data');
         }),
       ));
@@ -149,7 +143,6 @@ describe('Data', () => {
         status: 'ready',
         value: taskOf('a'),
       });
-      // An Update that changes the args makes it changing in the Snapshot it gives.
       const picked = Snapshot.next(PanelLive, set.snapshot, {
         to: PANEL,
         message: { _tag: 'Picked', id: 'b' } as { readonly _tag: string },
@@ -165,7 +158,6 @@ describe('Data', () => {
         status: 'changing',
         value: taskOf('a'),
       });
-      // A Change shows it, as an entry read differently.
       expect(
         Snapshot.changes(PanelLive, set.snapshot, picked.snapshot),
       ).toMatchObject([
@@ -288,7 +280,6 @@ describe('Data', () => {
           const app = yield* scoped(PanelLive, { layer });
           yield* TestClock.adjust('10 millis');
           app.root.send({ _tag: 'Looked' });
-          // The Model changed, the args did not: the read is left alone.
           expect(asked).toEqual(['a']);
           expect(app.snapshot.root.model.looks).toBe(1);
 
@@ -297,7 +288,6 @@ describe('Data', () => {
             status: 'changing',
             value: taskOf('a'),
           });
-          // Picked again before the answer: the answer for `b` never lands.
           yield* TestClock.adjust('5 millis');
           app.root.send({ _tag: 'Picked', id: 'c' });
           yield* TestClock.adjust('10 millis');
@@ -369,7 +359,6 @@ describe('Data', () => {
             },
           });
           const app = yield* scoped(Cached);
-          // Started with the Runtime: there at once.
           expect(app.root.data.value).toEqual({
             status: 'ready',
             value: 'cached a',
@@ -441,7 +430,6 @@ describe('Data', () => {
             { name: 'task', status: 'running' },
           ]);
           yield* TestClock.adjust('10 millis');
-          // The same value again: nothing new.
           expect(tags(app)).toEqual(['data online', 'data task']);
         }),
       ));
@@ -537,7 +525,6 @@ describe('Data', () => {
           expect(saved.start.root).not.toHaveProperty('data');
           const loaded = History.load(PanelLive, saved);
           expect(History.snapshot(PanelLive, loaded)).toEqual(app.snapshot);
-          // A Snapshot keeping data saves it encoded too.
           const kept = JSON.parse(
             JSON.stringify(Snapshot.save(PanelLive, app.snapshot)),
           );

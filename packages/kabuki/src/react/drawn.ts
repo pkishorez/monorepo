@@ -7,18 +7,6 @@ import type {
 } from '../core/index.ts';
 import type { Drawable, DrawnApp, Handle } from './draw/index.ts';
 
-/*
- * What Views read: what any Instance is drawn from, out of the Snapshot drawn
- * now, its data worked out by the root's Actor. It stays the same object
- * while the Instance's Model, State, Props, data and Children's Addresses
- * stay the same, so a View re-renders only when its own Instance changes.
- * Each new Snapshot drawn is compared with the one before, skipping every
- * part that is the same object in both: only the Views of the Instances that
- * changed, came or went are told, and what is kept for an Instance that went
- * is let go, unless the Snapshot first drawn holds it.
- * A View of the past, of a stopped app, or of an app whose Runtime has not
- * started cannot Send.
- */
 export const makeDrawn = (
   root: ActorDefinition,
   drawn: () => Snapshot | undefined,
@@ -32,22 +20,18 @@ export const makeDrawn = (
   const cache = new Map<string, { instance: Instance; props: Drawable }>();
   const onServer = new Map<string, { instance: Instance; props: Drawable }>();
 
-  /** Who listens at each Address, and the subscribe function they share. */
   const told = new Map<
     string,
     { subscribe: DrawnApp['subscribe']; listeners: Set<() => void> }
   >();
-  /** The Addresses listened at whose Instance changed, came or went since they were last told. */
   const changed = new Set<string>();
   const touch = (address: string) => {
     if (told.has(address)) changed.add(address);
   };
 
-  /** Every Instance of the Snapshot last synced, by Address. */
   const index = new Map<string, Instance>();
   let synced: Snapshot | undefined;
 
-  /** The Addresses in the Snapshot first drawn, whose Handles and Sends stay for the Views that hydrate it. */
   let first: { snapshot: Snapshot; addresses: Set<string> } | undefined;
   const isServed = (address: string) => {
     const snapshot = served();
@@ -107,7 +91,6 @@ export const makeDrawn = (
     for (const child of left.values()) went(child);
   };
 
-  /** Brings the index to the Snapshot drawn now. */
   const sync = () => {
     const now = drawn();
     if (now === synced) return;
@@ -121,7 +104,6 @@ export const makeDrawn = (
     }
   };
 
-  /** Tells, once each, whoever listens at an Address that changed. */
   const notify = () => {
     sync();
     const listeners = new Set<() => void>();
@@ -199,8 +181,6 @@ export const makeDrawn = (
       state: instance.state,
       props: instance.props,
       data: actor ? heldOf(actor, instance).data : {},
-      // The same object while the Children's Addresses stay the same, so a
-      // memoized component or a `useMemo` given them sees no change.
       children:
         hit && sameAddresses(hit.instance, instance)
           ? hit.props.children

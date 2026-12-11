@@ -13,12 +13,6 @@ import {
   tagOf,
 } from './fixtures.ts';
 
-/*
- * Code outside the tree tells an Instance with `send`, which says what
- * became of the Message, and waits on it with `until`, which reads the data
- * the History keeps.
- */
-
 let knock: (() => Sent) | undefined;
 
 const Door = Actor.define('Door', {
@@ -91,7 +85,6 @@ describe('send says what became of a Message', () => {
         const door = running.root;
         knock = () => door.send({ _tag: 'Knocked' });
         knocks.length = 0;
-        // The Worker starts, and Sends, while `Pushed` is being handled.
         door.send({ _tag: 'Pushed', by: 'ada' });
         knock = undefined;
         expect(knocks).toEqual(['queued']);
@@ -143,7 +136,6 @@ describe('until waits for the data', () => {
         );
         yield* Effect.yieldNow;
         yield* stop(running);
-        // Stopped, the Instance is still there: it keeps waiting.
         yield* Effect.yieldNow;
         expect(waiting.pollUnsafe()).toBeUndefined();
         yield* Effect.promise(() => running.dispose());
@@ -167,7 +159,6 @@ describe('until waits for the data', () => {
             Reset: () => ({ model: { n: 0 } }),
           },
           workers: {
-            // Sends as it starts, while `Started` is still being handled.
             undo: {
               while: ({ model }) => model.n === 1,
               run: () => Effect.sync(() => reset?.()),

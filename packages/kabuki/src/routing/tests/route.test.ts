@@ -9,11 +9,6 @@ import type { LiveInstance } from '../../core/types.ts';
 import { tagsOf } from '../page/route/index.ts';
 import type { PageFailure, RedirectTo } from '../page/index.ts';
 
-/*
- * The Routes, read down from the root page: values, URLs both ways,
- * Metadata, places, the typing of the Loaders, and the names of the builds.
- */
-
 const Invoices = Page.define({
   path: '/invoices',
   metadata: { title: 'Invoices' },
@@ -110,7 +105,6 @@ describe('a place', () => {
     expect(ProjectLive.name).toBe('Project');
     expect(ProjectsLive.name).toBe('Projects');
     expect(BillingLive.pages.Invoices.name).toBe('Invoices');
-    // The root has no key: the Router names it once it is given its View.
     expect(AppLive.name).toBe('Page');
     Router.view(
       Routes,
@@ -238,8 +232,6 @@ describe('the Metadata', () => {
   });
 });
 
-// Data, Render Modes, Loaders ------------------------------------------------------
-
 const Post = Schema.Struct({ title: Schema.String });
 const About = Page.define({
   path: '/about',
@@ -366,9 +358,7 @@ describe('a page with Operations', () => {
   });
 });
 
-/** No path listed: for a Loader whose paths a test never reads. */
 const none = () => Effect.succeed([]);
-/** A static place with params, as its Loader is written: the paths it is drawn at, and how one loads. */
 const post = <A, E>(
   load: (params: { readonly slug: string }) => Effect.Effect<A, E>,
 ) => ({
@@ -389,7 +379,6 @@ describe('the Loaders', () => {
       },
       'Account.Settings': ({ team }, request) =>
         Effect.succeed({ title: `${team} ${request.method}` }),
-      // A Loader with no option of its own may be written `{ load }` too.
       'Account.Activity': {
         load: ({ since }, _request) =>
           since === undefined
@@ -605,7 +594,6 @@ describe('the Stale time', () => {
   });
 
   it('is refused on a static page', () => {
-    // A page is static from its parent, so it says so when the Router is made.
     const Inside = Page.define({ path: '/inside', loader: Data, staleTime: 5 });
     const Outer = Page.define({ path: '/outer', pages: { Inside } });
     expect(() => Router.define(Page.define({ pages: { Outer } }))).toThrow(
@@ -620,7 +608,6 @@ describe('a Render Mode', () => {
   it('is only ever later than the page above: no page says static', () => {
     // @ts-expect-error static is where an app starts, never said
     Page.define({ path: '/x', render: 'static' });
-    // One typed loosely is refused when the Router is made.
     const Early = Page.define({
       path: '/early',
       render: 'static' as never,
@@ -648,17 +635,14 @@ describe('a Render Mode', () => {
       // @ts-expect-error Inbox.Folder.Thread is dynamic under a client page
       Router.define(Root),
     ).toThrow('Inbox.Folder.Thread is dynamic under a client page');
-    // Read lazily, it is refused the same.
     // @ts-expect-error Inbox.Folder.Thread is dynamic under a client page
     const lazy = Router.define(() => Root);
     expect(() => lazy.every).toThrow('Inbox.Folder.Thread is dynamic');
-    // Under a client root too.
     const Shell = Page.define({ render: 'client', pages: { Thread } });
     expect(() =>
       // @ts-expect-error Thread is dynamic under the client root
       Router.define(Shell),
     ).toThrow('Thread is dynamic under a client page');
-    // Later under earlier is how an app is written.
     const Client = Page.define({ path: '/c', render: 'client' });
     const Dynamic = Page.define({
       path: '/d',
@@ -697,13 +681,11 @@ describe('a Render Mode', () => {
     const [, guide] = router.places(
       router.Docs.Guide({ section: 'start', guide: 'install', tab: 'npm' }),
     );
-    // The same whatever the query, so its Loader is not handed it.
     expect(guide!.params).toEqual({ section: 'start', guide: 'install' });
     const [, search] = router.places(
       router.Docs.Search({ section: 'start', q: 'ssr' }),
     );
     expect(search!.params).toEqual({ section: 'start', q: 'ssr' });
-    // Every place says the path params down to it, in its URL's order, and whether it names its own.
     expect(
       router.every.map(({ name, keys, lists }) => [name, keys, lists]),
     ).toEqual([
@@ -738,7 +720,6 @@ describe('a Render Mode', () => {
       render: 'client',
       loader: Data,
     });
-    // No data, but params: its paths are still listed, or it could not be drawn ahead.
     const Section = Page.define({
       path: '/docs/:section',
       params: { section: Schema.String },
@@ -748,14 +729,11 @@ describe('a Render Mode', () => {
     const loaders = router.loaders({
       Section: { paths: () => Effect.succeed([{ section: 'start' }]) },
       'Section.Guide': {
-        // Every path param down to it, typed as its Schemas read them.
         paths: () => Effect.succeed([{ section: 'start', guide: 1 }]),
         load: ({ section, guide }) =>
           Effect.succeed({ ok: section.length > guide }),
       },
-      // None of its own: it is drawn wherever the page above it is.
       'Section.About': ({ section }) => Effect.succeed({ ok: section === '' }),
-      // A client place lists nothing: the browser draws it.
       Live: ({ id }) => Effect.succeed({ ok: id === '' }),
     });
     expect(Object.keys(loaders)).toEqual([
@@ -828,7 +806,6 @@ describe("a page's Provides", () => {
 });
 
 describe('a whole query', () => {
-  // Dynamic: what it shows is the request's, so its Loader is handed the query.
   const Authorize = Page.define({
     path: '/authorize',
     render: 'dynamic',
@@ -949,7 +926,6 @@ describe("a page's Loader, as a Query", () => {
         tab: 'notes',
       }),
     ).toEqual({ project: 'p', task: '1', tab: 'notes' });
-    // A static page's is asked without its query, and never goes stale.
     expect(Kept.query.staleTime).toBe(Infinity);
     expect(Kept.query.tags?.({})).toEqual(['page:Kept']);
     expectTypeOf(TaskPage.query.run).returns.toEqualTypeOf<

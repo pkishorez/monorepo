@@ -20,7 +20,6 @@ import {
 } from './routes.ts';
 import './app.css';
 
-/** Who drew it, as `Start.useDrawn()` says. */
 function Stamp() {
   const drawn = Start.useDrawn();
   if (!drawn) return <p>not served</p>;
@@ -31,7 +30,6 @@ function Stamp() {
   );
 }
 
-/** A page's Loader's answer, or what it says while there is none. */
 const loaded = <D,>(entry: LoaderEntry<D>, ready: (data: D) => ReactNode) => {
   const result = entry.value;
   switch (result._tag) {
@@ -106,7 +104,6 @@ const DashboardView = View.make(DashboardLive, ({ data }) =>
 const LabView = View.lazy(LabLive, () => import('./lab.tsx'), {
   id: 'src/lab.tsx',
 });
-// Its id is the one Start's Vite plugin gives it: its path from the root.
 const GalleryView = View.lazy(GalleryLive, () => import('./gallery.tsx'));
 const SignInView = View.make(SignInLive, () => <p>sign in</p>);
 const SketchView = View.make(SketchLive, () => (

@@ -1,6 +1,5 @@
 import { Schema } from 'effect';
 
-/** A Schema Kabuki can read without Capabilities and at once. */
 export type Codec<T> = Schema.Codec<T, unknown, never, never>;
 
 /**
@@ -14,15 +13,15 @@ export type QueryDefect = typeof QueryDefect.Type;
 
 /**
  * What the Query cache holds for one key, as a reader is set it: TanStack
- * Query's `status` and `fetchStatus` in one union. `Pending` is a `data`
- * entry's `initial`, and what a read sets after `QueryCache.clear()`; a new
- * key with nothing kept never sets it. A `Failure`'s error is the Query's
- * own, or `D`, what a defect in its `run` came to: a `QueryDefect`, or
- * `never` for a Query whose `run` turns every defect into its own error, as
- * a page's does.
+ * Query's `status` and `fetchStatus` in one union.
+ *
+ * `Pending` is a `data` entry's `initial`, and what a read sets after
+ * `QueryCache.clear()`; a new key with nothing kept never sets it. A
+ * `Failure`'s error is the Query's own, or `D`, what a defect in its `run` came
+ * to: a `QueryDefect`, or `never` for a Query whose `run` turns every defect
+ * into its own error, as a page's does.
  */
 export type QueryResult<A, E = never, D = QueryDefect> =
-  /** No value yet for this key, or none since the cache was cleared. */
   | { readonly _tag: 'Pending' }
   | {
       readonly _tag: 'Success';
@@ -48,8 +47,10 @@ export type QueryResult<A, E = never, D = QueryDefect> =
 
 /**
  * The Schema of a Query's results, from its success and error Schemas, so a
- * result can be kept in a Snapshot. A `Failure`'s error is the Query's own
- * or a `QueryDefect`; with `{ defects: false }`, its own alone.
+ * result can be kept in a Snapshot.
+ *
+ * A `Failure`'s error is the Query's own or a `QueryDefect`; with `{ defects:
+ * false }`, its own alone.
  */
 function schema<A, E = never>(
   success: Codec<A>,

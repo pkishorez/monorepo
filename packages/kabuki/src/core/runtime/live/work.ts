@@ -1,10 +1,5 @@
 import type { Address } from '../../snapshot/index.ts';
 
-/*
- * The Work report: what the running app is doing, read from the Runtime
- * alone. None of it is in a Snapshot or a History, so a past Step has none.
- */
-
 /** What a Worker is doing, live. */
 export interface WorkerStatus {
   readonly name: string;
@@ -12,7 +7,11 @@ export interface WorkerStatus {
   readonly key: string;
   /** `waiting` for the Capabilities above it, then `running`, until it has `finished` or `failed`. */
   readonly status: 'waiting' | 'running' | 'finished' | 'failed';
-  /** How it failed, once it has. Being stopped is not failing. */
+  /**
+   * How it failed, once it has.
+   *
+   * Being stopped is not failing.
+   */
   readonly failure?: string;
   /** The app's Time it started running; waiting, the Time it was asked for. */
   readonly since: number;
@@ -26,7 +25,11 @@ export interface ReadStatus {
   readonly key: string;
   /** `waiting` for the Capabilities above it, then `running`, until it has `finished` or `failed`. */
   readonly status: 'waiting' | 'running' | 'finished' | 'failed';
-  /** How it failed, once it has. Being stopped is not failing. */
+  /**
+   * How it failed, once it has.
+   *
+   * Being stopped is not failing.
+   */
   readonly failure?: string;
   /** The app's Time it started running; waiting, the Time it was asked for. */
   readonly since: number;
@@ -81,8 +84,9 @@ export interface Work {
   /**
    * No Command running, no Provide or Layer building and no Worker or read
    * waiting.
-   * An empty Mailbox is not the test: it drains before a Send returns, and
-   * a Worker Sends whenever it likes.
+   *
+   * An empty Mailbox is not the test: it drains before a Send returns, and a
+   * Worker Sends whenever it likes.
    */
   readonly settled: boolean;
 }

@@ -4,12 +4,6 @@ import { Actor, Address, Blueprint, Snapshot } from '../public.ts';
 import type { Instance } from '../types.ts';
 import { Counter, run, scoped } from './fixtures.ts';
 
-/*
- * The Address: one path from the root, the State a Child is written in, its
- * slot, its key and its count; and, without keys and counts, its place in
- * the root's Blueprint.
- */
-
 const File = Actor.define('File', {
   message: Schema.TaggedUnion({ Opened: {} }),
 }).build({ on: { Opened: () => ({}) } });
@@ -132,13 +126,10 @@ describe('Address', () => {
     expect(Address.check(App, 'App/Inside:downloads#3/files[x]#9')).toBe(
       'App/Inside:downloads#3/files[x]#9',
     );
-    // Wrong root, a top-level Child said to be in a State, a State's Child
-    // written as if at the top or in another State.
     expect(Address.check(App, 'Other/counter#1')).toBeUndefined();
     expect(Address.check(App, 'App/Inside:counter#1')).toBeUndefined();
     expect(Address.check(App, 'App/downloads#1')).toBeUndefined();
     expect(Address.check(App, 'App/Outside:downloads#1')).toBeUndefined();
-    // A key where none is held, none where one is, and no count.
     expect(Address.check(App, 'App/counter[a]#1')).toBeUndefined();
     expect(
       Address.check(App, 'App/Inside:downloads#1/files#1'),
@@ -160,7 +151,6 @@ describe('Sending to an Address', () => {
         expect(app.at(root)!.send({ _tag: 'Opened' })).toBe('refused');
         // @ts-expect-error a string is not an Address: it goes through `Address.check`
         expect(app.at('App')!.send({ _tag: 'Left' })).toBe('ignored');
-        // One checked by hand is of no Actor in particular: any tagged Message.
         const counter = Address.check(App, 'App/counter#1')!;
         expect(app.at(counter)!.send({ _tag: 'Bumped' })).toBe('handled');
       }),

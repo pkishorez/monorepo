@@ -3,13 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { Actor, Address, Snapshot } from '../public.ts';
 import { Counter, run, scoped } from './fixtures.ts';
 
-/*
- * `Snapshot.changes` says what changed from one Snapshot to another, per
- * Address: Instances added and removed, whole, and the State, Model, Props
- * and wanted Workers of the ones kept. Parts that are the same object in
- * both are never walked.
- */
-
 const Item = Actor.define('Item', {
   props: { lit: Schema.Boolean },
   model: { count: Schema.Number },
@@ -91,7 +84,6 @@ const DESK = address('Desk');
 
 type Message = { readonly _tag: string; readonly [field: string]: unknown };
 
-/** The Snapshot after each Message in turn, to the Desk unless an Address is given. */
 const play = (
   snapshot: Snapshot<typeof Desk>,
   ...messages: ReadonlyArray<Message | readonly [Address, Message]>
@@ -108,7 +100,6 @@ const play = (
 
 const first = Snapshot.init(Desk);
 
-/** What one Message to the Desk changed, from `before`. */
 const changed = (before: Snapshot<typeof Desk>, message: Message) =>
   Snapshot.changes(Desk, before, play(before, message));
 
@@ -118,7 +109,6 @@ describe('Snapshot.changes', () => {
   it('is empty when nothing changed', () => {
     expect(Snapshot.changes(Desk, first, first)).toEqual([]);
     expect(changed(first, { _tag: 'Retitled', title: '' })).toEqual([]);
-    // Another object with the same data changes nothing either.
     expect(
       Snapshot.changes(Desk, first, {
         ...first,
@@ -158,10 +148,8 @@ describe('Snapshot.changes', () => {
         workers: NONE,
       },
     ]);
-    // The same State again, as a new object, is no change.
     expect(changed(first, { _tag: 'Stepped', step: 1 })).toEqual([]);
 
-    // A Transition stops the State's Workers, and replaces its Children.
     const away = changed(first, { _tag: 'Left' });
     expect(away).toEqual([
       {
@@ -332,7 +320,6 @@ describe('Snapshot.changes', () => {
       data: {},
       workers: [],
     });
-    // Any two Snapshots compare, however many Messages apart.
     expect(Snapshot.changes(Desk, first, bumped)[1]).toMatchObject({
       _tag: 'Added',
       model: { count: 1 },
@@ -360,7 +347,6 @@ describe('Snapshot.changes', () => {
   });
 
   it('never walks a part that is the same object in both', () => {
-    // A Child the comparison cannot read, held in both, as Next keeps one off its path.
     const untouchable = new Proxy(first.root.children.items, {
       get: () => {
         throw new Error('walked into a shared part');

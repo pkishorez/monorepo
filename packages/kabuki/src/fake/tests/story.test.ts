@@ -26,23 +26,12 @@ import {
   worldOf,
 } from './app.ts';
 
-/*
- * Stories: their ids and the order they are listed in, a world built anew
- * and told it is Playing for each play, and playing the path to one,
- * headless and on an app as a browser runs it: an opening's controls
- * before the app starts and its `expect` from the first Snapshot, passing
- * through a Child's Stories and an `each` Child's, and failing at an
- * opening that Sends, a Message refused, a Child not there, a control
- * refused, and an `expect` that never holds.
- */
-
 const run = <A>(effect: Effect.Effect<A, string, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
 const ROOT = 'the-user-opens-the-app';
 const ADA = `${ROOT}/signs-in-as-ada`;
 
-/** Plays one Story, on a headless Stage of its own. */
 const play = (openings: ReadonlyArray<Opening>, id: string, timeout = 200) =>
   run(
     Effect.gen(function* () {
@@ -51,14 +40,12 @@ const play = (openings: ReadonlyArray<Opening>, id: string, timeout = 200) =>
     }),
   );
 
-/** Waits until the app's root is in a State. */
 const inState = (runtime: Runtime<any>, tag: string) =>
   runtime.changes.pipe(
     Stream.filter(({ root }) => root._tag === tag),
     Stream.runHead,
   );
 
-/** The Story on the path where the Report says it failed. */
 const failedIn = (report: Report) =>
   report.stories.find(({ id }) => id === report.failure?.story);
 
@@ -168,7 +155,6 @@ describe("A play's world", () => {
         remembered.last = { checked: true, user: 'Grace' };
         const world = worldOf();
 
-        // Built as an app is, it loads who it remembers.
         yield* Effect.scoped(
           Effect.gen(function* () {
             const context = yield* Layer.build(world.layer);
@@ -182,7 +168,6 @@ describe("A play's world", () => {
         const signedIn = yield* Story.play(stage, ADA);
         expect(signedIn.ok).toBe(true);
         expect(remembered.last).toEqual({ checked: true, user: 'Ada' });
-        // A new build: Ada, signed in on the last, is not there.
         const opened = yield* Story.play(stage, ROOT);
         expect(opened.ok).toBe(true);
         const [now] = Option.getOrThrow(yield* Stream.runHead(world.fakes));
@@ -247,7 +232,6 @@ describe('Story.play', () => {
         expect((yield* Story.play(stage, `${ADA}/adds-a-mac`)).ok).toBe(true);
         expect((yield* Story.play(stage, ROOT)).ok).toBe(true);
 
-        // Opened, the app is the caller's: here, made stopped, until started.
         const runtime = yield* stage.open(Effect.void);
         expect(runtime.running).toBe(false);
         expect(runtime.snapshot.root).toMatchObject({
@@ -258,7 +242,6 @@ describe('Story.play', () => {
         yield* stage.world.control('accounts', 'EndSignIn', {});
         yield* inState(runtime, 'SignedOut');
 
-        // The next opening lets it go, and builds the world anew before it.
         const next = yield* stage.open(
           stage.world
             .control('accounts', 'SignInAs', { name: 'Ada' })
@@ -325,7 +308,6 @@ describe('Story.play', () => {
   });
 
   it('never sees a State the app only passes through, at an opening or after a control', async () => {
-    // Nothing holds the app in Checking once Ada is signed in: init is not checked.
     const opening = await play(
       [
         device('opens as Ada', {
@@ -343,7 +325,6 @@ describe('Story.play', () => {
       address: 'Device',
     });
 
-    // Nor the State before the app has heard a control.
     const after = await play(
       [
         device('opens', {
@@ -362,7 +343,6 @@ describe('Story.play', () => {
       'expect did not hold within 50ms: Device is in SignedIn',
     );
 
-    // A State a Fake holds is seen: the first opening's Checking.
     expect((await play(stories, ROOT)).ok).toBe(true);
   });
 
@@ -373,7 +353,6 @@ describe('Story.play', () => {
         device.send({ _tag: 'Added', name: 'mac' }),
       ],
     });
-    // A send in an opening is a type error too; here it is played anyway.
     const sent = await play([sends as never], 'opens');
     expect(sent.failure).toEqual({
       story: 'opens',
@@ -601,7 +580,6 @@ describe('Story.play', () => {
     ));
 });
 
-/** An app in a browser as `Story.stage` reads it: what `AppRuntime.reopen` does, with no React. */
 const browser = (world: ReturnType<typeof worldOf>) => {
   let runtime: Runtime<typeof DeviceLive> | undefined;
   let scope: Scope.Closeable | undefined;
@@ -650,7 +628,6 @@ describe('Story.stage', () => {
 
     await page.close();
 
-    // An opening's control refused: the app is opened all the same, to drive.
     const refusing = worldOf([
       device('opens', { steps: [Story.control('accounts', 'SignOut', {})] }),
     ]);

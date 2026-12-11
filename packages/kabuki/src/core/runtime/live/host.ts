@@ -25,32 +25,19 @@ import type {
 } from '../../snapshot/index.ts';
 import type { WorkFailure } from './work.ts';
 
-/*
- * The Host: what the Runtime gives the Instances it runs, and an Instance's
- * own code made from it: its Self, and a way to run its Workers, reads,
- * Commands and Provides as that Instance.
- */
-
-/** What the Runtime gives the Instances it runs. */
 export interface Host {
-  /** Hand a Message to any Instance, through the one Mailbox, and say what became of it. */
   readonly send: (to: Address, message: Tagged, from: From) => Sent;
-  /** Keep a value a read set, through the one Mailbox, while `alive` says the read still runs. */
   readonly set: (
     to: Address,
     data: DataSetEntry['data'],
     from: DataSetEntry['from'],
     alive: () => boolean,
   ) => void;
-  /** The app's Time. */
   readonly now: () => number;
-  /** The Capabilities of the app's Layer. */
   readonly services: Context.Context<never>;
-  /** Told of every failure of a Worker, read, Command, Provide or the app's Layer, for the Work report. */
   readonly failed: (failure: WorkFailure) => void;
 }
 
-/** Capabilities that may still be building: the ones from above, or the ones handed below. */
 export type Services = Deferred.Deferred<Context.Context<never>>;
 
 export type AnySelf = Self<
@@ -61,16 +48,10 @@ export type AnySelf = Self<
   Readonly<Record<string, DataEntry<unknown, unknown>>>
 >;
 
-/** The work running now, which `self.send` stamps as who Sent the Message. */
 const Sending = Context.Reference<From | undefined>('@kestack/kabuki/Sending', {
   defaultValue: () => undefined,
 });
 
-/**
- * An Instance's own code: its Self, always reading what it holds now, and a
- * way to run its Workers, reads, Commands and Provides as that Instance,
- * once the Capabilities from above are built.
- */
 export const makeOwn = (
   definition: ActorDefinition,
   instance: Instance,
@@ -83,7 +64,6 @@ export const makeOwn = (
 
   const self: AnySelf = {
     id: instance.address,
-    // Outside any Worker or Command, what the Instance Provides Sent it.
     send: (message) =>
       Effect.flatMap(Effect.service(Sending), (from) =>
         Effect.sync(
@@ -100,11 +80,6 @@ export const makeOwn = (
     now: Effect.sync(host.now),
   };
 
-  /**
-   * Run work as this Instance, once the Capabilities from above are built.
-   * `immediate` starts it at once, before the Runtime goes on; `key` names
-   * what a read reads for in a failure.
-   */
   const fork = (
     scope: Scope.Scope,
     label: string,
@@ -141,18 +116,14 @@ export const makeOwn = (
   return {
     address: instance.address,
     self,
-    /** The Capabilities from above, once built: what Workers, Commands and Operations run with. */
     above,
-    /** The app's Time now. */
     now: host.now,
     set: (next: Instance) =>
       Effect.runSyncWith(host.services)(
         SubscriptionRef.set(data, heldOf(definition, next)),
       ),
-    /** Send this Instance a Message as `from`, and say what became of it. */
     deliver: (message: Tagged, from: From): Sent =>
       host.send(instance.address, message, from),
-    /** Keep a value a read of this Instance set, while `alive` says the read still runs. */
     keep: (name: string, key: string, value: unknown, alive: () => boolean) =>
       host.set(
         instance.address,
@@ -166,14 +137,8 @@ export const makeOwn = (
 
 export type Own = ReturnType<typeof makeOwn>;
 
-/** The work an Instance forks as itself, which Sends as that work. */
 type Forked = Extract<From, { readonly kind: 'worker' | 'data' | 'command' }>;
 
-/**
- * Run an Effect in a Scope, reporting any failure but being stopped to the
- * console, and to `failed`. `immediate` starts it at once, before the
- * caller goes on.
- */
 export const forkIn = (
   host: Host,
   scope: Scope.Scope,
@@ -195,9 +160,5 @@ export const forkIn = (
   return fiber;
 };
 
-/**
- * Being stopped. In effect 4.0.0 an interrupted Stream of a SubscriptionRef's
- * changes ends in `Done` instead of an interrupt.
- */
 export const stopped = (cause: Cause.Cause<unknown>) =>
   Cause.hasInterruptsOnly(cause) || Pull.isDoneCause(cause);

@@ -157,7 +157,18 @@ There are no exceptions.
 | What is built, or how `vite dev` runs            | `start/vite`                   |
 | A story can do or expect something new           | `fake`                         |
 
-How each layer works in detail is in [data.md](data.md),
-[history.md](history.md), [query.md](query.md), [routing.md](routing.md),
-[start.md](start.md) and [stories.md](stories.md). Why it was built this way
-is in [adr/](adr/).
+## Why the code is as it is
+
+The code holds no comments but the ones users read on public names. The
+reasons behind it, such as an order that matters or a browser's habit, are in
+the page of the layer:
+
+- **core**: [core.md](core.md), with [data.md](data.md) and
+  [history.md](history.md).
+- **query**: [query.md](query.md#inside-query).
+- **react**: [react.md](react.md).
+- **routing**: [routing.md](routing.md#inside-routing).
+- **start**: [start.md](start.md#inside-start).
+- **fake**: [stories.md](stories.md#inside-fake).
+
+The larger decisions are in [adr/](adr/).

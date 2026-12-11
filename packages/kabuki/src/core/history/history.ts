@@ -7,34 +7,6 @@ import type { HistoryEntry } from './replay.ts';
 import { checkSaved, decodeEntry, encodeEntry } from './saved.ts';
 import type { SavedHistory } from './saved.ts';
 
-/*
- * History: what happened to an app, as a starting Snapshot and a tree of
- * entries after it, one per Message or value a read set, each pointing to
- * the entry before it, and the Head the next one grows from. A plain, immutable value: every
- * function gives a new one and leaves the one it was given as it was.
- *
- * A History knows no Runtime. A Runtime tells whoever listens the entries
- * it played, which are added here; and a Snapshot read from here is one a
- * Runtime can follow.
- *
- * 1. Add       entries after the Head, which moves to the last. After an
- *              entry that already has one after it, they grow a new Branch.
- * 2. Move      the Head to any entry, or to the start.
- * 3. Read      the entries on the way to any one, every entry on every
- *              Branch, the entries that follow one, and the last of every
- *              Branch.
- * 4. Snapshot  the app right after any entry, played from the start and
- *              the entries alone (./replay.ts): no read runs.
- * 5. Compact   to a Window: the start moves forward to the Snapshot right
- *              before the oldest entry kept, and what does not grow from
- *              it is swept. Doing it twice is doing it once.
- * 6. Save      as plain JSON, every value as its Schema's encoded side
- *              (./saved.ts), and load it again with the code as it is now.
- *
- * Growing is cheap: a History shares its entries with the one it grew
- * from.
- */
-
 export type { HistoryEntry } from './replay.ts';
 export type { SavedHistory } from './saved.ts';
 
@@ -45,16 +17,12 @@ export interface History {
   readonly head: number | null;
 }
 
-/** The entries one or more Histories hold, only ever added to. */
 interface Store {
   readonly list: Array<HistoryEntry>;
-  /** Where each entry is in the list, by id. */
   readonly at: Map<number, number>;
-  /** Where the entries that follow each one are in the list, oldest first. */
   readonly after: Map<number | null, Array<number>>;
 }
 
-/** What a History value reads from: the first `count` entries of its Store, and the next id to give. */
 interface Held {
   readonly store: Store;
   readonly count: number;
@@ -104,7 +72,6 @@ const find = (history: History, id: number): HistoryEntry | undefined => {
   return index !== undefined && index < count ? store.list[index] : undefined;
 };
 
-/** The entry with this id; throws if the History has none. */
 const entryOf = (history: History, id: number): HistoryEntry => {
   const entry = find(history, id);
   if (!entry) throw new RangeError(`[@kestack/kabuki] no History entry ${id}`);
@@ -115,7 +82,6 @@ const entryOf = (history: History, id: number): HistoryEntry => {
 const init = (start: Snapshot<any>): History =>
   value(start as Snapshot, null, storeOf([]), 0, 0);
 
-// 1. Add
 /** Write entries after the Head, in order, and move the Head to the last. */
 const add = (
   history: History,
@@ -126,7 +92,6 @@ const add = (
     : [entries as Entry];
   if (written.length === 0) return history;
   const { store, count, next } = heldOf(history);
-  // The newest History on its Store adds in place; an older one copies first.
   const own =
     count === store.list.length ? store : storeOf(store.list.slice(0, count));
   let head = history.head;
@@ -138,7 +103,6 @@ const add = (
   return value(history.start, head, own, count + written.length, id);
 };
 
-/** An entry as a History keeps it: numbered, after the one before it, and nothing else. */
 const numbered = (
   entry: Entry,
   id: number,
@@ -150,7 +114,6 @@ const numbered = (
     : { id, parent, to, message: entry.message, from, at };
 };
 
-// 2. Move
 /** The same History with its Head at an entry (`null`: the start), so the next one grows from there. */
 const move = (history: History, to: number | null): History => {
   if (to === history.head) return history;
@@ -159,7 +122,6 @@ const move = (history: History, to: number | null): History => {
   return value(history.start, to, store, count, next);
 };
 
-// 3. Read
 /** The entry with this id, if the History still has it. */
 const entry = (history: History, id: number): HistoryEntry | undefined =>
   find(history, id);
@@ -210,7 +172,6 @@ const tips = (history: History): ReadonlyArray<HistoryEntry> => {
   return found;
 };
 
-// 4. Snapshot
 /** The Snapshot right after an entry, the Head by default (`null`: the start), played from the entries alone. */
 const snapshot = <A extends AnyActor>(
   actor: A,
@@ -240,14 +201,14 @@ const replay = <A extends AnyActor>(
       ) as Effect.Effect<Snapshot<A>>,
   );
 
-// 5. Compact
 /**
- * Keep only the Window on the Head's Branch, counted back from the Head:
- * `null` keeps everything, and `0` keeps no entry, only the app as it is
- * now, as the start. The start moves forward to the Snapshot right before
- * the oldest entry kept; every entry that does not grow from there, on any
- * Branch, is gone. The entries kept keep their ids; the same History when
- * there is nothing to fold.
+ * Keep only the Window on the Head's Branch, counted back from the Head: `null`
+ * keeps everything, and `0` keeps no entry, only the app as it is now, as the
+ * start.
+ *
+ * The start moves forward to the Snapshot right before the oldest entry kept;
+ * every entry that does not grow from there, on any Branch, is gone. The
+ * entries kept keep their ids; the same History when there is nothing to fold.
  */
 const compact = (
   actor: AnyActor,
@@ -256,7 +217,6 @@ const compact = (
 ): History => {
   checkWindow(window);
   if (window === null || history.head === null) return history;
-  // The last entry folded into the start: `window` back from the Head.
   let floor = entryOf(history, history.head);
   for (let kept = 0; kept < window; kept++) {
     if (floor.parent === null) return history;
@@ -266,7 +226,6 @@ const compact = (
   const root = actor.definition;
   const start = snapshot(actor, history, floor.id) as Snapshot;
   const { store, count, next } = heldOf(history);
-  // Every entry that grows from the floor, ids rising.
   const keep = new Set<number>();
   const waiting = [floor.id];
   while (waiting.length > 0) {
@@ -286,7 +245,6 @@ const compact = (
       entry.parent === floor.id
         ? Object.freeze({ ...entry, parent: null })
         : entry;
-    // What was played after it holds from the new start too.
     const after = recall(root, history.start, entry);
     if (after) remember(root, start, moved, after);
     kept.push(moved);
@@ -300,7 +258,6 @@ const compact = (
   );
 };
 
-/** Throws unless a Window keeps 0 entries or more, or every one. */
 const checkWindow = (window: number | null): number | null => {
   if (window !== null && !(Number.isInteger(window) && window >= 0))
     throw new RangeError(
@@ -309,7 +266,6 @@ const checkWindow = (window: number | null): number | null => {
   return window;
 };
 
-// 6. Save
 const saves = new WeakMap<History, SavedHistory>();
 
 /** The History as plain JSON: the same object for the same History, and never changed itself. */
@@ -328,11 +284,12 @@ const save = (actor: AnyActor, history: History): SavedHistory => {
 };
 
 /**
- * A History saved before, read with the Actor's code as it is now. Throws
- * if `saved` is not a History's shape, or if its start no longer fits the
- * code. An entry that no longer fits: `'warn'`, the default, keeps it, and
- * Replay warns and skips it; `'fail'` throws at once, so a server never
- * carries on from less than it saved.
+ * A History saved before, read with the Actor's code as it is now.
+ *
+ * Throws if `saved` is not a History's shape, or if its start no longer fits
+ * the code. An entry that no longer fits: `'warn'`, the default, keeps it, and
+ * Replay warns and skips it; `'fail'` throws at once, so a server never carries
+ * on from less than it saved.
  */
 const load = (
   actor: AnyActor,

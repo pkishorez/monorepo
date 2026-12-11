@@ -41,7 +41,6 @@ type Data = {
   readonly label: DataEntry<number, 'none'>;
 };
 
-// The Shape fixes each entry's type: `initial` widened to its Schema's when it is one, else `null`.
 expectTypeOf<InstanceOf<typeof Panel>['data']>().toEqualTypeOf<Data>();
 expectTypeOf<DataEntry<string, null>>().toEqualTypeOf<
   | { readonly status: 'initial'; readonly value: null }
@@ -54,7 +53,6 @@ else expectTypeOf(entry.value).toEqualTypeOf<string>();
 export const PanelLive = Panel.build({
   init: () => ({ model: { taskId: 'a' } }),
   on: {
-    // An Update reads data.
     Picked: ({ id }, { data }) => {
       expectTypeOf(data).toEqualTypeOf<Data>();
       return { model: { taskId: id } };
@@ -70,12 +68,10 @@ export const PanelLive = Panel.build({
       },
     },
     task: {
-      // `args` reads the Model, State and Props, never data.
       args: (held) => {
         expectTypeOf(held).not.toHaveProperty('data');
         return { id: held.model.taskId };
       },
-      // A read uses the Capabilities the Actor Requires.
       read: ({ args, set }) =>
         Effect.flatMap(
           Tasks.use((tasks) => tasks.get(args.id)),
@@ -85,7 +81,6 @@ export const PanelLive = Panel.build({
     label: { read: ({ set }) => set(1) },
   },
   workers: {
-    // Conditions read data.
     show: {
       while: ({ data }) => {
         expectTypeOf(data).toEqualTypeOf<Data>();
@@ -104,11 +99,9 @@ export const PanelLive = Panel.build({
   },
 });
 
-// The Actor's type keeps its data, for Views and code outside the tree.
 expectTypeOf<Types<typeof PanelLive>['data']>().toEqualTypeOf<Data>();
 declare const running: Runtime<typeof PanelLive>;
 expectTypeOf(running.root.data).toEqualTypeOf<Data>();
-// The Snapshot keeps the last value set and its key, of the entry's type.
 expectTypeOf(running.snapshot.root.data).toEqualTypeOf<
   | {
       readonly online?: Kept<boolean>;
@@ -117,10 +110,8 @@ expectTypeOf(running.snapshot.root.data).toEqualTypeOf<
     }
   | undefined
 >();
-// A read's Requires count as the Actor's own.
 expectTypeOf<Needs<typeof PanelLive>>().toEqualTypeOf<Tasks>();
 
-// The parts written outside `build` read data too.
 expectTypeOf<SelfOf<typeof Panel>['get']>().toEqualTypeOf<
   Effect.Effect<InstanceOf<typeof Panel>>
 >();
@@ -131,7 +122,6 @@ expectTypeOf<
 declare const workers: WorkersOf<typeof Panel>;
 expectTypeOf(workers).toBeObject();
 
-// A value of another type does not fit `set`.
 Panel.build({
   init: () => ({ model: { taskId: 'a' } }),
   on: { Picked: () => ({}) },
@@ -143,7 +133,6 @@ Panel.build({
   },
 });
 
-// A read may use only what the Actor Requires.
 Panel.build({
   init: () => ({ model: { taskId: 'a' } }),
   on: { Picked: () => ({}) },
@@ -155,7 +144,6 @@ Panel.build({
   },
 });
 
-// Every entry the Shape declares is read.
 Panel.build({
   init: () => ({ model: { taskId: 'a' } }),
   on: { Picked: () => ({}) },
@@ -166,7 +154,6 @@ Panel.build({
   },
 });
 
-// And none other.
 Panel.build({
   init: () => ({ model: { taskId: 'a' } }),
   on: { Picked: () => ({}) },
@@ -179,13 +166,11 @@ Panel.build({
   },
 });
 
-// An Actor that declares no data reads none.
 Actor.define('Plain', {}).build({
   // @ts-expect-error: nothing to read
   data: { x: { read: () => Effect.never } },
 });
 
-// Without data, an Instance's data is empty.
 expectTypeOf<
   InstanceOf<ReturnType<typeof Actor.define<'Plain', {}>>>['data']
 >().toEqualTypeOf<{}>();

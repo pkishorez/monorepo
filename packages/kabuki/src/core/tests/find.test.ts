@@ -4,14 +4,6 @@ import { Actor, Command, Snapshot } from '../public.ts';
 import type { Address } from '../public.ts';
 import { heard, run, scoped, settle } from './fixtures.ts';
 
-/*
- * Finding an Instance by its Address: in the Snapshot, from outside, and in
- * the live tree a Command or an Operation runs in. Slots and keys that start
- * like one another, the same key in two slots, a Child held alone or in a
- * list, at the top or in a State, and text that only starts like an
- * Address each find exactly what they name.
- */
-
 const answer = Command.make('answer', {
   run: () => Effect.succeed({ _tag: 'Answered' as const }),
 });
@@ -70,10 +62,8 @@ const Tree = Actor.define('Tree', {
 
 const DEEP = 'Tree/branches[p]#1/rows[xy]#1';
 
-/** Text written by hand as an Address, typed as an Item's. */
 const item = (text: string) => text as Address<typeof Item>;
 
-/** Text and the Address of what it finds; none for text that names nothing there. */
 const CASES: ReadonlyArray<readonly [string, string | undefined]> = [
   ['Tree', 'Tree'],
   ['Tree/a[x]#1', 'Tree/a[x]#1'],
@@ -84,7 +74,6 @@ const CASES: ReadonlyArray<readonly [string, string | undefined]> = [
   ['Tree/branches[q]#1', 'Tree/branches[q]#1'],
   ['Tree/Open:inner#1', 'Tree/Open:inner#1'],
   [DEEP, DEEP],
-  // Only the start of a real Address, or one with more after it.
   ['Tre', undefined],
   ['TreeX', undefined],
   ['Tree/', undefined],
@@ -97,16 +86,13 @@ const CASES: ReadonlyArray<readonly [string, string | undefined]> = [
   ['Tree/one#11', undefined],
   [`${DEEP}/`, undefined],
   [`${DEEP}0`, undefined],
-  // A key not held, a key on a Child held alone, none on one in a list.
   ['Tree/a[z]#1', undefined],
   ['Tree/a[a b]#1', undefined],
   ['Tree/one[x]#1', undefined],
   ['Tree/a#1', undefined],
-  // At the top said to be in a State, in a State said to be at the top or in another.
   ['Tree/Open:one#1', undefined],
   ['Tree/inner#1', undefined],
   ['Tree/Shut:inner#1', undefined],
-  // Another root, and slots no Instance has of its own.
   ['Other/one#1', undefined],
   ['Tree/constructor#1', undefined],
   ['Tree/a[x]#1/toString#1', undefined],
@@ -147,7 +133,6 @@ describe('finding an Instance by its Address', () => {
     expect(after[2]).toBe(ab);
     expect(bumped.root.children.ab).toBe(first.root.children.ab);
     expect(bumped.root.children.one).toBe(first.root.children.one);
-    // The copy is found by its Address as the list was.
     expect(play(bumped, 'Tree/a[xy]#1').root.children.a[1]!.model.count).toBe(
       2,
     );

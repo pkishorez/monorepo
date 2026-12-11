@@ -5,13 +5,6 @@ import type { Command } from '../../actor/index.ts';
 import type { Own } from './host.ts';
 import type { CommandStatus } from './work.ts';
 
-/*
- * Commands: errands an Update asked for. Each runs once, in its Instance's
- * Scope, and Sends the Message it ends with. Nothing stops one but its
- * Instance stopping. Each is held in `running` from the moment it is
- * forked, before it starts, until it ends.
- */
-
 const isMessage = Schema.is(Schema.Struct({ _tag: Schema.String }));
 
 export const runCommands = (

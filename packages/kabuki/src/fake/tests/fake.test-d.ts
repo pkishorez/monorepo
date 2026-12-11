@@ -5,18 +5,11 @@ import type { StateOf } from '../types.ts';
 import type { Computers } from './fakes.ts';
 import { OnOutdated, computers, newBuild } from './fakes.ts';
 
-/*
- * A Fake's state is typed by its Schema alone: `initial`, each control's
- * state and the Layer's are checked against it. A FakeWorld's Layer is
- * every Fake's merged, and `start` is typed by each Fake's state.
- */
-
 expectTypeOf<StateOf<typeof newBuild>>().toEqualTypeOf<{
   readonly newer: boolean;
 }>();
 expectTypeOf(newBuild.name).toEqualTypeOf<'newBuild'>();
 
-// A control's state is typed by the state's Schema, and its payload by its own.
 const Count = Schema.Struct({ count: Schema.Number });
 Fake.make({
   name: 'typed',
@@ -78,7 +71,6 @@ Fake.make({
   layer: () => Layer.empty,
 });
 
-// The world's Layer gives every Fake's service.
 class Needed extends Context.Service<Needed, { readonly n: number }>()(
   'test/Needed',
 ) {}
@@ -100,7 +92,6 @@ expectTypeOf(world.layer).toEqualTypeOf<
   Layer.Layer<OnOutdated | Computers, never, Needed>
 >();
 
-// A Fake is served by the Fakes listed before it, never by those after it.
 const neededFake = Fake.make({
   name: 'needed',
   state: Schema.Struct({}),
@@ -119,7 +110,6 @@ expectTypeOf(world.control('newBuild', 'PutOutNewerBuild', {})).toEqualTypeOf<
   Effect.Effect<'done', string>
 >();
 
-// `start` is typed by each Fake's state, by its name.
 FakeWorld.make([newBuild, computers], {
   start: { newBuild: { newer: true }, computers: { names: [] } },
 });
@@ -132,7 +122,6 @@ FakeWorld.make([newBuild], {
   start: { printer: {} },
 });
 
-// A control written for another state does not fit.
 Fake.make({
   name: 'wrong',
   state: Count,
@@ -144,6 +133,5 @@ Fake.make({
   layer: () => Layer.empty,
 });
 
-// Two Fakes of one name are refused.
 // @ts-expect-error two Fakes are named newBuild
 FakeWorld.make([newBuild, computers, newBuild]);

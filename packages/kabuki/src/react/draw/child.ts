@@ -5,8 +5,9 @@ import type { Drawable, DrawnApp, Handle, ViewProps } from './view.tsx';
 
 /**
  * What a parent View can read of one Child: what the Child's own View draws
- * from, but not its Children and nothing to Send with. Reading never changes
- * the app, and it reaches one level down only.
+ * from, but not its Children and nothing to Send with.
+ *
+ * Reading never changes the app, and it reaches one level down only.
  */
 export type ChildData<A> =
   ViewProps<A> extends infer P
@@ -17,8 +18,6 @@ export type ChildData<A> =
 
 type Read = Omit<Drawable, 'children' | 'send'>;
 
-// One read-only copy per drawn Instance, so it stays the same object while
-// the Instance does.
 const reads = new WeakMap<Drawable, Read>();
 
 const readOf = (drawn: Drawable | undefined): Read | undefined => {
@@ -41,13 +40,6 @@ const useDrawn = (hook: string): DrawnApp => {
   return drawn;
 };
 
-/**
- * Whether the parent of the Child at this Address has stopped. A parent
- * whose View is still drawn, as it leaves the page, keeps what it last read
- * of its Children, as it keeps its own last data. A Handle at no Address,
- * as an app hands for a Child absent, has no parent: a key's `/` is written
- * `%2F`, so the last `/` is where the parent's Address ends.
- */
 const parentGone = (
   read: (address: Address<any>) => Drawable | undefined,
   child: Address<any>,
@@ -56,11 +48,6 @@ const parentGone = (
   return at > 0 && read(child.slice(0, at) as Address) === undefined;
 };
 
-/**
- * What a selector picked from each Child, kept per Child read, so a Child
- * that did not change is not picked from again. A new selector, as an inline
- * one is on every render, starts over.
- */
 const usePicked = (select: ((child: never) => unknown) | undefined) => {
   const memo = useRef<{
     select: typeof select;
@@ -76,11 +63,6 @@ const usePicked = (select: ((child: never) => unknown) | undefined) => {
   };
 };
 
-/**
- * Subscribes at every Child read, with a function that stays the same while
- * they are the same Children, so a list made anew on each render is not
- * subscribed again.
- */
 const useSubscribeAt = (
   drawn: DrawnApp,
   handles: ReadonlyArray<Handle<unknown>>,
@@ -115,11 +97,12 @@ interface UseChild {
 }
 
 /**
- * Reads one fixed Child from its parent's View: its Model, State, Props and data,
- * at the Step drawn; `undefined` once the Child has stopped, unless its
- * parent stopped too, while its View is still drawn: then as last read. The
- * component re-renders when they change, or, given a selector, only when what it picks
- * changes. For drawing only: what a parent must act on, it owns.
+ * Reads one fixed Child from its parent's View: its Model, State, Props and
+ * data, at the Step drawn; `undefined` once the Child has stopped, unless its
+ * parent stopped too, while its View is still drawn: then as last read.
+ *
+ * The component re-renders when they change, or, given a selector, only when
+ * what it picks changes. For drawing only: what a parent must act on, it owns.
  */
 export const useChild: UseChild = (
   handle: Handle<unknown>,
@@ -154,11 +137,13 @@ interface UseChildren {
 }
 
 /**
- * Reads a slot of keyed Children from their parent's View, in the slot's
- * order, leaving out any that stopped, unless their parent stopped too,
- * while its View is still drawn: then as last read. The component re-renders when one of
- * them changes or the list does, or, given a selector, only when what it
- * picks from one of them changes or the list does.
+ * Reads a slot of keyed Children from their parent's View, in the slot's order,
+ * leaving out any that stopped, unless their parent stopped too, while its View
+ * is still drawn: then as last read.
+ *
+ * The component re-renders when one of them changes or the list does, or, given
+ * a selector, only when what it picks from one of them changes or the list
+ * does.
  */
 export const useChildren: UseChildren = (
   handles: ReadonlyArray<Handle<unknown>>,

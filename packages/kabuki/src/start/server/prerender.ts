@@ -17,38 +17,8 @@ import { serverOf } from './layers.ts';
 import { lifetimes } from './lifetimes.ts';
 import type { HandlerOptions } from './server.tsx';
 
-/*
- * Start at the build: everything that is the same for everyone until the
- * next deploy, drawn before anyone asks. A static place's Loader runs
- * here, once, and never for a request.
- *
- * 1. List   every path each static place is at. One whose own path names
- *           params says them, `paths` in its Loader, each with every param
- *           down to it; one with none is wherever the page above it is.
- *           A path under one the page above does not list is refused.
- *           A client page with no params of its own is wherever the page
- *           above it is too, if that page is listed.
- * 2. Load   each static place with data at each of its paths, a few at a
- *           time, with the Loaders' layer made from the build's env. A
- *           listed path must load: not found, a Redirect or a broken
- *           Loader fails the build. Its answer is written as the Static Data,
- *           `_kabuki/data/<build>/Blog.Post/hello.json`.
- * 3. Draw   the URL that ends at each listed page, at each of its paths,
- *           from those answers, as the server would, and write its HTML at
- *           that URL: `blog/hello.html`. A client page is drawn loading,
- *           under the static pages above it, as the server draws it.
- *           Then the App Shell, `_kabuki/shell.html`, which is the same
- *           for every URL.
- *
- * What the build cannot know is the server's: a URL under a dynamic page,
- * one whose client page names params, or one a client root draws, which
- * the server answers with the App Shell the build wrote.
- */
-
-/** Writes one file beside the client's, by its path from their folder. */
 export type Write = (file: string, body: string) => Promise<void>;
 
-/** What a build drew: the URL of each page it wrote, and how many answers it kept. */
 export interface Prerendered {
   readonly pages: ReadonlyArray<string>;
   readonly data: number;
@@ -56,7 +26,6 @@ export interface Prerendered {
 
 type Params = Readonly<Record<string, unknown>>;
 
-/** How many Loaders run at once: a build asks for every path, and what answers may be one small service. */
 const AT_ONCE = 8;
 
 const refused = (why: string, cause?: unknown) =>
@@ -65,7 +34,6 @@ const refused = (why: string, cause?: unknown) =>
     cause === undefined ? undefined : { cause },
   );
 
-/** Why a listed path did not load. */
 const whyOf = (outcome: Outcome) => {
   switch (outcome._tag) {
     case 'NotFound':
@@ -98,14 +66,12 @@ export const prerender = (options: HandlerOptions) => {
   const byName = new Map(routes.every.map((place) => [place.name, place]));
   const places = loadable(routes);
   const statics = routes.every.filter((place) => place.render === 'static');
-  /** The pages the build may draw: every static one, and every client one, unless the root is. */
   const drawable = routes.every.filter(
     (place) =>
       place.render === 'static' ||
       (place.render === 'client' && routes.render !== 'client'),
   );
 
-  /** A place at one of its paths: its name and its path params, as its URL writes them. */
   const keyOf = (place: PlaceSchema, params: Params) => {
     try {
       return JSON.stringify([place.name, segmentsOf(place, params)]);
@@ -117,7 +83,6 @@ export const prerender = (options: HandlerOptions) => {
     }
   };
 
-  /** The Route that ends at a place, from its path params. */
   const routeOf = (name: string, params: Params): unknown =>
     (
       name.split('.').reduce<any>((at, tag) => at[tag], routes) as (
@@ -125,11 +90,9 @@ export const prerender = (options: HandlerOptions) => {
       ) => unknown
     )(params);
 
-  /** The path of a Route, without its query. */
   const pathOf = (route: unknown) => routes.path(route).split('?')[0]!;
   const written = routes.paths();
 
-  /** The nearest static page above a place, whose paths a client page under it is drawn at. */
   const staticAbove = (name: string): PlaceSchema | undefined => {
     const cut = name.lastIndexOf('.');
     if (cut < 0) return undefined;
@@ -137,7 +100,6 @@ export const prerender = (options: HandlerOptions) => {
     return parent.render === 'static' ? parent : staticAbove(parent.name);
   };
 
-  /** The URL that ends at a client page, at a path its static pages list: it names no params of its own. */
   const clientPath = (place: PlaceSchema, params: Params) => {
     const above = staticAbove(place.name);
     const segments = above ? segmentsOf(above, params) : [];
@@ -149,12 +111,6 @@ export const prerender = (options: HandlerOptions) => {
       .join('/');
   };
 
-  /**
-   * The Route a page is drawn at, at one of its paths, as the server reads
-   * its URL. None where that URL reads as the page's index under it, which
-   * is drawn there instead, or where a client page's needs a query, which
-   * is the server's. A static page's that reads as no page cannot be drawn.
-   */
   const drawnAt = (place: PlaceSchema, params: Params): unknown => {
     let path: string;
     try {
@@ -179,13 +135,11 @@ export const prerender = (options: HandlerOptions) => {
     );
   };
 
-  // 1. List
   const list = Effect.gen(function* () {
     const listed = new Map<string, ReadonlyArray<Params>>();
     for (const place of drawable) {
       const cut = place.name.lastIndexOf('.');
       const parent = cut < 0 ? undefined : byName.get(place.name.slice(0, cut));
-      // A client page is drawn only where the build drew the page above it.
       if (place.render === 'client') {
         const above = parent ? listed.get(parent.name) : [{}];
         if (above && !place.lists)
@@ -248,7 +202,6 @@ export const prerender = (options: HandlerOptions) => {
       written.add(file);
       return write(file, body);
     };
-    // What the Loaders load with, and what they list their paths with: the layer, and never the visitor.
     const loading = Loading.memory(routes, loaders as never).pipe(
       Layer.provideMerge(
         lifetimes(layers)({
@@ -262,7 +215,6 @@ export const prerender = (options: HandlerOptions) => {
 
     const drawn = Effect.gen(function* () {
       const listed = yield* list;
-      // 2. Load
       const answers = new Map<string, Served>();
       const wanted = statics.flatMap((place) =>
         place.input
@@ -295,7 +247,6 @@ export const prerender = (options: HandlerOptions) => {
           }),
         { concurrency: AT_ONCE, discard: true },
       );
-      // 3. Draw
       const pages: Array<string> = [];
       for (const place of drawable)
         for (const params of listed.get(place.name) ?? []) {

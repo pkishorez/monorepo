@@ -2,12 +2,6 @@ import type { MouseEvent, ReactNode } from 'react';
 import { MetadataWriter, RouterContext, SendsContext } from './context.tsx';
 import type { Drawing, Sends } from './context.tsx';
 
-/*
- * What the Router draws around the app: the context links and hooks read,
- * a catch for plain clicks on links, and, when an Adapter holds the URL,
- * the Metadata, worked out from the data of the pages drawn.
- */
-
 export function Frame({
   sends,
   drawing,
@@ -16,7 +10,6 @@ export function Frame({
   onClick,
   children,
 }: {
-  /** What links read: the same object while the Router's View lives. */
   readonly sends: Sends;
   readonly drawing: Drawing;
   readonly attached: boolean;

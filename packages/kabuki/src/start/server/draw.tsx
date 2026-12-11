@@ -17,31 +17,16 @@ import type {
 } from '../app/index.ts';
 import type { Assets, Build } from '../contract/index.ts';
 
-/*
- * Drawing one URL, purely: the Router's init at its Route, each page's
- * `data.loader` set from what its Loader gave, as a Snapshot, saved as a
- * History that starts from it; the Document drawn
- * around the App drawn from it, every lazy View resolved; then the files of
- * the lazy Views it drew added to the head, each marked with its id so the
- * browser preloads it before it hydrates.
- *
- * The App Shell is the Document with the root's Metadata and no app: where
- * the app goes, a boundary the server leaves for the browser, which draws the
- * app there at its own URL, showing what the app says it `loading` until then.
- */
-
 type DrawnApp = ComponentType<{
   readonly saved?: SavedHistory;
   readonly onLazyView?: (view: LazyView<AnyActor>) => void;
 }>;
 
-/** What one drawing starts from: the Route, and what the Loaders of its server-drawn pages came to, by dotted name. */
 export interface At {
   readonly route: unknown;
   readonly served?: Readonly<Record<string, Served>>;
 }
 
-/** The data among what the Loaders came to, by dotted name: what the Metadata is worked out from. */
 const dataOf = (served: Readonly<Record<string, Served>> = {}) =>
   Object.fromEntries(
     Object.entries(served).flatMap(([name, { outcome }]) =>
@@ -52,13 +37,11 @@ const dataOf = (served: Readonly<Record<string, Served>> = {}) =>
 const attribute = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-/** The files of a lazy View, by its id: in dev, its module itself. */
 const filesOf = (build: Build, id: string): Assets | undefined =>
   build.views === null
     ? { script: `${build.base}${id}`, styles: [], preloads: [] }
     : build.views[id];
 
-/** The tags that load the lazy Views a drawing drew, less what the entry loads already. */
 const lazyTags = (build: Build, ids: Iterable<string>): string => {
   const seen = new Set([
     build.entry.script,
@@ -80,13 +63,11 @@ const lazyTags = (build: Build, ids: Iterable<string>): string => {
   return tags;
 };
 
-/** The script that puts the page's scroll back before the app hydrates, where the Router restores it. */
 const scrollOf = (serving: Serving, route: unknown) => {
   const scroll = serving.restoreScroll(route);
   return scroll ? { scroll } : {};
 };
 
-/** Draws the app's pages, and its App Shell. */
 export const drawer = (
   app: ServedApp,
   serving: Serving,
@@ -98,7 +79,6 @@ export const drawer = (
     app,
   ) as unknown as DrawnApp;
 
-  /** The Document around `inside`, drawn whole, and the ids of the lazy Views it drew. */
   const html = async (
     drawn: DrawnPage,
     inside: ReactNode,
@@ -129,7 +109,6 @@ export const drawer = (
   };
 
   return {
-    /** The app at a Route as a whole HTML page; throws if anything in it fails to draw. */
     page: async (at: At): Promise<string> => {
       const started = Snapshot.init(app.actor, { route: at.route });
       const saved = History.save(
@@ -160,7 +139,6 @@ export const drawer = (
         views,
       );
     },
-    /** The App Shell: the Document, with the app left for the browser to draw and what shows until it has. */
     shell: (): Promise<string> => {
       const page: Page = {
         entry: build.entry,

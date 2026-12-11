@@ -20,54 +20,14 @@ import type {
   WorkerStatus,
 } from './work.ts';
 
-/*
- * A live Instance: one Instance of the Snapshot, made real in Effect. It
- * holds no data of its own and decides nothing. It is told its node of the
- * Snapshot, and runs the work that node asks for:
- *
- *   Instance scope            lives as long as the Instance
- *   ├── its data              what its code reads as Self
- *   ├── its Provides
- *   ├── its reads             one per data entry, for the key its args give
- *   ├── its Workers           each for as long as its Condition holds
- *   ├── Children written at the top
- *   └── State scope           lives as long as the current State
- *       ├── the State's Provides
- *       └── Children written in that State
- *
- * 1. Start   open its Scope inside its parent's, then its data, its
- *            Provides, its reads, its Workers, its top Children and its
- *            State.
- * 2. Follow  its next node. The same object: nothing to do, here or below.
- *            A new State: close the old State's Scope and open the new
- *            one. New data: hand it to Self, and start and stop Workers by
- *            their Conditions. A new Model, State or Props: start a read for
- *            each entry whose key changed, closing the one before.
- *            Children: stop the ones gone, start the new ones, and have the
- *            rest follow theirs.
- * 3. Stop    close its Scope: everything in it ends, Children first.
- *
- * Asked what it is doing, it says, for itself and every Instance below it:
- * its Workers, the Commands still running and its Provides.
- *
- * Asked an Operation, it answers it, and cancels every Operation it is
- * answering when it stops, and those of every Instance below it, before
- * any Scope closes.
- */
-
-/** The whole tree, alive: what the Runtime starts, tells every Snapshot after, and stops. */
 export interface LiveTree {
-  /** Follow the next tree, from the root down. */
   readonly follow: (root: Instance) => void;
-  /** Run Commands an Update asked for, in the Instance it was for. */
   readonly command: (
     address: Address,
     commands: ReadonlyArray<unknown>,
   ) => void;
   readonly workers: (address: Address) => ReadonlyArray<WorkerStatus>;
-  /** What every live Instance is doing, by Address. */
   readonly work: () => Readonly<Record<string, InstanceWork>>;
-  /** Ask one of an Instance's Operations by name, a Stream if `stream`; `Stopped` for an Instance that is gone. */
   readonly operation: (
     address: Address,
     name: string,
@@ -77,35 +37,27 @@ export interface LiveTree {
   readonly stop: () => Effect.Effect<void>;
 }
 
-/** What an Instance's own code reads; a change to any of it reaches its Self and its Workers. */
 const HELD = ['model', 'state', 'props', 'data'] as const;
-/** What a data entry's args read; a change to any of it may change the key a read is for. */
 const OWN = ['model', 'state', 'props'] as const;
 
-/** Where Children hang: the Scope they live in and the Capabilities they get. */
 interface Place {
   readonly scope: Scope.Scope;
   readonly services: Services;
 }
 
-/** Each live Instance's work, gathered by Address. */
 type Gathered = Record<string, InstanceWork>;
 
-/** One live Instance, as its parent holds it. */
 interface Live {
   readonly follow: (next: Instance) => void;
   readonly find: (address: string) => Live | undefined;
   readonly command: (commands: ReadonlyArray<unknown>) => void;
   readonly workers: () => ReadonlyArray<WorkerStatus>;
-  /** Adds what it and every Instance below it are doing. */
   readonly work: (into: Gathered) => void;
   readonly operation: (name: string, args: unknown) => Answering;
-  /** Cancels every Operation being answered here and anywhere below. */
   readonly cancel: () => void;
   readonly stop: () => Effect.Effect<void>;
 }
 
-// 1. Start
 const start = (
   host: Host,
   definition: ActorDefinition,
@@ -127,7 +79,6 @@ const start = (
     inside,
   );
 
-  /** A State lasts while the Instance is in it: a Scope inside the Instance's, what it Provides, and its Children. */
   const enter = (instance: Instance) => {
     const place = open(
       host,
@@ -156,7 +107,6 @@ const start = (
   let state = enter(instance);
   let current = instance;
 
-  // 2. Follow
   const follow = (next: Instance) => {
     if (next === current) return;
     const before = current;
@@ -208,7 +158,6 @@ const start = (
       top.cancel();
       state.cancel();
     },
-    // 3. Stop
     stop: () =>
       Effect.suspend(() => {
         live.cancel();
@@ -218,13 +167,6 @@ const start = (
   return live;
 };
 
-/**
- * A Scope inside `outer`, and the Capabilities below it: the ones from
- * above, with the ones Provided there over them. Only the Capabilities
- * the level names reach below, whatever else its Layer builds. With a
- * Provide, how its building goes; one that fails leaves what waits below
- * it waiting.
- */
 const open = (
   host: Host,
   outer: Place,
@@ -275,12 +217,6 @@ const open = (
   return { scope, services, provides: () => status };
 };
 
-/**
- * The Children held in some slots, alive in one Place: they start, follow
- * and stop as the parent's node says. A slot that holds the same object as
- * before is skipped, and one that holds the same Addresses in the same
- * places only has the Children that changed follow.
- */
 const startChildren = (
   host: Host,
   slots: Readonly<Record<string, SlotDefinition>>,
@@ -342,7 +278,6 @@ const startChildren = (
   };
 };
 
-/** Whether two lists of Children hold the same Addresses in the same places. */
 const sameAddresses = (
   was: ReadonlyArray<Instance>,
   is: ReadonlyArray<Instance>,
@@ -350,7 +285,6 @@ const sameAddresses = (
   was.length === is.length &&
   was.every((kid, index) => kid.address === is[index]!.address);
 
-/** The slots of an Instance's current State written at its top, or in the State itself. */
 const slotsAt = (
   definition: ActorDefinition,
   instance: Instance,
@@ -362,7 +296,6 @@ const slotsAt = (
     ),
   );
 
-/** Start the whole tree from its root's node, in the Runtime's Scope and with the app's Capabilities. */
 const startTree = (
   definition: ActorDefinition,
   root: Instance,

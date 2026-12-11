@@ -13,13 +13,6 @@ import type {
 } from './node.ts';
 import { pick } from './values.ts';
 
-/*
- * A Route's places: those on its path, each with its key, what its Loader
- * is handed, its Render Mode and its data; and every place of the tree as
- * Schemas, with the Stale time each is kept fresh for.
- */
-
-/** The places on a Route's path, from the root down. The not-found Route has none. */
 export const placesOn = (
   children: Children,
   route: Value,
@@ -42,7 +35,6 @@ export const placesOn = (
     out.push({
       name,
       key: JSON.stringify([name, params]),
-      // A static place is the same whatever the query: its Loader is not handed it.
       params:
         render === 'static'
           ? params
@@ -57,7 +49,6 @@ export const placesOn = (
   return out;
 };
 
-/** The nodes on a Route's path, from the root down, each with its dotted name. */
 export const nodesOn = (
   children: Children,
   route: Value,
@@ -77,12 +68,6 @@ export const nodesOn = (
   return nodes;
 };
 
-/**
- * Every place of the tree, as Schemas, from the root down. A place's Stale
- * time is its own, else its parent's, else `staleTime`; a static place's is
- * `Infinity`, and one that says its own throws. So does a place that says
- * an earlier Render Mode than the page above it.
- */
 export const allPlaces = (
   children: Children,
   staleTime = 0,
@@ -113,7 +98,6 @@ export const allPlaces = (
     return [
       {
         name,
-        // A static place is the same whatever the query: its Loader is not handed it.
         params: Schema.Struct(
           mode === 'static' ? fields : { ...fields, ...node.search },
         ) as unknown as Codec<Record<string, unknown>>,
@@ -127,7 +111,6 @@ export const allPlaces = (
     ];
   });
 
-/** Every path of the tree, as written from the root: `/projects/:id/tasks/:task`. */
 export const pathsOf = (
   children: Children,
   above = '',

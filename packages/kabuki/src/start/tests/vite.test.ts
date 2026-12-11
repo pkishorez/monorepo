@@ -7,14 +7,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { cloudflare } from '../platform/cloudflare/index.ts';
 import { start } from '../vite/index.ts';
 
-/*
- * The Vite plugin on the fixture app, which writes no entry: a real build,
- * whose Worker is then run in Node, and a dev server drawing pages.
- */
-
 const root = fileURLToPath(new URL('./app', import.meta.url));
 const source = fileURLToPath(new URL('../..', import.meta.url));
-// Inside the package, so the built Worker finds React and Effect.
 const out = fileURLToPath(
   new URL('../../../node_modules/.kabuki-start-test', import.meta.url),
 );
@@ -66,10 +60,8 @@ describe('vite build', () => {
       worker.fetch(new Request(`https://site.test${url}`, init), env);
   })();
 
-  /** A file the build wrote beside the client's. */
   const written = (file: string) =>
     readFileSync(path.join(out, 'client', file), 'utf8');
-  /** The folder of this build's Static Data, named by its build id. */
   const dataOf = () => {
     const [id, ...rest] = readdirSync(path.join(out, 'client', '_kabuki/data'));
     expect(rest).toEqual([]);
@@ -93,7 +85,6 @@ describe('vite build', () => {
     expect(response.headers.get('cache-control')).toBe(
       'public, max-age=0, s-maxage=31536000, no-transform',
     );
-    // The app's styles are linked in the head, so nothing is painted bare.
     const style =
       /<link rel="stylesheet" href="(\/assets\/[^"]+\.css)"\/?>/.exec(
         html.slice(0, html.indexOf('</head>')),
@@ -113,13 +104,11 @@ describe('vite build', () => {
       'lab.html',
       'gallery.html',
       'sign-in.html',
-      // Client pages under static ones, drawn loading, and the App Shell.
       'dashboard.html',
       'sketch.html',
       '_kabuki/shell.html',
     ])
       expect(existsSync(path.join(out, 'client', file))).toBe(true);
-    // A dynamic page is the server's.
     expect(existsSync(path.join(out, 'client', 'account.html'))).toBe(false);
     const html = written('blog/hello.html');
     expect(html).toContain('<h1>Hello</h1>');
@@ -131,7 +120,6 @@ describe('vite build', () => {
       path.basename(script!),
     );
     expect(html).toMatch(/<link rel="stylesheet" href="\/assets\/[^"]+\.css"/);
-    // A lazy View it drew is preloaded by its built chunk.
     expect(written('gallery.html')).toMatch(
       /<link rel="modulepreload" href="\/assets\/gallery-[^"]+\.js" data-kabuki-view="src\/gallery\.tsx">/,
     );
@@ -154,7 +142,6 @@ describe('vite build', () => {
     );
     expect(page.data).toBe(`/${data}`);
     expect(page.drawn.build).toBe(data.split('/').at(-1));
-    // The host is told the Static Data never changes.
     expect(written('_headers')).toBe(
       `# kabuki start: begin\n/${data}/*\n  Cache-Control: public, max-age=31536000, immutable\n# kabuki start: end\n`,
     );
@@ -162,7 +149,6 @@ describe('vite build', () => {
 
   it('builds a Worker that reads the Static Data from its assets, and never runs a static Loader', async () => {
     const fetch = await built;
-    /** The Worker's assets: the client's folder, as Cloudflare serves it. */
     const ASSETS = {
       fetch: async (request: Request) => {
         const file = path.join(
@@ -197,7 +183,6 @@ describe('vite build', () => {
         data: { slug: 'hello', title: 'Hello', body: 'Hi.' },
       },
     });
-    // Its Loader would Redirect: the build listed no such path, so it is not found.
     expect(await ask('moved')).toEqual({
       name: 'Blog.Post',
       outcome: { _tag: 'NotFound' },
@@ -223,7 +208,6 @@ describe('vite build', () => {
   it('builds the Worker as one module that carries its dependencies and exports only its handler', async () => {
     await built;
     expect(readdirSync(path.join(out, 'server'))).toEqual(['index.js']);
-    // What draws the static pages is one module too, and not among the client's files.
     expect(readdirSync(path.join(out, 'prerender'))).toEqual(['index.js']);
     const code = readFileSync(path.join(out, 'server', 'index.js'), 'utf8');
     expect(code).not.toMatch(/^import .* from ['"](?!node:)/m);
@@ -271,15 +255,12 @@ describe('vite dev', () => {
       expect(client.status).toBe(200);
       const code = await client.text();
       expect(code).toContain('client(');
-      // A new app is drawn again from its History, not a full reload.
       expect(code).toContain('import.meta.hot.accept(');
-      // The app's styles, linked in the head, as plain CSS the browser waits for.
       expect(html.slice(0, html.indexOf('</head>'))).toContain(
         '<link rel="stylesheet" href="/@kabuki-start/styles.css"/>',
       );
       const styles = await fetch(new URL('/@kabuki-start/styles.css', at));
       expect(styles.headers.get('content-type')).toBe('text/css');
-      // Only what the app's scripts import: a stylesheet carries its own imports.
       const text = await styles.text();
       expect(text).toBe('@import url("/src/app.css?direct");');
       const imported = '/src/app.css?direct';
@@ -288,7 +269,6 @@ describe('vite dev', () => {
       const served = await css.text();
       expect(served).toContain('font-style: italic');
       expect(served).toContain('font-weight: bold');
-      // Turned off once the app's own scripts have added them.
       expect(code).toContain('link.sheet.disabled = true');
       const lab = await (await fetch(new URL('/gallery', at))).text();
       expect(lab).toContain(
@@ -313,14 +293,12 @@ describe('a Worker environment that finds its own dependencies', () => {
       ) => { readonly optimizeDeps: { readonly entries: Array<string> } };
     };
     hooks.config.handler.call({ meta: {} }, { root }, { command: 'serve' });
-    // As workerd under the Cloudflare plugin.
     const worker = hooks.configEnvironment('ssr', {
       optimizeDeps: { noDiscovery: false },
     });
     expect(
       worker.optimizeDeps.entries.map((file) => path.relative(root, file)),
     ).toEqual(['src/app.tsx', 'src/loaders.server.ts']);
-    // Vite's own server environment, in Node, and the browser: left as they are.
     expect(hooks.configEnvironment('ssr', {})).toBeUndefined();
     expect(
       hooks.configEnvironment('client', {

@@ -10,11 +10,6 @@ import type { Moves } from './moves.ts';
 import type { Urls } from './urls.ts';
 import type { RoutesLike } from '../contract/index.ts';
 
-/*
- * The Router's Workers: the pending move's load and its wait, a Redirect
- * from a page on screen, loaded behind it, and the URL heard through the
- * Adapter.
- */
 export const workersOf = <Route extends AnyRoute>(
   routes: RoutesLike<Route>,
   { inside, shows }: Urls<Route>,
@@ -24,11 +19,9 @@ export const workersOf = <Route extends AnyRoute>(
   const { delay } = routes.options;
   type Model = RouterModel<Route>;
   type Send = SendOf<Route>;
-  /** One run per page with a Loader on screen: its name and its args' key. */
   const runOf = (read: PageRead) =>
     `${read.name}|${dataKeyOf(read.query, read.args)}`;
   const workers = {
-    // Asks the Query cache for the pages the pending move wants; a newer move stops it.
     load: {
       each: ({ model }: { readonly model: Model }) =>
         model.pending ? [String(model.pending.id)] : [],
@@ -41,7 +34,6 @@ export const workersOf = <Route extends AnyRoute>(
           if (pending) yield* load(pending, self.send);
         }),
     },
-    // Lands a move still loading after the delay; a held reload waits on.
     wait: {
       each: ({ model }: { readonly model: Model }) =>
         model.pending && !model.pending.hold ? [String(model.pending.id)] : [],
@@ -58,10 +50,6 @@ export const workersOf = <Route extends AnyRoute>(
           yield* self.send({ _tag: 'Waited', id: pending.id });
         }),
     },
-    // Follows the Query of each page on screen with a Loader, for a
-    // Redirect its answer says, loaded behind it: after a slow move landed,
-    // a reload, or a Mutation. The page never sees one; the Router replaces
-    // the entry, or leaves the app.
     redirect: {
       each: ({ model }: { readonly model: Model }) =>
         readsOn(routes, shown(model)).map(runOf),
@@ -100,7 +88,6 @@ export const workersOf = <Route extends AnyRoute>(
           );
         }),
     },
-    // Hears the URL, if an Adapter holds one: Back, Forward, a typed URL.
     url: {
       run: (self: {
         readonly send: Send;
@@ -110,9 +97,6 @@ export const workersOf = <Route extends AnyRoute>(
           const found = yield* Effect.serviceOption(Adapter);
           if (Option.isNone(found)) return;
           const at = found.value;
-          // Attached already, the Runtime Forked, or made again, on a
-          // History this Router wrote the URL from: its entry is the truth,
-          // and the URL is put back there, not followed.
           let carried = (yield* self.get).model.attached;
           if (!carried)
             yield* self.send({
@@ -137,7 +121,6 @@ export const workersOf = <Route extends AnyRoute>(
               const { model } = yield* self.get;
               const entry = current(model);
               const target = model.pending?.to;
-              // The Router's own write coming back, or the URL of a move still loading: nothing moved.
               if (at.key() === entry.key && shows(url, entry.route)) return;
               if (target && url === routes.path(target)) return;
               if (first) {

@@ -29,48 +29,15 @@ import { mentionsLazy, withIds } from './lazy.ts';
 import { draw, tellHost } from './prerender.ts';
 import { DEV_STYLES, serveStyles } from './styles.ts';
 
-/*
- * Start's Vite plugin: the app writes its files, and the plugin writes the
- * rest.
- *
- * 1. Find      the app's two files by name: `src/app`, and if it is there
- *              `src/loaders.server`. Each says what it needs in it: the
- *              app its Document and browser Layer, the Loaders their
- *              server Layers.
- * 2. Write     Start's handler, which knows no platform; the server's
- *              entry, which hands it to the platform's adapter; and the
- *              browser's. The server's and the browser's are the `ssr` and
- *              `client` builds' inputs, so a platform's own plugin, as the
- *              Cloudflare one Alchemy injects, takes the server's as `main`.
- * 3. Name      every `View.lazy(() => import('./x'))` with its module's id,
- *              the same on the server and in the browser.
- * 4. Build     the client first, then the Worker, which is handed the client's
- *              files and a build id that changes on every build. Then the
- *              static pages: one more module, built for Node and run
- *              there, draws each one, the client pages under them and the
- *              App Shell, and writes their HTML and the static places'
- *              answers beside the client's files, so the platform answers
- *              them without the Worker; see `prerender.ts`.
- * 5. Dev       serve SSR from Vite's own server environment when nothing else
- *              runs the Worker, as under plain `vite dev`; under `alchemy dev`
- *              the Cloudflare plugin runs it in workerd. Either way the head
- *              links the app's styles, so a drawn page is never painted bare.
- */
-
-/** Where the server runs, and where Start finds the app's files, from the Vite root. */
 export interface StartOptions extends FileOptions {
-  /** Where the server runs, as its adapter says: `cloudflare()` or `nitro()` from `@kestack/kabuki/start/vite`, the latter beside Nitro's own plugin. */
   readonly platform: Platform;
 }
 
-/** A file the client build writes for the Worker to read, and which is never deployed. */
 const MANIFEST = '.vite/kabuki-start.json';
 
-/** The environment that builds what draws the static pages, and where its one module goes: never deployed. */
 const DRAWS = 'prerender';
 const DRAWN = 'node_modules/.kabuki-start/prerender';
 
-/** What the client build hands the Worker's, kept on `globalThis`: Vite may make the plugin again for each build. */
 const built = (): Map<string, Omit<Build, 'head'>> => {
   const key = Symbol.for('@kestack/kabuki/start/vite');
   const global = globalThis as { [key]?: Map<string, Omit<Build, 'head'>> };
@@ -79,12 +46,16 @@ const built = (): Map<string, Omit<Build, 'head'>> => {
 
 const resolved = (id: string) => `\0${id}`;
 
-/** Start's Vite plugin. Put it beside the React plugin: `plugins: [react(), start({ platform: cloudflare() })]`. */
+/**
+ * Start's Vite plugin.
+ *
+ * Put it beside the React plugin: `plugins: [react(), start({ platform:
+ * cloudflare() })]`.
+ */
 export const start = (options: StartOptions): Plugin => {
   let root = process.cwd();
   let base = '/';
   let server: ViteDevServer | undefined;
-  // 1. Find
   const files = () => findFiles(root, options);
 
   const devBuild = async (): Promise<Build> => ({
@@ -110,13 +81,10 @@ export const start = (options: StartOptions): Plugin => {
     name: '@kestack/kabuki/start',
     enforce: 'pre',
 
-    // 2. Write
     config: {
       order: 'pre',
       handler(config, { command }) {
         root = path.resolve(config.root ?? process.cwd());
-        // A Worker's main module may export only its handlers, so the
-        // server build is one file: its lazy imports are inlined.
         const input = (entry: Record<string, string>, inline = false) => {
           return 'rolldownVersion' in this.meta
             ? {
@@ -132,7 +100,6 @@ export const start = (options: StartOptions): Plugin => {
                 },
               };
         };
-        // Where the Cloudflare plugin puts them too: `dist/client` and `dist/ssr`.
         const outDir = (name: string) =>
           config.environments?.[name]?.build?.outDir ??
           path.join(config.build?.outDir ?? 'dist', name);
@@ -140,9 +107,6 @@ export const start = (options: StartOptions): Plugin => {
         return {
           ...options.platform.config,
           appType: 'custom',
-          // The browser's entry is the plugin's own, which Vite cannot scan:
-          // scan the app's files, and what the entry imports, so the first
-          // page in dev does not find new dependencies and reload.
           optimizeDeps: {
             entries: [found.app],
             include: ['react-dom/client'],
@@ -159,8 +123,6 @@ export const start = (options: StartOptions): Plugin => {
               },
             },
             ssr: {
-              // A Worker runs alone: built, it carries every dependency, in
-              // its edge form.
               ...(command === 'build'
                 ? {
                     resolve: {
@@ -174,8 +136,6 @@ export const start = (options: StartOptions): Plugin => {
                 ...input({ index: WORKER }, true),
               },
             },
-            // What draws the static pages runs in Node, at the build: one
-            // module that carries every dependency, as the Worker's does.
             ...(command === 'build'
               ? {
                   [DRAWS]: {
@@ -193,8 +153,6 @@ export const start = (options: StartOptions): Plugin => {
                 }
               : {}),
           },
-          // 4. Build: Start's own two; any other environment is left to the
-          // plugin that adds it, as Nitro builds its server after these.
           ...(config.builder?.buildApp
             ? {}
             : {
@@ -212,11 +170,6 @@ export const start = (options: StartOptions): Plugin => {
       },
     },
 
-    // 5. Dev: a Worker that finds its own dependencies, as workerd under the
-    // Cloudflare plugin does, cannot scan the plugin's entry either: scan the
-    // app's server files, and include what Start's own Worker imports, so
-    // the first page does not find new dependencies and reload. Vite's own
-    // server environment, in Node, finds none and is left as it is.
     configEnvironment(name, config) {
       if (name === 'client' || config.optimizeDeps?.noDiscovery !== false)
         return undefined;
@@ -272,7 +225,6 @@ export const start = (options: StartOptions): Plugin => {
       return undefined;
     },
 
-    // 3. Name
     async transform(code, id) {
       if (
         this.environment.config.consumer === 'client' &&
@@ -291,7 +243,6 @@ export const start = (options: StartOptions): Plugin => {
       return named === undefined ? undefined : { code: named, map: null };
     },
 
-    // 4. Build: the client's files, for the Worker; the manifest is not deployed.
     writeBundle: {
       order: 'post',
       handler(output) {
@@ -317,9 +268,6 @@ export const start = (options: StartOptions): Plugin => {
       },
     },
 
-    // 4. Build: the static pages, once everything else is built, whoever
-    // built it: Start's own `buildApp`, or a platform's, as the Cloudflare
-    // plugin's.
     buildApp: {
       order: 'post',
       async handler(builder) {
@@ -339,7 +287,6 @@ export const start = (options: StartOptions): Plugin => {
           path.resolve(root, draws.config.build.outDir, 'index.js'),
           outDir,
         );
-        // Only of what was written: an app with no static data has none to keep.
         if (data > 0) await tellHost(options.platform, outDir, kept.data);
         client.logger.info(
           `[@kestack/kabuki/start] drew ${pages.length} page${pages.length === 1 ? '' : 's'} and the App Shell, and kept ${data} answer${data === 1 ? '' : 's'}`,
@@ -347,7 +294,6 @@ export const start = (options: StartOptions): Plugin => {
       },
     },
 
-    // 5. Dev
     configureServer(dev) {
       server = dev;
       dev.middlewares.use(serveStyles(dev, () => [files().app]));

@@ -6,23 +6,13 @@ import { QueryCache } from './cache.ts';
 import { QueryResult } from './result.ts';
 import type { Codec } from './result.ts';
 
-/*
- * A Query: one named, cached read. It is what the Query cache keys its
- * entries by, and it gives an Actor's `data` entry both halves: its Shape's,
- * `result`, and its Build's, `follow`. It steers the cache with Commands,
- * each also an Effect, and with patches a Mutation lays.
- *
- * `patch` is the odd one out. Its function is not data, so it cannot be a
- * Command's args: `patch(args, fn)` gives a patch for a Mutation's
- * `optimistic`, and `patchEffect(args, fn)` changes the answer kept, from a
- * Worker, a Mutation or a Command of the app's own.
- */
-
 /**
- * A Query's entry in a Shape's `data`, as core's `define` takes one: the
- * Schema of its results, and `initial`, `Pending`, or the placeholder's
- * `Success` when the placeholder needs no args. An Instance reads it as
- * `DataEntry<QueryResult<A, E>, QueryResult<A, E>>`: never `null`.
+ * A Query's entry in a Shape's `data`, as core's `define` takes one: the Schema
+ * of its results, and `initial`, `Pending`, or the placeholder's `Success` when
+ * the placeholder needs no args.
+ *
+ * An Instance reads it as `DataEntry<QueryResult<A, E>, QueryResult<A, E>>`:
+ * never `null`.
  */
 export interface QueryData<A, E> extends DataWritten {
   readonly schema: Codec<QueryResult<A, E>>;
@@ -31,9 +21,10 @@ export interface QueryData<A, E> extends DataWritten {
 
 /**
  * A Query's entry in a Build's `data`, as core's `build` takes one: `args`,
- * worked out from what the Instance holds, and `read`, which follows the key
- * in the Query cache. Its `args` stay typed in `read`, where a hand-written
- * one is `any`.
+ * worked out from what the Instance holds, and `read`, which follows the key in
+ * the Query cache.
+ *
+ * Its `args` stay typed in `read`, where a hand-written one is `any`.
  */
 export interface QueryRead<Held, Args, A, E, R> {
   readonly args: (held: Held) => Args;
@@ -52,7 +43,12 @@ export interface QueryOptions<Args, A, E, R> {
   readonly error?: Codec<E>;
   /** The Effect that answers it. */
   readonly run: (args: Args) => Effect.Effect<A, E, R>;
-  /** What a key with no answer shows meanwhile. Given with no parameter, it is the `initial` of every `data` entry that reads the Query. */
+  /**
+   * What a key with no answer shows meanwhile.
+   *
+   * Given with no parameter, it is the `initial` of every `data` entry that
+   * reads the Query.
+   */
   readonly placeholder?: (args: Args) => A;
   /** How long an answer is fresh, in milliseconds: the cache's, 0 unless it says. */
   readonly staleTime?: number;
@@ -120,7 +116,6 @@ export interface Query<Args, A, E = never, R = never> {
 /** Any Query. */
 export type AnyQuery = Query<any, any, any, any>;
 
-/** Makes a Query: without an error Schema, its `run` never fails and its `E` is `never`. */
 type Make = {
   <Args, A, E, R = never>(
     name: string,
@@ -199,8 +194,9 @@ const makeQuery = <Args, A, E, R>(
 const make: Make = makeQuery as Make;
 
 /**
- * One named, cached read. `make` takes its name, the Schemas of its args,
- * its success and its error, the Effect that answers it, and how long an
- * answer is fresh and kept.
+ * One named, cached read.
+ *
+ * `make` takes its name, the Schemas of its args, its success and its error,
+ * the Effect that answers it, and how long an answer is fresh and kept.
  */
 export const Query = { make };

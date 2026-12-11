@@ -4,9 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Actor, Command, Runtime } from '../public.ts';
 import { SignIn, started, settle, timed } from './fixtures.ts';
 
-/* The Work report: what the running app is doing, read from the Runtime alone. */
-
-/** Workers that wait for what their parent Provides, then run forever, finish, or fail. */
 const Below = Actor.define('Below', { requires: [SignIn] }).build({
   workers: {
     forever: { run: () => Effect.never },
@@ -15,7 +12,6 @@ const Below = Actor.define('Below', { requires: [SignIn] }).build({
   },
 });
 
-/** Provides SignIn once a second has passed, and holds Below. */
 const Slow = Actor.define('Slow', {}).build({
   provides: {
     capabilities: [SignIn],
@@ -28,7 +24,6 @@ const Slow = Actor.define('Slow', {}).build({
   children: { below: Actor.child(Below) },
 });
 
-/** Provides a SignIn that cannot be built. */
 const Broken = Actor.define('Broken', {}).build({
   provides: {
     capabilities: [SignIn],
@@ -37,7 +32,6 @@ const Broken = Actor.define('Broken', {}).build({
   children: { below: Actor.child(Below) },
 });
 
-/** Holds a Child whose Worker fails, until it is closed. */
 const Crash = Actor.define('Crash', {}).build({
   workers: { boom: { run: () => Effect.die(new Error('crashed')) } },
 });
@@ -139,7 +133,6 @@ describe('The Work report', () => {
         ]);
         expect(after.layer).toEqual({ status: 'built' });
         expect(after.settled).toBe(true);
-        // The Instance reads the same Workers.
         expect(app.at(app.root.children.below.address)?.workers).toEqual(
           after.instances['Slow/below#1']!.workers,
         );
@@ -204,7 +197,6 @@ describe('The Work report', () => {
           { address: 'Fetcher', kind: 'command', name: 'explode', at: 0 },
         ]);
         expect(work.failures[0]!.failure).toContain('exploded');
-        // Still on the console.
         expect(String(errors.mock.calls[0]?.[0])).toContain('exploded');
       }),
     ));

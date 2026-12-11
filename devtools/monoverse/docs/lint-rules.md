@@ -47,7 +47,8 @@ same line, and `{/* */}` in JSX. It allows only the comments a tool reads:
   after `--`, such as `// oxlint-disable-next-line no-console -- the CLI prints`.
   `oxlint-enable` needs no reason.
 - TypeScript directives: `// @ts-expect-error`, judged by
-  `typescript/ban-ts-comment` below.
+  `typescript/ban-ts-comment` below, and `// @internal` alone on its line,
+  which `stripInternal` reads to leave a member out of the published types.
 - Triple-slash references: `/// <reference types="vite/client" />`.
 - Bundler hints: `/* @vite-ignore */`, `/* #__PURE__ */`, `/* @__PURE__ */`,
   `/* #__NO_SIDE_EFFECTS__ */` and `/* @__NO_SIDE_EFFECTS__ */`.

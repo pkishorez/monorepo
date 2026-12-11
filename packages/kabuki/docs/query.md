@@ -287,3 +287,31 @@ Nothing reads on a server, so an Actor that reads a Query never asks for
 sets each page's `data.loader` before it draws, and the browser fills its
 Query cache from those before the first read starts, so hydrating fetches
 nothing. See [start.md](start.md#in-the-browser).
+
+## Inside query
+
+Why the code is as it is.
+
+- **A fetch belongs to the cache, not to its reader.** It runs in the cache's
+  own Scope, with the Capabilities of whoever asked last, so a reader leaving
+  never stops it. A reload by tag names no Query and so knows no Capabilities:
+  it uses those of a reader still there.
+- **A reload replaces the fetch on its way.** The older answer was asked for
+  earlier, so it may be out of date; it never lands.
+- **What a server drew stays fresh while the page hydrates.** Every read
+  starts again as a page hydrates, and would ask again for what is already on
+  screen. So an answer seeded from the server counts as fresh, failure or not,
+  for the first read and any that starts within its `dedupe` after it. A later
+  read, a fetch, a `set` or a `clear` ends that, and readers are then told
+  whether it is stale.
+- **A prefetched answer is not dropped for the count.** Its page has not read
+  it yet. It goes only after its `gcTime`.
+- **A patch comes off as the new answer lands,** not when the write ends.
+  Otherwise the old value would show for a moment in between. The reloads run
+  in the cache, so the Mutation ends with its own answer and does not wait.
+- **`Pending` is set once, after a `clear`.** At any other time a key with
+  nothing kept sets nothing, so the last key's value can stay on screen.
+- **`patch` is not a Command.** Its function is not data, and a Command's args
+  must be.
+- **The store is read once, when the cache starts.** Each answer is decoded
+  only when its Query is first read, since only the Query has the Schema.

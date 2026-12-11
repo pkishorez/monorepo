@@ -4,8 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { Actor, Command, Snapshot } from '../public.ts';
 import { Login, line, scoped, send, timed, Timer, tagOf } from './fixtures.ts';
 
-/* Commands: errands an Update asks for, each ending with at most one Message. */
-
 describe('Commands', () => {
   it("sleep on Effect's Clock, and end with a Message stamped when it arrives", () =>
     timed(

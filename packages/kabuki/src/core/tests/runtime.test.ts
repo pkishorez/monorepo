@@ -27,13 +27,6 @@ import {
   tagOf,
 } from './fixtures.ts';
 
-/*
- * The Runtime: Time, the one Mailbox, running or stopped, the Snapshot it
- * is made from and the ones it follows, and the History kept beside it,
- * which grows, Forks and Seeks.
- */
-
-/** The Snapshot right after Messages Sent to the root from outside, all at one Time: played as data, nothing run. */
 const after = <A extends AnyActor>(
   actor: A,
   time: number,
@@ -50,14 +43,12 @@ const after = <A extends AnyActor>(
     Snapshot.init(actor),
   );
 
-/** Follow a Snapshot, from Effect code. */
 const follow = <A extends AnyActor>(
   app: Runtime<A>,
   snapshot: Snapshot<A>,
   options?: { readonly restart?: boolean },
 ) => Effect.promise(() => app.follow(snapshot, options));
 
-/** Work that says when it starts and when it stops. */
 const noted = (name: string) =>
   Effect.acquireRelease(
     Effect.sync(() => void heard.push(`${name} started`)),
@@ -68,11 +59,6 @@ const Lamp = Actor.define('Lamp', {}).build({
   workers: { glow: { run: (self) => noted(`${self.id} glow`) } },
 });
 
-/**
- * By day: the power, the heating, a porch Lamp and a guest's Lamp. By
- * night: the power, the alarm and the porch Lamp; and Night asks for a
- * Command.
- */
 const House = Actor.define('House', {
   model: Schema.Struct({ night: Schema.Boolean }),
   message: Schema.TaggedUnion({ Night: {}, Rang: {} }),
@@ -96,7 +82,6 @@ const House = Actor.define('House', {
   },
 });
 
-/** The House by night, as data: the Update that made it asked for a Command. */
 const night = () => {
   const day = Snapshot.init(House);
   const played = Snapshot.next(House, day, {
@@ -109,7 +94,6 @@ const night = () => {
   return played.snapshot;
 };
 
-/** A House by day, its work started, and nothing heard yet. */
 const byDay = Effect.gen(function* () {
   heard.length = 0;
   const app = yield* scoped(House);
@@ -124,7 +108,6 @@ const byDay = Effect.gen(function* () {
   return app;
 });
 
-/** A Worker that Sends as it starts, while the Message that started it is still being played. */
 const Relay = Actor.define('Relay', {
   model: Schema.Struct({ on: Schema.Boolean, echoes: Schema.Number }),
   message: Schema.TaggedUnion({ On: {}, Off: {}, Echoed: {} }),
@@ -218,13 +201,11 @@ describe('Time', () => {
         expect(line(app).at(-1)?.at).toBe(140);
         expect(app.snapshot.at).toBe(140);
 
-        // Starting again from it, the same.
         yield* follow(app, early, { restart: true });
         expect(app.now()).toBe(40);
         yield* TestClock.adjust('60 millis');
         expect(app.now()).toBe(100);
 
-        // Stopped, it stands still at the Snapshot's Time, and carries on from there.
         yield* stop(app);
         yield* follow(app, Snapshot.init(Timer));
         expect(app.now()).toBe(0);
@@ -279,7 +260,6 @@ describe('the mailbox', () => {
         app.subscribe((entries) => told.push(entries));
         yield* TestClock.adjust('50 millis');
 
-        // The Worker Sent as it started, while `On` was being played: one queue, told once.
         app.root.send({ _tag: 'On' });
         expect(told).toEqual([
           [
@@ -299,7 +279,6 @@ describe('the mailbox', () => {
         ]);
         expect(app.snapshot.root.model).toEqual({ on: true, echoes: 1 });
 
-        // The next queue is told alone: no entry is told twice.
         app.root.send({ _tag: 'Off' });
         expect(told.map((batch) => batch.map((e) => tagOf(e)))).toEqual([
           ['On', 'Echoed'],
@@ -314,7 +293,6 @@ describe('the mailbox', () => {
         const app = yield* Runtime.scoped(Relay);
         const told: Array<ReadonlyArray<Entry>> = [];
         app.subscribe((entries) => told.push(entries));
-        /** Told since last asked: at least once, and never an entry. */
         const toldNothing = () => {
           const since = told.splice(0);
           expect(since.length).toBeGreaterThan(0);
@@ -347,7 +325,6 @@ describe('the mailbox', () => {
         app.subscribe((entries) => told.push(...entries));
         expect(told).toEqual([]);
 
-        // It runs at once: the Worker has started, and Sent, when `start` returns.
         void app.start();
         expect(app.running).toBe(true);
         expect(told).toEqual([
@@ -360,7 +337,6 @@ describe('the mailbox', () => {
         ]);
         expect(app.snapshot.root.model).toEqual({ on: true, echoes: 1 });
 
-        // Made running, the Worker has Sent before anyone could subscribe.
         const late = yield* Runtime.scoped(Relay, { snapshot: on });
         const missed: Array<Entry> = [];
         late.subscribe((entries) => missed.push(...entries));
@@ -412,7 +388,6 @@ describe('running or stopped', () => {
         yield* TestClock.adjust('2 seconds');
         expect(tags(app)).toEqual(['Beat', 'Beat', 'Ping']);
         expect(app.root.workers).toEqual([]);
-        // The Ping's Command ended with the rest, and never answered.
         expect(heard).toEqual(['rested', 'gone']);
       }),
     ));
@@ -430,7 +405,6 @@ describe('running or stopped', () => {
           { name: 'stream', status: 'running' },
         ]);
         yield* TestClock.adjust('2 seconds');
-        // The Worker streamed again from the start; the Wait never rang.
         expect(tags(app)).toEqual([
           'Wait',
           'Stream',
@@ -458,7 +432,6 @@ describe('running or stopped', () => {
         expect(app.root.send({ _tag: 'Beat' })).toBe('refused');
         expect(tags(app)).toEqual([]);
 
-        // It runs at once: its Workers have started when `start` returns.
         void app.start();
         expect(app.running).toBe(true);
         expect(app.root.workers.map((worker) => worker.name).sort()).toEqual([
@@ -468,7 +441,6 @@ describe('running or stopped', () => {
         yield* TestClock.adjust('250 millis');
         expect(tags(app)).toEqual(['Beat', 'Beat']);
 
-        // Stopped or not, an Actor that Requires a Capability is made with the Layer.
         // @ts-expect-error Auth Requires a Server
         void (() => Runtime.make(Auth, { running: false }));
       }),
@@ -488,7 +460,6 @@ describe('made from a Snapshot', () => {
         expect(app.now()).toBe(300);
         expect(app.running).toBe(true);
         yield* TestClock.adjust('2 seconds');
-        // The Wait's Command was the first Runtime's: here nothing rings.
         expect(tags(app)).toEqual([]);
         expect(app.snapshot).toBe(first.snapshot);
       }),
@@ -516,7 +487,6 @@ describe('made from a Snapshot', () => {
         expect(again.snapshot).toEqual(app.snapshot);
         expect(again.now()).toBe(60);
         yield* stop(app);
-        // Its Worker streams from the start again, on the data it was made from.
         yield* TestClock.adjust('30 millis');
         expect(again.snapshot.root.model).toEqual({
           chunks: [1, 2, 1, 2, 3],
@@ -546,7 +516,6 @@ describe('following a Snapshot', () => {
         yield* settle;
         expect(app.snapshot).toBe(next);
         expect(app.running).toBe(true);
-        // The power and the porch Lamp neither stopped nor started again.
         expect([...heard].sort()).toEqual([
           'House/guest#1 glow stopped',
           'alarm started',
@@ -561,12 +530,10 @@ describe('following a Snapshot', () => {
           { name: 'glow', key: '', status: 'running' },
         ]);
 
-        // Night asked for a Command when it was played: following it runs none.
         yield* TestClock.adjust('2 seconds');
         expect(tags(app)).toEqual([]);
         expect(app.snapshot).toBe(next);
 
-        // And back: the guest's Lamp is there again, its work started anew.
         heard.length = 0;
         yield* follow(app, Snapshot.init(House));
         yield* settle;
@@ -588,7 +555,6 @@ describe('following a Snapshot', () => {
         yield* settle;
         expect(app.snapshot).toBe(next);
         expect(app.running).toBe(true);
-        // Everything stopped before anything started.
         expect(heard.slice(0, 4).sort()).toEqual([
           'House/guest#1 glow stopped',
           'House/porch#1 glow stopped',
@@ -603,7 +569,6 @@ describe('following a Snapshot', () => {
         yield* TestClock.adjust('2 seconds');
         expect(tags(app)).toEqual([]);
 
-        // The same Snapshot again: all of its work stops and starts again.
         heard.length = 0;
         yield* follow(app, next, { restart: true });
         yield* settle;
@@ -634,7 +599,6 @@ describe('following a Snapshot', () => {
         expect(app.running).toBe(false);
         expect(app.root.workers).toEqual([]);
 
-        // Asked to restart, the same: there is no work to start again.
         const day = Snapshot.init(House);
         yield* follow(app, day, { restart: true });
         yield* settle;
@@ -752,7 +716,6 @@ describe('the History as a tree', () => {
         send(app, todos, { _tag: 'Added', text: 'one' });
         yield* fork(app, 0);
         expect(app.snapshot.root.state._tag).toBe('Anonymous');
-        // Gone with the Fork: nothing is there to Send to, and no entry is played.
         const before = historyOf(app);
         expect(app.at(to(app, todos))).toBeUndefined();
         expect(send(app, todos, { _tag: 'Added', text: 'stale' })).toBe(
@@ -826,7 +789,6 @@ describe('Seek', () => {
         yield* TestClock.adjust('100 millis');
         expect(app.snapshot.root.model).toEqual({ beats: 3 });
         expect(seek(app, historyOf(app).head)).toEqual(app.snapshot);
-        // A Snapshot is a picture: the Runtime moving on changes nothing in it.
         expect(first.root.model).toEqual({ beats: 1 });
         expect(() => seek(app, 99)).toThrow(RangeError);
       }),
@@ -867,7 +829,6 @@ describe('Seek', () => {
         yield* settle;
         expect(line(app).length).toBe(7);
 
-        // Played again from a History loaded fresh, nothing remembered.
         const history = History.load(Auth, History.save(Auth, historyOf(app)));
         const step = (n: number) =>
           History.snapshot(Auth, history, n === 0 ? null : n - 1);

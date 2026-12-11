@@ -33,8 +33,6 @@ const whistles: WorkersOf<typeof KettleShape, 'Boiling'> = {
   whistle: { run: whistle },
 };
 
-/* Parts written outside `build` for one State's block, typed from the Shape. */
-
 describe('UpdatesOf, WorkersOf and SelfOf for one State', () => {
   it('fit that State’s block in `build`', () => {
     const Kettle = KettleShape.build({

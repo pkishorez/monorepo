@@ -7,23 +7,6 @@ import type {
   Instance,
 } from '../core/index.ts';
 
-/*
- * A Story is one moment in an app's life in fake mode: what happens, and
- * what must then be true. Stories form a tree that follows the Actor tree,
- * from the root Actor's openings: the ways the app is opened, whose steps
- * run on the world before the app starts, and so are controls alone.
- *
- * 1. Write  `Story.for(Actor)` gives `story`, typed by the Actor: each
- *           Story its name, its steps, its `expect` and what may follow.
- * 2. Step   a Message Sent to the Story's Instance or one of its Children,
- *           or a Fake's control run by name: the only ways a Story acts.
- * 3. List   every Story, each opening first and depth first, each with
- *           its id: the slugs of the names from its opening, a Child's
- *           slot (and key) between, joined by `/`.
- *
- * A Story is a description: playing one is `Story.play`'s.
- */
-
 /** Where a Child's Stories are played, from the Instance of the Story that names them. */
 export interface Place {
   readonly slot: string;
@@ -109,27 +92,22 @@ export interface ListedStory {
 
 type Tags<A> = Types<A>['state']['_tag'];
 
-/** Every slot of `A`, at the top or in any State. */
 type SlotsOf<A> = { [T in Tags<A>]: keyof KidsIn<A, T> & string }[Tags<A>];
 
-/** The Child written at a slot of `A`, in whichever level it is written. */
 type ChildAt<A, S> = {
   [T in Tags<A>]: S extends keyof KidsIn<A, T> ? KidsIn<A, T>[S] : never;
 }[Tags<A>];
 
-/** The slots of `A` that hold a list, one Child per key. */
 type EachSlots<A> = {
   [S in SlotsOf<A>]: ChildAt<A, S> extends { readonly each: Function }
     ? S
     : never;
 }[SlotsOf<A>];
 
-/** The slots of `A` that hold one Child. */
 type OneSlots<A> = Exclude<SlotsOf<A>, EachSlots<A>>;
 
 type MessageOf<A> = Types<A>['message'];
 
-/** The Actor of the Child at a slot of `A`. */
 type ChildOf<A, S> = ActorOf<ChildAt<A, S>>;
 
 /** `story.send`: to the Story's Instance, or to one of its Children by slot, and key for an `each`. */
@@ -166,7 +144,6 @@ export interface StoryOf<A> {
   readonly child: StoryChild<A>;
 }
 
-// 1. Write
 const of = <A extends AnyActor>(actor: A): StoryOf<A> => {
   const story = (name: string, options: StoryOptions<A> = {}): Story<A> => ({
     _tag: 'Story',
@@ -177,7 +154,6 @@ const of = <A extends AnyActor>(actor: A): StoryOf<A> => {
     next: options.next ?? [],
   });
 
-  // 2. Step
   const send = (...args: ReadonlyArray<unknown>): SendStep => {
     const message = args.at(-1) as Tagged;
     if (args.length === 1) return { _tag: 'Send', message };
@@ -212,8 +188,6 @@ const control = (
   payload,
 });
 
-// 3. List
-/** A name as one segment of an id: lower case, letters and digits, `-` between. */
 const slug = (name: string): string => {
   const made = name
     .normalize('NFKD')
@@ -228,14 +202,11 @@ const slug = (name: string): string => {
   return made;
 };
 
-/** One Story, as playing it needs it: its id, and where its Instance is. */
 export interface Placed extends ListedStory {
   readonly story: Story;
-  /** The Child slots, and keys, from the root's Instance down to its own. */
   readonly place: ReadonlyArray<Place>;
 }
 
-/** Says when a segment of an id is taken already among one Story's, or the openings. */
 const unique = (under: string | null) => {
   const taken = new Set<string>();
   return (segment: string) => {
@@ -249,7 +220,6 @@ const unique = (under: string | null) => {
   };
 };
 
-/** Every Story, each opening first and depth first. Throws when two siblings share an id. */
 export const placed = (
   openings: ReadonlyArray<Story>,
 ): ReadonlyArray<Placed> => {
@@ -303,8 +273,10 @@ const list = (openings: ReadonlyArray<Story>): ReadonlyArray<ListedStory> =>
   }));
 
 /**
- * Writing and listing Stories. `for` takes a built Actor and gives `story`,
- * typed by it; `control` is a step that runs a Fake's control by name;
- * `list` gives every Story from the openings, with its id.
+ * Writing and listing Stories.
+ *
+ * `for` takes a built Actor and gives `story`, typed by it; `control` is a step
+ * that runs a Fake's control by name; `list` gives every Story from the
+ * openings, with its id.
  */
 export const Written = { for: of, control, list };

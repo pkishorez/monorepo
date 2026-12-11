@@ -16,11 +16,6 @@ import {
   tagOf,
 } from './fixtures.ts';
 
-/*
- * An app reached from outside its tree: the root Instance, typed by its
- * Actor and always live, and every Instance below it, narrowed by State.
- */
-
 const Row = Actor.define('Row', {
   props: Schema.Struct({ index: Schema.Number }),
   model: Schema.Struct({ text: Schema.String }),
@@ -97,7 +92,6 @@ describe('an Instance reached from outside', () => {
         expect(found?.address).toBe(walked.address);
         expect(found?.key).toBe('b');
         expect(found?.props).toEqual({ index: 1 });
-        // Either one Sends, and both read what came of it.
         expect(found?.send({ _tag: 'Edited', text: 'hi' })).toBe('handled');
         expect(walked.model.text).toBe('hi');
         expect(walked.send({ _tag: 'Broke', reason: 'offline' })).toBe(
@@ -106,7 +100,6 @@ describe('an Instance reached from outside', () => {
         expect(found?.state).toEqual({ _tag: 'Failed', reason: 'offline' });
         expect(found?.model).toBe(walked.model);
         expect(found?.workers).toEqual(walked.workers);
-        // The root is reached at its Address too.
         expect(running.at(running.root.address)?.model).toBe(
           running.root.model,
         );
@@ -115,7 +108,6 @@ describe('an Instance reached from outside', () => {
         expect(running.at(walked.address)).toBeUndefined();
         expect(found?.stopped).toBe(true);
         expect(walked.stopped).toBe(true);
-        // An Address the tree never had: none.
         expect(running.at(to(running, 'Board/rows[z]#1'))).toBeUndefined();
         expect(running.at(to(running, 'Board/detail#1'))).toBeUndefined();
       }),
@@ -150,7 +142,6 @@ describe('an Instance reached from outside', () => {
         expect(auth._tag).toBe('Anonymous');
         if (auth._tag !== 'Anonymous') throw new Error('not Anonymous');
         expect(auth.children.login.model.name).toBe('');
-        // `todos` exists only while Authenticated.
         expectTypeOf(auth.children).not.toHaveProperty('todos');
 
         auth.send({ _tag: 'LoggedIn', user: 'ada' });
@@ -169,7 +160,6 @@ describe('an Instance reached from outside', () => {
         expect(row.send({ _tag: 'Broke', reason: 'offline' })).toBe('handled');
         expect(row.state).toEqual({ _tag: 'Failed', reason: 'offline' });
         expect(row._tag === 'Failed' && row.state.reason).toBe('offline');
-        // Refused at the Send: it does not match the Schema.
         expect(row.send({ _tag: 'Edited', text: '' })).toBe('refused');
         expect(row.model.text).toBe('');
 
@@ -221,12 +211,10 @@ describe('an Instance reached from outside', () => {
         expect(row.workers).toEqual([]);
         expect(row.send({ _tag: 'Retried' })).toBe('refused');
 
-        // Back again, the key is a fresh Instance: the old one stays stopped.
         board.send({ _tag: 'Added', id: 'a' });
         expect(row.stopped).toBe(true);
         expect(board.children.rows.at(-1)?.address).toBe('Board/rows[a]#2');
 
-        // The Runtime stopped, it still reads, and nothing Sent to it arrives; let go, it is stopped.
         yield* stop(running);
         expect(board.stopped).toBe(false);
         expect(board.workers).toEqual([]);
@@ -253,7 +241,6 @@ describe('an Instance reached from outside', () => {
 
         yield* Effect.promise(() => running.follow(saved, { restart: true }));
         expect(running.root.children.rows[0]!.address).toBe(row.address);
-        // Stopped only while its Address is not in the Snapshot: it is there again.
         expect(row.stopped).toBe(false);
         expect(row.send({ _tag: 'Broke', reason: 'offline' })).toBe('handled');
         expect(running.root.children.rows[0]!.state).toEqual({
@@ -294,7 +281,6 @@ describe('an Instance reached from outside', () => {
       },
     });
 
-    /** A Lamp switched off, its Snapshot while on, and a Worker that Sends through the handle as it starts. */
     const lamp = Effect.gen(function* () {
       armed = false;
       sent.length = 0;
@@ -344,7 +330,6 @@ describe('an Instance reached from outside', () => {
         const board = running.root;
         const row = board.children.rows[0]!;
         const before = running.snapshot;
-        // Not a Snapshot of this app: its root is another Actor's.
         const failed = yield* Effect.promise(() =>
           // @ts-expect-error a Snapshot of Detail is not one of Board
           running.follow(Snapshot.init(Detail)).then(
@@ -372,7 +357,6 @@ describe('an Instance reached from outside', () => {
         expect(board.model.ids).toEqual(['b', 'c']);
         yield* fork(running, null);
         yield* settle;
-        // The root never leaves the tree: the same handle reads init again, and Sends.
         expect(board.stopped).toBe(false);
         expect(board.model.ids).toEqual(['a', 'b']);
         expect(board.children.rows[0]!.address).toBe('Board/rows[a]#1');
@@ -381,7 +365,6 @@ describe('an Instance reached from outside', () => {
         ]);
         expect(board.send({ _tag: 'Removed', id: 'b' })).toBe('handled');
         expect(board.model.ids).toEqual(['a']);
-        // An Instance the Fork left behind is stopped, and reads what it held.
         expect(added.address).toBe('Board/rows[c]#1');
         expect(added.stopped).toBe(true);
         expect(added.model.text).toBe('kept');

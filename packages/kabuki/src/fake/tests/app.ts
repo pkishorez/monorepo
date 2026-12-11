@@ -10,19 +10,6 @@ import { Actor } from '../../core/index.ts';
 import { Fake, FakeWorld, Story } from '../index.ts';
 import type { Opening } from '../types.ts';
 
-/*
- * The app the Story tests play, shaped as Connect's is.
- *
- * - accounts  who is signed in, and whether the app has been told yet: it
- *             holds the app in Checking until a control answers. It
- *             remembers who it last knew, as a page load would, and loads
- *             it as it is built, unless it is built to play a Story.
- * - Device    the root: Checking, SignedOut or SignedIn; signed in, its
- *             `account`, and one of `computers` per name it was given.
- * - stories   two openings: the app opened for the first time, on to
- *             locking a computer; and opened by Ada, signed in already.
- */
-
 const Signed = Schema.Struct({
   checked: Schema.Boolean,
   user: Schema.NullOr(Schema.String),
@@ -33,7 +20,6 @@ export class Accounts extends Context.Service<
   { readonly changes: Stream.Stream<typeof Signed.Type> }
 >()('test/Accounts') {}
 
-/** What `accounts` remembers across builds, as a browser's storage would; and each build, whether it was to play a Story. */
 export const remembered: {
   last: typeof Signed.Type | undefined;
   builds: Array<{ readonly playing: boolean }>;
@@ -206,6 +192,5 @@ const byAda = device('Ada opens the app', {
 
 export const stories = [firstTime, byAda];
 
-/** A world of the app's one Fake, with its openings. */
 export const worldOf = (openings: ReadonlyArray<Opening> = stories) =>
   FakeWorld.make([accounts], { stories: openings });

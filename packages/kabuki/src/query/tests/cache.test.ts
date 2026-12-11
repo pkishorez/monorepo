@@ -12,8 +12,6 @@ import {
   weatherQuery,
 } from './fixtures.ts';
 
-/* The Query cache: one entry per Query and key, shared by every reader. */
-
 const lisbon = { city: 'Lisbon' };
 const porto = { city: 'Porto' };
 
@@ -229,7 +227,6 @@ describe('the Query cache', () => {
           failures: 1,
         };
         expect(one.last()).toEqual(result);
-        // Its Schema keeps it, so a Snapshot does.
         const schema = GetNews.result.schema;
         expect(
           Schema.decodeUnknownSync(schema)(
@@ -325,7 +322,6 @@ describe('the Query cache', () => {
     cached(
       Effect.gen(function* () {
         const GetWeather = weatherQuery(server(), { staleTime: Infinity });
-        // A parent and a child page prefetched together, as a move does.
         const both = yield* Effect.forkChild(
           Effect.all(
             [
@@ -361,7 +357,6 @@ describe('the Query cache', () => {
       Effect.gen(function* () {
         const api = server();
         const GetWeather = weatherQuery(api, { staleTime: Infinity });
-        // A prefetch waits for its reader.
         yield* answered(GetWeather.prefetchEffect(lisbon));
         const one = yield* reader(GetWeather, lisbon);
         const two = yield* reader(GetWeather, lisbon);
@@ -390,7 +385,6 @@ describe('the Query cache', () => {
         yield* wait(5000);
         const first = yield* reader(GetWeather, lisbon);
         expect(first.last()).toMatchObject({ stale: false, fetching: false });
-        // A later read ends the seed: the first reader hears it is stale.
         const second = yield* reader(GetWeather, lisbon);
         yield* wait(0);
         expect(first.seen).toContainEqual(
@@ -537,5 +531,4 @@ describe('the Query cache', () => {
   });
 });
 
-/** Everything a store keeps. */
 const keptIn = (store: QueryStore) => Effect.runPromise(store.load);

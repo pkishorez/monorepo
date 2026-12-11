@@ -1,20 +1,5 @@
 import type { Effect, Layer, Schema, SubscriptionRef } from 'effect';
 
-/*
- * A Fake pretends to be one service in a browser, in plain Effect:
- *
- * - `state`     the facts it knows, as a Schema, and `initial`, what it
- *               knows when it starts.
- * - `controls`  the few things a person or an agent may do to it: each the
- *               Schema of its payload and what it does to the state.
- * - `layer`     the service the app uses, built over the state, which it
- *               reads and watches for changes.
- *
- * A Fake is a description: it holds no state of its own. A FakeWorld makes
- * its state when its Layer is built.
- */
-
-/** A Schema a Fake reads without services and at once. */
 type Codec<T> = Schema.Codec<T, unknown, never, never>;
 
 /** One thing a person or an agent may do to a Fake, as `Fake.control` makes it. */
@@ -29,8 +14,10 @@ export interface Control<S, P = any> {
 }
 
 /**
- * One Fake, as `Fake.make` makes it. `Out` is `never` unless named: a
- * Layer's outputs are contravariant, so `Fake` alone takes any Fake.
+ * One Fake, as `Fake.make` makes it.
+ *
+ * `Out` is `never` unless named: a Layer's outputs are contravariant, so `Fake`
+ * alone takes any Fake.
  */
 export interface Fake<
   Name extends string = string,
@@ -65,8 +52,6 @@ export type ErrorOf<F> =
 export type NeedsOf<F> =
   F extends Fake<any, any, any, any, infer R> ? R : never;
 
-// The state is typed by its Schema alone: `initial`, each control and the
-// Layer are checked against it, never widen it.
 const make = <
   const Name extends string,
   S,
@@ -83,9 +68,6 @@ const make = <
   ) => Layer.Layer<Out, E, R>;
 }): Fake<Name, S, Out, E, R> => fake;
 
-// The state's Schema is there for its type alone. TypeScript does not carry
-// `state` from `make`'s own argument into a call written inside it, so a
-// control named only its payload would see its state as `unknown`.
 const control = <S, P>(
   _state: Codec<S>,
   payload: Codec<P>,
@@ -96,9 +78,10 @@ const control = <S, P>(
 ): Control<S, P> => ({ payload, run });
 
 /**
- * A Fake. `make` takes its name, the Schema of its state and where it
- * starts, its controls and its Layer; `control` makes one control from the
- * Schema of the state it changes, which types it, the Schema of its payload
- * and what it does.
+ * A Fake.
+ *
+ * `make` takes its name, the Schema of its state and where it starts, its
+ * controls and its Layer; `control` makes one control from the Schema of the
+ * state it changes, which types it, the Schema of its payload and what it does.
  */
 export const Fake = { make, control };

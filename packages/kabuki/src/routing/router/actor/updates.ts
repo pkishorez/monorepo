@@ -6,11 +6,6 @@ import type { Cmd, Out, RouterModel } from './shape.ts';
 import type { Moves } from './moves.ts';
 import type { Urls } from './urls.ts';
 
-/*
- * The Router's Updates: what each Message does to its Model, and the
- * Commands it asks for. A link click, a Request on Navigation and the
- * Adapter's Back and Forward each arrive as one of them.
- */
 export const updatesOf = <Route extends AnyRoute>(
   { same, shows, withBase, notFound }: Urls<Route>,
   {
@@ -37,7 +32,6 @@ export const updatesOf = <Route extends AnyRoute>(
       const { route } = message;
       const said = saidOf(message);
       if (model.pending && same(route, model.pending.to)) return {};
-      // A link to the page shown loads it again: a failed page retries.
       if (
         same(route, current(model).route) &&
         (said.hash ?? '') === (current(model).hash ?? '')
@@ -77,10 +71,6 @@ export const updatesOf = <Route extends AnyRoute>(
       },
       { model, at: now }: { readonly model: Model; readonly at: number },
     ): Out => {
-      // A URL that is not how the Route is written, a redirect's or one
-      // with a stray slash, is replaced by the one that is. On the entry
-      // the app opened at or holds, one that only has a query no page
-      // reads is left as it is.
       const kept = shows(url, route);
       const known =
         key === null
@@ -105,8 +95,6 @@ export const updatesOf = <Route extends AnyRoute>(
             };
       }
       if (!model.loaded) {
-        // The URL the app opened at: this entry, with the key the URL
-        // kept for it before a reload, else a new one.
         const opened: Model = {
           ...model,
           loaded: true,
@@ -130,9 +118,6 @@ export const updatesOf = <Route extends AnyRoute>(
           };
         return toward(opened, route, 'load', now);
       }
-      // A URL the app did not write this page load: typed in, a link from
-      // the rest of the site, or an entry from before a reload, whose key
-      // it keeps.
       return toward(model, route, 'arrive', now, {
         key,
         ...(hash ? { said: { hash } } : {}),
@@ -147,8 +132,6 @@ export const updatesOf = <Route extends AnyRoute>(
     Left: ({ url }: { readonly url: string }) => ({
       command: leave({ url }),
     }),
-    // Still loading after the delay: the move lands without the data it
-    // waits on, and each new page shows it is loading.
     Waited: (
       { id }: { readonly id: number },
       { model }: { readonly model: Model },
@@ -157,7 +140,6 @@ export const updatesOf = <Route extends AnyRoute>(
       if (pending?.id !== id) return {};
       return land(model, pending.to, pending.how, pending, true);
     },
-    // Every page it waits on has its answer in the Query cache.
     Loaded: (
       { id }: { readonly id: number },
       { model }: { readonly model: Model },
@@ -170,10 +152,6 @@ export const updatesOf = <Route extends AnyRoute>(
       { id, route }: { readonly id?: number; readonly route: Route },
       { model, at }: { readonly model: Model; readonly at: number },
     ): Out => {
-      // A page on screen whose Loader Redirects, loaded behind it: the
-      // entry is replaced, unless a move is held already, there or
-      // elsewhere: the page it would replace is being left, and the held
-      // move follows a Redirect of its own.
       if (id === undefined)
         return model.pending ? {} : toward(model, route, 'replace', at);
       const pending = model.pending;
@@ -197,14 +175,10 @@ export const updatesOf = <Route extends AnyRoute>(
       { route }: { readonly route: Route },
       { model }: { readonly model: Model },
     ): Out =>
-      // The page shown, or the move held, is loading it already.
       same(route, shown(model)) ||
       (model.pending !== null && same(route, model.pending.to))
         ? {}
         : { command: preload({ route }) },
-    // A Loader's Redirect out of the app: the move it ends, if any, is
-    // dropped, and the URL takes the entry's place. In memory, nothing is
-    // left.
     RedirectedAway: (
       { href, id }: { readonly href: string; readonly id?: number },
       { model }: { readonly model: Model },

@@ -63,14 +63,12 @@ export const Good = List.build({
   },
 });
 
-// The View's Children: a list for `each`, maybe absent for `while`, one for always.
 type Kids = Types<typeof Good>['children'];
 expectTypeOf<Kids['Closed']>().toHaveProperty('rows');
 expectTypeOf<keyof Kids['Closed']>().toEqualTypeOf<'rows' | 'bare'>();
 expectTypeOf<keyof Kids['Open']>().toEqualTypeOf<'rows' | 'bare' | 'mine'>();
 expectTypeOf<Kids['Open']['mine']>().toHaveProperty('while');
 expectTypeOf<Kids['Open']['rows']>().toHaveProperty('each');
-// A Child's needs bubble up.
 expectTypeOf<Needs<typeof Good>>().toEqualTypeOf<Clock2>();
 
 List.build({
@@ -124,7 +122,6 @@ List.build({
   },
 });
 
-// A parent with no Messages hears nothing.
 const Quiet = Actor.define('Quiet', {});
 Quiet.build({
   children: {
@@ -138,7 +135,6 @@ Quiet.build({
   },
 });
 
-// A Child written by hand skips `Actor.child`, and every check with it.
 List.build({
   init: () => ({ model: { ids: [], picked: '' }, state: { _tag: 'Closed' } }),
   // @ts-expect-error a Child is made with `Actor.child`
@@ -146,8 +142,6 @@ List.build({
   on: { Removed: () => ({}), Renamed: () => ({}) },
 });
 
-// A Child made away from any level is typed by nothing, so one that Emits
-// fits no parent; one that Emits nothing fits any.
 const loose = Actor.child(RowLive, {
   input: () => ({ text: '' }),
   props: () => ({ selected: true }),
@@ -166,7 +160,6 @@ List.build({
   on: { Removed: () => ({}), Renamed: () => ({}) },
 });
 
-// State blocks written apart, their keys optional, declare no Query.
 const blocks: NonNullable<BehaviorOf<typeof List>['states']> = {
   Open: { on: { Removed: () => ({}) } },
 };

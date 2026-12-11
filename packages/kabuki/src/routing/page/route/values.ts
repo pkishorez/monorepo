@@ -1,12 +1,6 @@
 import { Schema } from 'effect';
 import type { AnyNode, Children, Codec, Fields, Value } from './node.ts';
 
-/*
- * A Route's values: the Schema of each level, the key of a node's params,
- * and the own params and query of a value.
- */
-
-/** The Schema of the fields a node's value holds besides its tag. */
 const fieldsOf = (node: AnyNode): Fields => ({
   ...node.params,
   ...node.search,
@@ -16,7 +10,6 @@ const fieldsOf = (node: AnyNode): Fields => ({
 });
 
 const cache = new WeakMap<object, Codec<unknown>>();
-/** The Schema of one level: a case per child, and at the root the not-found Route. */
 export const levelSchema = (
   children: Children,
   root: boolean,
@@ -32,7 +25,6 @@ export const levelSchema = (
   return schema;
 };
 
-/** The fields of a value that `fields` names. */
 export const pick = (
   fields: Fields,
   value: Value | undefined,
@@ -43,11 +35,9 @@ export const pick = (
       .map((key) => [key, value![key]]),
   );
 
-/** The params of a node's value, as one string: two values with the same params are the same place. */
 export const paramsKey = (node: AnyNode, value: Value): string =>
   JSON.stringify(Object.keys(node.params).map((key) => value[key]));
 
-/** The value one level down a path of tags, if the Route goes that way. */
 export const valueAt = (
   route: Value | null | undefined,
   at: ReadonlyArray<string>,

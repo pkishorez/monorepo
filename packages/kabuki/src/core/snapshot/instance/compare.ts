@@ -7,36 +7,12 @@ import { isMany } from './walk.ts';
 import { workersOf } from './wanted.ts';
 import type { WantedWorker } from './wanted.ts';
 
-/*
- * Compare: what changed from one Snapshot to another, per Address. Pure,
- * and worked out from the two Snapshots alone, so nothing has to keep it.
- *
- * 1. Skip     an Instance that is the same object in both: Next makes new
- *             objects only on the path it changed, so nothing under it did.
- * 2. Data     an Instance in both, at the same Address, says what differs:
- *             its State, each Model field by `Object.is`, as an Update's
- *             fields are merged, each Props field by `Equal.equals`, as
- *             a Child is handed them, and each data entry, as it is read,
- *             by its status and its value: a value set, or args that
- *             changed, change it. New data may ask for other Workers, so
- *             the ones wanted before and after are compared too.
- * 3. Children are matched by Address, slot by slot, skipping a slot that
- *             is the same object in both. One only before is removed, one
- *             only after is added, each with everything under it. An
- *             Instance Invoked again has a new Address, so it is removed
- *             and added.
- *
- * Each Instance comes before its Children, and a parent's removed Children
- * before the ones it holds after.
- */
-
 /** A value before and after. */
 export interface BeforeAfter<T = unknown> {
   readonly before: T;
   readonly after: T;
 }
 
-/** One data entry as an Instance reads it, of any Actor. */
 type Entry = DataEntry<unknown, unknown>;
 
 /** An Instance as a Change shows it whole: its data, and the Workers that data asks for. */
@@ -54,13 +30,14 @@ export interface Whole {
   readonly workers: ReadonlyArray<WantedWorker>;
 }
 
-/** What changed at one Address between two Snapshots. Plain data: every value as the Snapshots hold it. */
+/**
+ * What changed at one Address between two Snapshots.
+ *
+ * Plain data: every value as the Snapshots hold it.
+ */
 export type Change =
-  /** An Instance only after, with its data after. */
   | ({ readonly _tag: 'Added' } & Whole)
-  /** An Instance only before, with its data before. */
   | ({ readonly _tag: 'Removed' } & Whole)
-  /** An Instance in both whose data, or the Workers it asks for, differ. */
   | {
       readonly _tag: 'Changed';
       readonly address: Address;
@@ -80,7 +57,6 @@ export type Change =
       };
     };
 
-/** What changed from the tree `before` to the tree `after`, both of the root's Actor. */
 export const changesOf = (
   root: ActorDefinition,
   before: Instance,
@@ -97,14 +73,11 @@ const compare = (
   after: Instance,
   out: Array<Change>,
 ): void => {
-  // 1. Skip
   if (before === after) return;
 
-  // 2. Data
   const changed = dataOf(definition, before, after);
   if (changed) out.push(changed);
 
-  // 3. Children
   if (before.children === after.children) return;
   for (const [slot, held] of Object.entries(before.children)) {
     const now = after.children[slot];
@@ -129,7 +102,6 @@ const compare = (
   }
 };
 
-/** What differs in the data of one Instance, in both; none when nothing does. */
 const dataOf = (
   definition: ActorDefinition,
   before: Instance,
@@ -183,7 +155,6 @@ const dataOf = (
   };
 };
 
-/** An Instance added or removed, and every Instance under it, each whole. */
 const whole = (
   _tag: 'Added' | 'Removed',
   definition: ActorDefinition,
@@ -206,21 +177,18 @@ const whole = (
   }
 };
 
-/** Who an Instance is: its Address, its Actor's name and its key. */
 const placeOf = ({ address, actor, key }: Instance) => ({
   address,
   actor,
   ...(key === undefined ? {} : { key }),
 });
 
-/** The Actor of a Child in this slot, as its parent's State writes it. */
 const childOf = (
   definition: ActorDefinition,
   parent: Instance,
   slot: string,
 ): ActorDefinition => definition.children[parent.state._tag]![slot]!.definition;
 
-/** The fields of two structs that differ, by `same`, before and after. */
 const fieldsOf = (
   before: unknown,
   after: unknown,
@@ -236,7 +204,6 @@ const fieldsOf = (
   return fields;
 };
 
-/** The Workers in `these` that are not in `those`, by name and key. */
 const missing = (
   these: ReadonlyArray<WantedWorker>,
   those: ReadonlyArray<WantedWorker>,
@@ -246,7 +213,6 @@ const missing = (
       !those.some((other) => other.name === name && other.key === key),
   );
 
-/** The Instances a slot holds, one or a list, or none. */
 const listOf = (
   held: Instance | ReadonlyArray<Instance> | undefined,
 ): ReadonlyArray<Instance> =>

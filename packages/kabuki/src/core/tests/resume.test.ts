@@ -15,16 +15,9 @@ import {
   timed,
 } from './fixtures.ts';
 
-/*
- * An app that carries on where it was: its History kept beside its
- * Runtime, saved as it changes, through Effect, and loaded again when the
- * process starts over.
- */
-
 const count = (snapshot: Snapshot) =>
   (snapshot.root.model as { readonly count: number }).count;
 
-/** A Counter whose Model changed shape since it was saved. */
 const Renamed = Actor.define('Counter', {
   model: Schema.Struct({ total: Schema.Number }),
   message: Schema.TaggedUnion({ Bumped: {} }),
@@ -33,7 +26,6 @@ const Renamed = Actor.define('Counter', {
   on: { Bumped: (_, { model }) => ({ model: { total: model.total + 1 } }) },
 });
 
-/** A Counter that no longer takes the Message it was sent. */
 const Quiet = Actor.define('Counter', {
   model: Schema.Struct({ count: Schema.Number }),
   message: Schema.TaggedUnion({ Reset: {} }),
@@ -42,7 +34,6 @@ const Quiet = Actor.define('Counter', {
   on: { Reset: () => ({ model: { count: 0 } }) },
 });
 
-/** A History of `n` Bumps, Compacted to a Window, saved. */
 const bumped = (n: number, window: number | null = 0) =>
   run(
     Effect.gen(function* () {
@@ -55,10 +46,6 @@ const bumped = (n: number, window: number | null = 0) =>
     }),
   );
 
-/**
- * Keep a History beside a Runtime made stopped, Compacted to a Window as it
- * grows, then start it: what a server does.
- */
 const keep = <A extends AnyActor>(
   app: Runtime<A>,
   from: History,
@@ -76,7 +63,6 @@ const keep = <A extends AnyActor>(
   return kept;
 };
 
-/** The History kept beside a Runtime, saved: now, then after every change. */
 const savedChanges = <A extends AnyActor>(
   app: Runtime<A>,
   kept: { readonly history: History },
@@ -121,7 +107,6 @@ describe('runtime.changes', () => {
           ),
         ).toEqual([0, 5]);
         expect(seen.at(-1)).toBe(History.save(Counter, kept.history));
-        // Kept to a Window of 0, it is only the app as it is now.
         expect(seen.at(-1)).toMatchObject({ entries: [], head: null });
         expect(kept.history.start).toEqual(app.snapshot);
       }),
@@ -155,7 +140,6 @@ describe('an app saved as it changes', () => {
       },
     });
 
-    /** What a server does as it starts: load what it saved, run from its Head, keep saving. */
     const boot = Effect.gen(function* () {
       const loaded =
         disk === undefined
@@ -191,7 +175,6 @@ describe('an app saved as it changes', () => {
         expect(app.root.model.ticks).toBe(2);
       }),
     );
-    // Kept to a Window of 0, what it saved is only the app as it was, and its Time.
     expect(JSON.parse(disk!)).toMatchObject({
       start: { root: { model: { ticks: 2, on: true } }, at: 2000 },
       entries: [],
@@ -227,7 +210,6 @@ describe('a saved History that no longer fits the code', () => {
     expect(() => History.load(Renamed, saved, { onMismatch: 'fail' })).toThrow(
       fits,
     );
-    // So does a start right after init, with entries after it.
     const whole = await bumped(2, null);
     expect(() => History.load(Renamed, whole)).toThrow(fits);
   });
@@ -247,7 +229,6 @@ describe('a saved History that no longer fits the code', () => {
       count: 0,
     });
     expect(warn).toHaveBeenCalledTimes(2);
-    // It is kept as it was saved.
     expect(History.save(Quiet, history)).toEqual(saved);
     warn.mockRestore();
   });
@@ -341,7 +322,6 @@ describe('a saved History that no longer fits the code', () => {
         const child = app.root.children.child!;
         expect(child.address).toBe('Parent/child#1');
         child.send({ _tag: 'Bumped' });
-        // For a Child never there, as work that outlives its Instance Sends: dropped as it is played.
         const history = History.add(historyOf(app), {
           to: 'Parent/child#2' as never,
           message: { _tag: 'Bumped' },

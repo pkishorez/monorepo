@@ -4,40 +4,20 @@ import type { AppRuntime } from '../../../react/index.ts';
 import type { Assets, Script } from '../../contract/index.ts';
 import type { Tag } from '../../../routing/index.ts';
 
-/*
- * The Page: what one drawing of the Document holds, worked out by the server
- * for one URL and read back by the browser before it hydrates, so the
- * Document draws the same on both. `<Start.Head />` and `<Start.Scripts />`
- * read it from React context; the server writes it in the page as JSON, the
- * browser reads that JSON. The Metadata is drawn by the server alone.
- */
-
-/** When the server drew a page, and which build drew it. */
 export interface Drawing {
-  /** When it was drawn, in milliseconds since the epoch: after its Loaders answered. */
   readonly at: number;
-  /** The build that drew it; none in dev. */
   readonly build: string | undefined;
 }
 
-/** What the browser needs to draw the Document as the server did: its files, the History the app is drawn from, and when it was drawn. In the App Shell the app is not drawn: the browser draws it. */
 export interface Page {
   readonly entry: Assets;
   readonly head: ReadonlyArray<Script>;
-  /** None in the App Shell, which the browser starts at its own URL. */
   readonly saved?: SavedHistory;
   readonly drawn: Drawing;
-  /** The script that puts the page's scroll back before the app hydrates, if the Router restores it here. */
   readonly scroll?: string;
-  /** Where the build kept the Static Data: the browser reads a static place's answer there. None where it asks the Loader RPC for it. */
   readonly data?: string;
 }
 
-/**
- * A Page and the JSON it is written as, the same text on the server and in
- * the browser; on the server, the Metadata too. The browser leaves the
- * Metadata the server drew to the Router, which writes it after every move.
- */
 export interface Drawn {
   readonly page: Page;
   readonly json: string;
@@ -47,12 +27,10 @@ export interface Drawn {
   };
 }
 
-/** The id of the script that holds the Page as JSON. */
 export const ID = 'kabuki-start';
 
 export const PageContext = createContext<Drawn | undefined>(undefined);
 
-/** How the Document reads the running app: the browser's App's `useRuntime`. A server has none. */
 export const RuntimeContext = createContext<(() => AppRuntime) | undefined>(
   undefined,
 );
@@ -66,7 +44,6 @@ export const usePage = (what: string): Drawn => {
   return drawn;
 };
 
-/** JSON safe inside a `<script>`: no `</script>`, no `<!--`, no line separators JavaScript reads as line ends. */
 export const serialize = (page: Page): Omit<Drawn, 'metadata'> => ({
   page,
   json: JSON.stringify(page)
@@ -77,7 +54,6 @@ export const serialize = (page: Page): Omit<Drawn, 'metadata'> => ({
     .replace(/\u2029/g, '\\u2029'),
 });
 
-/** The Page a server wrote in this document, read back as it was written. */
 export const readPage = (document: Document): Drawn => {
   const json = document.getElementById(ID)?.textContent;
   if (!json)

@@ -11,18 +11,8 @@ import type { Moves, RouterMessage, RouterModel, Urls } from './actor/index.ts';
 import { Scrolling } from './scroll/index.ts';
 import type { RoutesLike } from './contract/index.ts';
 
-/*
- * The Router's View: the root page's View inside the Frame and the
- * scroll restoration, with plain clicks on links inside it caught as moves.
- */
-
 const none = () => () => {};
 
-/**
- * The answer of each page drawn whose `data.loader` is ready with one, by
- * dotted name, read from the pages themselves: what the Metadata is worked
- * out from. The same object while those answers stay the same.
- */
 const useLoaded = (page: Address, route: AnyRoute): PlaceData => {
   const drawn = use(AppContext);
   const last = useRef<{
@@ -117,12 +107,10 @@ export const routerView = <Route extends AnyRoute>(
       const url = new URL(link.href);
       if (url.origin !== location.origin) return;
       const target = `${url.pathname}${url.search}`;
-      // A link to a spot on this page is the browser's to scroll to.
       if (url.hash && target === `${location.pathname}${location.search}`)
         return;
       const within = inside(target);
       if (within === undefined) {
-        // Outside the app: the Adapter hands it on; in memory, the browser goes.
         if (!model.attached) return;
         event.preventDefault();
         send({ _tag: 'Left', url: target });
@@ -140,16 +128,11 @@ export const routerView = <Route extends AnyRoute>(
       self.children as { readonly page: { readonly address: Address } }
     ).page;
     const page = child.address;
-    // The Metadata follows the data of the pages drawn, not only the move.
     const metadata = routes.metadata(drawn, useLoaded(page, drawn));
-    // What links read never changes, and what `useRouter` reads changes only
-    // with what it holds: the Router draws again on every Message, such as
-    // a preload or a page's data, and nothing under it need draw with it.
     const sends = useMemo(
       (): Sends => ({
         href: href as (route: AnyRoute) => string,
         go: (by) => send({ _tag: 'Went', by }),
-        // Only what a reload says: a handler handed an event reloads plainly.
         reload: (options) =>
           send({
             _tag: 'Reloaded',

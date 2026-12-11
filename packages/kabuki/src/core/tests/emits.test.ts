@@ -15,8 +15,6 @@ import {
   messageOf,
 } from './fixtures.ts';
 
-// A sign-in form that tells its parent who signed in ------------------------------
-
 const Login = Actor.define('Login', {
   model: { name: Schema.String },
   message: { Typed: { name: Schema.String }, Submitted: {}, Cancelled: {} },
@@ -62,8 +60,6 @@ const GateLive = Gate.build({
   },
 });
 
-// A list whose rows each ask to be removed ----------------------------------------
-
 const Row = Actor.define('Row', {
   message: { Removing: {} },
   emits: { Remove: {} },
@@ -91,8 +87,6 @@ const List = Actor.define('List', {
   },
 });
 
-// Three levels, each telling the one above; the Leaf starts a Worker too ---------
-
 const Leaf = Actor.define('Leaf', {
   model: { on: Schema.Boolean },
   message: { Go: {}, Echoed: {} },
@@ -107,7 +101,6 @@ const Leaf = Actor.define('Leaf', {
     Echoed: () => ({}),
   },
   workers: {
-    // Sends as it starts, while `Go` is being played: it waits its turn.
     echo: {
       while: ({ model }) => model.on,
       run: (self) =>
@@ -165,7 +158,6 @@ describe('Emits', () => {
           user: 'ada',
         });
         expect(app.snapshot.root.model).toEqual({ signIns: 1 });
-        // The Child left with the State it was Invoked in.
         expect(at(app, LOGIN)).toBeUndefined();
       }),
     ));
@@ -184,12 +176,9 @@ describe('Emits', () => {
           instance: LOGIN,
           name: 'SignedIn',
         });
-        // Replay hears nothing twice: the parent's Message is its own entry.
         expect(History.snapshot(GateLive, historyOf(app))).toEqual(
           app.snapshot,
         );
-        // The Child's story: there from the start, Sent one Message, and
-        // gone with the parent's.
         expect(
           line(app)
             .filter((entry) => entry.to === LOGIN)
@@ -230,7 +219,6 @@ describe('Emits', () => {
           ['Middle/leaf#1', 'Go'],
           ['Middle', 'HeardFirst'],
           ['Middle', 'HeardSecond'],
-          // The Worker's, Sent while `Go` was played, comes after.
           ['Middle/leaf#1', 'Echoed'],
         ]);
       }),
@@ -253,7 +241,6 @@ describe('Emits', () => {
             .slice(1, 4)
             .map(({ from }) => from.kind),
         ).toEqual(['emit', 'emit', 'emit']);
-        // The Chain happens at one Time, and Times only grow along the line.
         const times = line(app).map(({ at }) => at);
         expect(times.slice(1, 4)).toEqual([times[0], times[0], times[0]]);
         expect(times).toEqual([...times].sort((a, b) => a - b));
@@ -298,7 +285,6 @@ describe('An Update', () => {
         const before = app.snapshot.root;
         send(app, 'List', { _tag: 'Retitled', title: 'Mine' });
         expect(app.snapshot.root).toBe(before);
-        // The second Message was played all the same.
         expect(line(app)).toHaveLength(2);
       }),
     ));
@@ -325,8 +311,6 @@ describe('Actor.define', () => {
   });
 });
 
-// Types ---------------------------------------------------------------------------
-
 export const types = () => {
   Actor.define('NotAStruct', {
     // @ts-expect-error the Model must be a struct
@@ -344,7 +328,6 @@ export const types = () => {
     children: {
       login: Actor.child(LoginLive, {
         emits: {
-          // The event is typed by the Child, the Message by the parent.
           SignedIn: ({ user }) => ({ _tag: 'LoggedIn', user }),
           // @ts-expect-error the parent has no such Message
           Closed: () => ({ _tag: 'Closed' }),

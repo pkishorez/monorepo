@@ -20,8 +20,6 @@ import {
 } from '../public.ts';
 import type { Entry, From, HistoryEntry, Instance, Sent } from '../types.ts';
 
-/* The Actors, Layers and helpers the core tests share. */
-
 export class Server extends Context.Service<
   Server,
   { readonly checkSession: Effect.Effect<string | undefined> }
@@ -145,7 +143,6 @@ export const Auth = Actor.define('Auth', {
               const user = yield* SubscriptionRef.make(
                 (yield* self.get).state.user,
               );
-              // The Capability follows the Model itself, without being built again.
               yield* self.changes.pipe(
                 Stream.runForEach(({ state }) =>
                   SubscriptionRef.set(user, state.user),
@@ -164,36 +161,30 @@ export const Auth = Actor.define('Auth', {
   },
 });
 
-/** Every user a Session was built for: once per entry into Authenticated. */
 export const built: Array<string> = [];
 
 export const ServerLive = Layer.succeed(Server, {
   checkSession: Effect.succeed(undefined),
 });
 
-/** Let forked work run. */
 export const settle = Effect.gen(function* () {
   for (let i = 0; i < 10; i++) yield* Effect.yieldNow;
 });
 
-/** The Instance at an Address in the Runtime's Snapshot, which must be there. */
 export const at = (app: Runtime<any>, address: string): Instance => {
   const instance = Snapshot.at(app.snapshot, address as Address);
   expect(instance, address).toBeDefined();
   return instance!;
 };
 
-/** Text written by hand as an Address of the Runtime's app, which its Blueprint must have. */
 export const to = (app: Runtime<any>, text: string): Address => {
   const address = Address.check(app.actor, text);
   expect(address, text).toBeDefined();
   return address!;
 };
 
-/** The History kept beside each Runtime the helpers below made. */
 const recorded = new WeakMap<Runtime<any>, { history: History }>();
 
-/** Keep a History beside a Runtime made stopped, then start it, so every entry it plays is in it. */
 const record = <R extends Runtime<any>>(app: R, start: boolean): R => {
   const kept = { history: History.init(app.snapshot) };
   recorded.set(app, kept);
@@ -204,53 +195,43 @@ const record = <R extends Runtime<any>>(app: R, start: boolean): R => {
   return app;
 };
 
-/** `Runtime.scoped`, with a History kept beside the Runtime for the helpers below. */
 export const scoped = ((actor: any, options?: any) =>
   Effect.map(Runtime.scoped(actor, { ...options, running: false }), (app) =>
     record(app, options?.running !== false),
   )) as typeof Runtime.scoped;
 
-/** `Runtime.make`, with a History kept beside the Runtime for the helpers below. */
 export const make = ((actor: any, options?: any) =>
   record(
     Runtime.make(actor, { ...options, running: false }),
     options?.running !== false,
   )) as typeof Runtime.make;
 
-/** The History kept beside a Runtime that `scoped` or `make` made. */
 export const historyOf = (app: Runtime<any>): History => {
   const kept = recorded.get(app);
   if (!kept) throw new Error('make the Runtime with the fixtures to read it');
   return kept.history;
 };
 
-/** The entries from the first to the Head. */
 export const line = (app: Runtime<any>): ReadonlyArray<HistoryEntry> =>
   History.entries(historyOf(app));
 
-/** What an entry is: its Message's tag, or `data name` for a value a read set. */
 export const tagOf = (entry: Entry): string =>
   'message' in entry ? entry.message._tag : `data ${entry.data.name}`;
 
-/** An entry's Message; none for a value a read set. */
 export const messageOf = (entry: Entry): unknown =>
   'message' in entry ? entry.message : undefined;
 
-/** The tags of the entries from the first to the Head: `data name` for a value a read set. */
 export const tags = (app: Runtime<any>): ReadonlyArray<string> =>
   line(app).map(tagOf);
 
-/** The Snapshot right after an entry (`null`: the start), replayed from the History. */
 export const seek = (app: Runtime<any>, entry: number | null): Snapshot =>
   History.snapshot(app.actor, historyOf(app), entry);
 
-/** What came of an entry, worked out again by playing it from the Snapshot before it. */
 export const outcome = (app: Runtime<any>, id: number) => {
   const entry = History.entry(historyOf(app), id)!;
   return Snapshot.next(app.actor, seek(app, entry.parent), entry).outcome;
 };
 
-/** Send a Message to the Instance at an Address written by hand, from outside; `refused` when none is there. */
 export const send = (
   app: Runtime<any>,
   text: string,
@@ -258,13 +239,10 @@ export const send = (
   from?: From,
 ): Sent => app.at(to(app, text))?.send(message as never, from) ?? 'refused';
 
-/** Stop the Runtime, from Effect code. */
 export const stop = (app: Runtime<any>) => Effect.promise(() => app.stop());
 
-/** Run the Runtime again, from Effect code. */
 export const start = (app: Runtime<any>) => Effect.promise(() => app.start());
 
-/** Move the History's Head to an entry (`null`: the start), and have the Runtime start again from the Snapshot there, from Effect code. */
 export const fork = (app: Runtime<any>, entry: number | null) =>
   Effect.promise(() => {
     const kept = recorded.get(app)!;
@@ -298,16 +276,13 @@ export const Board = Actor.define('Board', {}).build({
   children: { left: Actor.child(Counter), right: Actor.child(Counter) },
 });
 
-/** What work did, seen from outside. */
 export const heard: Array<string> = [];
 
-/** An errand that rings after a second. */
 export const ring = Command.make('ring', {
   run: () =>
     Effect.sleep('1 second').pipe(Effect.as({ _tag: 'Rang' as const })),
 });
 
-/** Commands that ring, and a Worker that streams while the Model says so. */
 export const Timer = Actor.define('Timer', {
   model: Schema.Struct({
     chunks: Schema.Array(Schema.Number),
@@ -349,7 +324,6 @@ export const Timer = Actor.define('Timer', {
   },
 });
 
-/** A Worker for the whole Instance, and one for while it is Running. */
 export const Metronome = Actor.define('Metronome', {
   state: Schema.TaggedUnion({ Running: {}, Resting: {} }),
   model: Schema.Struct({ beats: Schema.Number }),
@@ -402,7 +376,6 @@ export const Metronome = Actor.define('Metronome', {
   },
 });
 
-/** One Worker per upload still Uploading; each reports progress, then is done. */
 export const Uploads = Actor.define('Uploads', {
   model: Schema.Struct({
     uploads: Schema.Array(
@@ -475,7 +448,6 @@ export const Uploads = Actor.define('Uploads', {
   },
 });
 
-/** A Worker that finishes at once, and a finalizer that breaks the rule. */
 export const Once = Actor.define('Once', {
   model: Schema.Struct({ on: Schema.Boolean, runs: Schema.Number }),
   message: Schema.TaggedUnion({ On: {}, Off: {}, Ran: {}, Late: {} }),
@@ -498,7 +470,6 @@ export const Once = Actor.define('Once', {
   },
 });
 
-/** A Worker that waits until a Time in the Model, however often it is started. */
 export const Alarm = Actor.define('Alarm', {
   model: Schema.Struct({ ringAt: Schema.NullOr(Schema.Number) }),
   message: Schema.TaggedUnion({ Set: {}, Rang: {} }),

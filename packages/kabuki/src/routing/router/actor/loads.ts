@@ -13,12 +13,6 @@ import type { QueryResult } from '../../../query/index.ts';
 import type { PendingMove, Send } from './shape.ts';
 import type { RoutesLike } from '../contract/index.ts';
 
-/*
- * What the Router asks of the Query cache, if the Layer has one: the pages
- * a pending move brings, and those a preload warms, each beside the code of
- * the lazy Views it will draw; the pages on screen again, for a reload; and
- * all of it cleared, for a reload anew.
- */
 export const loadsOf = <Route extends AnyRoute>(
   routes: RoutesLike<Route>,
   root: AnyPageBuild,
@@ -26,11 +20,6 @@ export const loadsOf = <Route extends AnyRoute>(
   const RouteSchema = routes.route;
   type Send = SendOf<Route>;
   const cache = Effect.serviceOption(QueryCache);
-  /**
-   * Starts loading the code of the lazy View of every page on `route`, so it
-   * loads beside the page's data rather than after it. Code that fails to
-   * load is loaded again when it is drawn.
-   */
   const preloadViews = (route: Route) =>
     Effect.sync(() => {
       let build: AnyPageBuild | undefined = root;
@@ -45,14 +34,6 @@ export const loadsOf = <Route extends AnyRoute>(
       }
     });
 
-  /**
-   * Asks the Query cache for the pages the pending move wants: a page with
-   * an answer, fresh or stale, needs nothing more, its own read loads a
-   * stale one behind it; one with none is prefetched, and waited for. With
-   * no cache, it lands without. The code of the lazy Views it will draw
-   * starts loading at the same time, so it is not a second wait after the
-   * data. A Redirect, the outermost first, moves on instead.
-   */
   const load = (pending: PendingMove<Route>, send: Send) =>
     Effect.gen(function* () {
       yield* preloadViews(pending.to);
@@ -60,7 +41,6 @@ export const loadsOf = <Route extends AnyRoute>(
       const { id } = pending;
       if (Option.isNone(found)) return yield* send({ _tag: 'Loaded', id });
       const queries = found.value;
-      // Data loaded anew is never a copy, nor joins a load asked before.
       if (pending.anew) yield* queries.forget;
       const reads = readsOn(routes, pending.to).filter((read) =>
         pending.wanted.includes(read.name),
@@ -95,7 +75,6 @@ export const loadsOf = <Route extends AnyRoute>(
 
   const args = Schema.Struct({ route: RouteSchema });
 
-  /** Prefetches the pages' Queries, and the code of the lazy Views, for a Route the app may move to. */
   const preload = Command.make('preload', {
     args,
     run: ({ route }) =>
@@ -111,7 +90,6 @@ export const loadsOf = <Route extends AnyRoute>(
       }),
   });
 
-  /** Loads the Query of every page on the Route shown again, fresh or not. */
   const reload = Command.make('reload the pages', {
     args,
     run: ({ route }) =>
@@ -129,11 +107,6 @@ export const loadsOf = <Route extends AnyRoute>(
   return { load, preload, reload };
 };
 
-/**
- * Forgets every answer in the Query cache, if the Layer has one, while what
- * is shown stays until its new answer lands: what a reload anew does when no
- * page on screen has a Loader. Not the cache's `clear`, which shows `Pending`.
- */
 export const forget = Command.make('forget the Query cache', {
   run: () =>
     Effect.flatMap(Effect.serviceOption(QueryCache), (found) =>

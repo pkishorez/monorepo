@@ -14,8 +14,6 @@ import {
   Todos,
 } from './fixtures.ts';
 
-/* The Blueprint: what an Actor is and does, as plain data, with nothing running. */
-
 describe('actor.blueprint', () => {
   it('holds its name, Schemas, Requires and levels', () => {
     const { blueprint } = Auth;
@@ -118,7 +116,6 @@ describe('actor.blueprint', () => {
   it('is made once, and an Actor that is its own Child below shares it', () => {
     expect(Auth.blueprint).toBe(Auth.blueprint);
     const Folder = Actor.define('Folder', {}).build({});
-    // The engine can hold a tree that loops back: made here by hand.
     const definition = Folder.definition as unknown as {
       children: Record<string, Record<string, unknown>>;
       lasting: Array<string>;

@@ -7,28 +7,12 @@ import type {
 import type { From } from '../../snapshot/index.ts';
 import type { Own } from './host.ts';
 
-/*
- * Operations: what code outside the tree asks an Instance to do, and the
- * answer it gets, one value or a stream of them. One runs in the asker's
- * own fiber, as its Instance, with the Capabilities from above:
- *
- * 1. Start   with args its Schema takes, in whatever State the Instance
- *            is in: every Operation is written at the top.
- * 2. Run     reading the Instance, Sending it Messages, which the History
- *            keeps as Sent by the Operation, and waiting `until` what it
- *            holds passes a test. Its answer, each value of its stream and
- *            its failure are checked against their Schemas.
- * 3. End     when it answers, its asker stops waiting, or the Instance
- *            stops or the app starts over: then it is cancelled at once,
- *            before any finalizer runs, and its asker learns it was
- *            `Stopped`.
- */
-
 /**
- * The Instance has stopped, before or while answering an Operation, or
- * while `until` waited on it; or the Runtime is stopped, so a Message Sent
- * to `instance` is refused. `operation` names the Operation asked, if one
- * was.
+ * The Instance has stopped, before or while answering an Operation, or while
+ * `until` waited on it; or the Runtime is stopped, so a Message Sent to
+ * `instance` is refused.
+ *
+ * `operation` names the Operation asked, if one was.
  */
 export class Stopped extends Data.TaggedError('Stopped')<{
   readonly instance: string;
@@ -41,22 +25,18 @@ export class Stopped extends Data.TaggedError('Stopped')<{
   }
 }
 
-/** The Operations being answered by one Instance, each as the way to cancel it. */
 export class Asked {
   readonly #cancels = new Set<() => void>();
-  /** Cancels every Operation Asked here: each fails as Stopped. */
   cancel() {
     for (const each of this.#cancels) each();
     this.#cancels.clear();
   }
-  /** Holds `cancel` until the Operation ends. */
   hold(cancel: () => void) {
     this.#cancels.add(cancel);
     return () => void this.#cancels.delete(cancel);
   }
 }
 
-/** What an Operation is handed as `self`: its Instance's, with a `send` that says what became of a Message, and `until`. */
 const selfOf = (own: Own, name: string) => {
   const from: From = { kind: 'operation', instance: own.address, name };
   const { send: _, ...self } = own.self;
@@ -74,7 +54,6 @@ const selfOf = (own: Own, name: string) => {
   };
 };
 
-/** Asks one Operation of an Instance: an Effect with its answer, or a Stream of its values; `Stopped` once it cannot answer. */
 export const ask = (
   own: Own,
   definition: OperationDefinition,
@@ -83,8 +62,6 @@ export const ask = (
   asked: Asked,
 ): Effect.Effect<unknown, unknown> | Stream.Stream<unknown, unknown> => {
   const refused = new Stopped({ instance: own.address, operation: name });
-  // 1. Start: held at once, so an Instance that stops while the
-  // Capabilities from above still build cancels it too.
   const start = Effect.gen(function* () {
     definition.check.args(args, `the args of Operation "${name}"`);
     const cancelled = yield* Deferred.make<never, Stopped>();
@@ -92,7 +69,6 @@ export const ask = (
       void Deferred.doneUnsafe(cancelled, Effect.fail(refused));
     return { cancelled, cancel };
   });
-  /** The Capabilities from above, once built, unless it is cancelled first. */
   const servicesOr = (cancelled: Deferred.Deferred<never, Stopped>) =>
     Effect.raceFirst(Deferred.await(own.above), Deferred.await(cancelled));
   const answered = (what: string) => (value: unknown) =>
@@ -102,7 +78,6 @@ export const ask = (
       definition.check.error(error, `the failure of Operation "${name}"`),
     );
 
-  // 2. Run, and 3. End
   if (definition.stream)
     return Stream.unwrap(
       Effect.gen(function* () {
@@ -151,18 +126,15 @@ export const ask = (
   });
 };
 
-/** An Effect or a Stream, as an Operation answers. */
 export type Answering =
   | Effect.Effect<unknown, unknown>
   | Stream.Stream<unknown, unknown>;
 
-/** An Operation's answer, made only once it is run: a Stream for one that answers with a stream, else an Effect. */
 export const later = (stream: boolean, make: () => Answering): Answering =>
   stream
     ? Stream.suspend(() => make() as Stream.Stream<unknown, unknown>)
     : Effect.suspend(() => make() as Effect.Effect<unknown, unknown>);
 
-/** An Operation that cannot be answered: `Stopped`, as a Stream or an Effect. */
 export const stopped = (
   stream: boolean,
   instance: string,

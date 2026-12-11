@@ -22,18 +22,8 @@ import {
   send,
 } from './fixtures.ts';
 
-/** The core's `run`, for a test whose Effect may fail: a failure fails the test. */
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   runNever(Effect.orDie(effect));
-
-/*
- * Operations: what code outside the tree asks an Instance to do, and the
- * answer it gets. Declared in `define`, with what each is asked with and
- * answers, one value or a stream, and how it fails; answered at the top or
- * in a State; typed on the live Instance by the State it is in. One reads
- * its Instance, Sends it Messages and waits `until` what it holds passes a
- * test.
- */
 
 class Probe extends Context.Service<
   Probe,
@@ -106,7 +96,6 @@ describe('an Operation', () => {
         expectTypeOf(socket.operations.sentOver)
           .parameter(0)
           .toEqualTypeOf<{ readonly than: number }>();
-        // Args written as a whole Schema are that Schema's type.
         expectTypeOf(socket.operations.sentAtLeast)
           .parameter(0)
           .toEqualTypeOf<number>();
@@ -204,7 +193,6 @@ describe('an Operation', () => {
         );
         expect(open.stopped).toBe(false);
         expect((yield* Fiber.join(asking))._tag).toBe('Stopped');
-        // Were it still running, this would answer it.
         yield* Deferred.succeed(hold, []);
       }),
     ));
@@ -225,7 +213,6 @@ describe('an Operation', () => {
         const open = running.root;
         if (open._tag !== 'Open') throw new Error('not Open');
 
-        // Still Open in the Snapshot followed, with other data: the level it is asked at has not ended.
         const kept = yield* Effect.forkChild(open.operations.peers());
         yield* settle;
         socket.send({ _tag: 'Sent' });
@@ -236,7 +223,6 @@ describe('an Operation', () => {
         yield* Deferred.succeed(hold, ['d']);
         expect(yield* Fiber.join(kept)).toEqual(['d']);
 
-        // Closed in the next one: the State is left, and its Operation goes on.
         hold = yield* Deferred.make<ReadonlyArray<string>>();
         const left = yield* Effect.forkChild(open.operations.peers());
         yield* settle;
@@ -275,7 +261,6 @@ describe('an Operation', () => {
       on: { Switched: (_, { model }) => ({ model: { lit: !model.lit } }) },
     });
 
-    /** A Room whose Bulb is answering `glow`, held until `hold` is done. */
     const asking = Effect.gen(function* () {
       const hold = yield* Deferred.make<string>();
       const running = yield* scoped(Room, {
@@ -626,7 +611,6 @@ describe('an Operation that acts', () => {
         running.root.send({ _tag: 'Rename', title: 'Slow' });
         const saving = running.root;
         if (saving._tag !== 'Saving') throw new Error('not Saving');
-        // Saving has no rule for Rename.
         expect(yield* saving.operations.nudge()).toBe('ignored');
       }),
     ));

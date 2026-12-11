@@ -1,28 +1,8 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
-/*
- * The app's two files, found by name under the Vite root: each a path
- * without its extension, found as `.tsx`, `.ts`, `.jsx` or `.js`, and each
- * one overridable. What each needs, its Layer and the app's Document, is
- * written in it.
- */
-
-/** Where Start finds each of the app's files, from the Vite root. */
 export interface FileOptions {
-  /**
-   * Default-exports the app, with its Document and what it needs in the
-   * browser: `Start.app({ router, view, … })`, from
-   * `@kestack/kabuki/start`. By default `src/app`.
-   */
   readonly app?: string;
-  /**
-   * Default-exports the Loaders, with what they need on the server:
-   * `Start.server(loaders)`, or `Start.server({ layer, visitor })
-   * .loaders(loaders)`, from
-   * `@kestack/kabuki/start/server`; optional. By default
-   * `src/loaders.server`.
-   */
   readonly loaders?: string;
 }
 
@@ -33,7 +13,6 @@ export interface Files {
 
 const EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js', '.mts', '.mjs'];
 
-/** The file at `name`, as written or with the first extension that exists. */
 const find = (root: string, name: string): string | undefined => {
   const at = path.resolve(root, name);
   if (path.extname(at) && existsSync(at)) return at;
@@ -53,7 +32,6 @@ const required = (root: string, name: string, what: string) => {
 
 export const findFiles = (root: string, options: FileOptions): Files => ({
   app: required(root, options.app ?? 'src/app', 'app'),
-  // Left out, it may be missing; named in the options, it must be there.
   loaders: options.loaders
     ? required(root, options.loaders, 'Loaders')
     : find(root, 'src/loaders.server'),

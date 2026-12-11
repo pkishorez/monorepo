@@ -13,13 +13,6 @@ import { serving } from '../router/index.ts';
 import type { RedirectTo } from '../page/index.ts';
 import type { NotFoundError } from '../page/route/index.ts';
 
-/*
- * The Router running in memory, over a Query cache: a move holds up to its
- * delay while the cache loads the pages it brings, each page reads its
- * Loader's answer as `data.loader`, and the cache answers Back, a preload,
- * a reload and a Mutation.
- */
-
 const Summary = Schema.Struct({ slug: Schema.String, title: Schema.String });
 const PostData = Schema.Struct({
   slug: Schema.String,
@@ -39,7 +32,6 @@ const Post = Page.define({
 const PostLive = Post.build({
   init: () => ({ model: { draft: null } }),
   on: {
-    // A page that copies its data into its Model reads `data.loader`.
     Edit: (_, { data }) =>
       data.loader.value._tag === 'Success'
         ? { model: { draft: data.loader.value.value.body } }
@@ -74,7 +66,6 @@ const POSTS = [
   { slug: 'again', title: 'Again', body: 'Hi again.' },
 ];
 
-/** How many times each Loader ran, gates that hold an answer back, how the next one ends, and titles changed since. */
 let calls: Record<string, number> = {};
 let gates: Record<string, Promise<void>> = {};
 let breaks = new Set<string>();
@@ -133,14 +124,12 @@ const loaders = Routes.loaders({
 
 const AppView = View.make(AppLive, () => null);
 const Root = Router.view(Routes, AppView);
-/** What a server needs of Root: `fill` and `seed`. */
 const Served = serving(Routes, Root);
 const memory = Loading.memory(Routes, loaders);
 
 const wait = (ms: number) =>
   Effect.promise(() => new Promise((done) => setTimeout(done, ms)));
 const settle = wait(10);
-/** Retries `check` until it passes, for a move that takes more than `settle` on a slow machine. */
 const until = (check: () => void) =>
   Effect.promise(() => vi.waitFor(check, { timeout: 1000, interval: 5 }));
 const run = <A>(effect: Effect.Effect<A, never, Scope.Scope | QueryCache>) => {
@@ -153,7 +142,6 @@ const run = <A>(effect: Effect.Effect<A, never, Scope.Scope | QueryCache>) => {
   );
 };
 
-/** The app at its root, or as `options` say, over the test's Query cache and the Loaders in memory. */
 const start = (
   options: {
     readonly input?: unknown;
@@ -182,7 +170,6 @@ const walk = (at: Instance): ReadonlyArray<Instance> => [
 ];
 const find = (app: Runtime, name: string) =>
   walk(app.snapshot.root).find((each) => each.actor === name);
-/** What the page `name` reads as `data.loader`. */
 const loaderOf = (app: Runtime, name: string) => {
   const found = find(app, name);
   return found && (app.at(found.address)?.data as any)?.loader;
@@ -200,7 +187,6 @@ const send = (
 const push = (app: Runtime, route: unknown) =>
   send(app, { _tag: 'Pushed', route });
 
-/** `data.loader` ready with `value`, not loading again behind it unless said. */
 const ready = (value: unknown, more: object = {}) =>
   expect.objectContaining({
     status: 'ready',
@@ -211,9 +197,7 @@ const ready = (value: unknown, more: object = {}) =>
       ...more,
     }),
   });
-/** `data.loader` before its first answer: the page draws its loading screen. */
 const PENDING = { status: 'initial', value: { _tag: 'Pending' } };
-/** `data.loader` failed with `reason`. */
 const failed = (reason: string, notFound: boolean) =>
   expect.objectContaining({
     status: 'ready',
@@ -242,7 +226,6 @@ describe('a move to pages with a Loader', () => {
         expect(router(app).pending).toBeNull();
         expect(loaderOf(app, 'Blog')).toEqual(ready(BLOG));
         expect(loaderOf(app, 'Post')).toEqual(ready(POSTS[0]));
-        // Parent and child were asked for together.
         expect(calls).toEqual({ Blog: 1, 'Blog.Post:hello': 1 });
       }),
     ));
@@ -255,13 +238,11 @@ describe('a move to pages with a Loader', () => {
         push(app, Routes.Blog.Post({ slug: 'hello' }));
         yield* wait(200);
         expect(router(app).pending).toBeNull();
-        // Parent and child each read their own: the Blog is ready while the post still loads.
         expect(loaderOf(app, 'Blog')).toEqual(ready(BLOG));
         expect(loaderOf(app, 'Post')).toEqual(PENDING);
         open();
         yield* wait(350);
         expect(loaderOf(app, 'Post')).toEqual(ready(POSTS[0]));
-        // The page joined the load the Router started: nothing ran twice.
         expect(calls['Blog.Post:hello']).toBe(1);
       }),
     ));
@@ -295,7 +276,6 @@ describe('a move to pages with a Loader', () => {
         push(app, Routes.Blog.Post({ slug: 'again' }));
         yield* settle;
         expect(find(app, 'Blog')!.address).toBe(blog);
-        // New params, a new page: its Model starts again.
         expect(find(app, 'Post')!.model).toEqual({ draft: null });
         expect(calls).toEqual({
           Blog: 1,
@@ -414,7 +394,6 @@ describe('a Loader that does not answer with data', () => {
 });
 
 describe('a Redirect out of the app', () => {
-  /** An Adapter at `/` that keeps every URL it is asked to leave for. */
   const away = () => {
     const left: Array<readonly [string, unknown]> = [];
     const layer = Layer.succeed(Adapter, {
@@ -482,7 +461,6 @@ describe('the Query cache, under a move', () => {
         push(app, Routes.Stats());
         yield* settle;
         push(app, Routes.Home());
-        // Past the delay: an answer younger than it is the one a move waited for.
         yield* wait(200);
         const open = hold('Stats');
         send(app, { _tag: 'Went', by: -1 });
@@ -508,7 +486,6 @@ describe('the Query cache, under a move', () => {
         });
         yield* settle;
         expect(calls).toEqual({ Blog: 1, 'Blog.Post:again': 1 });
-        // The page shown did not move.
         expect(find(app, 'Home')).toBeDefined();
         push(app, Routes.Blog.Post({ slug: 'again' }));
         yield* settle;
@@ -548,7 +525,6 @@ describe('a held Back', () => {
         yield* settle;
         push(app, Routes.Home());
         yield* settle;
-        // Nothing kept: every Back now waits on its Loaders.
         yield* QueryCache.clearEffect;
         hold('Blog');
         hold('Blog.Post:again');
@@ -556,7 +532,6 @@ describe('a held Back', () => {
         send(app, { _tag: 'Went', by: -1 });
         send(app, { _tag: 'Went', by: -1 });
         expect(router(app).at).toBe(1);
-        // The page shown stays drawn while the move is held.
         expect(find(app, 'Home')).toBeDefined();
         push(app, Routes.Stats());
         yield* settle;
@@ -663,7 +638,6 @@ describe('a Mutation', () => {
           ready({ ...POSTS[0], title: 'Renamed' }),
         );
         expect(calls['Blog.Post:hello']).toBe(2);
-        // Its tag names the page's Query alone: the Blog is not loaded again.
         expect(calls['Blog']).toBe(1);
       }),
     ));
@@ -686,7 +660,6 @@ describe('a client page', () => {
 });
 
 describe('a Fork, the app carried on from an earlier Step', () => {
-  /** A browser's history in memory: its entries, and the one shown. */
   const browser = (url: string) => {
     const entries: Array<{ url: string; key: string | null }> = [
       { url, key: null },
@@ -718,10 +691,8 @@ describe('a Fork, the app carried on from an earlier Step', () => {
     });
     return { layer, shown: () => entries[at]!, count: () => entries.length };
   };
-  /** The app with a History kept beside it, as a tool keeps one: every entry it plays, from its start. */
   const recorded = (tab: ReturnType<typeof browser>) =>
     Effect.gen(function* () {
-      // Made stopped and started once it is followed, so no entry is missed.
       const app: Runtime = yield* start({
         layer: Layer.merge(memory, tab.layer),
         running: false,
@@ -734,7 +705,6 @@ describe('a Fork, the app carried on from an earlier Step', () => {
       return {
         app,
         head: () => history.head,
-        /** The app Forked to `entry`, as a tool does: the same Runtime, its work started again there, running no Command. */
         fork: (entry: number) =>
           Effect.promise(() => {
             history = History.move(history, entry);
@@ -799,7 +769,6 @@ describe('a Fork, the app carried on from an earlier Step', () => {
           url: '/blog',
           key: current(forked).key,
         });
-        // Back on the entry it kept, not a copy written over the one after.
         expect(tab.count()).toBe(3);
       }),
     ));
@@ -850,7 +819,6 @@ describe('a drawing a server saves', () => {
     );
     const saved = History.save(Root.actor, History.init(snapshot));
     const loaded = History.load(Root.actor, JSON.parse(JSON.stringify(saved)));
-    // At its start: it has no entry.
     expect(loaded.head).toBeNull();
     const tree = History.snapshot(Root.actor, loaded).root as Instance;
     expect(tree).toEqual(snapshot.root);
@@ -908,10 +876,8 @@ describe('a drawing a server saves', () => {
         expect(loaderOf(app, 'Post')).toEqual(ready(POSTS[0]));
         yield* Effect.promise(() => app.start());
         yield* wait(50);
-        // Every read started again, found its answer, and set nothing new.
         expect(played).toEqual([]);
         expect(calls).toEqual({});
-        // Back to it later is at once too.
         push(app, Routes.Home());
         yield* settle;
         send(app, { _tag: 'Went', by: -1 });
@@ -924,7 +890,6 @@ describe('a drawing a server saves', () => {
 });
 
 describe('a page a server drew, hydrated', () => {
-  /** The app started from what the server drew at `url`, its Query cache filled from it first, and every entry it plays after. */
   const hydrated = (url: string, served: Parameters<typeof Served.fill>[1]) =>
     Effect.gen(function* () {
       const snapshot = Served.fill(
@@ -959,7 +924,6 @@ describe('a page a server drew, hydrated', () => {
         expect(played).toEqual([]);
         expect(calls).toEqual({});
         expect(loaderOf(app, 'Stats')).toEqual(ready({ visits: 7 }));
-        // From then on, the Stale time rules.
         send(app, { _tag: 'Reloaded' });
         yield* settle;
         expect(calls).toEqual({ Stats: 1 });
@@ -1087,7 +1051,6 @@ describe('a page with a Stale time', () => {
 });
 
 describe('a reload anew', () => {
-  /** The Stats page's data counts its loads, so new data is told from old. */
   let version = 0;
   const versioned = Loading.memory(
     Routes,
@@ -1125,7 +1088,6 @@ describe('a reload anew', () => {
         open();
         yield* settle;
         expect(loaderOf(app, 'Stats')).toEqual(ready({ visits: 2 }));
-        // The page joined the load the Router held: nothing ran twice.
         expect(calls['Stats']).toBe(2);
       }),
     ));
@@ -1142,7 +1104,6 @@ describe('a reload anew', () => {
         yield* settle;
         expect(router(app).pending).toBeNull();
         expect(loaderOf(app, 'Stats')).toEqual(ready({ visits: 2 }));
-        // It came in time: the page stays.
         expect(find(app, 'Stats')!.address).toBe(page);
         push(app, Routes.Blog());
         yield* settle;
@@ -1267,7 +1228,6 @@ describe('a Query cache that keeps nothing no one reads, maxEntries 0', () => {
           expect(loaderOf(app, 'Post')).toEqual(ready(POSTS[0]));
           push(app, Routes.Home());
           yield* settle;
-          // Another person's data now, as after a sign-in.
           titles['hello'] = 'Theirs';
           const open = hold('Blog.Post:hello');
           send(app, { _tag: 'Went', by: -1 });

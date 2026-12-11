@@ -13,12 +13,6 @@ import started from './app/src/app.tsx';
 import served, { reset, runs } from './app/src/loaders.server.ts';
 import { router } from './app/src/routes.ts';
 
-/*
- * Start at the build, for the same small site: every static page drawn and
- * each static place's answer kept, then the server and the browser reading
- * those answers rather than running a Loader.
- */
-
 const DATA = '/_kabuki/data/build-1';
 const build: Build = {
   id: 'build-1',
@@ -32,7 +26,6 @@ const build: Build = {
 };
 const env = { WORD: 'Read:' };
 
-/** A build's files, kept in memory by their path from the client's folder. */
 const drawSite = async (
   options: Parameters<typeof prerender>[0] = {
     app: started,
@@ -47,7 +40,6 @@ const drawSite = async (
   return { files, drawn };
 };
 
-/** A platform that hands the server the build's files, as Cloudflare's assets do: `/blog` is `blog.html`. */
 const hostOf = (files: ReadonlyMap<string, string>) => ({
   env,
   files: async (path: string) => {
@@ -57,7 +49,6 @@ const hostOf = (files: ReadonlyMap<string, string>) => ({
   },
 });
 
-/** The Page a drawing wrote as JSON. */
 const saved = (html: string) =>
   JSON.parse(
     /<script type="application\/json" id="kabuki-start">(.*?)<\/script>/s.exec(
@@ -105,9 +96,7 @@ describe('the build', () => {
     expect(html).toContain('<title>Hello</title>');
     expect(html).toContain('<h1>Hello</h1>');
     expect(html).toContain('<p>2<!-- --> posts</p>');
-    // The browser is told where the build kept the Static Data.
     expect(saved(html).data).toBe(DATA);
-    // A lazy View it drew is preloaded, as the server's drawing does.
     expect(files.get('lab.html')).toContain('data-kabuki-view="src/lab.tsx"');
   });
 
@@ -188,7 +177,6 @@ describe('a static place under one with params', () => {
   const Section = Page.define({
     path: '/docs/:section',
     params: { section: Schema.String },
-    // A path the URL names first: `/docs/start/about` is About, never a Guide.
     pages: { About, Guide },
   });
   const Root = Page.define({ pages: { Section } });
@@ -209,7 +197,6 @@ describe('a static place under one with params', () => {
       app,
       server: Server.server(
         docs.loaders({
-          // No data, and params: it only lists where it is.
           Section: {
             paths: () =>
               Effect.succeed([{ section: 'start' }, { section: 'deploy' }]),
@@ -231,7 +218,6 @@ describe('a static place under one with params', () => {
   it('is drawn wherever the page above it is, and at each path of its own', async () => {
     const { files, drawn } = await site([
       { section: 'start', guide: 'install' },
-      // Listed twice, drawn once.
       { section: 'start', guide: 'install' },
     ]);
     expect(drawn.pages).toEqual([
@@ -424,7 +410,6 @@ describe('the server, with the build’s files', () => {
   it('finds no place at a path the build did not list, whatever its Loader would say', async () => {
     const host = hostOf((await drawSite()).files);
     reset();
-    // Its Loader would Redirect: it is never asked.
     expect(
       await lines(
         await ask(host, [{ name: 'Blog.Post', params: { slug: 'moved' } }]),
@@ -513,7 +498,6 @@ describe('the server, with the build’s files', () => {
 
 describe('the browser, with the build’s Data', () => {
   const worker = handler({ app: started, server: served, build });
-  /** A browser's `fetch`: the platform answers a file, the server the rest. */
   const browser = async () => {
     const { files } = await drawSite();
     reset();
@@ -552,7 +536,6 @@ describe('the browser, with the build’s Data', () => {
       `GET ${DATA}/Blog.Post/hello.json`,
       'POST /_kabuki/load',
     ]);
-    // No static Loader ran for it.
     expect(runs).toEqual(['Dashboard']);
   });
 
@@ -572,7 +555,6 @@ describe('the browser, with the build’s Data', () => {
   });
 
   it('asks the Loader RPC once the server keeps no answers of its build, as after a deploy', async () => {
-    // The next build is deployed: it keeps none of this one's answers.
     const next = { ...build, id: 'build-2', data: '/_kabuki/data/build-2' };
     const { files } = await drawSite({
       app: started,
@@ -602,7 +584,6 @@ describe('the browser, with the build’s Data', () => {
     expect(asked).toEqual([
       `GET ${DATA}/Blog.json`,
       'POST /_kabuki/load',
-      // Then never the files again.
       'POST /_kabuki/load',
     ]);
   });

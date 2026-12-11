@@ -7,12 +7,6 @@ import type { Address } from '../public.ts';
 import type { Entry, SavedHistory } from '../types.ts';
 import { line, historyOf, scoped, tagOf, messageOf } from './fixtures.ts';
 
-/*
- * The History: a plain value that starts from a Snapshot, grown, moved and
- * read by pure functions, Compacted to a Window, and saved as JSON and
- * loaded again.
- */
-
 const Counter = Actor.define('Counter', {
   model: Schema.Struct({ count: Schema.Number }),
   state: Schema.TaggedUnion({ Idle: {}, Busy: { since: Schema.Number } }),
@@ -37,7 +31,6 @@ const timed = <A>(effect: Effect.Effect<A, never, Scope.Scope>) =>
     Effect.scoped(effect).pipe(Effect.provide(TestClock.layer())),
   );
 
-/** The Counter right after init: what the Histories here start from, unless said. */
 const START = Snapshot.init(Counter);
 
 const ROOT = START.root.address;
@@ -60,7 +53,6 @@ const seekTo = (history: History, entry: number | null = history.head) =>
 const count = (history: History, entry: number | null = history.head) =>
   seekTo(history, entry).root.model;
 
-/** A History of three Messages, as a Runtime leaves it. */
 const saved = (): Effect.Effect<SavedHistory, never, Scope.Scope> =>
   Effect.gen(function* () {
     const app = yield* scoped(Counter);
@@ -73,7 +65,6 @@ const saved = (): Effect.Effect<SavedHistory, never, Scope.Scope> =>
     return History.save(Counter, historyOf(app));
   });
 
-/** A Runtime of the Counter carrying on from a History's Head, the History kept beside it as it grows. */
 const carryOn = (from: History) =>
   Effect.gen(function* () {
     const kept = { history: from };
@@ -109,7 +100,6 @@ describe('a History value', () => {
     expect(two.start).toBe(START);
     expect(Object.isFrozen(two)).toBe(true);
     expect(History.all(two).every((e) => Object.isFrozen(e))).toBe(true);
-    // The entries are shared, never copied.
     expect(History.all(two)[0]).toBe(History.all(one)[0]);
   });
 
@@ -122,20 +112,16 @@ describe('a History value', () => {
       [2, 1, 3],
     ]);
     expect(three.head).toBe(2);
-    // A list is its entries added one by one.
     const oneByOne = [1, 2, 3].reduce((h, at) => bump(h, at), empty);
     expect(History.all(three)).toEqual(History.all(oneByOne));
     expect(count(three)).toEqual({ count: 3 });
-    // No entry: the same History.
     expect(History.add(three, [])).toBe(three);
-    // After an entry that already has one after it, a list grows one Branch.
     const branched = History.add(History.move(three, 0), [
       bumped(4),
       bumped(5),
     ]);
     expect(ids(History.entries(branched))).toEqual([0, 3, 4]);
     expect(branched.head).toBe(4);
-    // The History it grew from is untouched.
     expect(History.all(empty)).toEqual([]);
     expect(ids(History.all(three))).toEqual([0, 1, 2]);
   });
@@ -148,10 +134,8 @@ describe('a History value', () => {
     const branched = bump(back);
     expect(ids(History.entries(branched))).toEqual([0, 3]);
     expect(ids(History.children(branched, 0))).toEqual([1, 3]);
-    // The History it branched from is untouched.
     expect(ids(History.entries(three))).toEqual([0, 1, 2]);
     expect(ids(History.children(three, 0))).toEqual([1]);
-    // Growing either again keeps them apart.
     expect(ids(History.entries(bump(three)))).toEqual([0, 1, 2, 3]);
     expect(ids(History.entries(bump(branched)))).toEqual([0, 3, 4]);
   });
@@ -168,19 +152,16 @@ describe('a History value', () => {
 
   it('reads every entry on every Branch with `all`, and only the way to one with `entries`', () => {
     const three = bump(bump(bump(History.init(START))));
-    // With one Branch and the Head at its end, they are the same.
     expect(History.all(three)).toEqual(History.entries(three));
     const branched = bump(bump(History.move(three, 0)));
     expect(ids(History.all(branched))).toEqual([0, 1, 2, 3, 4]);
     expect(ids(History.entries(branched))).toEqual([0, 3, 4]);
     expect(ids(History.entries(branched, 2))).toEqual([0, 1, 2]);
-    // Moving the Head changes the way, never what there is.
     const back = History.move(branched, 1);
     expect(History.all(back)).toEqual(History.all(branched));
     expect(ids(History.entries(back))).toEqual([0, 1]);
     expect(History.entries(History.move(branched, null))).toEqual([]);
     expect(History.all(History.move(branched, null))).toHaveLength(5);
-    // An older History does not see the entries grown after it.
     expect(ids(History.all(three))).toEqual([0, 1, 2]);
   });
 
@@ -192,7 +173,6 @@ describe('a History value', () => {
     expect(ids(History.tips(branched))).toEqual([2, 4]);
     const fromStart = bump(History.move(branched, null));
     expect(ids(History.tips(fromStart))).toEqual([2, 4, 5]);
-    // An older History does not see the entries grown after it.
     expect(ids(History.tips(three))).toEqual([2]);
     expect(ids(History.tips(History.move(branched, 1)))).toEqual([2, 4]);
   });
@@ -228,7 +208,6 @@ describe('a History value', () => {
 });
 
 describe('a History started from a Snapshot', () => {
-  /** The Counter as it was left some time ago: Busy, at 42. */
   const left: Snapshot<typeof Counter> = {
     root: {
       ...START.root,
@@ -251,7 +230,6 @@ describe('a History started from a Snapshot', () => {
       root: { ...left.root, model: { count: 43 } },
       at: 9,
     });
-    // The start is the floor: nothing is known of what came before it.
     expect(History.snapshot(Counter, one, null)).toBe(left);
     expect(History.entry(one, 0)).toMatchObject({ id: 0, parent: null });
   });
@@ -275,7 +253,6 @@ describe('a History started from a Snapshot', () => {
         expect(app.now()).toBe(300);
         expect(historyOf(app).start).toBe(snapshot);
         expect(line(app)).toHaveLength(0);
-        // The start is the floor: the Snapshot it carried on from, not the Actor's own init.
         expect(count(historyOf(app), null)).toEqual({ count: 2 });
         app.root.send({ _tag: 'Done' });
         expect(app.snapshot.root.state._tag).toBe('Idle');
@@ -287,7 +264,6 @@ describe('a History started from a Snapshot', () => {
           at: 300,
           from: { kind: 'outside' },
         });
-        // The entry holds only the Message and where it sits: what came of it is worked out.
         expect(Object.keys(line(app)[0]!).sort()).toEqual([
           'at',
           'from',
@@ -339,7 +315,6 @@ describe('a saved History', () => {
         history = bump(history, 99);
         const compacted = History.compact(Counter, history, 2);
         expect(ids(History.entries(compacted))).toEqual([3, 6]);
-        // Only what grows from the new start stays: 4 and 5 do.
         expect(ids(History.all(compacted))).toEqual([3, 4, 5, 6]);
         expect(compacted.start).toEqual(History.snapshot(Counter, history, 2));
         const through = JSON.parse(
@@ -355,7 +330,6 @@ describe('a saved History', () => {
           History.snapshot(Counter, history, 5),
         );
         expect(History.save(Counter, loaded)).toEqual(through);
-        // It carries on from its ids.
         expect(bump(loaded).head).toBe(7);
       }),
     ));
@@ -403,12 +377,10 @@ describe('a saved History', () => {
             },
           ]);
           const loaded = History.load(Diary, saved);
-          // In memory, every value is decoded again.
           expect(messageOf(History.all(loaded)[0]!)).toEqual(
             messageOf(History.all(historyOf(app))[0]!),
           );
           expect(History.snapshot(Diary, loaded)).toEqual(app.snapshot);
-          // Saved again, it is the same JSON.
           expect(through(History.save(Diary, loaded))).toEqual(saved);
         }),
       ));
@@ -430,7 +402,6 @@ describe('a saved History', () => {
       const loaded = History.load(Diary, saved);
       expect(loaded.start).toEqual(snapshot);
       expect(History.snapshot(Diary, loaded).root).toEqual(snapshot.root);
-      // Saved again, it is the same JSON.
       expect(through(History.save(Diary, loaded))).toEqual(saved);
     });
   });
@@ -463,7 +434,6 @@ describe('a saved History', () => {
         const after = History.save(Counter, historyOf(app));
         expect(after.entries).toHaveLength(2);
         expect(after.entries[0]).toBe(before.entries[0]);
-        // The start has not moved, so it is saved once.
         expect(after.start).toBe(before.start);
       }),
     ));
@@ -508,14 +478,12 @@ describe('a Window', () => {
           at: 300,
           from: { kind: 'outside' },
         });
-        // The start is the app right after the last entry folded into it.
         expect(kept.start).toEqual(seekTo(historyOf(app), 1));
         expect(kept.start.at).toBe(200);
         expect(count(kept, null)).toEqual({ count: 2 });
         expect(count(kept, 2)).toEqual({ count: 3 });
         expect(count(kept, 4)).toEqual({ count: 5 });
         expect(History.entry(kept, 1)).toBeUndefined();
-        // The app itself is untouched.
         expect(app.snapshot.root.model).toEqual({ count: 5 });
         expect(History.snapshot(Counter, kept)).toEqual(app.snapshot);
       }),
@@ -534,7 +502,6 @@ describe('a Window', () => {
       root: { ...START.root, model: { count: 3 } },
       at: 300,
     });
-    // An entry kept is the entry it was, but for the one right after the start.
     expect(History.entry(kept, 4)).toBe(History.entry(history, 4));
     expect(History.entry(kept, 3)).toEqual({
       ...History.entry(history, 3),
@@ -542,15 +509,11 @@ describe('a Window', () => {
     });
     expect(History.entry(kept, 2)).toBeUndefined();
     expect(() => History.move(kept, 2)).toThrow(/no History entry 2/);
-    // Every Snapshot still there is the one it was.
     expect(seekTo(kept, 3)).toEqual(seekTo(history, 3));
     expect(seekTo(kept, 4)).toEqual(seekTo(history, 4));
-    // It carries on from its ids.
     expect(bump(kept).head).toBe(5);
-    // The History it folded is as it was.
     expect(history.start).toBe(START);
     expect(ids(History.all(history))).toEqual([0, 1, 2, 3, 4]);
-    // A Window no smaller than the Branch folds nothing.
     expect(History.compact(Counter, history, 5)).toBe(history);
     expect(History.compact(Counter, history, 9)).toBe(history);
   });
@@ -567,7 +530,6 @@ describe('a Window', () => {
         expect(tags(once)).toEqual(['3 Bumped', '4 Bumped']);
         expect(History.compact(Counter, once, 2)).toBe(once);
         expect(History.compact(Counter, once, null)).toBe(once);
-        // The Runtime knows nothing of it, and carries on.
         expect(app.snapshot.root.model).toEqual({ count: 5 });
         app.root.send({ _tag: 'Bumped' });
         expect(kept.history.head).toBe(5);
@@ -593,23 +555,19 @@ describe('a Window', () => {
       from: { kind: 'outside' },
       at: 0,
     });
-    // The Branch 0 1 5. Two kept, 1 and 5: the start is right after 0, and 2 to 4 grow from it and stay.
     const two = History.compact(Counter, history, 2);
     expect(ids(History.all(two))).toEqual([1, 2, 3, 4, 5]);
     expect(ids(History.children(two, null))).toEqual([1]);
     expect(ids(History.children(two, 1))).toEqual([2, 5]);
-    // One kept, 5: the start is right after 1, which 2 grows from as 5 does.
     const one = History.compact(Counter, history, 1);
     expect(ids(History.all(one))).toEqual([2, 3, 4, 5]);
     expect(ids(History.entries(one))).toEqual([5]);
     expect(ids(History.children(one, null))).toEqual([2, 5]);
     expect(History.snapshot(Counter, one).root.state._tag).toBe('Busy');
     expect(History.compact(Counter, one, 1)).toBe(one);
-    // None kept: the start is right after 5, and 2 to 4 do not grow from it.
     const none = History.compact(Counter, history, 0);
     expect(History.all(none)).toEqual([]);
     expect(none.start.root.state._tag).toBe('Busy');
-    // The Branch 0 1 2 3 4, two kept: the start is right after 2, and 5 grew from 1.
     const other = History.compact(Counter, History.move(history, 4), 2);
     expect(ids(History.all(other))).toEqual([3, 4]);
     expect(History.entry(other, 5)).toBeUndefined();

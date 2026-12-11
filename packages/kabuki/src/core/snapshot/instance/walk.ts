@@ -3,26 +3,18 @@ import { parse, within } from './address/index.ts';
 import type { Segment } from './address/index.ts';
 import type { Instance } from './instance.ts';
 
-/*
- * The tree: where each Instance sits, found by walking its Address down
- * from the root, one segment at a time.
- */
-
 /** Tells the list of an `each` Child from one Instance in an Instance's Children. */
 export const isMany = (
   held: Instance | ReadonlyArray<Instance>,
 ): held is ReadonlyArray<Instance> => Array.isArray(held);
 
-/** One Instance on the way down, with its Actor and the slot it sits in. */
 export interface Step {
   readonly instance: Instance;
   readonly definition: ActorDefinition;
   readonly slot: string;
-  /** Its place in the slot's list, for a Child of an `each`. */
   readonly index?: number;
 }
 
-/** The Instances from the root down to `address`, with their Actors; none if it is gone. */
 export const pathTo = (
   root: ActorDefinition,
   top: Instance,
@@ -43,7 +35,6 @@ export const pathTo = (
   return path;
 };
 
-/** The tree with the last Instance of `path` replaced by `after`. Every Instance off the path stays the same object. */
 export const replace = (path: ReadonlyArray<Step>, after: Instance): Instance =>
   path.slice(0, -1).reduceRight((child, { instance }, index) => {
     const { slot, index: at } = path[index + 1]!;
@@ -57,7 +48,6 @@ export const replace = (path: ReadonlyArray<Step>, after: Instance): Instance =>
     };
   }, after);
 
-/** The Instance at this Address, if it is in the tree. */
 export const instanceAt = (
   top: Instance,
   address: string,
@@ -69,7 +59,6 @@ export const instanceAt = (
   return instance;
 };
 
-/** The Actor of the Instance at this Address, if it is in the tree. */
 export const actorAt = (
   root: ActorDefinition,
   top: Instance,
@@ -77,11 +66,6 @@ export const actorAt = (
 ): ActorDefinition | undefined =>
   pathTo(root, top, address)?.at(-1)?.definition;
 
-/**
- * The Actor an Instance at this Address is, read from the Address alone:
- * the Actor written at each segment's slot, at the top or in its State.
- * None if a segment names no Child the code writes there.
- */
 export const actorFor = (
   root: ActorDefinition,
   address: string,
@@ -93,7 +77,6 @@ export const actorFor = (
   return at;
 };
 
-/** The slot a segment names in an Actor: written at the top, or in the State it names. */
 export const slotOf = (definition: ActorDefinition, segment: Segment) => {
   const { state, slot } = segment;
   const top = definition.lasting.includes(slot);
@@ -104,11 +87,6 @@ export const slotOf = (definition: ActorDefinition, segment: Segment) => {
     : undefined;
 };
 
-/**
- * The Child of `parent` on the way down to `address`, which is below it:
- * the next segment of `address` names its slot, and its whole Address ends
- * there.
- */
 const childToward = (
   parent: Instance,
   address: string,
@@ -126,25 +104,17 @@ const childToward = (
       ? undefined
       : { instance: held[index]!, slot, index };
   }
-  // Its parent's Address is the start of `address`, so only its own segment is left.
   return held.address.length === end && held.address.endsWith(segment)
     ? { instance: held, slot }
     : undefined;
 };
 
-/** The slot a segment names: `State:slot[key]#n`, the State and the key optional. */
 const slotIn = (segment: string): string => {
   const start = segment.indexOf(':') + 1;
   const key = segment.indexOf('[', start);
   return segment.slice(start, key < 0 ? segment.indexOf('#', start) : key);
 };
 
-/**
- * Where each Instance of an `each` list is, by the last segment of its
- * Address. A list never changes, so its index never goes stale; and
- * `replace` puts a new Instance at the same Address in the same place, so
- * the copy it makes keeps the same index.
- */
 const indexes = new WeakMap<ReadonlyArray<Instance>, Map<string, number>>();
 
 const indexOf = (list: ReadonlyArray<Instance>): Map<string, number> => {
@@ -161,7 +131,6 @@ const indexOf = (list: ReadonlyArray<Instance>): Map<string, number> => {
   return index;
 };
 
-/** The list with `child` in place `at`, keeping the list's index. */
 const listWith = (
   list: ReadonlyArray<Instance>,
   at: number,

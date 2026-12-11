@@ -17,8 +17,6 @@ import {
   send,
 } from './fixtures.ts';
 
-/* Capabilities: what an Actor Requires, and what it Provides to everything below it. */
-
 describe('Provides', () => {
   it('is built once per State, and follows the Model from inside', () =>
     run(

@@ -49,6 +49,10 @@ new RuleTester().run('no-comments', rule, {
       code: '// @ts-expect-error the old lib has no types\nimport a from "a";',
     },
     { ...ts, code: '/// <reference types="vite/client" />\nexport {};' },
+    {
+      ...ts,
+      code: 'export interface A {\n  // @internal\n  readonly b: 1;\n}',
+    },
     { ...ts, code: 'await import(/* @vite-ignore */ path);' },
     { ...ts, code: 'export const a = /* #__PURE__ */ make();' },
     { ...ts, code: 'export const a = /* @__PURE__ */ make();' },
@@ -61,6 +65,11 @@ new RuleTester().run('no-comments', rule, {
     {
       ...ts,
       code: '// narrated\nexport const a = 1;',
+      errors: [{ messageId: 'comment', line: 1 }],
+    },
+    {
+      ...ts,
+      code: '// @internal for now\nexport const a = 1;',
       errors: [{ messageId: 'comment', line: 1 }],
     },
     {

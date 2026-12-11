@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root as ReactRoot } from 'react-dom/client';
@@ -8,8 +7,6 @@ import { Actor, Runtime, Snapshot } from '../../core/index.ts';
 import { Kabuki, View, useChild } from '../public.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/* A View draws its Instance's data beside its Model, State and Props. */
 
 let host: HTMLDivElement;
 let root: ReactRoot;
@@ -25,7 +22,6 @@ afterEach(async () => {
   host.remove();
 });
 
-/** Greets whoever the Model names, at once, but never `slow`. */
 const Greeting = Actor.define('Greeting', {
   model: { name: Schema.String },
   message: { Named: { name: Schema.String } },

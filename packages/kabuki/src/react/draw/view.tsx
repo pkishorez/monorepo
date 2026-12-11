@@ -10,7 +10,12 @@ import type {
   Address,
 } from '../../core/index.ts';
 
-/** One Instance in the tree, to draw: its Address and, for a keyed Child, its key. Never changes. */
+/**
+ * One Instance in the tree, to draw: its Address and, for a keyed Child, its
+ * key.
+ *
+ * Never changes.
+ */
 export interface Handle<A> {
   readonly address: Address<A>;
   readonly key?: string;
@@ -18,7 +23,9 @@ export interface Handle<A> {
 
 /**
  * What a parent may hand the root element of a View: the `ref` and `style`
- * Framer Motion animates through. Typed so it spreads on any element.
+ * Framer Motion animates through.
+ *
+ * Typed so it spreads on any element.
  */
 export interface Root {
   readonly ref: Ref<never> | undefined;
@@ -28,7 +35,9 @@ export interface Root {
 /**
  * What a View draws one Instance from, narrowed by its current State: `_tag`
  * repeats the State's tag at the top so a `switch` on it narrows `state` and
- * `children` together. Its data is each entry as its status and value.
+ * `children` together.
+ *
+ * Its data is each entry as its status and value.
  */
 export type ViewProps<A> = {
   [T in Types<A>['state']['_tag']]: {
@@ -52,30 +61,26 @@ export type ViewProps<A> = {
   };
 }[Types<A>['state']['_tag']];
 
-/** The Instance's part of what a View draws from; `root` is added when drawing. */
 export type Drawable = Omit<ViewProps<AnyActor>, 'root'>;
 
-/** What Views read the app through, provided by `<Kabuki>` and `View.app`. */
 export interface DrawnApp {
   readonly subscribe: (listener: () => void) => () => void;
-  /** Tells its listener when the Instance at this Address changes, comes or goes; the same function while anything listens there. */
   readonly subscribeAt: (
     address: Address<any>,
   ) => (listener: () => void) => () => void;
-  /** The Instance at this Address in the Snapshot drawn now, the same object while it does not change. */
   readonly instance: (address: Address<any>) => Drawable | undefined;
-  /** The Instance as first drawn: what a server draws and the client hydrates against. */
   readonly served: (address: Address<any>) => Drawable | undefined;
-  /** Whether it draws the app as it is now, not a past Step: what may touch the page around it. */
   readonly live: () => boolean;
 }
 
 export const AppContext = createContext<DrawnApp | undefined>(undefined);
 
 /**
- * A View: a React component drawing one Instance of its Actor. A parent View hands it only where to draw: the Instance, and the
- * `ref` and `style` to animate it by. Data from the parent is its Props, which
- * the parent Actor hands it, so Update and Workers see it too.
+ * A View: a React component drawing one Instance of its Actor.
+ *
+ * A parent View hands it only where to draw: the Instance, and the `ref` and
+ * `style` to animate it by. Data from the parent is its Props, which the parent
+ * Actor hands it, so Update and Workers see it too.
  */
 export type ViewOf<A> = ((props: {
   readonly instance: Handle<A>;
@@ -92,19 +97,12 @@ export type ViewOf<A> = ((props: {
 };
 
 /**
- * How one Actor is drawn: one function of its Instance. The result re-renders
- * only when its own Instance's Model, State, Props, data or set of Children changes,
- * or the parent hands it a new `ref` or `style`, never because a descendant
- * did. A new Instance in the same place, as a Child with a new key, is drawn
- * afresh: no React state carries over from the one before.
+ * How one Actor is drawn: one function of its Instance.
  *
- * Once the Instance stops, the View keeps drawing its last data, so an exit
- * animation still has something to show, or a page can stay on screen
- * until the next is ready; what it reads of its Children with `useChild`
- * and `useChildren` stays as last read too.
- *
- * `style` counts as changed only when its values do: `motion.create` hands
- * the View a new `style` object on every render, with the same values.
+ * It draws again only when its own Instance's Model, State, Props, data or set
+ * of Children changes, or the parent hands it a new `ref` or `style`, never
+ * because a descendant did. Once the Instance stops it keeps drawing its last
+ * data, so an exit animation has something to show.
  */
 export const make = <A extends AnyActor>(
   actor: A,
@@ -122,9 +120,6 @@ export const make = <A extends AnyActor>(
       () => drawn.instance(instance.address),
       () => drawn.served(instance.address),
     );
-    // The last data drawn, for a View still on screen after its Instance
-    // stopped. Written during render on purpose: it only ever holds what
-    // the store gave, so a render React throws away cannot leave it wrong.
     const last = useRef(live);
     if (live) last.current = live;
     const self = live ?? last.current;
@@ -140,7 +135,6 @@ export const make = <A extends AnyActor>(
     ),
     same,
   );
-  // Read when shown, so a name given after the View is made still counts.
   Object.defineProperties(View, {
     actor: { value: actor, enumerable: true },
     displayName: { get: () => `${actor.name}View`, configurable: true },
@@ -150,7 +144,6 @@ export const make = <A extends AnyActor>(
 
 type Shown = Readonly<Record<string, unknown>>;
 
-/** What the parent hands is the same when each is the same value, and `style` when each of its values is. */
 const same = (a: Shown, b: Shown): boolean => {
   const keys = Object.keys(b);
   if (keys.length !== Object.keys(a).length) return false;

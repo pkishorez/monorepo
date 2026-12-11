@@ -1,9 +1,3 @@
-/*
- * Metadata: what a place says about itself to the browser and to search.
- * Written in the Routes, as a value or from the place's params and Input,
- * and merged from the root down: the deepest place that says a field wins.
- */
-
 /** A place's title, description and the tags that link and share it. */
 export interface Metadata {
   readonly title?: string;
@@ -33,16 +27,13 @@ export interface Metadata {
   >;
 }
 
-/** The attribute on every tag Metadata writes, so only those are replaced after a move. */
 export const MANAGED = 'data-kabuki';
 
-/** One tag Metadata writes besides the title: its element and its attributes, `data-kabuki` among them. */
 export interface Tag {
   readonly tag: 'meta' | 'link';
   readonly attributes: Readonly<Record<string, string>>;
 }
 
-/** `below` over `above`, field by field, Open Graph's fields too. */
 export const merge = (above: Metadata, below: Metadata): Metadata => {
   const openGraph =
     above.openGraph || below.openGraph
@@ -56,10 +47,6 @@ const meta = (key: 'name' | 'property', name: string, content?: string) =>
     ? []
     : [{ tag: 'meta' as const, attributes: { [key]: name, content } }];
 
-/**
- * Every tag Metadata writes besides the title, in order: what a server draws
- * in the Document's head, and what the browser replaces after each move.
- */
 export const tagsOf = (metadata: Metadata): ReadonlyArray<Tag> =>
   written(metadata).map(({ tag, attributes }) => ({
     tag,

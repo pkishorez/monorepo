@@ -3,22 +3,6 @@ import { counterOf, segmentToward } from './instance/address/index.ts';
 import { isMany, slotOf } from './instance/index.ts';
 import type { Instance, Snapshot } from './instance/index.ts';
 
-/*
- * Saved: a Snapshot as plain JSON. In memory every value is decoded; saved,
- * each Instance's State, Model and Props, and each value its data keeps,
- * are its Actor's Schemas' encoded side. So only that side must be
- * JSON-safe. A saved Snapshot says which way it was written, its version:
- * one written another way, before Instances kept data, is refused.
- *
- * 1. Save   every Instance through its own Actor's Schemas, once per
- *           Snapshot.
- * 2. Load   read it back with the code as it is now, and check every
- *           Instance against its Actor: one that no longer fits throws,
- *           saying why, so an app never runs from data its code cannot
- *           read.
- */
-
-/** The way a Snapshot is saved now: one saved another way is refused. */
 export const VERSION = 2;
 
 /** A Snapshot as plain JSON, to keep and load again: every Instance as its Actor's Schemas encode it. */
@@ -29,10 +13,8 @@ export interface SavedSnapshot {
   readonly at: number;
 }
 
-// 1. Save
 const saves = new WeakMap<ActorDefinition, WeakMap<Snapshot, SavedSnapshot>>();
 
-/** The Snapshot as plain JSON: the same object for the same Snapshot. */
 export const save = (
   root: ActorDefinition,
   snapshot: Snapshot,
@@ -52,8 +34,6 @@ export const save = (
   return saved;
 };
 
-// 2. Load
-/** A Snapshot saved before, read with the Actor's code as it is now. Throws, saying why, if it no longer fits. */
 export const load = (root: ActorDefinition, saved: SavedSnapshot): Snapshot => {
   if (!saved || typeof saved !== 'object' || !saved.root)
     throw new TypeError(
@@ -86,7 +66,6 @@ const mismatch = (root: ActorDefinition, reason: string) =>
     `[@kestack/kabuki] the saved Snapshot no longer fits ${root.name}: ${reason}`,
   );
 
-/** An Instance and every Child under it, each through its own Actor's Schemas. */
 const convert = (
   definition: ActorDefinition,
   instance: Instance,
@@ -100,7 +79,6 @@ const convert = (
       throw new Error(`${definition.name} has no Child "${slot}"`);
     return convert(wanted.definition, held, way);
   };
-  /** One value through its Schema: one that does not fit says whose it is. */
   const through = (what: string, run: () => unknown) => {
     try {
       return run();
@@ -110,7 +88,6 @@ const convert = (
       );
     }
   };
-  /** Each value its data keeps, through its entry's Schema. */
   const kept = (data: NonNullable<Instance['data']>) =>
     Object.fromEntries(
       Object.entries(data).flatMap(([name, kept]) => {
@@ -153,12 +130,6 @@ const convert = (
   };
 };
 
-/**
- * Why a tree does not fit the root's Actor, if it does not: every Instance
- * is checked against its Actor: its Address, its Actor's name, its State,
- * its Model, its Props, each value its data keeps, and its Children's
- * slots, every one its State always holds and no other.
- */
 export const fits = (
   root: ActorDefinition,
   instance: Instance,

@@ -3,12 +3,13 @@ import type { Address } from './instance/address/index.ts';
 
 /**
  * Who Sent a Message, or set a value: the Instance, and what in it did: its
- * View, a Command by its name, a Worker by its name and key, what it
- * Provides, or a data entry's read by its name. Only a Capability's
- * function Sends from another Instance than the one it is for, and an Emit
- * comes from the Child that Emitted it. A Message from outside the tree, by
- * a test, a tool or the server the app runs on, comes from no Instance,
- * named by whoever Sent it.
+ * View, a Command by its name, a Worker by its name and key, what it Provides,
+ * or a data entry's read by its name.
+ *
+ * Only a Capability's function Sends from another Instance than the one it is
+ * for, and an Emit comes from the Child that Emitted it. A Message from outside
+ * the tree, by a test, a tool or the server the app runs on, comes from no
+ * Instance, named by whoever Sent it.
  */
 export type From =
   | { readonly kind: 'view'; readonly instance: Address }
@@ -60,10 +61,11 @@ export interface MessageEntry {
 }
 
 /**
- * One value a data entry's read set, as it is played, a Data entry: who it
- * is for, the entry's name, the key it was read for and the value, who set
- * it, and its Time. Playing it keeps the value and the key, and runs no
- * Update.
+ * One value a data entry's read set, as it is played, a Data entry: who it is
+ * for, the entry's name, the key it was read for and the value, who set it, and
+ * its Time.
+ *
+ * Playing it keeps the value and the key, and runs no Update.
  */
 export interface DataSetEntry {
   readonly to: Address;

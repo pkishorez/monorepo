@@ -10,24 +10,22 @@ import type {
   RequiredToLoad,
 } from './route/index.ts';
 
-/** A place to load: its dotted name and what its Loader is handed, every path param down to it and its own query. */
 export interface Wanted {
   readonly name: string;
   readonly params: Readonly<Record<string, unknown>>;
 }
 
-/** What loading one place came to, as `Loading` answers it, with how long its load took. */
 export type Answer = Outcome & {
-  /** How long, in milliseconds, from asking for it to its answer. */
   readonly took?: number;
 };
 
 /**
- * The Capability a page's Query asks, if the Layer has it, to load the data
- * of places: many at once, each answered on its own, never failing. In a
- * browser under Start it is the Loader RPC's client; on a server, at the
- * build, in a test, a memory one that runs the Loaders in place. With none,
- * a page's Query never answers, and the page stays `initial`.
+ * The Capability a page's Query asks, if the Layer has it, to load the data of
+ * places: many at once, each answered on its own, never failing.
+ *
+ * In a browser under Start it is the Loader RPC's client; on a server, at the
+ * build, in a test, a memory one that runs the Loaders in place. With none, a
+ * page's Query never answers, and the page stays `initial`.
  */
 export class Loading extends Context.Service<
   Loading,
@@ -51,14 +49,12 @@ export class Loading extends Context.Service<
   }
 }
 
-/** A Loader's Redirect as an outcome: to its Route or its URL, and permanent only if it said so. */
 const redirectOf = (error: RedirectError): Outcome => ({
   _tag: 'Redirect',
   ...(error.href === undefined ? { route: error.route } : { href: error.href }),
   ...(error.permanent ? { permanent: true } : {}),
 });
 
-/** A Loader's run as what it came to: its data, not found, a Redirect, or what broke. */
 export const outcomeOf = <R>(
   run: Effect.Effect<unknown, LoadError, R>,
 ): Effect.Effect<Outcome, never, R> =>
@@ -80,7 +76,6 @@ const brokenOf = (cause: Cause.Cause<unknown>): Outcome => {
   };
 };
 
-/** What `memory` needs of a Routes tree: every place, with its Render Mode. */
 export interface RoutesWithPlaces {
   readonly every: ReadonlyArray<PlaceSchema>;
 }
@@ -89,12 +84,6 @@ type ServicesOf<L> = {
   [K in keyof L & string]-?: RequiredToLoad<L[K]>;
 }[keyof L & string];
 
-/**
- * A `Loading` that runs the Loaders in place, as `router.loaders` types them:
- * for tests, stories, a server, and an app with no server. A dynamic or
- * client place's Loader is handed `request()`, a plain GET of
- * `http://memory/` by default.
- */
 export const memory = <L extends Readonly<Record<string, AnyLoader>>>(
   routes: RoutesWithPlaces,
   loaders: L,
@@ -147,13 +136,6 @@ export const memory = <L extends Readonly<Record<string, AnyLoader>>>(
     }),
   );
 
-/*
- * Asking for one place, batched: the places asked for of one `Loading` in
- * the same moment, as the pages a move brings, go in one ask of it, so many
- * pages loading at once are one request, each answered as it comes. The ask
- * runs on its own: a page that stops waiting does not stop it.
- */
-
 type Ask = {
   readonly place: Wanted;
   readonly answer: Deferred.Deferred<Answer>;
@@ -162,7 +144,6 @@ type Service = typeof Loading.Service;
 
 const batches = new WeakMap<Service, Array<Ask>>();
 
-/** Asks of one batch, split so no ask names a place twice: answers come back by name. */
 const rounds = (
   asks: ReadonlyArray<Ask>,
 ): ReadonlyArray<ReadonlyArray<Ask>> => {
@@ -177,7 +158,6 @@ const rounds = (
   return out;
 };
 
-/** One round of asks, each settled as it comes if the `Loading` can say so, and any left unanswered broken. */
 const askAll = (loading: Service, asks: ReadonlyArray<Ask>) => {
   const left = new Map(asks.map((each) => [each.place.name, each]));
   const settle = (name: string, answer: Answer) => {
@@ -213,12 +193,10 @@ const askAll = (loading: Service, asks: ReadonlyArray<Ask>) => {
   );
 };
 
-/** The next macrotask: every fiber started in this moment has asked by then. */
 const later = Effect.promise(
   () => new Promise<void>((done) => setTimeout(done, 0)),
 );
 
-/** Asks `loading` for one place, with every other place asked for in the same moment. */
 export const askOne = (
   loading: Service,
   place: Wanted,

@@ -4,32 +4,14 @@ import type { Answer } from '../../routing/index.ts';
 import { PATH, dataPath, loadable, readLine, writeAsk } from '../app/index.ts';
 import type { Line, RoutesOnWire, Wanted } from '../app/index.ts';
 
-/*
- * The Loader RPC, asked: the `Loading` behind the pages' Queries, one
- * request for every place asked for at once, each answered as its line
- * comes. The protocol is `app/protocol/wire.ts`.
- *
- * A static place is not asked for there once a build kept the Static Data: its
- * answer is a file that never changes, read with a plain `GET`, so a CDN,
- * a service worker and the browser itself may keep it, and no Loader runs.
- * The files are `app/protocol/data.ts`.
- */
-
 type Send = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface LoadingOptions {
   readonly fetch?: typeof fetch;
-  /** Where the Loader RPC is: `/_kabuki/load` unless said. */
   readonly url?: string;
-  /** Where the build kept the Static Data, as the page says: with none, a static place is asked for at the Loader RPC, as in dev. */
   readonly data?: string;
 }
 
-/**
- * Reads one static place's kept answer; a path the build did not list has
- * no file, so it is not found. None where the server keeps no such answer,
- * a `410`, as after a deploy, when the place is the Loader RPC's.
- */
 export const keptAnswer = (
   routes: RoutesOnWire,
   data: string,
@@ -69,13 +51,6 @@ export const keptAnswer = (
   };
 };
 
-/**
- * The browser's side: a `Loading` that asks the server, in one request per
- * ask, and hands on each place's answer as it comes; a static place's is
- * read from the build's Static Data instead, where there is one. A request that
- * does not get an answer breaks every place it asked for, so each page
- * shows it failed and can retry.
- */
 export const loading = (
   routes: RoutesOnWire,
   options: LoadingOptions = {},
@@ -86,7 +61,6 @@ export const loading = (
     options.data === undefined
       ? undefined
       : keptAnswer(routes, options.data, send);
-  // Once the server keeps no answers of this build, every place is the Loader RPC's.
   let gone = false;
   const isKept = ({ name }: Wanted) =>
     kept !== undefined && !gone && places.get(name)?.render === 'static';
@@ -142,7 +116,6 @@ export const loading = (
             : 'the Loader RPC did not answer';
         return Stream.empty;
       }),
-      // Every place the answer did not reach is broken, with why if it broke.
       Stream.concat(
         Stream.suspend(() =>
           Stream.fromIterable(

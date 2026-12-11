@@ -5,12 +5,6 @@ import type { Entry } from '../../core/types.ts';
 import { Mutation, QueryCache } from '../public.ts';
 import { cached, server, wait, weatherQuery } from './fixtures.ts';
 
-/*
- * A Query read by a real Runtime: an Actor follows the weather of the city
- * in its Model, and steers the Query cache with Commands from its Updates.
- */
-
-/** The forecast app over a server: its Actor, the server, and a Mutation that saves a temperature. */
 const forecast = () => {
   const api = server();
   let refusing = false;
@@ -82,10 +76,6 @@ const forecast = () => {
   return { api, ForecastLive, refuse: () => void (refusing = true) };
 };
 
-/**
- * A running Forecast over the test's Query cache, with its History kept, and
- * each batch of entries the Runtime played, as a View is told of them.
- */
 const running = (app: ReturnType<typeof forecast>) =>
   Effect.gen(function* () {
     const cache = yield* QueryCache;
@@ -191,7 +181,6 @@ describe('an Actor reading a Query', () => {
         api.set('Lisbon', 23);
         app.send({ _tag: 'SignOut' });
         yield* wait(0);
-        // Pending, as a sign-out wants: the last person's value is gone.
         expect(app.weather()).toEqual({
           status: 'ready',
           value: { _tag: 'Pending' },
@@ -217,7 +206,6 @@ describe('an Actor reading a Query', () => {
         yield* wait(100);
         expect(app.weather().value).toEqual(lisbon(30, { at: 250 }));
         expect(app.drains.flat()).toContain('Saved');
-        // Never back to the old value in between.
         const temps = History.entries(app.history()).flatMap((entry) =>
           'data' in entry
             ? [(entry.data.value as { value: { temp: number } }).value.temp]
@@ -258,7 +246,6 @@ describe('an Actor reading a Query', () => {
         expect(History.entries(history).map(tagOf)).toEqual([
           'data weather',
           'Picked',
-          // A new key with nothing kept sets nothing until its answer.
           'data weather',
           'Fix',
           'data weather',

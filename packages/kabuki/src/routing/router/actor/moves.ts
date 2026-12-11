@@ -16,12 +16,6 @@ import type {
 import type { Urls } from './urls.ts';
 import type { RoutesLike } from '../contract/index.ts';
 
-/*
- * How the Router's Model moves, purely: a move lands at once when every
- * page it brings with a Loader is on screen, else it waits, pending, while
- * the Query cache loads them; Back and Forward move the history at once; a
- * reload loads the pages on screen again.
- */
 export const movesOf = <Route extends AnyRoute>(
   routes: RoutesLike<Route>,
   { href, same, start }: Urls<Route>,
@@ -29,11 +23,8 @@ export const movesOf = <Route extends AnyRoute>(
 ) => {
   type Model = RouterModel<Route>;
   const current = (model: Model) => model.entries[model.at]!;
-  /** The Route drawn: the current entry's, or the one a held Back or Forward still draws. */
   const shown = (model: Model) => model.holding ?? current(model).route;
-  /** A key no entry has had, in this page load or any before it. */
   const fresh = (model: Model) => `${model.session}.${model.next}`;
-  /** An entry's URL: its Route's, and its hash. */
   const urlOf = (entry: Entry<Route>) =>
     `${href(entry.route)}${entry.hash ? `#${entry.hash}` : ''}`;
   const writing = (model: Model, replace: boolean) =>
@@ -43,14 +34,6 @@ export const movesOf = <Route extends AnyRoute>(
       replace,
     });
 
-  /**
-   * A move landing. A Redirect on the entry shown keeps the move that led to
-   * it, now to where it ends. A reload anew waiting for it lands with it.
-   * Landing `late`, after its delay, before every page it waits on has its
-   * answer, the pages with a Loader are made again, so none shows the data
-   * that is no one's any more; landing with every answer there, the pages
-   * already show the new data, and stay.
-   */
   const land = (
     model: Model,
     to: Route,
@@ -78,9 +61,7 @@ export const movesOf = <Route extends AnyRoute>(
   ): Out & { readonly model: Model } => {
     const settled: Model = { ...model, pending: null, holding: null };
     const from = shown(model);
-    // A reload anew stays where it is: only its data is new.
     if (how === 'reload') return { model: settled };
-    // Back and Forward are at their entry already: the move only lands.
     if (how === 'back' || how === 'forward')
       return { model: { ...settled, move: { from, to, how } } };
     if (how === 'load') {
@@ -97,8 +78,6 @@ export const movesOf = <Route extends AnyRoute>(
         : { model: next };
     }
     if (how === 'replace') {
-      // A new entry in the place of the one shown, with a key of its own:
-      // what was kept for the one before is not its.
       const next: Model = {
         ...settled,
         entries: settled.entries.map((entry, at) =>
@@ -109,8 +88,6 @@ export const movesOf = <Route extends AnyRoute>(
       };
       return { model: next, command: writing(next, true) };
     }
-    // A URL the app did not write is an entry the URL already holds,
-    // even at the Route shown: a redirect's is written over.
     if (
       how !== 'arrive' &&
       same(to, current(model).route) &&
@@ -130,12 +107,6 @@ export const movesOf = <Route extends AnyRoute>(
     return { model: next, command: writing(next, how === 'arrive') };
   };
 
-  /**
-   * A move to `route`: it lands at once if every page it brings with a
-   * Loader is already on screen; otherwise it waits, pending, while the
-   * `load` Worker asks the Query cache for the rest, at most `delay`. While
-   * a reload anew waits, nothing on screen counts: it is made again.
-   */
   const toward = (
     model: Model,
     route: Route,
@@ -164,11 +135,6 @@ export const movesOf = <Route extends AnyRoute>(
     return { model: { ...model, pending, loads: model.loads + 1 } };
   };
 
-  /**
-   * To entry `to` of the history, at `route`: the history moves at once, as
-   * the URL does, and the Route shown stays drawn while the move is held,
-   * so anything that replaces the move starts from where the URL is.
-   */
   const reaching = (model: Model, to: number, route: Route, now: number) =>
     toward(
       {
@@ -184,7 +150,6 @@ export const movesOf = <Route extends AnyRoute>(
       now,
     );
 
-  /** Back or Forward by `by` entries, the URL too. */
   const going = (model: Model, by: number, now: number): Out => {
     const to = Math.min(Math.max(model.at + by, 0), model.entries.length - 1);
     if (to === model.at) return {};
@@ -216,21 +181,10 @@ export const movesOf = <Route extends AnyRoute>(
     };
   };
 
-  /** A reload: the Query of every page on screen loads again, its data shown meanwhile. */
   const reloading = (model: Model): Out => ({
     command: loads.reload({ route: shown(model) }),
   });
 
-  /**
-   * A reload anew: the data of every page on screen is no one's any more.
-   * The Query cache is cleared, by the move it holds before it asks for
-   * anything, and the pages with a Loader are shown while that move is
-   * held, as a move to another page would be: the move held, if there is
-   * one, now loads them too, else the Router holds one to the Route shown.
-   * Held (`hold`), or joining a held one, it waits for its data however
-   * long. With no page to wait for, it lands at once, and clears the cache
-   * all the same.
-   */
   const reloadingAnew = (model: Model, now: number, hold: boolean): Out => {
     const marked: Model = { ...model, anew: true };
     const out = model.pending

@@ -3,21 +3,6 @@ import { actorFor } from '../snapshot/index.ts';
 import type { SavedSnapshot } from '../snapshot/index.ts';
 import type { HistoryEntry } from './replay.ts';
 
-/*
- * Saved: a History as plain JSON. In memory every value is decoded; saved,
- * its start is a saved Snapshot, and each Message, and each value a read
- * set, is its Actor's Schema's encoded side. So only that side must be
- * JSON-safe. A History saved another way, before entries could be values a
- * read set, is refused with its start.
- *
- * 1. Encode  an entry, through the Schema of the Actor it is for, once per
- *            entry. One that does not fit is saved as it is: it never plays.
- * 2. Decode  an entry read back. One that no longer fits the code is kept
- *            as it was saved: Replay warns of it and skips it.
- * 3. Check   a saved History's shape before it is read: ids rise, but
- *            need not start at 0 or follow on, once it is Compacted.
- */
-
 /** A History as plain JSON, to keep and load again: its start as a saved Snapshot, and every Message as its Actor's Schema encodes it. */
 export interface SavedHistory {
   readonly start: SavedSnapshot;
@@ -37,7 +22,6 @@ const known = (root: ActorDefinition) => {
   return byEntry;
 };
 
-// 1. Encode
 export const encodeEntry = (
   root: ActorDefinition,
   entry: HistoryEntry,
@@ -50,8 +34,6 @@ export const encodeEntry = (
   return written;
 };
 
-// 2. Decode
-/** An entry read back; saving it again gives the entry it was read from. */
 export const decodeEntry = (
   root: ActorDefinition,
   entry: HistoryEntry,
@@ -61,11 +43,6 @@ export const decodeEntry = (
   return decoded;
 };
 
-/**
- * An entry with its Message, or the value a read set, through its Actor's
- * Schema. A value that does not fit is given back as it is: it was dropped
- * live, or Replay skips it, so it never plays.
- */
 const convert = (
   root: ActorDefinition,
   entry: HistoryEntry,
@@ -94,8 +71,6 @@ const convert = (
   }
 };
 
-// 3. Check
-/** Throws, saying what is wrong, unless `saved` is a History's shape: entries by rising id, each after an earlier one, and a Head among them. */
 export const checkSaved = (saved: SavedHistory): void => {
   const fail = (why: string) => {
     throw new TypeError(

@@ -6,12 +6,6 @@ import type { Reopens } from '../../types.ts';
 import { AccountLive, accounts } from '../app.ts';
 import { DeviceLive, RoutedApp, stories, world } from './app.tsx';
 
-/*
- * Stories of a routed app: the Router is the root, and an opening plays on
- * the first Instance down from it whose Actor is the opening's, the Device
- * page, headless from a URL and on an app as a browser runs it.
- */
-
 const NICKNAME =
   'the-user-opens-the-app-as-ada/is-signed-in/account/picks-a-nickname';
 

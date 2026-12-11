@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { StrictMode, act } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import type { Root as ReactRoot } from 'react-dom/client';
@@ -14,14 +13,6 @@ import { registry } from '../registry.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * A Runtime or a Snapshot drawn by `<Kabuki>`; and `View.app`, the app
- * before it runs: drawn from its History on a server and in a browser,
- * hydrated, then taken over by the Runtime it makes; carried across mounts
- * and hot reloads by the registry; and Time Travelled, Forked, stopped and
- * started, always on that one Runtime.
- */
-
 const Counter = Actor.define('Counter', {
   model: Schema.Struct({ count: Schema.Number }),
   message: Schema.TaggedUnion({ Bumped: {} }),
@@ -36,7 +27,6 @@ const CounterView = View.make(Counter, (self) => {
   return <output>{self.model.count}</output>;
 });
 
-/** A Runtime of Counter, Bumped `n` times, and the History kept beside it. */
 const bumping = (n: number) => {
   const runtime = Runtime.make(Counter, { running: false });
   let history = History.init(runtime.snapshot);
@@ -48,14 +38,12 @@ const bumping = (n: number) => {
   return { runtime, history: () => history };
 };
 
-/** A History of `n` Bumps, as one kept beside a Runtime is left. */
 const bumped = async (n: number): Promise<SavedHistory> => {
   const { runtime, history } = bumping(n);
   await runtime.dispose();
   return History.save(Counter, history());
 };
 
-/** A History with no entries that starts at `n` Bumps, at Time `at`, as a server makes one. */
 const startingAt = async (n: number, at = 100) => {
   const { root } = History.snapshot(
     Counter,
@@ -66,7 +54,6 @@ const startingAt = async (n: number, at = 100) => {
 
 const tick = () => act(() => new Promise((done) => setTimeout(done, 0)));
 
-/** Wait until the Runtime has started: a Send is handled. */
 const started = async (host: HTMLElement) => {
   for (let tries = 0; tries < 50; tries++) {
     const before = host.textContent;
@@ -185,7 +172,6 @@ describe('on a server', () => {
       root = hydrateRoot(host, <App />);
     });
     expect(host.textContent).toBe('7');
-    // Only the server and client renderers sharing one process is noted.
     const about = errors.mock.calls.map((call) => String(call[0]));
     expect(about.filter((e) => !e.includes('multiple renderers'))).toEqual([]);
     await started(host);
@@ -214,7 +200,6 @@ describe('a History given when drawn', () => {
     ]);
     expect(three).toContain('<output>3</output>');
     expect(seven).toContain('<output>7</output>');
-    // The app's own History is left as it was.
     expect(await html(<App />)).toContain('<output>0</output>');
     expect(registry.history('Counter')).toBeUndefined();
   });
@@ -239,7 +224,6 @@ describe('a History given when drawn', () => {
       const served = await html(<App saved={saved} />);
       expect(served).toContain(`<output>${count}</output>`);
 
-      // The browser reads its own copy, as Start's Scripts send it.
       const sent = JSON.parse(JSON.stringify(saved)) as SavedHistory;
       host.innerHTML = served;
       const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -327,7 +311,6 @@ describe('useRuntime', () => {
   });
 });
 
-/** Mount `App` with a probe of its `useRuntime`, and wait for its Runtime. */
 const probed = async <A,>(App: {
   (props: object): React.ReactNode;
   useRuntime: () => AppRuntime<A>;
@@ -367,7 +350,6 @@ describe('Time Travel', () => {
     expect(seen().history.head).toBe(4);
     expect(host.textContent).toBe('2');
 
-    // The Runtime runs on underneath, and the past stays as it was.
     await act(async () => seen().runtime!.root.send({ _tag: 'Bumped' }));
     expect(host.textContent).toBe('2');
 
@@ -439,7 +421,6 @@ describe('the Window', () => {
     expect(localStorage.getItem('@kestack/kabuki:kept:window')).toBe('3');
     await act(async () => root?.unmount());
 
-    // A reload: nothing left in memory, only what the browser kept.
     registry.clear();
     const Again = View.app(CounterView, { name: 'kept', window: 10 });
     const again = await probed(Again);
@@ -460,7 +441,6 @@ describe('across mounts and hot reloads', () => {
     expect(host.textContent).toBe('2');
     await act(async () => root!.unmount());
 
-    // The module reloaded: a new Actor with a new rule, and a new View.app.
     const Reloaded = Actor.define('Counter', {
       model: Schema.Struct({ count: Schema.Number }),
       message: Schema.TaggedUnion({ Bumped: {} }),
@@ -476,7 +456,6 @@ describe('across mounts and hot reloads', () => {
     });
     const Second = View.app(ReloadedView);
     root = createRoot(host);
-    // Drawn from the old History through the new code, before the Runtime.
     await act(async () => root!.render(<Second />));
     expect(host.textContent).toBe('20');
     await started(host);
@@ -492,7 +471,6 @@ describe('across mounts and hot reloads', () => {
     expect(host.textContent).toBe('1');
     await act(async () => root!.unmount());
 
-    // The module reloaded with another Model: the old start no longer fits it.
     const Reloaded = Actor.define('Counter', {
       model: Schema.Struct({ total: Schema.Number }),
       message: Schema.TaggedUnion({ Bumped: {} }),
@@ -509,7 +487,6 @@ describe('across mounts and hot reloads', () => {
     const Second = View.app(ReloadedView);
     root = createRoot(host);
     await act(async () => root!.render(<Second />));
-    // From init again, with none of the old entries.
     expect(host.textContent).toBe('100');
     expect(warnings.mock.calls.map((call) => String(call[0]))).toEqual([
       expect.stringContaining('[@kestack/kabuki] Counter starts over: '),
@@ -557,7 +534,6 @@ describe('across mounts and hot reloads', () => {
     await act(async () => root!.unmount());
     await tick();
 
-    // Not read again: the History left is played from the Input it was made with.
     const Second = View.app(FromView, { input });
     root = createRoot(host);
     await act(async () => root!.render(<Second />));
@@ -612,7 +588,6 @@ describe('across mounts and hot reloads', () => {
   });
 });
 
-/** What @kestack/kabuki logged as an error, without React's own notes. */
 const ours = (errors: {
   mock: { calls: ReadonlyArray<ReadonlyArray<unknown>> };
 }) =>
@@ -633,13 +608,11 @@ describe('mounting', () => {
     );
     await started(host);
     await act(async () => sends['Counter']!({ _tag: 'Bumped' }));
-    // One Runtime handles each Send once.
     expect(host.textContent).toBe('2');
   });
 
   it('unmounted while starting, stops the start quietly and leaves the History', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-    // A Layer that never finishes building: the start is still under way.
     const App = View.app(CounterView, {
       layer: Layer.effectDiscard(Effect.never),
       saved: await bumped(2),
@@ -779,7 +752,6 @@ describe('useRuntime controls', () => {
     expect(History.children(seen().history, 2)).toHaveLength(2);
     expect(registry.history('Counter')).toBe(seen().history);
 
-    // To init: what `clear` was. The old Branches stay.
     await act(async () => seen().fork(null));
     await tick();
     expect(seen().history.head).toBe(null);
@@ -794,7 +766,6 @@ describe('useRuntime controls', () => {
     const runtime = seen().runtime!;
     expect(host.textContent).toBe('5');
 
-    // The Window folded the oldest entries into the start, so it is not init.
     await act(async () => seen().fork(null));
     await tick();
     expect(seen().history.head).toBe(null);
@@ -868,7 +839,6 @@ describe('useRuntime controls', () => {
     expect(host.textContent).toBe('1');
     expect(History.entries(seen().history)).toHaveLength(1);
 
-    // A `before` that fails fails the reopen, and the app is opened all the same.
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     let failed: unknown;
     await act(async () => {
@@ -883,7 +853,6 @@ describe('useRuntime controls', () => {
     ]);
     expect(seen().runtime?.running).toBe(true);
 
-    // A Layer that cannot be built fails the reopen, and the app opens again on its own Layer.
     await act(async () => {
       await seen()
         .reopen({ provide: Layer.effectDiscard(Effect.die('no Layer')) })
@@ -1041,7 +1010,6 @@ describe('<Kabuki>', () => {
       instance: 'Counter',
     });
 
-    // What is Sent from outside is drawn too.
     await act(async () => runtime.root.send({ _tag: 'Bumped' }));
     expect(host.textContent).toBe('2');
     await act(async () => root?.unmount());

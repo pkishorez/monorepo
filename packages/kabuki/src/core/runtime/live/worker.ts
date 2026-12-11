@@ -6,14 +6,6 @@ import { stopped } from './host.ts';
 import type { AnySelf, Own } from './host.ts';
 import type { WorkerStatus } from './work.ts';
 
-/*
- * Workers: work that runs for exactly as long as its Condition holds. Each
- * time its Instance's data changes, every Worker's Condition names the keys
- * that should run: a key that appeared starts one, a key that went stops
- * one, a key that stayed is left alone. One waits for the Capabilities
- * above it before it runs, and says what it is doing as it goes.
- */
-
 interface Running {
   readonly status: () => WorkerStatus;
   readonly stop: () => void;
@@ -90,7 +82,6 @@ export const makeWorkers = (
   };
 
   return {
-    /** Start the Workers whose keys appeared, and stop those whose keys went. */
     sync: (held: AnyHeld) => {
       for (const [name, keys] of wanted(definitions, held)) {
         const asked = new Set(keys);

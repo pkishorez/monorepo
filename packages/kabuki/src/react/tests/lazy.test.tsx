@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import type { Root as ReactRoot } from 'react-dom/client';
@@ -13,12 +12,6 @@ import { Ticker } from './lazy/ticker.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * A lazy View: loaded when first drawn, waited for by a server, preloaded
- * before a browser hydrates, and told to the App so a server knows which it
- * drew. Its Actor stays eager.
- */
-
 const html = async (node: React.ReactNode) => {
   const { prelude } = await prerender(node);
   let out = '';
@@ -31,7 +24,6 @@ const html = async (node: React.ReactNode) => {
   }
 };
 
-/** A parent drawing the Ticker as its fixed Child, through whichever View it is given. */
 const pageWith = (TickerView: ViewOf<typeof Ticker>) => {
   const Page = Actor.define('Page', {}).build({
     children: { ticker: Actor.child(Ticker) },
@@ -47,7 +39,6 @@ const pageWith = (TickerView: ViewOf<typeof Ticker>) => {
 let host: HTMLDivElement;
 let root: ReactRoot | undefined;
 let made = 0;
-/** A lazy Ticker View, by default with a fresh id, so each test loads it anew. */
 const lazyTicker = (id = `ticker-${made++}`) =>
   View.lazy(Ticker, () => import('./lazy/ticker-view.tsx'), { id });
 
@@ -89,7 +80,6 @@ describe('a lazy View', () => {
       <OnServer onLazyView={(view) => view.id && ids.push(view.id)} />,
     );
 
-    // The browser's own module: nothing loaded until the ids the server drew are preloaded.
     const TickerView = lazyTicker('ticker-hydrated');
     const App = pageWith(TickerView);
     expect(TickerView.loaded).toBe(false);
@@ -110,7 +100,6 @@ describe('a lazy View', () => {
   });
 
   it('not loaded yet, a browser draws the fallback until it is', async () => {
-    // Loads only once let through, so the fallback is seen first.
     let letThrough!: () => void;
     const held = new Promise<void>((resolve) => (letThrough = resolve));
     const TickerView = View.lazy(Ticker, () =>

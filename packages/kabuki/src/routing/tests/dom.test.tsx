@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act, memo, Profiler, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root as ReactRoot } from 'react-dom/client';
@@ -13,13 +12,6 @@ import { QueryCache } from '../../query/index.ts';
 import { keyIn } from '../router/actor/adapter/shared/index.ts';
 import { browser } from '../router/actor/adapter/browser/index.ts';
 
-/*
- * The router drawn in a document: link clicks, the browser Adapter, Back and
- * Forward, the Metadata, a page drawing its own loading and failed screens,
- * a held move, and links that preload.
- */
-
-/** Remembers the id it was first drawn with, for as long as React keeps it. */
 function First({ id }: { readonly id: number }) {
   const [first] = useState(id);
   return <p id="first">{first}</p>;
@@ -114,7 +106,6 @@ afterEach(async () => {
   host.remove();
 });
 
-/** Draw the app, in memory or on the browser's history at `/app`. */
 const draw = async (adapter: 'memory' | 'browser', at = '/app') => {
   history.replaceState(null, '', at);
   const Root = Router.view(Routes, AppView);
@@ -224,14 +215,12 @@ describe('on the browser history', () => {
     expect(keyIn(history.state)).not.toBeNull();
     await click('a[href="/app/projects/7"]');
     expect(address()).toBe('/app/projects/7');
-    // Back lands on the entry as the browser kept it.
     await act(async () => history.back());
     await settle();
     expect(address()).toBe('/app?ref=x');
     expect(host.textContent).toContain('home');
     await act(async () => root?.unmount());
     root = undefined;
-    // A redirect the browser follows writes its Route alone.
     await draw('browser', '/app/old?ref=x');
     expect(address()).toBe('/app/projects');
   });
@@ -261,7 +250,6 @@ describe('on the browser history', () => {
 });
 
 describe('a reload', () => {
-  /** The page loaded again: a new app on the same history, its entries and their state kept. */
   const reload = async () => {
     await act(async () => root?.unmount());
     registry.clear();
@@ -364,7 +352,6 @@ describe('a page with data', () => {
   const ShopLive = ShopRoot.build({
     pages: { Front: FrontLive, Item: ItemLive },
   });
-  // A link and a reader outside the page a move swaps: only the Router draws them again.
   const draws = { link: 0, reader: 0 };
   const Stay = memo(() => (
     <Profiler id="stay" onRender={() => void draws.link++}>
@@ -576,7 +563,6 @@ describe('the Timeline', () => {
     const counts = await Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
-          // Made stopped and started once it is followed, so no entry is missed.
           const app = yield* Runtime.scoped(Root.actor, {
             layer: browser(),
             running: false,

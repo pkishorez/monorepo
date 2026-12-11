@@ -3,20 +3,13 @@ import type { ReactNode } from 'react';
 import type { AppRuntime } from '../../react/index.ts';
 import { ID, PageContext, RuntimeContext, usePage } from './protocol/index.ts';
 
-/*
- * The Document's two parts Start fills: `<Start.Head />` in its `<head>`,
- * `<Start.Scripts />` at the end of its `<body>`. Each draws the Page of the
- * request, which the server works out and the browser reads back, so the
- * Document hydrates as it was drawn. Lazy Views' files are added to the head
- * by the server once the page is drawn, after these.
- */
-
 /**
  * The Metadata, the styles and the preloads, in the order the browser wants
- * them: the charset and viewport first, then the title and every Metadata
- * tag, then the entry's styles and the chunks it imports. The Metadata is
- * drawn on the server only: in the browser the Router writes it after every
- * move, so React leaves the tags the server drew alone.
+ * them: the charset and viewport first, then the title and every Metadata tag,
+ * then the entry's styles and the chunks it imports.
+ *
+ * The Metadata is drawn on the server only: in the browser the Router writes it
+ * after every move, so React leaves the tags the server drew alone.
  */
 function Head({
   viewport = 'width=device-width, initial-scale=1',
@@ -62,7 +55,6 @@ function Scripts() {
   const hydrated = useHydrated();
   return (
     <>
-      {/* Before the app hydrates, its scroll is put back: a reload never paints at the top first. */}
       {hydrated && page.scroll && (
         <script dangerouslySetInnerHTML={{ __html: page.scroll }} />
       )}
@@ -78,14 +70,7 @@ function Scripts() {
 
 const never = () => () => {};
 
-/**
- * Whether the component asking was drawn by the server, or is being drawn
- * there, rather than drawn by the browser later. Kept while it is mounted.
- * A script only runs when the server drew it, so one the browser would draw
- * (the Document's parts moved, say) is left out.
- */
 function useHydrated(): boolean {
-  // A server's snapshot is read on the server and while hydrating what it drew.
   const hydrating = useSyncExternalStore(
     never,
     () => false,
@@ -96,11 +81,12 @@ function useHydrated(): boolean {
 }
 
 /**
- * When the server drew this page, and by which build; and whether the
- * component that asks was in that drawing, `hydrated`, or was drawn later
- * by the browser, after a move. `null` outside a page Start served, as in a
- * test or a story. A component keeps its answer for as long as it is
- * mounted.
+ * When the server drew this page, and by which build; and whether the component
+ * that asks was in that drawing, `hydrated`, or was drawn later by the browser,
+ * after a move.
+ *
+ * `null` outside a page Start served, as in a test or a story. A component
+ * keeps its answer for as long as it is mounted.
  */
 function useDrawn(): Drawn | null {
   const drawn = use(PageContext);
@@ -112,8 +98,9 @@ function useDrawn(): Drawn | null {
 /**
  * The running app, for devtools drawn in the Document around it: its one
  * Runtime, the Step it Seeks, and how to Seek another or Fork to it.
- * `null` on the server, which draws each request from a History of its own
- * and runs none, and outside a page Start served.
+ *
+ * `null` on the server, which draws each request from a History of its own and
+ * runs none, and outside a page Start served.
  */
 function useRuntime(): AppRuntime | null {
   const read = use(RuntimeContext);

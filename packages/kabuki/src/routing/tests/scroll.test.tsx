@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root as ReactRoot } from 'react-dom/client';
@@ -19,19 +18,6 @@ import { serving } from '../router/index.ts';
 import { browser } from '../router/actor/adapter/browser/index.ts';
 import type { ScrollRestorationOptions } from '../router/contract/index.ts';
 import { selectorOf } from '../router/scroll/selector.ts';
-
-/*
- * Scroll restoration as TanStack Router does it, drawn in a document on the
- * browser's history: the window and every element scrolled, kept per entry
- * and put back on Back; what stays on the page keeps where it was; what
- * `scrollToTopSelectors` names goes to the top; a move that says
- * `resetScroll: false`; a hash; a key per path; a reload, and the script a
- * server writes for it; and a list that keeps an anchor and puts itself
- * back.
- *
- * jsdom lays nothing out, so every element and the window keep the position
- * they are given, and a user's scroll is a position and a `scroll` event.
- */
 
 const positions = new WeakMap<object, { x: number; y: number }>();
 const at = (target: object) => {
@@ -62,7 +48,6 @@ Element.prototype.scrollTo = function (this: Element, options?: unknown) {
   at(this).x = left;
   at(this).y = top;
 };
-/** The elements scrolled into view, by id, in order. */
 let intoView: Array<string> = [];
 Element.prototype.scrollIntoView = function (this: Element) {
   intoView.push(this.id);
@@ -82,7 +67,6 @@ window.scrollTo = ((x: unknown, y?: number) => {
   at(window).y = to.top ?? 0;
 }) as typeof window.scrollTo;
 
-/** The user scrolls an element, or the window, to `y`. */
 const scroll = async (target: Element | Window, y: number) => {
   if (target === window) at(window).y = y;
   else (target as Element).scrollTop = y;
@@ -109,13 +93,10 @@ const Settings = Page.define({
   message: Schema.TaggedUnion({ Tabbed: { keep: Schema.Boolean } }),
 });
 const App = Page.define({ pages: { Folder, Settings, Slow } });
-/** The Routes the pages link to; each test draws a router of its own, with its scroll options. */
 const Routes = Router.define(App);
 
 const MessageLive = Message.build();
-/** What each message read of its pane's kept position, and anchor, in each render, in order. */
 let readKept: Array<string> = [];
-/** Keeps the pane's anchor, as a list that puts itself back does. */
 let keepPane: (anchor: unknown) => void = () => {};
 const MessageView = View.make(MessageLive, ({ props }) => {
   const kept = useElementScrollRestoration({ id: 'pane' });
@@ -157,7 +138,6 @@ const SlowView = View.make(SlowLive, ({ data }) => (
       : 'loading'}
   </p>
 ));
-/** Holds the slow page's Loader until it is let go. */
 let letGo: () => void = () => {};
 
 const SettingsLive = Settings.build({
@@ -215,7 +195,6 @@ let host: HTMLDivElement;
 let root: ReactRoot | undefined;
 let count = 0;
 let options: ScrollRestorationOptions<AnyRoute> = {};
-/** The app drawn last, to Seek a past Step of. */
 let runtime:
   | {
       readonly seek: (step: number | null) => void;
@@ -223,7 +202,6 @@ let runtime:
     }
   | undefined;
 
-/** Draws the app at the URL shown, on the browser's history: a page load, or a reload. */
 const load = async () => {
   await act(async () => root?.unmount());
   registry.clear();
@@ -240,7 +218,6 @@ const load = async () => {
       }),
       QueryCache.layer(),
     ) as Layer.Layer<QueryCache>,
-    // A page load starts at the URL shown, as Start's client does.
     input: () => Root.startAt(),
     name: `scroll-${count++}`,
   });
@@ -336,7 +313,6 @@ describe('the window', () => {
     expect(host.textContent).toContain('loading');
     expect(scrollY).toBe(0);
     await act(async () => letGo());
-    // A loading screen stays at least 300 ms.
     await act(() => new Promise((done) => setTimeout(done, 400)));
     expect(host.textContent).toContain('slow, there');
     expect(scrollY).toBe(0);
@@ -393,7 +369,6 @@ describe('an element', () => {
     expect(host.textContent).toContain('message a');
     expect(top('#list')).toBe(80);
 
-    // The new entry kept what it started from: Forward puts that back.
     await scroll(host.querySelector('#list')!, 10);
     await act(async () => history.forward());
     await settle();
@@ -433,7 +408,6 @@ describe('an element', () => {
     });
     await scroll(host.querySelector('#pane')!, 200);
     await act(async () => keepPane({ item: 'part-2', offset: 12 }));
-    // A scroll of the user's keeps the anchor as it is.
     await scroll(host.querySelector('#pane')!, 210);
     await click('b');
     expect(top('#pane')).toBe(0);
@@ -441,10 +415,8 @@ describe('an element', () => {
     readKept = [];
     await back();
     expect(readKept[0]).toBe('a 210 {"item":"part-2","offset":12}');
-    // Neither put back nor sent to the top: the list does it itself.
     expect(top('#pane')).toBe(0);
 
-    // A reload starts from the anchor too, once its entry is known.
     readKept = [];
     await load();
     expect(readKept.at(-1)).toBe('a 210 {"item":"part-2","offset":12}');

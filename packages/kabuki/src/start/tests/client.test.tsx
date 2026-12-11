@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { renderToString } from 'react-dom/server';
 import type { Root } from 'react-dom/client';
@@ -16,12 +15,6 @@ import server, { reset, runs } from './app/src/loaders.server.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * A page the server drew, hydrated in a document: it matches, its Runtime
- * starts, the Query cache holds what the server drew each page with, and
- * the pages drawn without it load through the Loader RPC.
- */
-
 const build: Build = {
   id: undefined,
   base: '/',
@@ -35,7 +28,6 @@ const worker = handler({ app: started, server, build });
 let root: Root | undefined;
 let redraw: ((app: Parameters<typeof client>[0]) => void) | undefined;
 let errors: Array<unknown> = [];
-/** Every ask of the Loader RPC the browser made. */
 let asked: Array<string> = [];
 
 beforeEach(() => {
@@ -43,7 +35,6 @@ beforeEach(() => {
   registry.clear();
   errors = [];
   vi.spyOn(console, 'error').mockImplementation((...args) => {
-    // The server and the browser drawing in one process, as only a test does.
     if (String(args[0]).includes('multiple renderers')) return;
     errors.push(args);
   });
@@ -61,7 +52,6 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-/** Opens the page the server draws at `path`, as a browser would, and hydrates it. */
 const open = async (path: string, init?: RequestInit) => {
   history.replaceState(null, '', path);
   const html = await (
@@ -101,13 +91,11 @@ describe('hydrating a page Start drew', () => {
     await until(() => document.querySelector('h1')?.textContent === 'Hello');
     expect(runs.sort()).toEqual(['Blog', 'Blog.Post:hello']);
 
-    // Away to another page, as a link the browser does not reload for…
     await act(async () => {
       history.pushState(null, '', '/');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await until(() => document.body.textContent!.includes('home'));
-    // …and Back: the blog and its post are drawn from what the server drew.
     await act(async () => history.back());
     await until(() => document.querySelector('h1')?.textContent === 'Hello');
     expect(runs.sort()).toEqual(['Blog', 'Blog.Post:hello']);
@@ -119,7 +107,6 @@ describe('hydrating a page Start drew', () => {
     expect(router.Account.loader).toBeDefined();
     const drawn = await open('/account', { headers: { cookie: 'user=ada' } });
     expect(drawn).toContain('signed in as <!-- -->ada');
-    // Well past the Router's delay: the drawn answer is stale by now, and still not asked again.
     await act(() => new Promise((done) => setTimeout(done, 250)));
     expect(document.body.innerHTML).toBe(drawn);
     expect(asked).toEqual([]);
@@ -306,7 +293,6 @@ describe('hydrating a page Start drew', () => {
 });
 
 describe('the App Shell', () => {
-  /** Opens the App Shell at `path`, as a service worker answers a page with it, and hydrates it. */
   const openShell = async (path: string, app = started) => {
     history.replaceState(null, '', path);
     const html = await (
@@ -370,7 +356,6 @@ describe('the App Shell', () => {
     );
     reset();
     const site = handler({ app: started, server, build: built });
-    // The platform answers a file the build wrote; the server, the rest.
     vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
       const url = new URL(input, location.href);
       const body = files.get(decodeURIComponent(url.pathname.slice(1)));
@@ -391,12 +376,10 @@ describe('the App Shell', () => {
     await act(async () => {
       ({ root, redraw } = await client(started));
     });
-    // Whole from its first frame: no place showed it was loading, and no Loader ran.
     expect(document.querySelector('h1')?.textContent).toBe('Hello');
     expect(document.body.textContent).toContain('2 posts');
     expect(document.body.textContent).not.toContain('loading…');
     expect(runs).toEqual([]);
-    // Back to it later is from the Query cache, as a page the server drew is.
     await act(async () => {
       history.pushState(null, '', '/');
       window.dispatchEvent(new PopStateEvent('popstate'));

@@ -1,23 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { EnvironmentModuleNode, ViteDevServer } from 'vite';
 
-/*
- * The app's styles in dev, before its scripts. Vite serves a stylesheet as
- * a module that adds it to the page when it runs, so a page the server drew
- * is painted bare until the browser has loaded the app's scripts. The head
- * links one stylesheet, which imports every stylesheet the app imported
- * while the server drew it, as plain CSS; the browser waits for them before
- * the first paint. Once the app's scripts have added their own, the client
- * entry turns it off, so an edit is drawn by Vite's styles alone.
- */
-
-/** Where the stylesheet is served, after Vite's `base`. */
 export const DEV_STYLES = '@kabuki-start/styles.css';
 
 const CSS = /\.(css|less|sass|scss|styl|stylus|pcss|postcss|sss)(?:$|\?)/;
 const NOT_A_STYLESHEET = /[?&](?:inline|url|raw|worker|sharedworker)\b/;
 
-/** Every stylesheet imported, at any depth, by the modules of `files`, in the order they are imported. */
 const stylesOf = (
   graph: {
     readonly getModulesByFile: (
@@ -32,7 +20,6 @@ const stylesOf = (
     if (seen.has(module)) return;
     seen.add(module);
     if (CSS.test(module.url)) {
-      // A stylesheet's own imports are already in it, once Vite has served it.
       if (!NOT_A_STYLESHEET.test(module.url)) styles.push(module.url);
       return;
     }
@@ -43,7 +30,6 @@ const stylesOf = (
   return styles;
 };
 
-/** The stylesheet the head links in dev: an `@import` of each of the app's, from the server's drawing, else the browser's. */
 export const serveStyles =
   (server: ViteDevServer, files: () => ReadonlyArray<string>) =>
   (incoming: IncomingMessage, outgoing: ServerResponse, next: () => void) => {

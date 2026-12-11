@@ -3,13 +3,6 @@ import { expect, it } from 'vitest';
 import { Page, Router } from '../public.ts';
 import type { Types } from '../../core/index.ts';
 
-/*
- * A page's build moves the app with the router read down from the pages'
- * definitions: the router never waits on a build, so a build may name any
- * Route by type.
- */
-
-// Read once first used: written before the pages, as a module the pages import is.
 const router = Router.define(() => Root);
 
 const Other = Page.define({ path: '/other' });

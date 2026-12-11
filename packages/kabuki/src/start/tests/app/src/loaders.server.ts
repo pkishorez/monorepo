@@ -12,13 +12,11 @@ export const POSTS = [
   },
 ];
 
-/** What the Loaders Require, made per request from the Worker's env. */
 export class Greeting extends Context.Service<
   Greeting,
   { readonly word: string }
 >()('test/Greeting') {}
 
-/** Each Loader's runs; a Loader can wait for another to start, which only ends if they run at once. */
 export const runs: Array<string> = [];
 const latches = new Map<
   string,
@@ -52,7 +50,6 @@ const viewer = (request: Request) => {
     : Effect.fail(Page.redirect(router.SignIn()));
 };
 
-/** The Loaders alone, as a test hands them its own Layer. */
 export const loaders = router.loaders({
   Blog: () =>
     Effect.gen(function* () {
@@ -64,7 +61,6 @@ export const loaders = router.loaders({
       }));
     }),
   'Blog.Post': {
-    // Every post there is: the build draws each, and any other slug is not found.
     paths: () => Effect.succeed(POSTS.map(({ slug }) => ({ slug }))),
     load: ({ slug }) =>
       Effect.gen(function* () {
@@ -87,7 +83,6 @@ export const loaders = router.loaders({
   Account: (_params, request) =>
     Effect.suspend(() => {
       begin('Account');
-      // On the settings page, it waits for the settings' Loader to start.
       const settings = new URL(request.url).pathname === '/account/settings';
       return (settings ? waitFor('Account.Settings') : Effect.void).pipe(
         Effect.andThen(viewer(request)),
@@ -109,7 +104,6 @@ export const loaders = router.loaders({
     }),
 });
 
-/** What the Loaders Require, made once from the Worker's env. */
 export default Start.server({
   layer: Layer.effect(
     Greeting,

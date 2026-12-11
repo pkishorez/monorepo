@@ -534,3 +534,60 @@ export type WorkerEnv = Cloudflare.InferEnv<typeof Site>;
 - Streaming: a page is sent once it is whole.
 - An app mounted under a Router `base` other than the site's root serves the
   Loader RPC at the root's `/_kabuki/load`.
+
+## Inside start
+
+Why the code is as it is.
+
+### On the server
+
+- **A page from the Cache has its `Cache-Control` put back.** A Cloudflare
+  zone's Browser Cache TTL raises the `max-age` of what comes out of the Cache.
+  The browser must still ask each time, so that a deploy is seen at once.
+- **The Loaders' `layer` is made with the first request's env.** A platform
+  hands every request of one instance the same env. It is never torn down,
+  since a platform ends an instance without a word.
+- **The headers are settled before the Loader RPC answers.** What the Loaders
+  run with is made first, so a header the visitor adds is sent. When the
+  browser goes away, the Loaders still running are stopped.
+- **The App Shell fails one boundary on purpose.** The server cannot draw the
+  app there, so it throws, and React leaves the boundary to the browser. React
+  then reports it in the browser as a recoverable error. The client knows it by
+  its digest and says nothing.
+- **The Page's JSON is made safe for a `<script>`:** no `</script>`, no `<!--`,
+  and none of the characters JavaScript reads as line ends.
+- **A script is written only where the server drew it.** A browser does not run
+  a script that React adds later, so one it would draw, as when the Document's
+  parts move, is left out.
+
+### In the build
+
+- **The server is one file.** A Worker's main module may export only its
+  handlers, so lazy imports are inlined. Run on its own it also carries every
+  dependency. The module that draws the static pages is built the same way, for
+  Node.
+- **What the client build found is kept on `globalThis`.** Vite may make the
+  plugin again for each build, so the plugin cannot remember it.
+- **Start builds only its own environments.** Any other is left to the plugin
+  that added it, as Nitro builds its server after these.
+- **The static pages are drawn last, whoever built the rest.** Node keeps a
+  module by its URL, so each build's module is imported under a URL of its own.
+- **Eight Loaders run at once** while static pages are loaded. A build asks for
+  every path, and what answers may be one small service.
+- **A host's file, as `_headers`, keeps its own lines.** Start writes one marked
+  block in it, again on each build, and only if there is Static Data.
+- **`src/loaders.server` may be missing; one named in the options may not.**
+
+### In dev
+
+- **A stylesheet's own imports are already in it** once Vite has served it, so
+  the head's stylesheet lists only those the app's scripts import.
+- **Vite cannot scan the plugin's entries** for dependencies, as they are not
+  files. It is pointed at the app's files instead. workerd, under the Cloudflare
+  plugin, needs the same; Vite's own server environment finds none and is left
+  as it is.
+
+### In its tests
+
+The Vite test builds inside the package, so that the built Worker finds React
+and Effect.

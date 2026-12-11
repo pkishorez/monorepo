@@ -8,14 +8,6 @@ import {
 } from 'effect';
 import { Fake } from '../index.ts';
 
-/*
- * The Fakes the tests run, shaped as an app's are.
- *
- * - newBuild   whether a newer build is out. Serves `OnOutdated`, which
- *              waits for one.
- * - computers  the computers signed in, by name. Serves `Computers`.
- */
-
 export class OnOutdated extends Context.Service<
   OnOutdated,
   {

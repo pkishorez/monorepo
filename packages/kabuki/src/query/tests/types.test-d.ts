@@ -7,12 +7,6 @@ import { Actor } from '../../core/index.ts';
 import type { Command, DataEntry } from '../../core/index.ts';
 import type { QueryData, QueryRead } from '../types.ts';
 
-/*
- * A Query's types follow from its Schemas and its run: no error Schema, no
- * error; the Capabilities its run uses are what its reads and Commands
- * need, beside the Query cache.
- */
-
 class WeatherApi extends Context.Service<
   WeatherApi,
   { readonly get: (city: string) => Effect.Effect<Weather, WeatherError> }
@@ -38,7 +32,6 @@ const GetNews = Query.make('GetNews', {
   run: () => Effect.succeed('news'),
 });
 
-// QueryResult
 expectTypeOf<QueryResult<Weather, WeatherError>>().toEqualTypeOf<
   | { readonly _tag: 'Pending' }
   | {
@@ -73,7 +66,6 @@ expectTypeOf(
   QueryResult.schema(Weather, WeatherError, { defects: false }).Type,
 ).toEqualTypeOf<QueryResult<Weather, WeatherError, never>>();
 
-// Query
 expectTypeOf(GetWeather).toEqualTypeOf<
   Query<{ readonly city: string }, Weather, WeatherError, WeatherApi>
 >();
@@ -110,7 +102,6 @@ expectTypeOf(QueryCache.reload({ tags: ['weather'] })).toEqualTypeOf<
   Command<void, QueryCache>
 >();
 
-// A run that fails needs an error Schema.
 Query.make('Unsaid', {
   args: Schema.Struct({}),
   success: Schema.String,
@@ -118,7 +109,6 @@ Query.make('Unsaid', {
   run: () => Effect.fail('nope' as const),
 });
 
-// Mutation
 class TasksApi extends Context.Service<
   TasksApi,
   {
@@ -151,7 +141,6 @@ expectTypeOf(SaveNotes).toEqualTypeOf<
   Mutation<{ id: string; notes: string }, void, 'SaveError', TasksApi>
 >();
 
-// In an Actor: the Shape names the entry, the Build follows it, typed from the Shape.
 const Forecast = Actor.define('Forecast', {
   requires: [QueryCache, WeatherApi],
   props: { city: Schema.String },
@@ -180,7 +169,6 @@ const ForecastLive = Forecast.build({
 });
 void ForecastLive;
 
-// Its args must be the Query's.
 Forecast.build({
   data: {
     // @ts-expect-error: a Query's args, not the Instance's
@@ -189,7 +177,6 @@ Forecast.build({
   on: { Looked: () => ({}) },
 });
 
-// Its Capabilities must be in the Actor's Requires.
 Actor.define('Unready', {
   requires: [QueryCache],
   data: { weather: GetWeather.result },

@@ -2,12 +2,6 @@ import type { AnyActor, Blueprint } from '../../../actor/index.ts';
 import { parse as read, within as under } from './path.ts';
 import type { Address as Of, Parsed } from './path.ts';
 
-/*
- * Reading Addresses, as plain strings: what one is made of, its parent, its
- * place in the root's Blueprint, and whether text written by hand names a
- * Child the root's Blueprint has.
- */
-
 export type { Parsed, Segment } from './path.ts';
 
 /** An Instance's Address, carrying its Actor's type so only its Messages can be Sent to it. */
@@ -42,10 +36,11 @@ const within = (ancestor: Address<any>, address: Address<any>): boolean =>
   under(ancestor, address);
 
 /**
- * `text` as an Address of the root's tree, if the root's Blueprint has a
- * Child at every segment: written at the top, or in the State it names,
- * with a key exactly when it is held under one. Says nothing of whether an
- * Instance is there now.
+ * `text` as an Address of the root's tree, if the root's Blueprint has a Child
+ * at every segment: written at the top, or in the State it names, with a key
+ * exactly when it is held under one.
+ *
+ * Says nothing of whether an Instance is there now.
  */
 const check = (root: AnyActor, text: string): Address | undefined => {
   const parsed = read(text);

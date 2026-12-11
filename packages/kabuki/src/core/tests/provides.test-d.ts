@@ -3,12 +3,6 @@ import { expectTypeOf } from 'vitest';
 import { Actor } from '../public.ts';
 import type { Needs } from '../runtime/index.ts';
 
-/*
- * A level's Provides names its Capabilities beside the Layer that builds
- * them, and the Layer must build exactly those. What reaches below is the
- * list, so what descendants still need is read from it.
- */
-
 class Session extends Context.Service<Session, { readonly user: string }>()(
   'Session',
 ) {}
@@ -34,33 +28,28 @@ const UsesLive = Uses.build({
 
 const Top = Actor.define('Top', {});
 
-// Exactly the Capabilities named: fine, and they stop here.
 const Exact = Top.build({
   provides: { capabilities: [Session, Theme], layer: () => both },
   children: { uses: Actor.child(UsesLive) },
 });
 expectTypeOf<Needs<typeof Exact>>().toEqualTypeOf<never>();
 
-// Named but not built.
 Top.build({
   // @ts-expect-error Theme is named, and the Layer does not build it
   provides: { capabilities: [Session, Theme], layer: () => session },
 });
 
-// Built but not named.
 Top.build({
   // @ts-expect-error the Layer builds Theme, which `capabilities` does not name
   provides: { capabilities: [Session], layer: () => both },
 });
 
-// What descendants get is what is named: the rest still bubbles up.
 const Half = Top.build({
   provides: { capabilities: [Session], layer: () => session },
   children: { uses: Actor.child(UsesLive) },
 });
 expectTypeOf<Needs<typeof Half>>().toEqualTypeOf<Theme>();
 
-// The same in a State's block.
 const Gate = Actor.define('Gate', {
   state: { Open: {}, Shut: {} },
 });
@@ -89,7 +78,6 @@ Gate.build({
   },
 });
 
-// A slot name is used once per Actor: a State's Child may not take a top-level one's.
 const Bare = Actor.define('Bare', { model: { n: Schema.Number } }).build({
   init: () => ({ model: { n: 0 } }),
 });

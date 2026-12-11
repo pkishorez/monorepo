@@ -1,13 +1,5 @@
 import { Effect } from 'effect';
 
-/*
- * Where the Query cache keeps the answers of Queries with `persist`, so they
- * outlive the tab: each answer encoded by its Query's success Schema, under
- * its key. The cache reads them all back once, when it starts, and decodes
- * each the first time its Query is read. A store never fails: one that
- * cannot read or write warns and carries on, as a cache with no store does.
- */
-
 /** One kept answer: its key, its value encoded, and when it arrived. */
 export interface StoredAnswer {
   readonly key: string;
@@ -37,7 +29,6 @@ const memory = (): QueryStore => {
 
 const STORE = 'answers';
 
-/** Runs `use`, warning and giving `fallback` if it fails. */
 const quietly = <T>(fallback: T, use: () => Promise<T>): Effect.Effect<T> =>
   Effect.promise(use).pipe(
     Effect.catchCause((cause) =>
@@ -49,8 +40,9 @@ const quietly = <T>(fallback: T, use: () => Promise<T>): Effect.Effect<T> =>
   );
 
 /**
- * A store in the browser's IndexedDB, in a database of its own, `name`. With
- * no IndexedDB, as on a server, it keeps nothing.
+ * A store in the browser's IndexedDB, in a database of its own, `name`.
+ *
+ * With no IndexedDB, as on a server, it keeps nothing.
  */
 const indexedDb = (name: string): QueryStore => {
   if (typeof indexedDB === 'undefined')

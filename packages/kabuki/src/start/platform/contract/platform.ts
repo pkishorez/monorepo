@@ -1,16 +1,3 @@
-/*
- * Where Start runs: the port every platform's adapter fills, each in a
- * folder of its own under this one, imported from its own subpath, so a
- * build carries only the adapter it names.
- *
- * - At build time, the Vite plugin reads a `Platform`: how to resolve the
- *   server's dependencies, and which adapter function turns Start's
- *   `Handler` into what the platform runs.
- * - At run time, that adapter function hands every request to the
- *   `Handler` with a `Host`: the platform's env and, if it has them, a
- *   `PageCache` and the files the build wrote.
- */
-
 /** Where static pages are kept, by a key Start makes from the build id and the URL. */
 export interface PageCache {
   readonly match: (key: Request) => Promise<Response | undefined>;
@@ -24,10 +11,11 @@ export interface Host {
   /** Where static pages are kept; with none, every page is drawn. */
   readonly cache?: PageCache;
   /**
-   * A file the build wrote beside the client's, by its path from the
-   * site's root, or nothing if there is none: how the server reads the
-   * Data, each static place's answer. With none, a static Loader runs
-   * when asked.
+   * A file the build wrote beside the client's, by its path from the site's
+   * root, or nothing if there is none: how the server reads the Data, each
+   * static place's answer.
+   *
+   * With none, a static Loader runs when asked.
    */
   readonly files?: (path: string) => Promise<Response | undefined>;
 }

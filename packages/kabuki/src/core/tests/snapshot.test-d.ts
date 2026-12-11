@@ -10,15 +10,6 @@ import type {
   SavedSnapshot,
 } from '../types.ts';
 
-/*
- * A Snapshot typed by its root's Actor: each Instance's State, Model and
- * Props are its Actor's, each Child is its own Actor's Instance, and an
- * Address taken from it Sends only that Actor's Messages. An Instance is
- * one of its States: a check on `_tag` narrows its State and the Children
- * it holds together. Untyped, it is any Actor's, and a typed one is one of
- * those.
- */
-
 const File = Actor.define('File', {
   props: { selected: Schema.Boolean },
   message: { Opened: {} },
@@ -74,17 +65,13 @@ declare const runtime: Runtime<App>;
 declare const history: History;
 const { root } = runtime.snapshot;
 
-// The root carries its Actor's data.
 expectTypeOf(root).toEqualTypeOf<Instance<App>>();
 expectTypeOf(root.actor).toEqualTypeOf<'App'>();
 expectTypeOf(root.address).toEqualTypeOf<Address<App>>();
 expectTypeOf(root.model).toEqualTypeOf<{ readonly lit: boolean }>();
 expectTypeOf(root.invoked).toEqualTypeOf<Readonly<Record<string, number>>>();
-// Held under no key that its type knows of.
 expectTypeOf(root.key).toEqualTypeOf<string | undefined>();
-// No Props declared: there are none.
 expectTypeOf(root.props).toEqualTypeOf<undefined>();
-// The Time is the Snapshot's, not an Instance's.
 expectTypeOf(runtime.snapshot.at).toEqualTypeOf<number>();
 // @ts-expect-error: a Snapshot names no entry
 void runtime.snapshot.entry;
@@ -93,7 +80,6 @@ void root.started;
 // @ts-expect-error: nor the last that changed it
 void root.changed;
 
-// Before its State is known, it is any of them, and `_tag` repeats the State's tag.
 expectTypeOf(root._tag).toEqualTypeOf<'Outside' | 'Inside'>();
 expectTypeOf(root.state).toEqualTypeOf<
   | { readonly _tag: 'Outside' }
@@ -102,13 +88,11 @@ expectTypeOf(root.state).toEqualTypeOf<
 // @ts-expect-error: only Inside holds `since`
 void root.state.since;
 
-// A Child always there, and one there `while` a test holds, are read in any State.
 expectTypeOf(root.children.header).toEqualTypeOf<Instance<Light>>();
 expectTypeOf(root.children.light).toEqualTypeOf<Instance<Light> | undefined>();
 // @ts-expect-error: a Child written only in Inside is not read before the State is known
 void root.children.downloads;
 
-// A check on `_tag` narrows the State and the Children together.
 if (root._tag === 'Inside') {
   expectTypeOf(root._tag).toEqualTypeOf<'Inside'>();
   expectTypeOf(root.state).toEqualTypeOf<{
@@ -116,17 +100,14 @@ if (root._tag === 'Inside') {
     readonly since: number;
   }>();
   expectTypeOf(root.state.since).toEqualTypeOf<number>();
-  // The Child its State writes is always there.
   expectTypeOf(root.children.downloads).toEqualTypeOf<Instance<Downloads>>();
   expectTypeOf<keyof typeof root.children>().toEqualTypeOf<
     'header' | 'light' | 'downloads'
   >();
-  // The ones written at the top are still read.
   expectTypeOf(root.children.header).toEqualTypeOf<Instance<Light>>();
   expectTypeOf(root.children.light).toEqualTypeOf<
     Instance<Light> | undefined
   >();
-  // What does not depend on the State is as it was.
   expectTypeOf(root.model).toEqualTypeOf<{ readonly lit: boolean }>();
   expectTypeOf(root.address).toEqualTypeOf<Address<App>>();
 } else {
@@ -141,7 +122,6 @@ if (root._tag === 'Inside') {
   void root.children.downloads;
 }
 
-// Narrowed, it is the State's member of the Instance, by any way of checking.
 type Inside = Extract<Instance<App>, { readonly _tag: 'Inside' }>;
 expectTypeOf<Inside['state']>().toEqualTypeOf<{
   readonly _tag: 'Inside';
@@ -165,16 +145,13 @@ switch (root._tag) {
     >();
     break;
   default:
-    // Every State is checked.
     expectTypeOf(root).toEqualTypeOf<never>();
 }
 
-// An Actor of one State needs no check: its Children are read at once.
 declare const downloads: Instance<Downloads>;
 expectTypeOf(downloads._tag).toEqualTypeOf<'Single'>();
 expectTypeOf(downloads.state).toEqualTypeOf<{ readonly _tag: 'Single' }>();
 
-// The Children of an `each`, a list, each under its key, with its Actor's Props.
 expectTypeOf(downloads.children.files).toEqualTypeOf<
   ReadonlyArray<Instance<File> & { readonly key: string }>
 >();
@@ -185,7 +162,6 @@ expectTypeOf(file.props).toEqualTypeOf<
   { readonly selected: boolean } | undefined
 >();
 
-// An Address from the Snapshot reaches its Actor's live Instance, which takes only its Messages.
 expectTypeOf(runtime.at(root.address)).toEqualTypeOf<
   LiveInstance<App> | undefined
 >();
@@ -200,7 +176,6 @@ runtime.at(file.address)?.send({ _tag: 'Set', ids: [] });
 // @ts-expect-error: the root takes no `Opened`
 runtime.at(root.address)?.send({ _tag: 'Opened' });
 
-// Found by Address, it is that Address's Actor's, to narrow the same way.
 expectTypeOf(Snapshot.at(runtime.snapshot, file.address)).toEqualTypeOf<
   Instance<File> | undefined
 >();
@@ -209,7 +184,6 @@ expectTypeOf(found).toEqualTypeOf<Instance<App> | undefined>();
 if (found?._tag === 'Inside')
   expectTypeOf(found.children.downloads).toEqualTypeOf<Instance<Downloads>>();
 
-// Every way to a Snapshot of the root's Actor gives one typed by it.
 declare const entry: Entry;
 declare const saved: SavedSnapshot;
 expectTypeOf(Snapshot.init(App)).toEqualTypeOf<Snapshot<App>>();
@@ -225,7 +199,6 @@ expectTypeOf(History.snapshot(App, history, 3)).toEqualTypeOf<Snapshot<App>>();
 expectTypeOf(
   Snapshot.at(History.snapshot(App, history, null), downloads.address),
 ).toEqualTypeOf<Instance<Downloads> | undefined>();
-// A History is of no Actor: it starts from any Snapshot, and its entries are any Instance's.
 expectTypeOf(History.init(runtime.snapshot)).toEqualTypeOf<History>();
 expectTypeOf(history.start).toEqualTypeOf<Snapshot>();
 expectTypeOf(
@@ -234,7 +207,6 @@ expectTypeOf(
 // @ts-expect-error: an entry has an id only in a History
 void entry.id;
 
-// Untyped, it is any Actor's: what tools read.
 const any: Instance = root;
 expectTypeOf(any._tag).toEqualTypeOf<string>();
 expectTypeOf(any.key).toEqualTypeOf<string | undefined>();

@@ -5,33 +5,11 @@ import type { Address } from './instance/address/index.ts';
 import { heldOf, isMany } from './instance/index.ts';
 import type { Instance } from './instance/index.ts';
 
-/*
- * Invoke: each Child's Condition, read from what the parent holds, its
- * Model, State, Props and data, says which of its Instances exist, and what
- * the parent holds says what each is handed.
- * Pure: Instances are created by running init, never by Effects.
- *
- * 1. Create  an Instance runs init from its Input and enters its State. The
- *            Input, the Props, and the Model and State init gives, are
- *            checked against the Actor's Schemas.
- * 2. Enter   a State starts with none of the Children it writes; a Child
- *            written at the top lasts as long as its Instance and its
- *            Condition do.
- * 3. Follow  every Child follows the parent's data by key, the way a Worker
- *            does: a key its Condition names Invokes a Child, a key gone
- *            stops it, a key kept keeps it. A single Child with a `key` is
- *            held the same way, so a new key replaces it. Every Child kept
- *            is handed its Props again: new ones change it, and its own
- *            Children follow them in turn.
- */
-
 type Counters = Record<string, number>;
-/** What a parent hands one Child: its Input, read once by init, and its Props, read live. */
 type Given = { readonly input?: unknown; readonly props?: unknown };
 
 const SINGLE = { _tag: 'Single' } as const;
 
-// 1. Create
 export const create = (
   definition: ActorDefinition,
   address: Address,
@@ -58,11 +36,6 @@ export const create = (
   });
 };
 
-// 2. Enter
-/**
- * Enter the Instance's State: only the Children written at the top are
- * kept, and following the parent's data Invokes the State's own fresh.
- */
 export const enter = (
   definition: ActorDefinition,
   instance: Instance,
@@ -79,7 +52,6 @@ export const enter = (
   return follow(definition, { ...instance, children });
 };
 
-// 3. Follow
 export const follow = (
   definition: ActorDefinition,
   instance: Instance,
@@ -102,7 +74,6 @@ export const follow = (
       before.map((kept) => [keyOf(kept.address) ?? '', kept]),
     );
     const wanted = keysOf(slot, keys(now));
-    // `each` is always held, as a list even when empty.
     let changed =
       wanted.length !== before.length || (many && held === undefined);
     const after = wanted.map((key, index) => {
@@ -114,7 +85,6 @@ export const follow = (
       }
       changed = true;
       invoked ??= { ...instance.invoked };
-      // A Child written in a State says so in its Address.
       const state = definition.lasting.includes(slot)
         ? undefined
         : instance.state._tag;
@@ -140,7 +110,6 @@ export const follow = (
     : instance;
 };
 
-/** A Child kept, with the Props it is handed now: the same Instance while they say the same. */
 const handedProps = (
   definition: ActorDefinition,
   child: Instance,
@@ -152,7 +121,6 @@ const handedProps = (
   return follow(definition, props === undefined ? rest : { ...rest, props });
 };
 
-/** The keys a Condition names, each once. */
 const keysOf = (
   slot: string,
   keys: ReadonlyArray<string>,

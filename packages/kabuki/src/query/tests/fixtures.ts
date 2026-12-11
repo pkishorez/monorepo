@@ -5,11 +5,6 @@ import { Query, QueryCache } from '../public.ts';
 import type { AnyQuery, QueryCacheOptions } from '../types.ts';
 import type { QueryResult } from '../result.ts';
 
-/*
- * A weather server in memory, slow by 100 ms, a cache in front of it, and
- * readers that keep every result they are set.
- */
-
 export const Weather = Schema.Struct({
   city: Schema.String,
   temp: Schema.Number,
@@ -21,7 +16,6 @@ export const WeatherError = Schema.TaggedStruct('WeatherError', {
 });
 export type WeatherError = typeof WeatherError.Type;
 
-/** A server: its temperatures by city, what it was asked, and whether it fails. */
 export const server = () => {
   const temps = new Map<string, number>();
   const asked: Array<string> = [];
@@ -44,7 +38,6 @@ export const server = () => {
   };
 };
 
-/** A GetWeather Query over a server, fresh for a second unless said. */
 export const weatherQuery = (
   api: ReturnType<typeof server>,
   options?: {
@@ -64,7 +57,6 @@ export const weatherQuery = (
     tags: ({ city }) => ['weather', `weather:${city}`],
   });
 
-/** Runs a test with a Query cache and the TestClock. */
 export const cached = <A, E>(
   effect: Effect.Effect<A, E, Scope.Scope | QueryCache>,
   options?: QueryCacheOptions,
@@ -76,7 +68,6 @@ export const cached = <A, E>(
     ),
   );
 
-/** A reader of a key: every result it is set, and how to make it leave. */
 export const reader = <Args, A, E, R>(
   query: Query<Args, A, E, R>,
   args: Args,
@@ -98,14 +89,11 @@ export const reader = <Args, A, E, R>(
     };
   });
 
-/** What a new reader would be shown now. */
 export const peek = (query: AnyQuery, args: unknown) =>
   QueryCache.use((cache) => cache.result(query, args));
 
-/** Lets time pass. */
 export const wait = (millis: number) => TestClock.adjust(`${millis} millis`);
 
-/** Runs an Effect that waits on the server, letting its 100 ms pass, and gives its answer; then lets every reader hear of it. */
 export const answered = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
     const fiber = yield* Effect.forkChild(effect);

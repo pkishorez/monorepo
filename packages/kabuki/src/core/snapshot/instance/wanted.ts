@@ -6,14 +6,6 @@ import type {
 import { heldOf } from './data.ts';
 import type { Instance } from './instance.ts';
 
-/*
- * The Workers an Instance's data asks for: each Worker's Condition, read
- * from its Model, State, Props and data, names the keys it runs for. The
- * Runtime starts and stops Workers by it, and a tool reads it from a
- * Snapshot.
- */
-
-/** Each Worker by name, with the keys its Condition names for what the Instance holds: `''` for the one Worker of a kind other than `each`. */
 export const wanted = (
   workers: Readonly<Record<string, WorkerDefinition>>,
   held: AnyHeld,
@@ -26,7 +18,6 @@ export interface WantedWorker {
   readonly key?: string;
 }
 
-/** The Workers an Instance's data asks for, one per key, as a tool reads them. */
 export const workersOf = (
   definition: ActorDefinition,
   instance: Instance,

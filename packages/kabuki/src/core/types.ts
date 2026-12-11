@@ -57,13 +57,6 @@ export type {
 } from './runtime/index.ts';
 export type { HistoryEntry, SavedHistory } from './history/index.ts';
 
-/*
- * The parts of an Actor written outside its `build`, typed from its Shape
- * alone, `typeof FolderViewerShape`: each is exactly what `build` takes in
- * that place, so every parameter is typed where it is written.
- */
-
-/** What a Shape fixes, by name. */
 type Parts<S> =
   S extends Defined<
     any,

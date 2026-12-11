@@ -16,43 +16,22 @@ import { KEY } from './actor/adapter/contract/index.ts';
 import { keyOf, restores, scriptFor } from './scroll/index.ts';
 import type { RoutesLike } from './contract/index.ts';
 
-/*
- * What a server needs of the Router, and nothing an app reads: `serving`
- * hands Start the Routes, and a page a server drew both ways: each page's
- * `data.loader` set in the Snapshot from what its Loader came to, so the
- * page is drawn with it; and the Query cache filled from those entries in
- * the browser, before the first read starts, so hydrating fetches nothing.
- * Beside them, the script that puts a page's scroll back before it hydrates.
- */
-
-/**
- * What Start serves the Router's app with: its Routes, `fill`, `seed` and
- * `restoreScroll`, for the Router's View `view`, as `Router.view` made it.
- */
 export const serving = <Route extends AnyRoute>(
   routes: RoutesLike<Route>,
   view: { readonly actor: AnyActor },
 ) => ({
   routes,
-  /** A Snapshot of this app with each page's `data.loader` set from what its Loader came to on a server. */
   fill: (
     snapshot: Snapshot<any>,
     served: Readonly<Record<string, Served>>,
   ): Snapshot<any> => fill(view.actor, routes, snapshot, served),
-  /** Fills the Query cache, if the Layer has one, from each page's `data.loader` in a Snapshot. */
   seed: (snapshot: Snapshot<any>): Effect.Effect<void> =>
     seed(routes, snapshot),
   restoreScroll: (route: Route) => restoreScroll(routes, route),
 });
 
-/** A key the Router never gives: what a custom key gives back when it keeps the entry's own. */
 const ENTRY = '\u0000entry';
 
-/**
- * The script a server writes in a page at `route`, run before the app
- * hydrates, that puts its scroll back from the tab's session storage, as
- * TanStack Start's does; `null` where scroll restoration is off.
- */
 const restoreScroll = <Route extends AnyRoute>(
   routes: RoutesLike<Route>,
   route: Route,
@@ -63,13 +42,11 @@ const restoreScroll = <Route extends AnyRoute>(
   return scriptFor(KEY, key === ENTRY ? undefined : key);
 };
 
-/** What a page's Loader came to on the server, and when it arrived, in milliseconds since the epoch. */
 export interface Served {
   readonly outcome: Outcome;
   readonly at: number;
 }
 
-/** What a page's `data.loader` is set to from what its Loader came to; a Redirect sets nothing. */
 const resultOf = ({
   outcome,
   at,
@@ -100,7 +77,6 @@ const resultOf = ({
   }
 };
 
-/** The Instance of each page on the Route the Router draws, by dotted name. */
 const pagesIn = (snapshot: Snapshot<any>) => {
   const router = snapshot.root as Instance;
   const model = router.model as RouterModel<unknown>;
@@ -120,11 +96,6 @@ const pagesIn = (snapshot: Snapshot<any>) => {
   return { route, pages: out };
 };
 
-/**
- * The Snapshot with each page's `data.loader` set from what its Loader came
- * to on the server, keyed as its own read keys it, so it is `ready` when
- * first drawn. A page whose Loader is not among `served` is left `initial`.
- */
 const fill = <Route>(
   actor: AnyActor,
   routes: PagesRoutes<Route>,
@@ -148,13 +119,6 @@ const fill = <Route>(
   return out;
 };
 
-/**
- * Fills the Query cache, if the Layer has one, with what each page's
- * `data.loader` holds in the Snapshot: its answer, arrived when it says, or
- * its failure, not found or broken. What the browser does before the first
- * read starts: the reads that start as it hydrates take each as it is,
- * fresh or stale, so hydrating fetches nothing.
- */
 const seed = <Route>(
   routes: PagesRoutes<Route>,
   snapshot: Snapshot<any>,

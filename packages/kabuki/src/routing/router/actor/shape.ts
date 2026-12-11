@@ -11,11 +11,6 @@ import type {
 } from '../../page/index.ts';
 import type { RoutesLike } from '../contract/index.ts';
 
-/*
- * What the Router knows: its Model, its Messages and its Input, as types
- * and as the Actor definition whose Schemas check them.
- */
-
 export const HOW: ReadonlyArray<How> = [
   'load',
   'push',
@@ -23,7 +18,6 @@ export const HOW: ReadonlyArray<How> = [
   'back',
   'forward',
 ];
-/** How a pending move lands: `arrive` is a push the URL already shows; `back` and `forward` go to an entry; `reload` stays on the entry shown, its pages' data loaded anew. */
 export const LANDS = [
   'push',
   'replace',
@@ -34,48 +28,33 @@ export const LANDS = [
   'reload',
 ] as const;
 export type Lands = (typeof LANDS)[number];
-/** Redirects followed in a row before a move gives up, as not found. */
 export const HOPS = 8;
 
-/** A move the Router holds while the Query cache loads the pages it brings. */
 export interface PendingMove<Route> {
-  /** Which load this is: an answer for any other is dropped. */
   readonly id: number;
   readonly to: Route;
   readonly how: Lands;
-  /** The pages whose Queries are being loaded, by dotted name. */
   readonly wanted: ReadonlyArray<string>;
-  /** How many Redirects led here. */
   readonly hops: number;
-  /** When the move began: it lands without its data `delay` after. */
   readonly since: number;
-  /** The key the URL already holds for where it goes, from before the page loaded, else `null`: a new entry gets a new one. */
   readonly key: string | null;
-  /** What the push or replace said besides where it goes. */
   readonly said?: MoveOptions;
-  /** A reload anew's: the Query cache is cleared before it asks, so nothing it loads is a copy, or joins a load asked before. */
   readonly anew?: boolean;
-  /** A held reload anew's: it waits for its data however long, and never lands without it. */
   readonly hold?: boolean;
 }
 
-/** What a move carries besides where it goes and how. */
 export interface Along {
-  /** How many Redirects led here. */
   readonly hops?: number;
-  /** The key the URL already holds for where it goes. */
   readonly key?: string | null;
   readonly said?: MoveOptions | undefined;
 }
 
-/** One entry of the history: its key, its Route, and the element on the page it goes to, if any. */
 export interface Entry<Route> {
   readonly key: string;
   readonly route: Route;
   readonly hash?: string;
 }
 
-/** What a landed move says about its scroll, of what its push or replace said. */
 export const scrollOf = (said: MoveOptions | undefined) => ({
   ...(said?.resetScroll === undefined ? {} : { resetScroll: said.resetScroll }),
   ...(said?.hashScrollIntoView === undefined
@@ -83,7 +62,6 @@ export const scrollOf = (said: MoveOptions | undefined) => ({
     : { hashScrollIntoView: said.hashScrollIntoView }),
 });
 
-/** What a Pushed or Replaced Message said besides where it goes. */
 export const saidOf = ({
   resetScroll,
   hash,
@@ -94,45 +72,30 @@ export const saidOf = ({
   ...(hashScrollIntoView === undefined ? {} : { hashScrollIntoView }),
 });
 
-/** An entry at `route`, with `hash` if there is one. */
 export const entryOf = <Route extends AnyRoute>(
   key: string,
   route: Route,
   hash?: string,
 ) => (hash ? { key, route, hash } : { key, route });
 
-/** The router's Model: the history as entries and where it is in them, the last move, and the one it holds. */
 export interface RouterModel<Route> {
   readonly entries: ReadonlyArray<Entry<Route>>;
   readonly at: number;
-  /** What every key this page load gives starts with, so no key is given twice across reloads: `m` in memory. */
   readonly session: string;
-  /** The number the next entry's key ends with. */
   readonly next: number;
   readonly move: {
     readonly from: Route | null;
     readonly to: Route;
     readonly how: How;
-    /** `false`: the push or replace said to leave every scroll as it is. */
     readonly resetScroll?: boolean;
-    /** How the push or replace said its hash's element is scrolled into view. */
     readonly hashScrollIntoView?: MoveOptions['hashScrollIntoView'];
   };
   readonly pending: PendingMove<Route> | null;
-  /**
-   * The Route still drawn while a held Back or Forward loads: the history,
-   * like the URL, is already at the entry it goes to.
-   */
   readonly holding: Route | null;
-  /** The id the next pending move gets. */
   readonly loads: number;
-  /** Whether a reload anew waits for its move to land: the pages it lands on with a Loader are made again. */
   readonly anew: boolean;
-  /** How many reloads anew have landed: each page with a Loader is keyed by it, so each one makes it again. */
   readonly renew: number;
-  /** Whether an Adapter holds the URL. */
   readonly attached: boolean;
-  /** Whether the Adapter has said which URL the app opened at. */
   readonly loaded: boolean;
 }
 
@@ -146,7 +109,6 @@ export type RouterMessage<Route> =
       readonly route: Route;
       readonly key: string | null;
       readonly url: string;
-      /** The element on the page the URL names, after its `#`. */
       readonly hash: string;
     }
   | { readonly _tag: 'Attached'; readonly session: string }
@@ -155,39 +117,33 @@ export type RouterMessage<Route> =
   | { readonly _tag: 'Loaded'; readonly id: number }
   | {
       readonly _tag: 'Redirected';
-      /** The held move it ends; none for a page on screen. */
       readonly id?: number;
       readonly route: Route;
     }
   | {
       readonly _tag: 'RedirectedAway';
       readonly href: string;
-      /** The held move it ends, if it came from one. */
       readonly id?: number;
     }
   | ({ readonly _tag: 'Reloaded' } & ReloadOptions)
   | { readonly _tag: 'Preloading'; readonly route: Route };
 
-/** The router's Input: the Route it starts at. */
 export interface RouterInput<Route> {
   readonly route: Route;
 }
 
 export type Single = { readonly _tag: 'Single' };
 
-/** What the Router's own work Sends it. */
 export type Send<Route> = (
   message: RouterMessage<Route>,
 ) => Effect.Effect<void>;
 
 export type Cmd = Command<unknown, any>;
-/** What an Update of the Router returns. */
 export type Out = {
   readonly model?: unknown;
   readonly command?: Cmd | ReadonlyArray<Cmd>;
 };
 
-/** The Router's Shape: every Schema its Model, Messages and Input are checked against, from the Routes. */
 export const shapeOf = <Route extends AnyRoute>(routes: RoutesLike<Route>) => {
   const RouteSchema = routes.route;
   const actor = Actor.define('Router', {

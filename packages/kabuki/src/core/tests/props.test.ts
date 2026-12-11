@@ -7,8 +7,6 @@ import type { Address, Runtime } from '../public.ts';
 import type { Entry, Instance } from '../types.ts';
 import { historyOf, line, scoped, send, tagOf } from './fixtures.ts';
 
-// A list whose rows are handed whether they are selected --------------------------
-
 const Cell = Actor.define('Cell', {
   props: Schema.Struct({ lit: Schema.Boolean }),
 }).build({});
@@ -120,11 +118,8 @@ describe('Props', () => {
         expect(at(app, row('a')).model).toBe(a!.model);
         expect(at(app, row('b')).model).toBe(b!.model);
         expect(at(app, row('c'))).toBe(c);
-        // New Props change the Child, by the parent's entry: it is another
-        // value at the same Address, so it was not Invoked again.
         expect(at(app, row('a'))).not.toBe(a);
         expect(at(app, row('b'))).not.toBe(b);
-        // Only the parent's Message is in the History.
         expect(line(app).map((entry) => tagOf(entry))).toEqual([
           'Retitled',
           'Selected',
@@ -234,8 +229,6 @@ describe('the History', () => {
         send(app, 'List', { _tag: 'Retitled', title: 'x' });
         send(app, row('b'), { _tag: 'Edited' });
         send(app, 'List', { _tag: 'Selected', id: 'b' });
-        // From outside, a Message for an Instance that is not there plays no
-        // entry: this one is written into the History by hand.
         expect(send(app, row('zzz'), { _tag: 'Edited' })).toBe('refused');
         const live = History.add(historyOf(app), {
           to: row('zzz'),
@@ -281,21 +274,17 @@ describe('the History', () => {
     ];
     const history = History.add(History.init(Snapshot.init(List)), entries);
     const snapshot = History.snapshot(List, history);
-    // Played a second time, on the way to the first entry alone.
     History.snapshot(List, history, 0);
     expect(Snapshot.at(snapshot, row('a'))!.model).toMatchObject({
       edits: 1,
     });
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]![0]).toContain('diverged at entry 0');
-    // Played on its own, it throws: Replay skips it, so it changed nothing.
     expect(() => Snapshot.next(List, Snapshot.init(List), entries[0]!)).toThrow(
       /does not match its Schema/,
     );
   });
 });
-
-// Types ---------------------------------------------------------------------------------
 
 export const types = () => [
   Actor.define('NeedsProps', {}).build({

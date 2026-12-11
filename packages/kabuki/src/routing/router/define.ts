@@ -17,17 +17,6 @@ import type {
   ScrollRestorationOptions,
 } from './contract/index.ts';
 
-/*
- * The router of an app, as a definition: `Router.define(App, { … })`. It is
- * read down from the root page's definition, so it knows every page and
- * every Route by type, and it imports no build and no View: anything may
- * import it, a page's build to move the app, a server to read a URL.
- *
- * Each page's place in the URL is its key in the `pages` of the page above,
- * its path joined to theirs; the root has none of its own. Made, it makes
- * the Query of every page with a Loader, `TaskPage.query`.
- */
-
 /** How the Router behaves in the browser: where it is mounted, how long a move waits, links, scroll. */
 export type RouterOptions<C, D> = {
   /** Paths that are never a place, each with the Route it is replaced by, from the params its path names. */
@@ -46,7 +35,6 @@ export type RouterOptions<C, D> = {
   readonly staleTime?: number;
 } & ScrollRestorationOptions<RouteOf<C>>;
 
-/** The router of an app whose root page is `G`. */
 export type RouterDefinition<G extends AnyPageDefinition> = Tree<
   ChildrenOf<G>,
   RouteOf<ChildrenOf<G>>,
@@ -57,7 +45,6 @@ export type RouterDefinition<G extends AnyPageDefinition> = Tree<
 
 export type AnyRouterDefinition = RoutesApi<any> & Rooted<AnyPageDefinition>;
 
-/** The root page's Metadata, under every place's. */
 const rootMetadata = (root: AnyPageDefinition): Metadata | undefined =>
   typeof root.metadata === 'function'
     ? root.metadata({}, undefined)
@@ -123,7 +110,6 @@ export const define = <
     }) as RouterDefinition<G>;
   };
   if (typeof root !== 'function') return make(root);
-  // Read the root when the router is first used, so its pages may import it.
   let made: RouterDefinition<G> | undefined;
   const router = () => (made ??= make((root as () => G)()));
   return new Proxy({} as RouterDefinition<G>, {

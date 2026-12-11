@@ -2,24 +2,15 @@ import { app } from './app.ts';
 import { Document, Head, Scripts, useDrawn, useRuntime } from './document.tsx';
 import { PAGES } from './protocol/index.ts';
 
-/*
- * Start, as `src/app` writes it, on both sides: what `@kestack/kabuki/start`
- * gives. The server's own, `Start.server()` for `src/loaders.server`, is
- * `@kestack/kabuki/start/server`'s.
- *
- *   src/app.tsx           Start.app({ router, view, document, layer })
- *   src/document.tsx      <Start.Head /> in its head, <Start.Scripts /> at the end of its body
- */
-
 /**
- * What an app writes for Start on both sides: `Start.app(…)`, the app with
- * its Document and what it needs in the browser. The parts of the Document
- * Start fills: `<Start.Head />` in its `<head>`, `<Start.Scripts />` at the
- * end of its `<body>`; `Start.Document`, the plainest one;
- * `Start.useDrawn()`, when and by which build the server drew the page; and
- * `Start.useRuntime()`, the running app, for devtools in the Document; and
- * `Start.pages`, where the server answers the app's Pages and where its App
- * Shell is, for whatever stands in front of it, such as a service worker.
+ * What an app writes for Start on both sides: `Start.app(…)`, and the parts of
+ * its Document.
+ *
+ * `Start.Head` goes in the `<head>` and `Start.Scripts` at the end of the
+ * `<body>`; `Start.Document` is the plainest one. `Start.useDrawn()` says when
+ * and by which build the server drew the page, `Start.useRuntime()` gives the
+ * running app, and `Start.pages` where the server answers the app's Pages and
+ * its App Shell.
  */
 export const Start = {
   app,

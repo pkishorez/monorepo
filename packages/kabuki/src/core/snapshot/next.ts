@@ -7,56 +7,17 @@ import type { Instance, Snapshot, Step } from './instance/index.ts';
 import type { DataSetEntry, Entry, From, MessageEntry } from './entry.ts';
 import { enter, follow } from './invoke.ts';
 
-/*
- * Next: one entry and the Snapshot before it give the Snapshot after it.
- * Pure, and the only thing that changes data.
- *
- * 1. Find     the Instance the entry is for. One that is gone drops it.
- * 2. Check    the Message against its Actor's Schema: one that does not
- *             match throws before anything changes.
- * 3. Update   runs the rule for its State and the Message, with its Model,
- *             State, Props and data. No rule ignores it.
- *             The fields of the Model it gives go over the Model's own, and
- *             the Model and any new State are checked against the Actor's
- *             Schemas, as is what it Emits: one that does not match throws
- *             before anything changes.
- * 4. Apply    the new data: a new State is a Transition and Invokes the
- *             State's Children fresh; the same State lets keyed Children
- *             follow the Model. Either way every Child is handed its Props
- *             again.
- * 5. Replace  the Instance in the tree. Every Instance off its path stays
- *             the same object.
- * 6. Emit     what the Update Emits becomes the parent's Message, as the
- *             Child's slot turns it, for the Runtime to Send next. One the
- *             slot does not turn, or the root's, is not heard.
- *
- * A Data entry, a value a read set, runs no Update: checked against its
- * entry's Schema, the value and its key are kept, and the Children follow
- * the data, as after an Update. A value the same as the one kept for the
- * same key, by its encoded JSON, is ignored and changes nothing; it Emits
- * nothing and asks for nothing.
- */
-
-/** What one entry did. Never kept: the same entry after the same Snapshot says the same. */
 export interface Played {
-  /** For a Data entry, `handled` when the value is kept, `ignored` when it was kept already. */
   readonly outcome: 'handled' | 'ignored' | 'dropped';
-  /** The Snapshot right after the entry. */
   readonly snapshot: Snapshot;
-  /** The Commands the Update asked for, to run in the Instance it was for. */
   readonly commands: ReadonlyArray<unknown>;
-  /** What the Update Emitted, as it gave it, whether its parent hears it or not. */
   readonly emits: ReadonlyArray<Tagged>;
-  /** The parent's Messages what the Update Emitted became, to Send next. */
   readonly emitted: ReadonlyArray<Emitted>;
 }
 
-/** One thing a Child Emitted, as the Message to its parent it became. */
 export interface Emitted {
-  /** The parent. */
   readonly to: Address;
   readonly message: Tagged;
-  /** The Child that Emitted it, and the tag of what it Emitted. */
   readonly from: Extract<From, { readonly kind: 'emit' }>;
 }
 
@@ -87,16 +48,13 @@ const byMessage = (
   entry: MessageEntry,
 ): Played => {
   const { to, message, at } = entry;
-  // 1. Find
   const path = pathTo(definition, root, to);
   if (!path) return nothing(root, entry, 'dropped');
   const { instance, definition: actor } = path.at(-1)!;
   const from = instance.state._tag;
 
-  // 2. Check
   actor.check.message(message, `Message ${JSON.stringify(message._tag)}`);
 
-  // 3. Update
   const rule = (actor.update[from]?.[message._tag] ??
     actor.update['*']?.[message._tag]) as
     | ((message: unknown, scope: unknown) => Next)
@@ -116,7 +74,6 @@ const byMessage = (
       `what the Update for ${JSON.stringify(message._tag)} Emitted from ${to}`,
     );
 
-  // 4. Apply
   const state = given.state ?? instance.state;
   const changed = model !== instance.model || state !== instance.state;
   const applied = { ...instance, _tag: state._tag, model, state };
@@ -126,7 +83,6 @@ const byMessage = (
       ? enter(actor, applied)
       : follow(actor, applied);
 
-  // 5. Replace
   return {
     outcome: 'handled',
     snapshot: {
@@ -135,12 +91,10 @@ const byMessage = (
     },
     commands: given.command === undefined ? [] : Arr.ensure(given.command),
     emits,
-    // 6. Emit
     emitted: emittedOf(path, emits),
   };
 };
 
-/** A value a read set: kept with its key, unless the same value is kept for the same key. */
 const bySet = (
   definition: ActorDefinition,
   { root }: Snapshot,
@@ -182,7 +136,6 @@ const bySet = (
   };
 };
 
-/** The Model with the fields an Update gave over its own: the same object while none changes. */
 const merged = (model: unknown, fields: unknown): unknown => {
   if (fields === undefined || fields === model) return model;
   const own = model as Readonly<Record<string, unknown>>;
@@ -194,7 +147,6 @@ const merged = (model: unknown, fields: unknown): unknown => {
     : model;
 };
 
-/** What the Child at the end of `path` Emitted, as its parent's Messages. */
 const emittedOf = (
   path: ReadonlyArray<Step>,
   emits: ReadonlyArray<Tagged>,

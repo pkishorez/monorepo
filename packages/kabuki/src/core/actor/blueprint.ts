@@ -5,14 +5,6 @@ import type {
   OperationSchemas,
 } from './definition/index.ts';
 
-/*
- * The Blueprint: what an Actor is and does, as plain data, with nothing
- * running. Made from the Actor's Definition the first time it is read, and
- * kept: an Actor that is its own Child below has one Blueprint, so the tree
- * of Blueprints may loop back on itself. Every tool that describes an Actor
- * reads it, never how the engine holds it.
- */
-
 /** What an Actor is and does: its name, what it is about, its Schemas, its Requires, and its levels, the top and each State. */
 export interface Blueprint {
   readonly name: string;
@@ -27,15 +19,12 @@ export interface Blueprint {
   readonly state: Readonly<Record<string, BlueprintState>>;
 }
 
-/** The Schemas an Actor is defined with; one it was not given is absent, but the Model, `{}` unless declared. */
 export interface BlueprintSchemas {
   readonly input?: Schema.Top;
   readonly model: Schema.Top;
   readonly props?: Schema.Top;
   readonly emits?: Schema.Top;
-  /** Each Operation's, by name. */
   readonly operations?: Readonly<Record<string, OperationSchemas>>;
-  /** Each data entry's, and what it holds before a value is set, by name. */
   readonly data?: Readonly<Record<string, DataSchemas>>;
 }
 
@@ -54,12 +43,10 @@ export interface BlueprintLevel {
   readonly provides: ReadonlyArray<string>;
 }
 
-/** One State: its level, and the Schema of the data that exists only in it. */
 export interface BlueprintState extends BlueprintLevel {
   readonly data: Schema.Top;
 }
 
-/** One Worker: its name and its Condition, `instance` or `state` for one that runs always where it is written. */
 export interface BlueprintWorker {
   readonly name: string;
   readonly kind: 'instance' | 'state' | 'while' | 'each';
@@ -73,19 +60,15 @@ export interface BlueprintRead {
   readonly keyed: boolean;
 }
 
-/** One Child slot: the Child's Blueprint, its Condition, and whether it is held under a key. */
 export interface BlueprintChild {
   readonly blueprint: Blueprint;
   readonly kind: 'always' | 'while' | 'each';
   readonly keyed: boolean;
 }
 
-/** The Model of an Actor declared without one. */
 const EMPTY = Schema.Struct({});
-/** The one State of an Actor declared without States. */
 const SINGLE = Schema.TaggedStruct('Single', {});
 
-/** A level with nothing in it, until the real one is made. */
 const NOTHING: BlueprintLevel = {
   on: {},
   workers: [],
@@ -97,7 +80,6 @@ const NOTHING: BlueprintLevel = {
 
 const made = new WeakMap<ActorDefinition, Blueprint>();
 
-/** The Blueprint of an Actor as the engine holds it, made once. */
 export const blueprintOf = (definition: ActorDefinition): Blueprint => {
   const kept = made.get(definition);
   if (kept) return kept;
@@ -119,8 +101,6 @@ export const blueprintOf = (definition: ActorDefinition): Blueprint => {
     top: NOTHING,
     state: {},
   };
-  // Kept before its levels are made, so a Child that is this same Actor
-  // finds it rather than making it again.
   made.set(definition, blueprint);
 
   const lasting = new Set(definition.lasting);
@@ -176,10 +156,11 @@ export const blueprintOf = (definition: ActorDefinition): Blueprint => {
 };
 
 /**
- * The Blueprint at a place in the tree an Actor can grow: the root's name,
- * then one segment per Child, its slot, after its parent's State and a `:`
- * when it is written in a State, `App/Inside:downloads/files`. Undefined
- * where no Child is written.
+ * The Blueprint at a place in the tree an Actor can grow: the root's name, then
+ * one segment per Child, its slot, after its parent's State and a `:` when it
+ * is written in a State, `App/Inside:downloads/files`.
+ *
+ * Undefined where no Child is written.
  */
 const at = (root: Blueprint, place: string): Blueprint | undefined => {
   const [name, ...path] = place.split('/');
@@ -198,7 +179,6 @@ const at = (root: Blueprint, place: string): Blueprint | undefined => {
 const own = <T>(record: Readonly<Record<string, T>>, key: string) =>
   Object.hasOwn(record, key) ? record[key] : undefined;
 
-/** The case of a tagged union with this tag: from its cases, its members, or itself. */
 const caseOf = (
   schema: Schema.Top | undefined,
   tag: string,
@@ -214,7 +194,6 @@ const caseOf = (
   return tagOf(schema.ast) === tag ? schema : undefined;
 };
 
-/** The tag a struct is tagged with, if any. */
 const tagOf = (ast: SchemaAST.AST): string | undefined => {
   if (!SchemaAST.isObjects(ast)) return undefined;
   const found = ast.propertySignatures.find(({ name }) => name === '_tag');
@@ -224,9 +203,10 @@ const tagOf = (ast: SchemaAST.AST): string | undefined => {
 };
 
 /**
- * The Messages an Actor has an Update for in a State, by tag: the top's,
- * then the State's own. Any other is ignored there. An unknown State has
- * only the top's.
+ * The Messages an Actor has an Update for in a State, by tag: the top's, then
+ * the State's own.
+ *
+ * Any other is ignored there. An unknown State has only the top's.
  */
 const handles = (
   blueprint: Blueprint,

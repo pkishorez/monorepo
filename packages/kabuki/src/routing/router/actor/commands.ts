@@ -2,12 +2,6 @@ import { Effect, Option, Schema } from 'effect';
 import { Command } from '../../../core/index.ts';
 import { Adapter } from './adapter/contract/index.ts';
 
-/*
- * The Router's Commands: what it asks of the URL, through the Adapter
- * if the Layer has one.
- */
-
-/** Through the Adapter, if the Layer has one: in memory, nothing. */
 const adapter = (use: (adapter: typeof Adapter.Service) => void) =>
   Effect.serviceOption(Adapter).pipe(
     Effect.map(Option.map(use)),

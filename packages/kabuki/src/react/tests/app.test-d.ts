@@ -4,11 +4,6 @@ import { Actor } from '../../core/index.ts';
 import type { Runtime } from '../../core/index.ts';
 import type { AppRuntime, Attachment, Step } from '../types.ts';
 
-/*
- * An app typed by its root's Actor is an app of any Actor: a tool written
- * for every app, an Attachment of no Actor in particular, takes it.
- */
-
 const Counter = Actor.define('Counter', {
   model: { count: Schema.Number },
   message: { Bumped: {} },
@@ -28,7 +23,6 @@ const tool: Attachment = (seen) => {
 tool(app);
 void any;
 
-// Typed, its Runtime and the Step it Seeks are its own Actor's.
 expectTypeOf(app.runtime).toEqualTypeOf<Runtime<typeof Counter> | null>();
 expectTypeOf(app.seeking).toEqualTypeOf<Step<typeof Counter> | null>();
 expectTypeOf(app.seek).parameter(0).toEqualTypeOf<number | null>();

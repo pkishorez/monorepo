@@ -3,12 +3,6 @@ import { Actor } from '../../core/index.ts';
 import type { Address, Snapshot, Instance } from '../../core/index.ts';
 import { makeDrawn } from '../drawn.ts';
 
-/*
- * What Views read lets go of an Instance once it is in no Snapshot drawn, and
- * tells only the listeners at the Addresses whose Instance changed, came or
- * went.
- */
-
 const single = { _tag: 'Single' };
 const none = {};
 
@@ -28,7 +22,6 @@ const instance = (
 
 const at = (root: Instance): Snapshot => ({ root, at: 0 });
 
-/** The root's Actor, which works out each Instance's data: these read none. */
 const List = Actor.define('List', {}).build({}).definition;
 
 describe('what Views read', () => {
@@ -51,15 +44,12 @@ describe('what Views read', () => {
     expect(drawn.instance('List' as Address)).toBeDefined();
     expect(drawn.instance(row.address)).toBeUndefined();
 
-    // Back again, as when the past is shown: drawn anew, nothing was kept.
     now = full;
     const after = drawn.instance(row.address)!;
     expect(after).not.toBe(before);
     expect(after.send).not.toBe(before.send);
   });
 });
-
-// A List of a Header and keyed rows, drawn from a Snapshot set by hand -----------------
 
 const HEADER = 'List/header#1';
 const row = (key: string, model: object = none) =>
@@ -70,7 +60,6 @@ const list = (
   model: object = none,
 ) => instance('List', { header, rows }, model);
 
-/** Draws `first`, and tells whoever listens of each Snapshot drawn after it. */
 const drawing = (first: Snapshot) => {
   let now = first;
   const source = new Set<() => void>();
@@ -150,7 +139,6 @@ describe('telling the Views that changed', () => {
     expect(draw(past).sort()).toEqual(['List', b.address, c.address].sort());
     expect(drawn.instance(c.address)).toBeUndefined();
 
-    // An Instance at the same Address again tells its listeners.
     expect(draw(start).sort()).toEqual(['List', b.address, c.address].sort());
     expect(drawn.instance(c.address)).toBeDefined();
   });
@@ -167,7 +155,6 @@ describe('telling the Views that changed', () => {
 
   it('follows its source only while something listens, and keeps nothing after', () => {
     const { source, listen, draw } = drawing(start);
-    // As StrictMode does: subscribe, let go, and subscribe again.
     listen(a.address)();
     expect(source.size).toBe(0);
     const leaveA = listen(a.address);
@@ -178,7 +165,6 @@ describe('telling the Views that changed', () => {
     leaveB();
     expect(source.size).toBe(0);
 
-    // Listening again starts from the Snapshot drawn now.
     listen(b.address);
     expect(draw(at(list([a, row('b', { bumps: 1 }), c], header)))).toEqual([
       b.address,

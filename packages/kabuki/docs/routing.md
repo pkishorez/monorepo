@@ -691,3 +691,91 @@ Capability.
 - Moving focus on a move, for a screen reader, as scroll is put back.
 - Starting a `client` page's data request from the document's head, before the code loads.
 - One routed app per page: two Routers on one page would both write the URL.
+
+## Inside routing
+
+Why the code is as it is.
+
+### Pages and their data
+
+- **Pages ask in batches.** Every page that starts loading in the same moment
+  is asked for in one request, sent on the next macrotask. The request runs on
+  its own, so a page that stops waiting does not stop it for the others.
+  Answers come back by name, so a batch that names one place twice is split.
+- **An answer the move waited for is not asked for again.** A page's read
+  starts just after its move lands, when a page with no Stale time is already
+  stale. So an answer younger than the Router's `delay` is taken as it is. The
+  Router tells pages that delay through `Moving`.
+- **A read is keyed by the args as their Schema encodes them,** so a param
+  that decodes to something JSON does not hold, as a `Date`, still has a key.
+- **Two keys for one answer.** The Snapshot keeps a page's `data.loader` under
+  its args alone. The Query cache keeps it under the Query's name and its args,
+  since every Query shares the cache. A server sets the first.
+- **A page's build is called `Page` until it is placed.** A page does not know
+  its own key, so the page above it, or the Router for the root, names it, for
+  devtools and errors.
+- **A Reload anew makes each page with a Loader again,** so the data it showed,
+  which is no one's any more, goes with it.
+- **A page never sees a Redirect or a defect.** A Redirect is the Router's to
+  follow, and a defect becomes a broken Loader.
+- **A Redirect's URL is checked when it is made.** Its type asks for `http://`
+  or `https://`, but a cast string could be a `javascript:` URL, which the
+  browser would run.
+- **A page learns its place from the router.** Its dotted name, Render Mode
+  and Query are known only once `Router.define` has read the tree, and are
+  handed back to the definition then.
+- **Types: pages typed loosely name no page,** so there is nothing to walk and
+  nothing to refuse. `Router.define` checks them again as it runs.
+
+### Moves
+
+- **On Back and Forward the history moves at once,** because the browser's URL
+  already has. Only the drawing waits: the Route shown is kept apart while the
+  move is held. Anything that replaces that move then starts from where the URL
+  is.
+- **Every entry's key is new,** in this page load and any before it: it starts
+  with a name for the page load. A replace gets a new key as well, so what was
+  kept for the entry it replaced is not taken for its own.
+- **A URL the app did not write,** typed in or linked from the rest of the
+  site, is an entry the browser already holds. It is taken as it is, even when
+  it is the Route shown. An entry from before a reload keeps its key.
+- **The Router's own write comes back** through the Adapter, and is ignored
+  when it names the entry it is already on.
+- **After a Fork, the Router's entry is the truth.** The Router is already
+  attached, so the URL is put back to it rather than followed.
+- **A Redirect behind a page on screen is dropped while a move is held.** The
+  page it would replace is being left.
+- **A held reload asks once, then waits a turn.** Sent while the Mailbox is
+  still busy, its Message is queued, so the code yields before it reads what
+  the Message did.
+- **TanStack Router's history holds this site's URLs alone,** so leaving for
+  another site goes through the browser.
+- **The Router's own Build is typed loosely.** Its Schemas are made from the
+  Routes as the app runs, so its Updates and Workers are typed by the Route
+  instead.
+
+### Drawing
+
+- **A link is never drawn again by a move.** The Router draws on every Message,
+  a preload or a page's data among them. What links read is an object that stays
+  the same as long as the Router's View, and what `useRouter` gives changes only
+  with what it holds.
+- **Metadata follows the data of the pages drawn,** not only the move, since a
+  title often waits for its page's answer. Every tag it writes is marked
+  `data-kabuki`, so only those are replaced,
+  and an app that routes in memory never touches the document.
+- **A link to a spot on this page is the browser's to follow.**
+- **`onClick={reload}` is safe.** A reload reads only its own options, so one
+  handed a click's event reloads plainly.
+
+### Scroll
+
+- **The browser's own restoration is off while ours is on,** and is turned back
+  on as the page is left. The two would otherwise scroll against each other.
+- **Our own scrolling is ignored,** or it would be recorded as the user's.
+- **What the tab saved may arrive late.** A list drawn on a page load can ask
+  before the Adapter knows which entry the app opened at. It starts empty, and
+  what was saved is put under whatever was kept since, which is newer.
+- **An anchor is never carried to another entry.** Only the position is.
+- **The inline script uses nothing from outside itself,** as it runs as a
+  string in the page. It names elements as the Router does, so the two agree.

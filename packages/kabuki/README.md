@@ -122,7 +122,9 @@ goes, is in [docs/story.md](./docs/story.md). Read the language in
 [docs/adr/](./docs/adr/), how the History works in
 [docs/history.md](./docs/history.md), an Actor's data in
 [docs/data.md](./docs/data.md), and Queries in
-[docs/query.md](./docs/query.md). A live demo, Opening an app, is at `/demos/opening-an-app` in the docs app: every concept in one story, drawn as the tree.
+[docs/query.md](./docs/query.md). Why the code inside is as it is, is in
+[docs/core.md](./docs/core.md), [docs/react.md](./docs/react.md) and the end of
+each other page. A live demo, Opening an app, is at `/demos/opening-an-app` in the docs app: every concept in one story, drawn as the tree.
 
 ## Install
 

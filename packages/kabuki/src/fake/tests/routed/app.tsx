@@ -5,16 +5,6 @@ import { Page, Router } from '../../../routing/public.ts';
 import { FakeWorld, Story } from '../../index.ts';
 import { Accounts, AccountLive, accounts } from '../app.ts';
 
-/*
- * A routed app, shaped as Connect is: the Router is its root, and the
- * Device a Page under it, here at `/` beside an About page, so an opening
- * plays on the Router's page and not on the Router.
- *
- * - Device  a Page: Checking until `accounts` answers, then SignedOut or
- *           SignedIn, where its `account` Child lives.
- * - stories one opening, on to the account's own Story.
- */
-
 const DeviceShape = Page.define({
   path: '/',
   requires: [Accounts],
@@ -66,7 +56,6 @@ const HomeLive = Home.build({
 const HomeView = View.make(HomeLive, () => null);
 
 export const router = Router.define(Home);
-/** The app as `Start.app` makes it: the Router's View over the root page's. */
 export const RoutedApp = Router.view(router, HomeView);
 
 const device = Story.for(DeviceLive);

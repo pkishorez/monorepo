@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { StrictMode, act, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -17,7 +16,6 @@ import { registry } from '../registry.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-// Every draw counts its renders by Instance ID and keeps its `send`.
 let renders: Record<string, number> = {};
 let sends: Record<string, (message: never) => void> = {};
 const drew = (self: { readonly address: string; readonly send: unknown }) => {
@@ -44,14 +42,11 @@ afterEach(async () => {
   host.remove();
 });
 
-/** Mount an app and wait for its Runtime to go live. */
 const mount = async (app: ReactNode) => {
   await act(async () => root.render(app));
   for (let tries = 0; tries < 50 && !host.firstChild; tries++)
     await act(() => new Promise((done) => setTimeout(done, 0)));
 };
-
-// A row, one per key ---------------------------------------------------------------
 
 const Row = Actor.define('Row', {
   input: Schema.Struct({ text: Schema.String }),
@@ -90,8 +85,6 @@ const HeaderView = View.make(Header, (self) => {
   drew(self);
   return <h1>{self.model.clicks}</h1>;
 });
-
-// A list with a fixed Child and keyed Children ------------------------------------
 
 const List = Actor.define('List', {
   model: Schema.Struct({
@@ -225,15 +218,11 @@ describe('targeted rendering', () => {
   });
 });
 
-/** A fresh Runtime for every test, so tests do not share an app. */
 const ListApp = () => {
   const [App] = useState(() => View.app(ListView));
   return <App />;
 };
 
-// A parent View reading its Children -------------------------------------------------
-
-/** Every Row's bumps, summed: re-renders on its own as a Row changes. */
 const Bumps = ({
   rows,
 }: {
@@ -245,7 +234,6 @@ const Bumps = ({
   return <p>bumps:{read.reduce((sum, kid) => sum + kid.model.bumps, 0)}</p>;
 };
 
-/** Which Row is selected, picked from each: re-renders only as that changes. */
 const Selected = ({
   rows,
 }: {
@@ -256,7 +244,6 @@ const Selected = ({
   return <p>selected:{selected.join(',')}</p>;
 };
 
-/** Whether the Header was clicked more than once: re-renders only as that changes. */
 const Busy = ({ header }: { readonly header: Handle<typeof Header> }) => {
   const busy = useChild(header, (read) => read.model.clicks > 1);
   renders.Busy = (renders.Busy ?? 0) + 1;
@@ -312,7 +299,6 @@ describe('a parent View reading its Children', () => {
     expect(renders.Selected).toBeUndefined();
     expect(renders.Busy).toBeUndefined();
 
-    // The second click turns what Busy picks to true.
     await send(HEADER, { _tag: 'Clicked' });
     expect(renders.Busy).toBe(1);
     expect(renders.Selected).toBeUndefined();
@@ -359,13 +345,6 @@ describe('a parent View reading its Children', () => {
   });
 });
 
-// Only what changed is read ----------------------------------------------------------
-
-/**
- * A View of List drawn from a Runtime under StrictMode, counting each
- * Instance read by its Address, and how many times the drawing follows the
- * Runtime.
- */
 const counting = async (view: ViewOf<typeof List>) => {
   const runtime = Runtime.make(List);
   let following = 0;
@@ -406,7 +385,6 @@ const counting = async (view: ViewOf<typeof List>) => {
   return {
     runtime,
     following: () => following,
-    /** Which Instances were read while `run` ran. */
     read: async (run: () => unknown) => {
       reads = {};
       await act(async () => {
@@ -455,8 +433,6 @@ describe('only what changed is read', () => {
   });
 });
 
-// One draw function across States ---------------------------------------------------
-
 const Editor = Actor.define('Editor', {
   model: Schema.Struct({ draft: Schema.String }),
   state: Schema.TaggedUnion({
@@ -503,8 +479,6 @@ describe('one draw function', () => {
   });
 });
 
-// root: ref and style -----------------------------------------------------------------
-
 describe('root', () => {
   it("hands the parent's ref to the element the View spreads it on", async () => {
     let seen: Element | null = null;
@@ -537,8 +511,6 @@ describe('root', () => {
     expect(host.querySelector('li')?.style.opacity).toBe('0.25');
   });
 });
-
-// Exit: a stopped Instance keeps its last data ------------------------------------
 
 const MotionRow = motion.create(RowView);
 
@@ -577,8 +549,6 @@ describe('exit', () => {
     expect(host.textContent).not.toContain('b:');
   });
 });
-
-// A stopped Instance's View keeps what it read of its Children -------------------
 
 const Shelf = Actor.define('Shelf', {
   model: Schema.Struct({ ids: Schema.Array(Schema.String), n: Schema.Number }),
@@ -651,8 +621,6 @@ describe('a stopped View', () => {
   });
 });
 
-// motion.create keeps memo ----------------------------------------------------------
-
 const SelectView = View.make(List, (self) => {
   drew(self);
   return (
@@ -697,16 +665,12 @@ describe('motion.create and memo', () => {
     await mount(<App />);
     renders = {};
     await send(LIST, { _tag: 'Retitled', title: 'Lis' });
-    // A new title of the same length: the List draws again, its `style` does not change.
     await send(LIST, { _tag: 'Retitled', title: 'Lit' });
     expect(renders).toEqual({ [LIST]: 2, [row('a')]: 1 });
   });
 });
 
-// Types ---------------------------------------------------------------------------------
-
 export const types = () => {
-  // A switch on `_tag` narrows `state` and `children` together.
   View.make(Editor, ({ _tag, state }) =>
     _tag === 'Saving' ? state.since : null,
   );
@@ -716,7 +680,6 @@ export const types = () => {
       // @ts-expect-error `since` exists only in Saving
       state.since,
   );
-  // A View reads the Props its parent Actor hands it, typed by the Actor.
   View.make(Row, ({ props }) => (props.selected ? 'on' : 'off'));
   View.make(
     Row,
@@ -724,7 +687,6 @@ export const types = () => {
       // @ts-expect-error Row's Props have no `title`
       props.title,
   );
-  // A Child is always there, there or not `while` its test holds, or a list of `each`.
   const Lamp = Actor.define('Lamp', {
     model: Schema.Struct({ on: Schema.Boolean }),
   }).build({

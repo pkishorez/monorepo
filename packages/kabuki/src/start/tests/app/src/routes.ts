@@ -1,12 +1,6 @@
 import { Schema } from 'effect';
 import { Page, Router } from '../../../../routing/public.ts';
 
-/*
- * A small site with every Render Mode: static pages with and without data,
- * a dynamic page read from a cookie, client pages, lazy Views, a redirect
- * in the router, and a post whose title would close a script.
- */
-
 export const Summary = Schema.Struct({
   slug: Schema.String,
   title: Schema.String,

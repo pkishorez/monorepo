@@ -3,12 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { Mutation, Query } from '../public.ts';
 import { cached, reader, wait } from './fixtures.ts';
 
-/*
- * A Mutation over a task server: its patches show at once, come off at once
- * when it fails or is stopped, and come off as the reload lands when it
- * succeeds.
- */
-
 const Task = Schema.Struct({ id: Schema.String, notes: Schema.String });
 
 const tasks = () => {
@@ -70,7 +64,6 @@ describe('a Mutation', () => {
           fetching: false,
           at: 250,
         });
-        // Never back to the old notes in between.
         expect(
           one.seen.map((each) =>
             each._tag === 'Pending' ? null : each.value?.notes,
@@ -154,7 +147,6 @@ describe('a Mutation', () => {
         );
         yield* wait(50);
         yield* Fiber.join(saving);
-        // Read by no one: marked stale, so its next reader fetches it.
         const one = yield* reader(GetTask, { id: '1' });
         expect(one.last()).toMatchObject({
           value: { notes: 'old' },

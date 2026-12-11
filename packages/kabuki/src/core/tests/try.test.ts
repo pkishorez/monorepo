@@ -5,11 +5,6 @@ import type { Tried } from '../types.ts';
 import type { LiveInstance } from '../runtime/index.ts';
 import { historyOf, run, scoped, send } from './fixtures.ts';
 
-/*
- * `try` says what a Message would do to an Instance, from the Snapshot
- * alone: nothing is Sent, nothing runs, and the History does not move.
- */
-
 const save = Command.make('save', {
   args: Schema.Struct({ id: Schema.String }),
   run: () => Effect.void,
@@ -75,7 +70,6 @@ const List = Actor.define('List', {
   },
 });
 
-/** The List's one row, once it is Ready. */
 const rowOf = (list: LiveInstance<typeof List>) => {
   if (list._tag !== 'Ready') throw new Error('the List is not Ready');
   return list.children.rows[0]!;

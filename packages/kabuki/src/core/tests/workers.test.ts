@@ -25,8 +25,6 @@ import {
   tagOf,
 } from './fixtures.ts';
 
-/* Workers: work that runs for exactly as long as its Condition holds. */
-
 describe('Workers', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -128,7 +126,6 @@ describe('Workers', () => {
         yield* TestClock.adjust('600 millis');
         yield* stop(app);
         yield* TestClock.adjust('300 millis');
-        // Time stands still while stopped: started again, it waits only what is left.
         yield* start(app);
         expect(app.now()).toBe(600);
         yield* TestClock.adjust('399 millis');
@@ -138,7 +135,6 @@ describe('Workers', () => {
           ['Set', 0],
           ['Rang', 1000],
         ]);
-        // A Fork to the entry that set it waits the whole second again, from its Time.
         yield* fork(app, 0);
         expect(app.now()).toBe(0);
         yield* TestClock.adjust('1 second');
@@ -198,7 +194,6 @@ describe('Workers', () => {
         uploads.root.send({ _tag: 'Started', id: 'b' });
         uploads.root.send({ _tag: 'Cancelled', id: 'a' });
         expect(wanted(uploads)).toEqual([{ name: 'upload', key: 'b' }]);
-        // The ones the running Runtime runs there.
         expect(
           uploads.root.workers.map(({ name, key }) => ({ name, key })),
         ).toEqual(wanted(uploads));

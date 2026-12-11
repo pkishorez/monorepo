@@ -17,7 +17,7 @@ driven.
 
 ## Writing them
 
-````ts
+```ts
 import { Story } from '@kestack/kabuki/fake';
 
 const story = Story.for(Device);
@@ -60,7 +60,8 @@ export const stories = [
       }),
     ],
   }),
-];```
+];
+```
 
 - `Story.for(Actor)` takes the built Actor and gives `story`, typed by it.
 - `story(name, { steps?, expect?, next? })` makes one Story. An opening's
@@ -168,4 +169,27 @@ layer: (state) =>
       return accountsOver(state);
     }),
   ),
-````
+```
+
+## Inside fake
+
+Why the code is as it is.
+
+- **A Fake holds no state.** It is a description; each build of a FakeWorld's
+  Layer makes the state anew. Building the Layer again starts a second world
+  beside the first. `fakes` and `control` follow the newest one still open,
+  then the one before it.
+- **Settled** means the Mailbox is empty and the page has had a turn, one
+  macrotask, with no Message played. It never waits for a Command, which may
+  itself be waiting on a Fake that a later step lets go.
+- **A match counts only once the app settles in it.** While it only passes
+  through a State that matches, the Story goes on waiting. One deadline covers
+  settling and testing, so the timeout in the Report is the whole wait. The
+  wait uses the real clock, whatever Clock the app runs on.
+- **Two Stories with one id throw when the world is made,** not when one is
+  played.
+- **`Fake.control` takes the state's Schema only for its type.** TypeScript
+  does not carry `state` from `Fake.make`'s argument into a call written inside
+  it, so a control that named only its payload would see its state as `unknown`.
+- **A Fake may use only the Fakes listed before it,** so the types count what
+  is still needed in order.

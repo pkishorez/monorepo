@@ -3,12 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { Actor, Runtime } from '../public.ts';
 import type { Types } from '../actor/index.ts';
 
-/*
- * Four Actors: A is the root, B and C are its Children, D is C's Child. Each
- * one's own code uses one service of its own (SA, SB, SC, SD). What each
- * Actor still needs from above is read from its type.
- */
-
 class SA extends Context.Service<SA, { readonly a: Effect.Effect<void> }>()(
   'SA',
 ) {}
@@ -32,7 +26,6 @@ type Same<X, Y> =
     : false;
 const same = <X, Y>(holds: Same<X, Y>) => expect(holds).toBe(true);
 
-/** An Actor whose one Worker uses `service`. */
 const uses = <S extends Context.Key<any, any>>(service: S) => ({
   workers: { work: { run: () => Effect.flatMap(service, () => Effect.never) } },
 });

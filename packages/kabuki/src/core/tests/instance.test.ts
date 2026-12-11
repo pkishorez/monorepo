@@ -23,8 +23,6 @@ import {
   tagOf,
 } from './fixtures.ts';
 
-/* One Actor alive: its States, its Children, keyed or written at the top, as Messages move it. */
-
 describe('a tree of Actors', () => {
   it('moves through States, Invoking and stopping Children', () =>
     run(
@@ -56,7 +54,6 @@ describe('a tree of Actors', () => {
         send(app, 'Auth/Authenticated:todos#1', { _tag: 'Quit' });
         yield* settle;
         expect(app.snapshot.root.state._tag).toBe('Anonymous');
-        // Its Instance gone, a Send from outside is refused, and plays no entry.
         expect(
           send(app, 'Auth/Authenticated:todos#1', {
             _tag: 'Added',
@@ -64,7 +61,6 @@ describe('a tree of Actors', () => {
           }),
         ).toBe('refused');
 
-        // What came of each entry is worked out, never kept in the History.
         const tagAt = (entry: number | null, address: string) =>
           Snapshot.at(
             History.snapshot(Auth, historyOf(app), entry),
@@ -84,7 +80,6 @@ describe('a tree of Actors', () => {
           'Auth/Authenticated:todos#1 Quit handled Single→Single',
           'Auth LoggedOut handled Authenticated→Anonymous',
         ]);
-        // A Capability's function Sends from the Command that called it, in another Instance.
         expect(
           line(app).map(({ from }) =>
             from.kind === 'command' || from.kind === 'worker'
@@ -100,13 +95,11 @@ describe('a tree of Actors', () => {
           'outside',
           'command Auth/Authenticated:todos#1 logOut',
         ]);
-        // Any entry's Snapshot, played again, is the one the app had live.
         const again = History.load(Auth, History.save(Auth, historyOf(app)));
         expect(History.snapshot(Auth, again)).toEqual(app.snapshot);
         expect(History.snapshot(Auth, again, null).root.state._tag).toBe(
           'Checking',
         );
-        // Invoked again, login gets a new Address.
         expect(Object.values(app.snapshot.root.children)).toMatchObject([
           { address: 'Auth/Anonymous:login#2' },
         ]);
@@ -144,7 +137,6 @@ describe('a tree of Actors', () => {
         );
         expect(send(app, 'Auth', { _tag: 'Nope' })).toBe('refused');
         expect(app.snapshot).toBe(before);
-        // Played as data, the same Messages throw, saying why.
         const played = (message: { readonly _tag: string }) =>
           Snapshot.next(Auth, before, {
             to: before.root.address,
@@ -219,7 +211,6 @@ describe('a tree of Actors', () => {
       /Bad: the State init gave Bad does not match its Schema/,
     );
 
-    // Running, a bad Update changes nothing and throws at the Send.
     return run(
       Effect.gen(function* () {
         const app = yield* scoped(Sheet);
@@ -324,7 +315,6 @@ describe('keyed Children', () => {
         send(app, 'List/rows[0]#1', { _tag: 'Toggled' });
         send(app, 'List', { _tag: 'Removed', id: '0' });
         expect(rows(app)).toEqual([]);
-        // The row gone, nothing is there to Send to: no entry is played.
         const before = historyOf(app);
         expect(send(app, 'List/rows[0]#1', { _tag: 'Toggled' })).toBe(
           'refused',
@@ -343,7 +333,6 @@ describe('keyed Children', () => {
 });
 
 describe('a Child written with `while`', () => {
-  /** A Child whose work says when it stops. */
   const Light = Actor.define('Light', {}).build({
     workers: {
       glow: {
@@ -390,7 +379,6 @@ describe('a Child written with `while`', () => {
 
         send(app, 'Room', { _tag: 'Switched' });
         expect(at(app, 'Room/counter#2').model).toEqual({ count: 0 });
-        // The first one is gone for good: nothing is there to Send to.
         const before = historyOf(app);
         expect(send(app, 'Room/counter#1', { _tag: 'Bumped' })).toBe('refused');
         expect(historyOf(app)).toBe(before);
@@ -402,7 +390,6 @@ describe('a Child written with `while`', () => {
       Effect.gen(function* () {
         const live = yield* scoped(Room);
         const other = yield* scoped(Room);
-        /** Another Runtime follows the Snapshot, and it is saved and loaded as it is. */
         const carried = Effect.gen(function* () {
           yield* Effect.promise(() => other.follow(live.snapshot));
           expect(other.snapshot).toBe(live.snapshot);
@@ -412,16 +399,13 @@ describe('a Child written with `while`', () => {
         });
         const light = to(live, 'Room/light#1');
 
-        // Not there.
         yield* carried;
         expect(other.at(light)).toBeUndefined();
-        // There: the Runtime that followed runs its work.
         send(live, 'Room', { _tag: 'Switched' });
         yield* carried;
         expect(other.at(light)?.workers).toMatchObject([
           { name: 'glow', key: '', status: 'running' },
         ]);
-        // Gone again.
         send(live, 'Room', { _tag: 'Switched' });
         yield* carried;
         expect(other.at(light)).toBeUndefined();
@@ -474,11 +458,9 @@ describe('a single Child written with a `key`', () => {
         send(app, 'Tab/page[a]#1', { _tag: 'Bumped' });
         expect(at(app, 'Tab/page[a]#1').model).toEqual({ count: 1 });
 
-        // The same key keeps it.
         send(app, 'Tab', { _tag: 'Opened', name: 'a' });
         expect(at(app, 'Tab/page[a]#1').model).toEqual({ count: 1 });
 
-        // A new key is a fresh Instance in its place.
         send(app, 'Tab', { _tag: 'Opened', name: 'b' });
         const held = app.snapshot.root.children['page'] as Instance;
         expect(held.address).toBe('Tab/page[b]#1');
@@ -501,7 +483,6 @@ describe('written at the top or in a State', () => {
     { readonly tick: Effect.Effect<void> }
   >()('test/Clock2') {}
 
-  /** A Child that counts its own ticks, through the Capability from above. */
   const Ticker = Actor.define('Ticker', {
     requires: [Clock2],
     model: Schema.Struct({ ticks: Schema.Number }),

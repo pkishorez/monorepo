@@ -3,12 +3,6 @@ import type { Outcome } from '../../routing/index.ts';
 import { NDJSON, loadable, readAsk, writeLine } from '../app/index.ts';
 import type { RoutesOnWire, Wanted } from '../app/index.ts';
 
-/*
- * The Loader RPC, answered: the places a request asks for read with their
- * Schemas, their Loaders run at once, and each line written as its place is
- * done. The protocol is `app/protocol/wire.ts`.
- */
-
 const json = (body: unknown, status: number) =>
   new Response(JSON.stringify(body), {
     status,
@@ -21,12 +15,6 @@ const json = (body: unknown, status: number) =>
 const reason = (error: { readonly cause?: unknown }) =>
   error.cause instanceof Error ? error.cause.message : 'the ask is not JSON';
 
-/**
- * The server's side: reads the places a request asks for, then streams a
- * line per place as `each` answers it. `open` makes what the Loaders run
- * with before the answer starts, so the headers it adds go out with it; the
- * stream it hands back runs inside that. A malformed ask is a `400`.
- */
 export const answer = async (
   routes: RoutesOnWire,
   request: Request,
@@ -64,7 +52,6 @@ export const answer = async (
           controller.error(Cause.squash(cause));
       });
     },
-    // The browser went away: the Loaders still running stop.
     cancel: () =>
       running ? Effect.runPromise(Fiber.interrupt(running)) : undefined,
   });

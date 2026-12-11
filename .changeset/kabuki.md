@@ -101,3 +101,4 @@ Kabuki is rebuilt around the Actor and its Blueprint. The app's data is now plai
 - The Router describes the Messages a link or Navigation sends it.
 - The Router writes a page's head tags with `appendChild`.
 - Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo.
+- The notes an editor shows on Kabuki's names are shorter: one sentence first, 10 lines at most, and only on what you can import. The rest is in `docs/` in the repository.

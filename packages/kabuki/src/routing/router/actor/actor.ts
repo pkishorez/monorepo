@@ -11,23 +11,6 @@ import { urlsOf } from './urls.ts';
 import { workersOf } from './workers.ts';
 import type { RoutesLike } from '../contract/index.ts';
 
-/*
- * The Router as an Actor: its Shape, made from the Routes, and its Build.
- *
- * 1. Shape     its Model, its Messages and its Input, checked by Schemas
- *              made from the Routes; see `shape.ts`.
- * 2. Children  one, `page`: the build of the root page, handed the Route
- *              shown as its Props.
- * 3. Provides  Navigation, each function one Message to the Router, and
- *              Moving, its delay, which a page's `data.loader` reads.
- * 4. Rules     `on`, what each Message does, `updates.ts`, worked out by the
- *              pure moves of `moves.ts`; and `workers`, the held move's load
- *              and wait, a Redirect behind a page on screen, and the URL heard
- *              through the Adapter, `workers.ts`.
- *
- * What the URLs and the moves are is handed back too: the Router's View
- * draws with them.
- */
 export const routerActor = <Route extends AnyRoute>(
   routes: RoutesLike<Route>,
   root: AnyPageBuild,
@@ -37,9 +20,6 @@ export const routerActor = <Route extends AnyRoute>(
   const moves = movesOf(routes, urls, loads);
   type Model = RouterModel<Route>;
 
-  // The Router's Schemas are made from the Routes at run time, so its
-  // Shape's `build` is typed loosely: the Updates and Workers are typed by
-  // `Route` instead.
   const shape = shapeOf(routes) as unknown as {
     readonly build: (behavior: object) => AnyActor;
   };
@@ -73,7 +53,6 @@ export const routerActor = <Route extends AnyRoute>(
   return { actor, urls, moves };
 };
 
-/** The root page's Props: the Route shown, as the page above any page hands it on. */
 const pageProps = (route: Value, renew: number) => {
   const found = route._tag !== 'NotFound';
   return {
@@ -89,7 +68,6 @@ const pageProps = (route: Value, renew: number) => {
   };
 };
 
-/** Navigation, as the Router Provides it: each function one Message to the Router. */
 const navigation = <Route extends AnyRoute>(self: {
   readonly send: Send<Route>;
   readonly changes: Stream.Stream<{ readonly model: RouterModel<Route> }>;
@@ -105,8 +83,6 @@ const navigation = <Route extends AnyRoute>(self: {
     options?.anew === true && options.hold === true
       ? Effect.gen(function* () {
           yield* self.send({ _tag: 'Reloaded', ...options });
-          // Sent while the Mailbox is still busy, the Message waits its
-          // turn: past a yield, the Model is what it made.
           yield* Effect.yieldNow;
           yield* Stream.runHead(
             Stream.filter(
