@@ -162,6 +162,7 @@ export const AccountShape = Actor.define('Account', {
     visited: Schema.Array(Schema.String),
     linked: Schema.Array(Schema.String),
     later: Schema.Array(Schema.String),
+    offline: Schema.Array(Schema.String),
   }),
   data: {
     computers: ListedComputers.result,
@@ -172,6 +173,7 @@ export const AccountShape = Actor.define('Account', {
     shared: { schema: Schema.Array(SharedLink), initial: [] },
   },
   message: {
+    CodeChecked: { plugin: Schema.String, kept: Schema.Boolean },
     TabChosen: Schema.Struct({ tab: Schema.String }).annotate({
       description:
         'Show a tab: computers, settings, or an app by plugin:<name>; an app’s page stays loaded once shown, and this browser remembers the tab',

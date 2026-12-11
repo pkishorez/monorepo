@@ -12,7 +12,7 @@ import { IDB } from '@kestack/std-toolkit/db/idb';
 import { Databases } from '../../databases/contract/index.ts';
 import { Network } from '../../network/contract/index.ts';
 import { Doors } from '../contract/index.ts';
-import { deliver as byFrame } from './frame.ts';
+import { deliver as byFrame, keep as keepByFrame } from './frame.ts';
 import {
   delivered,
   keepAccounts,
@@ -28,7 +28,9 @@ const sameList = (one: ReadonlyArray<string>, other: ReadonlyArray<string>) =>
 
 const RETRY_EVERY = '1 minute';
 
-export const doorsWith = (deliver: Deliver) =>
+const AFTER_OPENING = '5 seconds';
+
+export const doorsWith = (deliver: Deliver, keep: Keep = keepByFrame) =>
   Layer.effect(
     Doors,
     Effect.gen(function* () {
@@ -46,6 +48,7 @@ export const doorsWith = (deliver: Deliver) =>
       const state = yield* SubscriptionRef.make(kept);
       const wake = yield* PubSub.unbounded<void>();
       const one = yield* Semaphore.make(1);
+      const oneKeeps = yield* Semaphore.make(1);
       const change = (next: (doors: Known) => Known) =>
         Effect.gen(function* () {
           const was = yield* SubscriptionRef.get(state);
@@ -100,11 +103,21 @@ export const doorsWith = (deliver: Deliver) =>
         keepAccounts: (keep) => owe((doors) => keepAccounts(doors, keep)),
         keepComputers: (plugin, account, keep) =>
           owe((doors) => keepComputers(doors, plugin, account, keep)),
+        keepCode: (plugin) =>
+          keep(plugin).pipe(
+            Semaphore.withPermit(oneKeeps),
+            Effect.delay(AFTER_OPENING),
+            Effect.tapError((why) =>
+              Effect.logWarning(`${plugin} is not ready offline: ${why}`),
+            ),
+          ),
       });
     }),
   );
 
 export const doorsLayer = doorsWith(byFrame);
+
+export type Keep = (plugin: string) => Effect.Effect<void, string>;
 
 export type Deliver = (
   plugin: string,

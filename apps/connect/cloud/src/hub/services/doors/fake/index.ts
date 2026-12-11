@@ -161,6 +161,12 @@ export const doors = Fake.make({
               ? now
               : sending(now, sent);
           }),
+        keepCode: () =>
+          SubscriptionRef.changes(state).pipe(
+            Stream.filter(({ answering }) => answering === 'answering'),
+            Stream.runHead,
+            Effect.asVoid,
+          ),
       }),
     ),
 });

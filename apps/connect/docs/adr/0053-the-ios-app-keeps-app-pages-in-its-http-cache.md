@@ -1,5 +1,7 @@
 # The iOS app keeps app pages in its HTTP cache
 
+Replaced by ADR 0055.
+
 An app's page opens offline because its door's service worker keeps the page
 and its UI files (ADR 0047). In a `WKWebView` that lists App-Bound Domains,
 WebKit lets the whole app register only three service workers

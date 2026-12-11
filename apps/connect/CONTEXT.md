@@ -152,10 +152,18 @@ answer, never while offline (ADR 0047). A Plugin origin keeps it in
 SQLite files in OPFS, which iOS keeps across launches (ADR 0050).
 _Avoid_: local data, saved data, the Plugin's data (that lives on a Computer)
 
+**App code**:
+The `ui.mjs` and `ui.css` of one Version, kept as one entry in the Cache API
+of the app's own origin, by the page its door serves, and run from there. It
+changes whole or not at all. The Hub frames that page at `/#keep` to have it
+kept before the app is opened, and shows "Opens offline" once it answers
+`Kept` (ADR 0055). It holds nothing of the User's.
+_Avoid_: bundle cache, app shell, downloaded app
+
 **Tidy page**:
 `/connect/tidy` on every Plugin door: Cloud's page, needing no Principal and
 serving no data, that the Hub frames hidden to hand one Plan to the kit in
-the Plugin's own cached bundle, and that answers `TidyReady`, then `Tidied`
+the app's own App code, and that answers `TidyReady`, then `Tidied`
 or `TidyFailed`.
 _Avoid_: cleanup endpoint, Clear-Site-Data
 

@@ -11,6 +11,7 @@ import { TIDY_PATH } from '@kestack/connect-protocol/frame';
 import { Computer } from '@kestack/connect-plugin/ui';
 import { themeScript } from '@kestack/web-platform/theme/script';
 import { serveOver } from '../index.js';
+import { CODE_STORE, KEEPER } from '../door/code.js';
 import { FRAME_LINE, UNNAMED, VERSION_WATCH } from '../door/shell.js';
 import {
   as,
@@ -264,14 +265,13 @@ describe("a Plugin's door", () => {
       "frame-ancestors 'self' https://connect.kishore.test",
     );
     const html = await page.text();
-    expect(html).toContain("import('/ui/ui.mjs')");
     expect(html).toContain('/ui/sw.js');
     expect(html).toContain(
       'parent.postMessage(said, "https://connect.kishore.test")',
     );
     const theme = themeScript({ defaultTheme: 'dark' });
     expect(html).toContain(theme);
-    expect(html.indexOf(theme)).toBeLessThan(html.indexOf('/ui/ui.css'));
+    expect(html.indexOf(theme)).toBeLessThan(html.indexOf('/ui/ui.mjs'));
     const ui = await ask(ada, '/ui/ui.mjs');
     expect(await ui.text()).toBe('from u2.tunnel.test');
     expect(ui.headers.get(UI_VERSION_HEADER)).toBe('1.10.0');
@@ -286,7 +286,7 @@ describe("a Plugin's door", () => {
     expect(worker.headers.get('service-worker-allowed')).toBe('/');
   });
 
-  it('lets the iOS app keep its page and UI files itself, since iOS allows one app only three service workers', async () => {
+  it('lets the iOS app keep its page and assets itself, since iOS allows one app only three service workers', async () => {
     const ada = await signInWithTodos('ada');
     await as(ada, (m) =>
       m.Report(
@@ -299,16 +299,16 @@ describe("a Plugin's door", () => {
       (await ask(ada, path, { headers: { 'user-agent': agent } })).headers.get(
         'cache-control',
       ) ?? '';
-    for (const [path, kept] of [
-      ['/', 'private, max-age=0, stale-while-revalidate=31536000'],
-      ['/ui/ui.mjs', 'private, max-age=31536000'],
-    ] as const) {
-      expect(await keptFor(webView, path)).toBe(kept);
+    for (const path of ['/', '/ui/assets/icon.svg']) {
+      expect(await keptFor(webView, path)).toBe(
+        'private, max-age=0, stale-while-revalidate=31536000',
+      );
       expect(
         await keptFor(`${webView} Version/26.0 Safari/604.1`, path),
       ).not.toContain('max-age');
     }
     expect(await keptFor(webView, SESSION_PATH)).toBe('no-store');
+    expect(await keptFor(webView, '/ui/ui.mjs')).not.toContain('max-age');
   });
 
   it('answers 503 for its UI files when no Computer that runs it is online', async () => {
@@ -386,10 +386,26 @@ describe('what a framed page tells the Hub', () => {
 
 const HUB = 'https://connect.kishore.test';
 
+const device = () => {
+  const stored = new Map<string, Response>();
+  return {
+    open: async () => ({
+      put: async (key: string, response: Response) => {
+        stored.set(key, response);
+      },
+      match: async (key: string) => stored.get(key)?.clone(),
+    }),
+  };
+};
+
+const filed = (path: string, version: string | null) =>
+  new Response(`${path} é ${version}`, {
+    headers: version === null ? {} : { [UI_VERSION_HEADER]: version },
+  });
+
 const tidyPage = async () => {
   const html = await (await ask(null, TIDY_PATH)).text();
   const script = /<script type="module">([\s\S]*?)<\/script>/.exec(html)![1]!;
-  expect(script).toContain("import('/ui/ui.mjs')");
   const posted: Array<{ answer: unknown; to: string }> = [];
   const parent = {
     postMessage: (answer: unknown, to: string) => posted.push({ answer, to }),
@@ -402,7 +418,10 @@ const tidyPage = async () => {
     'addEventListener',
     'removeEventListener',
     'load',
-    script.replace("import('/ui/ui.mjs')", "load('/ui/ui.mjs')"),
+    'caches',
+    'fetch',
+    'URL',
+    script.replace('import(URL', 'load(URL'),
   )(
     parent,
     (_: string, each: typeof listener) => {
@@ -415,6 +434,9 @@ const tidyPage = async () => {
       loaded.push(path);
       return { default: plugin };
     },
+    device(),
+    async (path: string) => filed(path, '1.0.0'),
+    { createObjectURL: (blob: Blob) => blob.type },
   );
   return {
     posted,
@@ -444,7 +466,7 @@ describe('the Tidy page', () => {
     expect(plans).toEqual([
       { _tag: 'Computers', account: 'ada', keep: ['c1'] },
     ]);
-    expect(page.loaded).toEqual(['/ui/ui.mjs']);
+    expect(page.loaded).toEqual(['text/javascript']);
     expect(page.posted.at(-1)).toEqual({ answer: { _tag: 'Tidied' }, to: HUB });
     expect(page.listening()).toBe(false);
   });
@@ -474,6 +496,133 @@ describe('the Tidy page', () => {
     const page = await tidyPage();
     await page.send({ _tag: 'Accounts', keep: [] });
     expect(page.posted.at(-1)).toEqual({ answer: { _tag: 'Tidied' }, to: HUB });
+  });
+});
+
+interface AppCode {
+  readonly version: string | null;
+  readonly script: Blob;
+  readonly styles: Blob;
+}
+
+interface CodeStore {
+  readonly kept: () => Promise<AppCode | null>;
+  readonly any: () => Promise<AppCode>;
+  readonly of: (version: string) => Promise<AppCode>;
+}
+
+const codeOn = (
+  storage: ReturnType<typeof device>,
+  fetched: (path: string) => Promise<Response>,
+): CodeStore =>
+  new Function(`${CODE_STORE}\nreturn codeOver;`)()({
+    open: () => storage.open(),
+    fetch: fetched,
+  });
+
+describe("an app's code on this device", () => {
+  it('is fetched once, whole, and opens from here after that', async () => {
+    const storage = device();
+    const asked: Array<string> = [];
+    const online = async (path: string) => {
+      asked.push(path);
+      return filed(path, '1.0.0');
+    };
+    const first = await codeOn(storage, online).any();
+    expect(first.version).toBe('1.0.0');
+    expect(asked).toEqual(['/ui/ui.mjs', '/ui/ui.css']);
+    const again = await codeOn(storage, async () => {
+      throw new Error('offline');
+    }).any();
+    expect(again.version).toBe('1.0.0');
+    expect(await again.script.text()).toBe('/ui/ui.mjs é 1.0.0');
+    expect(again.script.type).toBe('text/javascript');
+    expect(await again.styles.text()).toBe('/ui/ui.css é 1.0.0');
+    expect(again.styles.type).toBe('text/css');
+  });
+
+  it('changes to another Version only once all of it is here', async () => {
+    const storage = device();
+    await codeOn(storage, async (path) => filed(path, '1.0.0')).any();
+    const half = codeOn(storage, async (path) => {
+      if (path.endsWith('.css')) throw new Error('the line dropped');
+      return filed(path, '1.1.0');
+    });
+    await expect(half.of('1.1.0')).rejects.toThrow('the line dropped');
+    expect((await half.any()).version).toBe('1.0.0');
+    const mixed = codeOn(storage, async (path) =>
+      filed(path, path.endsWith('.css') ? '1.0.0' : '1.1.0'),
+    );
+    await expect(mixed.of('1.1.0')).rejects.toThrow('updating');
+    expect((await mixed.any()).version).toBe('1.0.0');
+    const whole = codeOn(storage, async (path) => filed(path, '1.1.0'));
+    expect((await whole.of('1.1.0')).version).toBe('1.1.0');
+    expect((await whole.kept())?.version).toBe('1.1.0');
+  });
+
+  it('still runs where nothing can be kept, and says why it can’t be fetched', async () => {
+    const broken = { open: async () => Promise.reject(new Error('private')) };
+    const online = codeOn(broken as never, async (path) =>
+      filed(path, '1.0.0'),
+    );
+    expect((await online.any()).version).toBe('1.0.0');
+    expect(await online.kept()).toBeNull();
+    const down = codeOn(device(), async () =>
+      Response.json(
+        { error: 'NoComputerOnline', why: 'No Computer is online.' },
+        { status: 503 },
+      ),
+    );
+    await expect(down.any()).rejects.toThrow('No Computer is online.');
+  });
+
+  it('is run but not kept when it names no Version', async () => {
+    const storage = device();
+    const code = codeOn(storage, async (path) => filed(path, null));
+    expect((await code.any()).version).toBeNull();
+    expect(await code.kept()).toBeNull();
+  });
+});
+
+describe('a page asked to keep its code', () => {
+  const asks = async (
+    code: CodeStore,
+    served: () => Promise<string | null>,
+  ) => {
+    const told: Array<unknown> = [];
+    await new Function(`${KEEPER}\nreturn keepWith;`)()({
+      code,
+      served,
+      tell: (answer: unknown) => told.push(answer),
+    });
+    return told;
+  };
+
+  it('fetches the Version its door serves, and says it is kept', async () => {
+    const storage = device();
+    const code = codeOn(storage, async (path) => filed(path, '1.1.0'));
+    expect(await asks(code, async () => '1.1.0')).toEqual([{ _tag: 'Kept' }]);
+    expect((await code.kept())?.version).toBe('1.1.0');
+    const offline = codeOn(storage, async () => {
+      throw new Error('offline');
+    });
+    expect(
+      await asks(offline, async () => {
+        throw new Error('offline');
+      }),
+    ).toEqual([{ _tag: 'Kept' }]);
+  });
+
+  it('says why it is not', async () => {
+    const none = codeOn(device(), async () => {
+      throw new Error('offline');
+    });
+    expect(await asks(none, async () => null)).toEqual([
+      { _tag: 'KeepFailed', why: 'No Computer that runs it is online.' },
+    ]);
+    expect(await asks(none, async () => '1.0.0')).toEqual([
+      { _tag: 'KeepFailed', why: 'offline' },
+    ]);
   });
 });
 
@@ -543,77 +692,38 @@ const problemOf = (status: number, error: string) =>
   Response.json({ error }, { status });
 
 describe("the Plugin door's service worker", () => {
-  it('keeps the UI it last fetched, and serves it when the door answers 5xx', async () => {
+  it('serves the page and the assets it last fetched when the door is down, and passes the rest through', async () => {
     const answers = new Map<string, Response | Error>([
-      ['/ui/ui.mjs', new Response('bundle v1')],
+      ['/ui/assets/icon.svg', new Response('icon v1')],
       ['/', html('shell')],
     ]);
     const sw = await serviceWorker(answers);
-    expect(await (await sw.get('/ui/ui.mjs'))!.text()).toBe('bundle v1');
-    expect(await (await sw.get('/', 'navigate'))!.text()).toBe('shell');
-    for (const [status, error] of [
-      [503, 'NoComputerOnline'],
-      [503, 'ComputerOffline'],
-      [502, 'ComputerUnreachable'],
-    ] as const) {
-      answers.set('/ui/ui.mjs', problemOf(status, error));
-      expect(await (await sw.get('/ui/ui.mjs'))!.text()).toBe('bundle v1');
+    await sw.get('/ui/assets/icon.svg');
+    await sw.get('/', 'navigate');
+    for (const answer of [
+      problemOf(503, 'NoComputerOnline'),
+      problemOf(502, 'ComputerUnreachable'),
+      problemOf(401, 'SignedOut'),
+      new Error('offline'),
+    ]) {
+      answers.set('/ui/assets/icon.svg', answer);
+      expect(await (await sw.get('/ui/assets/icon.svg'))!.text()).toBe(
+        'icon v1',
+      );
     }
+    answers.set('/ui/assets/icon.svg', problemOf(404, 'NotFound'));
+    expect((await sw.get('/ui/assets/icon.svg'))!.status).toBe(404);
     answers.set('/', problemOf(503, 'SignInUnavailable'));
     expect(await (await sw.get('/', 'navigate'))!.text()).toBe('shell');
-    answers.set('/ui/ui.mjs', new Error('offline'));
-    expect(await (await sw.get('/ui/ui.mjs'))!.text()).toBe('bundle v1');
-  });
-
-  it('passes a 5xx through when it kept nothing, and a 404 always', async () => {
-    const answers = new Map<string, Response | Error>([
-      ['/ui/ui.css', problemOf(503, 'NoComputerOnline')],
-    ]);
-    const sw = await serviceWorker(answers);
-    expect((await sw.get('/ui/ui.css'))!.status).toBe(503);
-    answers.set('/ui/ui.css', new Response('css'));
-    await sw.get('/ui/ui.css');
-    answers.set('/ui/ui.css', problemOf(404, 'NotFound'));
-    expect((await sw.get('/ui/ui.css', 'cors', 'no-cache'))!.status).toBe(404);
-  });
-
-  it('opens from the kept UI without waiting for the Computer, and fetches it again only when asked fresh', async () => {
-    const answers = new Map<string, Response | Error>([
-      ['/ui/ui.mjs', new Response('bundle v1')],
-      ['/ui/assets/icon.svg', new Response('icon v1')],
-    ]);
-    const sw = await serviceWorker(answers);
-    await sw.get('/ui/ui.mjs');
-    await sw.get('/ui/assets/icon.svg');
-    answers.set('/ui/ui.mjs', new Response('bundle v2'));
-    answers.set('/ui/assets/icon.svg', new Response('icon v2'));
-    expect(await (await sw.get('/ui/ui.mjs'))!.text()).toBe('bundle v1');
-    expect(await (await sw.get('/ui/assets/icon.svg'))!.text()).toBe('icon v1');
-    expect(await (await sw.get('/ui/ui.mjs', 'cors', 'no-cache'))!.text()).toBe(
-      'bundle v2',
-    );
-    expect(await (await sw.get('/ui/ui.mjs'))!.text()).toBe('bundle v2');
-  });
-
-  it("serves the kept bundle on 401, so a Tidy page still tidies once every account signed out, but never the page's sign-in", async () => {
-    const answers = new Map<string, Response | Error>([
-      ['/ui/ui.mjs', new Response('bundle v1')],
-      ['/', html('shell')],
-    ]);
-    const sw = await serviceWorker(answers);
-    await sw.get('/ui/ui.mjs');
-    await sw.get('/', 'navigate');
-    answers.set('/ui/ui.mjs', problemOf(401, 'SignedOut'));
-    expect(await (await sw.get('/ui/ui.mjs'))!.text()).toBe('bundle v1');
     answers.set('/', problemOf(401, 'SignedOut'));
     expect((await sw.get('/', 'navigate'))!.status).toBe(401);
   });
 
-  it('leaves /connect/ to the network, so a Tidy page is never kept as the page', async () => {
+  it("leaves the app's code and /connect/ to the page", async () => {
     const sw = await serviceWorker(new Map());
+    for (const path of ['/ui/ui.mjs', '/ui/ui.css', SESSION_PATH, '/computers'])
+      expect(await sw.get(path)).toBeNull();
     expect(await sw.get(TIDY_PATH, 'navigate')).toBeNull();
-    expect(await sw.get(SESSION_PATH)).toBeNull();
-    expect(await sw.get('/computers')).toBeNull();
     expect(sw.stored.size).toBe(0);
   });
 });
@@ -638,19 +748,13 @@ describe('the Plugin door, offline', () => {
     );
   });
 
-  it('keeps the page and its UI as it installs, so the first visit already opens offline', async () => {
-    const answers = new Map<string, Response | Error>([
-      ['/', html('shell')],
-      ['/ui/ui.mjs', new Response('bundle v1')],
-      ['/ui/ui.css', problemOf(503, 'NoComputerOnline')],
-    ]);
+  it('keeps the page as it installs, so the first visit already opens offline', async () => {
+    const answers = new Map<string, Response | Error>([['/', html('shell')]]);
     const sw = await serviceWorker(answers);
     await sw.install();
-    expect([...sw.stored.keys()].sort()).toEqual(['/', '/ui/ui.mjs']);
+    expect([...sw.stored.keys()]).toEqual(['/']);
     answers.set('/', new Error('offline'));
-    answers.set('/ui/ui.mjs', new Error('offline'));
     expect(await (await sw.get('/', 'navigate'))!.text()).toBe('shell');
-    expect(await (await sw.get('/ui/ui.mjs'))!.text()).toBe('bundle v1');
   });
 
   it('keeps no page while signed out: the sign-in redirect is not the page', async () => {

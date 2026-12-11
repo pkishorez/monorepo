@@ -1,5 +1,7 @@
 export {
   attemptOf,
+  codeOf,
+  codesOf,
   computersPropsOf,
   currentTabOf,
   doorPlansOf,

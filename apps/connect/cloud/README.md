@@ -44,17 +44,20 @@ at most once per build in a tab: if the new worker never takes over, the
 page keeps running and warns in the console
 ([ADR 0048](../docs/adr/0048-pages-reload-into-a-new-version-and-each-app-installs-on-its-own.md)).
 
-A Plugin door's service worker keeps its shell, `ui.mjs`, `ui.css` and
-assets, from the moment it installs, and serves the kept copy when the
-network fails or the door answers 5xx (no Computer online, or it did not
-answer), and for the UI files on 401, so a Tidy page still runs the
-Plugin's `tidy` once every account signed out. Any navigation it cannot
+A Plugin's page keeps its own code: `ui.mjs` and `ui.css` of one Version, as
+one entry in its origin's Cache API, and runs them from there, so it opens
+at once, offline too, and never mixes two Versions. The Hub frames it out of
+sight at `/#keep` to have the code kept before the app is opened
+([ADR 0055](../docs/adr/0055-an-app-keeps-its-own-code-and-the-hub-has-it-kept-before-it-is-opened.md)).
+The door's service worker keeps only the page and its assets, and serves them
+when the network fails or the door answers 5xx. Any navigation it cannot
 fetch opens the kept page; only `/` is kept as the page. It never handles
-`/connect/*`.
+`/connect/*`. Inside the iOS app, which allows three service workers in all,
+WebKit's HTTP cache keeps the page instead.
 
 A Plugin's page reloads itself when its door serves the UI of another
-Version: the shell compares the Version of the `ui.mjs` it loaded
-(`x-connect-version`, from the kept copy) with `ui` from
+Version: the shell compares the Version of the code it runs
+(`x-connect-version`) with `ui` from
 `/connect/computers` every minute, fetches the new UI files and reloads,
 once per Version in a tab and never offline. Each app installs on its own
 from its own address, standalone, and signs in through the door's usual

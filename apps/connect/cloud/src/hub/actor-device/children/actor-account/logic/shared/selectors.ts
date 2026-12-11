@@ -119,7 +119,12 @@ export const computersPropsOf = (account: Placed) => {
 
 export const settingsPropsOf = (account: Placed) => {
   const { computers, plugins } = listedOf(account);
-  return { ...account.props, computers, plugins };
+  return {
+    ...account.props,
+    computers,
+    plugins,
+    offline: account.model.offline,
+  };
 };
 
 const Plan = Schema.fromJsonString(
@@ -403,6 +408,21 @@ export const tabPropsOf = (account: Account, key: string) => {
     })),
   };
 };
+
+const Code = Schema.fromJsonString(
+  Schema.Struct({ plugin: Schema.String, running: Schema.Boolean }),
+);
+
+export const codesOf = (account: Account): ReadonlyArray<string> => {
+  const listing = listingOf(account);
+  return listing._tag === 'Listed'
+    ? pluginTabsOf(listing).map(({ plugin, standing }) =>
+        Schema.encodeSync(Code)({ plugin, running: standing === 'running' }),
+      )
+    : [];
+};
+
+export const codeOf = Schema.decodeSync(Code);
 
 export interface LinkApp {
   readonly plugin: string;

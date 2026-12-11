@@ -25,6 +25,9 @@ const listed =
       .map(({ plugin }) => plugin)
       .join() === names.join();
 
+const opensOffline = (plugin: string) => (plugins: Seen) =>
+  rowsOf(plugins).some((row) => row.plugin === plugin && row.offline);
+
 const problem = (expected: string | null) => (plugins: Seen) =>
   plugins.props !== undefined &&
   shownProblemOf({ model: plugins.model, props: plugins.props }) === expected;
@@ -59,7 +62,8 @@ export const stories = [
     expect: (plugins) =>
       listed('todos', 'bookmarks', 'video', 'diary')(plugins) &&
       plugins.model.draft === '' &&
-      onMacBook('diary', true)(plugins),
+      onMacBook('diary', true)(plugins) &&
+      opensOffline('diary')(plugins),
     next: [
       story('adds it again', {
         steps: [typed(DIARY)],

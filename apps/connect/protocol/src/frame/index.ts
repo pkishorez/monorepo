@@ -1,4 +1,5 @@
 export { FrameDrawn, FrameFailed, FrameOpening } from './page.js';
+export { KEEP_HASH, KeepAnswer } from './keep.js';
 export {
   noPhone,
   PHONE_READ_WAIT,

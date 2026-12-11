@@ -32,6 +32,7 @@ import {
 import { iconPng, iconSvg } from './icon.js';
 import { type McpStore, mcpOver as mcpWith } from './mcp/index.js';
 import {
+  ASSETS_PREFIX,
   ICON_PATH,
   MANIFEST_PATH,
   manifestOf,
@@ -85,13 +86,13 @@ const inIosApp = (request: Request) => {
   return agent.includes('AppleWebKit/') && !agent.includes('Safari/');
 };
 
+const KEPT_BY_IOS = 'private, max-age=0, stale-while-revalidate=31536000';
+
 const shell = (request: Request, page: PageAt) =>
   new Response(shellHtml(page.plugin, connectHost(page)), {
     headers: {
       'content-type': 'text/html; charset=utf-8',
-      'cache-control': inIosApp(request)
-        ? 'private, max-age=0, stale-while-revalidate=31536000'
-        : 'no-cache',
+      'cache-control': inIosApp(request) ? KEPT_BY_IOS : 'no-cache',
       'x-content-type-options': 'nosniff',
       'content-security-policy': `frame-ancestors 'self' https://${connectHost(page)}`,
       'referrer-policy': 'strict-origin-when-cross-origin',
@@ -293,8 +294,12 @@ export const doorOver = (options: DoorOptions) => {
       const answer = yield* toComputer(request, userId, page, newest.id, rest);
       const version = newest.versions[page.plugin];
       if (version) answer.headers.set(UI_VERSION_HEADER, version);
-      if ((answer.ok || answer.status === 304) && inIosApp(request))
-        answer.headers.set('cache-control', 'private, max-age=31536000');
+      if (
+        rest.startsWith(ASSETS_PREFIX) &&
+        (answer.ok || answer.status === 304) &&
+        inIosApp(request)
+      )
+        answer.headers.set('cache-control', KEPT_BY_IOS);
       return answer;
     });
 

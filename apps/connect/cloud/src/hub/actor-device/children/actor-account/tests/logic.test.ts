@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { updates } from '../logic/index.ts';
 import {
+  codeOf,
+  codesOf,
   type Computer,
   type ComputerPlugin,
   currentTabOf,
@@ -321,5 +324,29 @@ describe('doorPlansOf', () => {
     ).toEqual([]);
     expect(plans({ doors, computers: failure(rows(computers)) })).toEqual([]);
     expect(plans({ doors, online: false })).toEqual([]);
+  });
+});
+
+describe('the code this device keeps', () => {
+  it('is asked of each app with a tab, and again as the app runs', () => {
+    const codes = (running: boolean) =>
+      codesOf(
+        account([computer('mac', [plugin('todos', { running })])], null),
+      ).map((key) => codeOf(key));
+    expect(codes(true)).toEqual([{ plugin: 'todos', running: true }]);
+    expect(codes(false)).toEqual([{ plugin: 'todos', running: false }]);
+  });
+
+  it('says which apps are ready offline, as last checked', () => {
+    const checked = (offline: ReadonlyArray<string>, kept: boolean) =>
+      updates.CodeChecked!({ _tag: 'CodeChecked', plugin: 'todos', kept }, {
+        model: { offline },
+      } as never);
+    expect(checked(['diary'], true)).toEqual({
+      model: { offline: ['diary', 'todos'] },
+    });
+    expect(checked(['diary', 'todos'], false)).toEqual({
+      model: { offline: ['diary'] },
+    });
   });
 });

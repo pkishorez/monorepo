@@ -153,7 +153,8 @@ with its dot and status, and **Open Computers**.
 Header "Settings" and pill tabs **Apps**, **Account**, **Device**.
 
 - **Apps**: a card per app the User added, its GitHub address under the
-  title, a switch per Computer, and a `⋯` with **Remove…** (confirm). A new
+  title, "Opens offline" once this device keeps its code, a switch per
+  Computer, and a `⋯` with **Remove…** (confirm). A new
   account has none. Below, "Add an app": a GitHub address
   field, `github.com/owner/repo#app`, checked as you type once it has a
   `#`: not GitHub, a folder, or a name already on the list each say why, and **Add** stays off until it will do.

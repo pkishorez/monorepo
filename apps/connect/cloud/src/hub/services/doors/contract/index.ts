@@ -12,5 +12,6 @@ export class Doors extends Context.Service<
       account: string,
       keep: ReadonlyArray<string>,
     ) => Effect.Effect<void>;
+    readonly keepCode: (plugin: string) => Effect.Effect<void, string>;
   }
 >()('Device/service/Doors') {}

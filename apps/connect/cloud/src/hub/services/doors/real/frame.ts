@@ -1,53 +1,96 @@
-import { Effect, Schema } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 import { pageOrigin } from '@kestack/connect-protocol/forward';
 import {
+  KEEP_HASH,
+  KeepAnswer,
   TIDY_PATH,
   type Tidy,
   TidyAnswer,
 } from '@kestack/connect-protocol/frame';
 
-const ANSWER_WITHIN = '20 seconds';
+const TIDY_WITHIN = '20 seconds';
 
-const answerOf = Schema.decodeUnknownOption(TidyAnswer);
+const KEEP_WITHIN = '2 minutes';
 
-const handed = (origin: string, plan: Tidy) =>
+const tidyAnswerOf = Schema.decodeUnknownOption(TidyAnswer);
+
+const keepAnswerOf = Schema.decodeUnknownOption(KeepAnswer);
+
+type Say = (said: unknown) => void;
+
+type Ended = Effect.Effect<void, string>;
+
+const asking = (
+  src: string,
+  heard: (data: unknown, say: Say) => Ended | null,
+): Ended =>
   Effect.callback<void, string>((resume) => {
+    const { origin } = new URL(src);
     const frame = document.createElement('iframe');
     frame.hidden = true;
-    frame.src = `${origin}${TIDY_PATH}`;
-    const heard = (event: MessageEvent) => {
+    frame.src = src;
+    const listen = (event: MessageEvent) => {
       if (event.origin !== origin || event.source !== frame.contentWindow)
         return;
-      const answer = answerOf(event.data);
-      if (answer._tag === 'None') return;
-      switch (answer.value._tag) {
-        case 'TidyReady':
-          frame.contentWindow?.postMessage(plan, origin);
-          return;
-        case 'Tidied':
-          resume(Effect.void);
-          return;
-        case 'TidyFailed':
-          resume(Effect.fail(answer.value.why));
-      }
+      const ended = heard(event.data, (said) =>
+        frame.contentWindow?.postMessage(said, origin),
+      );
+      if (ended !== null) resume(ended);
     };
-    addEventListener('message', heard);
+    addEventListener('message', listen);
     document.body.appendChild(frame);
     return Effect.sync(() => {
-      removeEventListener('message', heard);
+      removeEventListener('message', listen);
       frame.remove();
     });
   });
 
-export const deliver = (plugin: string, plan: Tidy) =>
+const atDoor = (
+  plugin: string,
+  duration: typeof TIDY_WITHIN | typeof KEEP_WITHIN,
+  ask: (origin: string) => Ended,
+): Ended =>
   Effect.suspend(() => {
     const origin = pageOrigin(location.origin, plugin);
     return origin === null
       ? Effect.fail(`No door for ${plugin} beside ${location.origin}.`)
-      : handed(origin, plan);
+      : ask(origin);
   }).pipe(
     Effect.timeoutOrElse({
-      duration: ANSWER_WITHIN,
+      duration,
       orElse: () => Effect.fail(`The ${plugin} door did not answer in time.`),
+    }),
+  );
+
+export const deliver = (plugin: string, plan: Tidy) =>
+  atDoor(plugin, TIDY_WITHIN, (origin) =>
+    asking(`${origin}${TIDY_PATH}`, (data, say) => {
+      const answer = Option.getOrNull(tidyAnswerOf(data));
+      switch (answer?._tag) {
+        case 'TidyReady':
+          say(plan);
+          return null;
+        case 'Tidied':
+          return Effect.void;
+        case 'TidyFailed':
+          return Effect.fail(answer.why);
+        default:
+          return null;
+      }
+    }),
+  );
+
+export const keep = (plugin: string) =>
+  atDoor(plugin, KEEP_WITHIN, (origin) =>
+    asking(`${origin}/${KEEP_HASH}`, (data) => {
+      const answer = Option.getOrNull(keepAnswerOf(data));
+      switch (answer?._tag) {
+        case 'Kept':
+          return Effect.void;
+        case 'KeepFailed':
+          return Effect.fail(answer.why);
+        default:
+          return null;
+      }
     }),
   );

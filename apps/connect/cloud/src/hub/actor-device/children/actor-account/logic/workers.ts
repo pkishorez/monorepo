@@ -1,4 +1,4 @@
-import { Effect, Stream } from 'effect';
+import { Effect, Schedule, Stream } from 'effect';
 import type { SharedLink } from '@kestack/connect-protocol/frame';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Doors } from '../../../../services/doors/contract/index.ts';
@@ -6,6 +6,8 @@ import { Network } from '../../../../services/network/contract/index.ts';
 import { Phone } from '../../../../services/phone/contract/index.ts';
 import {
   type AccountShape,
+  codeOf,
+  codesOf,
   doorPlansOf,
   PLUGIN_TAB,
   planOf,
@@ -13,7 +15,27 @@ import {
   soleHandOf,
 } from './shared/index.ts';
 
+const AGAIN = Schedule.spaced('1 minute');
+
 export const workers: WorkersOf<typeof AccountShape> = {
+  keeping: {
+    each: codesOf,
+    run: (self, key) =>
+      Effect.gen(function* () {
+        const { plugin } = codeOf(key);
+        const doors = yield* Doors;
+        yield* doors.keepCode(plugin).pipe(
+          Effect.tapError(() =>
+            self.send({ _tag: 'CodeChecked', plugin, kept: false }),
+          ),
+          Effect.retry(AGAIN),
+          Effect.andThen(
+            self.send({ _tag: 'CodeChecked', plugin, kept: true }),
+          ),
+          Effect.ignore,
+        );
+      }),
+  },
   tidying: {
     each: doorPlansOf,
     run: (self, key) =>
