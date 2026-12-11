@@ -23,6 +23,8 @@ interface GlobalScopeService {
   readonly claimClients: () => Promise<void>;
   /** Whether an older version is active, i.e. this is not the first install. */
   readonly hasActiveWorker: () => boolean;
+  /** Whether a newer version is downloading or waiting behind this one. */
+  readonly hasNewerWorker: () => boolean;
 }
 
 /** The service worker's global scope, as seen by the runtime. */
@@ -38,6 +40,9 @@ export class GlobalScope extends Context.Service<
       skipWaiting: () => global.skipWaiting(),
       claimClients: () => global.clients.claim(),
       hasActiveWorker: () => global.registration.active !== null,
+      hasNewerWorker: () =>
+        global.registration.installing !== null ||
+        global.registration.waiting !== null,
     };
   }
 }

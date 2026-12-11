@@ -35,7 +35,9 @@ export const onInstall = (
 /**
  * Deletes other builds' Precaches, Runtime Caches no rule uses any more and
  * every cache under the PWA's former name, then takes control of every open
- * page.
+ * page. While a newer build is downloading or waiting, every Precache stays:
+ * one of them is that build's, and this worker cannot tell which. The newer
+ * build deletes the rest when it activates.
  */
 export const onActivate = (
   info: WorkerBuildInfo,
@@ -43,7 +45,7 @@ export const onActivate = (
   Effect.gen(function* () {
     const scope = yield* GlobalScope;
     const kept = keptRuntimeCaches(info.config);
-    yield* deleteOtherPrecaches(info.buildId);
+    if (!scope.hasNewerWorker()) yield* deleteOtherPrecaches(info.buildId);
     yield* deleteCaches((name) => isRuntimeCacheName(name) && !kept.has(name));
     yield* deleteCaches(isFormerCacheName);
     yield* attempt(() => scope.claimClients());

@@ -78,7 +78,12 @@ export interface FakeEvent {
   response: Promise<Response> | undefined;
 }
 
-export const makeFakeGlobal = (options: { readonly active?: boolean } = {}) => {
+export const makeFakeGlobal = (
+  options: {
+    readonly active?: boolean;
+    readonly newer?: 'installing' | 'waiting';
+  } = {},
+) => {
   const listeners = new Map<string, (event: unknown) => void>();
   const caches = new FakeCacheStorage();
   const requests: Array<{ url: string; init: RequestInit | undefined }> = [];
@@ -90,6 +95,8 @@ export const makeFakeGlobal = (options: { readonly active?: boolean } = {}) => {
     caches,
     registration: {
       active: options.active === true ? {} : null,
+      installing: options.newer === 'installing' ? {} : null,
+      waiting: options.newer === 'waiting' ? {} : null,
     },
     clients: { claim: () => Promise.resolve(void calls.claim++) },
     skipWaiting: () => Promise.resolve(void calls.skipWaiting++),

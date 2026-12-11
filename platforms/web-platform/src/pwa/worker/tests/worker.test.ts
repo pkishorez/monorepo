@@ -277,6 +277,22 @@ describe('activate', () => {
     expect(fake.calls.claim).toBe(1);
   });
 
+  it.each(['installing', 'waiting'] as const)(
+    "keeps every Precache while a newer build is %s, so that build's files are still there when it activates",
+    async (newer) => {
+      const fake = makeFakeGlobal({ active: true, newer });
+      startServiceWorker(fake.global, build());
+      const next = precacheCacheName(BuildId.make('b3'));
+      fake.caches.seed(PRECACHE, { '/a': 'this' });
+      fake.caches.seed(next, { '/a': 'next' });
+      await settle(fake.dispatch('activate'));
+      expect([...fake.caches.caches.keys()].sort()).toEqual(
+        [PRECACHE, next].sort(),
+      );
+      expect(fake.calls.claim).toBe(1);
+    },
+  );
+
   it('deletes every cache under the former name, pwa-toolkit', async () => {
     const fake = start();
     fake.caches.seed(PRECACHE, { '/a': 'new' });
