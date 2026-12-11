@@ -17,6 +17,7 @@ export const TRIGGER_LIFT_CLASS = 'relative data-open:z-lifted';
 export const CONTENT_CLASS = cn(
   POPUP,
   'w-72 max-w-(--available-width) gap-3 p-4',
+  '[--surface:var(--popover)] [--surface-gutter:1rem] [--surface-pad:0.75rem] [--surface-top:-0.25rem]',
 );
 
 /** What the popover is: "Share this document". */

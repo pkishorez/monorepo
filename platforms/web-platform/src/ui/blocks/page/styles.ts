@@ -20,7 +20,7 @@ export const SCROLL_CLASS =
 
 /** The column inside it: 768px at most, centered, on the 16px gutter, 32px on a wide page. */
 export const CONTENT_CLASS =
-  'mx-auto w-full max-w-3xl pr-[max(1rem,var(--safe-right,env(safe-area-inset-right)))] pb-6 pl-[max(1rem,var(--safe-left,env(safe-area-inset-left)))] @3xl/page:px-8';
+  '[--surface-gutter:1rem] [--surface-pad:0.5rem] [--surface-top:0.5rem] mx-auto w-full max-w-3xl pr-[max(1rem,var(--safe-right,env(safe-area-inset-right)))] pb-6 pl-[max(1rem,var(--safe-left,env(safe-area-inset-left)))] @3xl/page:px-8';
 
 /** Room under the content for the home indicator, when no dock takes it. */
 export const CONTENT_BOTTOM_CLASS =

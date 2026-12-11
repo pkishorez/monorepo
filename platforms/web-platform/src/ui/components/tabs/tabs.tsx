@@ -33,6 +33,7 @@ import {
   PANEL_CLASS,
   SWIPE_PANEL_CLASS,
   TABS_LOOKS,
+  TOP_CLASS,
   type TabsVariant,
 } from './styles.ts';
 
@@ -81,7 +82,8 @@ export type TabsProps = Omit<
      * are in, such as a `Page` with `scroll={false}`: the row of tabs
      * stays put, and each panel scrolls on its own and keeps its place, so
      * a short one never scrolls because another is long. Left off, the
-     * panels are as tall as the tallest, and scroll with what is around.
+     * panels are as tall as the tallest, and scroll with what is around,
+     * the row of tabs staying at its top.
      * @defaultValue false
      */
     readonly fill?: boolean;
@@ -161,6 +163,7 @@ export function Tabs({
     <Primitive
       {...props}
       controller={control}
+      data-tabs=""
       className={cn('flex flex-col gap-4', fill && FILL_CLASS, className)}
     >
       {(state) => (
@@ -178,8 +181,9 @@ export function Tabs({
 }
 
 /**
- * The row of tabs, with the mark under the selected one. `className` is
- * the frame's, around the row: where the app places and sizes it.
+ * The row of tabs, with the mark under the selected one. Right inside its
+ * `Tabs`, it stays at the top while what is under it scrolls. `className`
+ * is the frame's, around the row: where the app places and sizes it.
  */
 export function TabsList({
   className,
@@ -187,7 +191,7 @@ export function TabsList({
   variant = 'pill',
   ...props
 }: TabsListProps) {
-  const { motion } = useTabs('TabsList');
+  const { motion, fill } = useTabs('TabsList');
   const list = useRef<HTMLDivElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -196,21 +200,26 @@ export function TabsList({
   }, [motion]);
   const look = TABS_LOOKS[variant];
   return (
-    <div data-slot="tabs-frame" className={cn(look.frame, className)}>
-      <ListPrimitive
-        {...props}
-        ref={list}
-        data-variant={variant}
-        className={look.list}
+    <div data-slot="tabs-top" className={fill ? 'contents' : TOP_CLASS}>
+      <div
+        data-slot="tabs-frame"
+        className={cn('relative', look.frame, className)}
       >
-        <span
-          ref={indicator}
-          aria-hidden="true"
-          data-slot="tabs-indicator"
-          className={look.indicator}
-        />
-        <LookContext value={variant}>{children}</LookContext>
-      </ListPrimitive>
+        <ListPrimitive
+          {...props}
+          ref={list}
+          data-variant={variant}
+          className={look.list}
+        >
+          <span
+            ref={indicator}
+            aria-hidden="true"
+            data-slot="tabs-indicator"
+            className={look.indicator}
+          />
+          <LookContext value={variant}>{children}</LookContext>
+        </ListPrimitive>
+      </div>
     </div>
   );
 }

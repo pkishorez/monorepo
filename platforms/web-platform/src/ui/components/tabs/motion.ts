@@ -40,6 +40,7 @@
  */
 
 import { DURATIONS } from '../../foundations/index.ts';
+import { createKeep } from './keep.ts';
 
 /** Asks the tabs to select a value, as a swipe that came to rest on its panel. */
 export type Select = (value: string, event: Event) => void;
@@ -143,6 +144,14 @@ export function createTabsMotion(): TabsMotion {
             child instanceof HTMLElement &&
             child.getAttribute('role') === 'tabpanel',
         );
+
+  // The panel they last came to rest on, and each one's place up and down.
+  let landed: number | undefined;
+  const keep = createKeep({
+    row: () => list?.closest<HTMLElement>('[data-slot="tabs-top"]') ?? null,
+    viewport: () => viewport,
+    panels,
+  });
 
   const rtl = () =>
     viewport !== null && getComputedStyle(viewport).direction === 'rtl';
@@ -373,7 +382,7 @@ export function createTabsMotion(): TabsMotion {
   const scrollTo = (index: number, behavior: ScrollBehavior) => {
     if (viewport === null) return;
     const left = index * viewport.clientWidth * (rtl() ? -1 : 1);
-    viewport.scrollTo({ left, behavior });
+    viewport.scrollTo?.({ left, behavior });
   };
 
   // Slides the panels to panel `index`. The browser's snap is off until
@@ -420,7 +429,7 @@ export function createTabsMotion(): TabsMotion {
     element.style.setProperty('scroll-snap-type', 'none');
     // Scrolling the panels to where they are stops any scroll of the
     // browser's own still under way, such as a snap from the last move.
-    element.scrollTo({ left: element.scrollLeft, behavior: 'instant' });
+    element.scrollTo?.({ left: element.scrollLeft, behavior: 'instant' });
     element.addEventListener('pointerdown', byMouse, { passive: true });
     element.addEventListener('wheel', stop, { passive: true });
     gliding = stop;
@@ -719,7 +728,9 @@ export function createTabsMotion(): TabsMotion {
     if (at === undefined) return;
     rest = at;
     move = null;
-    reveal(Math.round(at));
+    landed = Math.round(at);
+    keep.land(landed);
+    reveal(landed);
     const panel = panels()[Math.round(at)];
     const next = panel === undefined ? undefined : valueOf(panel);
     if (next !== undefined && next !== value) motion.select(next, event);
@@ -771,6 +782,13 @@ export function createTabsMotion(): TabsMotion {
       // events everywhere, for the browsers that miss it after a swipe.
       const native = 'onscrollend' in element;
       const onScroll = (event: Event) => {
+        const at = position() ?? landed;
+        if (
+          landed !== undefined &&
+          at !== undefined &&
+          Math.abs(at - landed) > 0.001
+        )
+          keep.leave(landed);
         place();
         wake();
         clearTimeout(timer);
@@ -898,7 +916,8 @@ export function createTabsMotion(): TabsMotion {
                 (panel) => valueOf(panel) === value,
               );
               if (index >= 0) {
-                rest = index;
+                rest = landed = index;
+                keep.land(index);
                 scrollTo(index, 'instant');
               }
               place();
@@ -944,7 +963,7 @@ export function createTabsMotion(): TabsMotion {
       const at = position();
       if (index >= 0) {
         if (first) {
-          rest = index;
+          rest = landed = index;
           scrollTo(index, 'instant');
         } else if (
           !landing &&

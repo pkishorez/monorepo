@@ -922,3 +922,20 @@ it('keeps the panel in view touchable whatever makes it inert', async () => {
   expect(one!.hasAttribute('inert')).toBe(false);
   expect(two!.hasAttribute('inert')).toBe(true);
 });
+
+it('holds its row of tabs at the top while what is around it scrolls', () => {
+  const rowOf = (fill: boolean) => {
+    draw(
+      <Tabs defaultValue="one" fill={fill}>
+        <TabsList>
+          <TabsTab value="one">One</TabsTab>
+        </TabsList>
+      </Tabs>,
+    );
+    return host
+      .querySelector('[data-tabs] > [data-slot="tabs-top"]')!
+      .className.split(' ');
+  };
+  expect(rowOf(false)).toContain('sticky');
+  expect(rowOf(true)).toEqual(['contents']);
+});

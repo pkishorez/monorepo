@@ -141,6 +141,26 @@ export const TABS_LOOKS: Record<TabsVariant, TabsLook> = {
 };
 
 /**
+ * What keeps the row of tabs at the top of whatever scrolls around it,
+ * the content going under it. Only a list that is right inside its `Tabs`
+ * has this box; one the app placed in a row of its own is the app's to
+ * hold, and the box is then nothing at all (`contents`).
+ *
+ * The row stands on the color of the surface it is on, as wide as that
+ * surface and a little past its foot, where the content fades out. At
+ * rest it can't be told from the surface. A surface that isn't the page
+ * says what it is: `--surface`, its color; `--surface-gutter`, the room
+ * at its sides; `--surface-top`, how far down the row is held; and
+ * `--surface-pad`, the room over it there.
+ */
+export const TOP_CLASS = cn(
+  'sticky top-(--surface-top,0px) z-sticky flex flex-none flex-col',
+  'before:absolute before:-inset-x-(--surface-gutter,0px) before:-top-(--surface-pad,0px) before:bottom-0 before:bg-(--surface,var(--background))',
+  'after:pointer-events-none after:absolute after:-inset-x-(--surface-gutter,0px) after:top-full after:h-3 after:bg-linear-to-b after:from-(--surface,var(--background)) after:to-transparent',
+  '[:not([data-tabs])>&]:contents [:not([data-tabs])>&]:before:hidden [:not([data-tabs])>&]:after:hidden',
+);
+
+/**
  * The window the panels swipe in: a row of them, one wide each, that
  * scrolls sideways and snaps to a panel. A trackpad or a wheel scrolls
  * it as the browser does, and `snap-always` on each panel stops a hard

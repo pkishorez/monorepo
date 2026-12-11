@@ -239,6 +239,14 @@ Apps compose web-platform's components; they never restyle them.
   comes to the finger and follows it, the content slides to the tab it
   is nearest, and the tab is selected where it is let go. More than fit
   scroll instead.
+- **The tabs stay at the top.** A `TabsList` right inside its `Tabs` is
+  held there while the content goes under it, on a page and in a drawer
+  alike, and each tab opens at its own place. One in a row of its own is
+  not held, so wrap it only with `fill`. A surface of its own color or
+  padding says so with `--surface`, `--surface-gutter`, `--surface-top`
+  and `--surface-pad`; `Page`, `Dialog`, `Drawer` and `Popover` do.
+- **Tabs that are a whole page or drawer take `fill`,** and each panel
+  scrolls on its own.
 - **On a phone, panels swipe.** Put them in `TabsPanels`, edge to edge
   with the screen, with no border or background of their own, so the
   content moves rather than a box.

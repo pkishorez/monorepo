@@ -94,6 +94,12 @@ page, or a drawer from the left.
 - **One meaning each way.** Swipe right is back, or Done on a row. Swipe left
   is the next tab, or puts a finished row back. Swipe down closes a Drawer.
   With a Sidebar, right opens it and left closes it.
+- **Tabs always swipe, and always stay at the top.** Every `Tabs` has its
+  panels in `TabsPanels`, and its `TabsList` right inside it, where it is
+  held at the top while the content scrolls. Tabs that are a whole page or a
+  whole Drawer take `fill`, and each panel scrolls on its own.
+- **The next swipe never waits for the last.** A page let go of is on its
+  way out, and the one under it can be swiped at once.
 - **A gesture follows the finger.** It moves from the first pixel past its
   start, gives with tension past its end, and settles with a spring from the
   speed it was let go at. A quick flick counts as much as a long drag. The

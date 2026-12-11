@@ -104,7 +104,7 @@ export const SHEET =
  * sheet when it is taller than the sheet may be.
  */
 export const SHEET_BODY =
-  'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,var(--safe-bottom,env(safe-area-inset-bottom)))]';
+  '[--surface:var(--popover)] [--surface-gutter:1rem] [--surface-pad:1rem] flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,var(--safe-bottom,env(safe-area-inset-bottom)))]';
 
 /** The small bar at a sheet's top that says it can be dragged. */
 export const SHEET_GRIP =
