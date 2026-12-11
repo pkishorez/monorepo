@@ -1,7 +1,7 @@
 import { Cause, Effect, Exit, Fiber, Stream } from 'effect';
 import type { Outcome } from '../../routing/index.ts';
-import { NDJSON, loadable, readAsk, writeLine } from '../app/protocol/index.ts';
-import type { RoutesOnWire, Wanted } from '../app/protocol/index.ts';
+import { NDJSON, loadable, readAsk, writeLine } from '../app/index.ts';
+import type { RoutesOnWire, Wanted } from '../app/index.ts';
 
 /*
  * The Loader RPC, answered: the places a request asks for read with their

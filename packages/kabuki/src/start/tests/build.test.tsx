@@ -4,7 +4,7 @@ import { Page, Router } from '../../routing/public.ts';
 import { Loading } from '../../routing/page/index.ts';
 import { View } from '../../react/index.ts';
 import { Start } from '../app/index.ts';
-import type { Build } from '../app/protocol/index.ts';
+import type { Build } from '../contract/index.ts';
 import { loading } from '../client/rpc.ts';
 import { cloudflare } from '../platform/cloudflare/index.ts';
 import { Start as Server, handler, prerender } from '../server/index.ts';

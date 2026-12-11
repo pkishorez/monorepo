@@ -1,5 +1,4 @@
-import type { Effect } from 'effect';
-import type { Scope } from 'effect';
+import type { Effect, Scope } from 'effect';
 import { expectTypeOf } from 'vitest';
 import { FakeWorld, Story } from '../index.ts';
 import type {
@@ -15,9 +14,9 @@ import {
   computerStories,
   device,
   worldOf,
+  accounts,
 } from './app.ts';
 import { computers } from './fakes.ts';
-import { accounts } from './app.ts';
 
 /*
  * A Story is typed by its Actor: a Message is the Actor's, or its Child's

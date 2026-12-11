@@ -116,7 +116,9 @@ app on a new build of the world and plays the path to it, then says what
 held.
 They are in [docs/stories.md](./docs/stories.md).
 
-Read the language in [CONTEXT.md](./CONTEXT.md), the decisions in
+What each part of Kabuki does, how they work together, and where a change
+goes, is in [docs/story.md](./docs/story.md). Read the language in
+[CONTEXT.md](./CONTEXT.md), the decisions in
 [docs/adr/](./docs/adr/), how the History works in
 [docs/history.md](./docs/history.md), an Actor's data in
 [docs/data.md](./docs/data.md), and Queries in

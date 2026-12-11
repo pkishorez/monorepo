@@ -7,21 +7,15 @@ import { View } from '../../react/index.ts';
 import type { LazyView } from '../../react/index.ts';
 import { tagsOf } from '../../routing/index.ts';
 import type { Served } from '../../routing/index.ts';
-import {
-  NOT_HERE,
-  NotHere,
-  PageContext,
-  serialize,
-} from '../app/protocol/index.ts';
+import { NOT_HERE, NotHere, PageContext, serialize } from '../app/index.ts';
 import type {
-  Assets,
-  Build,
   DocumentType,
-  Drawn,
+  DrawnPage,
   Page,
   ServedApp,
   Serving,
-} from '../app/protocol/index.ts';
+} from '../app/index.ts';
+import type { Assets, Build } from '../contract/index.ts';
 
 /*
  * Drawing one URL, purely: the Router's init at its Route, each page's
@@ -106,7 +100,7 @@ export const drawer = (
 
   /** The Document around `inside`, drawn whole, and the ids of the lazy Views it drew. */
   const html = async (
-    drawn: Drawn,
+    drawn: DrawnPage,
     inside: ReactNode,
     views: ReadonlySet<string>,
   ): Promise<string> => {

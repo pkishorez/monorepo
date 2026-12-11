@@ -1,4 +1,4 @@
-import type { Handler, Host, PageCache, Platform } from '../index.ts';
+import type { Handler, Host, PageCache, Platform } from '../contract/index.ts';
 
 /*
  * Start on Cloudflare Workers. `cloudflare()` is what the Vite plugin

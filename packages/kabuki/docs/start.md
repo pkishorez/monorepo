@@ -409,18 +409,22 @@ and a loaded Snapshot need every Actor.
 src/start/
   app/         what src/app writes, on both sides: Start.app and the Document's parts         @kestack/kabuki/start
     protocol/  what the server and the browser agree on: the Page, the Pages, the App Shell,
-               the Loader RPC's wire, the Static Data's files, the brand on Start.app
+               the Loader RPC's wire, the Static Data's paths, the brand on Start.app
   server/      the handler, the Loaders' Layers (Start.server), the RPC's answer, the Cache, @kestack/kabuki/start/server
                and prerender, what the build runs to draw the static pages
   client/      hydrating, for the browser entry the plugin writes                            @kestack/kabuki/start/client
-  platform/    the port each platform fills
+  platform/    the hosts Start runs on
+    contract/    the port each one fills: Platform, Handler, Host, PageCache
     cloudflare/  Cloudflare Workers: cloudflare() in vite, its serve in server
     nitro/       any host Nitro has a preset for: nitro() in vite, its serve in server
   vite/        the plugin, with each platform's adapter                                      @kestack/kabuki/start/vite
+  contract/    what the build tells the server: the Build, and where the Static Data is kept
 ```
 
-`server`, `client` and `vite` use `app/protocol`, never each other; `server`
-and `vite` use `platform`. An app imports `Start` from `@kestack/kabuki/start` in what
+`server` and `client` use `app`, and `server` and `vite` use `platform`,
+each through its index; `server`, `client` and `vite` never use each other.
+`vite` reads `contract` and never `app`, so the plugin loads no React.
+An app imports `Start` from `@kestack/kabuki/start` in what
 both sides run, and from `@kestack/kabuki/start/server` in
 `src/loaders.server`, so nothing of the server's reaches the browser's
 bundle.
@@ -429,11 +433,13 @@ bundle.
 
 Start's server knows no platform: it is a `Handler`, a `fetch` that takes
 each request with a `Host`, the platform's env and, if it has them, a
-`PageCache` and `files`, how it reads what the build wrote. Each platform's adapter fills that port from its own folder
-under `src/start/platform`. An app names it in `vite.config.ts`, from
+`PageCache` and `files`, how it reads what the build wrote. Each platform's adapter fills that port, `platform/contract`, from its own
+folder under `src/start/platform`. An app names it in `vite.config.ts`, from
 `@kestack/kabuki/start/vite`, and the server's entry the plugin writes
 imports only that adapter's `serve` from `@kestack/kabuki/start/server`, so
-a build carries only the adapter it names. Why is
+a build carries only the adapter it names. Another platform is another folder
+there, its two functions named in `platform/index.ts`, `vite/index.ts` and
+`server/index.ts`; nothing else in Start changes. Why is
 [ADR 0033](adr/0033-start-knows-no-platform.md).
 
 | Adapter             | Import                       | Builds for                                                                                                                                  | Hands Start                                                                                                                                                             |

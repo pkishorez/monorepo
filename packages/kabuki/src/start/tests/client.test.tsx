@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {} from '../../react/index.ts';
 import { registry } from '../../react/registry.ts';
 import { client } from '../client/index.ts';
-import type { Build } from '../app/protocol/index.ts';
+import type { Build } from '../contract/index.ts';
 import { handler, prerender } from '../server/index.ts';
 import { Start } from '../app/index.ts';
 import started, { AppView } from './app/src/app.tsx';

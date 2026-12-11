@@ -1,9 +1,42 @@
 export { Start } from './start.ts';
+export {
+  NDJSON,
+  NOT_HERE,
+  NotHere,
+  PAGES,
+  PATH,
+  PageContext,
+  RuntimeContext,
+  SHELL,
+  appOf,
+  branded,
+  dataFile,
+  dataPath,
+  loadable,
+  pageFile,
+  pagesOf,
+  readAsk,
+  readLine,
+  readPage,
+  refused,
+  segmentsOf,
+  serialize,
+  writeAsk,
+  writeLine,
+} from './protocol/index.ts';
+
 export type { DocumentProps, Drawn } from './document.tsx';
 export type {
   DocumentType,
+  Drawn as DrawnPage,
+  Line,
+  Page,
   PageInfo,
   Pages,
+  QueryCacheOptions,
+  RoutesOnWire,
+  ServedApp,
+  Serving,
   StartApp,
+  Wanted,
 } from './protocol/index.ts';
-export type { Attachment } from '../../react/index.ts';

@@ -9,21 +9,21 @@ import { QueryCache } from '../../query/index.ts';
 import type { Served } from '../../routing/index.ts';
 import { View } from '../../react/index.ts';
 import type { AppRuntime } from '../../react/index.ts';
-import { Start } from '../app/index.ts';
-import { browser } from '../../routing/index.ts';
 import {
+  Start,
   NOT_HERE,
   PageContext,
   RuntimeContext,
   appOf,
   readPage,
-} from '../app/protocol/index.ts';
+} from '../app/index.ts';
+import { browser } from '../../routing/index.ts';
 import type {
   QueryCacheOptions,
   ServedApp,
   Serving,
   StartApp,
-} from '../app/protocol/index.ts';
+} from '../app/index.ts';
 import { keptAnswer, loading } from './rpc.ts';
 
 /*

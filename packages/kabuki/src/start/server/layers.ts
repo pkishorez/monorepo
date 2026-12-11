@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from 'effect';
 import type { AnyLoader, RequiredBy, StaticOf } from '../../routing/index.ts';
-import { branded, refused } from '../app/protocol/index.ts';
+import { branded, refused } from '../app/index.ts';
 
 /*
  * What `src/loaders.server` hands Start: the Loaders, and what they Require

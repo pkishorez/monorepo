@@ -7,7 +7,12 @@ export type {
   Pages,
   StartApp,
 } from './app/index.ts';
-export type { Handler, Host, PageCache, Platform } from './platform/index.ts';
+export type {
+  Handler,
+  Host,
+  PageCache,
+  Platform,
+} from './platform/contract/index.ts';
 
 /** What the Vite plugin takes: the platform, and where the app's files are. */
 export type StartOptions = Parameters<typeof start>[0];

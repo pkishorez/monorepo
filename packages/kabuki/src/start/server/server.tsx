@@ -1,21 +1,15 @@
 import { Context, Effect, Exit, Layer, Scope, Stream } from 'effect';
 import { Loading } from '../../routing/index.ts';
-import { Start } from '../app/index.ts';
+import { Start, PAGES, PATH, SHELL, appOf, pagesOf } from '../app/index.ts';
 import type {
   Outcome,
   Place,
   RenderMode,
   Served,
 } from '../../routing/index.ts';
-import {
-  DATA,
-  PAGES,
-  PATH,
-  SHELL,
-  appOf,
-  pagesOf,
-} from '../app/protocol/index.ts';
-import type { Build, StartApp, Wanted } from '../app/protocol/index.ts';
+import { DATA } from '../contract/index.ts';
+import type { StartApp, Wanted } from '../app/index.ts';
+import type { Build } from '../contract/index.ts';
 import type { Handler, Host } from '../platform/index.ts';
 import { kept } from './cache.ts';
 import { keptOf } from './kept.ts';

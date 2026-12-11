@@ -1,9 +1,8 @@
 import { Cause, Effect, Exit, Layer } from 'effect';
 import { Loading, pathsOf } from '../../routing/index.ts';
 import type { Outcome, PlaceSchema, Served } from '../../routing/index.ts';
-import { Start } from '../app/index.ts';
 import {
-  DATA,
+  Start,
   SHELL,
   appOf,
   dataFile,
@@ -11,7 +10,8 @@ import {
   pageFile,
   segmentsOf,
   writeLine,
-} from '../app/protocol/index.ts';
+} from '../app/index.ts';
+import { DATA } from '../contract/index.ts';
 import { drawer } from './draw.tsx';
 import { serverOf } from './layers.ts';
 import { lifetimes } from './lifetimes.ts';

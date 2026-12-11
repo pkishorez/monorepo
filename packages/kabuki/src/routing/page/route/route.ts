@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import type { Exactly, Loaders, LoadersOf } from './loader.ts';
+import type { Exactly, Loaders, LoadersOf, RenderMode } from './loader.ts';
 import { merge } from './metadata.ts';
 import type { Metadata } from './metadata.ts';
 import { dotted } from './node.ts';
@@ -21,7 +21,6 @@ import type {
   Tree,
   Value,
 } from './node.ts';
-import type { RenderMode } from './loader.ts';
 import { allPlaces, pathsOf, placesOn } from './places.ts';
 import { decodeSegment, fit, match, write } from './url.ts';
 import { levelSchema, pick } from './values.ts';

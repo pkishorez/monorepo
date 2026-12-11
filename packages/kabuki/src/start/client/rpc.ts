@@ -1,14 +1,8 @@
 import { Cause, Effect, Layer, Stream } from 'effect';
 import { Loading } from '../../routing/index.ts';
 import type { Answer } from '../../routing/index.ts';
-import {
-  PATH,
-  dataPath,
-  loadable,
-  readLine,
-  writeAsk,
-} from '../app/protocol/index.ts';
-import type { Line, RoutesOnWire, Wanted } from '../app/protocol/index.ts';
+import { PATH, dataPath, loadable, readLine, writeAsk } from '../app/index.ts';
+import type { Line, RoutesOnWire, Wanted } from '../app/index.ts';
 
 /*
  * The Loader RPC, asked: the `Loading` behind the pages' Queries, one

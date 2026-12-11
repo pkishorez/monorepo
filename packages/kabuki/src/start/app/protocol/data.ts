@@ -18,13 +18,6 @@ import type { PlaceSchema } from '../../../routing/index.ts';
  *   /blog/hello  blog/hello.html
  */
 
-/** Where a build keeps the Static Data, from the client's files. */
-export const DATA = '_kabuki/data';
-
-/** Where one build's Static Data is served: `/_kabuki/data/<build>`, under Vite's `base`. */
-export const dataRoot = (base: string, build: string) =>
-  `${base}${DATA}/${encodeURIComponent(build)}`;
-
 /** What the Static Data needs of a place: its name, and the path params down to it. */
 type Kept = Pick<PlaceSchema, 'name' | 'params' | 'keys'>;
 

@@ -1,6 +1,6 @@
 {
   "$schema": "../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**", "src/start/platform/*/**"],
+  "ignore": ["**/tests/**"],
   "areas": {
     "src": {
       "preset": "default",
@@ -46,11 +46,17 @@
       ]
     },
     "src/start": {
-      "rules": {
-        "imports": {
-          "doors": ["app", "app/protocol", "platform", "platform/*"]
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/start/app",
+          "reason": "The server draws what Start.app made and the browser carries on from it, so both read the same app, Document and protocol."
+        },
+        {
+          "path": "src/start/platform",
+          "reason": "The Vite plugin builds for a platform and the server runs on it, so both read what a platform says."
         }
-      }
+      ]
     }
   }
 }

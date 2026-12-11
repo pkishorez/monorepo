@@ -1,12 +1,5 @@
 export { APP, appOf, branded, refused } from './brand.ts';
-export {
-  DATA,
-  dataFile,
-  dataPath,
-  dataRoot,
-  pageFile,
-  segmentsOf,
-} from './data.ts';
+export { dataFile, dataPath, pageFile, segmentsOf } from './data.ts';
 export { PAGES, SHELL, pagesOf } from './pages.ts';
 export {
   ID,
@@ -35,5 +28,5 @@ export type {
   StartApp,
 } from './brand.ts';
 export type { PageInfo, Pages } from './pages.ts';
-export type { Assets, Build, Drawn, Page, Script } from './page.ts';
+export type { Drawn, Page } from './page.ts';
 export type { Line, RoutesOnWire, Wanted } from './wire.ts';
