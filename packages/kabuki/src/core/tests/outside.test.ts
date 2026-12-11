@@ -1,7 +1,7 @@
 import { Effect, Fiber, Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { Actor } from '../index.ts';
+import { Actor } from '../public.ts';
 import type { LiveInstance, Sent } from '../runtime/index.ts';
 import {
   line,

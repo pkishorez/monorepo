@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { expectTypeOf } from 'vitest';
-import { Actor, History, Snapshot } from '../index.ts';
-import type { Address, Runtime } from '../index.ts';
+import { Actor, History, Snapshot } from '../public.ts';
+import type { Address, Runtime } from '../public.ts';
 import type {
   Entry,
   HistoryEntry,

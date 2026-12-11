@@ -6,7 +6,7 @@ import { prerender } from 'react-dom/static';
 import { Context, Effect, Layer, Schema } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Actor, History, Runtime } from '../../core/index.ts';
-import type { SavedHistory } from '../../core/history/index.ts';
+import type { SavedHistory } from '../../core/index.ts';
 import { Kabuki, View } from '../index.ts';
 import type { AppRuntime, AppSetup } from '../view/index.ts';
 import { registry } from '../view/registry.ts';

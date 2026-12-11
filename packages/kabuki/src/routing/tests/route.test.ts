@@ -3,9 +3,9 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { View } from '../../react/index.ts';
 import type { Navigation } from '../index.ts';
 import { Page, Router } from '../index.ts';
-import type { Types } from '../../core/actor/index.ts';
-import type { Stopped } from '../../core/runtime/index.ts';
-import type { LiveInstance } from '../../core/runtime/index.ts';
+import type { Types } from '../../core/index.ts';
+import type { Stopped } from '../../core/public.ts';
+import type { LiveInstance } from '../../core/types.ts';
 import { tagsOf } from '../route/index.ts';
 import type { PageFailure, RedirectTo } from '../page/index.ts';
 

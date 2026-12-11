@@ -1,7 +1,7 @@
 import { Effect, Layer, Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Actor, Command, Runtime } from '../index.ts';
+import { Actor, Command, Runtime } from '../public.ts';
 import { SignIn, started, settle, timed } from './fixtures.ts';
 
 /* The Work report: what the running app is doing, read from the Runtime alone. */

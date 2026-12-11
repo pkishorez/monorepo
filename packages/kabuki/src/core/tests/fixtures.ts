@@ -17,7 +17,7 @@ import {
   History,
   Runtime,
   Snapshot,
-} from '../index.ts';
+} from '../public.ts';
 import type { Entry, From, HistoryEntry, Instance, Sent } from '../types.ts';
 
 /* The Actors, Layers and helpers the core tests share. */

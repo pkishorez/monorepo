@@ -1,4 +1,4 @@
-import type { AnyActor } from '../../actor/index.ts';
+import type { AnyActor } from '../../../actor/index.ts';
 
 /*
  * The Address: who an Instance is and where it lives, as one path from the

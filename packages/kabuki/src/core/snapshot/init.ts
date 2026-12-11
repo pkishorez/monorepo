@@ -1,6 +1,6 @@
-import type { ActorDefinition } from '../../actor/index.ts';
-import type { Address } from '../address/index.ts';
-import type { Snapshot } from '../instance/index.ts';
+import type { ActorDefinition } from '../actor/index.ts';
+import type { Address } from './instance/address/index.ts';
+import type { Snapshot } from './instance/index.ts';
 import { create } from './invoke.ts';
 
 /*

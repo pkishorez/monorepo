@@ -2,8 +2,8 @@ import { Effect, Option, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { TestClock } from 'effect/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Actor, History, Runtime, Snapshot } from '../index.ts';
-import type { Address } from '../index.ts';
+import { Actor, History, Runtime, Snapshot } from '../public.ts';
+import type { Address } from '../public.ts';
 import type { Entry, SavedHistory } from '../types.ts';
 import { line, historyOf, scoped, tagOf, messageOf } from './fixtures.ts';
 

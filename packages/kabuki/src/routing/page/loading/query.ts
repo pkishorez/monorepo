@@ -1,6 +1,6 @@
 import { Effect, Option, Schema } from 'effect';
 import type { Scope } from 'effect';
-import { canonical } from '../../../core/snapshot/index.ts';
+import { canonical } from '../../../core/index.ts';
 import { Query, QueryCache, QueryResult } from '../../../query/index.ts';
 
 type AnyQuery = Query<any, any, any, any>;

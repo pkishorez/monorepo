@@ -1,7 +1,7 @@
-import type { ActorDefinition, Tagged } from '../../actor/index.ts';
-import type { Address } from '../address/index.ts';
-import { changesOf, instanceAt, pathTo } from '../instance/index.ts';
-import type { Change, Snapshot } from '../instance/index.ts';
+import type { ActorDefinition, Tagged } from '../actor/index.ts';
+import type { Address } from './instance/address/index.ts';
+import { changesOf, instanceAt, pathTo } from './instance/index.ts';
+import type { Change, Snapshot } from './instance/index.ts';
 import type { From } from './entry.ts';
 import { next } from './next.ts';
 import type { Played } from './next.ts';

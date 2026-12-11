@@ -11,7 +11,7 @@ import {
 } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { Actor, Command } from '../index.ts';
+import { Actor, Command } from '../public.ts';
 import { Stopped } from '../runtime/index.ts';
 import {
   line,

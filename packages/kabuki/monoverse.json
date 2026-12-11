@@ -1,0 +1,26 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "ignore": ["**/tests/**"],
+  "areas": {
+    "src/core": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/core",
+          "reason": "Every other layer is built on Actors and the Snapshots, Runtimes and Histories they make, and core knows none of them."
+        },
+        {
+          "path": "src/core/actor",
+          "reason": "A Snapshot is of Actors, the Runtime runs them and the History plays them again, so all three read what an Actor is."
+        },
+        {
+          "path": "src/core/snapshot",
+          "reason": "The Runtime keeps the Snapshot alive and the History goes back to an earlier one, and neither is part of the other."
+        }
+      ]
+    },
+    "src/react": { "preset": "default" },
+    "src/query": { "preset": "default" },
+    "src/fake": { "preset": "default" }
+  }
+}

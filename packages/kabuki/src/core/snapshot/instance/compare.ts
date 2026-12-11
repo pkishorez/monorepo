@@ -1,6 +1,6 @@
 import { Equal } from 'effect';
 import type { ActorDefinition, DataEntry, Tagged } from '../../actor/index.ts';
-import type { Address } from '../address/index.ts';
+import type { Address } from './address/index.ts';
 import { heldOf } from './data.ts';
 import type { Instance } from './instance.ts';
 import { isMany } from './walk.ts';

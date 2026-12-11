@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { expect, it } from 'vitest';
 import { Page, Router } from '../index.ts';
-import type { Types } from '../../core/actor/index.ts';
+import type { Types } from '../../core/index.ts';
 
 /*
  * A page's build moves the app with the router read down from the pages'

@@ -1,7 +1,6 @@
 import { Effect, Option } from 'effect';
-import type { AnyActor } from '../../core/actor/index.ts';
-import { Snapshot } from '../../core/snapshot/index.ts';
-import type { Instance } from '../../core/snapshot/index.ts';
+import type { AnyActor, Instance } from '../../core/index.ts';
+import { Snapshot } from '../../core/index.ts';
 import { QueryCache } from '../../query/index.ts';
 import type { QueryResult } from '../../query/index.ts';
 import { dataKeyOf, readsOn } from '../page/index.ts';

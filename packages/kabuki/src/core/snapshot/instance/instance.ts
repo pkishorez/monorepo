@@ -7,7 +7,7 @@ import type {
   Types,
   ValueOf,
 } from '../../actor/index.ts';
-import type { Address } from '../address/index.ts';
+import type { Address } from './address/index.ts';
 
 /*
  * The app as data: one Snapshot of every Instance. An Instance holds only

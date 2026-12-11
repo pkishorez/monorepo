@@ -1,7 +1,7 @@
 import { Effect, Layer, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Actor, Command, History, Runtime } from '../../core/index.ts';
-import type { Entry } from '../../core/snapshot/index.ts';
+import type { Entry } from '../../core/types.ts';
 import { Mutation, QueryCache } from '../index.ts';
 import { cached, server, wait, weatherQuery } from './fixtures.ts';
 

@@ -1,9 +1,9 @@
-import type { ActorDefinition } from '../../actor/index.ts';
+import type { ActorDefinition } from '../actor/index.ts';
 import { Equal } from 'effect';
-import { childAddress, counterOf, keyOf } from '../address/index.ts';
-import type { Address } from '../address/index.ts';
-import { heldOf, isMany } from '../instance/index.ts';
-import type { Instance } from '../instance/index.ts';
+import { childAddress, counterOf, keyOf } from './instance/address/index.ts';
+import type { Address } from './instance/address/index.ts';
+import { heldOf, isMany } from './instance/index.ts';
+import type { Instance } from './instance/index.ts';
 
 /*
  * Invoke: each Child's Condition, read from what the parent holds, its

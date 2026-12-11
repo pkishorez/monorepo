@@ -1,5 +1,5 @@
 import type { AnyActor, Types } from '../actor/index.ts';
-import type { Address } from './address/index.ts';
+import type { Address } from './instance/address/index.ts';
 import {
   changesOf,
   instanceAt,
@@ -13,8 +13,10 @@ import type {
   Snapshot as Of,
   WantedWorker,
 } from './instance/index.ts';
-import { initial, next as nextOf } from './next/index.ts';
-import type { Entry, Played } from './next/index.ts';
+import type { Entry } from './entry.ts';
+import { initial } from './init.ts';
+import { next as nextOf } from './next.ts';
+import type { Played } from './next.ts';
 import { load as loadSaved, save as saveOf } from './saved.ts';
 import type { SavedSnapshot } from './saved.ts';
 

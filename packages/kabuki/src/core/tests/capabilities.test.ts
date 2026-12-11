@@ -1,7 +1,7 @@
 import { Effect, Layer, Option, SubscriptionRef } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Actor, Runtime } from '../index.ts';
+import { Actor, Runtime } from '../public.ts';
 import {
   Server,
   Session,

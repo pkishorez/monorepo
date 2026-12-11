@@ -24,9 +24,9 @@
   ],
   "exports": {
     ".": {
-      "@kestack/source": "./src/core/index.ts",
-      "types": "./dist/core/index.d.ts",
-      "default": "./dist/core/index.js"
+      "@kestack/source": "./src/core/public.ts",
+      "types": "./dist/core/public.d.ts",
+      "default": "./dist/core/public.js"
     },
     "./types": {
       "@kestack/source": "./src/core/types.ts",
@@ -102,7 +102,7 @@
   "scripts": {
     "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
     "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc && laymos lint",
+    "lint": "vp check && pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -121,11 +121,11 @@
     }
   },
   "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "effect": "catalog:",
     "jsdom": "catalog:",
-    "laymos": "workspace:*",
     "motion": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

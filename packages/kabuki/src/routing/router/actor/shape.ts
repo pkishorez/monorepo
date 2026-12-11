@@ -12,8 +12,8 @@ import type {
 } from '../../route/index.ts';
 import { Schema } from 'effect';
 import type { Effect } from 'effect';
-import { Actor } from '../../../core/actor/index.ts';
-import type { Command } from '../../../core/actor/index.ts';
+import { Actor } from '../../../core/index.ts';
+import type { Command } from '../../../core/index.ts';
 import { moveOptions, reloadOptions } from '../../route/index.ts';
 import type { AnyPageDefinition } from '../../page/index.ts';
 import type { ScrollRestorationOptions } from '../scroll/index.ts';

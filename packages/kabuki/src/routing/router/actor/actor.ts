@@ -1,5 +1,5 @@
 import { Effect, Layer, Stream } from 'effect';
-import type { AnyActor } from '../../../core/actor/index.ts';
+import type { AnyActor } from '../../../core/index.ts';
 import { Moving } from '../../page/index.ts';
 import type { AnyPageBuild } from '../../page/index.ts';
 import { Navigation } from '../../route/index.ts';

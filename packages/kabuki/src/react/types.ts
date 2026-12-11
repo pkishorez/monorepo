@@ -1,4 +1,4 @@
-import type { Defined, Only } from '../core/actor/index.ts';
+import type { Defined, Only } from '../core/index.ts';
 import type { Root } from './view/index.ts';
 
 export type {

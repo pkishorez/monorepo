@@ -2,8 +2,8 @@ import { Effect, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
-import { Actor, Address, History, Snapshot } from '../index.ts';
-import type { Runtime } from '../index.ts';
+import { Actor, Address, History, Snapshot } from '../public.ts';
+import type { Runtime } from '../public.ts';
 import type { Instance } from '../types.ts';
 import {
   historyOf,

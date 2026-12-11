@@ -1,7 +1,7 @@
 import { Effect, Exit, Layer, Schema, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
-import { Actor, History, Runtime, Snapshot } from '../index.ts';
+import { Actor, History, Runtime, Snapshot } from '../public.ts';
 import type { AnyActor, Entry } from '../types.ts';
 import {
   Auth,

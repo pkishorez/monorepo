@@ -1,5 +1,5 @@
 import type { ActorDefinition, Encoding } from '../actor/index.ts';
-import { counterOf, segmentToward } from './address/index.ts';
+import { counterOf, segmentToward } from './instance/address/index.ts';
 import { isMany, slotOf } from './instance/index.ts';
 import type { Instance, Snapshot } from './instance/index.ts';
 

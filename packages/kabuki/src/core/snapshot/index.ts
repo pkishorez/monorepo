@@ -1,9 +1,5 @@
 export { Snapshot } from './snapshot.ts';
-export { Address } from './address/index.ts';
-
-// What the Runtime and the History are built from.
-export { fits } from './saved.ts';
-export { keyOf, within } from './address/index.ts';
+export { Address } from './instance/address/index.ts';
 export {
   actorAt,
   actorFor,
@@ -16,10 +12,10 @@ export {
   pathTo,
   wanted,
 } from './instance/index.ts';
-export { next, tryMessage } from './next/index.ts';
+export { next } from './next.ts';
+export { tryMessage } from './try.ts';
 
 export type { SavedSnapshot } from './saved.ts';
-export type { Parsed, Segment } from './address/index.ts';
 export type {
   BeforeAfter,
   Change,
@@ -28,13 +24,5 @@ export type {
   WantedWorker,
   Whole,
 } from './instance/index.ts';
-export type {
-  Asked,
-  DataSetEntry,
-  Emitted,
-  Entry,
-  From,
-  MessageEntry,
-  Played,
-  Tried,
-} from './next/index.ts';
+export type { DataSetEntry, Entry, From, MessageEntry } from './entry.ts';
+export type { Asked, Tried } from './try.ts';

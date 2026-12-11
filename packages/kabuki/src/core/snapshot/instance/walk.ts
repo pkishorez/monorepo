@@ -1,6 +1,6 @@
 import type { ActorDefinition } from '../../actor/index.ts';
-import { parse, within } from '../address/index.ts';
-import type { Segment } from '../address/index.ts';
+import { parse, within } from './address/index.ts';
+import type { Segment } from './address/index.ts';
 import type { Instance } from './instance.ts';
 
 /*

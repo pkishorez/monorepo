@@ -9,14 +9,7 @@ export {
 } from './walk.ts';
 export { wanted, workersOf } from './wanted.ts';
 export { changesOf } from './compare.ts';
-export {
-  argsFor,
-  canonical,
-  encodedOf,
-  entryFor,
-  heldOf,
-  keyFor,
-} from './data.ts';
+export { argsFor, canonical, encodedOf, heldOf, keyFor } from './data.ts';
 
 export type { Instance, Kept, Snapshot } from './instance.ts';
 export type { Step } from './walk.ts';

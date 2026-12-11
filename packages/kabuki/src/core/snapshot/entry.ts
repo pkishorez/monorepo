@@ -1,5 +1,5 @@
-import type { Tagged } from '../../actor/index.ts';
-import type { Address } from '../address/index.ts';
+import type { Tagged } from '../actor/index.ts';
+import type { Address } from './instance/address/index.ts';
 
 /**
  * Who Sent a Message, or set a value: the Instance, and what in it did: its

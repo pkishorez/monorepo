@@ -10,7 +10,7 @@ import {
   Schema,
 } from 'effect';
 import type { Fiber, Scope } from 'effect';
-import { Command } from '../core/actor/index.ts';
+import { Command } from '../core/index.ts';
 import type { AnyQuery, Query, QueryPatch } from './query.ts';
 import { QueryDefect } from './result.ts';
 import type { QueryResult } from './result.ts';

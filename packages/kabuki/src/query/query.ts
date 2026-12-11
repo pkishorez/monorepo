@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import type { Scope, Effect } from 'effect';
-import { Command } from '../core/actor/index.ts';
-import type { DataWritten } from '../core/actor/index.ts';
+import { Command } from '../core/index.ts';
+import type { DataWritten } from '../core/index.ts';
 import { QueryCache } from './cache.ts';
 import { QueryResult } from './result.ts';
 import type { Codec } from './result.ts';

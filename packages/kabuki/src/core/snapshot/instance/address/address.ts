@@ -1,4 +1,4 @@
-import type { AnyActor, Blueprint } from '../../actor/index.ts';
+import type { AnyActor, Blueprint } from '../../../actor/index.ts';
 import { parse as read, within as under } from './path.ts';
 import type { Address as Of, Parsed } from './path.ts';
 

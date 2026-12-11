@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { Actor, Snapshot } from '../index.ts';
+import { Actor, Snapshot } from '../public.ts';
 import type { LiveInstance, Sent } from '../runtime/index.ts';
 import {
   Auth,

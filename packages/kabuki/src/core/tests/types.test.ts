@@ -1,6 +1,6 @@
 import { Effect, Schema, Stream } from 'effect';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { Actor } from '../index.ts';
+import { Actor } from '../public.ts';
 import type { OperationsOf, SelfOf, UpdatesOf, WorkersOf } from '../types.ts';
 
 const KettleShape = Actor.define('Kettle', {

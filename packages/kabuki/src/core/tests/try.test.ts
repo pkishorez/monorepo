@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { Actor, Command } from '../index.ts';
+import { Actor, Command } from '../public.ts';
 import type { Tried } from '../types.ts';
 import type { LiveInstance } from '../runtime/index.ts';
 import { historyOf, run, scoped, send } from './fixtures.ts';

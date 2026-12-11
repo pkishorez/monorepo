@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Actor } from '../../core/index.ts';
-import type { Address, Snapshot } from '../../core/index.ts';
-import type { Instance } from '../../core/snapshot/index.ts';
+import type { Address, Snapshot, Instance } from '../../core/index.ts';
 import { makeDrawn } from '../view/drawn.ts';
 
 /*

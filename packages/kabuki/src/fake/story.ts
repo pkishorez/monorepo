@@ -4,8 +4,8 @@ import type {
   KidsIn,
   Tagged,
   Types,
-} from '../core/actor/index.ts';
-import type { Instance } from '../core/snapshot/index.ts';
+  Instance,
+} from '../core/index.ts';
 
 /*
  * A Story is one moment in an app's life in fake mode: what happens, and

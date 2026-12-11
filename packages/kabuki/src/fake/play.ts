@@ -1,8 +1,12 @@
 import { Effect, Exit, Layer, Option, Scope, Stream } from 'effect';
-import type { ActorDefinition, AnyActor, Tagged } from '../core/actor/index.ts';
-import { Runtime } from '../core/runtime/index.ts';
-import type { Needs } from '../core/runtime/index.ts';
-import type { Instance } from '../core/snapshot/index.ts';
+import type {
+  ActorDefinition,
+  AnyActor,
+  Tagged,
+  Needs,
+  Instance,
+} from '../core/index.ts';
+import { Runtime } from '../core/index.ts';
 import { placed } from './story.ts';
 import type {
   ControlStep,

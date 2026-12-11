@@ -1,8 +1,8 @@
 import { Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Actor, History, Snapshot } from '../index.ts';
-import type { Runtime } from '../index.ts';
+import { Actor, History, Snapshot } from '../public.ts';
+import type { Runtime } from '../public.ts';
 import {
   fork,
   line,

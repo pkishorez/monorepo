@@ -1,9 +1,9 @@
 import { Array as Arr } from 'effect';
-import type { ActorDefinition, Tagged } from '../../actor/index.ts';
-import { keyOf } from '../address/index.ts';
-import type { Address } from '../address/index.ts';
-import { encodedOf, heldOf, pathTo, replace } from '../instance/index.ts';
-import type { Instance, Snapshot, Step } from '../instance/index.ts';
+import type { ActorDefinition, Tagged } from '../actor/index.ts';
+import { keyOf } from './instance/address/index.ts';
+import type { Address } from './instance/address/index.ts';
+import { encodedOf, heldOf, pathTo, replace } from './instance/index.ts';
+import type { Instance, Snapshot, Step } from './instance/index.ts';
 import type { DataSetEntry, Entry, From, MessageEntry } from './entry.ts';
 import { enter, follow } from './invoke.ts';
 

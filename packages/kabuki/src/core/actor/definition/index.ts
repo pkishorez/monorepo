@@ -1,7 +1,6 @@
 export { RUN } from './definition.ts';
 export type {
   ActorDefinition,
-  AnyKey,
   AnyHeld,
   Check,
   DataDefinition,

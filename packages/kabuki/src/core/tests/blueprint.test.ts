@@ -1,6 +1,6 @@
 import { Effect, Schema, SchemaAST } from 'effect';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { Actor, Blueprint } from '../index.ts';
+import { Actor, Blueprint } from '../public.ts';
 import type { LiveInstance } from '../types.ts';
 import {
   Auth,

@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { Actor } from '../../core/actor/index.ts';
+import { Actor } from '../../core/index.ts';
 import type {
   ActorType,
   AnyActor,
@@ -30,7 +30,7 @@ import type {
   Undeclared,
   Unprovided,
   Unread,
-} from '../../core/actor/index.ts';
+} from '../../core/index.ts';
 import { QueryCache } from '../../query/index.ts';
 import type { Query, QueryResult } from '../../query/index.ts';
 import {
