@@ -10,7 +10,7 @@ import {
   keepSubscribed,
   server as websocketServer,
   type HibernatingSocket,
-} from '../rpc/websocket/index.ts';
+} from '../rpc/transport/websocket/index.ts';
 
 it('connects the socket client to the hibernating server and refreshes Middleware credentials on reconnect', async () => {
   vi.stubGlobal('WebSocketRequestResponsePair', class {});

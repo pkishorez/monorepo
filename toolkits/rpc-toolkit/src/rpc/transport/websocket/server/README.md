@@ -87,7 +87,7 @@ socket map — is internal and never surfaces.
 
 ## Install
 
-See the [package README](../../../../README.md#install) for peer-dependency rules.
+See the [package README](../../../../../README.md#install) for peer-dependency rules.
 
 Alchemy is **not** a dependency. The package talks to two structural ports — `state`
 (`getWebSockets` + `setWebSocketAutoResponse`) and `upgrade` — which `@alchemy.run/cloudflare`

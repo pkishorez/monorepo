@@ -86,9 +86,9 @@ describe('one door per Transport', () => {
       `import { client } from '@kestack/rpc-toolkit/rpc/http';
        export const used = client;`,
     );
-    expect(from(modules, 'rpc/http')).not.toEqual([]);
-    expect(from(modules, 'rpc/websocket')).toEqual([]);
-    expect(from(modules, 'rpc/in-process')).toEqual([]);
+    expect(from(modules, 'rpc/transport/http')).not.toEqual([]);
+    expect(from(modules, 'rpc/transport/websocket')).toEqual([]);
+    expect(from(modules, 'rpc/transport/in-process')).toEqual([]);
     expect(from(modules, 'http-api')).toEqual([]);
     expect(code).not.toContain(WEBSOCKET_SERVER_ID);
     expect(code).not.toContain('toWebHandlerLayer');
@@ -99,10 +99,10 @@ describe('one door per Transport', () => {
       `import { client, keepSubscribed } from '@kestack/rpc-toolkit/rpc/websocket';
        export const used = [client, keepSubscribed];`,
     );
-    expect(from(modules, 'rpc/websocket/client')).not.toEqual([]);
-    expect(from(modules, 'rpc/websocket/server')).toEqual([]);
-    expect(from(modules, 'rpc/http')).toEqual([]);
-    expect(from(modules, 'rpc/in-process')).toEqual([]);
+    expect(from(modules, 'rpc/transport/websocket/client')).not.toEqual([]);
+    expect(from(modules, 'rpc/transport/websocket/server')).toEqual([]);
+    expect(from(modules, 'rpc/transport/http')).toEqual([]);
+    expect(from(modules, 'rpc/transport/in-process')).toEqual([]);
     expect(code).not.toContain(WEBSOCKET_SERVER_ID);
   }, 60_000);
 
@@ -111,7 +111,7 @@ describe('one door per Transport', () => {
       `import { server } from '@kestack/rpc-toolkit/rpc/websocket';
        export const used = server;`,
     );
-    expect(from(modules, 'rpc/websocket/server')).not.toEqual([]);
+    expect(from(modules, 'rpc/transport/websocket/server')).not.toEqual([]);
     expect(code).toContain(WEBSOCKET_SERVER_ID);
   }, 60_000);
 
@@ -120,9 +120,9 @@ describe('one door per Transport', () => {
       `import { client } from '@kestack/rpc-toolkit/rpc/in-process';
        export const used = client;`,
     );
-    expect(from(modules, 'rpc/in-process')).not.toEqual([]);
-    expect(from(modules, 'rpc/http')).toEqual([]);
-    expect(from(modules, 'rpc/websocket')).toEqual([]);
+    expect(from(modules, 'rpc/transport/in-process')).not.toEqual([]);
+    expect(from(modules, 'rpc/transport/http')).toEqual([]);
+    expect(from(modules, 'rpc/transport/websocket')).toEqual([]);
   }, 60_000);
 
   it('rpc middleware: no Transport and no http-api middleware', async () => {
@@ -131,9 +131,9 @@ describe('one door per Transport', () => {
        export const Role = middleware()('app/Role');`,
     );
     expect(from(modules, 'rpc/middleware')).not.toEqual([]);
-    expect(from(modules, 'rpc/http')).toEqual([]);
-    expect(from(modules, 'rpc/websocket')).toEqual([]);
-    expect(from(modules, 'rpc/in-process')).toEqual([]);
+    expect(from(modules, 'rpc/transport/http')).toEqual([]);
+    expect(from(modules, 'rpc/transport/websocket')).toEqual([]);
+    expect(from(modules, 'rpc/transport/in-process')).toEqual([]);
     expect(from(modules, 'http-api')).toEqual([]);
   }, 60_000);
 

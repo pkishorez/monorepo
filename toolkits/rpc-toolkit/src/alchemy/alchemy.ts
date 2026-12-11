@@ -7,7 +7,7 @@ import {
   server,
   type ConnectionSlot,
   type StreamStore,
-} from '../rpc/websocket/index.ts';
+} from '../rpc/transport/websocket/index.ts';
 
 /** Effect RPC over an Alchemy Worker service binding: Alchemy's `Cloudflare.RpcWorker`. */
 export const RpcWorker = Cloudflare.RpcWorker;

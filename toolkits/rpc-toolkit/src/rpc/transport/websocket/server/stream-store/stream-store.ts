@@ -1,5 +1,5 @@
 import type { Effect, Option } from 'effect';
-import type { HibernatingSocket } from '../durable-object-state.ts';
+import type { HibernatingSocket } from '../contract/index.ts';
 
 /** A streaming call exactly as the client sent it, headers included, still encoded. */
 export interface StreamRequest {

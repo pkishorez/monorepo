@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   sqliteStreamStore,
   type StreamRequest,
-} from '../rpc/websocket/index.ts';
+} from '../rpc/transport/websocket/index.ts';
 import { socket, stores } from './harness.ts';
 
 const request = (id: string): StreamRequest => ({

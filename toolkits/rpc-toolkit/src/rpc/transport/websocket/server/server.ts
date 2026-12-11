@@ -33,7 +33,7 @@ import type {
   HibernatingSocket,
   HibernationState,
   Upgrade,
-} from './durable-object-state.ts';
+} from './contract/index.ts';
 
 /**
  * Per-connection state: computed once from the upgrade request, persisted on
@@ -452,4 +452,4 @@ export type {
   HibernatingSocket,
   HibernationState,
   Upgrade,
-} from './durable-object-state.ts';
+} from './contract/index.ts';

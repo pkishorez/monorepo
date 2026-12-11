@@ -84,9 +84,9 @@ const HTTP_API_BUILDER = '/effect/dist/http-api/HttpApiBuilder.';
 const FAKE = '/auth-toolkit/src/guard/fake/';
 const FAKE_MARK = 'kestack-fake';
 const TRANSPORTS = [
-  '/rpc-toolkit/dist/rpc/http/',
-  '/rpc-toolkit/dist/rpc/websocket/',
-  '/rpc-toolkit/dist/rpc/in-process/',
+  '/rpc-toolkit/dist/rpc/transport/http/',
+  '/rpc-toolkit/dist/rpc/transport/websocket/',
+  '/rpc-toolkit/dist/rpc/transport/in-process/',
 ];
 
 describe('what the Guard leaves out', () => {
@@ -153,7 +153,7 @@ describe('what the Guard leaves out', () => {
          Layer.mergeAll(Handlers, auth.rpc({ url: 'https://auth.test' })),
        );`,
     );
-    expect(has('/rpc-toolkit/dist/rpc/http/')).toBe(true);
+    expect(has('/rpc-toolkit/dist/rpc/transport/http/')).toBe(true);
     expect(has(HTTP_API_BUILDER)).toBe(false);
     expect(has(FAKE)).toBe(false);
   }, 60_000);

@@ -6,7 +6,7 @@ import {
   attachmentStreamStore,
   type HibernatingSocket,
   sqliteStreamStore,
-} from '../rpc/websocket/index.ts';
+} from '../rpc/transport/websocket/index.ts';
 
 /** A stand-in for a Durable Object's `storage`, over an in-memory node:sqlite. */
 export const durableObjectStorage = () => {

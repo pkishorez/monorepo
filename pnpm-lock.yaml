@@ -2705,6 +2705,9 @@ importers:
       '@effect/platform-node':
         specifier: 4.1.5
         version: 4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1))
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../devtools/monoverse
       '@kestack/std-toolkit':
         specifier: workspace:*
         version: link:../std-toolkit
@@ -2723,9 +2726,6 @@ importers:
       effect:
         specifier: 4.1.5
         version: 4.1.5
-      laymos:
-        specifier: workspace:*
-        version: link:../../devtools/laymos
       typescript:
         specifier: catalog:typescript6
         version: '@typescript/typescript6@6.0.2'

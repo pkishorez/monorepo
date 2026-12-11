@@ -1,5 +1,5 @@
 import { Effect, Option, Schema } from 'effect';
-import type { HibernatingSocket } from '../durable-object-state.ts';
+import type { HibernatingSocket } from '../contract/index.ts';
 import type { StreamStore } from './stream-store.ts';
 
 const HandlerRequest = /*#__PURE__*/ Schema.Struct({

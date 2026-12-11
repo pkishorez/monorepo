@@ -30,24 +30,24 @@
       "default": "./dist/rpc/index.js"
     },
     "./rpc/http": {
-      "@kestack/source": "./src/rpc/http/index.ts",
-      "types": "./dist/rpc/http/index.d.ts",
-      "default": "./dist/rpc/http/index.js"
+      "@kestack/source": "./src/rpc/transport/http/index.ts",
+      "types": "./dist/rpc/transport/http/index.d.ts",
+      "default": "./dist/rpc/transport/http/index.js"
     },
     "./rpc/websocket": {
-      "@kestack/source": "./src/rpc/websocket/index.ts",
-      "types": "./dist/rpc/websocket/index.d.ts",
-      "default": "./dist/rpc/websocket/index.js"
+      "@kestack/source": "./src/rpc/transport/websocket/index.ts",
+      "types": "./dist/rpc/transport/websocket/index.d.ts",
+      "default": "./dist/rpc/transport/websocket/index.js"
     },
     "./rpc/in-process": {
-      "@kestack/source": "./src/rpc/in-process/index.ts",
-      "types": "./dist/rpc/in-process/index.d.ts",
-      "default": "./dist/rpc/in-process/index.js"
+      "@kestack/source": "./src/rpc/transport/in-process/index.ts",
+      "types": "./dist/rpc/transport/in-process/index.d.ts",
+      "default": "./dist/rpc/transport/in-process/index.js"
     },
     "./rpc/message-port": {
-      "@kestack/source": "./src/rpc/message-port/index.ts",
-      "types": "./dist/rpc/message-port/index.d.ts",
-      "default": "./dist/rpc/message-port/index.js"
+      "@kestack/source": "./src/rpc/transport/message-port/index.ts",
+      "types": "./dist/rpc/transport/message-port/index.d.ts",
+      "default": "./dist/rpc/transport/message-port/index.js"
     },
     "./rpc/version-gap": {
       "@kestack/source": "./src/rpc/version-gap/index.ts",
@@ -68,7 +68,7 @@
   "scripts": {
     "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
     "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc && laymos lint",
+    "lint": "vp check && pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -81,13 +81,13 @@
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",
     "@effect/platform-node": "catalog:",
+    "@kestack/monoverse": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
     "alchemy": "catalog:",
     "effect": "catalog:",
-    "laymos": "workspace:*",
     "typescript": "catalog:typescript6",
     "vite": "catalog:",
     "vitest": "catalog:"

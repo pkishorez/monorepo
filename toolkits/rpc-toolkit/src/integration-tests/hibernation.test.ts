@@ -11,7 +11,7 @@ import {
   type ConnectionSlot,
   type HibernatingSocket,
   type StreamStore,
-} from '../rpc/websocket/index.ts';
+} from '../rpc/transport/websocket/index.ts';
 import { accept, socket, stores, watch, type TestSocket } from './harness.ts';
 
 class Forbidden extends Schema.Error<Forbidden>('replay/Forbidden')({

@@ -7,7 +7,7 @@ import { NodeHttpServer } from '@effect/platform-node';
 import { describe, expect, it } from 'vitest';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 import { OnOutdated } from '@kestack/std-toolkit/replica';
-import { client } from '../websocket/index.ts';
+import { client } from '../transport/websocket/index.ts';
 import { versionedClient, VersionGap } from './index.ts';
 
 /*

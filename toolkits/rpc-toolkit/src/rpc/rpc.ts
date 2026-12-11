@@ -13,12 +13,12 @@ export { make as middleware } from './middleware/index.ts';
  * before the caller sees it: how a Client Implementation reacts to an answer,
  * since its `next` only sends. `next(request).pipe(onExit(observer))`.
  */
-export { onExit } from './on-exit/index.ts';
+export { onExit } from './transport/on-exit/index.ts';
 
 // Each Transport is its own subpath (`rpc/http`, `rpc/websocket`,
 // `rpc/in-process`), so an app imports only the Transports it uses.
 
-export type { ExitObserver } from './on-exit/index.ts';
+export type { ExitObserver } from './transport/on-exit/index.ts';
 export type {
   ClientImpl as MiddlewareClient,
   Middleware,

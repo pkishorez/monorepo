@@ -10,7 +10,7 @@ import {
 } from 'effect/http-api';
 import { describe, expect, it } from 'vitest';
 
-import { make } from './index.ts';
+import { make } from './middleware.ts';
 
 class CurrentUser extends Context.Service<
   CurrentUser,
