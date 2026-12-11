@@ -6,6 +6,7 @@ import type { Build, Update } from '../contract/index.ts';
 export interface Reported {
   readonly running: Build;
   readonly update: Update;
+  readonly lookForNewer: () => Promise<void>;
 }
 
 export const reported = Effect.runSync(
@@ -13,7 +14,7 @@ export const reported = Effect.runSync(
 );
 
 export function PwaReport() {
-  const { status, version } = usePwa();
+  const { status, version, checkForUpdate } = usePwa();
   useEffect(() => {
     Effect.runSync(
       SubscriptionRef.set(reported, {
@@ -23,8 +24,9 @@ export function PwaReport() {
           at: version.builtAt,
         },
         update: status._tag,
+        lookForNewer: checkForUpdate,
       }),
     );
-  }, [status._tag, version]);
+  }, [status._tag, version, checkForUpdate]);
   return null;
 }

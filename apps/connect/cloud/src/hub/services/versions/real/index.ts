@@ -40,6 +40,12 @@ const live: Effect.Effect<Build | null> = Effect.tryPromise(() =>
   Effect.orElseSucceed(() => null),
 );
 
+const isNewer = (running: Build, found: Build | null) =>
+  found !== null &&
+  found.id !== null &&
+  running.id !== null &&
+  found.id !== running.id;
+
 const sameSeen = (one: Seen, other: Seen) =>
   JSON.stringify(one) === JSON.stringify(other);
 
@@ -52,6 +58,12 @@ export const versionsLayer = Layer.succeed(
       ),
       Stream.fromEffectSchedule(live, Schedule.spaced(CHECK_EVERY)),
     ).pipe(
+      Stream.tap(([now, found]) =>
+        Effect.sync(() => {
+          if (now.update === 'Ready' && isNewer(now.running, found))
+            void now.lookForNewer();
+        }),
+      ),
       Stream.map(([now, found]) => ({
         running: now.running,
         live: found,

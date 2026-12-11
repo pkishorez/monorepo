@@ -49,3 +49,4 @@ Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heart
 - Choosing a tab ticks and turning an app on or off taps on a phone; a refusal is felt.
 - Inside the iOS app, every app opens with no Computer online or no network. iOS lets one app register only three service workers, so from the third app on the page was blank; the door now lets iOS keep the page and its UI itself (ADR 0053).
 - Settings says "Up to date" after a deploy that changed only Cloud. It compared commits, so it showed "Downloading the newest build…" for good with nothing to download. `/rpc/version` now also gives `build`, the app it serves.
+- With Settings open, a newer build starts downloading as soon as Cloud has it. It waited until the app was next opened, or up to an hour.
