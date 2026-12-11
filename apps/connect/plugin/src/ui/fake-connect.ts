@@ -2,6 +2,7 @@ import { Effect, Layer, Schema, Scope, Stream, SubscriptionRef } from 'effect';
 import type { RpcClient } from 'effect/rpc';
 import { PluginStatus } from '@kestack/connect-protocol/heartbeat';
 import { Fake } from '@kestack/kabuki/fake';
+import type { Control } from '@kestack/kabuki/fake/types';
 import { Phone } from './phone/phone.js';
 import { Computer, Reach, Transports, usable } from './shared/index.js';
 
@@ -79,117 +80,118 @@ const statuses = (status: PluginStatus) => ({ online: true, status });
 
 const controls = <W extends Connected>(
   World: Schema.Codec<W, unknown, never, never>,
-) => ({
-  ComputerGoesAway: Fake.control(
-    World,
-    Named('One Computer sleeps or loses its network'),
-    ({ computer }, state) => turned(state, computer)({ online: false }),
-  ),
-  ComputerComesBack: Fake.control(
-    World,
-    Named('One Computer is online again'),
-    ({ computer }, state) =>
-      Effect.andThen(
-        changed(state, (now) => ({
-          unanswering: now.unanswering.filter((id) => id !== computer),
+) =>
+  ({
+    ComputerGoesAway: Fake.control(
+      World,
+      Named('One Computer sleeps or loses its network'),
+      ({ computer }, state) => turned(state, computer)({ online: false }),
+    ),
+    ComputerComesBack: Fake.control(
+      World,
+      Named('One Computer is online again'),
+      ({ computer }, state) =>
+        Effect.andThen(
+          changed(state, (now) => ({
+            unanswering: now.unanswering.filter((id) => id !== computer),
+          })),
+          turned(state, computer)({ online: true }),
+        ),
+    ),
+    ComputerStopsAnswering: Fake.control(
+      World,
+      Named('One Computer looks online, and every call to it fails'),
+      ({ computer }, state) =>
+        onOne(
+          state,
+          computer,
+        )((now) => ({ unanswering: [...now.unanswering, computer] })),
+    ),
+    PluginTurnedOff: Fake.control(
+      World,
+      Named('The app is turned off on one Computer, which leaves the list'),
+      ({ computer }, state) =>
+        onOne(
+          state,
+          computer,
+        )((now) => ({
+          computers: now.computers.filter(({ id }) => id !== computer),
         })),
-        turned(state, computer)({ online: true }),
+    ),
+    PluginGetsReady: Fake.control(
+      World,
+      asked(
+        { computer: Schema.String, line: Schema.NullOr(Schema.String) },
+        'The app starts on one Computer, with what it says it is doing',
       ),
-  ),
-  ComputerStopsAnswering: Fake.control(
-    World,
-    Named('One Computer looks online, and every call to it fails'),
-    ({ computer }, state) =>
-      onOne(
-        state,
-        computer,
-      )((now) => ({ unanswering: [...now.unanswering, computer] })),
-  ),
-  PluginTurnedOff: Fake.control(
-    World,
-    Named('The app is turned off on one Computer, which leaves the list'),
-    ({ computer }, state) =>
-      onOne(
-        state,
-        computer,
-      )((now) => ({
-        computers: now.computers.filter(({ id }) => id !== computer),
-      })),
-  ),
-  PluginGetsReady: Fake.control(
-    World,
-    asked(
-      { computer: Schema.String, line: Schema.NullOr(Schema.String) },
-      'The app starts on one Computer, with what it says it is doing',
+      ({ computer, line }, state) =>
+        turned(state, computer)(statuses({ _tag: 'Starting', line })),
     ),
-    ({ computer, line }, state) =>
-      turned(state, computer)(statuses({ _tag: 'Starting', line })),
-  ),
-  PluginRuns: Fake.control(
-    World,
-    Named('The app is ready on one Computer'),
-    ({ computer }, state) =>
-      turned(state, computer)(statuses({ _tag: 'Ready' })),
-  ),
-  PluginFails: Fake.control(
-    World,
-    asked(
-      { computer: Schema.String, why: Schema.String },
-      'The app can’t run on one Computer, and says why',
+    PluginRuns: Fake.control(
+      World,
+      Named('The app is ready on one Computer'),
+      ({ computer }, state) =>
+        turned(state, computer)(statuses({ _tag: 'Ready' })),
     ),
-    ({ computer, why }, state) =>
-      turned(state, computer)(statuses({ _tag: 'Failed', why })),
-  ),
-  PluginStopped: Fake.control(
-    World,
-    Named('The app is stopped on one Computer'),
-    ({ computer }, state) =>
-      turned(state, computer)(statuses({ _tag: 'Stopped' })),
-  ),
-  ReloadsFail: Fake.control(
-    World,
-    asked({ why: Schema.String }, 'Every reload asked for is refused'),
-    ({ why }, state) => changed(state, () => ({ reloadFails: why })),
-  ),
-  PhoneGoesOffline: Fake.control(
-    World,
-    asked({}, 'This phone loses its network'),
-    (_, state) => changed(state, () => ({ reach: { _tag: 'Offline' } })),
-  ),
-  ConnectStopsAnswering: Fake.control(
-    World,
-    asked({}, 'Connect’s Cloud can’t be reached'),
-    (_, state) =>
-      changed(state, () => ({
-        reach: { _tag: 'Silent', why: 'the door answered 502' },
-      })),
-  ),
-  ConnectSlowsDown: Fake.control(
-    World,
-    asked({}, 'Connect takes its time to say which Computers there are'),
-    (_, state) => changed(state, () => ({ slow: true })),
-  ),
-  ConnectAnswers: Fake.control(
-    World,
-    asked({}, 'This phone reaches Connect again, at once'),
-    (_, state) =>
-      changed(state, () => ({ reach: { _tag: 'Answers' }, slow: false })),
-  ),
-  LinkShared: Fake.control(
-    World,
-    asked(
-      { url: Schema.String },
-      'Another app on the phone shares a link, and the Hub gives it to this one',
+    PluginFails: Fake.control(
+      World,
+      asked(
+        { computer: Schema.String, why: Schema.String },
+        'The app can’t run on one Computer, and says why',
+      ),
+      ({ computer, why }, state) =>
+        turned(state, computer)(statuses({ _tag: 'Failed', why })),
     ),
-    ({ url }, state) =>
-      changed(state, (now) => ({
-        shared: [
-          ...now.shared,
-          { id: `link-${now.shared.length + 1}`, url, at: 0 },
-        ],
-      })),
-  ),
-});
+    PluginStopped: Fake.control(
+      World,
+      Named('The app is stopped on one Computer'),
+      ({ computer }, state) =>
+        turned(state, computer)(statuses({ _tag: 'Stopped' })),
+    ),
+    ReloadsFail: Fake.control(
+      World,
+      asked({ why: Schema.String }, 'Every reload asked for is refused'),
+      ({ why }, state) => changed(state, () => ({ reloadFails: why })),
+    ),
+    PhoneGoesOffline: Fake.control(
+      World,
+      asked({}, 'This phone loses its network'),
+      (_, state) => changed(state, () => ({ reach: { _tag: 'Offline' } })),
+    ),
+    ConnectStopsAnswering: Fake.control(
+      World,
+      asked({}, 'Connect’s Cloud can’t be reached'),
+      (_, state) =>
+        changed(state, () => ({
+          reach: { _tag: 'Silent', why: 'the door answered 502' },
+        })),
+    ),
+    ConnectSlowsDown: Fake.control(
+      World,
+      asked({}, 'Connect takes its time to say which Computers there are'),
+      (_, state) => changed(state, () => ({ slow: true })),
+    ),
+    ConnectAnswers: Fake.control(
+      World,
+      asked({}, 'This phone reaches Connect again, at once'),
+      (_, state) =>
+        changed(state, () => ({ reach: { _tag: 'Answers' }, slow: false })),
+    ),
+    LinkShared: Fake.control(
+      World,
+      asked(
+        { url: Schema.String },
+        'Another app on the phone shares a link, and the Hub gives it to this one',
+      ),
+      ({ url }, state) =>
+        changed(state, (now) => ({
+          shared: [
+            ...now.shared,
+            { id: `link-${now.shared.length + 1}`, url, at: 0 },
+          ],
+        })),
+    ),
+  }) satisfies Record<string, Control<W>>;
 
 type Protocol = Layer.Layer<RpcClient.Protocol>;
 

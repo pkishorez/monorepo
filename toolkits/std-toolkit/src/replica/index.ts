@@ -13,6 +13,8 @@ export type {
   CollectionNeeds,
   Collections,
   KeySchema,
+  ReadData,
+  ReadFollow,
   ReadResult,
   ReplicaMutation,
   ReplicaId,

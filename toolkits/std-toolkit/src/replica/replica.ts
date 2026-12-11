@@ -34,6 +34,8 @@ export type {
   Wire,
 } from './shared/define/index.js';
 export type {
+  ReadData,
+  ReadFollow,
   ReadResult,
   ReplicaMutation,
   ReplicaRead,

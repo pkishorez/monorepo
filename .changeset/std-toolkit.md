@@ -34,7 +34,7 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - `/sync`: `syncStore` is now the made StdTable. Use `replicas`, `replicaCursors` and `syncStates` from `syncStore.entities`.
 - `@kestack/std-toolkit/replica`: `Query`, `Action`, `Replica.build` and the `Replicas` actor are gone. `Replica` is now `{ make, read, mutation }`, and `Replicas` is only `{ layer }`.
   - Declare a Replica with `Replica.make`.
-  - Read it with `Replica.read`.
+  - Read it with `Replica.read`. Its `ReadData` and `ReadFollow` types are exported, so a package can publish an Actor that reads a Replica.
   - Write with `Replica.mutation`.
   - Bind Replicas to a Store with `Replicas.layer([…], store?)`.
 - Pass `Replica.make` the Gate, the GC Time and each Collection's `sync`: a Strategy, or one per Window with `by`. The Replica it gives is a Capability of its own, with `at(key)`.
