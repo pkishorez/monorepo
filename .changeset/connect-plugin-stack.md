@@ -1,0 +1,5 @@
+---
+'@kestack/connect-plugin': patch
+---
+
+A page opened in a `PageStack` moves as one with its title and buttons. From 768px it is a large page in the middle, over the one it came from, which Escape or a press outside closes. `PageShell` has `fill`, for a page whose parts scroll on their own.

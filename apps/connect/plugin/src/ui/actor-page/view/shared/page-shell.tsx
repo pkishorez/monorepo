@@ -9,10 +9,10 @@ import {
 import type { ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeftIcon } from 'lucide-react';
-import { motion, useMotionValue, useTransform } from 'motion/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import type { Line } from '../../logic/shared/index.js';
-import { GUTTER, HAIRLINE } from './classes.js';
+import { Bar } from './bar.js';
+import { GUTTER, HAIRLINE, WIDE } from './classes.js';
 import { PageContext } from './page-context.js';
 import { PageLayerContext } from './page-layer.js';
 import { StatusLine } from './status-line.js';
@@ -26,28 +26,20 @@ export interface PageShellProps {
     readonly onBack: () => void;
   };
   readonly dock?: ReactNode;
+  readonly fill?: boolean;
   readonly children?: ReactNode;
 }
 
-function InnerTitle({
-  title,
-  line,
-  back,
-  onBack,
-}: NonNullable<PageShellProps['inner']>) {
-  const layer = useContext(PageLayerContext);
-  const still = useMotionValue(0);
-  const opacity = useTransform(layer?.gone ?? still, [0, 0.6], [1, 0]);
+type Inner = NonNullable<PageShellProps['inner']>;
+
+function InnerTitle({ title, line, back, onBack }: Inner) {
   return (
-    <motion.div
-      style={{ opacity }}
-      className="flex min-w-0 items-start gap-0.5"
-    >
+    <div className="flex min-w-0 items-start gap-0.5">
       <Button
         variant="ghost"
         size="icon"
         aria-label={`Back to ${back}`}
-        onClick={layer?.back ?? onBack}
+        onClick={onBack}
         className="-mt-1.5 -ml-3 shrink-0 pointer-fine:-mt-0.5"
       >
         <ChevronLeftIcon aria-hidden />
@@ -62,21 +54,20 @@ function InnerTitle({
           />
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
-const useEdges = (covered: boolean) => {
-  const { scrolled } = useContext(PageContext);
+const useEdges = (onUnder: (under: boolean) => void) => {
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
   const measure = useCallback(() => {
     const at = scroller.current;
-    if (at === null || covered) return;
-    scrolled(at.scrollTop > 2);
+    if (at === null) return;
+    onUnder(at.scrollTop > 2);
     setOver(at.scrollHeight - at.scrollTop - at.clientHeight > 2);
-  }, [covered, scrolled]);
+  }, [onUnder]);
   useEffect(() => {
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -85,7 +76,7 @@ const useEdges = (covered: boolean) => {
     if (content.current !== null) watch.observe(content.current);
     return () => watch.disconnect();
   }, [measure]);
-  useEffect(() => () => scrolled(false), [scrolled]);
+  useEffect(() => () => onUnder(false), [onUnder]);
   return { scroller, content, over, measure };
 };
 
@@ -106,50 +97,78 @@ const useFadeBetween = (
   }, [computer, scroller, content]);
 };
 
-export function PageShell({ end, inner, dock, children }: PageShellProps) {
+export function PageShell({
+  end,
+  inner,
+  dock,
+  fill = false,
+  children,
+}: PageShellProps) {
   const page = useContext(PageContext);
   const layer = useContext(PageLayerContext);
-  const covered = layer?.covered ?? false;
-  const { scroller, content, over, measure } = useEdges(covered);
+  const [under, setUnder] = useState(false);
+  const { scroller, content, over, measure } = useEdges(
+    inner === undefined ? page.scrolled : setUnder,
+  );
   useFadeBetween(page.computer, scroller, content);
   const docked = dock !== undefined && dock !== null;
-  const within = inner !== undefined;
-  const { within: tell } = page;
-  useLayoutEffect(() => {
-    if (covered) return;
-    tell(within);
-    return () => tell(false);
-  }, [tell, within, covered]);
   useLayoutEffect(() => {
     if (layer !== null) layer.onBack.current = inner?.onBack ?? (() => {});
   });
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      {page.title !== null &&
-        within &&
-        !covered &&
-        createPortal(<InnerTitle {...inner} />, page.title)}
-      {page.end !== null && !covered && createPortal(end, page.end)}
+  const alone = inner !== undefined && layer === null;
+  const { covered } = page;
+  useLayoutEffect(() => {
+    if (!alone) return;
+    covered(true);
+    return () => covered(false);
+  }, [alone, covered]);
+  const shell = (
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      {inner !== undefined && (
+        <Bar
+          title={<InnerTitle {...inner} />}
+          end={end}
+          under={under}
+          wide={fill}
+        />
+      )}
+      {inner === undefined &&
+        page.end !== null &&
+        !layer?.covered &&
+        createPortal(end, page.end)}
       <div
         ref={scroller}
         onScroll={measure}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        className={`min-h-0 flex-1 ${fill ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}
       >
         <div
           ref={content}
-          className={`${GUTTER} flex min-h-full flex-col pt-3 ${docked ? 'pb-6' : 'pb-[calc(2rem+var(--safe-bottom,env(safe-area-inset-bottom)))]'}`}
+          className={
+            fill
+              ? `${WIDE} flex h-full flex-col`
+              : `${GUTTER} flex min-h-full flex-col pt-3 ${docked ? 'pb-6' : 'pb-[calc(2rem+var(--safe-bottom,env(safe-area-inset-bottom)))]'}`
+          }
         >
           {children}
         </div>
       </div>
       {docked && (
         <footer
-          data-over={over || undefined}
+          data-over={over || fill || undefined}
           className={`relative shrink-0 bg-background pt-2 pb-[calc(0.75rem+var(--safe-bottom,env(safe-area-inset-bottom)))] ${HAIRLINE} after:top-0 after:border-t-(length:--hairline) data-over:after:opacity-100`}
         >
-          <div className={`${GUTTER} flex flex-col gap-2`}>{dock}</div>
+          <div className={`${fill ? WIDE : GUTTER} flex flex-col gap-2`}>
+            {dock}
+          </div>
         </footer>
       )}
     </div>
   );
+  if (!alone) return shell;
+  return page.layers === null
+    ? null
+    : createPortal(
+        <div className="absolute inset-0">{shell}</div>,
+        page.layers,
+      );
 }

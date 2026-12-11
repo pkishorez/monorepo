@@ -1,17 +1,20 @@
 import { createContext } from 'react';
+import { type MotionValue, motionValue } from 'motion/react';
 
 export interface PageParts {
-  readonly title: HTMLElement | null;
   readonly end: HTMLElement | null;
+  readonly layers: HTMLElement | null;
   readonly computer: string | null;
+  readonly slid: MotionValue<string>;
   readonly scrolled: (under: boolean) => void;
-  readonly within: (inner: boolean) => void;
+  readonly covered: (covered: boolean) => void;
 }
 
 export const PageContext = createContext<PageParts>({
-  title: null,
   end: null,
+  layers: null,
   computer: null,
+  slid: motionValue('0%'),
   scrolled: () => {},
-  within: () => {},
+  covered: () => {},
 });

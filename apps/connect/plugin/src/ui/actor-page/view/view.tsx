@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { GestureProvider } from '@kestack/use-gesture';
 import { feelHere } from '../../shared/index.js';
@@ -76,23 +76,23 @@ function Stage({ self }: { readonly self: BodyProps }) {
 
 function Header({
   self,
-  inner,
+  covered,
 }: {
   readonly self: BodyProps;
-  readonly inner: boolean;
+  readonly covered: boolean;
 }) {
   const { model, send } = self;
   const chosen = chosenOf(self);
   const line = lineOf(self);
   return (
-    <div inert={inner} className={`min-w-0 ${inner ? 'invisible' : ''}`}>
+    <div className="min-w-0">
       <h1 className="sr-only">{model.title}</h1>
       <p role="status" className="sr-only">
         {line.text}
       </p>
       <Drawer
         title={model.title}
-        open={model.drawer.open && !inner}
+        open={model.drawer.open && !covered}
         tab={model.drawer.tab}
         trigger={<TitleButton title={model.title} line={line} />}
         computers={
@@ -125,27 +125,33 @@ function Header({
 }
 
 export function Body(self: BodyProps) {
-  const [title, setTitle] = useState<HTMLElement | null>(null);
   const [end, setEnd] = useState<HTMLElement | null>(null);
   const [under, setUnder] = useState(false);
-  const [inner, setInner] = useState(false);
+  const [layers, setLayers] = useState<HTMLElement | null>(null);
+  const [covered, setCovered] = useState(false);
+  const slid = useMotionValue('0%');
   const computer = chosenOf(self)?.id ?? null;
   const parts = useMemo(
-    () => ({ title, end, computer, scrolled: setUnder, within: setInner }),
-    [title, end, computer],
+    () => ({
+      end,
+      layers,
+      computer,
+      slid,
+      scrolled: setUnder,
+      covered: setCovered,
+    }),
+    [end, layers, computer, slid],
   );
   return (
     <GestureProvider>
       <PageContext value={parts}>
         <Frame
           under={under}
+          covered={covered}
+          slid={slid}
           end={setEnd}
-          title={
-            <>
-              <Header self={self} inner={inner} />
-              <div ref={setTitle} className="min-w-0 empty:hidden" />
-            </>
-          }
+          layers={setLayers}
+          title={<Header self={self} covered={covered} />}
         >
           <Stage self={self} />
         </Frame>
