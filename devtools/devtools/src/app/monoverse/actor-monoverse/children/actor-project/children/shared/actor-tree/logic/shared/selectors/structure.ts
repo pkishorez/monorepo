@@ -9,7 +9,7 @@ import type {
   ReachedBy,
   Structure,
   TreePackage,
-} from '../index.js';
+} from '../shape/index.js';
 import { leavesOf, linkKey, type LinkKinds } from './connections.js';
 
 const rank: Record<ReachedBy, number> = {

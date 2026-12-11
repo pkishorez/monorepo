@@ -1,5 +1,6 @@
 import {
   type Tree,
+  isIndexFile,
   isInside,
   moduleOf,
   parentOf,
@@ -12,7 +13,7 @@ export const cyclesOf = (
 ): readonly Cycle[] => {
   const holderOf = (file: string) => moduleOf(tree, parentOf(file), pkg);
   const entryOf = ({ file, to }: Step) =>
-    isInside(file, holderOf(to)) ? to : holderOf(to);
+    isInside(file, holderOf(to)) && !isIndexFile(to) ? to : holderOf(to);
 
   const next = new Map<string, Set<string>>();
   const link = (from: string, to: string) => {
@@ -28,7 +29,7 @@ export const cyclesOf = (
 
   const found = new Map<string, Cycle>();
   for (const step of steps) {
-    if (!step.bends || isInside(step.file, holderOf(step.to))) continue;
+    if (!step.bends) continue;
     const back = shortest(next, entryOf(step), [
       holderOf(step.file),
       step.file,

@@ -13,7 +13,7 @@ import type {
   Node,
   Played,
   Within,
-} from '../index.ts';
+} from '../shape/index.ts';
 
 type Data = InstanceOf<typeof InspectorShape>;
 

@@ -5,7 +5,7 @@ import type {
   Input,
   Problem,
   Shape,
-} from './shape.ts';
+} from './shape/index.ts';
 
 const textOf = (shape: Shape): string => {
   switch (shape.kind) {

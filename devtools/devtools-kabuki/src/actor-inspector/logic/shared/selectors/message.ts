@@ -7,7 +7,7 @@ import type {
   Kind,
   Node,
   Played,
-} from '../index.ts';
+} from '../shape/index.ts';
 import { nameOf } from './board.ts';
 
 type Data = InstanceOf<typeof InspectorShape>;

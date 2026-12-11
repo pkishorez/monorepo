@@ -1,4 +1,4 @@
-export { InspectorShape } from './shape.ts';
+export { InspectorShape } from './shape/index.ts';
 export { jsonDiff } from './diff.ts';
 export { foldOf } from './fold.ts';
 export { draftOf, fieldDraft, inputOf, valueOf } from './form.ts';
@@ -48,5 +48,5 @@ export type {
   Timeline,
   Tone,
   Within,
-} from './shape.ts';
+} from './shape/index.ts';
 export type { Effect, Link, Trace } from './selectors/index.ts';

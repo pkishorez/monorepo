@@ -249,7 +249,10 @@ A file keeps its own private helpers. Never split one out only to make a
 file smaller, and never make a file for one line: a pass-through one-liner
 is written where it is used. A file that grows too big becomes a folder of
 the same name: its `index.ts` exports exactly what the file did, and its
-inside is free-form. Example: `updates.ts` → `updates/index.ts`.
+inside is free-form. Example: `updates.ts` → `updates/index.ts`. When
+`logic/shared/selectors.ts` becomes a folder, `shape.ts` beside it becomes
+`shape/index.ts`: the selectors are then a child of `logic/shared/`, and a
+child imports `../shape/index.ts`, never its parent's `../index.ts`.
 
 ### Types
 

@@ -29,7 +29,8 @@ A file may import any file in its own module; below it, the index file of
 any module, at any depth; beside or above it, only a door. Doors, opened by
 a preset's folder names such as `shared/` or named one by one, are open to
 everything below the folder that holds them. Modules that import each other
-in a cycle are a problem, whatever lets the imports through. Beside its
+in a cycle are a problem, whatever lets the imports through, and so is a
+child that imports the parent using it. Beside its
 violations, a check tells each import a door or an exception lets through,
 so a view can show where the parent-to-child rule bends.
 
@@ -231,10 +232,13 @@ so in a circle:
 src/a/one.ts:1:19  '../b/index.ts' closes a cycle: src/a → src/b → src/a. Move what they share below one of them, or into a door that imports neither.
 ```
 
-- The path names modules. A module above the importing file is named by the
-  file that was imported, since the rest of it was not.
-- A child that imports its parent through a door, and is imported by it, is
-  not a cycle by itself: at least one import in the path goes sideways.
+- A child knows nothing about its parent. One that imports the parent using
+  it is a cycle, even when the parent is a door, such as
+  `logic/shared/selectors/` importing `logic/shared/index.ts`. Give what the
+  child needs its own module beside it, such as `logic/shared/shape/`.
+- The path names modules. A source file opened as a door, such as
+  `src/plugin.ts`, is named by itself, since the rest of its module was not
+  imported.
 - The imports `stories/` makes as a tree are not counted, nor are imports
   the rules already refuse.
 

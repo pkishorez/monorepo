@@ -5,42 +5,24 @@ import {
   Now,
   Step,
   Stepped,
-} from '../../../server/rpc/session/contract/index.ts';
-import { KabukiSession } from '../../../services/kabuki-session/contract/index.ts';
+} from '../../../../server/rpc/session/contract/index.ts';
+import { KabukiSession } from '../../../../services/kabuki-session/contract/index.ts';
 import type {
   Change,
   Node,
   Played,
   Runs,
-} from '../../../services/kabuki-session/contract/index.ts';
-
-export type {
-  BeforeAfter,
-  Change,
-  Entry,
-  From,
-  Node,
-  Played,
-  Shape,
-  Step,
-  Within,
-} from '../../../services/kabuki-session/contract/index.ts';
+} from '../../../../services/kabuki-session/contract/index.ts';
 
 export const Place = Schema.Literals(['top', 'bottom']);
 
-export type Place = typeof Place.Type;
-
 export const Aside = Schema.Literals(['world', 'stories']);
-
-export type Aside = typeof Aside.Type;
 
 const Shown = Schema.Struct({
   presenting: Schema.Boolean,
   place: Place,
   world: Schema.Boolean,
 });
-
-export type Shown = typeof Shown.Type;
 
 export const InspectorShape = Actor.define('Inspector', {
   description:
@@ -110,6 +92,31 @@ export const InspectorShape = Actor.define('Inspector', {
   },
 });
 
+interface Run {
+  readonly key: string;
+  readonly mark: Mark;
+}
+
+type Choice = string | number | boolean;
+
+export type {
+  BeforeAfter,
+  Change,
+  Entry,
+  From,
+  Node,
+  Played,
+  Shape,
+  Step,
+  Within,
+} from '../../../../services/kabuki-session/contract/index.ts';
+
+export type Place = typeof Place.Type;
+
+export type Aside = typeof Aside.Type;
+
+export type Shown = typeof Shown.Type;
+
 export type Changed = Extract<Change, { readonly _tag: 'Changed' }>;
 
 export type Mark = 'started' | 'stopped' | null;
@@ -121,11 +128,6 @@ export interface Field {
   readonly value: unknown;
   readonly before?: unknown;
   readonly kind: Kind;
-}
-
-interface Run {
-  readonly key: string;
-  readonly mark: Mark;
 }
 
 export interface Job {
@@ -186,8 +188,6 @@ export interface Timeline {
   readonly running: boolean;
   readonly place: Place;
 }
-
-type Choice = string | number | boolean;
 
 export interface FormField {
   readonly name: string;

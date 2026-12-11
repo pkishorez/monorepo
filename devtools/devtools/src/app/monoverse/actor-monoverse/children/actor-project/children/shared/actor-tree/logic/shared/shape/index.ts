@@ -1,15 +1,15 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 
-import { ChangedPathSchema } from '../../../../../../../../server/rpc/git/contract/index.js';
+import { ChangedPathSchema } from '../../../../../../../../../server/rpc/git/contract/index.js';
 import {
   CheckSchema,
   ImportSchema,
-} from '../../../../../../../../server/rpc/project/contract/index.js';
+} from '../../../../../../../../../server/rpc/project/contract/index.js';
 import {
   ShownSchema,
   UnchangedSchema,
-} from '../../../../../../../logic/shared/index.js';
+} from '../../../../../../../../logic/shared/index.js';
 
 const TreePackageSchema = Schema.Struct({
   path: Schema.String,
@@ -18,8 +18,6 @@ const TreePackageSchema = Schema.Struct({
   check: CheckSchema,
 });
 
-export type TreePackage = typeof TreePackageSchema.Type;
-
 const BrokenLinkSchema = Schema.Struct({
   from: Schema.String,
   to: Schema.optional(Schema.String),
@@ -27,8 +25,6 @@ const BrokenLinkSchema = Schema.Struct({
   column: Schema.optional(Schema.Number),
   message: Schema.String,
 });
-
-export type BrokenLink = typeof BrokenLinkSchema.Type;
 
 const ExceptedLinkSchema = Schema.Struct({
   from: Schema.String,
@@ -39,47 +35,12 @@ const ExceptedLinkSchema = Schema.Struct({
   message: Schema.String,
 });
 
-export type ExceptedLink = typeof ExceptedLinkSchema.Type;
-
 const WarnedSchema = Schema.Struct({
   from: Schema.String,
   line: Schema.Number,
   column: Schema.Number,
   message: Schema.String,
 });
-
-export type Warned = typeof WarnedSchema.Type;
-
-export interface Findings {
-  readonly violations: ReadonlyMap<string, number>;
-  readonly cycles: ReadonlyMap<string, number>;
-  readonly checks: ReadonlyMap<string, TreePackage['check']>;
-}
-
-export type ReachedBy = 'violation' | 'exception' | 'door' | 'module';
-
-export interface Reached {
-  readonly folder: string;
-  readonly by: ReachedBy;
-}
-
-export interface Structure {
-  readonly folders: number;
-  readonly leaves: ReadonlySet<string>;
-  readonly reaches: ReadonlyMap<string, ReadonlyArray<Reached>>;
-  readonly doors: ReadonlyMap<string, number>;
-}
-
-export interface Finding {
-  readonly message: string;
-  readonly where: string;
-}
-
-export interface SelectionFindings {
-  readonly violations: ReadonlyArray<Finding>;
-  readonly warnings: ReadonlyArray<Finding>;
-  readonly excepted: ReadonlyArray<Finding>;
-}
 
 const TreePropsSchema = Schema.Struct({
   base: Schema.String,
@@ -99,8 +60,6 @@ const TreePropsSchema = Schema.Struct({
   ignored: Schema.Boolean,
   leavable: Schema.Boolean,
 });
-
-export type TreeProps = typeof TreePropsSchema.Type;
 
 export const TreeShape = Actor.define('Tree', {
   input: Schema.Struct({
@@ -142,3 +101,44 @@ export const TreeShape = Actor.define('Tree', {
     },
   },
 });
+
+export type TreePackage = typeof TreePackageSchema.Type;
+
+export type BrokenLink = typeof BrokenLinkSchema.Type;
+
+export type ExceptedLink = typeof ExceptedLinkSchema.Type;
+
+export type Warned = typeof WarnedSchema.Type;
+
+export interface Findings {
+  readonly violations: ReadonlyMap<string, number>;
+  readonly cycles: ReadonlyMap<string, number>;
+  readonly checks: ReadonlyMap<string, TreePackage['check']>;
+}
+
+export type ReachedBy = 'violation' | 'exception' | 'door' | 'module';
+
+export interface Reached {
+  readonly folder: string;
+  readonly by: ReachedBy;
+}
+
+export interface Structure {
+  readonly folders: number;
+  readonly leaves: ReadonlySet<string>;
+  readonly reaches: ReadonlyMap<string, ReadonlyArray<Reached>>;
+  readonly doors: ReadonlyMap<string, number>;
+}
+
+export interface Finding {
+  readonly message: string;
+  readonly where: string;
+}
+
+export interface SelectionFindings {
+  readonly violations: ReadonlyArray<Finding>;
+  readonly warnings: ReadonlyArray<Finding>;
+  readonly excepted: ReadonlyArray<Finding>;
+}
+
+export type TreeProps = typeof TreePropsSchema.Type;

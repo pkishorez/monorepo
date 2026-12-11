@@ -11,7 +11,7 @@ import type {
   SelectionFindings,
   TreePackage,
   Warned,
-} from '../index.js';
+} from '../shape/index.js';
 
 function addUp(counts: Map<string, number>, path: string, count: number) {
   for (const at of [path, ...ancestorsOf(path)])

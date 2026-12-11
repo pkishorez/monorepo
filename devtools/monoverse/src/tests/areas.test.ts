@@ -331,17 +331,70 @@ describe('cycles', () => {
     ).toEqual(['src/lib → src/app → src/lib']);
   });
 
-  it('are not a parent importing its child, which imports the parent back through a door', () => {
+  it('are a child importing its parent back through a door', () => {
+    const result = check(open('src/a'), {
+      'src/a/index.ts': ['./child/index.ts'],
+      'src/a/child/index.ts': ['../index.ts'],
+    });
+    expect(cycles(result)).toEqual(['src/a/child → src/a → src/a/child']);
+    expect(result.violations[0]).toMatchObject({
+      file: 'src/a/child/index.ts',
+      to: 'src/a/index.ts',
+    });
+  });
+
+  it('are a child importing its parent, which uses the child from another file', () => {
     expect(
       cycles(
-        check(open('src/a', 'src/plugin.ts'), {
-          'src/plugin.ts': [],
-          'src/main.ts': ['./a/index.ts', './plugin.ts'],
-          'src/a/index.ts': ['./child/index.ts'],
-          'src/a/child/index.ts': ['../index.ts', '../../plugin.ts'],
-        }),
+        check(
+          { src: { preset: 'kabuki' } },
+          {
+            'src/logic/shared/index.ts': [],
+            'src/logic/shared/fold.ts': ['./selectors/index.ts'],
+            'src/logic/shared/selectors/index.ts': ['../index.ts'],
+          },
+        ),
       ),
-    ).toEqual([]);
+    ).toEqual([
+      'src/logic/shared/selectors → src/logic/shared → src/logic/shared/selectors',
+    ]);
+  });
+
+  it('are a grandchild importing an ancestor an exception lets through', () => {
+    expect(
+      cycles(
+        check(
+          {
+            src: {
+              ...plain,
+              exceptions: [
+                { from: 'src/a/b/c/', to: 'src/a/index.ts', reason },
+              ],
+            },
+          },
+          {
+            'src/a/index.ts': ['./b/index.ts'],
+            'src/a/b/index.ts': ['./c/index.ts'],
+            'src/a/b/c/index.ts': ['../../index.ts'],
+          },
+        ),
+      ),
+    ).toEqual(['src/a/b/c → src/a → src/a/b → src/a/b/c']);
+  });
+
+  it('are a file above that uses the module importing it, not one that only sits beside its user', () => {
+    const uses = (plugin: readonly string[]) =>
+      cycles(
+        check(open('src/plugin.ts'), {
+          'src/plugin.ts': plugin,
+          'src/main.ts': ['./ui/index.ts', './plugin.ts'],
+          'src/ui/index.ts': ['../plugin.ts'],
+        }),
+      );
+    expect(uses(['./ui/index.ts'])).toEqual([
+      'src/ui → src/plugin.ts → src/ui',
+    ]);
+    expect(uses([])).toEqual([]);
   });
 
   it('are not siblings that only share a parent importing both', () => {

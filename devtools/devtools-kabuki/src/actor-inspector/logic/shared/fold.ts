@@ -1,4 +1,4 @@
-import type { Card } from './shape.ts';
+import type { Card } from './shape/index.ts';
 
 export interface More {
   readonly parent: string;

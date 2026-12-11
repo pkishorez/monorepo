@@ -4,17 +4,17 @@ import { Actor } from '@kestack/kabuki';
 import {
   BranchesSchema,
   ChangedPathSchema,
-} from '../../../../../server/rpc/git/contract/index.js';
+} from '../../../../../../server/rpc/git/contract/index.js';
 import {
   ImportSchema,
   WorkspaceSchema,
-} from '../../../../../server/rpc/project/contract/index.js';
-import { Projects } from '../../../../../services/projects/contract/index.js';
+} from '../../../../../../server/rpc/project/contract/index.js';
+import { Projects } from '../../../../../../services/projects/contract/index.js';
 import {
   ConnectionKindSchema,
   ShownSchema,
   UnchangedSchema,
-} from '../../../../logic/shared/index.js';
+} from '../../../../../logic/shared/index.js';
 
 const WhereSchema = Schema.Struct({
   package: Schema.NullOr(Schema.String),
@@ -22,7 +22,6 @@ const WhereSchema = Schema.Struct({
   base: Schema.NullOr(Schema.String),
   changes: Schema.Boolean,
 });
-export type Where = typeof WhereSchema.Type;
 
 const Analysed = {
   at: Schema.String,
@@ -43,8 +42,6 @@ const State = Schema.TaggedUnion({
   },
   Package: Analysed,
 });
-
-export type Check = (typeof WorkspaceSchema.Type)['packages'][number]['check'];
 
 const OpenSchema = Schema.TaggedUnion({
   File: { path: Schema.String, package: Schema.NullOr(Schema.String) },
@@ -141,3 +138,6 @@ export const ProjectShape = Actor.define('Project', {
     SwitchAsked: {},
   },
 });
+export type Where = typeof WhereSchema.Type;
+
+export type Check = (typeof WorkspaceSchema.Type)['packages'][number]['check'];

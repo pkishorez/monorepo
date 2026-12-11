@@ -1,5 +1,11 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import type { Entry, InspectorShape, Step, Tick, Timeline } from '../index.ts';
+import type {
+  Entry,
+  InspectorShape,
+  Step,
+  Tick,
+  Timeline,
+} from '../shape/index.ts';
 import { nameOf } from './board.ts';
 
 type Data = InstanceOf<typeof InspectorShape>;
