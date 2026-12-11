@@ -7,7 +7,7 @@ const table = StdTable.make(
   StdTable.define('stored-snapshot').primary('pk', 'sk').build(),
   {},
 );
-const { snapshot, entity, version } = table.storedSnapshot;
+const { snapshot, entity, version } = table.meta.storedSnapshot;
 
 // Reads are typed by the internal entities' schemas and keys.
 const record: TableEffect<
@@ -22,22 +22,16 @@ version.query('primary', { pk: {}, beginsWith: { id: 'Note@' } });
 entity.get({ id: 'Note' });
 
 // Only setup writes them: each surface has its reads and nothing else, so no
-// write method (`put`, `insert`, `getAndUpdate`, `delete`, `restore`, an
-// `...Op`) is there.
+// write method (`put`, `insert`, `getAndUpdate`, `delete`, `restore`, `tx`,
+// `danger`) is there.
 type Equals<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
     ? true
     : false;
-const snapshotReads: Equals<keyof typeof snapshot, 'name' | 'schema' | 'get'> =
+const snapshotReads: Equals<keyof typeof snapshot, 'meta' | 'get'> = true;
+const entityReads: Equals<keyof typeof entity, 'meta' | 'get' | 'query'> = true;
+const versionReads: Equals<keyof typeof version, 'meta' | 'get' | 'query'> =
   true;
-const entityReads: Equals<
-  keyof typeof entity,
-  'name' | 'schema' | 'get' | 'query'
-> = true;
-const versionReads: Equals<
-  keyof typeof version,
-  'name' | 'schema' | 'get' | 'query'
-> = true;
 
 // The surfaces cannot be replaced either.
 const other = StdTable.make(
@@ -45,6 +39,6 @@ const other = StdTable.make(
   {},
 );
 // @ts-expect-error `storedSnapshot` is read-only.
-table.storedSnapshot = other.storedSnapshot;
+table.meta.storedSnapshot = other.meta.storedSnapshot;
 
 void [record, snapshotReads, entityReads, versionReads];

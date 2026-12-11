@@ -191,27 +191,10 @@ export const makeSingleEntity = <
         attributes: { entity: definition.name },
       });
 
-  return {
-    ...definition,
-    get: () => read.pipe(spanned('get')),
-    put: (value: S['Type']) =>
-      replaceOp(value, { lastWriteWins: true }).pipe(
-        Effect.flatMap((op) => runOne(op)),
-        spanned('put'),
-      ),
-    getAndUpdate: (
-      input: SingleUpdateInput<S>,
-      options?: WriteOptions<S['Type']> & { retries?: number },
-    ) =>
-      updateOp(input, options).pipe(
-        Effect.flatMap((op) => runWithRetry(op, options?.retries ?? 3)),
-        spanned('getAndUpdate'),
-      ),
-    getAndUpdateOp: (
-      input: SingleUpdateInput<S>,
-      options?: WriteOptions<S['Type']>,
-    ) => updateOp(input, { ...options, requireExisting: true }),
-    unchangedOp: (entity: SingletonEntity<S['Type']>) =>
+  const tx = Object.freeze({
+    update: (input: SingleUpdateInput<S>, options?: WriteOptions<S['Type']>) =>
+      updateOp(input, { ...options, requireExisting: true }),
+    unchanged: (entity: SingletonEntity<S['Type']>) =>
       Effect.sync((): CheckOp<Name> => ({
         tableName: definition.table.logicalName,
         entityName: definition.name,
@@ -232,6 +215,25 @@ export const makeSingleEntity = <
             entity: null,
           }),
       })),
+  });
+
+  return Object.freeze({
+    meta: definition,
+    tx,
+    get: () => read.pipe(spanned('get')),
+    set: (value: S['Type']) =>
+      replaceOp(value, { lastWriteWins: true }).pipe(
+        Effect.flatMap((op) => runOne(op)),
+        spanned('set'),
+      ),
+    getAndUpdate: (
+      input: SingleUpdateInput<S>,
+      options?: WriteOptions<S['Type']> & { retries?: number },
+    ) =>
+      updateOp(input, options).pipe(
+        Effect.flatMap((op) => runWithRetry(op, options?.retries ?? 3)),
+        spanned('getAndUpdate'),
+      ),
     reset: () =>
       replaceOp(definition.defaultValue).pipe(
         Effect.flatMap((op) => runWithRetry(op)),
@@ -243,5 +245,5 @@ export const makeSingleEntity = <
           attributes: { entity: definition.name },
         }),
       ),
-  } as unknown as SingleEntity<Name, S>;
+  }) as unknown as SingleEntity<Name, S>;
 };

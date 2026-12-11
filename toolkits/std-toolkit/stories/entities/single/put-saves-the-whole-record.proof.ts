@@ -16,42 +16,44 @@ const settings = table
 const App = StdTable.make(table, { settings });
 
 export default Proof.make({
-  title: 'Put saves the whole record and get reads it back',
+  title: 'Set saves the whole record and get reads it back',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const before = yield* App.settings.get().pipe(Effect.provide(db.layer));
+    const before = yield* App.entities.settings
+      .get()
+      .pipe(Effect.provide(db.layer));
     yield* Proof.assert('settings start at the default', before.meta._u === '');
     return { db, before };
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const first = yield* App.settings.put({
+      const first = yield* App.entities.settings.set({
         theme: 'dark',
         weekStartsOn: 'sunday',
       });
-      const second = yield* App.settings.put({
+      const second = yield* App.entities.settings.set({
         theme: 'light',
         weekStartsOn: 'sunday',
       });
-      const read = yield* App.settings.get();
+      const read = yield* App.entities.settings.get();
       return { first, second, read };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ first, second, read }) =>
     Effect.gen(function* () {
       yield* Proof.assert(
-        'the first put is stored with a real stamp',
+        'the first set is stored with a real stamp',
         first.meta._u !== '',
       );
       yield* Proof.assert(
-        'get returns the last put, value and stamp',
+        'get returns the last set, value and stamp',
         read.value.theme === 'light' &&
           read.value.weekStartsOn === 'sunday' &&
           read.meta._u === second.meta._u,
       );
       yield* Proof.assert(
-        'each put moves the stamp forward',
+        'each set moves the stamp forward',
         first.meta._u < second.meta._u,
       );
-      yield* Proof.budget('StdTable.put', '50 millis');
+      yield* Proof.budget('StdTable.set', '50 millis');
     }),
 });

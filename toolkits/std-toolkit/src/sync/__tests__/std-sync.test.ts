@@ -1,7 +1,8 @@
 import { createLiveQueryCollection, eq } from '@tanstack/react-db';
-import { Effect, Schema } from 'effect';
+import { Effect, Layer, Schema } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Entity } from '../../core/index.js';
+import { StdTableService } from '../../db/index.js';
 import { EntityESchema } from '../../eschema/index.js';
 import { syncStore } from '../domain/stored-entity/index.js';
 import { makeStoreRuntime } from '../store/store-runtime/index.js';
@@ -288,18 +289,37 @@ describe('reading the shared Sync Replica', () => {
 
     const read = Promise.withResolvers<void>();
     const resume = Promise.withResolvers<void>();
-    const query = syncStore.replicas.query;
-    vi.spyOn(syncStore.replicas, 'query').mockImplementationOnce((...args) =>
-      query(...args).pipe(
-        Effect.tap(() =>
-          Effect.promise(() => {
-            read.resolve();
-            return resume.promise;
-          }),
-        ),
-      ),
+    let paused = false;
+    const tag = StdTableService(syncStore.meta.logicalName);
+    const followerStore = {
+      ...store,
+      table: (name: string) =>
+        Layer.effect(
+          tag,
+          Effect.map(Effect.service(tag), (service) => ({
+            ...service,
+            contract: {
+              ...service.contract,
+              queryItems: (
+                request: Parameters<typeof service.contract.queryItems>[0],
+              ) =>
+                service.contract.queryItems(request).pipe(
+                  Effect.tap(() => {
+                    if (paused) return Effect.void;
+                    paused = true;
+                    return Effect.promise(() => {
+                      read.resolve();
+                      return resume.promise;
+                    });
+                  }),
+                ),
+            },
+          })),
+        ).pipe(Layer.provide(store.table(name))),
+    };
+    const follower = track(
+      createStdSync({ name: 'hydrating', store: followerStore }),
     );
-    const follower = track(createStdSync({ name: 'hydrating', store }));
     const rows = follower.collection(Todo);
     const ready = rows.preload();
     try {
@@ -331,7 +351,7 @@ describe('reading the shared Sync Replica', () => {
       const writeNewer = () =>
         Effect.runPromise(
           local.provide(
-            syncStore.replicas.insert({
+            syncStore.entities.replicas.insert({
               collection: 'local-version.todo',
               key: 'new',
               seq: '00000000000000000000000000000001',

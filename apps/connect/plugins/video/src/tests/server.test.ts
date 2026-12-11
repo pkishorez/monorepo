@@ -194,7 +194,7 @@ describe('the video Plugin server', () => {
           language: null,
         };
         const seeded = Layer.effectDiscard(
-          Effect.orDie(videosTable.videos.insert(stored)),
+          Effect.orDie(videosTable.entities.videos.insert(stored)),
         );
         const { client } = yield* Plugin.test(
           VideoPlugin,
@@ -281,7 +281,7 @@ describe('the video Plugin definition', () => {
   });
 
   it('declares its one table', () => {
-    expect(VideoPlugin.tables.map((table) => table.logicalName)).toEqual([
+    expect(VideoPlugin.tables.map((table) => table.meta.logicalName)).toEqual([
       'videos',
     ]);
   });

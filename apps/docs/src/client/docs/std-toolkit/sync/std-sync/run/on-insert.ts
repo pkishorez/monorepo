@@ -24,7 +24,7 @@ const board = StdTable.make(table, { tasks });
 // The onInsert you give a Collection: it gets plain values, in today's
 // shape, and returns what the Backend saved.
 const onInsert = (items: ReadonlyArray<typeof Task.Type>) =>
-  Effect.forEach(items, (item) => board.tasks.insert(item));
+  Effect.forEach(items, (item) => board.entities.tasks.insert(item));
 
 export const program = Effect.gen(function* () {
   // What the screen added: shown at once, as an Optimistic Entity.

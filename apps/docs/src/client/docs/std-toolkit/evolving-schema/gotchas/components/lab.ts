@@ -7,7 +7,7 @@ export const gotchas = lab({
     {
       label: 'Save a task with the old release',
       run: (n) =>
-        oldRelease.tasks.insert({
+        oldRelease.entities.tasks.insert({
           boardId: 'work',
           taskId: `old-${n + 1}`,
           title: 'Plan the week',
@@ -16,7 +16,7 @@ export const gotchas = lab({
     {
       label: 'Save a task with the new release',
       run: (n) =>
-        newRelease.tasks.insert({
+        newRelease.entities.tasks.insert({
           boardId: 'work',
           taskId: `new-${n + 1}`,
           title: 'Call home',

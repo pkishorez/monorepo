@@ -163,11 +163,13 @@ const openTable = (config: DynamoDBConfig, snapshot: TableSnapshot) =>
       // Topology only: nothing here sets the table up through this binding.
       DynamoDBAdapter.bind(
         {
-          logicalName: snapshot.logicalName,
-          primary: snapshot.topology.primary,
-          localSecondaryIndexes: {},
-          globalSecondaryIndexes: {},
-          entities: [],
+          meta: {
+            logicalName: snapshot.logicalName,
+            primary: snapshot.topology.primary,
+            localSecondaryIndexes: {},
+            globalSecondaryIndexes: {},
+            entities: [],
+          },
         },
         { ...config, mode: 'persistent' },
       ).layer,

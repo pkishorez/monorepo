@@ -66,13 +66,13 @@ export const Echo = EchoPlugin.rpc;
 
 const remember = (text: string) =>
   Effect.gen(function* () {
-    yield* notesTable.notes.insert({
+    yield* notesTable.entities.notes.insert({
       id: crypto.randomUUID(),
       list: 'all',
       at: Date.now() + performance.now(),
       text,
     });
-    const { items } = yield* notesTable.notes.query('primary', {
+    const { items } = yield* notesTable.entities.notes.query('primary', {
       pk: { list: 'all' },
       '>=': null,
     });

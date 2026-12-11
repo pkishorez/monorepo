@@ -21,7 +21,7 @@ export default Proof.make({
     'There is nothing to create first: get returns the default with an empty update stamp, and writes nothing.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const rows = yield* Stream.runCollect(App.scan()).pipe(
+    const rows = yield* Stream.runCollect(StdTable.scan(App)).pipe(
       Effect.provide(db.layer),
     );
     yield* Proof.assert('the table holds no rows', rows.length === 0);
@@ -29,8 +29,8 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const read = yield* App.settings.get();
-      const rows = yield* Stream.runCollect(App.scan());
+      const read = yield* App.entities.settings.get();
+      const rows = yield* Stream.runCollect(StdTable.scan(App));
       return { read, rowsAfterRead: rows.length };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ read, rowsAfterRead }) =>

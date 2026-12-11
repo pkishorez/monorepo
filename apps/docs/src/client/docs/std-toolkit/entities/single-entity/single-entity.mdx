@@ -34,9 +34,9 @@ it.
 
 ## The calls
 
-- `board.settings.get()` always gives you a value: the saved one, or the
+- `board.entities.settings.get()` always gives you a value: the saved one, or the
   default. Never `null`.
-- `put` saves the whole record, every field.
+- `set` saves the whole record, every field.
 - `getAndUpdate` saves only the fields you name, merged into what is there
   now. Before the first save, "what is there now" is the default.
 - `reset` saves the default back, as a real record.

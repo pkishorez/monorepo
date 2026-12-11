@@ -23,5 +23,5 @@ const tasks = table
   .primary({ pk: ['boardId'] })
   .build();
 
-// The table with its entities. Every call goes through it: board.tasks.
+// The table with its entities. Every call goes through it: board.entities.tasks.
 export const board = StdTable.make(table, { tasks });

@@ -1,9 +1,12 @@
 export { assertEntitiesComplete } from './decoration.js';
 export { StdTable } from './table.js';
 export type {
+  DriftResult,
   EntityRecord,
   EntitySurface,
-  ReservedName,
-  StdTableMembers,
+  ScanOptions,
+  StdTableHandle,
+  StdTableMeta,
   StoredSnapshotReads,
+  TableStream,
 } from './table.js';

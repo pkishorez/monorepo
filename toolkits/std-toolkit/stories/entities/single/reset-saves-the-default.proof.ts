@@ -19,8 +19,8 @@ export default Proof.make({
     'A single entity is never deleted. Reset stores the default with a new update stamp, so get and the change notice agree.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const changed = yield* App.settings
-      .put({ theme: 'dark' })
+    const changed = yield* App.entities.settings
+      .set({ theme: 'dark' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
       'settings were changed from the default',
@@ -31,11 +31,13 @@ export default Proof.make({
   act: ({ db }) =>
     Effect.gen(function* () {
       const listening = yield* Effect.forkChild(
-        Stream.runCollect(App.settings.subscribe().pipe(Stream.take(1))),
+        Stream.runCollect(
+          App.entities.settings.subscribe().pipe(Stream.take(1)),
+        ),
         { startImmediately: true },
       );
-      const reset = yield* App.settings.reset();
-      const read = yield* App.settings.get();
+      const reset = yield* App.entities.settings.reset();
+      const read = yield* App.entities.settings.get();
       const [notice] = yield* Fiber.join(listening);
       return { reset, read, notice };
     }).pipe(Effect.provide(db.layer), Effect.provide(defaultBroadcaster)),

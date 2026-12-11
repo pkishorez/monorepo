@@ -21,16 +21,22 @@ export default Proof.make({
     'getAndUpdate reads the current value (the default when nothing is stored), merges the partial, and writes the result.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const before = yield* App.settings.get().pipe(Effect.provide(db.layer));
+    const before = yield* App.entities.settings
+      .get()
+      .pipe(Effect.provide(db.layer));
     yield* Proof.assert('nothing is stored yet', before.meta._u === '');
     return { db, before };
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const fromDefault = yield* App.settings.getAndUpdate({ theme: 'dark' });
-      const fromStored = yield* App.settings.getAndUpdate((current) => ({
-        weekStartsOn: current.theme === 'dark' ? 'sunday' : 'monday',
-      }));
+      const fromDefault = yield* App.entities.settings.getAndUpdate({
+        theme: 'dark',
+      });
+      const fromStored = yield* App.entities.settings.getAndUpdate(
+        (current) => ({
+          weekStartsOn: current.theme === 'dark' ? 'sunday' : 'monday',
+        }),
+      );
       return { fromDefault, fromStored };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ fromDefault, fromStored }) =>

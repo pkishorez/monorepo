@@ -165,7 +165,7 @@ describe('IndexedDB setup', () => {
     ).toEqual(['pk', 'LSI1SK']);
 
     await Effect.runPromise(
-      records.people
+      records.entities.people
         .insert({
           personId: 'person-1',
           email: 'person@example.com',
@@ -174,7 +174,7 @@ describe('IndexedDB setup', () => {
         .pipe(Effect.provide(layer)),
     );
     const page = await Effect.runPromise(
-      records.people
+      records.entities.people
         .query('byLabel', {
           pk: { email: 'person@example.com' },
           '>': { label: 'a' },

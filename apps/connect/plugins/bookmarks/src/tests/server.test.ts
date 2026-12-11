@@ -282,8 +282,8 @@ describe('the bookmarks Plugin definition', () => {
   });
 
   it('declares its one table', () => {
-    expect(BookmarksPlugin.tables.map((table) => table.logicalName)).toEqual([
-      'bookmarks',
-    ]);
+    expect(
+      BookmarksPlugin.tables.map((table) => table.meta.logicalName),
+    ).toEqual(['bookmarks']);
   });
 });

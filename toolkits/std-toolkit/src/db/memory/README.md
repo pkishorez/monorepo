@@ -42,7 +42,7 @@ const tasks = table
 const board = StdTable.make(table, { tasks });
 const memory = Memory.bind(board);
 
-const program = Stream.runCollect(board.scan());
+const program = Stream.runCollect(StdTable.scan(board));
 
 const rows = await Effect.runPromise(
   program.pipe(Effect.provide(memory.layer)),

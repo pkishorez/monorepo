@@ -120,7 +120,7 @@ export const serverOn = (
         computer === 'ada'
           ? Layer.effectDiscard(
               Effect.forEach(seeds, (seed) =>
-                Effect.orDie(videosTable.videos.insert(seed)),
+                Effect.orDie(videosTable.entities.videos.insert(seed)),
               ),
             )
           : Layer.empty,

@@ -179,12 +179,12 @@ export const conformanceTable = StdTable.make(definition, {
 });
 
 const { item, otherItem, compoundItem, config, migratedItem, doc, rich } =
-  conformanceTable;
+  conformanceTable.entities;
 
 export interface PortableConformanceAdapter {
   readonly name: string;
   readonly makeLayer: () => Layer.Layer<
-    StdTableService<typeof conformanceTable.logicalName>,
+    StdTableService<typeof conformanceTable.meta.logicalName>,
     unknown
   >;
 }
@@ -198,7 +198,7 @@ export const runConformanceSuite = (
     effect: Effect.Effect<
       A,
       E,
-      StdTableService<typeof conformanceTable.logicalName>
+      StdTableService<typeof conformanceTable.meta.logicalName>
     >,
   ) =>
     Effect.runPromise(
@@ -263,7 +263,7 @@ export const runConformanceSuite = (
           expect(
             (yield* item.restore({ itemId: 'one', category: 'a' })).meta._d,
           ).toBe(false);
-          yield* item.hardDelete(
+          yield* item.danger.hardDelete(
             { itemId: 'one', category: 'a' },
             'I KNOW WHAT I AM DOING',
           );
@@ -347,8 +347,8 @@ export const runConformanceSuite = (
         Effect.gen(function* () {
           const key = { itemId: 'ghost', category: 'a' };
           yield* item.insert({ ...key, label: 'ghost', value: 1 });
-          const op = yield* item.getAndUpdateOp(key, { value: 2 });
-          yield* item.hardDelete(key, 'I KNOW WHAT I AM DOING');
+          const op = yield* item.tx.update(key, { value: 2 });
+          yield* item.danger.hardDelete(key, 'I KNOW WHAT I AM DOING');
 
           const result = yield* conformanceTable
             .transact([op])
@@ -368,13 +368,13 @@ export const runConformanceSuite = (
       });
       await Effect.runPromise(
         Effect.gen(function* () {
-          const first = yield* item.insertOp({
+          const first = yield* item.tx.insert({
             itemId: 'one',
             category: 'a',
             label: 'one',
             value: 1,
           });
-          const second = yield* item.insertOp({
+          const second = yield* item.tx.insert({
             itemId: 'two',
             category: 'a',
             label: 'two',
@@ -407,7 +407,7 @@ export const runConformanceSuite = (
           });
           broadcasts.length = 0;
 
-          const duplicate = yield* item.insertOp({
+          const duplicate = yield* item.tx.insert({
             itemId: 'duplicate',
             category: 'a',
             label: 'duplicate',
@@ -431,13 +431,13 @@ export const runConformanceSuite = (
             expect(oversized.failure.reason._tag).toBe('TransactionTooLarge');
           }
 
-          const fresh = yield* item.insertOp({
+          const fresh = yield* item.tx.insert({
             itemId: 'fresh',
             category: 'a',
             label: 'fresh',
             value: 1,
           });
-          const conflicts = yield* item.insertOp({
+          const conflicts = yield* item.tx.insert({
             itemId: 'existing',
             category: 'a',
             label: 'existing',
@@ -477,7 +477,7 @@ export const runConformanceSuite = (
           });
           // An op built before a concurrent write still commits: it reads at
           // commit time, so the interval before `transact` cannot make it stale.
-          const held = yield* item.getAndUpdateOp(
+          const held = yield* item.tx.update(
             { itemId: 'stale', category: 'a' },
             (current) => ({ value: current.value + 1 }),
           );
@@ -485,7 +485,7 @@ export const runConformanceSuite = (
             { itemId: 'stale', category: 'a' },
             { value: 3 },
           );
-          const fresh = yield* item.insertOp({
+          const fresh = yield* item.tx.insert({
             itemId: 'fresh',
             category: 'a',
             label: 'fresh',
@@ -500,7 +500,7 @@ export const runConformanceSuite = (
           ).not.toBeNull();
 
           // A refused entity invariant fails the batch before any submission.
-          const refusedOp = yield* item.getAndUpdateOp(
+          const refusedOp = yield* item.tx.update(
             { itemId: 'stale', category: 'a' },
             { value: 5 },
             { check: (current) => current.value === 99 },
@@ -521,7 +521,7 @@ export const runConformanceSuite = (
             (yield* item.get({ itemId: 'stale', category: 'a' }))?.value.value,
           ).toBe(4);
 
-          const lww = yield* item.getAndUpdateOp(
+          const lww = yield* item.tx.update(
             { itemId: 'stale', category: 'a' },
             { value: 6 },
             { lastWriteWins: true },
@@ -535,7 +535,7 @@ export const runConformanceSuite = (
             (yield* item.get({ itemId: 'stale', category: 'a' }))?.value.value,
           ).toBe(6);
 
-          const deleteOp = yield* item.deleteOp({
+          const deleteOp = yield* item.tx.delete({
             itemId: 'stale',
             category: 'a',
           });
@@ -548,7 +548,7 @@ export const runConformanceSuite = (
 
           // A redundant delete writes again: every op contributes one write,
           // so a batch stays atomic and its outcome report stays aligned.
-          const redundant = yield* item.deleteOp({
+          const redundant = yield* item.tx.delete({
             itemId: 'stale',
             category: 'a',
           });
@@ -559,7 +559,7 @@ export const runConformanceSuite = (
           expect(again?.meta._u).not.toBe(tombstoned?.meta._u);
           expect(broadcasts).toHaveLength(beforeRedundant + 1);
 
-          const restoreOp = yield* item.restoreOp({
+          const restoreOp = yield* item.tx.restore({
             itemId: 'stale',
             category: 'a',
           });
@@ -602,11 +602,11 @@ export const runConformanceSuite = (
           });
 
           let checks = 0;
-          const check = yield* item.getAndCheckOp(guardKey, (current) => {
+          const check = yield* item.tx.check(guardKey, (current) => {
             checks++;
             return current.value === 1;
           });
-          const write = yield* item.insertOp({
+          const write = yield* item.tx.insert({
             itemId: 'behind-check',
             category: 'a',
             label: 'behind-check',
@@ -619,7 +619,7 @@ export const runConformanceSuite = (
           expect(checks).toBe(1);
 
           const refused = yield* conformanceTable
-            .transact([yield* item.getAndCheckOp(guardKey, () => false)])
+            .transact([yield* item.tx.check(guardKey, () => false)])
             .pipe(Effect.result);
           expect(refused).toMatchObject({
             _tag: 'Failure',
@@ -632,7 +632,7 @@ export const runConformanceSuite = (
           });
 
           const truthy = yield* conformanceTable
-            .transact([yield* item.getAndCheckOp(guardKey, () => 1 as never)])
+            .transact([yield* item.tx.check(guardKey, () => 1 as never)])
             .pipe(Effect.result);
           expect(truthy).toMatchObject({
             _tag: 'Failure',
@@ -641,7 +641,7 @@ export const runConformanceSuite = (
 
           const missing = yield* conformanceTable
             .transact([
-              yield* item.getAndCheckOp(
+              yield* item.tx.check(
                 { itemId: 'missing-check', category: 'a' },
                 () => true,
               ),
@@ -661,7 +661,7 @@ export const runConformanceSuite = (
           let checkedTombstone = false;
           const tombstoned = yield* conformanceTable
             .transact([
-              yield* item.getAndCheckOp(guardKey, () => {
+              yield* item.tx.check(guardKey, () => {
                 checkedTombstone = true;
                 return true;
               }),
@@ -687,12 +687,12 @@ export const runConformanceSuite = (
           });
           // The invariant names the value transact will read, not the value
           // that was current when the op was built.
-          const check = yield* item.getAndCheckOp(
+          const check = yield* item.tx.check(
             guardKey,
             ({ value }) => value === 2,
           );
           yield* item.getAndUpdate(guardKey, { value: 2 });
-          const write = yield* item.insertOp({
+          const write = yield* item.tx.insert({
             itemId: 'behind-fresh-check',
             category: 'a',
             label: 'behind-fresh-check',
@@ -716,7 +716,7 @@ export const runConformanceSuite = (
             label: 'guard',
             value: 1,
           });
-          const written = yield* item.insertOp({
+          const written = yield* item.tx.insert({
             itemId: 'written',
             category: 'a',
             label: 'written',
@@ -725,7 +725,7 @@ export const runConformanceSuite = (
           expect(
             yield* conformanceTable.transact([
               written,
-              yield* item.unchangedOp(guard),
+              yield* item.tx.unchanged(guard),
             ]),
           ).toEqual([
             expect.objectContaining({ value: expect.anything() }),
@@ -741,14 +741,14 @@ export const runConformanceSuite = (
               value: 2,
             },
           );
-          const blocked = yield* item.insertOp({
+          const blocked = yield* item.tx.insert({
             itemId: 'blocked',
             category: 'a',
             label: 'blocked',
             value: 1,
           });
           const stale = yield* conformanceTable
-            .transact([blocked, yield* item.unchangedOp(guard)])
+            .transact([blocked, yield* item.tx.unchanged(guard)])
             .pipe(Effect.result);
           expect(stale._tag).toBe('Failure');
           expect(
@@ -760,12 +760,12 @@ export const runConformanceSuite = (
           );
           yield* item.delete({ itemId: 'guard', category: 'a' });
           const afterDelete = yield* conformanceTable
-            .transact([yield* item.unchangedOp(current)])
+            .transact([yield* item.tx.unchanged(current)])
             .pipe(Effect.result);
           expect(afterDelete._tag).toBe('Failure');
           expect(
             yield* conformanceTable.transact([
-              yield* item.existsOp({ itemId: 'guard', category: 'a' }),
+              yield* item.tx.exists({ itemId: 'guard', category: 'a' }),
             ]),
           ).toEqual([null]);
         }),
@@ -794,7 +794,7 @@ export const runConformanceSuite = (
             },
           );
 
-          const write = yield* item.insertOp({
+          const write = yield* item.tx.insert({
             itemId: 'third',
             category: 'a',
             label: 'third',
@@ -802,8 +802,8 @@ export const runConformanceSuite = (
           });
           const failed = yield* conformanceTable
             .transact([
-              yield* item.unchangedOp(first),
-              yield* item.unchangedOp(second),
+              yield* item.tx.unchanged(first),
+              yield* item.tx.unchanged(second),
               write,
             ])
             .pipe(Effect.result);
@@ -829,9 +829,9 @@ export const runConformanceSuite = (
 
           const refusedEarly = yield* conformanceTable
             .transact([
-              yield* item.unchangedOp(first),
-              yield* item.unchangedOp(second),
-              yield* item.getAndUpdateOp(
+              yield* item.tx.unchanged(first),
+              yield* item.tx.unchanged(second),
+              yield* item.tx.update(
                 { itemId: 'absent', category: 'a' },
                 { value: 1 },
               ),
@@ -856,18 +856,18 @@ export const runConformanceSuite = (
           );
           expect(
             yield* conformanceTable.transact([
-              yield* item.unchangedOp(first),
-              yield* item.unchangedOp(refreshed),
-              yield* item.notExistsOp({ itemId: 'absent', category: 'a' }),
+              yield* item.tx.unchanged(first),
+              yield* item.tx.unchanged(refreshed),
+              yield* item.tx.notExists({ itemId: 'absent', category: 'a' }),
             ]),
           ).toEqual([null, null, null]);
 
-          const update = yield* item.getAndUpdateOp(
+          const update = yield* item.tx.update(
             { itemId: 'first', category: 'a' },
             { value: 5 },
           );
           const duplicate = yield* conformanceTable
-            .transact([update, yield* item.unchangedOp(first)])
+            .transact([update, yield* item.tx.unchanged(first)])
             .pipe(Effect.result);
           expect(duplicate).toMatchObject({
             _tag: 'Failure',
@@ -989,7 +989,7 @@ export const runConformanceSuite = (
           });
 
           const missingOp = yield* conformanceTable
-            .transact([yield* config.getAndUpdateOp({ theme: 'dark' })])
+            .transact([yield* config.tx.update({ theme: 'dark' })])
             .pipe(Effect.result);
           expect(missingOp).toMatchObject({
             _tag: 'Failure',
@@ -1015,20 +1015,20 @@ export const runConformanceSuite = (
           });
           expect(yield* config.get()).toEqual(updated);
 
-          const op = yield* config.getAndUpdateOp({ count: 2 });
+          const op = yield* config.tx.update({ count: 2 });
           yield* conformanceTable.transact([op]);
           expect((yield* config.get()).value.count).toBe(2);
 
           // A held op reads at commit time, so a concurrent write does not
           // make it stale; an invariant is what a caller guards a decision with.
-          const held = yield* config.getAndUpdateOp(({ count }) => ({
+          const held = yield* config.tx.update(({ count }) => ({
             count: count + 1,
           }));
           yield* config.getAndUpdate({ count: 4 });
           yield* conformanceTable.transact([held]);
           expect((yield* config.get()).value.count).toBe(5);
 
-          const refusedOp = yield* config.getAndUpdateOp(
+          const refusedOp = yield* config.tx.update(
             { count: 7 },
             { check: ({ count }) => count === 99 },
           );
@@ -1046,7 +1046,7 @@ export const runConformanceSuite = (
           });
           expect((yield* config.get()).value.count).toBe(5);
 
-          const lww = yield* config.getAndUpdateOp(
+          const lww = yield* config.tx.update(
             { count: 8 },
             { lastWriteWins: true },
           );
@@ -1077,7 +1077,7 @@ export const runConformanceSuite = (
             label: 'keep',
           });
           expect(
-            yield* item.dangerouslyRemoveAllItems('I KNOW WHAT I AM DOING'),
+            yield* item.danger.removeAllItems('I KNOW WHAT I AM DOING'),
           ).toEqual({
             itemsDeleted: 1,
           });
@@ -1088,7 +1088,8 @@ export const runConformanceSuite = (
             yield* otherItem.get({ itemId: 'keep', category: 'a' }),
           ).not.toBeNull();
           expect(
-            yield* conformanceTable.dangerouslyRemoveAllItems(
+            yield* StdTable.dangerouslyRemoveAllItems(
+              conformanceTable,
               'I KNOW WHAT I AM DOING',
             ),
           ).toEqual({ itemsDeleted: 1 });
@@ -1103,7 +1104,7 @@ export const runConformanceSuite = (
       await run(
         Effect.gen(function* () {
           const { contract } = yield* StdTableService(
-            conformanceTable.logicalName,
+            conformanceTable.meta.logicalName,
           );
           // An adapter whose setup recorded the snapshot already starts over.
           for (const entity of Object.values(SnapshotEntities))
@@ -1128,11 +1129,12 @@ export const runConformanceSuite = (
             label: 'row',
           });
           const scanned = Array.from(
-            yield* Stream.runCollect(conformanceTable.scan()),
+            yield* Stream.runCollect(StdTable.scan(conformanceTable)),
           );
           expect(scanned.map(({ meta }) => meta._e)).toEqual(['OtherItem']);
           expect(
-            yield* conformanceTable.dangerouslyRemoveAllItems(
+            yield* StdTable.dangerouslyRemoveAllItems(
+              conformanceTable,
               'I KNOW WHAT I AM DOING',
             ),
           ).toEqual({ itemsDeleted: 1 });
@@ -1146,7 +1148,7 @@ export const runConformanceSuite = (
       await run(
         Effect.gen(function* () {
           const { contract } = yield* StdTableService(
-            conformanceTable.logicalName,
+            conformanceTable.meta.logicalName,
           );
           for (const entity of Object.values(SnapshotEntities))
             yield* contract.hardDeleteEntityItems(entity.name);
@@ -1463,7 +1465,7 @@ export const runConformanceSuite = (
             effect: Effect.Effect<
               A,
               E,
-              StdTableService<typeof conformanceTable.logicalName>
+              StdTableService<typeof conformanceTable.meta.logicalName>
             >,
           ) =>
             Effect.runPromise(
@@ -1587,7 +1589,7 @@ export const runConformanceSuite = (
               meta: { _e: 'MigratedItem', _v: 'v2', _u: u(1), _d: false },
             });
             const contract = (yield* StdTableService(
-              conformanceTable.logicalName,
+              conformanceTable.meta.logicalName,
             )).contract;
             const stored = yield* contract.getItem({
               pk: encodeCompositeKey(['MigratedItem', 'm']),
@@ -1662,10 +1664,10 @@ export const runConformanceSuite = (
             const key = { itemId: 'row', category: 't' };
             const cursor = { itemId: 'cursor', category: 't' };
             const [written, inserted] = yield* conformanceTable.transact([
-              yield* item.putOp(
+              yield* item.tx.put(
                 foreign({ ...key, label: 'one', value: 1 }, u(5)),
               ),
-              yield* otherItem.insertOp({ ...cursor, label: 'page-1' }),
+              yield* otherItem.tx.insert({ ...cursor, label: 'page-1' }),
             ]);
             expect(written?.meta).toEqual({
               _e: 'Item',
@@ -1677,10 +1679,10 @@ export const runConformanceSuite = (
             expect(broadcasts).toHaveLength(2);
 
             const [skipped, moved] = yield* conformanceTable.transact([
-              yield* item.putOp(
+              yield* item.tx.put(
                 foreign({ ...key, label: 'older', value: 2 }, u(4)),
               ),
-              yield* otherItem.getAndUpdateOp(cursor, { label: 'page-2' }),
+              yield* otherItem.tx.update(cursor, { label: 'page-2' }),
             ]);
             expect(skipped).toBeNull();
             expect(moved.value.label).toBe('page-2');
@@ -1688,7 +1690,7 @@ export const runConformanceSuite = (
             expect((yield* item.get(key))?.value.label).toBe('one');
 
             const [replaced] = yield* conformanceTable.transact([
-              yield* item.putOp(
+              yield* item.tx.put(
                 foreign({ ...key, label: 'newer', value: 3 }, u(6), {
                   _d: true,
                 }),
@@ -1798,8 +1800,9 @@ export const runConformanceSuite = (
           label: 'legacy',
           note: 'current',
         });
-        const contract = (yield* StdTableService(conformanceTable.logicalName))
-          .contract;
+        const contract = (yield* StdTableService(
+          conformanceTable.meta.logicalName,
+        )).contract;
         const key = {
           pk: encodeCompositeKey(['MigratedItem', 'a']),
           sk: encodeCompositeKey(['one']),
@@ -1839,8 +1842,9 @@ export const runConformanceSuite = (
 
         // Storage holds plain JSON: strings, numbers, and nulls, never objects
         // like Date, BigInt, Option, or Duration.
-        const contract = (yield* StdTableService(conformanceTable.logicalName))
-          .contract;
+        const contract = (yield* StdTableService(
+          conformanceTable.meta.logicalName,
+        )).contract;
         const key = {
           pk: encodeCompositeKey(['Rich', 'rich']),
           sk: encodeCompositeKey(['r1']),
@@ -1963,8 +1967,9 @@ export const runConformanceSuite = (
           label: 'invalid',
           value: 1,
         });
-        const contract = (yield* StdTableService(conformanceTable.logicalName))
-          .contract;
+        const contract = (yield* StdTableService(
+          conformanceTable.meta.logicalName,
+        )).contract;
         const key = {
           pk: encodeCompositeKey(['Item', 'a']),
           sk: encodeCompositeKey(['invalid']),

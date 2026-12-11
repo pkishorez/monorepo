@@ -22,8 +22,8 @@ or none of them does.
 
 ## Prepare, then commit
 
-Every write you've used has a twin that prepares it without saving it:
-`insertOp`, `getAndUpdateOp`, `deleteOp` and `restoreOp`. Each gives back
+Every write you've used has a twin under `.tx` that prepares it without saving it:
+`tx.insert`, `tx.update`, `tx.delete` and `tx.restore`. Each gives back
 an **op**. `board.transact` then saves a list of ops as one:
 
 ```ts file=./components/tasks.ts
@@ -56,9 +56,9 @@ Sometimes a batch depends on a row it doesn't change: "add this task, but
 only if its board isn't archived". A check op asserts something without
 writing anything:
 
-- `getAndCheckOp(key, (current) => …)` holds when your function says so.
-- `existsOp` and `notExistsOp` hold when the row is there, or isn't.
-- `unchangedOp(entity)` holds when nobody saved that row since you read
+- `tx.check(key, (current) => …)` holds when your function says so.
+- `tx.exists` and `tx.notExists` hold when the row is there, or isn't.
+- `tx.unchanged(entity)` holds when nobody saved that row since you read
   it.
 
 If a check fails, the whole batch is refused, just like a refused write.
@@ -72,7 +72,7 @@ that works in your tests works in production too.
 
 ## scan
 
-One more call that works on the whole table. `board.scan()` streams every
+One more call that works on the whole table. `StdTable.scan(board)` streams every
 row it holds, of every kind, exactly as stored. The rows are untyped,
 since no one shape fits them all. It's what a backfill walks, as [Drift
 and reindex](/std-toolkit/drift-and-reindex) showed, and it's how the Live

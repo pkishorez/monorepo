@@ -15,7 +15,7 @@ const tasks = table
 export const board = StdTable.make(table, { tasks });
 
 // The titles on the 'work' board, leaving out deleted tasks.
-export const titles = board.tasks
+export const titles = board.entities.tasks
   .query(
     'primary',
     { pk: { boardId: 'work' }, '>=': null },

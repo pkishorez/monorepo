@@ -18,12 +18,12 @@ const item = (value: string): StoredItem => ({
 });
 
 const write = (value: string) =>
-  Effect.flatMap(StdTableService(table.logicalName), ({ contract }) =>
+  Effect.flatMap(StdTableService(table.meta.logicalName), ({ contract }) =>
     contract.writeItem({ item: item(value) }),
   );
 
 const read = Effect.flatMap(
-  StdTableService(table.logicalName),
+  StdTableService(table.meta.logicalName),
   ({ contract }) => contract.getItem(key),
 );
 
@@ -77,7 +77,7 @@ describe('Memory adapter table', () => {
     const original = item('original') as {
       data: { nested: { value: string } };
     } & StoredItem;
-    const service = StdTableService(table.logicalName);
+    const service = StdTableService(table.meta.logicalName);
 
     await Effect.runPromise(
       Effect.flatMap(service, ({ contract }) =>

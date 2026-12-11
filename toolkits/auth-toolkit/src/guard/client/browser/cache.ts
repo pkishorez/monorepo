@@ -22,7 +22,7 @@ const accounts = definition
 export const browserAccountsTable = StdTable.make(definition, { accounts });
 
 export type CacheStorage = Layer.Layer<
-  StdTableService<typeof browserAccountsTable.logicalName>
+  StdTableService<typeof browserAccountsTable.meta.logicalName>
 >;
 
 /** The Accounts the `cache` remembers as last signed in, without tokens, in
@@ -32,8 +32,8 @@ export type CacheStorage = Layer.Layer<
 export const rememberedAccounts: Effect.Effect<
   Snapshot['accounts'],
   never,
-  StdTableService<typeof browserAccountsTable.logicalName>
-> = browserAccountsTable.accounts.get().pipe(
+  StdTableService<typeof browserAccountsTable.meta.logicalName>
+> = browserAccountsTable.entities.accounts.get().pipe(
   Effect.map(({ value }) => value.accounts),
   Effect.catchCause(() => Effect.succeed([])),
 );
@@ -45,10 +45,10 @@ export const rememberedAccounts: Effect.Effect<
 export const makeCache = Effect.gen(function* () {
   const table =
     yield* Effect.context<
-      StdTableService<typeof browserAccountsTable.logicalName>
+      StdTableService<typeof browserAccountsTable.meta.logicalName>
     >();
   return {
-    last: browserAccountsTable.accounts.get().pipe(
+    last: browserAccountsTable.entities.accounts.get().pipe(
       Effect.map(({ value }): Snapshot | null =>
         value.accounts.some(({ id }) => id === value.active) ? value : null,
       ),
@@ -61,7 +61,7 @@ export const makeCache = Effect.gen(function* () {
       ),
     ),
     keep: (snapshot: Snapshot) =>
-      browserAccountsTable.accounts.put(snapshot).pipe(
+      browserAccountsTable.entities.accounts.set(snapshot).pipe(
         Effect.provide(table),
         Effect.catch((error) =>
           Effect.logWarning(

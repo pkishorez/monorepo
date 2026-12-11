@@ -56,9 +56,9 @@ export function LayersPicture() {
           <div className="rounded-lg border border-border bg-background px-3 py-2.5 font-mono text-[11.5px] leading-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
             <p className="mb-1 font-sans text-[12px] font-medium">program</p>
             <p>
-              board.tasks.insert({'{'} title: 'Plan the week' {'}'})
+              board.entities.tasks.insert({'{'} title: 'Plan the week' {'}'})
             </p>
-            <p>board.tasks.query('primary', …)</p>
+            <p>board.entities.tasks.query('primary', …)</p>
             <p className="mt-1 grid text-muted-foreground">
               {ADAPTERS.map((entry) => (
                 <span

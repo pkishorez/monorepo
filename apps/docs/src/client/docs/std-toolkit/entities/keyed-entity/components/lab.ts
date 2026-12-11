@@ -13,7 +13,7 @@ export const keyedEntity = lab({
     {
       label: 'Insert a task',
       run: (n) =>
-        board.tasks.insert({
+        board.entities.tasks.insert({
           boardId: 'work',
           taskId: `t${n + 1}`,
           title: TITLES[n % TITLES.length]!,
@@ -23,14 +23,14 @@ export const keyedEntity = lab({
     },
     {
       label: 'Finish t1',
-      run: () => board.tasks.getAndUpdate(t1, { done: true }),
+      run: () => board.entities.tasks.getAndUpdate(t1, { done: true }),
     },
-    { label: 'Delete t1', run: () => board.tasks.delete(t1) },
-    { label: 'Restore t1', run: () => board.tasks.restore(t1) },
+    { label: 'Delete t1', run: () => board.entities.tasks.delete(t1) },
+    { label: 'Restore t1', run: () => board.entities.tasks.restore(t1) },
   ],
   read: {
     label: 'the work board, deleted tasks hidden',
-    effect: board.tasks
+    effect: board.entities.tasks
       .query(
         'primary',
         { pk: { boardId: 'work' }, '>=': null },

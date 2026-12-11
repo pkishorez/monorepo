@@ -35,7 +35,7 @@ export const makeSyncStateStore = <TState>(args: {
   const load = (scope: string): Effect.Effect<TState, WriteError> =>
     Effect.gen(function* () {
       const stored = yield* store
-        .provide(syncStore.syncStates.get(keyOf(scope)))
+        .provide(syncStore.entities.syncStates.get(keyOf(scope)))
         .pipe(
           Effect.mapError((cause) =>
             storageError('failed to read Sync State', cause),
@@ -60,7 +60,7 @@ export const makeSyncStateStore = <TState>(args: {
       const value = (yield* encode(state).pipe(
         Effect.mapError(invalid),
       )) as {} | null;
-      const exists = yield* syncStore.syncStates
+      const exists = yield* syncStore.entities.syncStates
         .get(keyOf(scope))
         .pipe(
           Effect.mapError((cause) =>
@@ -69,12 +69,12 @@ export const makeSyncStateStore = <TState>(args: {
         );
       const op =
         exists === null
-          ? syncStore.syncStates.insertOp({
+          ? syncStore.entities.syncStates.tx.insert({
               ...keyOf(scope),
               strategy: strategy.name,
               value,
             })
-          : syncStore.syncStates.getAndUpdateOp(
+          : syncStore.entities.syncStates.tx.update(
               keyOf(scope),
               { strategy: strategy.name, value },
               { lastWriteWins: true },

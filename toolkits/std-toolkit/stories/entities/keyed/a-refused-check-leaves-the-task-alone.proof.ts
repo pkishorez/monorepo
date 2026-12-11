@@ -25,7 +25,7 @@ export default Proof.make({
     'A `check` judges the value read at write time; a refusal fails with CheckRefused and the stored task keeps its update stamp.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const done = yield* App.tasks
+    const done = yield* App.entities.tasks
       .insert({ ...key, title: 'Write the plan', status: 'done' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -37,7 +37,7 @@ export default Proof.make({
   act: ({ db }) =>
     Effect.gen(function* () {
       // Renaming is only allowed while the task is open.
-      const reason = yield* App.tasks
+      const reason = yield* App.entities.tasks
         .getAndUpdate(
           key,
           { title: 'Renamed' },
@@ -49,7 +49,7 @@ export default Proof.make({
             onSuccess: () => 'written',
           }),
         );
-      const stored = yield* App.tasks.get(key);
+      const stored = yield* App.entities.tasks.get(key);
       return { reason, stored };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ reason, stored }, { done }) =>

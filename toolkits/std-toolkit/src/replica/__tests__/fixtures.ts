@@ -371,7 +371,7 @@ export const faulty = (base: Layer.Layer<Store>) => {
       ...store,
       open: (instance: string, table: Parameters<typeof store.open>[1]) => {
         const opened = store.open(instance, table);
-        const tag = StdTableService(table.logicalName);
+        const tag = StdTableService(table.meta.logicalName);
         return {
           ...opened,
           table: Layer.effect(

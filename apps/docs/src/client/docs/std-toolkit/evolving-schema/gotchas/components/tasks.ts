@@ -36,7 +36,7 @@ export const newRelease = StdTable.make(newReleaseTable, {
 });
 
 // The board, as the old release reads it: a row too new says so.
-export const oldBoard = oldRelease.tasks
+export const oldBoard = oldRelease.entities.tasks
   .query('primary', { pk: { boardId: 'work' }, '>=': null })
   .pipe(
     Effect.map((page) => page.items.map((item) => item.value)),

@@ -6,13 +6,13 @@ const t1 = { boardId: 'work', taskId: 't1' };
 
 export const program = Effect.gen(function* () {
   // insert: save a new task. A second insert of the same key would fail.
-  yield* board.tasks.insert({
+  yield* board.entities.tasks.insert({
     ...t1,
     title: 'Plan the week',
     priority: 'low',
     done: false,
   });
-  yield* board.tasks.insert({
+  yield* board.entities.tasks.insert({
     boardId: 'work',
     taskId: 't2',
     title: 'Call home',
@@ -21,10 +21,10 @@ export const program = Effect.gen(function* () {
   });
 
   // get: one task by its key, or null.
-  yield* Console.log('get t1', yield* board.tasks.get(t1));
+  yield* Console.log('get t1', yield* board.entities.tasks.get(t1));
 
   // query: every task on one board, in key order.
-  const work = yield* board.tasks.query('primary', {
+  const work = yield* board.entities.tasks.query('primary', {
     pk: { boardId: 'work' },
     '>=': null,
   });
@@ -33,9 +33,9 @@ export const program = Effect.gen(function* () {
   // getAndUpdate: change only the fields you name.
   yield* Console.log(
     'update t1',
-    yield* board.tasks.getAndUpdate(t1, { done: true }),
+    yield* board.entities.tasks.getAndUpdate(t1, { done: true }),
   );
 
   // delete: leaves a tombstone, marked _d.
-  yield* Console.log('delete t1', yield* board.tasks.delete(t1));
+  yield* Console.log('delete t1', yield* board.entities.tasks.delete(t1));
 }).pipe(Effect.provide(Layer.suspend(() => Memory.bind(board).layer)));

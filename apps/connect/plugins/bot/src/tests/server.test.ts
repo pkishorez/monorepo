@@ -379,7 +379,7 @@ describe('the Bot Plugin server', () => {
           data: JSON.stringify({ type: 'note', text: id }),
         });
         yield* Effect.gen(function* () {
-          yield* botTable.bots.insert({
+          yield* botTable.entities.bots.insert({
             ...bot('Say hello.'),
             id: session.bot,
             harness: 'claude',

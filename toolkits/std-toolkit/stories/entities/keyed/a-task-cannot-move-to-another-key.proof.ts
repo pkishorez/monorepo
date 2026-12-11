@@ -25,7 +25,7 @@ export default Proof.make({
     'Fields in the key are immutable. Moving a task is a delete plus an insert, usually in one transact.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const stored = yield* App.tasks
+    const stored = yield* App.entities.tasks
       .insert({ ...key, title: 'Write the plan' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -36,7 +36,7 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const reason = yield* App.tasks
+      const reason = yield* App.entities.tasks
         .getAndUpdate(key, { boardId: 'home' })
         .pipe(
           Effect.match({
@@ -44,8 +44,11 @@ export default Proof.make({
             onSuccess: () => null,
           }),
         );
-      const onWork = yield* App.tasks.get(key);
-      const onHome = yield* App.tasks.get({ boardId: 'home', taskId: 't1' });
+      const onWork = yield* App.entities.tasks.get(key);
+      const onHome = yield* App.entities.tasks.get({
+        boardId: 'home',
+        taskId: 't1',
+      });
       return { reason, onWork, onHome };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ reason, onWork, onHome }) =>

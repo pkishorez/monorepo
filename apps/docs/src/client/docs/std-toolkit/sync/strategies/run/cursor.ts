@@ -18,7 +18,7 @@ const board = StdTable.make(table, { tasks });
 const PAGE = 2;
 
 // Every task on the board, oldest change first.
-const changes = board.tasks
+const changes = board.entities.tasks
   .query('primary', { pk: { boardId: 'work' }, '>=': null })
   .pipe(
     Effect.map((page) =>
@@ -62,7 +62,11 @@ export const program = Effect.gen(function* () {
     'Fix the bike',
     'Book the dentist',
   ].entries())
-    yield* board.tasks.insert({ boardId: 'work', taskId: `t${n + 1}`, title });
+    yield* board.entities.tasks.insert({
+      boardId: 'work',
+      taskId: `t${n + 1}`,
+      title,
+    });
 
   // oldToNew: page after page from the oldest, each after the last one read.
   let cursor: string | null = null;

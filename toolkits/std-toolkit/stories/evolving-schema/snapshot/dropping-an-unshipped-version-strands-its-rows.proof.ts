@@ -40,7 +40,7 @@ export default Proof.make({
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
     // The trial build saves a task while v2 exists.
-    const saved = yield* Trial.tasks
+    const saved = yield* Trial.entities.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan', dueDate: null })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -50,7 +50,7 @@ export default Proof.make({
     return { db, saved };
   }),
   act: ({ db }) =>
-    App.tasks.get({ boardId: 'work', taskId: 't1' }).pipe(
+    App.entities.tasks.get({ boardId: 'work', taskId: 't1' }).pipe(
       Effect.provide(db.layer),
       Effect.match({
         onFailure: (error) => ({ read: null, reason: error.reason._tag }),

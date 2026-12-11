@@ -111,7 +111,7 @@ interface Physical {
 
 const physical = (): Physical => {
   const items = new Map<string, StoredItem>();
-  const raw = makeTableContract(v1, items);
+  const raw = makeTableContract(v1.meta, items);
   const log: string[] = [];
   const contract: StdTableContract = {
     ...raw,
@@ -243,7 +243,7 @@ const insertNote = (table: Physical) =>
       const code = StdTable.make(table, {
         notes: table.entity(Note).primary().build(),
       });
-      yield* code.notes.insert({ noteId: 'n1', title: 'kept' });
+      yield* code.entities.notes.insert({ noteId: 'n1', title: 'kept' });
     }).pipe(Effect.provide(contractLayer('notes', table.contract))),
   );
 
@@ -254,7 +254,7 @@ const appRows = (table: Physical) =>
 
 describe('the internal entities', () => {
   it('come first in every table, and are in its snapshot', () => {
-    expect(v1.entities.map(({ name }) => name)).toEqual([
+    expect(v1.meta.entities.map(({ name }) => name)).toEqual([
       '__snapshot',
       '__snapshot_entity',
       '__snapshot_version',
@@ -373,7 +373,7 @@ describe('split and join', () => {
       {},
     );
     const snapshot = TableSnapshot.capture(table);
-    const declared = Object.keys(table.localSecondaryIndexes);
+    const declared = Object.keys(table.meta.localSecondaryIndexes);
     expect(declared).toEqual(['LSI2', 'LSI1']);
     expect(
       snapshot.topology.localSecondaryIndexes.map(({ name }) => name),

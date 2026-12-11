@@ -44,7 +44,7 @@ const page = <T>(after: Entity<T> | null) => ({
 /** The caller's live Wallet `id`, or NotFound. */
 const walletOf = (userId: string, id: string) =>
   Effect.flatMap(
-    pocketTable.wallets.get({ userId, id }, { excludeDeleted: true }),
+    pocketTable.entities.wallets.get({ userId, id }, { excludeDeleted: true }),
     (wallet) =>
       wallet === null
         ? Effect.fail(new NotFound({ kind: 'wallet', id }))
@@ -65,7 +65,7 @@ const covers = (wallet: Entity<Wallet>, amount: number) =>
 
 /** Moves Wallet `id`'s balance by `amount` as the transaction commits, refusing it below zero. */
 const move = (userId: string, id: string, amount: number) =>
-  pocketTable.wallets.getAndUpdateOp(
+  pocketTable.entities.wallets.tx.update(
     { userId, id },
     (current) => ({ balance: current.balance + amount }),
     { check: (current) => current.balance + amount >= 0 },
@@ -99,10 +99,17 @@ const settle = <A, E, R>(
 const createWallet = (userId: string, input: { id: string; name: string }) =>
   settle(
     Effect.gen(function* () {
-      const existing = yield* pocketTable.wallets.get({ userId, id: input.id });
+      const existing = yield* pocketTable.entities.wallets.get({
+        userId,
+        id: input.id,
+      });
       if (existing !== null) return changes([existing]);
       return changes([
-        yield* pocketTable.wallets.insert({ ...input, userId, balance: 0 }),
+        yield* pocketTable.entities.wallets.insert({
+          ...input,
+          userId,
+          balance: 0,
+        }),
       ]);
     }),
   );
@@ -112,7 +119,7 @@ const renameWallet = (userId: string, input: { id: string; name: string }) =>
     Effect.gen(function* () {
       yield* walletOf(userId, input.id);
       return changes([
-        yield* pocketTable.wallets.getAndUpdate(
+        yield* pocketTable.entities.wallets.getAndUpdate(
           { userId, id: input.id },
           { name: input.name },
         ),
@@ -126,9 +133,12 @@ const post = (
 ) =>
   settle(
     Effect.gen(function* () {
-      const done = yield* pocketTable.entries.get({ userId, id: input.id });
+      const done = yield* pocketTable.entities.entries.get({
+        userId,
+        id: input.id,
+      });
       if (done !== null) {
-        const wallet = yield* pocketTable.wallets.get({
+        const wallet = yield* pocketTable.entities.wallets.get({
           userId,
           id: done.value.walletId,
         });
@@ -141,7 +151,7 @@ const post = (
       yield* covers(wallet, input.amount);
       return changes(
         yield* pocketTable.transact([
-          yield* pocketTable.entries.insertOp({
+          yield* pocketTable.entities.entries.tx.insert({
             ...input,
             userId,
             kind: input.amount < 0 ? 'withdrawal' : 'deposit',
@@ -160,13 +170,16 @@ const transfer = (
   settle(
     Effect.gen(function* () {
       const ids = transferEntryIds(input.id);
-      const done = yield* pocketTable.entries.get({ userId, id: ids.from });
+      const done = yield* pocketTable.entities.entries.get({
+        userId,
+        id: ids.from,
+      });
       if (done !== null) {
         return changes([
-          yield* pocketTable.wallets.get({ userId, id: input.from }),
-          yield* pocketTable.wallets.get({ userId, id: input.to }),
+          yield* pocketTable.entities.wallets.get({ userId, id: input.from }),
+          yield* pocketTable.entities.wallets.get({ userId, id: input.to }),
           done,
-          yield* pocketTable.entries.get({ userId, id: ids.to }),
+          yield* pocketTable.entities.entries.get({ userId, id: ids.to }),
         ]);
       }
       if (input.from === input.to) {
@@ -179,7 +192,7 @@ const transfer = (
       yield* walletOf(userId, input.to);
       yield* covers(from, -input.amount);
       const side = (id: string, walletId: string, amount: number) =>
-        pocketTable.entries.insertOp({
+        pocketTable.entities.entries.tx.insert({
           id,
           userId,
           walletId,
@@ -202,7 +215,10 @@ const transfer = (
 const deleteEntry = (userId: string, input: { id: string }) =>
   settle(
     Effect.gen(function* () {
-      const entry = yield* pocketTable.entries.get({ userId, id: input.id });
+      const entry = yield* pocketTable.entities.entries.get({
+        userId,
+        id: input.id,
+      });
       if (entry === null) {
         return yield* new NotFound({ kind: 'entry', id: input.id });
       }
@@ -213,12 +229,12 @@ const deleteEntry = (userId: string, input: { id: string }) =>
           ? [entry]
           : (yield* Effect.forEach(
               Object.values(transferEntryIds(transferId)),
-              (id) => pocketTable.entries.get({ userId, id }),
+              (id) => pocketTable.entities.entries.get({ userId, id }),
             )).filter((side) => side !== null);
       const live = sides.filter((side) => !side.meta._d);
       if (live.length === 0) {
         const touched = yield* Effect.forEach(sides, (side) =>
-          pocketTable.wallets.get({ userId, id: side.value.walletId }),
+          pocketTable.entities.wallets.get({ userId, id: side.value.walletId }),
         );
         return changes([...touched, ...sides]);
       }
@@ -230,7 +246,7 @@ const deleteEntry = (userId: string, input: { id: string }) =>
       }
       const ops = yield* Effect.forEach(live, (side) =>
         Effect.gen(function* () {
-          const remove = yield* pocketTable.entries.deleteOp({
+          const remove = yield* pocketTable.entities.entries.tx.delete({
             userId,
             id: side.value.id,
           });
@@ -272,7 +288,7 @@ const walletEntries = (
     const found: Array<Entity<Entry>> = [];
     let cursor = after;
     while (found.length < PAGE) {
-      const { items, hasMore } = yield* pocketTable.entries.query(
+      const { items, hasMore } = yield* pocketTable.entities.entries.query(
         'byUpdate',
         { pk: { userId }, '>=': null },
         page(cursor),
@@ -289,14 +305,14 @@ const walletEntries = (
 /** What a read or a write does, for the User `userId`, over storage. */
 export const Ledger = {
   wallets: (userId: string, after: Entity<Wallet> | null) =>
-    pocketTable.wallets
+    pocketTable.entities.wallets
       .query('byUpdate', { pk: { userId }, '>=': null }, page(after))
       .pipe(
         Effect.map(({ items }) => items),
         Effect.orDie,
       ),
   entries: (userId: string, after: Entity<Entry> | null) =>
-    pocketTable.entries
+    pocketTable.entities.entries
       .query('byUpdate', { pk: { userId }, '>=': null }, page(after))
       .pipe(
         Effect.map(({ items }) => items),

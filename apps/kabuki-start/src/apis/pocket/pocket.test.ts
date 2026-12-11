@@ -5,7 +5,7 @@ import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Principal } from '@kestack/auth-toolkit';
 import { fakeGuard } from '@kestack/auth-toolkit/fake';
-import { StdTable } from '@kestack/std-toolkit/db';
+import { StdTable, StdTableService } from '@kestack/std-toolkit/db';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeD1SQLite } from '@kestack/std-toolkit/db/sqlite/d1';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
@@ -116,6 +116,34 @@ const balances = (user: ReturnType<typeof signIn>) =>
       Object.fromEntries(wallets.map(({ value }) => [value.id, value.balance])),
     ),
   );
+
+const spyContract = (
+  wrap: (
+    contract: StdTableService<'pocket'>['contract'],
+  ) => Partial<StdTableService<'pocket'>['contract']>,
+) => {
+  const bind = SQLite.bind;
+  return vi.spyOn(SQLite, 'bind').mockImplementation((table, config) => {
+    const bound = bind(table, config);
+    if (table.meta.logicalName !== 'pocket') return bound;
+    const tag = StdTableService(table.meta.logicalName as string);
+    return {
+      ...bound,
+      layer: Layer.unwrap(
+        Effect.gen(function* () {
+          const inner = yield* Effect.provide(Effect.service(tag), bound.layer);
+          return Layer.succeed(tag, {
+            ...inner,
+            contract: {
+              ...inner.contract,
+              ...wrap(inner.contract),
+            },
+          });
+        }),
+      ),
+    } as typeof bound;
+  });
+};
 
 describe('the Pocket Worker', () => {
   it("reads only the caller's records, whatever the cursor names", async () => {
@@ -292,18 +320,16 @@ describe('the Pocket Worker', () => {
 
   it('returns the existing wallet when two creates race on its id', async () => {
     const ada = signIn('create-race');
-    const insert = pocketTable.wallets.insert;
     const both = Deferred.makeUnsafe<void>();
     let calls = 0;
-    const spy = vi
-      .spyOn(pocketTable.wallets, 'insert')
-      .mockImplementation((value) =>
+    const spy = spyContract((contract) => ({
+      writeItem: (put) =>
         Effect.gen(function* () {
           if (++calls === 2) yield* Deferred.succeed(both, undefined);
           yield* Deferred.await(both);
-          return yield* insert(value);
+          return yield* contract.writeItem(put);
         }),
-      );
+    }));
     try {
       const created = await as(ada, (pocket, account) =>
         Effect.all(
@@ -342,24 +368,39 @@ describe('the Pocket Worker', () => {
         });
       }),
     );
-    const transact = pocketTable.transact;
-    const both = Deferred.makeUnsafe<void>();
-    const first = Deferred.makeUnsafe<void>();
-    let calls = 0;
-    const spy = vi.spyOn(pocketTable, 'transact').mockImplementation(
-      (ops) =>
-        Effect.gen(function* () {
-          if (++calls === 1) {
-            yield* Deferred.await(both);
-            return yield* transact(ops).pipe(
-              Effect.tap(() => Deferred.succeed(first, undefined)),
-            );
+    const bothRead = Deferred.makeUnsafe<void>();
+    const firstCommitted = Deferred.makeUnsafe<void>();
+    let entryGets = 0;
+    let entryReadDone = 0;
+    let commits = 0;
+    const spy = spyContract((contract) => ({
+      getItem: (key) => {
+        if (!key.sk.includes('out')) return contract.getItem(key);
+        const call = ++entryGets;
+        return Effect.gen(function* () {
+          if (call === 4) yield* Deferred.await(firstCommitted);
+          const item = yield* contract.getItem(key);
+          if (call <= 2) {
+            if (++entryReadDone === 2)
+              yield* Deferred.succeed(bothRead, undefined);
+            yield* Deferred.await(bothRead);
           }
-          yield* Deferred.succeed(both, undefined);
-          yield* Deferred.await(first);
-          return yield* transact(ops);
-        }) as ReturnType<typeof transact>,
-    );
+          return item;
+        });
+      },
+      transactWriteItems: (items) => {
+        const call = ++commits;
+        return contract
+          .transactWriteItems(items)
+          .pipe(
+            Effect.ensuring(
+              call === 1
+                ? Deferred.succeed(firstCommitted, undefined)
+                : Effect.void,
+            ),
+          );
+      },
+    }));
     try {
       await as(ada, (pocket, account) =>
         Effect.all(
@@ -498,7 +539,7 @@ describe('the Pocket Worker', () => {
           { id: 'old-out', amount: -200 },
         ],
         (entry) =>
-          before.entries.insert({
+          before.entities.entries.insert({
             ...entry,
             userId: ada.id,
             walletId: 'w',

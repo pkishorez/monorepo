@@ -34,8 +34,8 @@ export default Proof.make({
   critical: true,
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const saved = yield* LastRelease.settings
-      .put({ theme: 'dark' })
+    const saved = yield* LastRelease.entities.settings
+      .set({ theme: 'dark' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
       'the last release stored v1 settings',
@@ -45,8 +45,10 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const read = yield* App.settings.get();
-      const updated = yield* App.settings.getAndUpdate({ fontSize: 18 });
+      const read = yield* App.entities.settings.get();
+      const updated = yield* App.entities.settings.getAndUpdate({
+        fontSize: 18,
+      });
       return { read, updated };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ read, updated }, { saved }) =>

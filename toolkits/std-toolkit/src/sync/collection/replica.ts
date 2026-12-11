@@ -119,13 +119,13 @@ export const makeSyncReplica = <S extends AnyEntityESchema>(args: {
         seq = nextSequence(seq);
         ops.push(
           row.observedSeq === null
-            ? yield* syncStore.replicas.insertOp({
+            ? yield* syncStore.entities.replicas.tx.insert({
                 collection,
                 key: row.id,
                 seq,
                 entity: row.encoded,
               })
-            : yield* syncStore.replicas.getAndUpdateOp(
+            : yield* syncStore.entities.replicas.tx.update(
                 { collection, key: row.id },
                 { seq, entity: row.encoded },
                 { check: (stored) => stored.seq === row.observedSeq },
@@ -135,11 +135,11 @@ export const makeSyncReplica = <S extends AnyEntityESchema>(args: {
       if (seq !== observed)
         ops.push(
           observed === null
-            ? yield* syncStore.replicaCursors.insertOp({
+            ? yield* syncStore.entities.replicaCursors.tx.insert({
                 ...cursorKey,
                 position: seq!,
               })
-            : yield* syncStore.replicaCursors.getAndUpdateOp(
+            : yield* syncStore.entities.replicaCursors.tx.update(
                 cursorKey,
                 { position: seq! },
                 { check: (latest) => latest.position === observed },
@@ -164,13 +164,13 @@ export const makeSyncReplica = <S extends AnyEntityESchema>(args: {
   > =>
     Effect.gen(function* () {
       const cursor = yield* store.provide(
-        syncStore.replicaCursors.get({ collection, key: CURSOR_KEY }),
+        syncStore.entities.replicaCursors.get({ collection, key: CURSOR_KEY }),
       );
       const current = yield* store.provide(
         Effect.forEach(
           candidates,
           (candidate) =>
-            syncStore.replicas.get({ collection, key: candidate.id }),
+            syncStore.entities.replicas.get({ collection, key: candidate.id }),
           { concurrency: REPLICA_READ_CONCURRENCY },
         ),
       );
@@ -259,7 +259,7 @@ export const makeSyncReplica = <S extends AnyEntityESchema>(args: {
         while (true) {
           const page = yield* store
             .provide(
-              syncStore.replicas.query(
+              syncStore.entities.replicas.query(
                 'bySequence',
                 position === null
                   ? { pk: { collection }, '>': null }

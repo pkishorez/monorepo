@@ -11,7 +11,9 @@ const schema = EntityESchema.make('Task', 'taskId', {
   bucket: Schema.String,
   label: Schema.String,
 }).build();
-const { tasks: task, settings } = StdTable.make(table, {
+const {
+  entities: { tasks: task, settings },
+} = StdTable.make(table, {
   tasks: table
     .entity(schema)
     .primary({ pk: ['bucket'] })
@@ -54,20 +56,20 @@ describe('transact ops carry intent only', () => {
   it('builds every keyed op without a read', async () => {
     const ops = await run(
       Effect.all([
-        task.insertOp(value),
-        task.getAndUpdateOp(key, { label: 'changed' }),
-        task.getAndUpdateOp(key, (current) => ({ label: current.label })),
-        task.getAndUpdateOp(
+        task.tx.insert(value),
+        task.tx.update(key, { label: 'changed' }),
+        task.tx.update(key, (current) => ({ label: current.label })),
+        task.tx.update(
           key,
           { label: 'checked' },
           { check: (current) => current.label !== '' },
         ),
-        task.deleteOp(key),
-        task.restoreOp(key),
-        task.getAndCheckOp(key, (current) => current.label !== ''),
-        task.existsOp(key),
-        task.notExistsOp(key),
-        task.putOp({
+        task.tx.delete(key),
+        task.tx.restore(key),
+        task.tx.check(key, (current) => current.label !== ''),
+        task.tx.exists(key),
+        task.tx.notExists(key),
+        task.tx.put({
           value,
           meta: {
             _e: 'Task',
@@ -76,7 +78,7 @@ describe('transact ops carry intent only', () => {
             _d: false,
           },
         }),
-        task.unchangedOp({
+        task.tx.unchanged({
           value,
           meta: {
             _e: 'Task',
@@ -108,13 +110,13 @@ describe('transact ops carry intent only', () => {
     const before = reads;
     const ops = await run(
       Effect.all([
-        settings.getAndUpdateOp({ theme: 'dark' }),
-        settings.getAndUpdateOp((current) => ({ theme: current.theme })),
-        settings.getAndUpdateOp(
+        settings.tx.update({ theme: 'dark' }),
+        settings.tx.update((current) => ({ theme: current.theme })),
+        settings.tx.update(
           { theme: 'checked' },
           { check: (current) => current.theme !== '' },
         ),
-        settings.unchangedOp({
+        settings.tx.unchanged({
           value: { theme: 'light' },
           meta: { _e: 'Settings', _v: 'v1', _u: '' },
         }),

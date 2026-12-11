@@ -70,7 +70,7 @@ const everyOwnedBy = (userId: string) =>
     const found: Array<Entity<ConnectionRecord>> = [];
     let after: Entity<ConnectionRecord> | undefined;
     while (true) {
-      const { items, hasMore } = yield* cloudTable.connections.query(
+      const { items, hasMore } = yield* cloudTable.entities.connections.query(
         'byOwner',
         { pk: { userId }, '>=': null },
         after === undefined ? {} : { after },
@@ -94,7 +94,9 @@ const lostARace = (error: unknown) => {
 
 export const report = ({ userId, signInId }: Signer, input: Report) =>
   Effect.gen(function* () {
-    const existing = yield* cloudTable.connections.get({ id: input.id });
+    const existing = yield* cloudTable.entities.connections.get({
+      id: input.id,
+    });
     if (existing !== null && existing.value.userId !== userId)
       return yield* new ConnectionTaken({ id: input.id });
     if (existing !== null && existing.value.removedAt !== null)
@@ -118,7 +120,7 @@ export const report = ({ userId, signInId }: Signer, input: Report) =>
     };
     const written =
       existing === null
-        ? yield* cloudTable.connections.insert({
+        ? yield* cloudTable.entities.connections.insert({
             id: input.id,
             ...reported,
             userId,
@@ -128,7 +130,7 @@ export const report = ({ userId, signInId }: Signer, input: Report) =>
             plugins: [],
             turnedOff: [],
           })
-        : yield* cloudTable.connections.getAndUpdate(
+        : yield* cloudTable.entities.connections.getAndUpdate(
             { id: input.id },
             (current) => ({
               ...reported,
@@ -142,7 +144,7 @@ export const report = ({ userId, signInId }: Signer, input: Report) =>
   );
 
 const ownedLive = (userId: string, id: string) =>
-  Effect.map(cloudTable.connections.get({ id }), (existing) =>
+  Effect.map(cloudTable.entities.connections.get({ id }), (existing) =>
     existing === null ||
     existing.value.userId !== userId ||
     existing.value.removedAt !== null
@@ -170,7 +172,7 @@ export const remove = (userId: string, id: string) =>
   Effect.gen(function* () {
     if ((yield* ownedLive(userId, id)) === null) return;
     const removedAt = yield* Clock.currentTimeMillis;
-    yield* cloudTable.connections.getAndUpdate({ id }, (current) =>
+    yield* cloudTable.entities.connections.getAndUpdate({ id }, (current) =>
       current.removedAt === null ? { removedAt } : {},
     );
   }).pipe(Effect.orDie);
@@ -183,7 +185,7 @@ export const rename = (
   Effect.gen(function* () {
     if ((yield* ownedLive(userId, id)) === null) return false;
     const named = displayName?.trim() || null;
-    yield* cloudTable.connections.getAndUpdate({ id }, () => ({
+    yield* cloudTable.entities.connections.getAndUpdate({ id }, () => ({
       displayName: named,
     }));
     return true;
@@ -199,7 +201,7 @@ export const setRun = (
 ) =>
   Effect.gen(function* () {
     if ((yield* ownedLive(userId, id)) === null) return false;
-    yield* cloudTable.connections.getAndUpdate({ id }, (current) => {
+    yield* cloudTable.entities.connections.getAndUpdate({ id }, (current) => {
       const kept = current.plugins.find((run) => run.plugin === plugin) ?? {
         plugin,
         ...DEFAULT_RUN,

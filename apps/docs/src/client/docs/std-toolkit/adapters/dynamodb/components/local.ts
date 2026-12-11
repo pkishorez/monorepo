@@ -27,7 +27,7 @@ const boardDynamoDB = DynamoDB.bind(board, { ...config, mode: 'disposable' });
 export const main = Effect.gen(function* () {
   // Local only: in production the table comes from your deploy.
   yield* boardDynamoDB.setup;
-  yield* board.tasks
+  yield* board.entities.tasks
     .insert({ boardId: 'work', taskId: 't1', title: 'Plan the week' })
     .pipe(Effect.provide(boardDynamoDB.layer));
 }).pipe(Effect.ensuring(Effect.orDie(DynamoDB.deleteTable(config))));

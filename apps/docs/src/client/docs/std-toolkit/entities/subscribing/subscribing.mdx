@@ -26,7 +26,7 @@ announced, so a subscriber never sees something that didn't happen.
 Every entity has `subscribe`. It returns an Effect `Stream` of notices:
 
 ```ts
-board.tasks.subscribe({ boardId: 'work' });
+board.entities.tasks.subscribe({ boardId: 'work' });
 ```
 
 The filter is optional. It matches fields exactly, typed to your shape,

@@ -249,7 +249,7 @@ const storedVersionIds = async (tableName: string) =>
 const insertTask = (tableName: string) => {
   const code = tasks();
   return Effect.runPromise(
-    code.tasks.insert({ taskId: 't1', title: 'kept' }).pipe(
+    code.entities.tasks.insert({ taskId: 't1', title: 'kept' }).pipe(
       Effect.provide(
         DynamoDBAdapter.bind(code, {
           ...configFor(tableName),

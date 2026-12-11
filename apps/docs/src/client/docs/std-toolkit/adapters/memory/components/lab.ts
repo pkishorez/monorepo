@@ -15,7 +15,7 @@ export const memoryLab = lab({
     {
       label: 'Insert a task',
       run: (n) =>
-        board.tasks.insert({
+        board.entities.tasks.insert({
           boardId: 'work',
           taskId: `t${n + 1}`,
           title: TITLES[n % TITLES.length]!,
@@ -24,19 +24,19 @@ export const memoryLab = lab({
     {
       label: 'Rename t1',
       run: (n) =>
-        board.tasks.getAndUpdate(
+        board.entities.tasks.getAndUpdate(
           { boardId: 'work', taskId: 't1' },
           { title: `Plan the week (take ${n + 2})` },
         ),
     },
     {
       label: 'Delete t1',
-      run: () => board.tasks.delete({ boardId: 'work', taskId: 't1' }),
+      run: () => board.entities.tasks.delete({ boardId: 'work', taskId: 't1' }),
     },
   ],
   read: {
     label: 'by a query that excludes deleted tasks',
-    effect: board.tasks
+    effect: board.entities.tasks
       .query(
         'primary',
         { pk: { boardId: 'work' }, '>=': null },

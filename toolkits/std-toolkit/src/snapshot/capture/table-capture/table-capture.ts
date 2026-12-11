@@ -11,13 +11,18 @@ import type {
 import { compareStrings } from '../../domain/index.js';
 import { buildESchemaDefinitions } from '../eschema-capture/index.js';
 
-export interface TableSource {
+export interface RawTableSource {
   readonly logicalName: string;
   readonly primary: { readonly pk: string; readonly sk: string };
   readonly localSecondaryIndexes: Readonly<Record<string, TableIndexSnapshot>>;
   readonly globalSecondaryIndexes: Readonly<Record<string, TableIndexSnapshot>>;
   readonly entities: readonly EntitySource[];
 }
+
+export type TableSource = RawTableSource | { readonly meta: RawTableSource };
+
+export const rawTableSource = (table: TableSource): RawTableSource =>
+  'meta' in table ? table.meta : table;
 
 interface KeyedEntitySource {
   readonly kind: 'keyed';
@@ -80,18 +85,19 @@ const indexes = (
     .sort((left, right) => compareStrings(left.name, right.name));
 
 export function captureTableSnapshot(table: TableSource): TableSnapshot {
+  const source = rawTableSource(table);
   return {
-    logicalName: table.logicalName,
+    logicalName: source.logicalName,
     topology: {
-      primary: { pk: table.primary.pk, sk: table.primary.sk },
-      localSecondaryIndexes: indexes(table.localSecondaryIndexes),
-      globalSecondaryIndexes: indexes(table.globalSecondaryIndexes),
+      primary: { pk: source.primary.pk, sk: source.primary.sk },
+      localSecondaryIndexes: indexes(source.localSecondaryIndexes),
+      globalSecondaryIndexes: indexes(source.globalSecondaryIndexes),
     },
-    entities: table.entities
+    entities: source.entities
       .map(entitySnapshot)
       .sort((left, right) => compareStrings(left.name, right.name)),
     schemas: buildESchemaDefinitions(
-      table.entities.map((entity) => ({
+      source.entities.map((entity) => ({
         eschema: entity.schema,
         identity: entity.schema.name,
       })),

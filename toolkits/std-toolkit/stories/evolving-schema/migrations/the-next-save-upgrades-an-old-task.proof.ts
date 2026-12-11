@@ -40,10 +40,10 @@ export default Proof.make({
   critical: true,
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    yield* LastRelease.tasks
+    yield* LastRelease.entities.tasks
       .insert({ ...key, title: 'Plan' })
       .pipe(Effect.provide(db.layer));
-    const [stored] = yield* Stream.runCollect(App.scan()).pipe(
+    const [stored] = yield* Stream.runCollect(StdTable.scan(App)).pipe(
       Effect.provide(db.layer),
     );
     yield* Proof.assert('the row is stored at v1', stored?.data._v === 'v1');
@@ -51,8 +51,10 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const updated = yield* App.tasks.getAndUpdate(key, { title: 'Plan it' });
-      const [storedAfter] = yield* Stream.runCollect(App.scan());
+      const updated = yield* App.entities.tasks.getAndUpdate(key, {
+        title: 'Plan it',
+      });
+      const [storedAfter] = yield* Stream.runCollect(StdTable.scan(App));
       return { updated, storedAfter };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ updated, storedAfter }) =>

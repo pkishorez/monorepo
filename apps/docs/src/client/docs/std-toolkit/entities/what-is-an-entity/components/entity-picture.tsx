@@ -12,7 +12,7 @@ import {
 /*
  * An entity, put together. First the shape a task has; then the key that
  * finds one; then the table it lives in. The three join into one entity,
- * `board.tasks`, with its calls. Last, a save gives back an Entity: the value,
+ * `board.entities.tasks`, with its calls. Last, a save gives back an Entity: the value,
  * and the meta the toolkit keeps beside it. Every piece has its place
  * from the start and only fades in there, so the picture never grows.
  */
@@ -21,7 +21,7 @@ const CAPTIONS = [
   'First, a shape: what a task is. Here, Task at its latest version, v3.',
   'Then a key: how to find one task. A board and a task id will do.',
   'And a table: where tasks are kept. This one is called board.',
-  'Put together, the three make an entity, board.tasks, with the calls a list needs.',
+  'Put together, the three make an entity, board.entities.tasks, with the calls a list needs.',
   'A save gives back an Entity: your task as its value, and the toolkit’s notes as meta.',
 ];
 
@@ -95,7 +95,9 @@ export function EntityPicture() {
             shown={step >= 3}
             className="relative flex flex-wrap items-center justify-center gap-1.5 rounded-xl border-2 border-foreground/80 bg-background px-3 py-2"
           >
-            <span className="mr-1 text-sm font-semibold">board.tasks</span>
+            <span className="mr-1 text-sm font-semibold">
+              board.entities.tasks
+            </span>
             {['insert', 'get', 'query', 'getAndUpdate', 'delete'].map(
               (call) => (
                 <Pill key={call} className="font-mono text-[10.5px]">

@@ -38,9 +38,9 @@ const tasks = table
 export const board = StdTable.make(table, { tasks });
 
 // The backfill: check every row, and repair the ones that drifted.
-export const reindexAll = Stream.runForEach(board.scan(), (item) =>
+export const reindexAll = Stream.runForEach(StdTable.scan(board), (item) =>
   Effect.gen(function* () {
-    const { drifted, currentForm } = yield* board.drift(item);
-    if (drifted) yield* board.reindex(currentForm);
+    const { drifted, currentForm } = yield* StdTable.drift(board, item);
+    if (drifted) yield* StdTable.reindex(board, currentForm);
   }),
 );

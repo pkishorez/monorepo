@@ -21,7 +21,9 @@ const Item = EntityESchema.make('Item', 'itemId', {
 const items = StdTable.make(table, {
   items: table.entity(Item).primary().build(),
 });
-const { items: item } = items;
+const {
+  entities: { items: item },
+} = items;
 
 const foreign = (itemId: string, u: string): Entity<unknown> => ({
   value: { itemId, label: itemId },
@@ -70,7 +72,7 @@ describe('write then broadcast', () => {
     [
       'transact',
       (entity) =>
-        Effect.flatMap(item.putOp(entity), (op) => items.transact([op])),
+        Effect.flatMap(item.tx.put(entity), (op) => items.transact([op])),
     ],
   ])(
     '%s broadcasts what it wrote though interrupted after the commit',

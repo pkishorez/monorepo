@@ -6,7 +6,7 @@ import {
 } from '../../db/dynamodb/index.js';
 import {
   assertEntitiesComplete,
-  type StdTableMembers,
+  type StdTableMeta,
 } from '../../db/std-table/table/index.js';
 import type { TableMode } from '../../db/table-snapshot/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
@@ -16,14 +16,16 @@ import {
   type TableSnapshotProps,
 } from './snapshot.js';
 
-type DynamoTable = Pick<
-  StdTableMembers,
-  | 'logicalName'
-  | 'primary'
-  | 'localSecondaryIndexes'
-  | 'globalSecondaryIndexes'
-  | 'entities'
->;
+interface DynamoTable {
+  readonly meta: Pick<
+    StdTableMeta,
+    | 'logicalName'
+    | 'primary'
+    | 'localSecondaryIndexes'
+    | 'globalSecondaryIndexes'
+    | 'entities'
+  >;
+}
 
 interface DynamoDBTableOptions {
   readonly table: DynamoTable;
@@ -98,7 +100,7 @@ export const snapshotProps = (options: DynamoDBTableOptions) =>
       tableName: options.tableName,
       mode: options.mode,
       snapshot,
-      localIndexOrder: Object.keys(options.table.localSecondaryIndexes),
+      localIndexOrder: Object.keys(options.table.meta.localSecondaryIndexes),
     })),
   );
 

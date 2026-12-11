@@ -1,4 +1,5 @@
 import { Console, Effect, Stream } from 'effect';
+import { StdTable } from '@kestack/std-toolkit/db';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { board, saveAndList } from '../components/board.ts';
 
@@ -12,7 +13,7 @@ export const program = Effect.suspend(() => {
     yield* Console.log('what the program read', tasks);
 
     // Underneath, the rows as the adapter keeps them: keys, data, meta.
-    const rows = yield* Stream.runCollect(board.scan());
+    const rows = yield* Stream.runCollect(StdTable.scan(board));
     yield* Console.log('what the adapter stored', [...rows]);
   }).pipe(Effect.provide(memory.layer));
 });

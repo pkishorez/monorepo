@@ -161,7 +161,10 @@ export default Plugin.server(TodosPlugin, {
       Effect.gen(function* () {
         yield* known(id);
         const todo = todoOf(
-          yield* todosTable.todos.getAndUpdate({ list: LIST, id }, { done }),
+          yield* todosTable.entities.todos.getAndUpdate(
+            { list: LIST, id },
+            { done },
+          ),
         );
         yield* change((todos) =>
           todos.map((each) => (each.id === id ? todo : each)),

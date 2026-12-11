@@ -27,7 +27,7 @@ export const main = Effect.gen(function* () {
   yield* boardSQLite.setup;
 
   // Then the same program as anywhere else, on this layer.
-  yield* board.tasks
+  yield* board.entities.tasks
     .insert({ boardId: 'work', taskId: 't1', title: 'Plan the week' })
     .pipe(Effect.provide(boardSQLite.layer));
 }).pipe(Effect.ensuring(Effect.sync(() => database.close?.())));

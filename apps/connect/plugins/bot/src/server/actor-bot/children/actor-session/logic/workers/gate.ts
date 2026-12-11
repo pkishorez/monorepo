@@ -194,7 +194,9 @@ export const makeGate = (parts: GateParts) =>
   Effect.gen(function* () {
     const upstream = yield* Upstream;
     const table =
-      yield* Effect.context<StdTableService<typeof botTable.logicalName>>();
+      yield* Effect.context<
+        StdTableService<typeof botTable.meta.logicalName>
+      >();
     const bot = botNow(parts.bot);
     const tools = Effect.orElseSucceed(
       upstream.tools,

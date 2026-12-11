@@ -69,12 +69,14 @@ const diskOf = (state: State) =>
   Effect.gen(function* () {
     const memory = Memory.bind(botTable).layer;
     const inner = yield* Effect.provide(
-      Effect.service(StdTableService(botTable.logicalName)),
+      Effect.service(StdTableService(botTable.meta.logicalName)),
       memory,
     );
     yield* Effect.provide(
-      Effect.forEach([DIGEST, TIDY], (each) => botTable.bots.insert(each)),
-      Layer.succeed(StdTableService(botTable.logicalName), inner),
+      Effect.forEach([DIGEST, TIDY], (each) =>
+        botTable.entities.bots.insert(each),
+      ),
+      Layer.succeed(StdTableService(botTable.meta.logicalName), inner),
     ).pipe(Effect.orDie);
     const ready = Effect.gen(function* () {
       const disk = yield* Stream.runHead(
@@ -93,7 +95,7 @@ const diskOf = (state: State) =>
       (...args: A) =>
         Effect.andThen(ready, call(...args));
     const { contract } = inner;
-    return Layer.succeed(StdTableService(botTable.logicalName), {
+    return Layer.succeed(StdTableService(botTable.meta.logicalName), {
       ...inner,
       contract: {
         getItem: guarded(contract.getItem),

@@ -40,7 +40,7 @@ export const doorsWith = (deliver: Deliver, keep: Keep = keepByFrame) =>
         database: databases.database('doors'),
         mode: 'disposable',
       }).layer;
-      const kept = yield* doorsTable.knownDoors.get().pipe(
+      const kept = yield* doorsTable.entities.knownDoors.get().pipe(
         Effect.map(({ value }): Known => value.doors),
         Effect.provide(table),
         Effect.orElseSucceed((): Known => []),
@@ -55,8 +55,8 @@ export const doorsWith = (deliver: Deliver, keep: Keep = keepByFrame) =>
           const now = next(was);
           if (JSON.stringify(now) === JSON.stringify(was)) return false;
           yield* SubscriptionRef.set(state, now);
-          yield* doorsTable.knownDoors
-            .put({ doors: now })
+          yield* doorsTable.entities.knownDoors
+            .set({ doors: now })
             .pipe(Effect.provide(table), Effect.ignore);
           return true;
         }).pipe(Semaphore.withPermit(one));

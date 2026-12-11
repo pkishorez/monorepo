@@ -29,12 +29,16 @@ export default Proof.make({
       (_, i) => `t${String(i + 1).padStart(3, '0')}`,
     );
     yield* Effect.forEach(ids, (taskId) =>
-      App.tasks.insert({ taskId, boardId: 'work', title: `Task ${taskId}` }),
+      App.entities.tasks.insert({
+        taskId,
+        boardId: 'work',
+        title: `Task ${taskId}`,
+      }),
     ).pipe(Effect.provide(db.layer));
-    yield* App.tasks
+    yield* App.entities.tasks
       .delete({ boardId: 'work', taskId: 't002' })
       .pipe(Effect.provide(db.layer));
-    const first = yield* App.tasks
+    const first = yield* App.entities.tasks
       .query('primary', wholeBoard)
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -46,13 +50,13 @@ export default Proof.make({
   act: ({ db }) =>
     Effect.gen(function* () {
       const pages: string[][] = [];
-      let page = yield* App.tasks.query('primary', wholeBoard, {
+      let page = yield* App.entities.tasks.query('primary', wholeBoard, {
         limit: 40,
         excludeDeleted: true,
       });
       pages.push(page.items.map(({ value }) => value.taskId));
       while (page.hasMore) {
-        page = yield* App.tasks.query('primary', wholeBoard, {
+        page = yield* App.entities.tasks.query('primary', wholeBoard, {
           limit: 40,
           excludeDeleted: true,
           after: page.items.at(-1)!,

@@ -36,8 +36,8 @@ export const makeSqliteEntities = (database: SQLiteDriver) => {
   });
   return {
     table: lotel,
-    spans: lotel.spans,
-    logs: lotel.logs,
+    spans: lotel.entities.spans,
+    logs: lotel.entities.logs,
     layer: bound.layer,
     setup: bound.setup,
   };

@@ -29,7 +29,7 @@ const accounts = definition
 export const deviceAccountsTable = StdTable.make(definition, { accounts });
 
 export type SignInStorage = Layer.Layer<
-  StdTableService<typeof deviceAccountsTable.logicalName>
+  StdTableService<typeof deviceAccountsTable.meta.logicalName>
 >;
 
 export const snapshotOf = ({ accounts, active }: Stored): Snapshot => ({
@@ -42,16 +42,16 @@ export const snapshotOf = ({ accounts, active }: Stored): Snapshot => ({
 export const makeSignInStore = Effect.gen(function* () {
   const table =
     yield* Effect.context<
-      StdTableService<typeof deviceAccountsTable.logicalName>
+      StdTableService<typeof deviceAccountsTable.meta.logicalName>
     >();
   return {
-    read: deviceAccountsTable.accounts.get().pipe(
+    read: deviceAccountsTable.entities.accounts.get().pipe(
       Effect.map(({ value }) => value),
       Effect.provide(table),
       Effect.orDie,
     ),
     update: (change: (current: Stored) => Stored) =>
-      deviceAccountsTable.accounts.getAndUpdate(change).pipe(
+      deviceAccountsTable.entities.accounts.getAndUpdate(change).pipe(
         Effect.map(({ value }) => value),
         Effect.provide(table),
         Effect.orDie,

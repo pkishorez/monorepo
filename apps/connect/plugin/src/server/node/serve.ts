@@ -222,7 +222,7 @@ const serving = (
               Effect.mapError(
                 (cause) =>
                   new PluginCannotRun({
-                    why: `Its table ${source.logicalName} cannot be opened: ${whyOf(cause)}`,
+                    why: `Its table ${source.meta.logicalName} cannot be opened: ${whyOf(cause)}`,
                   }),
               ),
             );

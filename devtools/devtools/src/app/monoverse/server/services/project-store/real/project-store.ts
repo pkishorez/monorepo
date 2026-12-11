@@ -81,7 +81,7 @@ export const makeSqliteProjectStore = (options: {
         const items: ProjectEntry[] = [];
         let after: StoredEntry | undefined;
         for (;;) {
-          const page = yield* projectTable.entries.query(
+          const page = yield* projectTable.entities.entries.query(
             'byTool',
             { pk: { tool }, '>': null },
             after === undefined ? undefined : { after },
@@ -106,7 +106,7 @@ export const makeSqliteProjectStore = (options: {
               (entry) => entry.path === path,
             );
             if (known !== undefined) return known;
-            const item = yield* projectTable.entries.insert({
+            const item = yield* projectTable.entities.entries.insert({
               id: randomUUID(),
               tool,
               path,
@@ -119,9 +119,9 @@ export const makeSqliteProjectStore = (options: {
       remove: (id) =>
         provideSqlite(
           Effect.gen(function* () {
-            const existing = yield* projectTable.entries.get({ id });
+            const existing = yield* projectTable.entities.entries.get({ id });
             if (existing === null) return false;
-            yield* projectTable.entries.hardDelete(
+            yield* projectTable.entities.entries.danger.hardDelete(
               { id },
               'I KNOW WHAT I AM DOING',
             );

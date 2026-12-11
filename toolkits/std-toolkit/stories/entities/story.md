@@ -13,7 +13,11 @@ const task = table
   .build();
 const App = StdTable.make(table, { tasks: task });
 
-App.tasks.insert({ boardId: 'work', taskId: 't1', title: 'Write the plan' });
+App.entities.tasks.insert({
+  boardId: 'work',
+  taskId: 't1',
+  title: 'Write the plan',
+});
 ```
 
 Most things come many of a kind, like tasks on a board, each found by its key or an index. Those are [keyed entities](std-toolkit/entities/keyed). Some things exist exactly once, like your app's settings; a [single entity](std-toolkit/entities/single) always has a value, its default until you save one.

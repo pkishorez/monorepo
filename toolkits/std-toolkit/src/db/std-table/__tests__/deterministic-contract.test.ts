@@ -16,7 +16,9 @@ describe('portable optimistic retry', () => {
     const schema = EntityESchema.make('Counter', 'counterId', {
       count: Schema.Finite,
     }).build();
-    const { counters: counter } = StdTable.make(table, {
+    const {
+      entities: { counters: counter },
+    } = StdTable.make(table, {
       counters: table.entity(schema).primary().build(),
     });
     const deterministic = makeDeterministicContract(table.logicalName);
@@ -58,7 +60,9 @@ describe('put under a concurrent writer', () => {
   const schema = EntityESchema.make('Row', 'rowId', {
     label: Schema.String,
   }).build();
-  const { rows: row } = StdTable.make(table, {
+  const {
+    entities: { rows: row },
+  } = StdTable.make(table, {
     rows: table.entity(schema).primary().build(),
   });
   const given = {

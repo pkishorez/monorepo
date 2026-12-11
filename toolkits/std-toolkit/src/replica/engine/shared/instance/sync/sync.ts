@@ -81,7 +81,9 @@ export const OnOutdated = Context.Reference<Effect.Effect<void>>(
 
 /** A StdTable keyed entity, as sync writes it: Entities given as they are. */
 interface Putting {
-  readonly putOp: (entity: Wire) => Effect.Effect<unknown, unknown, any>;
+  readonly tx: {
+    readonly put: (entity: Wire) => Effect.Effect<unknown, unknown, any>;
+  };
 }
 
 interface Cursors extends Putting {
@@ -226,7 +228,7 @@ export const syncScope = <K, R>(
   const writeCursor = (value: Cursor) =>
     Effect.gen(function* () {
       const entity = yield* cursorEntity(value, storedU);
-      const op = yield* options.cursors.putOp(entity);
+      const op = yield* options.cursors.tx.put(entity);
       return { op, u: entity.meta._u };
     });
   const transact = (ops: ReadonlyArray<unknown>, cursorU: string | null) =>
@@ -285,7 +287,7 @@ export const syncScope = <K, R>(
           const changed =
             written === null || text !== written || failing || kept.length > 0;
           const ops: unknown[] = yield* Effect.forEach(kept, (entity) =>
-            options.entity.putOp(entity),
+            options.entity.tx.put(entity),
           );
           const cursor =
             outdated || !changed

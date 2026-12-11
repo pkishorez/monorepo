@@ -28,25 +28,32 @@ const App = StdTable.make(table, { boards: board, tasks: task, settings });
 export default Proof.make({
   title: 'A scan sees every stored row of every entity, deleted ones included',
   description:
-    'App.scan() streams raw stored items in their encoded form, the way the table holds them.',
+    'StdTable.scan(App) streams raw stored items in their encoded form, the way the table holds them.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
     const deleted = yield* Effect.gen(function* () {
-      yield* App.boards.insert({ boardId: 'work', name: 'Work' });
-      yield* App.tasks.insert({ taskId: 't1', boardId: 'work', title: 'Plan' });
-      yield* App.tasks.insert({
+      yield* App.entities.boards.insert({ boardId: 'work', name: 'Work' });
+      yield* App.entities.tasks.insert({
+        taskId: 't1',
+        boardId: 'work',
+        title: 'Plan',
+      });
+      yield* App.entities.tasks.insert({
         taskId: 't2',
         boardId: 'work',
         title: 'Review',
       });
-      yield* App.settings.put({ theme: 'dark' });
-      return yield* App.tasks.delete({ boardId: 'work', taskId: 't2' });
+      yield* App.entities.settings.set({ theme: 'dark' });
+      return yield* App.entities.tasks.delete({
+        boardId: 'work',
+        taskId: 't2',
+      });
     }).pipe(Effect.provide(db.layer));
     yield* Proof.assert('t2 was deleted', deleted.meta._d === true);
     return { db, deleted };
   }),
   act: ({ db }) =>
-    Stream.runCollect(App.scan()).pipe(
+    Stream.runCollect(StdTable.scan(App)).pipe(
       Effect.map((rows) => ({ rows })),
       Effect.provide(db.layer),
     ),

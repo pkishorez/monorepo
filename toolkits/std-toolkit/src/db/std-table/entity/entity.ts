@@ -156,26 +156,71 @@ export interface QueryPage<T> {
   readonly hasMore: boolean;
 }
 
+export interface KeyedEntityTx<
+  Name extends string,
+  S extends AnyEntityESchema,
+  Pk extends readonly string[],
+> {
+  insert(
+    value: InsertValue<S>,
+  ): TableEffect<TransactOp<Name, EntityValue<S>>, Name>;
+  put(entity: Entity<unknown>): TableEffect<PutOp<Name, EntityValue<S>>, Name>;
+  update(
+    key: EntityKey<S, Pk>,
+    update: UpdateInput<S>,
+    options?: WriteOptions<EntityValue<S>>,
+  ): TableEffect<TransactOp<Name, EntityValue<S>>, Name>;
+  delete(
+    key: EntityKey<S, Pk>,
+    options?: WriteOptions<EntityValue<S>>,
+  ): TableEffect<TransactOp<Name, EntityValue<S>>, Name>;
+  restore(
+    key: EntityKey<S, Pk>,
+    options?: WriteOptions<EntityValue<S>>,
+  ): TableEffect<TransactOp<Name, EntityValue<S>>, Name>;
+  check(
+    key: EntityKey<S, Pk>,
+    check: EntityInvariant<EntityValue<S>>,
+  ): TableEffect<CheckOp<Name>, Name>;
+  unchanged(entity: Entity<EntityValue<S>>): TableEffect<CheckOp<Name>, Name>;
+  exists(key: EntityKey<S, Pk>): TableEffect<CheckOp<Name>, Name>;
+  notExists(key: EntityKey<S, Pk>): TableEffect<CheckOp<Name>, Name>;
+}
+
+export interface KeyedEntityDanger<
+  Name extends string,
+  S extends AnyEntityESchema,
+  Pk extends readonly string[],
+> {
+  hardDelete(
+    key: EntityKey<S, Pk>,
+    confirmation: 'I KNOW WHAT I AM DOING',
+  ): TableEffect<Entity<EntityValue<S>>, Name>;
+  removeAllItems(
+    confirmation: 'I KNOW WHAT I AM DOING',
+  ): TableEffect<{ readonly itemsDeleted: number }, Name>;
+}
+
 export interface KeyedEntity<
   Name extends string,
   S extends AnyEntityESchema,
   Pk extends readonly string[],
   Patterns extends AccessPatternMap,
-> extends KeyedEntityDefinition<
-  Name,
-  S,
-  Pk,
-  readonly [S['idField']],
-  Patterns
 > {
+  readonly meta: KeyedEntityDefinition<
+    Name,
+    S,
+    Pk,
+    readonly [S['idField']],
+    Patterns
+  >;
+  readonly tx: KeyedEntityTx<Name, S, Pk>;
+  readonly danger: KeyedEntityDanger<Name, S, Pk>;
   get(
     key: EntityKey<S, Pk>,
     options?: { readonly excludeDeleted?: boolean },
   ): TableEffect<Entity<EntityValue<S>> | null, Name>;
   insert(value: InsertValue<S>): TableEffect<Entity<EntityValue<S>>, Name>;
-  insertOp(
-    value: InsertValue<S>,
-  ): TableEffect<TransactOp<Name, EntityValue<S>>, Name>;
   /**
    * Stores an Entity from another system, in the encoded form it arrived in,
    * keeping its `_u` and `_d`. It is written only when no item is stored or
@@ -190,49 +235,19 @@ export interface KeyedEntity<
     entities: readonly Entity<unknown>[],
     options?: PutOptions,
   ): TableEffect<readonly PutResult<EntityValue<S>>[], Name>;
-  putOp(
-    entity: Entity<unknown>,
-  ): TableEffect<PutOp<Name, EntityValue<S>>, Name>;
   getAndUpdate(
     key: EntityKey<S, Pk>,
     update: UpdateInput<S>,
     options?: WriteOptions<EntityValue<S>> & { readonly retries?: number },
   ): TableEffect<Entity<EntityValue<S>>, Name>;
-  getAndUpdateOp(
-    key: EntityKey<S, Pk>,
-    update: UpdateInput<S>,
-    options?: WriteOptions<EntityValue<S>>,
-  ): TableEffect<TransactOp<Name, EntityValue<S>>, Name>;
-  getAndCheckOp(
-    key: EntityKey<S, Pk>,
-    check: EntityInvariant<EntityValue<S>>,
-  ): TableEffect<CheckOp<Name>, Name>;
   delete(
     key: EntityKey<S, Pk>,
     options?: WriteOptions<EntityValue<S>>,
   ): TableEffect<Entity<EntityValue<S>>, Name>;
-  deleteOp(
-    key: EntityKey<S, Pk>,
-    options?: WriteOptions<EntityValue<S>>,
-  ): TableEffect<TransactOp<Name, EntityValue<S>>, Name>;
   restore(
     key: EntityKey<S, Pk>,
     options?: WriteOptions<EntityValue<S>>,
   ): TableEffect<Entity<EntityValue<S>>, Name>;
-  restoreOp(
-    key: EntityKey<S, Pk>,
-    options?: WriteOptions<EntityValue<S>>,
-  ): TableEffect<TransactOp<Name, EntityValue<S>>, Name>;
-  unchangedOp(entity: Entity<EntityValue<S>>): TableEffect<CheckOp<Name>, Name>;
-  existsOp(key: EntityKey<S, Pk>): TableEffect<CheckOp<Name>, Name>;
-  notExistsOp(key: EntityKey<S, Pk>): TableEffect<CheckOp<Name>, Name>;
-  hardDelete(
-    key: EntityKey<S, Pk>,
-    confirmation: 'I KNOW WHAT I AM DOING',
-  ): TableEffect<Entity<EntityValue<S>>, Name>;
-  dangerouslyRemoveAllItems(
-    confirmation: 'I KNOW WHAT I AM DOING',
-  ): TableEffect<{ readonly itemsDeleted: number }, Name>;
   query<Pattern extends keyof Patterns & string>(
     pattern: Pattern,
     input: {
@@ -245,23 +260,31 @@ export interface KeyedEntity<
   ): Stream.Stream<ChangeNotice<EntityValue<S>>>;
 }
 
+export interface SingleEntityTx<
+  Name extends string,
+  S extends AnyUnkeyedESchema,
+> {
+  update(
+    update: SingleUpdateInput<S>,
+    options?: WriteOptions<S['Type']>,
+  ): TableEffect<TransactOp<Name, S['Type']>, Name>;
+  unchanged(
+    entity: SingletonEntity<S['Type']>,
+  ): TableEffect<CheckOp<Name>, Name>;
+}
+
 export interface SingleEntity<
   Name extends string,
   S extends AnyUnkeyedESchema,
-> extends SingleEntityDefinition<Name, S> {
+> {
+  readonly meta: SingleEntityDefinition<Name, S>;
+  readonly tx: SingleEntityTx<Name, S>;
   get(): TableEffect<SingletonEntity<S['Type']>, Name>;
-  put(value: S['Type']): TableEffect<SingletonEntity<S['Type']>, Name>;
+  set(value: S['Type']): TableEffect<SingletonEntity<S['Type']>, Name>;
   getAndUpdate(
     update: SingleUpdateInput<S>,
     options?: WriteOptions<S['Type']> & { readonly retries?: number },
   ): TableEffect<SingletonEntity<S['Type']>, Name>;
-  getAndUpdateOp(
-    update: SingleUpdateInput<S>,
-    options?: WriteOptions<S['Type']>,
-  ): TableEffect<TransactOp<Name, S['Type']>, Name>;
-  unchangedOp(
-    entity: SingletonEntity<S['Type']>,
-  ): TableEffect<CheckOp<Name>, Name>;
   reset(): TableEffect<SingletonEntity<S['Type']>, Name>;
   subscribe(
     filter?: Partial<S['Type']>,

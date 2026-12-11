@@ -62,32 +62,32 @@ export const program = Effect.gen(function* () {
         priority: 'high',
       },
     ] as const,
-    (value) => board.tasks.insert(value),
+    (value) => board.entities.tasks.insert(value),
   );
 
   // The work board, by id: the primary key's order.
-  const byId = yield* board.tasks.query('primary', {
+  const byId = yield* board.entities.tasks.query('primary', {
     pk: { boardId: 'work' },
     '>=': null,
   });
   yield* Console.log('work, by id', ...found(byId));
 
   // The same board, by title: the LSI.
-  const byTitle = yield* board.tasks.query('byTitle', {
+  const byTitle = yield* board.entities.tasks.query('byTitle', {
     pk: { boardId: 'work' },
     '>=': null,
   });
   yield* Console.log('work, by title', ...found(byTitle));
 
   // Every high-priority task, on any board: the GSI.
-  const high = yield* board.tasks.query('byPriority', {
+  const high = yield* board.entities.tasks.query('byPriority', {
     pk: { priority: 'high' },
     '>=': null,
   });
   yield* Console.log('high, every board', ...found(high));
 
   // High-priority tasks on the work board only: a prefix of the sort key.
-  const highOnWork = yield* board.tasks.query('byPriority', {
+  const highOnWork = yield* board.entities.tasks.query('byPriority', {
     pk: { priority: 'high' },
     beginsWith: { boardId: 'work', title: '' },
   });

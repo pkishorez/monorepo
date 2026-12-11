@@ -29,9 +29,11 @@ export interface Surface {
   readonly get: (
     key: object,
   ) => Effect.Effect<Entity<any> | null, unknown, any>;
-  readonly putOp: (
-    entity: Entity<unknown>,
-  ) => Effect.Effect<unknown, unknown, any>;
+  readonly tx: {
+    readonly put: (
+      entity: Entity<unknown>,
+    ) => Effect.Effect<unknown, unknown, any>;
+  };
 }
 
 export interface ReplicaTable {
@@ -79,11 +81,15 @@ const make = (replica: AnyReplica): ReplicaTable => {
   const table = StdTable.make(
     definition,
     record as never,
-  ) as unknown as StdTable & Readonly<Record<string, Surface>>;
+  ) as unknown as StdTable & {
+    readonly entities: Readonly<Record<string, Surface>>;
+  };
   const entities: Record<string, Surface> = {};
   for (const collection of Object.keys(collections))
-    entities[collection] = table[`collection:${collection}`] as Surface;
-  const cursors = table['cursors'] as Surface;
+    entities[collection] = table.entities[
+      `collection:${collection}`
+    ] as Surface;
+  const cursors = table.entities['cursors'] as Surface;
   return { table, entities, cursors, collectionOf };
 };
 

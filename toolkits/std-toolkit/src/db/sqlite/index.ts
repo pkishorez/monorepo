@@ -1,4 +1,4 @@
-export { setUpFromSnapshot, SQLite } from './sqlite.js';
+export { SQLite } from './sqlite.js';
 export { SetupRefused } from '../table-snapshot/index.js';
 
 export type { SQLiteBinding, SQLiteConfig, SQLiteDriver } from './sqlite.js';

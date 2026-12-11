@@ -89,7 +89,7 @@ const everyRow = Effect.gen(function* () {
   const found: Array<Stored> = [];
   let after: Stored | undefined;
   while (true) {
-    const { items, hasMore } = yield* videosTable.videos.query(
+    const { items, hasMore } = yield* videosTable.entities.videos.query(
       'primary',
       { pk: { list: LIST }, '>=': null },
       after === undefined ? {} : { after },
@@ -125,7 +125,7 @@ export const edited = (id: string, edit: Change) =>
     const { files } = yield* Library;
     const row = rowOf(
       yield* Effect.orDie(
-        videosTable.videos.getAndUpdate({ list: LIST, id }, edit),
+        videosTable.entities.videos.getAndUpdate({ list: LIST, id }, edit),
       ),
     );
     const video = videoOf(files)(row);
@@ -159,7 +159,9 @@ export const kicked = Effect.flatMap(Library, ({ kick }) =>
 export const added = (row: Row) =>
   Effect.gen(function* () {
     const { list, files } = yield* Library;
-    yield* Effect.orDie(videosTable.videos.insert({ ...row, list: LIST }));
+    yield* Effect.orDie(
+      videosTable.entities.videos.insert({ ...row, list: LIST }),
+    );
     const video = videoOf(files)(row);
     yield* SubscriptionRef.update(list, (videos) =>
       newestFirst([video, ...videos]),
@@ -189,7 +191,7 @@ export const removed = (id: string) =>
     yield* found(id);
     const now = yield* Ref.get(running);
     if (now !== null && now.id === id) yield* Fiber.interrupt(now.fiber);
-    yield* Effect.orDie(videosTable.videos.delete({ list: LIST, id }));
+    yield* Effect.orDie(videosTable.entities.videos.delete({ list: LIST, id }));
     yield* SubscriptionRef.update(list, (videos) =>
       videos.filter((video) => video.id !== id),
     );
@@ -302,7 +304,7 @@ export const opened = Layer.effect(
       row.state === 'downloading' || row.edit?.state === 'working'
         ? Effect.map(
             Effect.orDie(
-              videosTable.videos.getAndUpdate(
+              videosTable.entities.videos.getAndUpdate(
                 { list: LIST, id: row.id },
                 {
                   ...(row.state === 'downloading'

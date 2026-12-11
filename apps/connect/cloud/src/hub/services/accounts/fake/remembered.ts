@@ -54,7 +54,7 @@ export const lastSignedIn = Layer.unwrap(
 const keptInIndexedDB = (state: SubscriptionRef.SubscriptionRef<SignInState>) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
-      const saved = yield* authWorkerTable.signedInHere
+      const saved = yield* authWorkerTable.entities.signedInHere
         .get()
         .pipe(Effect.option);
       if (saved._tag === 'Some')
@@ -67,8 +67,8 @@ const keptInIndexedDB = (state: SubscriptionRef.SubscriptionRef<SignInState>) =>
         Stream.runForEach(
           SubscriptionRef.changes(state),
           ({ accounts, active }) =>
-            authWorkerTable.signedInHere
-              .put({ accounts, active })
+            authWorkerTable.entities.signedInHere
+              .set({ accounts, active })
               .pipe(Effect.ignore),
         ),
       );

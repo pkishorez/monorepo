@@ -43,7 +43,7 @@ console.log(TableSnapshot.renderChanges(changes));
 ```
 
 `capture` reads a made table, and every entity it holds, into a
-snapshot. The same snapshot is always at hand as `board.snapshot`.
+snapshot. The same snapshot is always at hand as `StdTable.snapshot(board)`.
 `diff` compares two snapshots and returns one change per difference, each
 with its verdict in `impact`. `renderChanges` writes them out for a
 person.

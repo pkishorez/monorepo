@@ -64,7 +64,10 @@ Make the table as usual, `const board = StdTable.make(table, { tasks })`,
 and query an access pattern by its name, just as you did `'primary'`:
 
 ```ts
-board.tasks.query('byPriority', { pk: { priority: 'high' }, '>=': null });
+board.entities.tasks.query('byPriority', {
+  pk: { priority: 'high' },
+  '>=': null,
+});
 ```
 
 The types follow the pattern. `byPriority` wants a `priority` in `pk`,
@@ -75,7 +78,7 @@ A sort key made of several fields can be narrowed by its first ones.
 board". The empty title means any title:
 
 ```ts
-board.tasks.query('byPriority', {
+board.entities.tasks.query('byPriority', {
   pk: { priority: 'high' },
   beginsWith: { boardId: 'work', title: '' },
 });

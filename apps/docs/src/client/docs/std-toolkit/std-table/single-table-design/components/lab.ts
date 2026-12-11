@@ -1,4 +1,5 @@
 import { Effect, Stream } from 'effect';
+import { StdTable } from '@kestack/std-toolkit/db';
 import { lab } from '../../../live-table/index.ts';
 import { app } from './app.ts';
 
@@ -17,13 +18,16 @@ export const singleTableDesign = lab({
       label: 'Add a board',
       run: (n) => {
         const boardId = BOARDS[n % BOARDS.length]!;
-        return app.boards.insert({ boardId, name: `The ${boardId} board` });
+        return app.entities.boards.insert({
+          boardId,
+          name: `The ${boardId} board`,
+        });
       },
     },
     {
       label: 'Add a task to work',
       run: (n) =>
-        app.tasks.insert({
+        app.entities.tasks.insert({
           boardId: 'work',
           taskId: `t${n + 1}`,
           title: TITLES[n % TITLES.length]!,
@@ -31,12 +35,13 @@ export const singleTableDesign = lab({
     },
     {
       label: 'Save settings',
-      run: (n) => app.settings.put({ theme: n % 2 === 0 ? 'dark' : 'light' }),
+      run: (n) =>
+        app.entities.settings.set({ theme: n % 2 === 0 ? 'dark' : 'light' }),
     },
   ],
   read: {
     label: 'where each row sits',
-    effect: Stream.runCollect(app.scan()).pipe(
+    effect: Stream.runCollect(StdTable.scan(app)).pipe(
       Effect.map((items) =>
         [...items].map((item) => ({ pk: item.pk, sk: item.sk })),
       ),

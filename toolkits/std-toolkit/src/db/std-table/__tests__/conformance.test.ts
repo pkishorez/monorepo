@@ -4,6 +4,8 @@ import { conformanceTable, runConformanceSuite } from './conformance.js';
 runConformanceSuite({
   name: 'deterministic',
   makeLayer: () =>
-    makeDeterministicContract(conformanceTable.logicalName, conformanceTable)
-      .layer,
+    makeDeterministicContract(
+      conformanceTable.meta.logicalName,
+      conformanceTable.meta,
+    ).layer,
 });

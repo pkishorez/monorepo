@@ -79,7 +79,7 @@ export default Proof.browser({
       ),
     );
     const onBoard = (after: Entity<Task> | null) =>
-      App.tasks
+      App.entities.tasks
         .query(
           'primary',
           { pk: { boardId: 'work' }, '>=': null },
@@ -128,14 +128,14 @@ export default Proof.browser({
       onInsert: (items) =>
         network.pipe(
           Effect.andThen(
-            Effect.forEach(items, (item) => App.tasks.insert(item)),
+            Effect.forEach(items, (item) => App.entities.tasks.insert(item)),
           ),
           Effect.provide(backend.layer),
         ),
       onUpdate: ({ current, updates }) =>
         network.pipe(
           Effect.andThen(
-            App.tasks.getAndUpdate(
+            App.entities.tasks.getAndUpdate(
               { taskId: current.taskId, boardId: current.boardId },
               updates,
             ),
@@ -187,7 +187,7 @@ export default Proof.browser({
           <button
             onClick={() =>
               void Effect.runPromise(
-                App.tasks
+                App.entities.tasks
                   .insert({
                     taskId: crypto.randomUUID(),
                     boardId: 'work',
@@ -327,7 +327,7 @@ export default Proof.browser({
           { taskId: 'review', title: 'Review it', position: 2 },
         ],
         (task) =>
-          App.tasks
+          App.entities.tasks
             .insert({ ...task, boardId: 'work', done: false })
             .pipe(Effect.ignore),
       ).pipe(Effect.provide(backend.layer)),

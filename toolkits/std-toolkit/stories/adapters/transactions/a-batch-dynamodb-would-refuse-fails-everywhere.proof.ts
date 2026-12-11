@@ -40,7 +40,7 @@ export default Proof.make({
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
     const archive = Memory.bind(Archive);
-    const t1 = yield* App.tasks
+    const t1 = yield* App.entities.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -54,10 +54,10 @@ export default Proof.make({
       const key = { boardId: 'work', taskId: 't1' };
       const sameItemTwice = yield* reasonOf(
         Effect.gen(function* () {
-          const rename = yield* App.tasks.getAndUpdateOp(key, {
+          const rename = yield* App.entities.tasks.tx.update(key, {
             title: 'Renamed',
           });
-          const guard = yield* App.tasks.existsOp(key);
+          const guard = yield* App.entities.tasks.tx.exists(key);
           return yield* App.transact([rename, guard]);
         }),
       );
@@ -66,21 +66,25 @@ export default Proof.make({
           const ops = yield* Effect.forEach(
             Array.from({ length: 101 }, (_, i) => `n${i}`),
             (taskId) =>
-              App.tasks.insertOp({ taskId, boardId: 'bulk', title: taskId }),
+              App.entities.tasks.tx.insert({
+                taskId,
+                boardId: 'bulk',
+                title: taskId,
+              }),
           );
           return yield* App.transact(ops);
         }),
       );
       const foreign = yield* reasonOf(
         Effect.gen(function* () {
-          const op = yield* Archive.tasks
-            .insertOp({ taskId: 'a1', boardId: 'work', title: 'Old' })
+          const op = yield* Archive.entities.tasks.tx
+            .insert({ taskId: 'a1', boardId: 'work', title: 'Old' })
             .pipe(Effect.provide(archive.layer));
           return yield* App.transact([op as never]);
         }),
       );
-      const stored = yield* App.tasks.get(key);
-      const bulk = yield* App.tasks.query('primary', {
+      const stored = yield* App.entities.tasks.get(key);
+      const bulk = yield* App.entities.tasks.query('primary', {
         pk: { boardId: 'bulk' },
         '>=': null,
       });

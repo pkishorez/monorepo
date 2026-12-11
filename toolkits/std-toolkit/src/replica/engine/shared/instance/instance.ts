@@ -688,7 +688,7 @@ export const openInstance = (options: {
           return yield* new ReplicaError({
             message: `${name} has no Collection of ${entity.meta._e}`,
           });
-        const made = yield* Effect.result(entities[collection]!.putOp(entity));
+        const made = yield* Effect.result(entities[collection]!.tx.put(entity));
         if (Result.isFailure(made)) {
           if (!newerVersion(made.failure))
             return yield* Effect.fail(made.failure);

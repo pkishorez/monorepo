@@ -38,7 +38,7 @@ const every = <A>(
     return kept(found);
   });
 
-type Table = StdTableService<typeof botTable.logicalName>;
+type Table = StdTableService<typeof botTable.meta.logicalName>;
 
 const query = (
   entity: { readonly query: (...args: ReadonlyArray<any>) => any },
@@ -55,7 +55,7 @@ const query = (
 
 export const approvalsOf = (session: string) =>
   (
-    query(botTable.approvals, { session }) as Effect.Effect<
+    query(botTable.entities.approvals, { session }) as Effect.Effect<
       ReadonlyArray<ApprovalStored>,
       unknown,
       Table
@@ -63,15 +63,18 @@ export const approvalsOf = (session: string) =>
   ).pipe(Effect.orDie);
 
 export const readAll = Effect.gen(function* () {
-  const bots = (yield* query(botTable.bots, {})) as ReadonlyArray<BotStored>;
+  const bots = (yield* query(
+    botTable.entities.bots,
+    {},
+  )) as ReadonlyArray<BotStored>;
   const sessions = (yield* query(
-    botTable.sessions,
+    botTable.entities.sessions,
     {},
   )) as ReadonlyArray<SessionStored>;
   const approvals = (yield* Effect.forEach(sessions, ({ id }) =>
     approvalsOf(id),
   )).flat();
-  const settings = yield* botTable.settings.get({ id: SETTINGS });
+  const settings = yield* botTable.entities.settings.get({ id: SETTINGS });
   const favourites =
     settings === null || settings.meta._d === true
       ? []
@@ -85,23 +88,23 @@ const without = <A extends { readonly id: string }>(row: A) => {
 };
 
 export const addBot = (bot: BotStored) =>
-  Effect.asVoid(botTable.bots.insert(bot)).pipe(Effect.orDie);
+  Effect.asVoid(botTable.entities.bots.insert(bot)).pipe(Effect.orDie);
 
 export const editBot = (
   id: string,
   edit: Partial<Omit<BotStored, 'id' | 'createdAt'>>,
 ) =>
   Effect.map(
-    botTable.bots.getAndUpdate({ id }, edit),
+    botTable.entities.bots.getAndUpdate({ id }, edit),
     ({ value }) => value as BotStored,
   ).pipe(Effect.orDie);
 
 export const putSession = (session: SessionStored) =>
   Effect.gen(function* () {
-    const found = yield* botTable.sessions.get({ id: session.id });
-    if (found === null) yield* botTable.sessions.insert(session);
+    const found = yield* botTable.entities.sessions.get({ id: session.id });
+    if (found === null) yield* botTable.entities.sessions.insert(session);
     else
-      yield* botTable.sessions.getAndUpdate(
+      yield* botTable.entities.sessions.getAndUpdate(
         { id: session.id },
         without(session),
       );
@@ -111,31 +114,31 @@ export const putSession = (session: SessionStored) =>
 export const putApproval = (approval: ApprovalStored) =>
   Effect.gen(function* () {
     const key = { session: approval.session, id: approval.id };
-    const found = yield* botTable.approvals.get(key);
-    if (found === null) yield* botTable.approvals.insert(approval);
+    const found = yield* botTable.entities.approvals.get(key);
+    if (found === null) yield* botTable.entities.approvals.insert(approval);
     else {
       const { session: _, ...rest } = without(approval);
-      yield* botTable.approvals.getAndUpdate(key, rest);
+      yield* botTable.entities.approvals.getAndUpdate(key, rest);
     }
     return approval;
   }).pipe(Effect.orDie);
 
 export const approvalNow = (session: string, id: string) =>
-  Effect.map(botTable.approvals.get({ session, id }), (found) =>
+  Effect.map(botTable.entities.approvals.get({ session, id }), (found) =>
     found === null || found.meta._d === true
       ? null
       : (found.value as ApprovalStored),
   ).pipe(Effect.orDie);
 
 export const sessionNow = (id: string) =>
-  Effect.map(botTable.sessions.get({ id }), (found) =>
+  Effect.map(botTable.entities.sessions.get({ id }), (found) =>
     found === null || found.meta._d === true
       ? null
       : (found.value as SessionStored),
   ).pipe(Effect.orDie);
 
 export const botNow = (id: string) =>
-  Effect.map(botTable.bots.get({ id }), (found) =>
+  Effect.map(botTable.entities.bots.get({ id }), (found) =>
     found === null || found.meta._d === true
       ? null
       : (found.value as BotStored),
@@ -143,23 +146,26 @@ export const botNow = (id: string) =>
 
 export const putFavourites = (favourites: ReadonlyArray<string>) =>
   Effect.gen(function* () {
-    const found = yield* botTable.settings.get({ id: SETTINGS });
+    const found = yield* botTable.entities.settings.get({ id: SETTINGS });
     if (found === null)
-      yield* botTable.settings.insert({ id: SETTINGS, favourites });
+      yield* botTable.entities.settings.insert({ id: SETTINGS, favourites });
     else
-      yield* botTable.settings.getAndUpdate({ id: SETTINGS }, { favourites });
+      yield* botTable.entities.settings.getAndUpdate(
+        { id: SETTINGS },
+        { favourites },
+      );
     return favourites;
   }).pipe(Effect.orDie);
 
 export const seqOf = (index: number) => String(index).padStart(SEQ, '0');
 
 export const putEntry = (entry: EntryStored) =>
-  Effect.asVoid(botTable.entries.insert(entry)).pipe(Effect.orDie);
+  Effect.asVoid(botTable.entities.entries.insert(entry)).pipe(Effect.orDie);
 
 export const entriesAfter = (session: string, after: number) =>
   (
     query(
-      botTable.entries,
+      botTable.entities.entries,
       { session },
       { id: seqOf(after + 1) },
     ) as Effect.Effect<ReadonlyArray<EntryStored>, unknown, Table>
@@ -172,22 +178,22 @@ export const startScheduled = (
 ) =>
   Effect.gen(function* () {
     yield* botTable.transact([
-      yield* botTable.sessions.insertOp(session),
-      yield* botTable.bots.getAndUpdateOp({ id: bot }, { ranFor }),
+      yield* botTable.entities.sessions.tx.insert(session),
+      yield* botTable.entities.bots.tx.update({ id: bot }, { ranFor }),
     ]);
   }).pipe(Effect.orDie);
 
 export const removeAll = (bot: string) =>
   Effect.gen(function* () {
     const all = yield* readAll;
-    yield* botTable.bots.delete({ id: bot });
+    yield* botTable.entities.bots.delete({ id: bot });
     for (const { id: session } of all.sessions.filter(
       (row) => row.bot === bot,
     )) {
       for (const { id } of yield* approvalsOf(session))
-        yield* botTable.approvals.delete({ session, id });
+        yield* botTable.entities.approvals.delete({ session, id });
       for (const { id } of yield* entriesAfter(session, -1))
-        yield* botTable.entries.delete({ session, id });
-      yield* botTable.sessions.delete({ id: session });
+        yield* botTable.entities.entries.delete({ session, id });
+      yield* botTable.entities.sessions.delete({ id: session });
     }
   }).pipe(Effect.orDie);

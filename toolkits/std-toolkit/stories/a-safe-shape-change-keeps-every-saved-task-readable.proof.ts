@@ -58,11 +58,11 @@ export default Proof.make({
         { boardId: 'work', taskId: 't1', title: 'Write the plan' },
         { boardId: 'work', taskId: 't2', title: 'Review it' },
       ],
-      (value) => LastRelease.tasks.insert(value),
+      (value) => LastRelease.entities.tasks.insert(value),
     ).pipe(Effect.provide(lastReleaseDb.layer));
-    const storedBefore = yield* Stream.runCollect(LastRelease.scan()).pipe(
-      Effect.provide(lastReleaseDb.layer),
-    );
+    const storedBefore = yield* Stream.runCollect(
+      StdTable.scan(LastRelease),
+    ).pipe(Effect.provide(lastReleaseDb.layer));
     yield* Proof.assert(
       'last release saved two tasks at v1, with no priority',
       storedBefore.length === 2 &&
@@ -81,15 +81,15 @@ export default Proof.make({
   act: ({ db, accepted }) =>
     Effect.gen(function* () {
       const changes = TableSnapshot.diff(accepted, TableSnapshot.capture(App));
-      const board = yield* App.tasks.query('primary', {
+      const board = yield* App.entities.tasks.query('primary', {
         pk: { boardId: 'work' },
         '>=': null,
       });
-      yield* App.tasks.getAndUpdate(
+      yield* App.entities.tasks.getAndUpdate(
         { boardId: 'work', taskId: 't1' },
         { priority: 'high' },
       );
-      const storedAfter = yield* Stream.runCollect(App.scan());
+      const storedAfter = yield* Stream.runCollect(StdTable.scan(App));
       return {
         changes: changes.map(({ impact, action }) => ({ impact, action })),
         board: board.items.map(({ value }) => value),

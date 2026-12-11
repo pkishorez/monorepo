@@ -23,7 +23,7 @@ export default Proof.make({
   critical: true,
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const first = yield* App.tasks
+    const first = yield* App.entities.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Write the plan' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -34,7 +34,7 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const reason = yield* App.tasks
+      const reason = yield* App.entities.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 'Overwritten' })
         .pipe(
           Effect.match({
@@ -42,7 +42,10 @@ export default Proof.make({
             onSuccess: () => 'inserted',
           }),
         );
-      const stored = yield* App.tasks.get({ boardId: 'work', taskId: 't1' });
+      const stored = yield* App.entities.tasks.get({
+        boardId: 'work',
+        taskId: 't1',
+      });
       return { reason, stored };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ reason, stored }, { first }) =>

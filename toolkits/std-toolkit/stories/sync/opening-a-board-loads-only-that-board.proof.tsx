@@ -60,7 +60,7 @@ export default Proof.browser({
       database: IDB.database({ databaseName: 'backend' }),
     });
     const onBoard = (boardId: string, after: Entity<Task> | null) =>
-      App.tasks
+      App.entities.tasks
         .query('primary', { pk: { boardId }, '>=': null }, { limit: 500 })
         .pipe(
           Effect.map((page) =>
@@ -196,7 +196,7 @@ export default Proof.browser({
           { taskId: 'laundry', boardId: 'home', title: 'Do the laundry' },
         ],
         (task, position) =>
-          App.tasks
+          App.entities.tasks
             .insert({ ...task, done: false, position })
             .pipe(Effect.ignore),
       ).pipe(Effect.provide(backend.layer)),

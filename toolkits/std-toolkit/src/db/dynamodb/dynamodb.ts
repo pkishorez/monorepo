@@ -6,7 +6,10 @@ import {
   type ContractFailure,
   type StdTableService,
 } from '../std-table/contract/index.js';
-import { assertEntitiesComplete } from '../std-table/table/index.js';
+import {
+  assertEntitiesComplete,
+  type StdTableMeta,
+} from '../std-table/table/index.js';
 import {
   captureTable,
   checkTableSnapshot,
@@ -88,18 +91,27 @@ const sameKeys = (live: DynamoTableKeys, table: DynamoTable): boolean =>
   sameIndexes(live.localSecondaryIndexes, table.localSecondaryIndexes) &&
   sameIndexes(live.globalSecondaryIndexes, table.globalSecondaryIndexes);
 
-const setUpTable = (
-  table: DynamoTable & SnapshotSource,
-  config: DynamoDBBindConfig,
-) =>
+type DynamoBindTable<Name extends string = string> = {
+  readonly meta: Pick<
+    StdTableMeta<Name>,
+    | 'logicalName'
+    | 'primary'
+    | 'localSecondaryIndexes'
+    | 'globalSecondaryIndexes'
+    | 'entities'
+  >;
+};
+
+const setUpTable = (table: DynamoBindTable, config: DynamoDBBindConfig) =>
   Effect.gen(function* () {
     assertEntitiesComplete(table);
+    const meta = table.meta;
     const client = makeDynamoDBClient(config);
-    yield* ensureDynamoTable(client, table, config.tableName);
+    yield* ensureDynamoTable(client, meta, config.tableName);
     const live = yield* describeDynamoTable(client, config.tableName);
-    if (live !== undefined && !sameKeys(live, table))
+    if (live !== undefined && !sameKeys(live, meta))
       return yield* Effect.fail(
-        new SetupRefused(table.logicalName, 'keys-differ'),
+        new SetupRefused(meta.logicalName, 'keys-differ'),
       );
     // The internal entities have no secondary keys, so the check reads and
     // writes through the primary key alone.
@@ -107,31 +119,31 @@ const setUpTable = (
       contract: makeTableContract(
         client,
         {
-          primary: table.primary,
+          primary: meta.primary,
           localSecondaryIndexes: {},
           globalSecondaryIndexes: {},
         },
         config.tableName,
       ),
-      snapshot: captureTable(table),
+      snapshot: captureTable(table as unknown as SnapshotSource),
       mode: config.mode,
-      localIndexOrder: Object.keys(table.localSecondaryIndexes),
+      localIndexOrder: Object.keys(meta.localSecondaryIndexes),
       // A DynamoDB table is never wiped, so rows found with no snapshot are
       // kept under the code's, as the Alchemy deploy does.
       hasRows: Effect.succeed(false),
       backfill: 'keep',
       wipe: () =>
-        Effect.fail(new SetupRefused(table.logicalName, 'replaces-table')),
+        Effect.fail(new SetupRefused(meta.logicalName, 'replaces-table')),
     });
   });
 
 /** Binds a StdTable to one DynamoDB table. Nothing connects until it is used. */
 const bind = <Name extends string>(
-  table: DynamoTable<Name> & SnapshotSource,
+  table: DynamoBindTable<Name>,
   config: DynamoDBBindConfig,
 ): DynamoDBBinding<Name> => ({
   tableName: config.tableName,
-  layer: dynamoDBLayer(table, config),
+  layer: dynamoDBLayer(table.meta, config),
   setup: Effect.suspend(() => setUpTable(table, config)),
 });
 
@@ -141,10 +153,14 @@ const bind = <Name extends string>(
  * target owns the table; this exists for local DynamoDB in tests and stories.
  */
 const createTable = (
-  table: DynamoTable,
+  table: DynamoTable | { readonly meta: DynamoTable },
   config: DynamoDBConfig,
 ): Effect.Effect<void, DynamoDBNativeError> =>
-  ensureDynamoTable(makeDynamoDBClient(config), table, config.tableName);
+  ensureDynamoTable(
+    makeDynamoDBClient(config),
+    'meta' in table ? table.meta : table,
+    config.tableName,
+  );
 
 /** Adapter-native: deletes the physical table. The counterpart of `createTable`. */
 const deleteTable = (

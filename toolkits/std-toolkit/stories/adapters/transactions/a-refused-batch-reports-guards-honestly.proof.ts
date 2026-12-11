@@ -23,11 +23,11 @@ export default Proof.make({
     "`passed` means the op's condition held. A guard whose `_u` already moved never held, so the report must not say it passed.",
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const seen = yield* App.tasks
+    const seen = yield* App.entities.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan' })
       .pipe(Effect.provide(db.layer));
     // Someone else edits t1 after we read it.
-    const theirs = yield* App.tasks
+    const theirs = yield* App.entities.tasks
       .getAndUpdate({ boardId: 'work', taskId: 't1' }, { title: 'Plan it' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -38,9 +38,9 @@ export default Proof.make({
   }),
   act: ({ db, seen }) =>
     Effect.gen(function* () {
-      const guard = yield* App.tasks.unchangedOp(seen);
+      const guard = yield* App.entities.tasks.tx.unchanged(seen);
       // t9 does not exist: this op refuses before anything is submitted.
-      const finish = yield* App.tasks.getAndUpdateOp(
+      const finish = yield* App.entities.tasks.tx.update(
         { boardId: 'work', taskId: 't9' },
         { title: 'Done' },
       );

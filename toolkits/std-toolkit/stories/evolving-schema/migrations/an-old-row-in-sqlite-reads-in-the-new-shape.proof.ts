@@ -56,10 +56,10 @@ export default Proof.make({
       database,
       mode: 'persistent',
     });
-    yield* LastRelease.tasks
+    yield* LastRelease.entities.tasks
       .insert({ ...key, title: 'Ship', dueAt: '2026-09-01T09:00:00.000Z' })
       .pipe(Effect.provide(lastReleaseDb.layer));
-    const [stored] = yield* Stream.runCollect(App.scan()).pipe(
+    const [stored] = yield* Stream.runCollect(StdTable.scan(App)).pipe(
       Effect.provide(db.layer),
     );
     yield* Proof.assert(
@@ -70,9 +70,11 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const read = yield* App.tasks.get(key);
-      const written = yield* App.tasks.getAndUpdate(key, { title: 'Ship it' });
-      const [storedAfter] = yield* Stream.runCollect(App.scan());
+      const read = yield* App.entities.tasks.get(key);
+      const written = yield* App.entities.tasks.getAndUpdate(key, {
+        title: 'Ship it',
+      });
+      const [storedAfter] = yield* Stream.runCollect(StdTable.scan(App));
       return { read, written, storedAfter };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ read, storedAfter }) =>

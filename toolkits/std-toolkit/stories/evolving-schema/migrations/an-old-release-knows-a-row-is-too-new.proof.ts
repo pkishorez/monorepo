@@ -42,7 +42,7 @@ export default Proof.make({
   critical: true,
   prepare: Effect.gen(function* () {
     const db = Memory.bind(OldRelease);
-    const written = yield* NewRelease.tasks
+    const written = yield* NewRelease.entities.tasks
       .insert({
         taskId: 't1',
         boardId: 'work',
@@ -54,7 +54,7 @@ export default Proof.make({
     return { db };
   }),
   act: ({ db }) =>
-    OldRelease.tasks.get({ boardId: 'work', taskId: 't1' }).pipe(
+    OldRelease.entities.tasks.get({ boardId: 'work', taskId: 't1' }).pipe(
       Effect.provide(db.layer),
       Effect.match({
         onFailure: (error) => {

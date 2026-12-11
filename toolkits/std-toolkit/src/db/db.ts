@@ -1,10 +1,13 @@
 export {
   StdTable,
+  type DriftResult,
   type EntityRecord,
   type EntitySurface,
-  type ReservedName,
-  type StdTableMembers,
+  type ScanOptions,
+  type StdTableHandle,
+  type StdTableMeta,
   type StoredSnapshotReads,
+  type TableStream,
 } from './std-table/table/index.js';
 export type {
   AccessPatternDefinition,
@@ -20,11 +23,14 @@ export type {
 } from './std-table/definition/index.js';
 export type {
   KeyedEntity,
+  KeyedEntityDanger,
+  KeyedEntityTx,
   PutOptions,
   PutResult,
   QueryOptions,
   QueryPage,
   SingleEntity,
+  SingleEntityTx,
 } from './std-table/entity/index.js';
 export { StdTableService } from './std-table/contract/index.js';
 export {
@@ -35,6 +41,5 @@ export {
 } from './std-table/error/index.js';
 export {
   SnapshotUnreadable,
-  storedTableSnapshot,
   type StoredTableSnapshot,
 } from './table-snapshot/index.js';

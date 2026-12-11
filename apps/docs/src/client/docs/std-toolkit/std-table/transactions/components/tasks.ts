@@ -18,12 +18,15 @@ export const board = StdTable.make(table, { tasks });
 // and a delete on the old one, committed together.
 export const moveToHome = (taskId: string) =>
   Effect.gen(function* () {
-    const onWork = yield* board.tasks.get({ boardId: 'work', taskId });
+    const onWork = yield* board.entities.tasks.get({ boardId: 'work', taskId });
     if (onWork === null) return yield* Effect.fail(`${taskId} is not on work`);
-    const arrive = yield* board.tasks.insertOp({
+    const arrive = yield* board.entities.tasks.tx.insert({
       ...onWork.value,
       boardId: 'home',
     });
-    const leave = yield* board.tasks.deleteOp({ boardId: 'work', taskId });
+    const leave = yield* board.entities.tasks.tx.delete({
+      boardId: 'work',
+      taskId,
+    });
     return yield* board.transact([arrive, leave]);
   });

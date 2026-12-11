@@ -95,10 +95,10 @@ const box = (value: unknown) => (value === undefined ? null : { value });
  */
 export const sqlite = (options: SQLiteOptions): StreamStore => {
   const { SocketRow, StreamRow, table } = (schema ??= define());
-  const { sockets, streams } = table;
+  const { sockets, streams } = table.entities;
   const bound = SQLite.bind(table, {
     database: makeDurableObjectSQLite({ storage: options.storage }),
-    tableName: options.tableName ?? table.logicalName,
+    tableName: options.tableName ?? table.meta.logicalName,
     // Sockets and pending replies for replay: losing them only drops a resume.
     mode: 'disposable',
   });
@@ -141,12 +141,12 @@ export const sqlite = (options: SQLiteOptions): StreamStore => {
   const forget = (clientId: string) =>
     Effect.gen(function* () {
       for (const row of yield* streamsOf(clientId)) {
-        yield* streams.hardDelete(
+        yield* streams.danger.hardDelete(
           { clientId, requestId: row.value.requestId },
           CONFIRM,
         );
       }
-      yield* sockets
+      yield* sockets.danger
         .hardDelete({ clientId }, CONFIRM)
         .pipe(ignore('NoItemToUpdate'));
     });
@@ -225,7 +225,7 @@ export const sqlite = (options: SQLiteOptions): StreamStore => {
       ),
     end: (_socket, clientId, requestId) =>
       run(
-        streams
+        streams.danger
           .hardDelete(
             { clientId: String(clientId), requestId: String(requestId) },
             CONFIRM,
@@ -237,16 +237,16 @@ export const sqlite = (options: SQLiteOptions): StreamStore => {
       run(
         Effect.gen(function* () {
           const alive = new Set([...live].map(String));
-          const rows = yield* Stream.runCollect(table.scan());
+          const rows = yield* Stream.runCollect(StdTable.scan(table));
           for (const { meta, data } of rows) {
             const clientId = String(data.clientId);
             if (alive.has(clientId)) continue;
             if (meta._e === SocketRow.name)
-              yield* sockets
+              yield* sockets.danger
                 .hardDelete({ clientId }, CONFIRM)
                 .pipe(ignore('NoItemToUpdate'));
             else if (meta._e === StreamRow.name)
-              yield* streams
+              yield* streams.danger
                 .hardDelete(
                   { clientId, requestId: String(data.requestId) },
                   CONFIRM,

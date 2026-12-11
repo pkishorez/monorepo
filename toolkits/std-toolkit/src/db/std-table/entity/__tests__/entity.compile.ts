@@ -19,12 +19,14 @@ const settingsDefinition = table
   .singleEntity(ESchema.make('Settings', { enabled: Schema.Boolean }).build())
   .default({ enabled: true });
 
-const { records: record, settings } = StdTable.make(table, {
+const {
+  entities: { records: record, settings },
+} = StdTable.make(table, {
   records: recordDefinition,
   settings: settingsDefinition,
 });
 
-const check = record.getAndCheckOp(
+const check = record.tx.check(
   { recordId: 'record-1', category: 'documents' },
   (current) => current.value > 0,
 );
@@ -33,13 +35,13 @@ const exactCheck: TableEffect<
   'entity-compile'
 > = check;
 
-record.getAndCheckOp(
+record.tx.check(
   { recordId: 'record-1', category: 'documents' },
   // @ts-expect-error A get-and-check function must return a boolean.
   () => 1,
 );
 
 // @ts-expect-error Single entities do not support get-and-check.
-settings.getAndCheckOp({}, () => true);
+settings.tx.check({}, () => true);
 
 void exactCheck;

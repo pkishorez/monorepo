@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 import { board } from './table.ts';
 
 // The open list: every task on the 'work' board that isn't deleted.
-export const workBoard = board.tasks
+export const workBoard = board.entities.tasks
   .query(
     'primary',
     { pk: { boardId: 'work' }, '>=': null },

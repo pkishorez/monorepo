@@ -106,7 +106,7 @@ describe('the todos Plugin definition', () => {
   });
 
   it('declares its one table', () => {
-    expect(TodosPlugin.tables.map((table) => table.logicalName)).toEqual([
+    expect(TodosPlugin.tables.map((table) => table.meta.logicalName)).toEqual([
       'todos',
     ]);
   });

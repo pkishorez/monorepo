@@ -20,10 +20,11 @@ const captured = new WeakMap<object, TableSnapshot>();
 
 /** The table's snapshot, captured once per table: a made StdTable never changes. */
 export const captureTable = (table: TableSource): TableSnapshot => {
-  const found = captured.get(table);
+  const key = 'meta' in table ? table.meta : table;
+  const found = captured.get(key);
   if (found !== undefined) return found;
   const snapshot = TableSnapshot.capture(table);
-  captured.set(table, snapshot);
+  captured.set(key, snapshot);
   return snapshot;
 };
 

@@ -15,7 +15,7 @@ export class FileFailed extends Data.TaggedError('FileFailed')<{
 
 export interface TablesService {
   readonly open: <Name extends string>(
-    table: PluginTable & { readonly logicalName: Name },
+    table: PluginTable & { readonly meta: { readonly logicalName: Name } },
   ) => Effect.Effect<Context.Context<StdTableService<Name>>, PluginCannotRun>;
 }
 
@@ -71,7 +71,7 @@ export class Caller extends Context.Service<Caller, CallerOf>()(
 ) {}
 
 const table = <Name extends string>(
-  source: PluginTable & { readonly logicalName: Name },
+  source: PluginTable & { readonly meta: { readonly logicalName: Name } },
 ): Effect.Effect<
   Context.Context<StdTableService<Name>>,
   PluginCannotRun,

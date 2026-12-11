@@ -13,7 +13,12 @@ import { Upstream } from '../../../../../services/upstream/contract/index.ts';
 export const SessionShape = Actor.define('Session', {
   description:
     'One running session of a bot: it settles what the person answered, runs one turn of Claude on it through the gate, stores every entry as it comes, and stops when the turn ends or waits for the person.',
-  requires: [StdTableService(botTable.logicalName), Harness, Upstream, Ids],
+  requires: [
+    StdTableService(botTable.meta.logicalName),
+    Harness,
+    Upstream,
+    Ids,
+  ],
   input: { session: Schema.String, turn: Schema.Finite },
   model: { session: Schema.String, turn: Schema.Finite },
   message: {

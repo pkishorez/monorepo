@@ -24,7 +24,7 @@ export default Proof.make({
   critical: true,
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const onWork = yield* App.tasks
+    const onWork = yield* App.entities.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert('the task is on work', onWork.meta._d === false);
@@ -32,17 +32,23 @@ export default Proof.make({
   }),
   act: ({ db, onWork }) =>
     Effect.gen(function* () {
-      const arrive = yield* App.tasks.insertOp({
+      const arrive = yield* App.entities.tasks.tx.insert({
         ...onWork.value,
         boardId: 'home',
       });
-      const leave = yield* App.tasks.deleteOp({
+      const leave = yield* App.entities.tasks.tx.delete({
         boardId: 'work',
         taskId: 't1',
       });
       const [arrived, left] = yield* App.transact([arrive, leave]);
-      const home = yield* App.tasks.get({ boardId: 'home', taskId: 't1' });
-      const work = yield* App.tasks.get({ boardId: 'work', taskId: 't1' });
+      const home = yield* App.entities.tasks.get({
+        boardId: 'home',
+        taskId: 't1',
+      });
+      const work = yield* App.entities.tasks.get({
+        boardId: 'work',
+        taskId: 't1',
+      });
       return { arrived, left, home, work };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ arrived, left, home, work }) =>

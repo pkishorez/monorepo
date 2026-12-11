@@ -40,7 +40,12 @@ const Rows = {
 export const BotShape = Actor.define('Bot', {
   description:
     'The Bot Plugin server: keeps every bot, session, entry and approval in its table, starts each bot on its schedule, runs each running session as a Child, and answers the UI.',
-  requires: [StdTableService(botTable.logicalName), Harness, Upstream, Ids],
+  requires: [
+    StdTableService(botTable.meta.logicalName),
+    Harness,
+    Upstream,
+    Ids,
+  ],
   state: { Opening: {}, Open: {}, Failed: { why: Schema.String } },
   model: Rows,
   message: {

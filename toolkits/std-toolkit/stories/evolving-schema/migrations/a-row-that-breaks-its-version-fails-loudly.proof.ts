@@ -35,10 +35,10 @@ export default Proof.make({
   critical: true,
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    yield* AnotherTool.tasks
+    yield* AnotherTool.entities.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 7 })
       .pipe(Effect.provide(db.layer));
-    const neighbour = yield* App.tasks
+    const neighbour = yield* App.entities.tasks
       .insert({ taskId: 't2', boardId: 'work', title: 'Review' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -63,13 +63,16 @@ export default Proof.make({
           }),
         );
       const badRow = yield* outcome(
-        App.tasks.get({ boardId: 'work', taskId: 't1' }),
+        App.entities.tasks.get({ boardId: 'work', taskId: 't1' }),
       );
       const neighbour = yield* outcome(
-        App.tasks.get({ boardId: 'work', taskId: 't2' }),
+        App.entities.tasks.get({ boardId: 'work', taskId: 't2' }),
       );
       const listing = yield* outcome(
-        App.tasks.query('primary', { pk: { boardId: 'work' }, '>=': null }),
+        App.entities.tasks.query('primary', {
+          pk: { boardId: 'work' },
+          '>=': null,
+        }),
       );
       return { badRow, neighbour, listing };
     }).pipe(Effect.provide(db.layer)),

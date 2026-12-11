@@ -89,3 +89,5 @@ The last check needs the table definition to remember the entities defined on it
 - **Keeping `make` on adapters.** `make` now names the StdTable step, and `make` plus a separate `setup` let deploy and use disagree on the physical table.
 
 Amends ADR 0004: its "logical definitions" and "configured adapters and layers" sections are replaced by this one. Its behavioral decisions stand.
+
+Amended by [ADR 0010](0010-namespaced-table-and-entity-surfaces.md): entity surfaces move under `App.entities.<key>`, metadata under `App.meta`, maintenance helpers to `StdTable.*`, transaction ops under `.tx`, and destructive entity ops under `.danger`.

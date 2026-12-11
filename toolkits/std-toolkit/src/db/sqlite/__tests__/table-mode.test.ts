@@ -45,7 +45,7 @@ const layer = (
 
 const insertTask = (database: SQLiteDriver, table: Tasks, taskId = 't1') =>
   Effect.runPromise(
-    table.tasks
+    table.entities.tasks
       .insert({ taskId, title: 'Write' })
       .pipe(Effect.provide(layer(database, table))),
   );
@@ -168,7 +168,7 @@ describe.each(inMemoryDrivers)('SQLite setup on %s', (_, makeDriver) => {
       });
       await setup(database, before, 'persistent');
       await Effect.runPromise(
-        before.tasks
+        before.entities.tasks
           .insert({ taskId: 't1', title: 'Write' })
           .pipe(Effect.provide(layer(database, before))),
       );
@@ -293,7 +293,7 @@ describe.each(inMemoryDrivers)('SQLite setup on %s', (_, makeDriver) => {
 
       // The new snapshot is recorded: setting up again keeps what is written now.
       await Effect.runPromise(
-        after.tasks
+        after.entities.tasks
           .insert({ taskId: 't2', title: 'ok' })
           .pipe(Effect.provide(layer(database, after))),
       );
@@ -348,7 +348,7 @@ describe.each(inMemoryDrivers)('SQLite setup on %s', (_, makeDriver) => {
       const columns = await query(database, 'PRAGMA table_info("tasks")');
       expect(columns.map(({ name }) => name)).toContain('PK');
       await Effect.runPromise(
-        after.tasks
+        after.entities.tasks
           .insert({ taskId: 't2', title: 'ok' })
           .pipe(Effect.provide(layer(database, after))),
       );

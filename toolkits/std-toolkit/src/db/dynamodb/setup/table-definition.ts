@@ -1,10 +1,12 @@
 import type { TableDefinition } from '../../std-table/definition/index.js';
 import type { CreateTableInput } from '../client/index.js';
 
-type DynamoTable = Pick<
+type RawDynamoTable = Pick<
   TableDefinition,
   'primary' | 'localSecondaryIndexes' | 'globalSecondaryIndexes'
 >;
+
+type DynamoTable = RawDynamoTable | { readonly meta: RawDynamoTable };
 
 export interface DynamoTableTopology {
   readonly AttributeDefinitions: NonNullable<
@@ -21,11 +23,12 @@ export interface DynamoTableTopology {
 }
 
 export const getTableDefinition = (table: DynamoTable): DynamoTableTopology => {
-  const localIndexes = Object.values(table.localSecondaryIndexes);
-  const globalIndexes = Object.values(table.globalSecondaryIndexes);
+  const source = 'meta' in table ? table.meta : table;
+  const localIndexes = Object.values(source.localSecondaryIndexes);
+  const globalIndexes = Object.values(source.globalSecondaryIndexes);
   const attributes = new Set([
-    table.primary.pk,
-    table.primary.sk,
+    source.primary.pk,
+    source.primary.sk,
     ...localIndexes.map(({ sk }) => sk),
     ...globalIndexes.flatMap(({ pk, sk }) => [pk, sk]),
   ]);
@@ -35,8 +38,8 @@ export const getTableDefinition = (table: DynamoTable): DynamoTableTopology => {
       AttributeType: 'S',
     })),
     KeySchema: [
-      { AttributeName: table.primary.pk, KeyType: 'HASH' },
-      { AttributeName: table.primary.sk, KeyType: 'RANGE' },
+      { AttributeName: source.primary.pk, KeyType: 'HASH' },
+      { AttributeName: source.primary.sk, KeyType: 'RANGE' },
     ],
     ...(localIndexes.length === 0
       ? {}

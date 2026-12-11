@@ -83,7 +83,7 @@ const oldDatabase = async (
   );
   if (options.withRows ?? true)
     await run(
-      code.tasks.insert({ taskId: 't1', title: 'Write' }).pipe(
+      code.entities.tasks.insert({ taskId: 't1', title: 'Write' }).pipe(
         Effect.provide(
           SQLite.bind(code, {
             database,

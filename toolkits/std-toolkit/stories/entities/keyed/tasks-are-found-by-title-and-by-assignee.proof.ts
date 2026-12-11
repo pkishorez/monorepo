@@ -35,23 +35,23 @@ export default Proof.make({
       { taskId: 't3', boardId: 'work', title: 'Ship', assignee: 'ana' },
       { taskId: 't4', boardId: 'home', title: 'Cook', assignee: 'ana' },
     ];
-    yield* Effect.forEach(tasks, (value) => App.tasks.insert(value)).pipe(
-      Effect.provide(db.layer),
-    );
+    yield* Effect.forEach(tasks, (value) =>
+      App.entities.tasks.insert(value),
+    ).pipe(Effect.provide(db.layer));
     yield* Proof.assert('four tasks over two boards', tasks.length === 4);
     return { db, tasks };
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const byTitle = yield* App.tasks.query('byTitle', {
+      const byTitle = yield* App.entities.tasks.query('byTitle', {
         pk: { boardId: 'work' },
         '>=': null,
       });
-      const anasTasks = yield* App.tasks.query('byAssignee', {
+      const anasTasks = yield* App.entities.tasks.query('byAssignee', {
         pk: { assignee: 'ana' },
         '>=': null,
       });
-      const anasWork = yield* App.tasks.query('byAssignee', {
+      const anasWork = yield* App.entities.tasks.query('byAssignee', {
         pk: { assignee: 'ana' },
         beginsWith: { boardId: 'work', title: '' },
       });

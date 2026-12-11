@@ -95,17 +95,21 @@ export const save = (
   };
   const saved =
     release === 1
-      ? releases[0].tasks.insert(base)
+      ? releases[0].entities.tasks.insert(base)
       : release === 2
-        ? releases[1].tasks.insert({ ...base, priority: 'high' })
-        : releases[2].tasks.insert({ ...base, priority: 'high', done: true });
+        ? releases[1].entities.tasks.insert({ ...base, priority: 'high' })
+        : releases[2].entities.tasks.insert({
+            ...base,
+            priority: 'high',
+            done: true,
+          });
   return saved.pipe(Effect.asVoid, Effect.provide(memory.layer));
 };
 
 /** Every task on the board, as a release reads it. */
 export const read = (memory: MemoryBinding<'board'>, release: Release) =>
   Effect.gen(function* () {
-    const rows = yield* Stream.runCollect(latest.scan());
+    const rows = yield* Stream.runCollect(StdTable.scan(latest));
     return yield* Effect.forEach([...rows], (row) =>
       Effect.gen(function* () {
         const key = {
@@ -114,10 +118,10 @@ export const read = (memory: MemoryBinding<'board'>, release: Release) =>
         };
         const exit = yield* Effect.exit(
           release === 1
-            ? releases[0].tasks.get(key)
+            ? releases[0].entities.tasks.get(key)
             : release === 2
-              ? releases[1].tasks.get(key)
-              : releases[2].tasks.get(key),
+              ? releases[1].entities.tasks.get(key)
+              : releases[2].entities.tasks.get(key),
         );
         // Each release reads a Task of its own shape: the latest has them all.
         const value = (Exit.isSuccess(exit) ? exit.value?.value : undefined) as

@@ -3,7 +3,7 @@ import { isResolved, Resource, RuntimeContext } from 'alchemy';
 import * as Provider from 'alchemy/Provider';
 import * as Cloudflare from '@alchemy.run/cloudflare';
 import {
-  setUpFromSnapshot,
+  SQLite,
   type SQLiteDriver,
   type TableMode,
 } from '../../db/sqlite/index.js';
@@ -72,7 +72,7 @@ export const setUpD1Table = <R>(
 ) =>
   Effect.gen(function* () {
     const snapshot = yield* TableSnapshot.parse(props.snapshot);
-    yield* setUpFromSnapshot(
+    yield* SQLite.setUpFromSnapshot(
       topologyFromSnapshot(snapshot, props.localIndexOrder),
       props.snapshot,
       {
@@ -138,15 +138,16 @@ export const D1TableProvider = () =>
 const table = (id: string, options: D1TableOptions) =>
   Effect.gen(function* () {
     assertEntitiesComplete(options.table);
+    const source = 'meta' in options.table ? options.table.meta : options.table;
     const snapshot = yield* TableSnapshot.serialize(
       TableSnapshot.capture(options.table),
     ).pipe(Effect.orDie);
     return yield* D1Table(id, {
       databaseId: options.database.databaseId,
-      tableName: options.tableName ?? options.table.logicalName,
+      tableName: options.tableName ?? source.logicalName,
       mode: options.mode,
       snapshot,
-      localIndexOrder: Object.keys(options.table.localSecondaryIndexes),
+      localIndexOrder: Object.keys(source.localSecondaryIndexes),
     });
   });
 

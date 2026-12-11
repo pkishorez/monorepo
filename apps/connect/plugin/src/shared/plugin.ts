@@ -71,7 +71,7 @@ export type AnyDefinition = Definition<any, any>;
 export type ActionsOf<D> = D extends Definition<infer A, any> ? A : never;
 
 export type TableNameOf<D> =
-  D extends Definition<any, infer T> ? T['logicalName'] : never;
+  D extends Definition<any, infer T> ? T['meta']['logicalName'] : never;
 
 const toRpc = (action: AnyAction): Rpc.Any =>
   Rpc.make(action.name, {

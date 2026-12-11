@@ -20,13 +20,16 @@ describe('mixed Table bindings', () => {
   it('composes distinct definitions backed by SQLite and another runtime', async () => {
     const database = makeNodeSQLite({ path: ':memory:' });
     const sqlite = SQLite.bind(local, { database, mode: 'persistent' });
-    const deterministic = makeDeterministicContract(remote.logicalName);
+    const deterministic = makeDeterministicContract(remote.meta.logicalName);
     await Effect.runPromise(sqlite.setup);
 
     const result = await Effect.runPromise(
       Effect.all([
-        local.records.insert({ id: 'local', label: 'SQLite' }),
-        remote.records.insert({ id: 'remote', label: 'deterministic' }),
+        local.entities.records.insert({ id: 'local', label: 'SQLite' }),
+        remote.entities.records.insert({
+          id: 'remote',
+          label: 'deterministic',
+        }),
       ]).pipe(Effect.provide(Layer.merge(sqlite.layer, deterministic.layer))),
     );
 

@@ -1,4 +1,4 @@
-import type { Stream } from 'effect';
+import type { Effect, Stream } from 'effect';
 import type {
   ChangeNotice,
   Entity,
@@ -7,6 +7,10 @@ import type {
 import type { DatabaseError } from '../error/index.js';
 import type { StoredItem, StdTableService } from '../contract/index.js';
 import type { TableSnapshot } from '../../../snapshot/index.js';
+import type {
+  SnapshotUnreadable,
+  StoredTableSnapshot,
+} from '../../table-snapshot/index.js';
 import {
   Table as DefinitionTable,
   type AccessPatternDefinition,
@@ -30,7 +34,15 @@ import type {
   TableEffect,
   TransactOp,
 } from '../entity/index.js';
-import { makeStdTable } from './decoration.js';
+import {
+  dangerouslyRemoveAllItems,
+  driftItem,
+  makeStdTable,
+  readSnapshot,
+  readStoredSnapshot,
+  reindexItem,
+  scanTable,
+} from './decoration.js';
 
 export interface ScanOptions {
   readonly parallelism?: number;
@@ -57,7 +69,7 @@ type InternalPrimary<Id extends string> = Record<
 export interface StoredSnapshotReads<Name extends string> {
   readonly snapshot: Pick<
     SingleEntity<Name, typeof SnapshotRecord>,
-    'name' | 'schema' | 'get'
+    'meta' | 'get'
   >;
   readonly entity: Pick<
     KeyedEntity<
@@ -66,7 +78,7 @@ export interface StoredSnapshotReads<Name extends string> {
       readonly [],
       InternalPrimary<'name'>
     >,
-    'name' | 'schema' | 'get' | 'query'
+    'meta' | 'get' | 'query'
   >;
   readonly version: Pick<
     KeyedEntity<
@@ -75,21 +87,20 @@ export interface StoredSnapshotReads<Name extends string> {
       readonly [],
       InternalPrimary<'id'>
     >,
-    'name' | 'schema' | 'get' | 'query'
+    'meta' | 'get' | 'query'
   >;
 }
 
-type TableStream<A, Name extends string> = Stream.Stream<
+export type TableStream<A, Name extends string> = Stream.Stream<
   A,
   DatabaseError,
   StdTableService<Name>
 >;
 
 /**
- * What every StdTable has besides its entities. Its member names are
- * reserved: no entity can be keyed by one in `StdTable.make`.
+ * Schema, topology, and snapshot metadata for a made StdTable.
  */
-export interface StdTableMembers<
+export interface StdTableMeta<
   Name extends string = string,
   Primary extends PrimaryIndex = PrimaryIndex,
   Lsis extends LocalSecondaryIndexMap = LocalSecondaryIndexMap,
@@ -99,38 +110,13 @@ export interface StdTableMembers<
   readonly primary: Primary;
   readonly localSecondaryIndexes: Lsis;
   readonly globalSecondaryIndexes: Gsis;
-  /** Every entity the table holds: its own snapshot entities first, then the app's. */
+  /** Every entity definition the table holds: its own snapshot entities first, then the app's. */
   readonly entities: readonly EntityDefinitionOf<Name>[];
   /** The table's snapshot, captured from code. Setup enforces it. */
   readonly snapshot: TableSnapshot;
+  /** Read-only surfaces over the three internal snapshot entities. */
   readonly storedSnapshot: StoredSnapshotReads<Name>;
-  transact<const Ops extends readonly AnyTransactOp<Name>[]>(
-    ops: Ops,
-  ): TableEffect<
-    {
-      readonly [K in keyof Ops]: Ops[K] extends {
-        readonly operationKind: 'checkOp';
-      }
-        ? null
-        : Ops[K] extends PutOp<Name, infer T>
-          ? Entity<T> | null
-          : Ops[K] extends TransactOp<Name, infer T>
-            ? Entity<T> | SingletonEntity<T>
-            : never;
-    },
-    Name
-  >;
-  dangerouslyRemoveAllItems(
-    confirmation: 'I KNOW WHAT I AM DOING',
-  ): TableEffect<{ readonly itemsDeleted: number }, Name>;
-  subscribe(): Stream.Stream<ChangeNotice>;
-  scan(options?: ScanOptions): TableStream<StoredItem, Name>;
-  drift(item: StoredItem): TableEffect<DriftResult, Name>;
-  reindex(currentForm: StoredItem): TableEffect<void, Name>;
 }
-
-/** A name no entity can be keyed by: a StdTable member. */
-export type ReservedName = keyof StdTableMembers;
 
 /** The entities a StdTable is made of, by the name its surface takes. */
 export type EntityRecord<Name extends string = string> = Readonly<
@@ -151,26 +137,45 @@ export type EntitySurface<D> =
       ? SingleEntity<N, S>
       : never;
 
+/** Minimal table handle accepted by `StdTable.*` module functions. */
+export interface StdTableHandle<Name extends string = string> {
+  readonly meta: StdTableMeta<Name>;
+}
+
 /**
  * A table and every entity it holds, made with `StdTable.make`: the only
- * thing with operations. Each record key is an entity surface.
+ * thing with operations. Entities live under `entities`, topology and
+ * snapshot metadata under `meta`.
  */
-export type StdTable<
+export interface StdTable<
   Name extends string = string,
   Entities extends EntityRecord<Name> = {},
   Primary extends PrimaryIndex = PrimaryIndex,
   Lsis extends LocalSecondaryIndexMap = LocalSecondaryIndexMap,
   Gsis extends GlobalSecondaryIndexMap = GlobalSecondaryIndexMap,
-> = StdTableMembers<Name, Primary, Lsis, Gsis> & {
-  readonly [K in keyof Entities]: EntitySurface<Entities[K]>;
-};
-
-/** Each key that names a StdTable member, mapped to the error it reads as. */
-type NoReservedNames<Entities> = {
-  readonly [K in keyof Entities]: K extends ReservedName
-    ? `"${K}" is reserved by StdTable: key the entity by another name`
-    : Entities[K];
-};
+> {
+  readonly entities: {
+    readonly [K in keyof Entities]: EntitySurface<Entities[K]>;
+  };
+  readonly meta: StdTableMeta<Name, Primary, Lsis, Gsis>;
+  transact<const Ops extends readonly AnyTransactOp<Name>[]>(
+    ops: Ops,
+  ): TableEffect<
+    {
+      readonly [K in keyof Ops]: Ops[K] extends {
+        readonly operationKind: 'checkOp';
+      }
+        ? null
+        : Ops[K] extends PutOp<Name, infer T>
+          ? Entity<T> | null
+          : Ops[K] extends TransactOp<Name, infer T>
+            ? Entity<T> | SingletonEntity<T>
+            : never;
+    },
+    Name
+  >;
+  subscribe(): Stream.Stream<ChangeNotice>;
+}
 
 export const StdTable = {
   /**
@@ -182,9 +187,9 @@ export const StdTable = {
   },
   /**
    * Makes the StdTable from a table definition and every entity defined on
-   * it, keyed by the name each surface takes. It throws when an entity was
-   * defined on another table, appears twice, or was defined on this one but
-   * is missing from the record.
+   * it, keyed by the name each surface takes under `entities`. It throws when
+   * an entity was defined on another table, appears twice, or was defined on
+   * this one but is missing from the record.
    */
   make<
     const Name extends string,
@@ -194,8 +199,67 @@ export const StdTable = {
     const Entities extends EntityRecord<Name>,
   >(
     table: TableDefinition<Name, Primary, Lsis, Gsis>,
-    entities: Entities & NoReservedNames<Entities>,
+    entities: Entities,
   ): StdTable<Name, Entities, Primary, Lsis, Gsis> {
     return makeStdTable(table, entities) as never;
   },
-};
+  /**
+   * Portable, table-wide walk of every app item (excluding internal snapshot
+   * entities).
+   */
+  scan<Name extends string>(
+    table: { readonly meta: { readonly logicalName: Name } },
+    options?: ScanOptions,
+  ): TableStream<StoredItem, Name> {
+    return scanTable(table, options);
+  },
+  /**
+   * Checks whether a stored item's secondary-index keys differ from what the
+   * current entity definition derives for its decoded value.
+   */
+  drift<Name extends string>(
+    table: {
+      readonly meta: Pick<StdTableMeta<Name>, 'logicalName' | 'entities'>;
+    },
+    item: StoredItem,
+  ): TableEffect<DriftResult, Name> {
+    return driftItem(table, item);
+  },
+  /**
+   * Guarded, silent rewrite of a drifted item to `currentForm`, preserving its
+   * `_u` and firing no Change Notice.
+   */
+  reindex<Name extends string>(
+    table: { readonly meta: { readonly logicalName: Name } },
+    currentForm: StoredItem,
+  ): TableEffect<void, Name> {
+    return reindexItem(table, currentForm);
+  },
+  /**
+   * Hard-deletes every non-internal item in the table. Keeps the table's
+   * stored snapshot entities.
+   */
+  dangerouslyRemoveAllItems<Name extends string>(
+    table: { readonly meta: { readonly logicalName: Name } },
+    confirmation: 'I KNOW WHAT I AM DOING',
+  ): TableEffect<{ readonly itemsDeleted: number }, Name> {
+    return dangerouslyRemoveAllItems(table, confirmation);
+  },
+  /** The table's snapshot, captured from code. */
+  snapshot(table: StdTableHandle): TableSnapshot {
+    return readSnapshot(table);
+  },
+  /**
+   * Reads the table's Stored snapshot strongly consistently and joins its
+   * three internal entities, returning `null` before any setup. Writes nothing.
+   */
+  storedSnapshot<Name extends string>(table: {
+    readonly meta: { readonly logicalName: Name };
+  }): Effect.Effect<
+    StoredTableSnapshot | null,
+    DatabaseError | SnapshotUnreadable,
+    StdTableService<Name>
+  > {
+    return readStoredSnapshot(table);
+  },
+} as const;

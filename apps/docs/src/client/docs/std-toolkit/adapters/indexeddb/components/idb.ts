@@ -27,7 +27,7 @@ export const boardIDB = IDB.bind(board, {
 });
 
 // The same program as on Memory: only the layer is new.
-export const titles = board.tasks
+export const titles = board.entities.tasks
   .query('primary', { pk: { boardId: 'work' }, '>=': null })
   .pipe(
     Effect.map((page) => page.items.map((item) => item.value.title)),

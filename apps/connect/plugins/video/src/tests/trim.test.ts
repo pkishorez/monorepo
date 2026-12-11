@@ -396,7 +396,7 @@ describe('trimming a video', () => {
         const state = tools();
         const seeded = Layer.effectDiscard(
           Effect.orDie(
-            videosTable.videos.insert({
+            videosTable.entities.videos.insert({
               id: 'left',
               list: 'videos',
               url: 'https://vimeo.com/9',

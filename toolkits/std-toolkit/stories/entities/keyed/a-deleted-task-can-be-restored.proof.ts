@@ -24,7 +24,7 @@ export default Proof.make({
     'Deletion is sync data: get and query return tombstones unless asked to exclude them, and restore brings the task back.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const live = yield* App.tasks
+    const live = yield* App.entities.tasks
       .insert({ ...key, title: 'Write the plan' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert('the task starts live', live.meta._d === false);
@@ -32,19 +32,21 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const deleted = yield* App.tasks.delete(key);
-      const tombstone = yield* App.tasks.get(key);
-      const hidden = yield* App.tasks.get(key, { excludeDeleted: true });
-      const listed = yield* App.tasks.query('primary', {
+      const deleted = yield* App.entities.tasks.delete(key);
+      const tombstone = yield* App.entities.tasks.get(key);
+      const hidden = yield* App.entities.tasks.get(key, {
+        excludeDeleted: true,
+      });
+      const listed = yield* App.entities.tasks.query('primary', {
         pk: { boardId: 'work' },
         '>=': null,
       });
-      const listedLive = yield* App.tasks.query(
+      const listedLive = yield* App.entities.tasks.query(
         'primary',
         { pk: { boardId: 'work' }, '>=': null },
         { excludeDeleted: true },
       );
-      const restored = yield* App.tasks.restore(key);
+      const restored = yield* App.entities.tasks.restore(key);
       return {
         deleted,
         tombstone,

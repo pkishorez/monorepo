@@ -28,11 +28,15 @@ describe('StdTable.make', () => {
 
     const read = await Effect.runPromise(
       Effect.gen(function* () {
-        yield* App.todos.insert({ listId: 'l1', todoId: 't1', title: 'Milk' });
-        yield* App.settings.put({ theme: 'dark' });
+        yield* App.entities.todos.insert({
+          listId: 'l1',
+          todoId: 't1',
+          title: 'Milk',
+        });
+        yield* App.entities.settings.set({ theme: 'dark' });
         return {
-          todo: yield* App.todos.get({ listId: 'l1', todoId: 't1' }),
-          settings: yield* App.settings.get(),
+          todo: yield* App.entities.todos.get({ listId: 'l1', todoId: 't1' }),
+          settings: yield* App.entities.settings.get(),
         };
       }).pipe(Effect.provide(Memory.bind(App).layer)),
     );
@@ -50,14 +54,19 @@ describe('StdTable.make', () => {
       .build();
     const App = StdTable.make(table, { todos, notes });
 
-    expect(App.entities.map(({ name }) => name)).toEqual([
+    expect(App.meta.entities.map(({ name }) => name)).toEqual([
       '__snapshot',
       '__snapshot_entity',
       '__snapshot_version',
       'Todo',
       'Note',
     ]);
-    expect(App.snapshot.entities.map(({ name }) => name)).toContain('Todo');
+    expect(App.meta.snapshot.entities.map(({ name }) => name)).toContain(
+      'Todo',
+    );
+    expect(StdTable.snapshot(App).entities.map(({ name }) => name)).toContain(
+      'Todo',
+    );
   });
 
   it('throws when an entity defined on the table is left out', () => {
@@ -98,17 +107,46 @@ describe('StdTable.make', () => {
     );
   });
 
-  it('throws for a reserved key the types did not see', () => {
-    const table = define('reserved');
-    const todos = table
-      .entity(Todo)
-      .primary({ pk: ['listId'] })
+  it('allows table-method names like scan, snapshot, transact, and entities as entity keys', async () => {
+    const table = define('free-names');
+    const scan = table
+      .entity(
+        EntityESchema.make('Scan', 'id', { label: Schema.String }).build(),
+      )
+      .primary()
       .build();
-    const record: Record<string, typeof todos> = { scan: todos };
+    const snapshot = table
+      .entity(
+        EntityESchema.make('Snap', 'id', { label: Schema.String }).build(),
+      )
+      .primary()
+      .build();
+    const transact = table
+      .entity(EntityESchema.make('Tx', 'id', { label: Schema.String }).build())
+      .primary()
+      .build();
+    const entities = table
+      .entity(EntityESchema.make('Ent', 'id', { label: Schema.String }).build())
+      .primary()
+      .build();
+    const App = StdTable.make(table, { scan, snapshot, transact, entities });
 
-    expect(() => StdTable.make(table, record as never)).toThrow(
-      '"scan" is reserved by StdTable',
+    const values = await Effect.runPromise(
+      Effect.gen(function* () {
+        yield* App.entities.scan.insert({ id: '1', label: 'scan' });
+        yield* App.entities.snapshot.insert({ id: '2', label: 'snapshot' });
+        yield* App.entities.transact.insert({ id: '3', label: 'transact' });
+        yield* App.entities.entities.insert({ id: '4', label: 'entities' });
+        return [
+          (yield* App.entities.scan.get({ id: '1' }))?.value.label,
+          (yield* App.entities.snapshot.get({ id: '2' }))?.value.label,
+          (yield* App.entities.transact.get({ id: '3' }))?.value.label,
+          (yield* App.entities.entities.get({ id: '4' }))?.value.label,
+        ];
+      }).pipe(Effect.provide(Memory.bind(App).layer)),
     );
+
+    expect(values).toEqual(['scan', 'snapshot', 'transact', 'entities']);
   });
 
   it('throws when two entities of one table share a name', () => {

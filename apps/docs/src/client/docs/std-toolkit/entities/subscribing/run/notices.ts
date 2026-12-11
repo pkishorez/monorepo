@@ -7,25 +7,29 @@ const t1 = { boardId: 'work', taskId: 't1' };
 const fields = { priority: 'low', done: false } as const;
 
 const writes = Effect.gen(function* () {
-  yield* board.tasks.insert({ ...t1, title: 'Plan the week', ...fields });
-  yield* board.tasks.insert({
+  yield* board.entities.tasks.insert({
+    ...t1,
+    title: 'Plan the week',
+    ...fields,
+  });
+  yield* board.entities.tasks.insert({
     boardId: 'home',
     taskId: 't2',
     title: 'Call home',
     ...fields,
   });
   // Refused: t1 exists. A refused write is never announced.
-  yield* board.tasks
+  yield* board.entities.tasks
     .insert({ ...t1, title: 'Again', ...fields })
     .pipe(Effect.ignore);
-  yield* board.tasks.getAndUpdate(t1, { done: true });
-  yield* board.tasks.delete(t1);
+  yield* board.entities.tasks.getAndUpdate(t1, { done: true });
+  yield* board.entities.tasks.delete(t1);
 });
 
 export const program = Effect.gen(function* () {
   // Listen to the work board, and stop after three notices.
   const listening = yield* Effect.forkChild(
-    board.tasks.subscribe({ boardId: 'work' }).pipe(
+    board.entities.tasks.subscribe({ boardId: 'work' }).pipe(
       Stream.take(3),
       Stream.runForEach((notice) => Console.log('heard', notice)),
     ),

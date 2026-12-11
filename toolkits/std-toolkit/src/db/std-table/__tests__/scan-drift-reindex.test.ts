@@ -34,15 +34,17 @@ describe('scan, drift, and reindex', () => {
         .build(),
     });
 
-    const deterministic = makeDeterministicContract(beforeTable.logicalName);
+    const deterministic = makeDeterministicContract(
+      beforeTable.meta.logicalName,
+    );
     const layer = contractLayer(
-      beforeTable.logicalName,
+      beforeTable.meta.logicalName,
       deterministic.contract,
     );
 
     const notice = await Effect.runPromise(
       Effect.gen(function* () {
-        yield* beforeTable.notes.insert({
+        yield* beforeTable.entities.notes.insert({
           noteId: 'a1',
           notebook: 'news',
           status: 'open',
@@ -60,27 +62,29 @@ describe('scan, drift, and reindex', () => {
           Stream.runCollect(afterTable.subscribe().pipe(Stream.take(1))),
         );
         yield* Effect.sleep('5 millis');
-        const scanned = Array.from(yield* Stream.runCollect(afterTable.scan()));
+        const scanned = Array.from(
+          yield* Stream.runCollect(StdTable.scan(afterTable)),
+        );
         expect(scanned).toHaveLength(1);
         const stored = scanned[0]!;
         expect(stored.keys).not.toHaveProperty('GSI1PK');
 
-        const before = yield* afterTable.drift(stored);
+        const before = yield* StdTable.drift(afterTable, stored);
         expect(before.drifted).toBe(true);
         expect(before.currentForm.keys.GSI1PK).toBeDefined();
         expect(before.currentForm.meta._u).toBe(stored.meta._u);
 
-        yield* afterTable.reindex(before.currentForm);
+        yield* StdTable.reindex(afterTable, before.currentForm);
 
         const rescanned = Array.from(
-          yield* Stream.runCollect(afterTable.scan()),
+          yield* Stream.runCollect(StdTable.scan(afterTable)),
         );
         expect(rescanned).toHaveLength(1);
         const repaired = rescanned[0]!;
         expect(repaired.meta._u).toBe(stored.meta._u);
         expect(repaired.keys.GSI1PK).toBeDefined();
 
-        const after = yield* afterTable.drift(repaired);
+        const after = yield* StdTable.drift(afterTable, repaired);
         expect(after.drifted).toBe(false);
 
         // A table-wide subscriber never hears of the internal entities.
@@ -90,7 +94,7 @@ describe('scan, drift, and reindex', () => {
             meta: { _e: '__snapshot', _v: 'v1', _u: 'new', _d: false },
           },
         ]);
-        yield* afterTable.notes.insert({
+        yield* afterTable.entities.notes.insert({
           noteId: 'a2',
           notebook: 'news',
           status: 'open',
@@ -132,27 +136,33 @@ describe('scan, drift, and reindex', () => {
         .build(),
     });
 
-    const deterministic = makeDeterministicContract(beforeTable.logicalName);
+    const deterministic = makeDeterministicContract(
+      beforeTable.meta.logicalName,
+    );
     const layer = contractLayer(
-      beforeTable.logicalName,
+      beforeTable.meta.logicalName,
       deterministic.contract,
     );
 
     const outcome = await Effect.runPromise(
       Effect.gen(function* () {
-        yield* beforeTable.notes.insert({
+        yield* beforeTable.entities.notes.insert({
           noteId: 'b1',
           notebook: 'news',
           status: 'open',
         });
-        const scanned = Array.from(yield* Stream.runCollect(afterTable.scan()));
+        const scanned = Array.from(
+          yield* Stream.runCollect(StdTable.scan(afterTable)),
+        );
         const stored = scanned[0]!;
-        const { currentForm } = yield* afterTable.drift(stored);
-        yield* afterTable.notes.getAndUpdate(
+        const { currentForm } = yield* StdTable.drift(afterTable, stored);
+        yield* afterTable.entities.notes.getAndUpdate(
           { noteId: 'b1', notebook: 'news' },
           { status: 'closed' },
         );
-        return yield* afterTable.reindex(currentForm).pipe(Effect.result);
+        return yield* StdTable.reindex(afterTable, currentForm).pipe(
+          Effect.result,
+        );
       }).pipe(Effect.provide(layer)),
     );
 
@@ -185,23 +195,25 @@ describe('scan, drift, and reindex', () => {
         .build(),
     });
 
-    const deterministic = makeDeterministicContract(beforeTable.logicalName);
+    const deterministic = makeDeterministicContract(
+      beforeTable.meta.logicalName,
+    );
     const layer = contractLayer(
-      beforeTable.logicalName,
+      beforeTable.meta.logicalName,
       deterministic.contract,
     );
 
     const outcome = await Effect.runPromise(
       Effect.gen(function* () {
-        yield* beforeTable.notes.insert({
+        yield* beforeTable.entities.notes.insert({
           noteId: 'c1',
           notebook: 'news',
           status: 'open',
         });
         const [stored] = Array.from(
-          yield* Stream.runCollect(afterTable.scan()),
+          yield* Stream.runCollect(StdTable.scan(afterTable)),
         );
-        return yield* afterTable.drift(stored!).pipe(Effect.result);
+        return yield* StdTable.drift(afterTable, stored!).pipe(Effect.result);
       }).pipe(Effect.provide(layer)),
     );
 
@@ -257,35 +269,37 @@ describe('scan, drift, and reindex', () => {
         .build(),
     });
 
-    const deterministic = makeDeterministicContract(beforeTable.logicalName);
+    const deterministic = makeDeterministicContract(
+      beforeTable.meta.logicalName,
+    );
     const layer = contractLayer(
-      beforeTable.logicalName,
+      beforeTable.meta.logicalName,
       deterministic.contract,
     );
 
     await Effect.runPromise(
       Effect.gen(function* () {
-        yield* beforeTable.notes.insert({
+        yield* beforeTable.entities.notes.insert({
           noteId: 'd1',
           notebook: 'news',
           status: 'open',
         });
         const [stored] = Array.from(
-          yield* Stream.runCollect(afterTable.scan()),
+          yield* Stream.runCollect(StdTable.scan(afterTable)),
         );
         expect(stored!.data._v).toBe('v1');
 
-        const { currentForm } = yield* afterTable.drift(stored!);
+        const { currentForm } = yield* StdTable.drift(afterTable, stored!);
         expect(currentForm.data).toMatchObject({
           _v: 'v2',
           label: 'migrated',
         });
         expect(currentForm.meta._u).toBe(stored!.meta._u);
 
-        yield* afterTable.reindex(currentForm);
+        yield* StdTable.reindex(afterTable, currentForm);
 
         const [reindexed] = Array.from(
-          yield* Stream.runCollect(afterTable.scan()),
+          yield* Stream.runCollect(StdTable.scan(afterTable)),
         );
         expect(reindexed!.data).toMatchObject({
           _v: 'v2',
@@ -301,19 +315,17 @@ describe('scan, drift, and reindex', () => {
       StdTable.define('drift-unknown-test').primary('pk', 'sk').build(),
       {},
     );
-    const deterministic = makeDeterministicContract(table.logicalName);
-    const layer = contractLayer(table.logicalName, deterministic.contract);
+    const deterministic = makeDeterministicContract(table.meta.logicalName);
+    const layer = contractLayer(table.meta.logicalName, deterministic.contract);
 
     const outcome = await Effect.runPromise(
-      table
-        .drift({
-          pk: 'x',
-          sk: 'y',
-          meta: { _e: 'Ghost', _u: '1', _d: false },
-          data: { _v: 'v1' },
-          keys: {},
-        })
-        .pipe(Effect.result, Effect.provide(layer)),
+      StdTable.drift(table, {
+        pk: 'x',
+        sk: 'y',
+        meta: { _e: 'Ghost', _u: '1', _d: false },
+        data: { _v: 'v1' },
+        keys: {},
+      }).pipe(Effect.result, Effect.provide(layer)),
     );
 
     expect(outcome._tag).toBe('Failure');

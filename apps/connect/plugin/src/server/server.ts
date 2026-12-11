@@ -92,10 +92,10 @@ const guarded = (
 ): TablesService => ({
   open: (source) =>
     definition.tables.some(
-      (each: PluginTable) => each.logicalName === source.logicalName,
+      (each: PluginTable) => each.meta.logicalName === source.meta.logicalName,
     )
       ? tables.open(source)
-      : Effect.fail(undeclared(source.logicalName)),
+      : Effect.fail(undeclared(source.meta.logicalName)),
 });
 
 export interface KitParts {

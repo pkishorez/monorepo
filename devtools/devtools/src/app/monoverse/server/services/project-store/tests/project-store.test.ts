@@ -61,7 +61,7 @@ describe('the Project store', () => {
           });
           yield* bound.setup;
           const sqlite = bound.layer;
-          yield* projectTable.entries
+          yield* projectTable.entities.entries
             .insert({
               id: 'old',
               tool: 'laymos',
@@ -70,7 +70,7 @@ describe('the Project store', () => {
               addedAt: 1,
             })
             .pipe(Effect.provide(sqlite));
-          yield* projectTable.entries
+          yield* projectTable.entities.entries
             .insert({
               id: 'labelled',
               tool: 'monoverse',

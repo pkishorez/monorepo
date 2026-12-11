@@ -6,20 +6,22 @@ const table = StdTable.define('write-options').primary('pk', 'sk').build();
 const schema = EntityESchema.make('Probe', 'probeId', {
   n: Schema.Finite,
 }).build();
-const { probes: probe } = StdTable.make(table, {
+const {
+  entities: { probes: probe },
+} = StdTable.make(table, {
   probes: table.entity(schema).primary().build(),
 });
 const key = { probeId: 'a' };
 
 // An entity invariant, or a last-write-wins clobber, but never both: the
 // invariant judges a value that only the `_u` condition still holds.
-probe.getAndUpdateOp(key, { n: 1 }, { check: (current) => current.n > 0 });
-probe.getAndUpdateOp(key, { n: 1 }, { lastWriteWins: true });
-probe.deleteOp(key, { check: (current) => current.n > 0 });
-probe.deleteOp(key, { lastWriteWins: true });
+probe.tx.update(key, { n: 1 }, { check: (current) => current.n > 0 });
+probe.tx.update(key, { n: 1 }, { lastWriteWins: true });
+probe.tx.delete(key, { check: (current) => current.n > 0 });
+probe.tx.delete(key, { lastWriteWins: true });
 
 type Assert<T extends false> = T;
-type Options = NonNullable<Parameters<typeof probe.getAndUpdateOp>[2]>;
+type Options = NonNullable<Parameters<typeof probe.tx.update>[2]>;
 type Both = {
   readonly check: (current: { readonly n: number }) => boolean;
   readonly lastWriteWins: true;

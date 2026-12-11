@@ -9,8 +9,8 @@ You prepare each change, then hand them to the table together:
 ```ts
 yield *
   App.transact([
-    yield * App.tasks.insertOp({ ...moved, boardId: 'home' }),
-    yield * App.tasks.deleteOp({ boardId: 'work', taskId: 't1' }),
+    yield * App.entities.tasks.tx.insert({ ...moved, boardId: 'home' }),
+    yield * App.entities.tasks.tx.delete({ boardId: 'work', taskId: 't1' }),
   ]);
 ```
 

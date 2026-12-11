@@ -52,10 +52,10 @@ export default Proof.make({
   critical: true,
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const written = yield* Release1.tasks
+    const written = yield* Release1.entities.tasks
       .insert({ ...key, title: 'Plan', colour: 'blue' })
       .pipe(Effect.provide(db.layer));
-    const [stored] = yield* Stream.runCollect(App.scan()).pipe(
+    const [stored] = yield* Stream.runCollect(StdTable.scan(App)).pipe(
       Effect.provide(db.layer),
     );
     yield* Proof.assert(
@@ -66,8 +66,8 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const read = yield* App.tasks.get(key);
-      const [storedAfter] = yield* Stream.runCollect(App.scan());
+      const read = yield* App.entities.tasks.get(key);
+      const [storedAfter] = yield* Stream.runCollect(StdTable.scan(App));
       return { read, storedAfter };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ read, storedAfter }, { written }) =>

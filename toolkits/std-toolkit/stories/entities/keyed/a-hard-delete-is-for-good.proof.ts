@@ -21,10 +21,10 @@ const key = { boardId: 'work', taskId: 't1' };
 export default Proof.make({
   title: 'A hard delete removes the task for good',
   description:
-    'Unlike delete, hardDelete leaves no tombstone, needs the explicit confirmation, and cannot be restored.',
+    'Unlike delete, danger.hardDelete leaves no tombstone, needs the explicit confirmation, and cannot be restored.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const stored = yield* App.tasks
+    const stored = yield* App.entities.tasks
       .insert({ ...key, title: 'Write the plan' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert('the task exists', stored.meta._d === false);
@@ -32,12 +32,12 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const removed = yield* App.tasks.hardDelete(
+      const removed = yield* App.entities.tasks.danger.hardDelete(
         key,
         'I KNOW WHAT I AM DOING',
       );
-      const after = yield* App.tasks.get(key);
-      const restore = yield* App.tasks.restore(key).pipe(
+      const after = yield* App.entities.tasks.get(key);
+      const restore = yield* App.entities.tasks.restore(key).pipe(
         Effect.match({
           onFailure: (error) => error.reason._tag,
           onSuccess: () => 'restored',

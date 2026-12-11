@@ -39,13 +39,13 @@ export default Proof.make({
   critical: true,
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    yield* LastRelease.tasks
+    yield* LastRelease.entities.tasks
       .insert({ ...key, title: 'Plan', status: 'open' })
       .pipe(Effect.provide(db.layer));
-    const [stored] = yield* Stream.runCollect(App.scan()).pipe(
+    const [stored] = yield* Stream.runCollect(StdTable.scan(App)).pipe(
       Effect.provide(db.layer),
     );
-    const { drifted, currentForm } = yield* App.drift(stored!).pipe(
+    const { drifted, currentForm } = yield* StdTable.drift(App, stored!).pipe(
       Effect.provide(db.layer),
     );
     yield* Proof.assert('the row needs reindexing', drifted);
@@ -54,16 +54,18 @@ export default Proof.make({
   act: ({ db, currentForm }) =>
     Effect.gen(function* () {
       // Someone finishes the task before the reindex lands.
-      const finished = yield* App.tasks.getAndUpdate(key, { status: 'done' });
-      const reindex = yield* App.reindex(currentForm).pipe(
+      const finished = yield* App.entities.tasks.getAndUpdate(key, {
+        status: 'done',
+      });
+      const reindex = yield* StdTable.reindex(App, currentForm).pipe(
         Effect.match({
           onFailure: (error) => error.reason._tag,
           onSuccess: () => 'written',
         }),
       );
-      const stored = yield* App.tasks.get(key);
-      const [row] = yield* Stream.runCollect(App.scan());
-      const { drifted } = yield* App.drift(row!);
+      const stored = yield* App.entities.tasks.get(key);
+      const [row] = yield* Stream.runCollect(StdTable.scan(App));
+      const { drifted } = yield* StdTable.drift(App, row!);
       return { reindex, finished, stored, driftedAfter: drifted };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ reindex, finished, stored, driftedAfter }) =>

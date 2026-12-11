@@ -3,7 +3,7 @@ import { lab } from '../../../live-table/index.ts';
 import { board, moveToHome } from './tasks.ts';
 
 const listed = (boardId: string) =>
-  board.tasks
+  board.entities.tasks
     .query('primary', { pk: { boardId }, '>=': null }, { excludeDeleted: true })
     .pipe(Effect.map((page) => page.items.map((item) => item.value)));
 
@@ -13,7 +13,7 @@ export const transactions = lab({
     {
       label: 'Add t1 to work',
       run: () =>
-        board.tasks.insert({
+        board.entities.tasks.insert({
           boardId: 'work',
           taskId: 't1',
           title: 'Plan the week',
@@ -22,7 +22,7 @@ export const transactions = lab({
     {
       label: 'Add t1 to home',
       run: () =>
-        board.tasks.insert({
+        board.entities.tasks.insert({
           boardId: 'home',
           taskId: 't1',
           title: 'Water the plants',

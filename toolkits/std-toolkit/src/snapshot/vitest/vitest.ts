@@ -47,12 +47,14 @@ const serialize = (snapshot: TableSnapshot): Promise<string> =>
  * Each entity's schema, with the key paths its rows are stored under: a
  * migration that changes one strands the row at a key it no longer derives.
  */
-const upgradeRoots = (table: TableSource): readonly UpgradeRoot[] =>
-  table.entities.map((entity) =>
+const upgradeRoots = (table: TableSource): readonly UpgradeRoot[] => {
+  const source = 'meta' in table ? table.meta : table;
+  return source.entities.map((entity) =>
     entity.kind === 'keyed'
       ? { schema: entity.schema, unchanged: [...entity.primary.pk] }
       : { schema: entity.schema },
   );
+};
 
 const isBreaking = ({ impact }: SnapshotChange) =>
   impact === 'breaking' || impact === 'unverifiable';
@@ -107,11 +109,12 @@ export async function expectTableShippable(
   file: string,
   options: ShippableOptions = {},
 ): Promise<void> {
+  const source = 'meta' in table ? table.meta : table;
   // A StdTable holds its own snapshot as entities named `__…` (ADR 0020);
   // only the app's count.
-  if (table.entities.every(({ name }) => name.startsWith('__'))) {
+  if (source.entities.every(({ name }) => name.startsWith('__'))) {
     throw new Error(
-      `Table "${table.logicalName}" has no entities; pass them to StdTable.make.`,
+      `Table "${source.logicalName}" has no entities; pass them to StdTable.make.`,
     );
   }
   const state = expect.getState();
@@ -128,7 +131,7 @@ export async function expectTableShippable(
   const refused = refusals(file, changes, upgrades);
   if (refused.length > 0) {
     throw new Error(
-      [`Table "${table.logicalName}" is not safe to ship.`, ...refused].join(
+      [`Table "${source.logicalName}" is not safe to ship.`, ...refused].join(
         '\n\n',
       ),
     );
@@ -138,7 +141,7 @@ export async function expectTableShippable(
     changes.length === 0
       ? undefined
       : [
-          `Table "${table.logicalName}" no longer matches its snapshot file:`,
+          `Table "${source.logicalName}" no longer matches its snapshot file:`,
           '',
           TableSnapshot.renderChanges(changes),
           '',

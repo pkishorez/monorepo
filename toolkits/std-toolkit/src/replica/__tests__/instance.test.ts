@@ -67,7 +67,7 @@ const writeUnheard = (
       Effect.gen(function* () {
         const context = yield* Layer.build(opened.table);
         const ops = yield* Effect.forEach(entities, (entity) =>
-          surfaces.entries!.putOp(entity),
+          surfaces.entries!.tx.put(entity),
         );
         yield* table
           .transact(ops as never)

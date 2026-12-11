@@ -6,10 +6,12 @@ import { contractLayer } from '../../contract/index.js';
 import { makeDeterministicContract } from '../../__tests__/deterministic-contract.js';
 
 describe('portable single entity', () => {
-  it('makes put an unconditional upsert when another writer races the read', async () => {
+  it('makes set an unconditional upsert when another writer races the read', async () => {
     const table = StdTable.define('single-put').primary('pk', 'sk').build();
     const schema = ESchema.make('Config', { value: Schema.String }).build();
-    const { config } = StdTable.make(table, {
+    const {
+      entities: { config },
+    } = StdTable.make(table, {
       config: table.singleEntity(schema).default({ value: 'default' }),
     });
     const deterministic = makeDeterministicContract(table.logicalName);
@@ -32,10 +34,10 @@ describe('portable single entity', () => {
     const layer = contractLayer(table.logicalName, contract);
 
     await Effect.runPromise(
-      config.put({ value: 'first' }).pipe(Effect.provide(layer)),
+      config.set({ value: 'first' }).pipe(Effect.provide(layer)),
     );
     const result = await Effect.runPromise(
-      config.put({ value: 'second' }).pipe(Effect.provide(layer)),
+      config.set({ value: 'second' }).pipe(Effect.provide(layer)),
     );
 
     expect(result.value).toEqual({ value: 'second' });

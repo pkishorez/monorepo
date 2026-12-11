@@ -14,11 +14,11 @@ See the [top README](../../../README.md). Install the driver's own dependency wh
 
 ### `@kestack/std-toolkit/db/sqlite`
 
-| Export              | What it does                                                                                                          |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `SQLite.bind`       | Binds a StdTable to a table on a driver; returns `tableName`, `layer`, and `setup`, which checks the stored snapshot. |
-| `setUpFromSnapshot` | `setup` from a serialized table snapshot, for a deploy target that carries the snapshot instead.                      |
-| `SetupRefused`      | Error raised when setup refuses a persistent table: a breaking change, a mode change, or a snapshot it cannot read.   |
+| Export                     | What it does                                                                                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `SQLite.bind`              | Binds a StdTable to a table on a driver; returns `tableName`, `layer`, and `setup`, which checks the stored snapshot. |
+| `SQLite.setUpFromSnapshot` | Runs setup from a serialized table snapshot, for a deploy target that carries the snapshot instead.                   |
+| `SetupRefused`             | Error raised when setup refuses a persistent table: a breaking change, a mode change, or a snapshot it cannot read.   |
 
 ### `@kestack/std-toolkit/db/sqlite/node`
 

@@ -40,24 +40,24 @@ export default Proof.make({
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
     yield* Effect.gen(function* () {
-      yield* LastRelease.tasks.insert({
+      yield* LastRelease.entities.tasks.insert({
         taskId: 't1',
         boardId: 'work',
         title: 'Old one',
       });
-      yield* LastRelease.tasks.insert({
+      yield* LastRelease.entities.tasks.insert({
         taskId: 't2',
         boardId: 'work',
         title: 'Old two',
       });
-      yield* App.tasks.insert({
+      yield* App.entities.tasks.insert({
         taskId: 't3',
         boardId: 'work',
         title: 'New',
         priority: 'high',
       });
     }).pipe(Effect.provide(db.layer));
-    const rows = yield* Stream.runCollect(App.scan()).pipe(
+    const rows = yield* Stream.runCollect(StdTable.scan(App)).pipe(
       Effect.provide(db.layer),
     );
     const versions = rows.map(({ data }) => data._v).sort();
@@ -68,16 +68,18 @@ export default Proof.make({
     return { db, storedVersions: versions };
   }),
   act: ({ db }) =>
-    App.tasks.query('primary', { pk: { boardId: 'work' }, '>=': null }).pipe(
-      Effect.map((page) => ({
-        listed: page.items.map(({ value, meta }) => ({
-          taskId: value.taskId,
-          priority: value.priority,
-          _v: meta._v,
+    App.entities.tasks
+      .query('primary', { pk: { boardId: 'work' }, '>=': null })
+      .pipe(
+        Effect.map((page) => ({
+          listed: page.items.map(({ value, meta }) => ({
+            taskId: value.taskId,
+            priority: value.priority,
+            _v: meta._v,
+          })),
         })),
-      })),
-      Effect.provide(db.layer),
-    ),
+        Effect.provide(db.layer),
+      ),
   verify: ({ listed }) =>
     Effect.gen(function* () {
       yield* Proof.assert('all three are listed', listed.length === 3);

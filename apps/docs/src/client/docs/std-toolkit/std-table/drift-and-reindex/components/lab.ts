@@ -15,7 +15,7 @@ export const driftAndReindex = lab({
     {
       label: 'Save with the last release',
       run: (n) =>
-        lastRelease.tasks.insert({
+        lastRelease.entities.tasks.insert({
           boardId: 'work',
           taskId: `old-${n + 1}`,
           title: TITLES[n % TITLES.length]!,
@@ -25,7 +25,7 @@ export const driftAndReindex = lab({
     {
       label: 'Save with this release',
       run: (n) =>
-        board.tasks.insert({
+        board.entities.tasks.insert({
           boardId: 'work',
           taskId: `new-${n + 1}`,
           title: TITLES[(n + 2) % TITLES.length]!,
@@ -36,7 +36,7 @@ export const driftAndReindex = lab({
   ],
   read: {
     label: "what byPriority finds for 'high'",
-    effect: board.tasks
+    effect: board.entities.tasks
       .query('byPriority', { pk: { priority: 'high' }, '>=': null })
       .pipe(Effect.map((page) => page.items.map((item) => item.value))),
   },

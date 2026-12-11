@@ -16,7 +16,7 @@ export const quickStart = lab({
     {
       label: 'Add a task',
       run: (n) =>
-        board.tasks.insert({
+        board.entities.tasks.insert({
           boardId: 'work',
           taskId: `t${n + 1}`,
           title: TITLES[n % TITLES.length]!,
@@ -24,9 +24,10 @@ export const quickStart = lab({
     },
     {
       label: 'Rename t1',
-      run: () => board.tasks.getAndUpdate(t1, { title: 'Plan the month' }),
+      run: () =>
+        board.entities.tasks.getAndUpdate(t1, { title: 'Plan the month' }),
     },
-    { label: 'Delete t1', run: () => board.tasks.delete(t1) },
+    { label: 'Delete t1', run: () => board.entities.tasks.delete(t1) },
   ],
   read: { label: "the 'work' board, by query", effect: workBoard },
 });

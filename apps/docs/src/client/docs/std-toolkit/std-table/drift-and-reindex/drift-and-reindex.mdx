@@ -26,10 +26,10 @@ upgrade. Those rows need their keys written.
 ## Drift: finding the gap
 
 **Drift** is the gap between the keys a row has and the keys this release
-would give it. `board.drift(item)` checks one stored row:
+would give it. `StdTable.drift(board, item)` checks one stored row:
 
 ```ts
-board.drift(item); // an Effect of { drifted, currentForm }
+StdTable.drift(board, item); // an Effect of { drifted, currentForm }
 ```
 
 `drifted` says whether the keys differ. `currentForm` is the row as this
@@ -40,7 +40,7 @@ upgrades it anyway.
 
 ## Reindex: filling it
 
-`board.reindex(currentForm)` writes that current form back. It's careful
+`StdTable.reindex(board, currentForm)` writes that current form back. It's careful
 about what it touches:
 
 - It keeps the row's update stamp, `_u`. The value didn't change, so
@@ -56,7 +56,7 @@ ones that drifted.
 
 ```
 
-`board.scan()` streams every row of every kind, as it is stored. You'll
+`StdTable.scan(board)` streams every row of every kind, as it is stored. You'll
 meet it again on [Transactions and scan](/std-toolkit/transactions).
 
 ## See it run

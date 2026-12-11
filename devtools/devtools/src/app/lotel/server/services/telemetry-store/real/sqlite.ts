@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Effect, Layer } from 'effect';
+import { StdTable } from '@kestack/std-toolkit/db';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import type { Entity } from '@kestack/std-toolkit/core';
 import type {
@@ -216,7 +217,10 @@ export const makeSqliteTelemetryStore = (path: string) =>
         ),
 
       clearTelemetry: provideSqlite(
-        table.dangerouslyRemoveAllItems('I KNOW WHAT I AM DOING').pipe(
+        StdTable.dangerouslyRemoveAllItems(
+          table,
+          'I KNOW WHAT I AM DOING',
+        ).pipe(
           Effect.map(({ itemsDeleted }) => itemsDeleted),
           Effect.mapError((cause) => storeError('clearTelemetry', cause)),
         ),

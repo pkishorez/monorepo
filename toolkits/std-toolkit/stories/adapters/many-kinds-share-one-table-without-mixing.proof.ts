@@ -30,21 +30,25 @@ export default Proof.make({
     'Each entity reads only its own rows, even when a board and its tasks share a partition key and an id.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    yield* App.boards
+    yield* App.entities.boards
       .insert({ boardId: 'work', name: 'Work' })
       .pipe(Effect.provide(db.layer));
     yield* Effect.forEach(['t1', 't2'], (taskId) =>
-      App.tasks.insert({ taskId, boardId: 'work', title: `Task ${taskId}` }),
+      App.entities.tasks.insert({
+        taskId,
+        boardId: 'work',
+        title: `Task ${taskId}`,
+      }),
     ).pipe(Effect.provide(db.layer));
     // A task whose id happens to equal the board's id.
-    yield* App.tasks
+    yield* App.entities.tasks
       .insert({
         taskId: 'work',
         boardId: 'work',
         title: 'Same id as the board',
       })
       .pipe(Effect.provide(db.layer));
-    const rows = yield* Stream.runCollect(App.scan()).pipe(
+    const rows = yield* Stream.runCollect(StdTable.scan(App)).pipe(
       Effect.provide(db.layer),
     );
     yield* Proof.assert('four rows sit in one table', rows.length === 4);
@@ -55,16 +59,19 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const tasks = yield* App.tasks.query('primary', {
+      const tasks = yield* App.entities.tasks.query('primary', {
         pk: { boardId: 'work' },
         '>=': null,
       });
-      const boards = yield* App.boards.query('primary', {
+      const boards = yield* App.entities.boards.query('primary', {
         pk: { boardId: 'work' },
         '>=': null,
       });
-      const theBoard = yield* App.boards.get({ boardId: 'work' });
-      const theTask = yield* App.tasks.get({ boardId: 'work', taskId: 'work' });
+      const theBoard = yield* App.entities.boards.get({ boardId: 'work' });
+      const theTask = yield* App.entities.tasks.get({
+        boardId: 'work',
+        taskId: 'work',
+      });
       return {
         tasks: tasks.items.map(({ value }) => value.taskId),
         boards: boards.items.map(({ value }) => value.name),

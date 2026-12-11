@@ -112,7 +112,7 @@ const insertTask = (
   title = 'Write',
 ) =>
   Effect.runPromise(
-    table.tasks
+    table.entities.tasks
       .insert({ taskId, title })
       .pipe(
         Effect.provide(IDB.bind(table, config(connect(factory), mode)).layer),
@@ -126,7 +126,9 @@ const titles = (
   taskIds = ['t1'],
 ) =>
   Effect.runPromise(
-    Effect.forEach(taskIds, (taskId) => table.tasks.get({ taskId })).pipe(
+    Effect.forEach(taskIds, (taskId) =>
+      table.entities.tasks.get({ taskId }),
+    ).pipe(
       Effect.map((found) =>
         found.flatMap((each) => (each === null ? [] : [each.value.title])),
       ),
@@ -136,7 +138,7 @@ const titles = (
 
 const byTitle = (factory: IDBFactory, table: ReturnType<typeof indexedTasks>) =>
   Effect.runPromise(
-    table.tasks
+    table.entities.tasks
       .query('byTitle', { pk: { title: 'Write' }, '>': { taskId: '' } })
       .pipe(
         Effect.map(({ items }) => items.length),
@@ -425,40 +427,39 @@ describe('IndexedDB setups that race', () => {
     const before = tasks();
     await insertTask(factory, before, 'persistent');
 
-    // The first drift is stale: an older tab rewrites the row, without the
-    // new index keys, before this setup reindexes it.
+    // Setup reads the three snapshot partitions (3 opens), then scans the
+    // table for backfill (4th open) and opens the store to reindex the
+    // drifted row (5th open). Right before that reindex write, an older tab
+    // rewrites the row without the new index keys, so the first reindex
+    // conflicts and the backfill retries on a second pass.
     const after = indexedTasks();
+    const connection = connect(factory);
+    let uses = 0;
     let rewritten = false;
-    const racing = {
-      ...after,
-      scan: () => after.scan(),
-      reindex: (currentForm: Parameters<typeof after.reindex>[0]) =>
-        after.reindex(currentForm),
-      drift: (item: Parameters<typeof after.drift>[0]) =>
-        (rewritten
-          ? Effect.void
-          : Effect.promise(async () => {
-              rewritten = true;
-              await Effect.runPromise(
-                before.tasks
-                  .getAndUpdate({ taskId: 't1' }, { title: 'Write' })
-                  .pipe(
-                    Effect.provide(
-                      IDB.bind(before, config(connect(factory), 'persistent'))
-                        .layer,
-                    ),
-                  ),
-              );
-            })
-        ).pipe(Effect.andThen(after.drift(item))),
+    const racing: IDBConnection = {
+      ...connection,
+      open: async () => {
+        if (++uses === 5) {
+          rewritten = true;
+          await Effect.runPromise(
+            before.entities.tasks
+              .getAndUpdate({ taskId: 't1' }, { title: 'Write' })
+              .pipe(
+                Effect.provide(
+                  IDB.bind(before, config(connect(factory), 'persistent'))
+                    .layer,
+                ),
+              ),
+          );
+        }
+        return connection.open();
+      },
     };
 
     expect(
       Exit.isSuccess(
         await Effect.runPromise(
-          Effect.exit(
-            IDB.bind(racing, config(connect(factory), 'persistent')).setup,
-          ),
+          Effect.exit(IDB.bind(after, config(racing, 'persistent')).setup),
         ),
       ),
     ).toBe(true);

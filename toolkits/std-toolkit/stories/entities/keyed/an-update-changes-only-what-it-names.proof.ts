@@ -24,7 +24,7 @@ export default Proof.make({
     'An update changes only the fields it names and moves the update stamp',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const before = yield* App.tasks
+    const before = yield* App.entities.tasks
       .insert({ ...key, title: 'Write the plan', status: 'open' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert('the task starts open', before.value.status === 'open');
@@ -32,11 +32,16 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const updated = yield* App.tasks.getAndUpdate(key, { status: 'done' });
-      const renamed = yield* App.tasks.getAndUpdate(key, (current) => ({
-        title: `${current.title} (v2)`,
-      }));
-      const stored = yield* App.tasks.get(key);
+      const updated = yield* App.entities.tasks.getAndUpdate(key, {
+        status: 'done',
+      });
+      const renamed = yield* App.entities.tasks.getAndUpdate(
+        key,
+        (current) => ({
+          title: `${current.title} (v2)`,
+        }),
+      );
+      const stored = yield* App.entities.tasks.get(key);
       return { updated, renamed, stored };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ updated, stored }, { before }) =>

@@ -24,7 +24,7 @@ export default Proof.make({
     'With a Broadcaster provided, `subscribe({ boardId })` yields one Change Notice per committed write on that board.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const existing = yield* App.tasks
+    const existing = yield* App.entities.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -37,25 +37,31 @@ export default Proof.make({
     Effect.gen(function* () {
       const listening = yield* Effect.forkChild(
         Stream.runCollect(
-          App.tasks.subscribe({ boardId: 'work' }).pipe(Stream.take(3)),
+          App.entities.tasks
+            .subscribe({ boardId: 'work' })
+            .pipe(Stream.take(3)),
         ),
         { startImmediately: true },
       );
-      yield* App.tasks.insert({
+      yield* App.entities.tasks.insert({
         taskId: 't2',
         boardId: 'work',
         title: 'Review',
       });
-      yield* App.tasks.insert({ taskId: 't3', boardId: 'home', title: 'Cook' });
+      yield* App.entities.tasks.insert({
+        taskId: 't3',
+        boardId: 'home',
+        title: 'Cook',
+      });
       // Refused: t1 already exists. A refused write is never announced.
-      yield* App.tasks
+      yield* App.entities.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 'Again' })
         .pipe(Effect.ignore);
-      yield* App.tasks.getAndUpdate(
+      yield* App.entities.tasks.getAndUpdate(
         { boardId: 'work', taskId: 't1' },
         { title: 'Plan it' },
       );
-      yield* App.tasks.delete({ boardId: 'work', taskId: 't2' });
+      yield* App.entities.tasks.delete({ boardId: 'work', taskId: 't2' });
       const notices = yield* Fiber.join(listening);
       return {
         notices: notices.map(({ value, meta }) => ({

@@ -24,10 +24,10 @@ export default Proof.make({
   critical: true,
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    yield* App.tasks
+    yield* App.entities.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan', status: 'open' })
       .pipe(Effect.provide(db.layer));
-    yield* App.tasks
+    yield* App.entities.tasks
       .insert({
         taskId: 't2',
         boardId: 'work',
@@ -35,7 +35,7 @@ export default Proof.make({
         status: 'open',
       })
       .pipe(Effect.provide(db.layer));
-    const before = yield* App.tasks
+    const before = yield* App.entities.tasks
       .query('primary', { pk: { boardId: 'work' }, '>=': null })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert('two open tasks exist', before.items.length === 2);
@@ -43,18 +43,18 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const finish = yield* App.tasks.getAndUpdateOp(
+      const finish = yield* App.entities.tasks.tx.update(
         { boardId: 'work', taskId: 't1' },
         { status: 'done' },
       );
-      const add = yield* App.tasks.insertOp({
+      const add = yield* App.entities.tasks.tx.insert({
         taskId: 't3',
         boardId: 'work',
         title: 'Ship',
         status: 'open',
       });
       // t2 already exists: this op refuses.
-      const duplicate = yield* App.tasks.insertOp({
+      const duplicate = yield* App.entities.tasks.tx.insert({
         taskId: 't2',
         boardId: 'work',
         title: 'Again',
@@ -71,7 +71,7 @@ export default Proof.make({
           onSuccess: () => null,
         }),
       );
-      const after = yield* App.tasks.query('primary', {
+      const after = yield* App.entities.tasks.query('primary', {
         pk: { boardId: 'work' },
         '>=': null,
       });

@@ -33,12 +33,12 @@ const board = StdTable.make(table, {
     .build(),
 });
 
-type Saved = Effect.Success<ReturnType<typeof board.tasks.insert>>;
+type Saved = Effect.Success<ReturnType<typeof board.entities.tasks.insert>>;
 
 // The Backend's one question: which tasks changed after this _u? Oldest
 // first, and strictly after it.
 const changesAfter = (cursor: string | null) =>
-  board.tasks
+  board.entities.tasks
     .query('primary', { pk: { boardId: 'work' }, '>=': null })
     .pipe(
       Effect.map((page) =>
@@ -75,12 +75,12 @@ export const program = Effect.gen(function* () {
   copy.clear();
   cursor = null;
   // One task saved long ago by release 1, one saved today.
-  yield* releaseOne.tasks.insert({
+  yield* releaseOne.entities.tasks.insert({
     boardId: 'work',
     taskId: 't1',
     title: 'Plan the week',
   });
-  yield* board.tasks.insert({
+  yield* board.entities.tasks.insert({
     boardId: 'work',
     taskId: 't2',
     title: 'Water the plants',
@@ -92,7 +92,7 @@ export const program = Effect.gen(function* () {
   const before = copy.get('t1')!;
 
   yield* Console.log('an edit on the Backend');
-  yield* board.tasks.getAndUpdate(
+  yield* board.entities.tasks.getAndUpdate(
     { boardId: 'work', taskId: 't1' },
     { title: 'Plan the month' },
   );

@@ -173,15 +173,19 @@ export const decodeStoredSnapshot = (
  * when no `__snapshot` is stored, as before any setup. It reads through the
  * table's own layer, and writes nothing.
  */
-export const storedTableSnapshot = <Name extends string>(table: {
-  readonly logicalName: Name;
-}): Effect.Effect<
+export const storedTableSnapshot = <Name extends string>(
+  table:
+    | { readonly logicalName: Name }
+    | { readonly meta: { readonly logicalName: Name } },
+): Effect.Effect<
   StoredTableSnapshot | null,
   DatabaseError | SnapshotUnreadable,
   StdTableService<Name>
-> =>
-  Effect.gen(function* () {
-    const { contract } = yield* StdTableService(table.logicalName);
+> => {
+  const logicalName =
+    'meta' in table ? table.meta.logicalName : table.logicalName;
+  return Effect.gen(function* () {
+    const { contract } = yield* StdTableService(logicalName);
     const stored = yield* readStoredSnapshot(contract).pipe(
       Effect.mapError((failure) => dbError('storedTableSnapshot', failure)),
     );
@@ -189,9 +193,10 @@ export const storedTableSnapshot = <Name extends string>(table: {
     return values === undefined ? null : yield* joinTableSnapshot(values);
   }).pipe(
     Effect.withSpan('StdTable.storedTableSnapshot', {
-      attributes: { entity: table.logicalName },
+      attributes: { entity: logicalName },
     }),
   );
+};
 
 /**
  * The stored mode, read from the raw `__snapshot` item even when it does not

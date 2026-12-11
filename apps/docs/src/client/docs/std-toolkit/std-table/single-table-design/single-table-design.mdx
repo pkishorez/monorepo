@@ -50,8 +50,8 @@ It takes three steps. `StdTable.define` describes the table: its name,
 `'board'`, which is how an adapter finds it later, and its keys. Each kind
 is defined on it, as you saw in the Entities Part. A defined kind has no
 calls yet. Then `StdTable.make` takes the table and every kind it holds,
-and gives back `app`, the one thing you call: `app.tasks.insert(…)`,
-`app.settings.get()`. A kind left out of `make` is an error, so the table
+and gives back `app`, the one thing you call: `app.entities.tasks.insert(…)`,
+`app.entities.settings.get()`. A kind left out of `make` is an error, so the table
 always knows everything stored in it.
 
 ## What the keys look like

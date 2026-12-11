@@ -32,7 +32,7 @@ const task = table
   .build();
 const App = StdTable.make(table, { tasks: task });
 
-const openTasks = App.tasks.query('byStatus', {
+const openTasks = App.entities.tasks.query('byStatus', {
   pk: { status: 'open' },
   '>=': null,
 });
@@ -45,7 +45,7 @@ export default Proof.make({
   critical: true,
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const written = yield* LastRelease.tasks
+    const written = yield* LastRelease.entities.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan', status: 'open' })
       .pipe(Effect.provide(db.layer));
     const before = yield* openTasks.pipe(Effect.provide(db.layer));
@@ -61,14 +61,14 @@ export default Proof.make({
         Stream.runCollect(App.subscribe().pipe(Stream.take(1))),
         { startImmediately: true },
       );
-      const [stored] = yield* Stream.runCollect(App.scan());
-      const checked = yield* App.drift(stored!);
-      yield* App.reindex(checked.currentForm);
-      const [repaired] = yield* Stream.runCollect(App.scan());
-      const rechecked = yield* App.drift(repaired!);
+      const [stored] = yield* Stream.runCollect(StdTable.scan(App));
+      const checked = yield* StdTable.drift(App, stored!);
+      yield* StdTable.reindex(App, checked.currentForm);
+      const [repaired] = yield* Stream.runCollect(StdTable.scan(App));
+      const rechecked = yield* StdTable.drift(App, repaired!);
       const after = yield* openTasks;
       // The next real write is the first thing a subscriber hears.
-      const finished = yield* App.tasks.getAndUpdate(
+      const finished = yield* App.entities.tasks.getAndUpdate(
         { boardId: 'work', taskId: 't1' },
         { status: 'done' },
       );

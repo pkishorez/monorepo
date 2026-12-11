@@ -19,18 +19,18 @@ const App = StdTable.make(table, { settings, counter });
 export default Proof.make({
   title: 'A batch guarded by settings someone else changed does not commit',
   description:
-    '`unchangedOp` asserts the record still has the stamp that was read; if another write landed, the whole batch fails as stale.',
+    '`tx.unchanged` asserts the record still has the stamp that was read; if another write landed, the whole batch fails as stale.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const counted = yield* App.counter
-      .put({ saves: 0 })
+    const counted = yield* App.entities.counter
+      .set({ saves: 0 })
       .pipe(Effect.provide(db.layer));
-    const seen = yield* App.settings
-      .put({ theme: 'dark' })
+    const seen = yield* App.entities.settings
+      .set({ theme: 'dark' })
       .pipe(Effect.provide(db.layer));
     // Someone else changes the settings after we read them.
-    const theirs = yield* App.settings
-      .put({ theme: 'light' })
+    const theirs = yield* App.entities.settings
+      .set({ theme: 'light' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
       'the settings moved after our read',
@@ -40,8 +40,8 @@ export default Proof.make({
   }),
   act: ({ db, seen }) =>
     Effect.gen(function* () {
-      const guard = yield* App.settings.unchangedOp(seen);
-      const bump = yield* App.counter.getAndUpdateOp((current) => ({
+      const guard = yield* App.entities.settings.tx.unchanged(seen);
+      const bump = yield* App.entities.counter.tx.update((current) => ({
         saves: current.saves + 1,
       }));
       const failure = yield* App.transact([guard, bump]).pipe(
@@ -53,7 +53,7 @@ export default Proof.make({
           onSuccess: () => null,
         }),
       );
-      const count = yield* App.counter.get();
+      const count = yield* App.entities.counter.get();
       return { statuses: failure, count };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ statuses, count }, { counted }) =>

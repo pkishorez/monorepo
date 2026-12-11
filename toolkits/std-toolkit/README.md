@@ -84,16 +84,21 @@ Deploys a StdTable with Alchemy. Each table resource takes a required `mode` and
 
 ### `@kestack/std-toolkit/db`
 
-| Export                | What it does                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------- |
-| `StdTable.define`     | Starts a table definition from a logical name; chain `primary`, `lsi`, `gsi`, then `build`.       |
-| `StdTable.make`       | Makes the StdTable from a table definition and a record of every entity defined on it.            |
-| `DatabaseError`       | Tagged error every StdTable operation fails with, carrying a `reason` such as a failed condition. |
-| `StdTableService`     | The Context key of a StdTable by its logical name: what its operations need and `bind` gives.     |
-| `storedTableSnapshot` | Reads the snapshot a table keeps, with its mode, or `null` before any setup; it writes nothing.   |
-| `SnapshotUnreadable`  | Error raised when the snapshot a table keeps does not read.                                       |
+| Export                               | What it does                                                                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `StdTable.define`                    | Starts a table definition from a logical name; chain `primary`, `lsi`, `gsi`, then `build`.         |
+| `StdTable.make`                      | Makes the StdTable from a table definition and a record of every entity defined on it.              |
+| `StdTable.scan`                      | Walks every app item in a table as raw stored items, skipping the internal snapshot entities.       |
+| `StdTable.drift`                     | Checks whether a stored item's secondary-index keys differ from what its current entity derives.    |
+| `StdTable.reindex`                   | Silently rewrites a drifted item to its current index keys without changing `_u` or firing notices. |
+| `StdTable.dangerouslyRemoveAllItems` | Hard-deletes every non-internal item in a table after an explicit confirmation phrase.              |
+| `StdTable.snapshot`                  | Returns the table's snapshot captured from code.                                                    |
+| `StdTable.storedSnapshot`            | Reads the snapshot a table keeps, with its mode, or `null` before any setup; it writes nothing.     |
+| `DatabaseError`                      | Tagged error every StdTable operation fails with, carrying a `reason` such as a failed condition.   |
+| `StdTableService`                    | The Context key of a StdTable by its logical name: what its operations need and `bind` gives.       |
+| `SnapshotUnreadable`                 | Error raised when the snapshot a table keeps does not read.                                         |
 
-A table definition has only `entity` and `singleEntity`, which define entities with no operations. The made `StdTable` is the only thing with operations: one entity surface per record key, `transact`, `scan`, `subscribe`, `drift`, `reindex`, `dangerouslyRemoveAllItems`, and `storedSnapshot`, read-only surfaces over the three internal entities. It also holds `entities` and `snapshot`. Each adapter's `bind(stdTable, config)` returns a `layer` to use the table and a `setup` to deploy it ([ADR 0009](src/db/docs/adr/0009-define-make-bind.md)). A keyed entity's `put` and `putOp` store an Entity from another system as it is, keeping its `_u`, and skip it when the stored one is newer ([ADR 0008](src/db/docs/adr/0008-put-stores-another-systems-entity-as-it-is.md)). See [src/db/CONTEXT.md](src/db/CONTEXT.md).
+A table definition has only `entity` and `singleEntity`, which define entities with no operations. The made `StdTable` exposes `entities` (one entity surface per record key, with no reserved names), `meta` (topology, `entities`, `snapshot`, and `storedSnapshot` read-only surfaces), `transact`, and `subscribe`. Each keyed entity keeps direct reads and writes flat, transaction ops under `.tx`, destructive ops under `.danger`, and metadata under `.meta`; a single entity uses `set` instead of `put` and groups `.tx` and `.meta` ([ADR 0009](src/db/docs/adr/0009-define-make-bind.md), [ADR 0010](src/db/docs/adr/0010-namespaced-table-and-entity-surfaces.md)). Each adapter's `bind(stdTable, config)` returns a `layer` to use the table and a `setup` to deploy it. A keyed entity's `put` and `tx.put` store an Entity from another system as it is, keeping its `_u`, and skip it when the stored one is newer ([ADR 0008](src/db/docs/adr/0008-put-stores-another-systems-entity-as-it-is.md)). See [src/db/CONTEXT.md](src/db/CONTEXT.md).
 
 ### `@kestack/std-toolkit/db/dynamodb`
 
@@ -151,7 +156,7 @@ const memory = Memory.bind(board);
 
 // 3. The server side of sync: tasks on one board changed after `cursor`.
 const changesOn = (boardId: string, cursor: { meta: { _u: string } } | null) =>
-  board.tasks.query('primary', { pk: { boardId }, '>=': null }).pipe(
+  board.entities.tasks.query('primary', { pk: { boardId }, '>=': null }).pipe(
     Effect.map((page) =>
       page.items
         .filter((item) => cursor === null || item.meta._u > cursor.meta._u)
@@ -173,7 +178,7 @@ const tasks = app.collection(Task, {
     },
   },
   onInsert: (items) =>
-    Effect.forEach(items, (item) => board.tasks.insert(item)).pipe(
+    Effect.forEach(items, (item) => board.entities.tasks.insert(item)).pipe(
       Effect.provide(memory.layer),
     ),
 });
@@ -188,8 +193,8 @@ const screen = createLiveQueryCollection({
 
 - `EntityESchema.make(...).build()` produces a schema that encodes with a `_v` stamp and decodes any past version to the latest shape.
 - `table.entity(Task).primary({ pk: ['boardId'] })` maps key paths of the value to the table's key attributes; the sort key is always the id field. A key path may reach into nested objects and union branches (`owner.teamId`) and must end at a string or number.
-- `StdTable.make(table, { tasks: task })` makes the StdTable; `board.tasks` is the only way to reach the entity's operations.
-- `Memory.bind(board).layer` satisfies the `StdTableService<'board'>` requirement of every `board.tasks.*` call. Any other adapter's layer does the same.
+- `StdTable.make(table, { tasks: task })` makes the StdTable; `board.entities.tasks` is the only way to reach the entity's operations.
+- `Memory.bind(board).layer` satisfies the `StdTableService<'board'>` requirement of every `board.entities.tasks.*` call. Any other adapter's layer does the same.
 - `createStdSync` keeps its local copy in memory by default. In a real page pass `store: Sync.idb()` from `@kestack/std-toolkit/sync/idb` to keep it in IndexedDB and let one tab read for all.
 - A window's strategy starts when a TanStack query filters on `boardId`. `after` is exclusive: return entities strictly after it.
 - `onInsert` writes through to the same table, so the next poll confirms the optimistic row.
@@ -207,7 +212,7 @@ import {
   D1,
   providers as stdToolkitProviders,
 } from '@kestack/std-toolkit/alchemy';
-// The made StdTable: its `entities` are what the snapshot sees.
+// The made StdTable: its `meta.entities` are what the snapshot sees.
 import { consoleTable } from './src/server/storage/table/index.ts';
 
 export const Database = Cloudflare.D1.Database(

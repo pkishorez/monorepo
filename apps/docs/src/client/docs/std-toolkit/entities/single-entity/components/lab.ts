@@ -7,16 +7,19 @@ export const singleEntity = lab({
   actions: [
     {
       label: 'Switch to dark',
-      run: () => board.settings.getAndUpdate({ theme: 'dark' }),
+      run: () => board.entities.settings.getAndUpdate({ theme: 'dark' }),
     },
     {
-      label: 'Put sunday, light',
-      run: () => board.settings.put({ theme: 'light', weekStartsOn: 'sunday' }),
+      label: 'Set sunday, light',
+      run: () =>
+        board.entities.settings.set({ theme: 'light', weekStartsOn: 'sunday' }),
     },
-    { label: 'Reset settings', run: () => board.settings.reset() },
+    { label: 'Reset settings', run: () => board.entities.settings.reset() },
   ],
   read: {
-    label: 'what board.settings.get() gives',
-    effect: board.settings.get().pipe(Effect.map((entity) => [entity.value])),
+    label: 'what board.entities.settings.get() gives',
+    effect: board.entities.settings
+      .get()
+      .pipe(Effect.map((entity) => [entity.value])),
   },
 });

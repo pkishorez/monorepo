@@ -49,15 +49,21 @@ describe.skipIf(endpoint === undefined)('DynamoDB.bind', () => {
     await Effect.runPromise(bound.setup);
     const found = await Effect.runPromise(
       Effect.gen(function* () {
-        yield* board.tasks.insert({ boardId: 'b', taskId: 't', title: 'Plan' });
-        return yield* board.tasks.query('byTitle', {
+        yield* board.entities.tasks.insert({
+          boardId: 'b',
+          taskId: 't',
+          title: 'Plan',
+        });
+        return yield* board.entities.tasks.query('byTitle', {
           pk: { title: 'Plan' },
           '>=': null,
         });
       }).pipe(Effect.provide(bound.layer)),
     );
     const stored = await Effect.runPromise(
-      board.storedSnapshot.snapshot.get().pipe(Effect.provide(bound.layer)),
+      board.meta.storedSnapshot.snapshot
+        .get()
+        .pipe(Effect.provide(bound.layer)),
     );
 
     expect(found.items.map(({ value }) => value.taskId)).toEqual(['t']);
@@ -97,14 +103,14 @@ describe.skipIf(endpoint === undefined)('DynamoDB.bind', () => {
     const bound = DynamoDB.bind(board, disposable);
     await Effect.runPromise(DynamoDB.createTable(board, disposable));
     await Effect.runPromise(
-      board.tasks
+      board.entities.tasks
         .insert({ boardId: 'b', taskId: 't', title: 'Plan' })
         .pipe(Effect.provide(bound.layer)),
     );
 
     await Effect.runPromise(bound.setup);
     const kept = await Effect.runPromise(
-      board.tasks
+      board.entities.tasks
         .get({ boardId: 'b', taskId: 't' })
         .pipe(Effect.provide(bound.layer)),
     );

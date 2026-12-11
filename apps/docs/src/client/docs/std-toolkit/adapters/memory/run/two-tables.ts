@@ -8,7 +8,7 @@ export const program = Effect.gen(function* () {
   const second = Memory.bind(board);
 
   // Save a task through the first table's layer.
-  yield* board.tasks
+  yield* board.entities.tasks
     .insert({ boardId: 'work', taskId: 't1', title: 'Plan the week' })
     .pipe(Effect.provide(first.layer));
 

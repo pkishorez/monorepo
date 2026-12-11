@@ -2,11 +2,7 @@ import { Effect, Schema, type Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { EntityESchema } from '../../eschema/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
-import {
-  StdTable,
-  storedTableSnapshot,
-  type StdTableService,
-} from '../index.js';
+import { StdTable, type StdTableService } from '../index.js';
 import { Memory } from '../memory/index.js';
 import { SQLite } from '../sqlite/index.js';
 import { inMemoryDrivers } from '../sqlite/__tests__/drivers.js';
@@ -42,12 +38,12 @@ const expectSetUp = async (
   layer: Layer.Layer<StdTableService<'notes'>>,
   mode: TableMode,
 ) => {
-  expect(await run(layer, storedTableSnapshot(table))).toEqual({
+  expect(await run(layer, StdTable.storedSnapshot(table))).toEqual({
     snapshot: TableSnapshot.capture(table),
     mode,
     localIndexOrder: ['LSI2', 'LSI1'],
   });
-  const { snapshot, entity, version } = table.storedSnapshot;
+  const { snapshot, entity, version } = table.meta.storedSnapshot;
   const record = await run(layer, snapshot.get());
   expect(record.meta._u).not.toBe('');
   expect(record.value.mode).toBe(mode);
@@ -79,12 +75,15 @@ describe('the Stored snapshot, read by the app', () => {
     it('is null before any setup, and __snapshot reads its default', async () => {
       const table = makeTable();
       const { layer } = Memory.bind(table);
-      expect(await run(layer, storedTableSnapshot(table))).toBeNull();
-      const record = await run(layer, table.storedSnapshot.snapshot.get());
+      expect(await run(layer, StdTable.storedSnapshot(table))).toBeNull();
+      const record = await run(layer, table.meta.storedSnapshot.snapshot.get());
       expect(record.meta._u).toBe('');
       const entities = await run(
         layer,
-        table.storedSnapshot.entity.query('primary', { pk: {}, '>=': null }),
+        table.meta.storedSnapshot.entity.query('primary', {
+          pk: {},
+          '>=': null,
+        }),
       );
       expect(entities.items).toEqual([]);
     });
@@ -123,15 +122,10 @@ describe('the Stored snapshot, read by the app', () => {
   });
 
   it('offers no way to write the internal entities', () => {
-    const { snapshot, entity, version } = makeTable().storedSnapshot;
-    expect(Object.keys(snapshot).sort()).toEqual(['get', 'name', 'schema']);
+    const { snapshot, entity, version } = makeTable().meta.storedSnapshot;
+    expect(Object.keys(snapshot).sort()).toEqual(['get', 'meta']);
     for (const surface of [entity, version])
-      expect(Object.keys(surface).sort()).toEqual([
-        'get',
-        'name',
-        'query',
-        'schema',
-      ]);
+      expect(Object.keys(surface).sort()).toEqual(['get', 'meta', 'query']);
     for (const surface of [snapshot, entity, version])
       expect(Object.isFrozen(surface)).toBe(true);
   });
@@ -146,7 +140,10 @@ describe('the Stored snapshot, read by the app', () => {
       data: { _v: 'v2' },
       keys: {},
     };
-    for (const effect of [table.drift(internal), table.reindex(internal)]) {
+    for (const effect of [
+      StdTable.drift(table, internal),
+      StdTable.reindex(table, internal),
+    ]) {
       const result = await run(layer, Effect.result(effect));
       expect(result._tag).toBe('Failure');
       if (result._tag === 'Failure')

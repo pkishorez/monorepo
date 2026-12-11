@@ -2,7 +2,6 @@ import type { Context, Layer } from 'effect';
 import {
   StdTable,
   StdTableService,
-  storedTableSnapshot,
   type TableDefinition,
 } from '@kestack/std-toolkit/db';
 import type { DynamoDBConfig } from '@kestack/std-toolkit/db/dynamodb';
@@ -31,11 +30,11 @@ const definition: TableDefinition<'people'> = StdTable.define('people')
   .build();
 const people = StdTable.make(definition, {});
 const memory: MemoryBinding<'people'> = Memory.bind(people);
-const stored = storedTableSnapshot(people);
+const stored = StdTable.storedSnapshot(people);
 const peopleKey: Context.Key<
   StdTableService<'people'>,
   StdTableService<'people'>
-> = StdTableService(people.logicalName);
+> = StdTableService(people.meta.logicalName);
 const bound: Layer.Layer<Context.Service.Identifier<typeof peopleKey>> =
   memory.layer;
 

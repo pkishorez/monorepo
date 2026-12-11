@@ -9,8 +9,8 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - Build a StdTable in three steps (ADR 0009): define, make, bind.
 - Use `StdTable.define(name)` where you used `StdTable.make(name)`. `StdTable.define(name).primary(…).build()` gives a table definition.
 - Define entities on the definition as before. A built entity is now only a description, with no operations.
-- Call `StdTable.make(table, { tasks, settings })` to get the StdTable. It is the only value with operations, such as `board.tasks.insert(…)` and `board.transact(…)`.
-- Pass every entity defined on the table to `make`, once each. `make` throws if one is missing, comes from another table, or appears twice. A record key cannot be a StdTable member name.
+- Call `StdTable.make(table, { tasks, settings })` to get the StdTable. It is the only value with operations, such as `board.entities.tasks.insert(…)` and `board.transact(…)`.
+- Pass every entity defined on the table to `make`, once each. `make` throws if one is missing, comes from another table, or appears twice. No entity name is reserved by StdTable.
 - Bind a StdTable to one physical table with an adapter. Each gives `layer` and `setup` from one config:
   - `SQLite.bind(table, { database, tableName?, mode })` replaces `SQLite.make` and `setup`.
   - `IDB.bind(table, { database, storeName?, mode, onBackfill? })` replaces `IDB.make` and `setup`.
@@ -18,12 +18,20 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
   - `Memory.bind(table)` replaces `Memory.make`.
 - Run `setup` to enforce the schema. It is the only place that does. The layer never reads the schema.
 - `DynamoDB.bind(…).setup` creates a missing table and records the snapshot. It refuses a table whose keys differ from the code's, with `SetupRefused` and the new reason `keys-differ`.
-- Use a StdTable's `entities` instead of `registeredEntities`, which is gone. `entities` lists the table's own snapshot entities, then the app's.
-- `table.snapshot` is the table's snapshot, captured from code.
+- A StdTable now has four members (ADR 0010): `entities`, `meta`, `transact` and `subscribe`.
+  - Reach an entity through `entities`: `board.entities.tasks`, not `board.tasks`.
+  - Read `logicalName`, `primary`, the secondary indexes, `snapshot` and `storedSnapshot` from `table.meta`.
+  - Use `table.meta.entities` instead of `registeredEntities`, which is gone. It lists the table's own snapshot entities, then the app's.
+  - Call `StdTable.scan(table)`, `StdTable.drift(table, item)`, `StdTable.reindex(table, currentForm)` and `StdTable.dangerouslyRemoveAllItems(table, …)` instead of the table's own methods.
+- An entity's transaction ops are under `tx`: `tx.insert`, `tx.update`, `tx.delete`, `tx.restore`, `tx.check`, `tx.unchanged`, `tx.exists` and `tx.notExists`. They replace `insertOp`, `getAndUpdateOp`, `deleteOp`, `restoreOp`, `getAndCheckOp`, `unchangedOp`, `existsOp` and `notExistsOp`.
+- A keyed entity's destructive calls are under `danger`: `danger.hardDelete` and `danger.removeAllItems`, which replaces its `dangerouslyRemoveAllItems`.
+- An entity's `name`, `schema`, `kind`, `table`, `primary` and `accessPatterns` are under `meta`.
+- A single entity's `put` is now `set`.
+- `setUpFromSnapshot`, from `/db/sqlite`, is now `SQLite.setUpFromSnapshot`.
 - Rename types: `MemoryTable`, `SQLiteTable`, `IDBTable` and `DynamoDBTable` are now `MemoryBinding`, `SQLiteBinding`, `IDBBinding` and `DynamoDBBinding`.
 - Use `SQLiteConfig`, which now has `mode`, instead of `SQLiteSetupConfig`, which is gone.
 - The `StdTable` type is now `StdTable<Name, Entities, Primary, Lsis, Gsis>`.
-- `/sync`: `syncStore` is now the made StdTable. Use its entities `syncStore.replicas`, `syncStore.replicaCursors` and `syncStore.syncStates`.
+- `/sync`: `syncStore` is now the made StdTable. Use `replicas`, `replicaCursors` and `syncStates` from `syncStore.entities`.
 - `@kestack/std-toolkit/replica`: `Query`, `Action`, `Replica.build` and the `Replicas` actor are gone. `Replica` is now `{ make, read, mutation }`, and `Replicas` is only `{ layer }`.
   - Declare a Replica with `Replica.make`.
   - Read it with `Replica.read`.
@@ -65,9 +73,9 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - Every tab hears writes through the StdTable's Broadcaster.
 - One Web Lock per scope decides which tab fetches.
 - `wholeList({ schema, read })`, from `/replica`, is a Strategy for a Backend that answers with the whole list each time. It writes the rows that changed, writes rows gone from the list as deleted, and writes nothing for an equal list.
-- A keyed entity's `put` and `putOp` store an Entity from another system as it is, keeping its `_u` and `_d`. The newer `_u` wins and an older one is skipped. A version newer than the code knows fails with `NewerVersion`.
-- `StdTableService` is exported from `/db` as a value. `StdTableService(table.logicalName)` is a StdTable's Context key: what its operations need and what its `bind` gives. An Actor or Layer can require one table by its name.
-- `storedTableSnapshot(table)` and every table's read-only `storedSnapshot`, from `/db`, give the snapshot and mode a table keeps, or `null` before any setup.
+- A keyed entity's `put` and `tx.put` store an Entity from another system as it is, keeping its `_u` and `_d`. The newer `_u` wins and an older one is skipped. A version newer than the code knows fails with `NewerVersion`.
+- `StdTableService` is exported from `/db` as a value. `StdTableService(table.meta.logicalName)` is a StdTable's Context key: what its operations need and what its `bind` gives. An Actor or Layer can require one table by its name.
+- `StdTable.storedSnapshot(table)` and every table's read-only `meta.storedSnapshot` give the snapshot and mode a table keeps, or `null` before any setup.
 - `SnapshotUnreadable` is exported.
 - `DynamoDB.describeTable(config)`, from `/db/dynamodb`, gives the physical table's keys and indexes, or `undefined` if it does not exist.
 - The StdTable query request takes `consistent` for a strongly consistent query. DynamoDB refuses it on a global secondary index.

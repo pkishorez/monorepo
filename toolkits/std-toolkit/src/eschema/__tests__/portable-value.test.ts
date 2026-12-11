@@ -107,7 +107,7 @@ describe('Encoding refuses what JSON cannot hold', () => {
     const App = StdTable.make(table, {
       notes: table.entity(Note).primary().build(),
     });
-    const { notes } = App;
+    const { notes } = App.entities;
     return Effect.gen(function* () {
       const error = yield* notes
         .insert({ noteId: 'n1', body: { score: NaN } })

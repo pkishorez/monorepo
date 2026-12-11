@@ -459,77 +459,32 @@ export const makeKeyedEntity = <
       Effect.withSpan(effect, `StdTable.${op}`, {
         attributes: { entity: definition.name, ...key },
       });
-  const entity = {
-    ...definition,
-    get: (key: EntityKey<S, Pk>, options?: { excludeDeleted?: boolean }) =>
-      read(key).pipe(
-        Effect.map((result) =>
-          options?.excludeDeleted && result?.meta._d ? null : result,
-        ),
-        spanned('get', key),
-      ),
-    insert: (value: InsertValue<S>) =>
-      insertOp(value).pipe(
-        Effect.flatMap((op) => runOne('insert', op)),
-        spanned('insert'),
-      ),
-    insertOp,
-    put: (
-      input: Entity<unknown> | readonly Entity<unknown>[],
-      options?: PutOptions,
-    ) =>
-      Array.isArray(input)
-        ? putMany(
-            input as readonly Entity<unknown>[],
-            options?.retries ?? 3,
-          ).pipe(spanned('put'))
-        : putOne(input as Entity<unknown>, options?.retries ?? 3).pipe(
-            spanned('put'),
-          ),
-    putOp: (given: Entity<unknown>) =>
+  const tx = Object.freeze({
+    insert: insertOp,
+    put: (given: Entity<unknown>) =>
       preparePut(given).pipe(Effect.map(({ op }) => op)),
-    getAndUpdate: (
-      key: EntityKey<S, Pk>,
-      update: UpdateInput<S>,
-      options?: WriteOptions<EntityValue<S>> & { retries?: number },
-    ) =>
-      updateOp('updateOp', key, update, options).pipe(
-        Effect.flatMap((op) =>
-          runWithRetry('getAndUpdate', op, options?.retries ?? 3),
-        ),
-        spanned('getAndUpdate', key),
-      ),
-    getAndUpdateOp: (
+    update: (
       key: EntityKey<S, Pk>,
       update: UpdateInput<S>,
       options?: WriteOptions<EntityValue<S>>,
     ) => updateOp('updateOp', key, update, options),
-    getAndCheckOp,
     delete: (key: EntityKey<S, Pk>, options?: WriteOptions<EntityValue<S>>) =>
-      updateOp('deleteOp', key, {}, options).pipe(
-        Effect.flatMap((op) => runOne('delete', op)),
-        spanned('delete', key),
-      ),
-    deleteOp: (key: EntityKey<S, Pk>, options?: WriteOptions<EntityValue<S>>) =>
       updateOp('deleteOp', key, {}, options),
     restore: (key: EntityKey<S, Pk>, options?: WriteOptions<EntityValue<S>>) =>
-      updateOp('restoreOp', key, {}, options).pipe(
-        Effect.flatMap((op) => runOne('restore', op)),
-        spanned('restore', key),
-      ),
-    restoreOp: (
-      key: EntityKey<S, Pk>,
-      options?: WriteOptions<EntityValue<S>>,
-    ) => updateOp('restoreOp', key, {}, options),
-    unchangedOp: (entity: Entity<EntityValue<S>>) =>
+      updateOp('restoreOp', key, {}, options),
+    check: getAndCheckOp,
+    unchanged: (entity: Entity<EntityValue<S>>) =>
       conditionOp(valueReader(entity.value), {
         kind: 'updated',
         value: entity.meta._u,
       }),
-    existsOp: (key: EntityKey<S, Pk>) =>
+    exists: (key: EntityKey<S, Pk>) =>
       conditionOp(keyOf(key), { kind: 'exists' }),
-    notExistsOp: (key: EntityKey<S, Pk>) =>
+    notExists: (key: EntityKey<S, Pk>) =>
       conditionOp(keyOf(key), { kind: 'not-exists' }),
+  });
+
+  const danger = Object.freeze({
     hardDelete: (
       key: EntityKey<S, Pk>,
       _confirmation: 'I KNOW WHAT I AM DOING',
@@ -555,7 +510,7 @@ export const makeKeyedEntity = <
         yield* broadcast(deleted);
         return deleted;
       }).pipe(spanned('hardDelete', key)),
-    dangerouslyRemoveAllItems: (_confirmation: 'I KNOW WHAT I AM DOING') =>
+    removeAllItems: (_confirmation: 'I KNOW WHAT I AM DOING') =>
       Effect.gen(function* () {
         const contract = (yield* service).contract;
         const itemsDeleted = yield* contract
@@ -571,6 +526,57 @@ export const makeKeyedEntity = <
           );
         return { itemsDeleted };
       }),
+  });
+
+  const entity = Object.freeze({
+    meta: definition,
+    tx,
+    danger,
+    get: (key: EntityKey<S, Pk>, options?: { excludeDeleted?: boolean }) =>
+      read(key).pipe(
+        Effect.map((result) =>
+          options?.excludeDeleted && result?.meta._d ? null : result,
+        ),
+        spanned('get', key),
+      ),
+    insert: (value: InsertValue<S>) =>
+      insertOp(value).pipe(
+        Effect.flatMap((op) => runOne('insert', op)),
+        spanned('insert'),
+      ),
+    put: (
+      input: Entity<unknown> | readonly Entity<unknown>[],
+      options?: PutOptions,
+    ) =>
+      Array.isArray(input)
+        ? putMany(
+            input as readonly Entity<unknown>[],
+            options?.retries ?? 3,
+          ).pipe(spanned('put'))
+        : putOne(input as Entity<unknown>, options?.retries ?? 3).pipe(
+            spanned('put'),
+          ),
+    getAndUpdate: (
+      key: EntityKey<S, Pk>,
+      update: UpdateInput<S>,
+      options?: WriteOptions<EntityValue<S>> & { retries?: number },
+    ) =>
+      updateOp('updateOp', key, update, options).pipe(
+        Effect.flatMap((op) =>
+          runWithRetry('getAndUpdate', op, options?.retries ?? 3),
+        ),
+        spanned('getAndUpdate', key),
+      ),
+    delete: (key: EntityKey<S, Pk>, options?: WriteOptions<EntityValue<S>>) =>
+      updateOp('deleteOp', key, {}, options).pipe(
+        Effect.flatMap((op) => runOne('delete', op)),
+        spanned('delete', key),
+      ),
+    restore: (key: EntityKey<S, Pk>, options?: WriteOptions<EntityValue<S>>) =>
+      updateOp('restoreOp', key, {}, options).pipe(
+        Effect.flatMap((op) => runOne('restore', op)),
+        spanned('restore', key),
+      ),
     query: (
       patternName: keyof Patterns & string,
       input: JsonObject,
@@ -589,6 +595,6 @@ export const makeKeyedEntity = <
           attributes: { entity: definition.name },
         }),
       ),
-  };
+  });
   return entity as unknown as KeyedEntity<Name, S, Pk, Patterns>;
 };

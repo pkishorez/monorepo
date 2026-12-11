@@ -29,7 +29,7 @@ const everyTodo = Effect.gen(function* () {
   const found: Array<Stored> = [];
   let after: Stored | undefined;
   while (true) {
-    const { items, hasMore } = yield* todosTable.todos.query(
+    const { items, hasMore } = yield* todosTable.entities.todos.query(
       'primary',
       { pk: { list: LIST }, '>=': null },
       after === undefined ? {} : { after },
@@ -70,7 +70,7 @@ const change = (edit: (todos: ReadonlyArray<Todo>) => ReadonlyArray<Todo>) =>
 
 const remove = (id: string) =>
   Effect.gen(function* () {
-    yield* Effect.orDie(todosTable.todos.delete({ list: LIST, id }));
+    yield* Effect.orDie(todosTable.entities.todos.delete({ list: LIST, id }));
     yield* change((todos) => todos.filter((todo) => todo.id !== id));
   });
 
@@ -88,7 +88,7 @@ export default Plugin.server(TodosPlugin, {
       Effect.gen(function* () {
         const todo = todoOf(
           yield* Effect.orDie(
-            todosTable.todos.insert({
+            todosTable.entities.todos.insert({
               id: crypto.randomUUID(),
               list: LIST,
               title,
@@ -105,7 +105,10 @@ export default Plugin.server(TodosPlugin, {
         yield* known(id);
         const todo = todoOf(
           yield* Effect.orDie(
-            todosTable.todos.getAndUpdate({ list: LIST, id }, { done }),
+            todosTable.entities.todos.getAndUpdate(
+              { list: LIST, id },
+              { done },
+            ),
           ),
         );
         yield* change((todos) =>

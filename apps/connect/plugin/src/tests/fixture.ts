@@ -77,7 +77,7 @@ export const notesServer = Server.server(NotesPlugin, {
     add_note: ({ text }) =>
       Effect.map(
         Effect.orDie(
-          notesTable.notes.insert({
+          notesTable.entities.notes.insert({
             id: crypto.randomUUID(),
             book: BOOK,
             text,
@@ -87,7 +87,7 @@ export const notesServer = Server.server(NotesPlugin, {
       ),
     get_note: ({ id }) =>
       Effect.flatMap(
-        Effect.orDie(notesTable.notes.get({ book: BOOK, id })),
+        Effect.orDie(notesTable.entities.notes.get({ book: BOOK, id })),
         (found) =>
           found === null
             ? Effect.fail(new Missing({ id }))
@@ -96,7 +96,10 @@ export const notesServer = Server.server(NotesPlugin, {
     count: () =>
       Effect.map(
         Effect.orDie(
-          notesTable.notes.query('primary', { pk: { book: BOOK }, '>=': null }),
+          notesTable.entities.notes.query('primary', {
+            pk: { book: BOOK },
+            '>=': null,
+          }),
         ),
         ({ items }) => items.length,
       ),

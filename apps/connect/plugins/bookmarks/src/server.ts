@@ -248,7 +248,7 @@ const everyBookmark = Effect.gen(function* () {
   const found: Array<Stored> = [];
   let after: Stored | undefined;
   while (true) {
-    const { items, hasMore } = yield* bookmarksTable.bookmarks.query(
+    const { items, hasMore } = yield* bookmarksTable.entities.bookmarks.query(
       'primary',
       { pk: { list: LIST }, '>=': null },
       after === undefined ? {} : { after },
@@ -294,7 +294,7 @@ const fill = (bookmark: Bookmark) =>
       meta.read(bookmark.url),
     );
     const bookmarkNow = bookmarkOf(
-      yield* bookmarksTable.bookmarks.getAndUpdate(
+      yield* bookmarksTable.entities.bookmarks.getAndUpdate(
         { list: LIST, id: bookmark.id },
         {
           title: found.title ?? bookmark.title,
@@ -349,7 +349,10 @@ const edited = (id: string, edit: Partial<Bookmark>) =>
     yield* known(id);
     const bookmark = bookmarkOf(
       yield* Effect.orDie(
-        bookmarksTable.bookmarks.getAndUpdate({ list: LIST, id }, edit),
+        bookmarksTable.entities.bookmarks.getAndUpdate(
+          { list: LIST, id },
+          edit,
+        ),
       ),
     );
     yield* replaced(bookmark);
@@ -372,7 +375,7 @@ export const bookmarksServer = (meta: Layer.Layer<Meta>) =>
           const at = new URL(link);
           const bookmark = bookmarkOf(
             yield* Effect.orDie(
-              bookmarksTable.bookmarks.insert({
+              bookmarksTable.entities.bookmarks.insert({
                 id: crypto.randomUUID(),
                 list: LIST,
                 url: link,
@@ -414,7 +417,7 @@ export const bookmarksServer = (meta: Layer.Layer<Meta>) =>
         Effect.gen(function* () {
           yield* known(id);
           yield* Effect.orDie(
-            bookmarksTable.bookmarks.delete({ list: LIST, id }),
+            bookmarksTable.entities.bookmarks.delete({ list: LIST, id }),
           );
           yield* change((bookmarks) =>
             bookmarks.filter((bookmark) => bookmark.id !== id),

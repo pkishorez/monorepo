@@ -22,7 +22,10 @@ const opened = Layer.effect(
   Tree,
   Effect.gen(function* () {
     const context = yield* Effect.context<
-      StdTableService<typeof botTable.logicalName> | Harness | Upstream | Ids
+      | StdTableService<typeof botTable.meta.logicalName>
+      | Harness
+      | Upstream
+      | Ids
     >();
     const running = yield* Runtime.scoped(Bot, {
       layer: Layer.succeedContext(context),

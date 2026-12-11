@@ -25,38 +25,38 @@ const App = StdTable.make(table, { tasks: task });
 
 // One program, written once against the StdTable surface.
 const program = Effect.gen(function* () {
-  yield* App.tasks.insert({
+  yield* App.entities.tasks.insert({
     taskId: 't1',
     boardId: 'work',
     title: 'Review',
     assignee: 'ana',
   });
-  yield* App.tasks.insert({
+  yield* App.entities.tasks.insert({
     taskId: 't2',
     boardId: 'work',
     title: 'Plan',
     assignee: 'ana',
   });
-  yield* App.tasks.insert({
+  yield* App.entities.tasks.insert({
     taskId: 't3',
     boardId: 'home',
     title: 'Cook',
     assignee: null,
   });
-  yield* App.tasks.getAndUpdate(
+  yield* App.entities.tasks.getAndUpdate(
     { boardId: 'work', taskId: 't1' },
     { title: 'Review it' },
   );
-  yield* App.tasks.delete({ boardId: 'home', taskId: 't3' });
-  const work = yield* App.tasks.query('primary', {
+  yield* App.entities.tasks.delete({ boardId: 'home', taskId: 't3' });
+  const work = yield* App.entities.tasks.query('primary', {
     pk: { boardId: 'work' },
     '>=': null,
   });
-  const ana = yield* App.tasks.query('byAssignee', {
+  const ana = yield* App.entities.tasks.query('byAssignee', {
     pk: { assignee: 'ana' },
     '>=': null,
   });
-  const home = yield* App.tasks.get({ boardId: 'home', taskId: 't3' });
+  const home = yield* App.entities.tasks.get({ boardId: 'home', taskId: 't3' });
   return {
     work: work.items.map(({ value }) => value.title),
     ana: ana.items.map(({ value }) => value.title),

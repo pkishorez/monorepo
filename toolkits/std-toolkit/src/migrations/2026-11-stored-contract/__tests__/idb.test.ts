@@ -54,13 +54,13 @@ const oldDatabase = async (factory: IDBFactory, mode: TableMode) => {
   // The row is written straight to the store: no setup runs.
   const table = tasks();
   await Effect.runPromise(
-    table.tasks
+    table.entities.tasks
       .insert({ taskId: 't1', title: 'Write' })
       .pipe(
         Effect.provide(
           contractLayer(
             'tasks',
-            makeTableContract(connect(factory), table, 'tasks'),
+            makeTableContract(connect(factory), table.meta, 'tasks'),
           ),
         ),
       ),
@@ -85,7 +85,7 @@ const storeNames = async (factory: IDBFactory) => [
 const titles = (factory: IDBFactory, mode: TableMode) => {
   const table = tasks();
   return Effect.runPromise(
-    table.tasks.get({ taskId: 't1' }).pipe(
+    table.entities.tasks.get({ taskId: 't1' }).pipe(
       Effect.map((found) => (found === null ? [] : [found.value.title])),
       Effect.provide(
         IDB.bind(table, { database: connect(factory), mode }).layer,

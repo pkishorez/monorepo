@@ -32,7 +32,9 @@ const board = StdTable.make(table, {
   tasks: taskDefinition,
   settings: settingsDefinition,
 });
-const { tasks: task, settings } = board;
+const {
+  entities: { tasks: task, settings },
+} = board;
 
 const recording = () => {
   const spans: Tracer.NativeSpan[] = [];
@@ -100,7 +102,7 @@ describe('StdTable spans', () => {
         yield* task.delete(key);
         yield* task.restore(key);
         yield* Stream.runDrain(task.subscribe());
-        yield* task.hardDelete(key, 'I KNOW WHAT I AM DOING');
+        yield* task.danger.hardDelete(key, 'I KNOW WHAT I AM DOING');
       }).pipe(Effect.provide(layer)),
       tracer,
     );
@@ -126,7 +128,7 @@ describe('StdTable spans', () => {
     await run(
       Effect.gen(function* () {
         yield* settings.get();
-        yield* settings.put({ theme: 'dark' });
+        yield* settings.set({ theme: 'dark' });
         yield* settings.getAndUpdate({ theme: 'blue' });
         yield* settings.reset();
       }).pipe(Effect.provide(layer)),
@@ -136,7 +138,7 @@ describe('StdTable spans', () => {
     const names = spans.map((span) => span.name);
     expect(names).toEqual([
       'StdTable.get',
-      'StdTable.put',
+      'StdTable.set',
       'StdTable.getAndUpdate',
       'StdTable.reset',
     ]);
@@ -150,13 +152,13 @@ describe('StdTable spans', () => {
 
     await run(
       Effect.gen(function* () {
-        const op = yield* task.insertOp({
+        const op = yield* task.tx.insert({
           taskId: 't1',
           board: 'b1',
           title: 'first',
         });
         yield* board.transact([op]);
-        yield* Stream.runCollect(board.scan());
+        yield* Stream.runCollect(StdTable.scan(board));
         yield* Stream.runDrain(board.subscribe());
       }).pipe(Effect.provide(layer)),
       tracer,

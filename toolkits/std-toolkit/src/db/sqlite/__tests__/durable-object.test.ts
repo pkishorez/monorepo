@@ -46,7 +46,7 @@ class TasksObject {
   async add(taskId: string) {
     await this.ready;
     await Effect.runPromise(
-      this.code.tasks
+      this.code.entities.tasks
         .insert({ taskId, title: 'Write' })
         .pipe(Effect.provide(this.table.layer)),
     );

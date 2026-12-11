@@ -27,7 +27,7 @@ const rowsOf = (userId: string) =>
     const found: Array<PluginRecord> = [];
     let after: Entity<PluginRecord> | undefined;
     while (true) {
-      const { items, hasMore } = yield* cloudTable.plugins.query(
+      const { items, hasMore } = yield* cloudTable.entities.plugins.query(
         'primary',
         { pk: { userId }, '>=': null },
         after === undefined ? {} : { after },
@@ -49,17 +49,23 @@ export const listOf = (userId: string) =>
 const upsert = (userId: string, entry: PluginEntry) =>
   Effect.gen(function* () {
     const key = { userId, name: entry.name };
-    const existing = yield* cloudTable.plugins.get(key);
+    const existing = yield* cloudTable.entities.plugins.get(key);
     if (existing === null) {
-      const written = yield* cloudTable.plugins.insert({ ...entry, userId });
+      const written = yield* cloudTable.entities.plugins.insert({
+        ...entry,
+        userId,
+      });
       return entryOf(written.value);
     }
-    if (existing.meta._d) yield* cloudTable.plugins.restore(key);
-    const written = yield* cloudTable.plugins.getAndUpdate(key, () => ({
-      source: entry.source,
-      official: entry.official,
-      off: entry.off,
-    }));
+    if (existing.meta._d) yield* cloudTable.entities.plugins.restore(key);
+    const written = yield* cloudTable.entities.plugins.getAndUpdate(
+      key,
+      () => ({
+        source: entry.source,
+        official: entry.official,
+        off: entry.off,
+      }),
+    );
     return entryOf(written.value);
   }).pipe(Effect.orDie);
 
@@ -85,7 +91,7 @@ export const remove = (userId: string, name: string) =>
     const list = yield* listOf(userId);
     if (!list.some((entry) => entry.name === name))
       return yield* new PluginNotFound({ name });
-    yield* Effect.orDie(cloudTable.plugins.delete({ userId, name }));
+    yield* Effect.orDie(cloudTable.entities.plugins.delete({ userId, name }));
   });
 
 export const turn = (

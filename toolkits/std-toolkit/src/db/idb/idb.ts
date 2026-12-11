@@ -4,14 +4,17 @@ import type { TableSource as SnapshotSource } from '../../snapshot/index.js';
 import {
   ConditionFailure,
   contractLayer,
-  type StdTableService,
-  type StoredItem,
+  OperationFailure,
 } from '../std-table/contract/index.js';
-import type { TableDefinition } from '../std-table/definition/index.js';
-import { assertEntitiesComplete } from '../std-table/table/index.js';
+import {
+  assertEntitiesComplete,
+  StdTable,
+  type StdTableMeta,
+} from '../std-table/table/index.js';
 import {
   captureTable,
   checkTableSnapshot,
+  SetupRefused,
   type BackfillChoice,
   type StoredSnapshot,
   type TableMode,
@@ -38,25 +41,17 @@ export interface IDBConfig {
   readonly onBackfill?: BackfillChoice;
 }
 
-/** What `IDB.bind` needs of a StdTable: its topology, entities, and backfill primitives. */
-export type IDBTableSource<Name extends string> = Pick<
-  TableDefinition<Name>,
-  'logicalName' | 'primary' | 'localSecondaryIndexes' | 'globalSecondaryIndexes'
-> &
-  SnapshotSource & {
-    // The StdTable's own backfill primitives, run when a change needs one.
-    scan(): Stream.Stream<StoredItem, unknown, StdTableService<Name>>;
-    drift(
-      item: StoredItem,
-    ): Effect.Effect<
-      { readonly drifted: boolean; readonly currentForm: StoredItem },
-      unknown,
-      StdTableService<Name>
-    >;
-    reindex(
-      currentForm: StoredItem,
-    ): Effect.Effect<void, unknown, StdTableService<Name>>;
-  };
+/** What `IDB.bind` needs of a StdTable: its metadata (topology and entities). */
+export interface IDBTableSource<Name extends string> {
+  readonly meta: Pick<
+    StdTableMeta<Name>,
+    | 'logicalName'
+    | 'primary'
+    | 'localSecondaryIndexes'
+    | 'globalSecondaryIndexes'
+    | 'entities'
+  >;
+}
 
 export interface IDBBinding<Name extends string> {
   readonly storeName: string;
@@ -68,7 +63,7 @@ export interface IDBBinding<Name extends string> {
    * IndexedDB upgrades block on other tabs, or wants to handle a persistent
    * store's `SetupRefused` itself.
    */
-  readonly setup: Effect.Effect<void, unknown>;
+  readonly setup: Effect.Effect<void, OperationFailure | SetupRefused>;
 }
 
 const isReindexConflict = (error: unknown) =>
@@ -90,10 +85,10 @@ const reindexAll = <Name extends string>(
   Effect.gen(function* () {
     for (let pass = 1; ; pass++) {
       let conflicts = 0;
-      yield* Stream.runForEach(table.scan(), (item) =>
-        table.drift(item).pipe(
+      yield* Stream.runForEach(StdTable.scan(table), (item) =>
+        StdTable.drift(table, item).pipe(
           Effect.flatMap(({ drifted, currentForm }) =>
-            drifted ? table.reindex(currentForm) : Effect.void,
+            drifted ? StdTable.reindex(table, currentForm) : Effect.void,
           ),
           Effect.catchIf(isReindexConflict, () =>
             Effect.sync(() => void conflicts++),
@@ -111,8 +106,8 @@ const reindexAll = <Name extends string>(
   }).pipe(
     Effect.provide(
       contractLayer(
-        table.logicalName,
-        makeTableContract(connection, table, storeName),
+        table.meta.logicalName,
+        makeTableContract(connection, table.meta, storeName),
       ),
     ),
   );
@@ -123,6 +118,11 @@ const baseTopology = {
   localSecondaryIndexes: {},
   globalSecondaryIndexes: {},
 } as const;
+
+const toSetupError = (cause: unknown): OperationFailure | SetupRefused =>
+  cause instanceof SetupRefused || cause instanceof OperationFailure
+    ? cause
+    : new OperationFailure({ cause });
 
 /**
  * Prepares the store under the snapshot it keeps in its own internal
@@ -150,20 +150,21 @@ const prepareStore = <Name extends string>(
   table: IDBTableSource<Name>,
   config: IDBConfig,
   storeName: string,
-): Effect.Effect<void, unknown> =>
+): Effect.Effect<void, OperationFailure | SetupRefused> =>
   Effect.gen(function* () {
     assertEntitiesComplete(table);
+    const meta = table.meta;
     const connection = config.database;
-    const snapshot = captureTable(table);
+    const snapshot = captureTable(table as unknown as SnapshotSource);
     const upgrades = yield* Migrations.idb({ storeName });
-    yield* ensureIDBStore(connection, table, storeName, upgrades);
+    yield* ensureIDBStore(connection, meta, storeName, upgrades);
     const wipe = (stored: StoredSnapshot) =>
       wipeStore(connection, storeName, stored.snapshot?.meta._u);
     yield* checkTableSnapshot<unknown>({
       contract: makeTableContract(connection, baseTopology, storeName),
       snapshot,
       mode: config.mode,
-      localIndexOrder: Object.keys(table.localSecondaryIndexes),
+      localIndexOrder: Object.keys(meta.localSecondaryIndexes),
       backfill:
         config.mode === 'persistent'
           ? 'reindex'
@@ -171,7 +172,7 @@ const prepareStore = <Name extends string>(
       wipe,
       prepare: (plan, stored) =>
         Effect.gen(function* () {
-          yield* reconcileIDBStore(connection, table, storeName);
+          yield* reconcileIDBStore(connection, meta, storeName);
           if (plan.kind !== 'apply' || plan.backfill.length === 0) return;
           const reindexed = reindexAll(table, connection, storeName);
           if (config.mode === 'persistent') return yield* reindexed;
@@ -187,13 +188,15 @@ const prepareStore = <Name extends string>(
     }).pipe(
       Effect.mapError((cause) =>
         cause instanceof ConditionFailure
-          ? new Error(
-              `IndexedDB setup for Store "${storeName}" kept racing another tab`,
-            )
+          ? new OperationFailure({
+              cause: new Error(
+                `IndexedDB setup for Store "${storeName}" kept racing another tab`,
+              ),
+            })
           : cause,
       ),
     );
-  });
+  }).pipe(Effect.mapError(toSetupError));
 
 /**
  * Binds a StdTable to one IndexedDB store. Its layer prepares the store under
@@ -204,7 +207,8 @@ const bind = <Name extends string>(
   table: IDBTableSource<Name>,
   config: IDBConfig,
 ): IDBBinding<Name> => {
-  const storeName = config.storeName ?? table.logicalName;
+  const meta = table.meta;
+  const storeName = config.storeName ?? meta.logicalName;
   let prepared: Promise<void> | undefined;
   const prepare = () =>
     (prepared ??= Effect.runPromise(
@@ -223,8 +227,8 @@ const bind = <Name extends string>(
   return {
     storeName,
     layer: contractLayer(
-      table.logicalName,
-      makeTableContract(connection, table, storeName),
+      meta.logicalName,
+      makeTableContract(connection, meta, storeName),
     ),
     setup: Effect.suspend(() => prepareStore(table, config, storeName)),
   };

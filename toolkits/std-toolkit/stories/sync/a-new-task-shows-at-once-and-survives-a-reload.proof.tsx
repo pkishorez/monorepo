@@ -79,7 +79,7 @@ export default Proof.browser({
       ),
     );
     const onBoard = (after: Entity<Task> | null) =>
-      App.tasks
+      App.entities.tasks
         .query(
           'primary',
           { pk: { boardId: 'work' }, '>=': null },
@@ -128,14 +128,14 @@ export default Proof.browser({
       onInsert: (items) =>
         network.pipe(
           Effect.andThen(
-            Effect.forEach(items, (item) => App.tasks.insert(item)),
+            Effect.forEach(items, (item) => App.entities.tasks.insert(item)),
           ),
           Effect.provide(backend.layer),
         ),
       onUpdate: ({ current, updates }) =>
         network.pipe(
           Effect.andThen(
-            App.tasks.getAndUpdate(
+            App.entities.tasks.getAndUpdate(
               { taskId: current.taskId, boardId: current.boardId },
               updates,
             ),

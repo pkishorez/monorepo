@@ -156,15 +156,15 @@ export const poolDevice = (pool: SQLitePool): Device => {
     setup: 'onFirstUse',
   }).layer;
   const lastAccount = Effect.flatMap(tidied, () =>
-    deviceTable.lastAccount.get(),
+    deviceTable.entities.lastAccount.get(),
   ).pipe(
     Effect.map(({ value }) => value.account),
     Effect.provide(device),
     Effect.orElseSucceed(() => null),
   );
   const remember = (account: string | null) =>
-    deviceTable.lastAccount
-      .put({ account })
+    deviceTable.entities.lastAccount
+      .set({ account })
       .pipe(Effect.provide(device), Effect.ignore);
   return {
     lastAccount,

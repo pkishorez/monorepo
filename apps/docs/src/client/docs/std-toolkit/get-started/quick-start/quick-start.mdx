@@ -36,14 +36,14 @@ table and its entities into one value, `board`.
 
 ```
 
-`board.tasks` is an **entity**: a shape with a key and a place to
+`board.entities.tasks` is an **entity**: a shape with a key and a place to
 live. Tasks on the same board sit together, so listing a board is one
 query. The [Entities](/std-toolkit/what-is-an-entity) Part explains every
 piece.
 
 ## 3. Save and read
 
-`board.tasks` has the calls a list needs: `insert`, `get`, `query`,
+`board.entities.tasks` has the calls a list needs: `insert`, `get`, `query`,
 `getAndUpdate` and `delete`. Each is an Effect that runs against a table.
 Here, the table is kept in memory.
 
@@ -51,7 +51,7 @@ Add a few tasks, rename t1, then delete it.
 
 <LiveTable
   lab={quickStart}
-  caption="Every button calls one method on board.tasks. The left column is the table as it stores each row; the right is what a query of the 'work' board gives back."
+  caption="Every button calls one method on board.entities.tasks. The left column is the table as it stores each row; the right is what a query of the 'work' board gives back."
 />
 
 Look at the left column: every stored row carries `v1`, the version of the

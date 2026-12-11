@@ -26,19 +26,24 @@ export default Proof.make({
     'Insert returns the stored Entity, `{ value, meta }`; get by key returns the same value and update stamp. A key never saved reads as null.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const before = yield* App.tasks.get(key).pipe(Effect.provide(db.layer));
+    const before = yield* App.entities.tasks
+      .get(key)
+      .pipe(Effect.provide(db.layer));
     yield* Proof.assert('the board starts empty', before === null);
     return { db, before };
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const inserted = yield* App.tasks.insert({
+      const inserted = yield* App.entities.tasks.insert({
         ...key,
         title: 'Write the plan',
         status: 'open',
       });
-      const read = yield* App.tasks.get(key);
-      const missing = yield* App.tasks.get({ boardId: 'work', taskId: 'nope' });
+      const read = yield* App.entities.tasks.get(key);
+      const missing = yield* App.entities.tasks.get({
+        boardId: 'work',
+        taskId: 'nope',
+      });
       return { inserted, read, missing };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ inserted, read, missing }) =>

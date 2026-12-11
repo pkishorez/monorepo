@@ -67,10 +67,10 @@ export default Proof.make({
         { boardId: 'work', taskId: 't1', title: 'Write the plan', open: true },
         { boardId: 'work', taskId: 't2', title: 'Book the room', open: false },
       ],
-      (value) => LastRelease.tasks.insert(value),
+      (value) => LastRelease.entities.tasks.insert(value),
     ).pipe(Effect.provide(lastReleaseDb.layer));
     const backend = SQLite.bind(App, { database, mode: 'persistent' });
-    const storedBefore = yield* Stream.runCollect(App.scan()).pipe(
+    const storedBefore = yield* Stream.runCollect(StdTable.scan(App)).pipe(
       Effect.provide(backend.layer),
     );
     yield* Proof.assert(
@@ -89,7 +89,7 @@ export default Proof.make({
         sync: {
           global: strategy.oldToNew({
             fetch: ({ after }: { after: Entity<Task> | null }) =>
-              App.tasks
+              App.entities.tasks
                 .query('primary', { pk: { boardId: 'work' }, '>=': null })
                 .pipe(
                   Effect.map((page) =>
@@ -105,7 +105,7 @@ export default Proof.make({
           }),
         },
         onUpdate: ({ current, updates }) =>
-          App.tasks
+          App.entities.tasks
             .getAndUpdate(
               { boardId: current.boardId, taskId: current.taskId },
               updates,
@@ -128,7 +128,7 @@ export default Proof.make({
           })
           .when('settled'),
       );
-      const stored = yield* Stream.runCollect(App.scan()).pipe(
+      const stored = yield* Stream.runCollect(StdTable.scan(App)).pipe(
         Effect.provide(backend.layer),
       );
       return {

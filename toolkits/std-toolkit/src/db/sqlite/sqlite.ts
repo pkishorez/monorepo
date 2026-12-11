@@ -4,7 +4,10 @@ import {
   OperationFailure,
 } from '../std-table/contract/index.js';
 import type { TableDefinition } from '../std-table/definition/index.js';
-import { assertEntitiesComplete } from '../std-table/table/index.js';
+import {
+  assertEntitiesComplete,
+  type StdTableMeta,
+} from '../std-table/table/index.js';
 import {
   TableSnapshot,
   type TableSource as SnapshotSource,
@@ -103,24 +106,34 @@ const setUpFirst = (
 
 /** Binds a StdTable to one table in a SQLite database. Nothing connects until it is used. */
 const bind = <Name extends string>(
-  table: TableSource<Name> & SnapshotSource,
+  table: {
+    readonly meta: Pick<
+      StdTableMeta<Name>,
+      | 'logicalName'
+      | 'primary'
+      | 'localSecondaryIndexes'
+      | 'globalSecondaryIndexes'
+      | 'entities'
+    >;
+  },
   config: SQLiteConfig,
 ): SQLiteBinding<Name> => {
-  const tableName = config.tableName ?? table.logicalName;
+  const meta = table.meta;
+  const tableName = config.tableName ?? meta.logicalName;
   const setup = Effect.suspend(() => {
     assertEntitiesComplete(table);
     return setUpSQLiteTable(
       config.database,
-      table,
+      meta,
       tableName,
-      captureTable(table),
+      captureTable(table as unknown as SnapshotSource),
       config.mode,
     );
   });
   return {
     tableName,
     layer: sqliteLayer(
-      table,
+      meta,
       config.setup === 'onFirstUse'
         ? setUpFirst(config.database, setup)
         : config.database,
@@ -134,7 +147,7 @@ const bind = <Name extends string>(
  * `setup` from a serialized table snapshot, for a deploy target that carries
  * the snapshot instead of the table.
  */
-export const setUpFromSnapshot = (
+const setUpFromSnapshot = (
   topology: TopologySource,
   snapshot: unknown,
   config: SQLiteConfig & { readonly tableName: string },
@@ -152,6 +165,6 @@ export const setUpFromSnapshot = (
     ),
   );
 
-export const SQLite = { bind } as const;
+export const SQLite = { bind, setUpFromSnapshot } as const;
 
 export type { SQLiteDriver } from './database/index.js';

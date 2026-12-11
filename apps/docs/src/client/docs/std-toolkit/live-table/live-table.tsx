@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Cause, Effect, Exit, Stream } from 'effect';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { RotateCcwIcon } from 'lucide-react';
+import { StdTable } from '@kestack/std-toolkit/db';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import type { MemoryBinding } from '@kestack/std-toolkit/db/memory';
 import { Inspect } from '../../../components/index.ts';
@@ -81,7 +82,7 @@ const look = <Name extends string>(
   memory: MemoryBinding<Name>,
 ) =>
   Effect.gen(function* () {
-    const items = yield* Stream.runCollect(lab.table.scan());
+    const items = yield* Stream.runCollect(StdTable.scan(lab.table));
     const stored = [...items].map((item): Row => ({
       key: `${item.pk}·${item.sk}·${item.meta._u}`,
       keys: [['pk', item.pk], ['sk', item.sk], ...Object.entries(item.keys)],
@@ -156,7 +157,7 @@ export function LiveTable<Name extends string>({
           <div className="flex items-center gap-2 border-b border-border px-3 py-2">
             <span className="text-[13px] font-medium">Live Table</span>
             <code className="font-mono text-[11px] text-muted-foreground">
-              {lab.table.logicalName}
+              {lab.table.meta.logicalName}
             </code>
             <span className="rounded-full border border-border px-1.5 font-mono text-[10px] text-muted-foreground">
               in memory

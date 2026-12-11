@@ -19,7 +19,7 @@ export default Proof.make({
     'JSON stores NaN as null, so a row holding it would never read again. Every save checks the stored form first, on every database, and names the field.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    const saved = yield* App.readings
+    const saved = yield* App.entities.readings
       .insert({ readingId: 'r1', sample: { value: 21.5 } })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -30,7 +30,7 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const refused = yield* App.readings
+      const refused = yield* App.entities.readings
         .insert({ readingId: 'r2', sample: { value: NaN } })
         .pipe(
           Effect.match({
@@ -39,7 +39,7 @@ export default Proof.make({
             onSuccess: () => null,
           }),
         );
-      const stored = yield* App.readings.get({ readingId: 'r2' });
+      const stored = yield* App.entities.readings.get({ readingId: 'r2' });
       return { refused, stored };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ refused, stored }) =>
