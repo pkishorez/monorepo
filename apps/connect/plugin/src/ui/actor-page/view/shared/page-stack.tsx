@@ -17,6 +17,7 @@ import {
   animate,
   motion,
   type MotionValue,
+  motionValue,
   useMotionValue,
   useTransform,
 } from 'motion/react';
@@ -88,6 +89,7 @@ interface LayerProps {
   readonly covered: boolean;
   readonly leaving: boolean;
   readonly gone: MotionValue<number>;
+  readonly above: MotionValue<number>;
   readonly onLeft: () => void;
   readonly children: ReactNode;
 }
@@ -107,6 +109,7 @@ function Layer({
   covered,
   leaving,
   gone,
+  above,
   onLeft,
   children,
 }: LayerProps) {
@@ -124,10 +127,29 @@ function Layer({
   const { x } = useBackSwipe({
     enabled: !large && !covered && !leaving,
     width,
-    onBack: () => onBack.current(),
+    springOff: false,
+    onBack: ({ velocity }) => {
+      if (!isStill())
+        moving.current = [
+          animate(x, width(), {
+            ...LEAVES,
+            velocity,
+            onComplete: () => {
+              moving.current = [animate(x, 0, COMES)];
+            },
+          }),
+        ];
+      onBack.current();
+    },
     onTake: stop,
   });
-  const aside = useTransform(gone, (at) => `${ASIDE * (1 - at)}%`);
+  const place = useTransform(() => {
+    const aside = ASIDE * (1 - above.get());
+    const own = x.get();
+    return large || (aside === 0 && own === 0)
+      ? 0
+      : `calc(${aside}% + ${own}px)`;
+  });
 
   useLayoutEffect(() => {
     if (large) {
@@ -146,6 +168,7 @@ function Layer({
   });
 
   useLayoutEffect(() => {
+    stop();
     const first = !came.current;
     came.current = true;
     const still = isStill();
@@ -179,7 +202,10 @@ function Layer({
     if (!sheet.current?.contains(before))
       sheet.current?.focus({ preventScroll: true });
     return () => {
-      if (before instanceof HTMLElement && before.isConnected)
+      const free =
+        document.activeElement === null ||
+        document.activeElement === document.body;
+      if (free && before instanceof HTMLElement && before.isConnected)
         before.focus({ preventScroll: true });
     };
   }, []);
@@ -202,7 +228,7 @@ function Layer({
         ref={sheet}
         tabIndex={-1}
         inert={covered || leaving}
-        style={{ x: covered && !large ? aside : x, opacity, scale }}
+        style={{ x: place, opacity, scale }}
         className={`@container/page bg-background outline-none contain-layout ${large ? PANEL : PAGE}`}
       >
         <PageLayerContext value={layer}>{children}</PageLayerContext>
@@ -213,16 +239,36 @@ function Layer({
 
 const useLeaving = (pages: ReadonlyArray<ReactElement>) => {
   const before = useRef(pages);
-  const [leaving, setLeaving] = useState<ReactElement | null>(null);
-  const has = (key: string | null) => pages.some((page) => page.key === key);
+  const [leaving, setLeaving] = useState<ReadonlyArray<ReactElement>>([]);
+  const isIn = (all: ReadonlyArray<ReactElement>, { key }: ReactElement) =>
+    all.some((page) => page.key === key);
   const top = before.current.at(-1);
-  const dropped = top !== undefined && !has(top.key) ? top : null;
-  if (dropped !== null && leaving?.key !== dropped.key) setLeaving(dropped);
-  if (leaving !== null && has(leaving.key)) setLeaving(null);
+  const dropped =
+    top !== undefined && !isIn(pages, top) && !isIn(leaving, top) ? [top] : [];
+  const still = leaving.filter((page) => !isIn(pages, page));
+  if (dropped.length > 0 || still.length < leaving.length)
+    setLeaving([...dropped, ...still]);
   useLayoutEffect(() => {
     before.current = pages;
   });
-  return { leaving, left: () => setLeaving(null) };
+  const left = (page: ReactElement) =>
+    setLeaving((all) => all.filter(({ key }) => key !== page.key));
+  return { leaving, left };
+};
+
+const useGone = (shown: ReadonlyArray<ReactElement>) => {
+  const gone = useRef(new Map<string | null, MotionValue<number>>());
+  useLayoutEffect(() => {
+    for (const key of gone.current.keys())
+      if (!shown.some((page) => page.key === key)) gone.current.delete(key);
+  });
+  return (page: ReactElement) => {
+    const known = gone.current.get(page.key);
+    if (known !== undefined) return known;
+    const made = motionValue(1);
+    gone.current.set(page.key, made);
+    return made;
+  };
 };
 
 const FIRST = { inner: false, onBack: { current: () => {} } } as const;
@@ -235,25 +281,28 @@ export interface PageStackProps {
 export function PageStack({ over, children }: PageStackProps) {
   const { layers, slid, covered } = useContext(PageContext);
   const large = useLarge();
-  const gone = useMotionValue(1);
+  const nothing = useMotionValue(1);
   const [first, ...inner] = Children.toArray(children).filter(isValidElement);
   const { leaving, left } = useLeaving(inner);
-  const shown = leaving === null ? inner : [...inner, leaving];
+  const shown = [...inner, ...leaving];
+  const goneOf = useGone(shown);
+  const goneAt = (index: number) => {
+    const page = shown[index];
+    return page === undefined ? nothing : goneOf(page);
+  };
+  const lowest = goneAt(0);
   const isCovered = inner.length > 0;
 
-  useLayoutEffect(
-    () => gone.on('change', (at) => slid.set(`${ASIDE * (1 - at)}%`)),
-    [gone, slid],
-  );
+  useLayoutEffect(() => {
+    const follow = (at: number) => slid.set(`${ASIDE * (1 - at)}%`);
+    follow(lowest.get());
+    return lowest.on('change', follow);
+  }, [lowest, slid]);
   useLayoutEffect(() => {
     covered(isCovered);
     return () => covered(false);
   }, [covered, isCovered]);
 
-  const onLeft = () => {
-    left();
-    gone.jump(inner.length > 0 && !large ? 0 : 1);
-  };
   const base = useMemo(() => ({ ...FIRST, covered: isCovered }), [isCovered]);
   return (
     <>
@@ -265,15 +314,16 @@ export function PageStack({ over, children }: PageStackProps) {
           shown.map((page, index) => (
             <GestureZone
               key={page.key}
-              className={`absolute inset-0 isolate ${page === leaving ? 'pointer-events-none' : ''}`}
+              className={`absolute inset-0 isolate ${leaving.includes(page) ? 'pointer-events-none' : ''}`}
             >
               <Layer
                 large={large}
                 lowest={index === 0}
-                covered={index < shown.length - 1}
-                leaving={page === leaving}
-                gone={gone}
-                onLeft={onLeft}
+                covered={index < inner.length - 1}
+                leaving={leaving.includes(page)}
+                gone={goneAt(index)}
+                above={goneAt(index + 1)}
+                onLeft={() => left(page)}
               >
                 {page}
               </Layer>

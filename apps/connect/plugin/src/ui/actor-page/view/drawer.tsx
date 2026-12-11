@@ -16,6 +16,7 @@ import {
   Tabs,
   TabsList,
   TabsPanel,
+  TabsPanels,
   TabsTab,
 } from '@kestack/web-platform/ui/components/tabs';
 import type { Tab } from '../logic/shared/index.js';
@@ -41,7 +42,7 @@ export interface DrawerProps {
   readonly onClose: () => void;
 }
 
-const PANEL = 'min-h-0 flex-1 overflow-y-auto overscroll-contain';
+const PANEL = 'px-(--surface-gutter)';
 
 function Sections({
   tab,
@@ -51,9 +52,10 @@ function Sections({
 }: Pick<DrawerProps, 'tab' | 'computers' | 'about' | 'onOpen'>) {
   return (
     <Tabs
+      fill
       value={tab}
       onValueChange={(next) => onOpen(next === 'about' ? 'about' : 'computers')}
-      className="min-h-0 flex-1 gap-2"
+      className="gap-2"
     >
       <TabsList className="flex w-full shrink-0">
         <TabsTab value="computers" className="flex-1">
@@ -63,12 +65,14 @@ function Sections({
           About
         </TabsTab>
       </TabsList>
-      <TabsPanel value="computers" className={PANEL}>
-        {computers}
-      </TabsPanel>
-      <TabsPanel value="about" className={PANEL}>
-        {about}
-      </TabsPanel>
+      <TabsPanels className="-mx-(--surface-gutter)">
+        <TabsPanel value="computers" className={PANEL}>
+          {computers}
+        </TabsPanel>
+        <TabsPanel value="about" className={PANEL}>
+          {about}
+        </TabsPanel>
+      </TabsPanels>
     </Tabs>
   );
 }
@@ -95,7 +99,7 @@ export function Drawer(props: DrawerProps) {
       <PopoverContent
         side="bottom"
         align="start"
-        className="h-[min(25rem,var(--available-height))] w-84 p-3"
+        className="h-[min(25rem,var(--available-height))] w-84 p-3 [--surface-gutter:0.75rem]"
       >
         <PopoverTitle className="sr-only">{title}</PopoverTitle>
         <Sections {...props} />

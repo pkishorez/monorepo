@@ -27,8 +27,15 @@ afterEach(() => {
 });
 
 const onBack = vi.fn();
+const onDeeperBack = vi.fn();
 
-function App({ open }: { readonly open: boolean }) {
+function App({
+  open,
+  deeper,
+}: {
+  readonly open: boolean;
+  readonly deeper: boolean;
+}) {
   const [end, setEnd] = useState<HTMLElement | null>(null);
   const [layers, setLayers] = useState<HTMLElement | null>(null);
   const [covered, setCovered] = useState(false);
@@ -64,6 +71,18 @@ function App({ open }: { readonly open: boolean }) {
                 Once upon a time
               </PageShell>
             )}
+            {deeper && (
+              <PageShell
+                inner={{
+                  title: 'A chapter',
+                  line: 'Read',
+                  back: 'the book',
+                  onBack: onDeeperBack,
+                }}
+              >
+                It was a dark night
+              </PageShell>
+            )}
           </PageStack>
         </Frame>
       </PageContext>
@@ -71,9 +90,9 @@ function App({ open }: { readonly open: boolean }) {
   );
 }
 
-const draw = (open: boolean) =>
+const draw = (open: boolean, deeper = false) =>
   act(async () => {
-    root.render(<App open={open} />);
+    root.render(<App open={open} deeper={deeper} />);
   });
 
 const button = (name: string) =>
@@ -138,4 +157,41 @@ it('leaves, however it was closed, and gives the page below back at once', async
     expect(host.textContent).not.toContain('Once upon a time');
   });
   expect(document.activeElement).toBe(open);
+});
+
+const gonePast = (text: string) =>
+  vi.waitFor(async () => {
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 20));
+    });
+    expect(host.textContent).not.toContain(text);
+  });
+
+it('gives the page below back while the one over it still leaves', async () => {
+  onBack.mockClear();
+  await draw(true, true);
+  const below = button('Back to Shelf')!;
+  expect(below.closest('[inert]')).not.toBeNull();
+  await draw(true, false);
+  expect(host.textContent).toContain('It was a dark night');
+  expect(below.closest('[inert]')).toBeNull();
+  expect(button('Back to the book')!.closest('[inert]')).not.toBeNull();
+  act(
+    () =>
+      void window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape' }),
+      ),
+  );
+  expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+it('lets two pages leave at once', async () => {
+  await draw(true, true);
+  await draw(true, false);
+  await draw(false, false);
+  expect(host.textContent).toContain('Once upon a time');
+  expect(host.textContent).toContain('It was a dark night');
+  expect(button('Open')!.closest('[inert]')).toBeNull();
+  await gonePast('It was a dark night');
+  await gonePast('Once upon a time');
 });
