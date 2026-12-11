@@ -80,7 +80,6 @@ export const hardDeleteEntityItems = (
     }),
   });
 
-/** Every item but the internal entities', which describe the table itself. */
 export const hardDeleteAllItems = (
   client: DynamoDBClient,
   table: DynamoTable,

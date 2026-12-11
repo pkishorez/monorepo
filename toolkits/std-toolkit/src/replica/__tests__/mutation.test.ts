@@ -19,12 +19,6 @@ import {
   type Tab,
 } from './fixtures.js';
 
-/*
- * A Mutation: Optimistic Changes show at once, the Backend's answer is kept
- * in the Store and shown before they go, so no row flickers back; a failure
- * rolls them back.
- */
-
 const setUpOn = (
   store: Layer.Layer<Store> = MemoryStore.make(),
   extra: Layer.Layer<never> = Layer.empty,
@@ -37,13 +31,11 @@ const setUpOn = (
     yield* eventually(() =>
       expect(balances(page.wallets())).toEqual({ w1: 100 }),
     );
-    /** Every balance of w1 the Page was set, in order. */
     const seen: number[] = [];
     page.runtime.subscribe(() => {
       const now = balances(page.wallets()).w1 as number;
       if (seen.at(-1) !== now) seen.push(now);
     });
-    /** Every balance of w1 the Collection held, change by change. */
     const held: number[] = [100];
     const wallets = tab.Pocket.at('a').wallets;
     const subscription = wallets.subscribeChanges(() => {
@@ -58,7 +50,6 @@ const setUpOn = (
 
 const setUp = Effect.suspend(() => setUpOn());
 
-/** Runs a Mutation as an Effect, with the tab's Pocket. */
 const bound = (tab: Tab) =>
   Effect.provideService(tab.Pocket, tab.Pocket.binding.current!);
 
@@ -76,7 +67,6 @@ describe('a Mutation', () => {
         expect(optimistic._meta?._u).toBe('0000000001');
         reply('ok');
         yield* eventually(() => expect(page.model().ended).toEqual([null]));
-        // Confirmed: the stored row, with the Backend's meta.
         yield* eventually(() =>
           expect(tab.Pocket.at('a').wallets.get('w1')?._meta?._u).toBe(
             '0000000002',
@@ -121,7 +111,6 @@ describe('a Mutation', () => {
         yield* eventually(() =>
           expect(page.wallets().value._tag).toBe('Pending'),
         );
-        // Nothing fetched: the Optimistic Change has no row to change.
         const failed = yield* tab
           .Transfer({ account: 'a', wallet: 'w1', amount: 1 })
           .pipe(
@@ -138,7 +127,6 @@ describe('a Mutation', () => {
           .pipe(Effect.provideService(tab.Pocket, tab.Pocket.binding.current!));
         expect(kept).toHaveLength(1);
         expect(balances(page.wallets())).toEqual({ w1: 60 });
-        // Another tab, fetching nothing, reads it from the Store.
         const other = yield* start(makeTab(backend, { gate: false }), store);
         yield* eventually(() =>
           expect(balances(other.wallets())).toEqual({ w1: 60 }),
@@ -204,7 +192,6 @@ describe('a Mutation', () => {
       Effect.gen(function* () {
         const { layer, faults } = faulty(MemoryStore.make());
         const { tab, page } = yield* setUpOn(layer);
-        // Nothing else writes while it runs.
         yield* tab.setGate(false);
         faults.loseRaces = 2;
         yield* tab
@@ -256,7 +243,6 @@ describe('a Mutation', () => {
         yield* eventually(() =>
           expect(tab.Pocket.at('a').wallets.get('w1')?.balance).toBe(70),
         );
-        // The app goes, and its Instances close, before the Backend answers.
         yield* Scope.close(app, Exit.void);
         reply('ok');
         const ended = yield* Fiber.join(transfer);
@@ -281,7 +267,6 @@ describe('a Mutation', () => {
     run(
       Effect.gen(function* () {
         const { tab } = yield* setUp;
-        // Never bound: `uses` names Pocket alone.
         const other = makeTab(makeBackend());
         const Stray = Replica.mutation('Stray', {
           uses: [tab.Pocket],

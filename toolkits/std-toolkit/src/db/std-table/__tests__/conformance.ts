@@ -117,8 +117,6 @@ const docDefinition = definition
   .index('GSI1', 'byTeamSeat', { pk: ['owner.teamId'], sk: ['owner.seat'] })
   .build();
 
-// Every kind of conversion at once, nested through structs, unions, arrays,
-// records, and another ESchema. v1 had no `rank`; its migration reads a Date.
 const windowSchema = ESchema.make('Window', {
   from: Schema.DateFromString,
   to: Schema.NullOr(Schema.DateFromString),
@@ -476,8 +474,6 @@ export const runConformanceSuite = (
             label: 'stale',
             value: 1,
           });
-          // An op built before a concurrent write still commits: it reads at
-          // commit time, so the interval before `transact` cannot make it stale.
           const held = yield* item.tx.update(
             { itemId: 'stale', category: 'a' },
             (current) => ({ value: current.value + 1 }),
@@ -500,7 +496,6 @@ export const runConformanceSuite = (
             yield* item.get({ itemId: 'fresh', category: 'a' }),
           ).not.toBeNull();
 
-          // A refused entity invariant fails the batch before any submission.
           const refusedOp = yield* item.tx.update(
             { itemId: 'stale', category: 'a' },
             { value: 5 },
@@ -547,8 +542,6 @@ export const runConformanceSuite = (
           });
           expect(tombstoned?.meta._d).toBe(true);
 
-          // A redundant delete writes again: every op contributes one write,
-          // so a batch stays atomic and its outcome report stays aligned.
           const redundant = yield* item.tx.delete({
             itemId: 'stale',
             category: 'a',
@@ -686,8 +679,6 @@ export const runConformanceSuite = (
             label: 'checked-stale',
             value: 1,
           });
-          // The invariant names the value transact will read, not the value
-          // that was current when the op was built.
           const check = yield* item.tx.check(
             guardKey,
             ({ value }) => value === 2,
@@ -1020,8 +1011,6 @@ export const runConformanceSuite = (
           yield* conformanceTable.transact([op]);
           expect((yield* config.get()).value.count).toBe(2);
 
-          // A held op reads at commit time, so a concurrent write does not
-          // make it stale; an invariant is what a caller guards a decision with.
           const held = yield* config.tx.update(({ count }) => ({
             count: count + 1,
           }));
@@ -1107,7 +1096,6 @@ export const runConformanceSuite = (
           const { contract } = yield* StdTableService(
             conformanceTable.meta.logicalName,
           );
-          // An adapter whose setup recorded the snapshot already starts over.
           for (const entity of Object.values(SnapshotEntities))
             yield* contract.hardDeleteEntityItems(entity.name);
           const check = checkTableSnapshot({
@@ -1389,7 +1377,6 @@ export const runConformanceSuite = (
             pk: { 'owner.teamId': 'core' },
             '>=': null,
           });
-          // User-owned docs have no teamId, so they are not in this index.
           expect(team.items.map(({ value }) => value.docId)).toEqual([
             'd2',
             'd0',
@@ -1436,7 +1423,6 @@ export const runConformanceSuite = (
     });
 
     describe('put stores another system’s Entity as it is', () => {
-      // Update keys from the other system, all newer than this suite's local ones.
       const u = (n: number) => `01K${String(n).padStart(23, '0')}`;
       const foreign = (
         value: object,
@@ -1516,7 +1502,6 @@ export const runConformanceSuite = (
             });
             expect(broadcasts.map(({ meta }) => meta._u)).toEqual([u(2), u(3)]);
 
-            // Index keys come from the value, as for any other write.
             const byLabel = yield* item.query('byLabel', {
               pk: { category: 'p' },
               '=': { label: 'second' },
@@ -1559,7 +1544,6 @@ export const runConformanceSuite = (
               _d: true,
             });
 
-            // A tombstone never seen before is stored as one too.
             const unseen = yield* item.put(
               foreign(
                 { itemId: 'unseen', category: 'p', label: 'unseen', value: 1 },
@@ -1707,7 +1691,6 @@ export const runConformanceSuite = (
         );
       });
 
-      // Its 150 writes through an emulated database (D1) can pass 5 s.
       it('puts a batch: newest wins inside it and against the table', async () => {
         const { broadcasts, run } = recording();
         await run(
@@ -1752,7 +1735,6 @@ export const runConformanceSuite = (
 
             expect(yield* item.put([])).toEqual([]);
 
-            // More than one transaction's worth is written in chunks.
             const many = yield* item.put(
               Array.from({ length: 150 }, (_, index) =>
                 foreign(
@@ -1774,7 +1756,6 @@ export const runConformanceSuite = (
             );
             expect(page.items).toHaveLength(150);
 
-            // One Entity this code cannot read fails the batch before any write.
             const refused = yield* item
               .put([
                 foreign(row('c1'), u(1)),
@@ -1841,8 +1822,6 @@ export const runConformanceSuite = (
         const inserted = yield* rich.insert(original);
         expect(Equal.equals(inserted.value, original)).toBe(true);
 
-        // Storage holds plain JSON: strings, numbers, and nulls, never objects
-        // like Date, BigInt, Option, or Duration.
         const contract = (yield* StdTableService(
           conformanceTable.meta.logicalName,
         )).contract;
@@ -1891,7 +1870,6 @@ export const runConformanceSuite = (
         });
         expect(byKind.items.map(({ value }) => value.richId)).toEqual(['r1']);
 
-        // A row written by v1 code: its migration receives a real Date.
         const { rank: _rank, ...v1Data } = (yield* contract.getItem(key))!.data;
         yield* contract.writeItem({
           item: {

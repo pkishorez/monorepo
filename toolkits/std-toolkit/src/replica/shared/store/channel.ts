@@ -4,13 +4,6 @@ import type { Channel } from './contract.js';
 
 type Heard = (entities: ReadonlyArray<Entity<any>>) => void;
 
-/**
- * A Channel over a way to reach other listeners: `send` passes a write on to
- * everyone else, and `receive` is called with what they wrote. Listeners
- * here hear their own writes at once, as `sharedBroadcaster` does. Once
- * closed it passes nothing on: a write that commits as its Instance closes
- * is not a failure, and a closed BroadcastChannel throws.
- */
 export const channelOver = (link: {
   readonly send: (entities: ReadonlyArray<Entity<any>>) => void;
   readonly receive: (heard: Heard) => void;

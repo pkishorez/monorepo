@@ -18,7 +18,6 @@ const isESchemaReference = Schema.is(
   }),
 );
 
-/** The ESchema identities a version's shape names. */
 export const referencesIn = (
   value: unknown,
   output = new Set<string>(),

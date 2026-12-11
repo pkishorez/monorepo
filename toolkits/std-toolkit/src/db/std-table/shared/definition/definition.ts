@@ -69,9 +69,10 @@ type Paths<T, Leaf, D extends number> = [D] extends [never]
 
 /**
  * Every dotted path through a value that ends at a `Leaf` (a string or number
- * by default). Union branches are distributed, so a path that exists in only
- * some branches is offered too; arrays, records, and non-plain values are not
- * entered.
+ * by default).
+ *
+ * Union branches are distributed, so a path that exists in only some branches
+ * is offered too; arrays, records, and non-plain values are not entered.
  */
 export type KeyPath<T, Leaf = KeyLeaf> = Paths<T, Leaf, 6>;
 
@@ -107,7 +108,6 @@ export type PrimaryComponent<TSchema extends AnyEntityESchema> = Exclude<
   '_v'
 >;
 
-/** A key record named by key path, such as a key or a query operand. */
 export type KeyRecord<
   TSchema extends AnyEntityESchema,
   Paths extends string,

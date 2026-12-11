@@ -9,12 +9,6 @@ import {
 import { StdTable } from '../table/index.js';
 import { makeDeterministicContract } from './deterministic-contract.js';
 
-/*
- * A write that committed is always broadcast: interrupting `put` or
- * `transact` once the database has the write does not keep other
- * listeners from hearing it.
- */
-
 const table = StdTable.define('write-then-broadcast')
   .primary('pk', 'sk')
   .build();
@@ -33,7 +27,6 @@ const foreign = (itemId: string, u: string): Entity<unknown> => ({
   meta: { _e: 'Item', _v: Item.latestVersion, _u: u, _d: false },
 });
 
-/** A database that commits each write, then answers only once let go. */
 const slowToAnswer = () => {
   const inner = makeDeterministicContract(table.logicalName);
   const committed = Deferred.makeUnsafe<void>();
@@ -92,7 +85,6 @@ describe('write then broadcast', () => {
           const interrupted = yield* Fiber.interrupt(fiber).pipe(
             Effect.forkChild,
           );
-          // The interruption arrives while the database has yet to answer.
           yield* Effect.sleep('10 millis');
           yield* Deferred.succeed(db.answer, undefined);
           yield* Fiber.join(interrupted);

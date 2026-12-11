@@ -70,8 +70,6 @@ export function inspectESchema(eschema: object): ESchemaIntrospection {
   return resolved;
 }
 
-// The latest version's own schema: a struct of the latest fields, or a value
-// schema's inner schema. No `_v`, no migration.
 export function latestSchema(eschema: object): Schema.Top {
   const { name, evolutions } = inspectESchema(eschema);
   const latest = evolutions.at(-1);
@@ -101,7 +99,6 @@ export function isESchemaCompositionPlumbing(value: object): boolean {
   return compositionPlumbing.has(value);
 }
 
-/** Every ESchema composed anywhere inside `ast`, on either side of a transformation. */
 export function findNestedESchemas(
   ast: SchemaAST.AST,
 ): readonly { readonly eschema: object; readonly identity: string }[] {

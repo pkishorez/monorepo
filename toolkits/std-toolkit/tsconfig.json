@@ -49,7 +49,7 @@
     },
     "rootDir": "."
   },
-  "include": ["src/**/*", "laymos/**/*", "stories/**/*"],
+  "include": ["src/**/*", "stories/**/*", "docs/**/*"],
   "exclude": [
     "dist",
     "node_modules",

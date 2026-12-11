@@ -3,7 +3,6 @@ import { Proof } from 'laymos/story';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { expectUpgradable } from '@kestack/std-toolkit/eschema/testing';
 
-// The same migration that forgot a legacy case: it only parses numbers.
 const Task = EntityESchema.make('Task', 'taskId', {
   estimate: Schema.String,
 })

@@ -20,12 +20,6 @@ import {
   Wallet,
 } from './fixtures.js';
 
-/*
- * A Read through a real Kabuki Actor's `data`: rows come from the Store on
- * demand, a Window at a time, in the query's order, and the result says
- * whether what it opened has synced and is fresh.
- */
-
 describe('a Read through data', () => {
   it('is Pending while what it opened has never synced, then shows the rows in order', () =>
     run(
@@ -35,7 +29,6 @@ describe('a Read through data', () => {
         backend.put(Entry, entry('e3', 'w1', 3));
         backend.put(Entry, entry('e2', 'w1', 2));
         backend.put(Entry, entry('x1', 'w2', 9));
-        // The Gate starts shut: nothing is fetched, so nothing has synced.
         const tab = makeTab(backend, { gate: false });
         const page = yield* start(tab, MemoryStore.make());
         yield* eventually(() =>
@@ -45,14 +38,12 @@ describe('a Read through data', () => {
         yield* eventually(() =>
           expect(page.entries().value._tag).toBe('Success'),
         );
-        // In the query's order: newest date first.
         expect(idsOf(page.entries())).toEqual(['e3', 'e2', 'e1']);
         expect(page.entries().value).toMatchObject({
           stale: false,
           fetching: false,
           placeholder: false,
         });
-        // Only the Window it opened came into the Collection.
         expect(tab.Pocket.at('a').entries.size).toBe(3);
         expect(backend.readsOf('w2')).toEqual([]);
       }),
@@ -64,7 +55,6 @@ describe('a Read through data', () => {
         const backend = makeBackend();
         backend.put(Wallet, wallet('w1', 'a', 100));
         const store = MemoryStore.make();
-        // A first visit syncs the Store and goes.
         yield* Effect.scoped(
           Effect.gen(function* () {
             const first = makeTab(backend);
@@ -75,8 +65,6 @@ describe('a Read through data', () => {
           }),
         );
         backend.put(Wallet, wallet('w2', 'a', 5));
-        // The next opens with the Gate shut: the stored rows, stale, and
-        // nothing fetching them.
         const tab = makeTab(backend, { gate: false });
         const page = yield* start(tab, store);
         yield* eventually(() =>
@@ -126,7 +114,6 @@ describe('a Read through data', () => {
       Effect.gen(function* () {
         const backend = makeBackend();
         backend.put(Wallet, wallet('w1', 'a', 100));
-        // A GC Time longer than the test: the first binding's query is still kept.
         const tab = makeTab(backend, { gcTime: '1 minute' });
         yield* Effect.scoped(
           Effect.gen(function* () {
@@ -137,7 +124,6 @@ describe('a Read through data', () => {
           }),
         );
         backend.put(Wallet, wallet('w1', 'a', 70));
-        // The same Pocket, bound again to another Store, reads anew.
         const page = yield* start(tab, MemoryStore.make());
         yield* eventually(() =>
           expect(balances(page.wallets())).toEqual({ w1: 70 }),
@@ -160,10 +146,8 @@ describe('a Read through data', () => {
           expect(idsOf(page.entries())).toEqual(['f2', 'f1']),
         );
         const entries = tab.Pocket.at('a').entries;
-        // The Window of w1 is let go of: its row goes from the Collection.
         yield* eventually(() => expect(entries.has('e1')).toBe(false));
         expect(entries.size).toBe(2);
-        // Reopened, it loads from the Store again.
         page.send({ _tag: 'Picked', walletId: 'w1' });
         yield* eventually(() => expect(idsOf(page.entries())).toEqual(['e1']));
       }),
@@ -175,7 +159,6 @@ describe('a Read through data', () => {
         const backend = makeBackend();
         backend.put(Wallet, wallet('w1', 'a', 100));
         backend.put(Wallet, wallet('w2', 'b', 5));
-        // A GC Time longer than the test: the live query of a is still kept.
         const tab = makeTab(backend, { gcTime: '1 minute' });
         const store = MemoryStore.make();
         const page = yield* start(tab, store);
@@ -183,7 +166,6 @@ describe('a Read through data', () => {
           expect(balances(page.wallets())).toEqual({ w1: 100 }),
         );
         yield* (yield* storeOf(store)).remove(tab.Pocket, 'a');
-        // What it read is gone with it.
         yield* eventually(() =>
           expect(page.wallets().value).toMatchObject({
             _tag: 'Failure',
@@ -228,7 +210,6 @@ describe('a Read through data', () => {
             expect(balances(page.wallets())).toEqual({ w2: 5 }),
           );
           yield* Effect.sleep('40 millis');
-          // The live query over a still reads it.
           expect(tab.Pocket.at('a').wallets.subscriberCount).toBeGreaterThan(0);
         }),
       ),
@@ -248,7 +229,6 @@ describe('a Read through data', () => {
             },
           },
         });
-        // It reads Pocket, but `uses` names Device alone.
         const Lacking = Replica.read('Lacking', {
           uses: [Device],
           args: Schema.Struct({}),

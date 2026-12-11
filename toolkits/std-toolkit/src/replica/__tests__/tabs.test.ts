@@ -15,12 +15,6 @@ import {
   start,
 } from './fixtures.js';
 
-/*
- * Two tabs over one Store: one fetches a Window, holding its lock, and the
- * other shows what it stores, heard through the Store's Channel. When the
- * fetching tab lets the Window go, the other takes over.
- */
-
 const stores: ReadonlyArray<
   readonly [
     string,
@@ -38,7 +32,6 @@ const stores: ReadonlyArray<
     'IndexedDB',
     () => {
       const name = `tabs-${crypto.randomUUID()}`;
-      // Each tab makes its own Store, as each browser tab loads its own code.
       return [IdbStore.make({ name }), IdbStore.make({ name })];
     },
   ],
@@ -57,7 +50,6 @@ describe.each(stores)('two tabs on %s', (_, makeStores) => {
         yield* eventually(() => expect(idsOf(pageA.entries())).toEqual(['e1']));
         const pageB = yield* start(b, storeB);
         yield* eventually(() => expect(idsOf(pageB.entries())).toEqual(['e1']));
-        // B waits on A's lock: fresh, as another tab fetches it.
         yield* eventually(() =>
           expect(pageB.entries().value).toMatchObject({
             _tag: 'Success',
@@ -68,14 +60,12 @@ describe.each(stores)('two tabs on %s', (_, makeStores) => {
         expect(a.readsOf('w1')).toBeGreaterThan(1);
         expect(b.readsOf('w1')).toBe(0);
 
-        // What A fetches, B hears.
         backend.put(Entry, entry('e2', 'w1', 2));
         yield* eventually(() =>
           expect(idsOf(pageB.entries())).toEqual(['e2', 'e1']),
         );
         expect(b.readsOf('w1')).toBe(0);
 
-        // A lets the Window go: after its GC Time, B fetches it.
         pageA.send({ _tag: 'Picked', walletId: 'w2' });
         yield* eventually(() => expect(b.readsOf('w1')).toBeGreaterThan(0));
         backend.put(Entry, entry('e3', 'w1', 3));

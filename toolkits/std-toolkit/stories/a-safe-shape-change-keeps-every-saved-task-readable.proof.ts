@@ -6,7 +6,6 @@ import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { TableSnapshot } from '@kestack/std-toolkit/snapshot';
 
-// Last release: a task has a title.
 const TaskV1 = EntityESchema.make('Task', 'taskId', {
   boardId: Schema.String,
   title: Schema.String,
@@ -18,7 +17,6 @@ const oldTask = lastReleaseTable
   .build();
 const LastRelease = StdTable.make(lastReleaseTable, { tasks: oldTask });
 
-// This release: the same task, one version on, with a priority.
 const Task = EntityESchema.make('Task', 'taskId', {
   boardId: Schema.String,
   title: Schema.String,
@@ -70,7 +68,6 @@ export default Proof.make({
           ({ data }) => data._v === 'v1' && !('priority' in data),
         ),
     );
-    // What last release's deploy accepted.
     const accepted = TableSnapshot.capture(LastRelease);
     return {
       db: SQLite.bind(App, { database, mode: 'persistent' }),

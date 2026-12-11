@@ -10,7 +10,6 @@ const Task = EntityESchema.make('Task', 'taskId', {
   status: Schema.Literals(['open', 'done']),
 }).build();
 
-// One table; a task's board fills the partition key and its id the sort key.
 const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)

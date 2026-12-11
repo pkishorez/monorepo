@@ -3,8 +3,6 @@ import { Proof } from 'laymos/story';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { expectUpgradable } from '@kestack/std-toolkit/eschema/testing';
 
-// Board ids became lowercase in v2, and the migration lowercased old ones too.
-// Every old task still decodes, but under a partition key it was never saved at.
 const Task = EntityESchema.make('Task', 'taskId', {
   boardId: Schema.String,
   title: Schema.String,

@@ -30,11 +30,6 @@ const {
 const key = { taskId: 't1', bucket: 'inbox' };
 const value = { ...key, label: 'Write it down' };
 
-/**
- * Building an op must not touch the database. The rule is invisible in a diff,
- * so it is pinned here: every constructor runs against a contract whose reads
- * throw, and every one of them must still produce an op.
- */
 describe('transact ops carry intent only', () => {
   const deterministic = makeDeterministicContract(table.logicalName);
   let reads = 0;
@@ -96,17 +91,17 @@ describe('transact ops carry intent only', () => {
     expect(reads).toBe(0);
     expect(ops).toHaveLength(11);
     expect(ops.map((op) => op.readsCurrent)).toEqual([
-      false, // insertOp
-      true, // getAndUpdateOp
+      false,
       true,
       true,
-      true, // deleteOp
-      true, // restoreOp
-      true, // getAndCheckOp
-      false, // existsOp
-      false, // notExistsOp
-      true, // putOp
-      false, // unchangedOp
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
     ]);
   });
 

@@ -17,10 +17,6 @@ import type { ESchemaError, OutdatedVersion } from './eschema-error.js';
 
 const compositionSchemas = new WeakMap<object, Schema.Top>();
 
-/**
- * What an ESchema's value looks like encoded, as JSON or any other codec
- * carries it: the latest version, with its `_v`.
- */
 function wireSchema({ kind, evolutions }: ESchemaIntrospection): Schema.Top {
   const { version, schema } = evolutions.at(-1)!;
   const _v = Schema.Literal(version);
@@ -34,8 +30,6 @@ function wireSchema({ kind, evolutions }: ESchemaIntrospection): Schema.Top {
       );
 }
 
-// An ESchema's `schema`: reads any known version and migrates it, writes the
-// latest with `_v` inline.
 export function versionedSchema<T extends AnyESchema | AnyValueESchema>(
   eschema: T,
 ): VersionedCodec<T['Type'], T['Encoded']>;
@@ -51,9 +45,6 @@ export function versionedSchema(
     ? `ValueESchema_${eschema.name}`
     : `ESchema_${eschema.name}`;
   const latest = latestSchema(eschema);
-  // Written as the latest version; read in any encoded form, older or
-  // unversioned, and migrated, so a newer reader reads an older writer. A
-  // version newer than the schema knows fails with `OutdatedVersion`.
   const wire = Schema.Union([
     wireSchema(introspection).annotate({ identifier }),
     Schema.Unknown,

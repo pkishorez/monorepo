@@ -1,13 +1,6 @@
 import { Schema } from 'effect';
 import type { SchemaAST } from 'effect';
 
-// ─── Model ──────────────────────────────────────────────────────────────────
-//
-// A check is display metadata: a snapshot records it so a field's checks can
-// be listed, and never compares it. Built-in checks come from this fixed
-// catalogue with their arguments; any other check must carry a user-supplied
-// name through `checkAnnotation`.
-
 const Custom = Schema.Struct({
   check: Schema.Literal('custom'),
   name: Schema.String,
@@ -66,8 +59,6 @@ export const SnapshotCheckSchema = Schema.Union([
 ]);
 export type SnapshotCheck = typeof SnapshotCheckSchema.Type;
 
-// ─── Custom check annotation ────────────────────────────────────────────────
-
 const annotationKey = 'snapshotCheck';
 
 export interface CheckDescription {
@@ -76,11 +67,12 @@ export interface CheckDescription {
 }
 
 /**
- * Names a check so a snapshot can record it. Pass the result as the
- * annotations of a filter the catalogue does not know, such as
- * `Schema.makeFilter(isSlug, checkAnnotation({ name: 'slug' }))`. It also
- * renames a built-in check, which is how two checks of one kind on the same
- * field stay distinguishable.
+ * Names a check so a snapshot can record it.
+ *
+ * Pass the result as the annotations of a filter the catalogue does not know,
+ * such as `Schema.makeFilter(isSlug, checkAnnotation({ name: 'slug' }))`. It
+ * also renames a built-in check, which is how two checks of one kind on the
+ * same field stay distinguishable.
  */
 export function checkAnnotation(description: CheckDescription): {
   readonly snapshotCheck: CheckDescription;
@@ -90,8 +82,6 @@ export function checkAnnotation(description: CheckDescription): {
   }
   return { [annotationKey]: description };
 }
-
-// ─── Catalogue ──────────────────────────────────────────────────────────────
 
 type Payload = Record<string, unknown>;
 
@@ -151,9 +141,6 @@ const catalogue: Record<string, (payload: Payload) => SnapshotCheck> = {
   }),
 };
 
-// ─── Description ────────────────────────────────────────────────────────────
-
-/** Why a node's checks cannot be recorded. */
 export class CheckRefusal extends Error {
   constructor(readonly detail: string) {
     super(detail);
@@ -242,26 +229,16 @@ function excludesNonFinite(check: SchemaAST.Check<any>): boolean {
   );
 }
 
-/**
- * Whether a number node's checks keep `NaN` and `±Infinity` out. JSON has no
- * form for them: a JSON store writes `null`, and the row no longer reads.
- */
 export function isFiniteNumber(
   checks: readonly SchemaAST.Check<any>[] | undefined,
 ): boolean {
   return (checks ?? []).some(excludesNonFinite);
 }
 
-/** The name a check is listed under; unique on its node. */
 export function checkName(check: SnapshotCheck): string {
   return check.check === 'custom' ? check.name : check.check;
 }
 
-/**
- * Every check on one node, in declaration order. Throws `CheckRefusal` when
- * a check is neither in the catalogue nor named, or when two checks on the
- * node share a name.
- */
 export function describeChecks(
   checks: readonly SchemaAST.Check<any>[] | undefined,
 ): readonly SnapshotCheck[] {

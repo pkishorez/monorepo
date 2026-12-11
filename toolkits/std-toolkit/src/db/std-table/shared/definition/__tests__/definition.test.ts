@@ -135,7 +135,6 @@ describe('portable Table definition', () => {
           primary: { pk: [], sk: [] },
           accessPatterns: [],
         },
-        // The table's own snapshot, which every StdTable holds (ADR 0020).
         { name: '__snapshot', kind: 'single' },
         {
           name: '__snapshot_entity',

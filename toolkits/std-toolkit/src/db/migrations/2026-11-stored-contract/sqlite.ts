@@ -14,7 +14,6 @@ import { LEGACY_CONTRACT_TABLE, LegacySQL } from './legacy.js';
 
 type Value = string | number | null;
 
-/** The part of a SQLite driver this migration uses. */
 export interface LegacySQLiteDatabase {
   readonly run: (
     sql: string,
@@ -29,7 +28,6 @@ export interface LegacySQLiteDatabase {
 export interface LegacySQLiteTarget {
   readonly database: LegacySQLiteDatabase;
   readonly tableName: string;
-  /** The physical table, through the StdTable contract. */
   readonly contract: StdTableContract;
 }
 
@@ -41,11 +39,6 @@ const legacyTableExists = (database: LegacySQLiteDatabase) =>
     .all(LegacySQL.exists, [LEGACY_CONTRACT_TABLE])
     .pipe(Effect.map((rows) => rows.length > 0));
 
-/**
- * Another setup, of this table or another in the same database, may drop
- * `_std_contract` between two statements here: a failure once it is gone
- * means there was nothing left to do.
- */
 const whileLegacyExists = <A>(
   database: LegacySQLiteDatabase,
   effect: Effect.Effect<A, unknown>,
@@ -61,7 +54,6 @@ const whileLegacyExists = <A>(
     ),
   );
 
-/** Deletes the table's row, and `_std_contract` once no row is left. */
 const removeRow = ({ database, tableName }: LegacySQLiteTarget) =>
   whileLegacyExists(
     database,
@@ -78,7 +70,6 @@ interface LegacyRecord {
   readonly mode: TableMode;
 }
 
-/** The row's snapshot and mode; `null` when it does not read. */
 const readRow = (row: Readonly<Record<string, unknown>>) =>
   Effect.gen(function* () {
     const { mode, snapshot } = row;
@@ -98,7 +89,6 @@ const migrateOnce = (target: LegacySQLiteTarget) =>
     const { database, tableName, contract } = target;
     if (!(yield* legacyTableExists(database))) return;
     const stored = yield* readStoredSnapshot(contract);
-    // Migrated already, perhaps by a run stopped before it cleaned up.
     if (stored.snapshot !== null) return yield* removeRow(target);
     const row = (yield* whileLegacyExists(
       database,
@@ -113,8 +103,6 @@ const migrateOnce = (target: LegacySQLiteTarget) =>
       );
       return yield* removeRow(target);
     }
-    // Only the items a stopped run did not write are written; `__snapshot`
-    // goes last, so the row is kept until the snapshot is whole.
     yield* writeTableSnapshot(
       contract,
       stored,
@@ -129,14 +117,6 @@ const migrateOnce = (target: LegacySQLiteTarget) =>
 
 const ATTEMPTS = 3;
 
-/**
- * Moves a physical table's `_std_contract` row into its internal entities
- * (ADR 0020), then deletes the row, and `_std_contract` once it is empty. A
- * table that already has a `__snapshot` item only has a leftover row cleaned
- * up. A row that does not read is deleted with a warning. Idempotent; a run
- * stopped midway is completed by the next. When another setup records the
- * snapshot first, it starts over, and then only cleans up.
- */
 export const migrateSQLite = (
   target: LegacySQLiteTarget,
 ): Effect.Effect<void, OperationFailure> =>

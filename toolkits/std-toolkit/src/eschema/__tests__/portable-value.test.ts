@@ -20,7 +20,6 @@ const encodeFailure = (data: {} | null) =>
     ),
   );
 
-// Index 1 is never assigned: JSON writes it as null.
 const sparse = () => {
   const list: number[] = [];
   list[0] = 1;

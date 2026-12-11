@@ -26,22 +26,13 @@ import { joinTableSnapshot, splitTableSnapshot } from '../split.js';
 import { snapshotHash } from '../hash.js';
 import type { TableSnapshotPlan } from '../check.js';
 
-// ─── The code, at each release ──────────────────────────────────────────────
-
 interface Release {
-  /** Note v1's title: its checks are part of the stored snapshot. */
   readonly title?: Schema.Codec<string, string>;
-  /** Note gains a v2 with a body. */
   readonly noteV2?: boolean;
-  /** A Tag entity joins the table. */
   readonly tag?: boolean;
-  /** Note is queried by title, a change rows owe a backfill. */
   readonly byTitle?: boolean;
-  /** Note v1's title becomes a number: a breaking edit. */
   readonly breaking?: boolean;
-  /** The table gains GSI2, and Note a pattern on it. */
   readonly gsi2?: boolean;
-  /** Note gains a v2 with a field of the nested ESchema Zed. */
   readonly zed?: boolean;
 }
 
@@ -52,7 +43,6 @@ const makeTable = (release: Release = {}) => {
     .primary('pk', 'sk')
     .gsi('GSI1', 'GSI1PK', 'GSI1SK');
   const withGSI2 = indexes.gsi('GSI2', 'GSI2PK', 'GSI2SK');
-  // Typed with GSI2 either way: a pattern names it only when the table has it.
   const table = (release.gsi2 ? withGSI2 : indexes).build() as ReturnType<
     typeof withGSI2.build
   >;
@@ -100,12 +90,9 @@ const makeTable = (release: Release = {}) => {
 
 const v1 = makeTable();
 
-// ─── A physical table, watched ──────────────────────────────────────────────
-
 interface Physical {
   readonly items: Map<string, StoredItem>;
   readonly contract: StdTableContract;
-  /** Every write and wipe, in order: `<_e> <sk>` or `wipe`. */
   readonly log: string[];
 }
 
@@ -144,7 +131,6 @@ const check = (
       wipe: () =>
         Effect.suspend(() => {
           table.log.push('wipe');
-          // As SQLite drops the table: the internal items go too.
           table.items.clear();
           return Effect.void;
         }),
@@ -163,7 +149,6 @@ const refusal = (promise: Promise<unknown>) =>
     },
   );
 
-/** The snapshot the table keeps, joined back from its items. */
 const stored = async (table: Physical) => {
   const values = await Effect.runPromise(
     readStoredSnapshot(table.contract).pipe(
@@ -185,15 +170,10 @@ const hashOf = (
   localIndexOrder: readonly string[] = [],
 ) => Effect.runPromise(snapshotHash(snapshot, localIndexOrder));
 
-/** The hash `__snapshot` holds; `undefined` when none is stored. */
 const storedHash = (table: Physical) =>
   [...table.items.values()].find(({ meta }) => meta._e === '__snapshot')?.data
     .hash;
 
-/**
- * The invariant the fast path rests on: `__snapshot` holds a hash only when
- * every stored item is as the code with that hash has it.
- */
 const expectHashHolds = async (table: Physical) => {
   const hash = storedHash(table);
   if (hash === undefined || hash === null) return;
@@ -205,14 +185,12 @@ const expectHashHolds = async (table: Physical) => {
     joined!.mode,
     joined!.localIndexOrder,
   );
-  // Every live item, not just what joins: nothing is left over.
   const live = [...table.items.values()].filter(
     ({ meta }) => !meta._d && meta._e.startsWith('__snapshot_'),
   );
   expect(live).toHaveLength(values.entities.length + values.versions.length);
 };
 
-/** The table's contract, counting its reads. */
 const counted = (table: Physical) => {
   const reads = { getItem: 0, queryItems: 0, scanItems: 0 };
   const contract: StdTableContract = {
@@ -249,8 +227,6 @@ const insertNote = (table: Physical) =>
 
 const appRows = (table: Physical) =>
   [...table.items.values()].filter((item) => !item.meta._e.startsWith('__'));
-
-// ─── The internal entities ──────────────────────────────────────────────────
 
 describe('the internal entities', () => {
   it('come first in every table, and are in its snapshot', () => {
@@ -296,7 +272,6 @@ describe('the internal entities', () => {
     );
     for (const item of items) {
       expect(item.meta._u).not.toBe('');
-      // Each at its ESchema's latest version: `__snapshot` gained `hash` in v2.
       expect(item.data._v).toBe(item.meta._e === '__snapshot' ? 'v2' : 'v1');
     }
     const entitySks = items
@@ -319,7 +294,6 @@ describe('the internal entities', () => {
   it('reads a `__snapshot` written before the hash, checks it in full once, and records it at v2', async () => {
     const table = physical();
     await check(table, v1, 'persistent');
-    // As a table set up before `__snapshot` gained `hash` holds it.
     const [key, current] = [...table.items].find(
       ([, item]) => item.meta._e === '__snapshot',
     )!;
@@ -328,7 +302,6 @@ describe('the internal entities', () => {
     table.log.length = 0;
 
     expect(await check(table, v1, 'persistent')).toEqual({ kind: 'unchanged' });
-    // The full check found nothing to change, so only `__snapshot` is written.
     expect(table.log).toEqual(['__snapshot single']);
     const upgraded = table.items.get(key)!;
     expect(upgraded.data._v).toBe('v2');
@@ -339,8 +312,6 @@ describe('the internal entities', () => {
     expect(table.log).toEqual([]);
   });
 });
-
-// ─── Split and join ─────────────────────────────────────────────────────────
 
 describe('split and join', () => {
   const code = TableSnapshot.capture(makeTable({ noteV2: true, tag: true }));
@@ -420,8 +391,6 @@ describe('split and join', () => {
   });
 });
 
-// ─── The snapshot hash ──────────────────────────────────────────────────────
-
 describe('the snapshot hash', () => {
   it('is the same for the same table, built apart, in any entity order', async () => {
     const first = StdTable.define('notes').primary('pk', 'sk').build();
@@ -472,26 +441,19 @@ describe('the snapshot hash', () => {
     };
     const hashes = [
       await hashOf(TableSnapshot.capture(v1)),
-      // A version's shape: a check loosened.
       await hashOf(
         TableSnapshot.capture(
           makeTable({ title: Schema.String.check(Schema.isMaxLength(20)) }),
         ),
       ),
-      // A new version.
       await hashOf(TableSnapshot.capture(makeTable({ noteV2: true }))),
-      // An access pattern.
       await hashOf(TableSnapshot.capture(makeTable({ byTitle: true }))),
-      // An index.
       await hashOf(TableSnapshot.capture(makeTable({ gsi2: true }))),
-      // An entity.
       await hashOf(TableSnapshot.capture(makeTable({ tag: true }))),
-      // The order the local secondary indexes are declared in.
       await hashOf(lsis(['LSI1', 'LSI2']), ['LSI1', 'LSI2']),
       await hashOf(lsis(['LSI2', 'LSI1']), ['LSI2', 'LSI1']),
     ];
     expect(new Set(hashes).size).toBe(hashes.length);
-    // The snapshot alone sorts the indexes by name; only the order differs.
     expect(lsis(['LSI2', 'LSI1'])).toEqual(lsis(['LSI1', 'LSI2']));
   });
 
@@ -509,8 +471,6 @@ describe('the snapshot hash', () => {
     expect(first).toEqual(TableSnapshot.capture(code));
   });
 });
-
-// ─── The check ──────────────────────────────────────────────────────────────
 
 describe('checkTableSnapshot', () => {
   it('records the first snapshot of an empty table, with __snapshot last', async () => {
@@ -695,7 +655,6 @@ describe('checkTableSnapshot', () => {
     const next = makeTable({ breaking: true });
     expect((await check(table, next, 'persistent')).kind).toBe('wipe');
     expect(await stored(table)).toEqual(snapshotOf(next, 'persistent'));
-    // From here on, it is persistent.
     expect(
       (await refusal(check(table, makeTable(), 'persistent'))).reason,
     ).toBe('breaking');
@@ -755,8 +714,6 @@ describe('checkTableSnapshot', () => {
   });
 
   describe('a stored snapshot that does not read', () => {
-    // As a release that stores another format would leave it: under its own
-    // hash, which this code does not have.
     const corrupt = (table: Physical) => {
       for (const [key, item] of table.items) {
         if (item.sk === 'Note@v1')
@@ -791,7 +748,6 @@ describe('checkTableSnapshot', () => {
   });
 
   describe('setups that race', () => {
-    /** A contract whose first write waits for another setup to run to the end. */
     const racedBy = (table: Physical, other: ReturnType<typeof makeTable>) => {
       let raced = false;
       const failures = { count: 0 };
@@ -830,8 +786,6 @@ describe('checkTableSnapshot', () => {
 
     it('start over from the read when another setup wrote a snapshot this one never read', async () => {
       const table = physical();
-      // The other setup runs newer code: Note gains a v2 this one lacks. Every
-      // item this one writes matches one of the other's, but v2 is extra.
       const { contract } = racedBy(table, makeTable({ noteV2: true }));
 
       const refused = await refusal(
@@ -846,8 +800,6 @@ describe('checkTableSnapshot', () => {
 
     it('record no hash over items another setup left, even when every item of its own was there already', async () => {
       const table = physical();
-      // The other setup runs newer code (Note gains a v2) and stops before
-      // its `__snapshot`, so every item this one writes is already there.
       const stopsBeforeSnapshot: StdTableContract = {
         ...table.contract,
         writeItem: (put) =>
@@ -876,8 +828,6 @@ describe('checkTableSnapshot', () => {
         check(table, v1, 'persistent', { contract }),
       );
       expect(refused.reason).toBe('breaking');
-      // No hash stands over the extra item, so the next setup of this code
-      // checks in full and refuses again, rather than taking it on its hash.
       const again = await refusal(check(table, v1, 'persistent'));
       expect(again.reason).toBe('breaking');
     });
@@ -900,7 +850,6 @@ describe('checkTableSnapshot', () => {
   });
 
   describe('a setup stopped midway', () => {
-    /** A contract that fails every write after the first `writes`. */
     const failingAfter = (
       table: Physical,
       writes: number,
@@ -982,7 +931,6 @@ describe('checkTableSnapshot', () => {
       });
 
     describe('on its first run, before __snapshot', () => {
-      /** A first run stopped just before its last write, `__snapshot`. */
       const withoutSnapshot = async (mode: TableMode) => {
         const reference = physical();
         await check(reference, v1, mode);
@@ -1026,9 +974,6 @@ describe('checkTableSnapshot', () => {
       });
     });
 
-    // Every prefix of the writes must join into a stored snapshot that is a
-    // baseline for the next setup, whether it runs the same code or the code
-    // from before.
     const transitions: readonly {
       readonly name: string;
       readonly previous: ReturnType<typeof makeTable>;
@@ -1051,7 +996,6 @@ describe('checkTableSnapshot', () => {
       },
     ];
 
-    /** A table set up under `previous`, then stopped after `writes` of `next`'s. */
     const stoppedAt = async (
       previous: ReturnType<typeof makeTable>,
       next: ReturnType<typeof makeTable>,
@@ -1070,8 +1014,6 @@ describe('checkTableSnapshot', () => {
       return table;
     };
 
-    // A disposable table reindexes, as IndexedDB does, so a new pattern
-    // applies in either mode rather than wiping.
     const reindexed = { backfill: 'reindex' } as const;
 
     for (const mode of ['persistent', 'disposable'] as const)
@@ -1105,9 +1047,6 @@ describe('checkTableSnapshot', () => {
                 return (cause as SetupRefused).reason;
               },
             );
-            // The previous code passes, or is refused (or, disposable, wiped)
-            // for what the stopped setup already recorded; never for a
-            // snapshot it cannot read.
             expect(
               mode === 'persistent'
                 ? ['apply', 'unchanged', 'breaking']

@@ -23,7 +23,6 @@ const task = table
   .build();
 const App = StdTable.make(table, { boards: board, tasks: task });
 
-// Add a task only if its board exists and is not archived.
 const addTo = (boardId: string, taskId: string) =>
   Effect.gen(function* () {
     const boardIsOpen = yield* App.entities.boards.tx.check(

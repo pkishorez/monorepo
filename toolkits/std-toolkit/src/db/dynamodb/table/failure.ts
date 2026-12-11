@@ -37,10 +37,6 @@ export const contractFailure = (cause: unknown) => {
     : new OperationFailure({ cause });
 };
 
-// DynamoDB evaluates every item, so its cancellation reasons carry a status per
-// operation rather than a single failing position. A refused condition reports the
-// condition kind, matching every other adapter; any other cancellation code is a
-// non-condition failure and is reported verbatim.
 export const transactFailure = (
   requests: readonly TransactItem[],
   cause: unknown,

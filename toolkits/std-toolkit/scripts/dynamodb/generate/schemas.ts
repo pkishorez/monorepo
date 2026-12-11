@@ -1,6 +1,5 @@
 import { Schema } from 'effect';
 
-// Base trait schema for Smithy traits
 const TraitValue = Schema.Union(
   Schema.String,
   Schema.Boolean,
@@ -12,7 +11,6 @@ const TraitValue = Schema.Union(
 
 export const Traits = Schema.Record({ key: Schema.String, value: TraitValue });
 
-// Member definition
 export const Member = Schema.Struct({
   target: Schema.String,
   traits: Schema.optional(Traits),
@@ -20,12 +18,10 @@ export const Member = Schema.Struct({
 
 export const Members = Schema.Record({ key: Schema.String, value: Member });
 
-// Operation reference
 const OperationReference = Schema.Struct({
   target: Schema.String,
 });
 
-// Shape definitions
 const OperationShape = Schema.Struct({
   type: Schema.Literal('operation'),
   input: Schema.optional(Schema.Struct({ target: Schema.String })),
@@ -74,7 +70,6 @@ const MapShape = Schema.Struct({
   traits: Schema.optional(Traits),
 });
 
-// Simple shapes
 function SimpleShapeSchema(type: string) {
   return Schema.Struct({
     type: Schema.Literal(type),
@@ -104,7 +99,6 @@ export const Shape = Schema.Union(
 
 export type Shape = Schema.Schema.Type<typeof Shape>;
 
-// Metadata
 const MetadataSuppression = Schema.Struct({
   id: Schema.String,
   namespace: Schema.String,
@@ -114,7 +108,6 @@ const Metadata = Schema.Struct({
   suppressions: Schema.optional(Schema.Array(MetadataSuppression)),
 });
 
-// Main manifest schema
 export class Manifest extends Schema.Class<Manifest>('Manifest')({
   smithy: Schema.optional(Schema.String),
   metadata: Schema.optional(Metadata),

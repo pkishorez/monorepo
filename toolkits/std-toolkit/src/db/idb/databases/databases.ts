@@ -16,11 +16,6 @@ import {
   type IDBConnection,
 } from '../shared/database/index.js';
 
-/*
- * Every IndexedDB database an app keeps, listed in one place: the database
- * tree (`db/tree`) over this browser's IndexedDB.
- */
-
 export type IDBEach<
   Names extends string = string,
   Groups extends EachGroups = EachGroups,
@@ -46,10 +41,6 @@ const factoryOf = (options: IDBUnderOptions) =>
       : Effect.succeed(factory);
   });
 
-// Connections this package opens close themselves on the version change a
-// delete raises. One that does not, such as another tab on an older build,
-// blocks the delete: it fails then rather than waiting for that tab, and the
-// browser still deletes the database once the tab lets it go.
 const deleteDatabase = (factory: IDBFactory, name: string) =>
   Effect.callback<void, unknown>((resume) => {
     const request = factory.deleteDatabase(name);

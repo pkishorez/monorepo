@@ -28,7 +28,6 @@ export default Proof.make({
     const seen = yield* App.entities.settings
       .set({ theme: 'dark' })
       .pipe(Effect.provide(db.layer));
-    // Someone else changes the settings after we read them.
     const theirs = yield* App.entities.settings
       .set({ theme: 'light' })
       .pipe(Effect.provide(db.layer));

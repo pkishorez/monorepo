@@ -4,7 +4,6 @@ import { StdTable } from '@kestack/std-toolkit/db';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { ESchema, EntityESchema } from '@kestack/std-toolkit/eschema';
 
-// An opaque field: its shape is the caller's, so only the save can check it.
 const Reading = EntityESchema.make('Reading', 'readingId', {
   sample: ESchema.fromType<{ readonly value: number }>(),
 }).build();

@@ -19,17 +19,14 @@ const tasks = (title: Schema.Codec<string, string> = Schema.String) => {
   return StdTable.make(table, { tasks: task });
 };
 
-/** The part of workerd's `DurableObjectState` the object uses. */
 interface State {
   readonly storage: DurableObjectSQLiteStorage;
   readonly blockConcurrencyWhile: <T>(callback: () => Promise<T>) => Promise<T>;
 }
 
-/** A Durable Object as an app writes one: its table is set up in the constructor. */
 class TasksObject {
   private readonly code: ReturnType<typeof tasks>;
   private readonly table: SQLiteBinding<'tasks'>;
-  /** workerd holds every request until this settles, and resets the object if it rejects. */
   readonly ready: Promise<void>;
 
   constructor(state: State, code: ReturnType<typeof tasks>) {
@@ -64,7 +61,6 @@ describe('SQLite setup in a Durable Object', () => {
     const object = new TasksObject(state(database), tasks());
     await object.add('t1');
 
-    // The object restarts on the same storage under the same code.
     const restarted = new TasksObject(state(database), tasks());
     await restarted.add('t2');
     expect(

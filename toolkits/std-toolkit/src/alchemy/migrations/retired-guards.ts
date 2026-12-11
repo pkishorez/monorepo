@@ -2,13 +2,6 @@ import { Effect, Layer } from 'effect';
 import { Resource, type ResourceClass } from 'alchemy';
 import * as Provider from 'alchemy/Provider';
 
-/*
- * The resource types ADR 0019 declared for every D1 and DynamoDB table, and
- * the one before them. Nothing declares them any more; they stay registered
- * so Alchemy can delete the ones a stage's state still holds. Deleting one
- * touches nothing: it held only a copy of a contract.
- */
-
 type Retired<Type extends string> = Resource<
   Type,
   Record<string, unknown>,

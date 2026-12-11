@@ -33,18 +33,12 @@ interface UpgradeableDatabase {
   ) => Effect.Effect<void, unknown>;
 }
 
-/** Creates the store when missing, then adds or replaces the secondary indexes the topology declares. */
 export const reconcileIDBStore = (
   database: Pick<UpgradeableDatabase, 'setup'>,
   table: TableSource,
   storeName: string,
 ) => database.setup(storeName, tableIndexes(table));
 
-/**
- * Creates the store, with the topology's indexes, when it is missing, in the
- * same version change as `upgrades`; an existing store's indexes are left as
- * they are. Fails, changing nothing, when the store can never take the table.
- */
 export const ensureIDBStore = (
   database: Pick<UpgradeableDatabase, 'upgrade'>,
   table: TableSource,
@@ -62,8 +56,6 @@ export const makeIDBSetup = (connection: {
 }) => {
   let queue: Promise<void> = Promise.resolve();
 
-  // Upgrades run one at a time, each until the open database needs none of
-  // its version changes: another tab may have made them, or more, meanwhile.
   const upgradeUntil = (upgrades: readonly IDBUpgrade[]): Promise<void> => {
     const run = queue.then(async () => {
       for (;;) {

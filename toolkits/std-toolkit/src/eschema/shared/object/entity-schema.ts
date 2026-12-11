@@ -53,8 +53,6 @@ const requireEntityName = (expected: string, received: string) =>
         }),
       );
 
-// A value in memory is always at the latest version, so encoding requires its
-// `_v` to say so, exactly as the codec's own meta schema does.
 const requireLatest = (eschema: AnyESchema, version: unknown) =>
   version === eschema.latestVersion
     ? Effect.void
@@ -150,13 +148,11 @@ const cached = (
   return made;
 };
 
-// An ESchema's `entity`: a whole Entity with `_v` in Entity Meta.
 export const entitySchema = <S extends AnyESchema>(eschema: S) =>
   cached(entitySchemas, eschema, () =>
     makeEntityCodec<EntityMeta>(eschema, EntityMetaSchema),
   ) as unknown as EntitySchemaOf<S['Type'], S['Encoded']>;
 
-// An ESchema's `singleEntity`: a SingleEntity with its smaller meta.
 export const singleEntitySchema = <S extends AnyESchema>(eschema: S) =>
   cached(singleEntitySchemas, eschema, () =>
     makeEntityCodec<SingleEntityMeta>(eschema, SingleEntityMetaSchema),

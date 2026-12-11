@@ -70,7 +70,6 @@ describe('put under a concurrent writer', () => {
     meta: { _e: 'Row', _v: 'v1', _u: 'U5', _d: false },
   };
 
-  // Another tab writes `_u` between put's read and its write, once.
   const racing = (otherU: string) => {
     const deterministic = makeDeterministicContract(table.logicalName);
     let raced = false;

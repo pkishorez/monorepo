@@ -5,7 +5,6 @@ import { ESchema } from '../eschema/index.js';
 import { findOutdatedVersion } from '../shared/model/index.js';
 import { ValueESchema } from '../value-eschema/index.js';
 
-// What RPC and HTTP do with a payload: its canonical JSON codec.
 const Task = EntityESchema.make('Task', 'id', {
   title: Schema.String,
   done: Schema.Boolean,

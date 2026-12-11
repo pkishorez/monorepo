@@ -9,7 +9,6 @@ const table = StdTable.make(
 );
 const { snapshot, entity, version } = table.meta.storedSnapshot;
 
-// Reads are typed by the internal entities' schemas and keys.
 const record: TableEffect<
   SingletonEntity<SnapshotValue>,
   'stored-snapshot'
@@ -21,9 +20,6 @@ version.query('primary', { pk: {}, beginsWith: { id: 'Note@' } });
 // @ts-expect-error An entity item is keyed by its name.
 entity.get({ id: 'Note' });
 
-// Only setup writes them: each surface has its reads and nothing else, so no
-// write method (`put`, `insert`, `getAndUpdate`, `delete`, `restore`, `tx`,
-// `danger`) is there.
 type Equals<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
     ? true
@@ -33,7 +29,6 @@ const entityReads: Equals<keyof typeof entity, 'meta' | 'get' | 'query'> = true;
 const versionReads: Equals<keyof typeof version, 'meta' | 'get' | 'query'> =
   true;
 
-// The surfaces cannot be replaced either.
 const other = StdTable.make(
   StdTable.define('stored-snapshot').primary('pk', 'sk').build(),
   {},

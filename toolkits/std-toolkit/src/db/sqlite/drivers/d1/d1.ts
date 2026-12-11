@@ -15,8 +15,6 @@ export interface D1Statement<Self> {
   readonly all: () => Promise<D1Result>;
 }
 
-// Infer the binding's own statement type so native D1 bindings assign without
-// requiring consumers to install a particular version of workers-types.
 export interface D1SQLiteConfig<Statement extends D1Statement<Statement>> {
   readonly database: {
     readonly prepare: (sql: string) => Statement;
@@ -72,8 +70,6 @@ export const makeD1SQLite = <Statement extends D1Statement<Statement>>(
     run: (sql, parameters = []) =>
       Effect.tryPromise({
         try: async () => {
-          // D1 meta.changes counts trigger writes too. Read SQLite changes() in
-          // the same batch so the count belongs to this statement alone.
           const results = await database.batch([
             prepare(sql, parameters),
             prepare('SELECT changes() AS changes'),
@@ -102,9 +98,6 @@ export const makeD1SQLite = <Statement extends D1Statement<Statement>>(
             if (statement.expectedChanges === undefined) continue;
             const marker = `std_d1_changes_${crypto.randomUUID()}_${index}`;
             assertions.set(marker, index);
-            // CASE evaluates only the selected branch. An invalid JSON path
-            // raises a SQL error containing our marker, aborting the batch
-            // before it can commit. A JS check after batch() would be too late.
             batch.push(
               prepare(
                 "SELECT CASE WHEN changes() = ? THEN NULL ELSE json_extract('{}', ?) END",

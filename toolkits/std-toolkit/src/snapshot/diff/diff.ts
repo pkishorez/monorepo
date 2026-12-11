@@ -48,12 +48,6 @@ function change(
   return { subject, action, impact, edits: [...edits] };
 }
 
-/**
- * A shape with its display metadata removed. Checks never change what is
- * stored, so comparison never sees them; entity references are kept only
- * when `keepReferences` is set, so a retargeted reference can be reported as
- * the safe visualization change it is.
- */
 function contractOf(
   shape: SnapshotType,
   keepReferences: boolean,
@@ -100,7 +94,6 @@ function contractOf(
   }
 }
 
-/** Field-level edits between two check-free shapes; any other difference is one edit. */
 function shapeEdits(
   before: SnapshotType,
   after: SnapshotType,
@@ -137,12 +130,10 @@ function shapeEdits(
 
 type Bound = { readonly value: number; readonly exclusive: boolean };
 
-/** Whether a lower bound accepts at least what `before` accepted. */
 const lowerLoosens = (before: Bound, after: Bound) =>
   after.value < before.value ||
   (after.value === before.value && (!after.exclusive || before.exclusive));
 
-/** Whether an upper bound accepts at least what `before` accepted. */
 const upperLoosens = (before: Bound, after: Bound) =>
   after.value > before.value ||
   (after.value === before.value && (!after.exclusive || before.exclusive));
@@ -150,10 +141,6 @@ const upperLoosens = (before: Bound, after: Bound) =>
 const inclusive = (value: number): Bound => ({ value, exclusive: false });
 const exclusive = (value: number): Bound => ({ value, exclusive: true });
 
-/**
- * Whether `after` accepts every value `before` did, for one check kind. Only
- * bounds can loosen; any other check must stay exactly as it was.
- */
 function loosens(before: SnapshotCheck, after: SnapshotCheck): boolean {
   switch (before.check) {
     case 'minLength':
@@ -218,13 +205,6 @@ interface CheckEdit {
   readonly impact: 'safe' | 'breaking';
 }
 
-/**
- * Check changes between two versions of one shape whose stored structure is
- * the same. A stored row was accepted by the old checks, so a check may be
- * removed or loosened but never added or tightened: a row that fails it no
- * longer reads. Adding `finite` to a number is the exception, since JSON
- * cannot have stored a non-finite one in a form that reads back.
- */
 function checkEdits(
   before: SnapshotType,
   after: SnapshotType,
@@ -267,8 +247,6 @@ function checkEdits(
     if (before.type === 'recursive' && after.type === 'recursive')
       return checkEdits(before.body, after.body, path);
     if (before.type === 'union' && after.type === 'union') {
-      // A branch that is unchanged, checks included, may have moved; only the
-      // branches left over are compared in order.
       const unmatched = [...after.members.keys()];
       const pending = before.members.flatMap((member, index) => {
         const same = unmatched.findIndex(

@@ -3,10 +3,11 @@ import type { Entity } from './entity.js';
 import { Broadcaster } from './broadcaster.js';
 
 /**
- * A Broadcaster shared by every participant of this origin under `name`,
- * such as every tab writing to one IndexedDB database: each write is heard
- * where it was made and, through a BroadcastChannel, by every other
- * participant. Entities are plain data, so they cross as they are.
+ * A Broadcaster shared by every participant of this origin under `name`, such
+ * as every tab writing to one IndexedDB database: each write is heard where it
+ * was made and, through a BroadcastChannel, by every other participant.
+ *
+ * Entities are plain data, so they cross as they are.
  */
 export const sharedBroadcaster = (name: string): Layer.Layer<Broadcaster> =>
   Layer.effect(

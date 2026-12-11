@@ -32,77 +32,37 @@ import {
 import { indexOf, tableOf } from './table.js';
 import { scopeOf, WHOLE, windowsOf, type WindowValue } from './windows.js';
 
-/*
- * An Instance: one Replica for one Key, made the first time `at` asks for
- * it. It opens its database in the Store and shows it through one TanStack
- * DB Collection per Collection, each loaded on demand.
- *
- * 1. Load     a query's `where` opens scopes, the whole Collection or one
- *             Window per value of its `by` field: their rows are read from
- *             the Store into the Collection, and their Strategies start.
- *             Once no query reads a scope, after the GC Time, its rows
- *             leave the Collection, never the Store, and its Strategy stops.
- * 2. Hear     every write to its database, in this tab or another, shows in
- *             the Collections when its scope is open here, the newer `_u`
- *             winning; a row that leaves every scope open here, moved or
- *             deleted, leaves the Collection, and a deleted row never comes
- *             back older. A tab coming back into view reads its scopes
- *             again. Cursor rows say which scopes are fresh.
- * 3. Close    once nothing reads it and no Mutation holds it, after the GC
- *             Time, or as soon as the Store removes it. Whoever reads it is
- *             told, and it opens and keeps nothing more.
- */
-
 type Sync = Parameters<SyncConfig<object, string>['sync']>[0];
 type AnyCollection = Collection<any, string>;
 
-/** What a Read knows of one scope it opened: whether it synced, when, and how it fails. */
 export interface ScopeState {
   readonly collection: string;
   readonly scope: string;
-  /** Whether a Strategy keeps it fresh: a local Collection, or a whole one opened by Window, has none. */
   readonly syncs: boolean;
-  /** When this tab opened it, in milliseconds since 1970. */
   readonly openedAt: number;
-  /** Its cursor row, `null` while it has none: Never Synced. */
   readonly cursor: Cursor | null;
-  /** Another tab holds its lock, and fetches it. */
   readonly elsewhere: boolean;
-  /** Why its rows could not be read from the Store, until a read succeeds. */
   readonly unread: string | null;
-  /** Its Instance's Gate is open: its Strategy may fetch. */
   readonly gate: boolean;
 }
 
 export interface Instance {
-  /** `pocket·acct-42`. */
   readonly name: string;
   readonly collections: Readonly<Record<string, AnyCollection>>;
-  /** A scope this tab has open, by `<collection>/<scope>`. */
   readonly scope: (id: string) => ScopeState | undefined;
-  /** Hears each change of a scope's state; gives a function that stops hearing. */
   readonly listen: (changed: () => void) => () => void;
-  /** Hears it close, once; gives a function that stops hearing. */
   readonly onClose: (closed: () => void) => () => void;
-  /** A running Mutation keeps it open until it lets go. */
   readonly hold: () => () => void;
-  /**
-   * How well an Entity the Backend answered fits here: 2 when a Collection
-   * shows a row of its id, 1 when one holds its kind, 0 when none does.
-   */
   readonly fits: (entity: Wire) => 0 | 1 | 2;
-  /** Stores the Entities the Backend kept, in encoded form, and shows them at once. */
   readonly keep: (
     entities: ReadonlyArray<Wire>,
   ) => Effect.Effect<void, ReplicaError>;
   readonly close: () => Promise<void>;
 }
 
-/** Which Instance a Collection, or what `at` gave, belongs to. */
 const owners = new WeakMap<object, Instance>();
 export const instanceOf = (made: object) => owners.get(made);
 
-/** A scope a query opened, as it was opened. */
 export interface Load {
   readonly instance: Instance;
   readonly id: string;
@@ -110,11 +70,6 @@ export interface Load {
 
 let capturing: ((load: Load) => void) | null = null;
 
-/**
- * Makes a query with `make`, and names every scope it opened as it was
- * made: TanStack DB asks for them as a live query is preloaded, in the same
- * call, so the preload starts inside `make`.
- */
 export const captureLoads = <A>(make: () => A) => {
   const loads: Load[] = [];
   const outer = capturing;
@@ -128,10 +83,8 @@ export const captureLoads = <A>(make: () => A) => {
 
 const PAGE = 500;
 
-/** The longest a timer waits: a longer one fires at once. */
 const LONGEST = 2 ** 31 - 1;
 
-/** Runs `run` after `millis`; never, for a time no timer can wait, such as Infinity. */
 export const later = (millis: number, run: () => void) =>
   Number.isFinite(millis) && millis <= LONGEST
     ? setTimeout(run, Math.max(0, millis))
@@ -140,11 +93,9 @@ export const later = (millis: number, run: () => void) =>
 interface Entry {
   state: Omit<ScopeState, 'gate'>;
   loads: number;
-  /** `true` once read from the Store, or after a read failed, so the next open reads it again. */
   ready: true | Promise<void>;
   evict: ReturnType<typeof setTimeout> | null;
   fiber: Fiber.Fiber<unknown, unknown> | null;
-  /** The `_u` of the cursor row shown, so an older one never replaces it. */
   cursorU: string;
 }
 
@@ -154,9 +105,7 @@ export const openInstance = (options: {
   readonly replica: AnyReplica;
   readonly keyText: string;
   readonly store: StoreShape;
-  /** What the Gate and the Strategies need, from the app's Layer. */
   readonly context: Context.Context<any>;
-  /** The binding forgets it, so the next `at` makes a new one. */
   readonly forget: () => void;
 }): { readonly instance: Instance; readonly collections: object } => {
   const { replica, keyText } = options;
@@ -187,16 +136,10 @@ export const openInstance = (options: {
     );
 
   const syncs = new Map<string, Sync>();
-  /** The rows each Collection shows from the Store: `_u` and Window by key. */
   const shown = new Map<
     string,
     Map<string, { readonly u: string; readonly window: unknown }>
   >();
-  /**
-   * The tombstones each Collection heard or read in scopes open here, by
-   * key: a live row no newer, read from the Store before the delete
-   * committed, never shows. They go with their scope.
-   */
   const tombstones = new Map<
     string,
     Map<string, { readonly u: string; readonly window: unknown }>
@@ -216,7 +159,6 @@ export const openInstance = (options: {
   );
   let gateOpen = replica.options.gate === undefined;
 
-  // 2. Hear: what a scope open here holds.
   const holds = (collection: string, window: unknown) => {
     if (scopes.has(`${collection}/${WHOLE}`)) return true;
     const by = defs[collection]?.by;
@@ -227,11 +169,6 @@ export const openInstance = (options: {
     );
   };
 
-  /**
-   * Shows Entities in a Collection. A tombstone, or a row now in no scope
-   * open here, takes its row away; an older `_u` changes nothing; a live
-   * row no newer than a tombstone heard never shows.
-   */
   const show = (collection: string, given: ReadonlyArray<Entity<any>>) => {
     const sync = syncs.get(collection);
     const rows = shown.get(collection);
@@ -275,7 +212,6 @@ export const openInstance = (options: {
     return began ? sync.commit() : true;
   };
 
-  /** Takes rows away from a Collection; the Store keeps them. */
   const hide = (collection: string, ids: ReadonlyArray<string>) => {
     const sync = syncs.get(collection);
     const rows = shown.get(collection);
@@ -303,7 +239,6 @@ export const openInstance = (options: {
         }
         continue;
       }
-      // Each goes to `show`, which knows whether its scope is open here.
       const collection = collectionOf.get(entity.meta._e);
       if (collection === undefined || defs[collection] === undefined) continue;
       const list = byCollection.get(collection) ?? [];
@@ -315,7 +250,6 @@ export const openInstance = (options: {
   };
   const unlisten = opened.channel.listen(hear);
 
-  // 1. Load
   const readScope = (collection: string, window: WindowValue | null) =>
     Effect.gen(function* () {
       const def = defs[collection]!;
@@ -351,11 +285,6 @@ export const openInstance = (options: {
       }
     });
 
-  /**
-   * Reads a scope's rows from the Store and shows them. A row it showed
-   * before the read, in this scope, that the read no longer returns and
-   * nothing changed since, left the scope while no one heard: it goes.
-   */
   const load = (collection: string, window: WindowValue | null, entry: Entry) =>
     Effect.gen(function* () {
       const rows = shown.get(collection)!;
@@ -434,10 +363,6 @@ export const openInstance = (options: {
     );
   };
 
-  /**
-   * Reads a scope from the Store. A failure is not the load's: the scope
-   * says why, its Reads show it, and the next open reads it again.
-   */
   const startLoad = (
     collection: string,
     window: WindowValue | null,
@@ -501,7 +426,6 @@ export const openInstance = (options: {
     return { id, ready: entry.ready };
   };
 
-  /** Rows no scope open here holds any more leave the Collection; the Store keeps them. */
   const evict = (id: string) => {
     const entry = scopes.get(id);
     if (!entry || entry.loads > 0 || closed) return;
@@ -539,7 +463,6 @@ export const openInstance = (options: {
       id: `${opened.database}/${collection}#${++made}`,
       getKey: (row) =>
         String((row as Record<string, unknown>)[def.schema.idField]),
-      // The Instance says when its rows go, never TanStack DB.
       gcTime: 0,
       startSync: true,
       syncMode: 'on-demand',
@@ -581,7 +504,6 @@ export const openInstance = (options: {
     }) as AnyCollection;
   }
 
-  // 3. Close
   let holding = 0;
   let idle: ReturnType<typeof setTimeout> | null = null;
   const readers = () =>
@@ -604,7 +526,6 @@ export const openInstance = (options: {
     collection.on('subscribers:change', checkIdle),
   );
 
-  // 2. Hear: a tab coming back into view may have missed a broadcast.
   const refresh = () => {
     for (const [id, entry] of scopes) {
       const { collection } = entry.state;
@@ -637,7 +558,6 @@ export const openInstance = (options: {
   };
   document?.addEventListener('visibilitychange', visible);
 
-  // The Gate: whether this Instance may fetch now.
   if (replica.options.gate)
     fork(
       Stream.runForEach(replica.options.gate({ key }), (open: boolean) =>
@@ -676,7 +596,6 @@ export const openInstance = (options: {
   };
   opened.onRemoved(() => void close());
 
-  /** Stores the Backend's answer: the newest of each item, those newer than this app left out. */
   const keep = (given: ReadonlyArray<Wire>) =>
     Effect.gen(function* () {
       if (closed) return yield* isClosed();
@@ -695,7 +614,6 @@ export const openInstance = (options: {
           outdated += 1;
           continue;
         }
-        // One op per item: an answer may hold an item twice.
         const op = made.success as { readonly target: string };
         const seen = newest.get(op.target);
         if (!seen || entity.meta._u > seen.u)
@@ -710,7 +628,6 @@ export const openInstance = (options: {
         )) as ReadonlyArray<Entity<any> | null>;
         for (const result of results) if (result) written.push(result);
       }
-      // Shown now, so it replaces the Optimistic Changes as they go.
       hear(written);
       if (outdated > 0) {
         yield* Effect.logWarning(
@@ -779,7 +696,6 @@ export const openInstance = (options: {
   return { instance, collections };
 };
 
-/** A write that failed on an Entity at a version newer than this app knows. */
 const newerVersion = (cause: unknown) =>
   (cause as { readonly reason?: { readonly _tag?: unknown } } | null)?.reason
     ?._tag === 'NewerVersion';

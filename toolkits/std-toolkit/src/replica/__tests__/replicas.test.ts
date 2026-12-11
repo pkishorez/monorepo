@@ -20,13 +20,6 @@ import {
   Wallet,
 } from './fixtures.js';
 
-/*
- * Replicas: each is its own Capability, bound to a Store by
- * `Replicas.layer`, once at a time; a Replica with no Key has one
- * Instance; the Store lists, removes and prunes Instances, one database
- * each.
- */
-
 const Pref = EntityESchema.make('Pref', 'id', { value: Schema.String }).build();
 
 const makeDevice = () => {
@@ -58,7 +51,6 @@ describe('Replicas', () => {
           runtime.root.data as unknown as {
             readonly prefs: { readonly value: unknown };
           };
-        // A local Collection has nothing to sync: an empty answer is believed.
         yield* eventually(() =>
           expect(data().prefs.value).toMatchObject({
             _tag: 'Success',
@@ -128,7 +120,6 @@ describe('Replicas', () => {
         expect(secondAt).not.toBe(firstAt);
         yield* Scope.close(second, Exit.void);
         expect(tab.Pocket.at('a')).toBe(firstAt);
-        // Out of order: the older goes first, and the newer stays.
         const third = yield* build(MemoryStore.make({ name: 'third' }));
         const thirdAt = tab.Pocket.at('a');
         yield* Scope.close(first, Exit.void);
@@ -184,7 +175,6 @@ describe('Replicas', () => {
           );
         yield* eventually(() => expect(wallets()).toEqual({ w1: 100 }));
 
-        // A Fork from where it is now: the tree stops and starts again.
         yield* Effect.promise(() =>
           app.follow(app.snapshot, { restart: true }),
         );
@@ -249,7 +239,6 @@ describe.each([
         expect(pruned).toEqual(['pocket·a']);
         expect((yield* kept.list).map(({ key }) => key)).toEqual(['b']);
 
-        // b is open: removing it closes it first, and the next `at` opens anew.
         const before = tab.Pocket.at('b');
         yield* kept.remove(tab.Pocket, 'b');
         expect(yield* kept.list).toEqual([]);
@@ -258,8 +247,6 @@ describe.each([
     ));
 });
 
-// Types only: what a Read needs is checked against the Actor reading it,
-// and what a Replica's Strategies need against the app's Layer.
 class Api extends Context.Service<
   Api,
   { readonly wallets: () => Effect.Effect<ReadonlyArray<never>> }

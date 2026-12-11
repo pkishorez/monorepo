@@ -6,7 +6,6 @@ import { splitTableSnapshot } from './split.js';
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** JSON with its keys sorted, so key order never reads as a change. */
 export const canonical = (value: JsonValue): string =>
   JSON.stringify(value, (_, each: unknown) =>
     typeof each === 'object' && each !== null && !Array.isArray(each)
@@ -18,7 +17,6 @@ export const canonical = (value: JsonValue): string =>
 
 const captured = new WeakMap<object, TableSnapshot>();
 
-/** The table's snapshot, captured once per table: a made StdTable never changes. */
 export const captureTable = (table: TableSource): TableSnapshot => {
   const key = 'meta' in table ? table.meta : table;
   const found = captured.get(key);
@@ -40,13 +38,6 @@ const sha256 = async (text: string) => {
   ).join('');
 };
 
-/**
- * The SHA-256, in hex, of every value the internal entities' items hold for
- * this snapshot, the order of the local secondary indexes included, but the
- * mode, which `__snapshot` holds beside it. Equal hashes mean equal items.
- * It is cryptographic because an unchanged table is taken on its hash alone:
- * a collision would skip a check. Computed once per snapshot and order.
- */
 export const snapshotHash = (
   snapshot: TableSnapshot,
   localIndexOrder: readonly string[] = [],
@@ -62,7 +53,6 @@ export const snapshotHash = (
       entities,
       versions,
     } = splitTableSnapshot(snapshot, 'persistent', localIndexOrder);
-    // The mode is compared beside the hash, and the hash is not its own input.
     const table = { ...record, mode: null, hash: null };
     const hash = sha256(
       canonical({
@@ -75,10 +65,6 @@ export const snapshotHash = (
     return hash;
   });
 
-/**
- * Whether `__snapshot` holds the code's hash and mode: every other item is
- * then as the code has it, so nothing else needs reading.
- */
 export const isCurrent = (
   record: StoredItem | null,
   hash: string,

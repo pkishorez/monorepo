@@ -7,7 +7,6 @@ import type {
 } from '../definition/index.js';
 import type { TableMode } from './refusal.js';
 
-/** A table snapshot and its mode, as the three internal entities hold them. */
 export interface SnapshotValues {
   readonly snapshot: SnapshotValue;
   readonly entities: readonly SnapshotEntityValue[];
@@ -43,10 +42,6 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const byName = <T extends { readonly name: string }>(items: readonly T[]) =>
   [...items].sort((left, right) => compare(left.name, right.name));
 
-/**
- * The indexes in the order given; any the order leaves out keep their place
- * after it, by name.
- */
 const inOrder = <T extends { readonly name: string }>(
   indexes: readonly T[],
   order: readonly string[],
@@ -58,14 +53,6 @@ const inOrder = <T extends { readonly name: string }>(
   return [...indexes].sort((left, right) => rank(left.name) - rank(right.name));
 };
 
-/**
- * The items the three internal entities hold for a table snapshot and mode.
- * `localIndexOrder` is the order the table declares its local secondary
- * indexes in, which the snapshot does not keep (it sorts them by name) but
- * DynamoDB replaces a table on; `__snapshot` keeps them in it. It defaults
- * to the snapshot's order. `__snapshot`'s hash is left null: only the write
- * that records every item sets it (`writeTableSnapshot`).
- */
 export const splitTableSnapshot = (
   snapshot: TableSnapshot,
   mode: TableMode,
@@ -133,12 +120,6 @@ const joinSchemas = (versions: readonly SnapshotVersionValue[]) => {
     });
 };
 
-/**
- * The stored table snapshot and mode, and the order `__snapshot` keeps the
- * local secondary indexes in. Fails when version items of one schema
- * disagree on its kind or id field, when a schema's positions have a gap, or
- * when the result is no valid table snapshot.
- */
 export const joinTableSnapshot = (
   values: SnapshotValues,
 ): Effect.Effect<StoredTableSnapshot, SnapshotUnreadable> =>
@@ -158,7 +139,6 @@ export const joinTableSnapshot = (
         ? cause
         : new SnapshotUnreadable('Stored snapshot items do not join', cause),
   }).pipe(
-    // Serializing and parsing back runs every check a snapshot file gets.
     Effect.flatMap((joined) =>
       TableSnapshot.serialize(joined).pipe(Effect.flatMap(TableSnapshot.parse)),
     ),

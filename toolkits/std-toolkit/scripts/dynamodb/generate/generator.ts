@@ -24,7 +24,6 @@ interface Operation {
 
 export function generateDynamoDBCode(manifest: Manifest) {
   return Effect.gen(function* () {
-    // Find service shape
     const serviceShapeEntry = Object.entries(manifest.shapes).find(
       ([, shape]) => shape.type === 'service',
     );
@@ -36,19 +35,14 @@ export function generateDynamoDBCode(manifest: Manifest) {
 
     const [, serviceShape] = serviceShapeEntry;
 
-    // Collect operations
     const operations = collectOperations(manifest, serviceShape);
 
-    // Build input/output shape sets
     const { inputShapes, outputShapes } = buildShapeSets(operations);
 
-    // Create type name mapping
     const typeNameMapping = createTypeNameMapping(manifest);
 
-    // Check what imports we need
     const imports = analyzeImports(manifest, inputShapes);
 
-    // Create type generation options
     const createTypeGenOptions = (
       overrides: Partial<TypeGenOptions> = {},
     ): TypeGenOptions => ({
@@ -60,9 +54,7 @@ export function generateDynamoDBCode(manifest: Manifest) {
       ...overrides,
     });
 
-    // Generate the code
-    let code = generateHeader();
-    code += generateImports(imports);
+    let code = generateImports(imports);
     code += generateServiceClass(operations, typeNameMapping);
     code += generateTypes(manifest, typeNameMapping, createTypeGenOptions);
     return code;
@@ -72,7 +64,6 @@ export function generateDynamoDBCode(manifest: Manifest) {
 function collectOperations(manifest: Manifest, serviceShape: any): Operation[] {
   const operations: Operation[] = [];
 
-  // Collect from service shape
   if (serviceShape.type === 'service' && serviceShape.operations) {
     for (const opRef of serviceShape.operations) {
       const op = manifest.shapes[opRef.target];
@@ -85,7 +76,6 @@ function collectOperations(manifest: Manifest, serviceShape: any): Operation[] {
     }
   }
 
-  // Also collect top-level operations
   for (const [shapeId, shape] of Object.entries(manifest.shapes)) {
     if (shape.type === 'operation') {
       const opName = extractShapeName(shapeId);
@@ -144,7 +134,6 @@ function analyzeImports(manifest: Manifest, inputShapes: Set<string>) {
   };
 
   for (const [shapeId, shape] of Object.entries(manifest.shapes)) {
-    // Check for error shapes
     if (
       shape.type === 'structure' &&
       shape.traits &&
@@ -153,7 +142,6 @@ function analyzeImports(manifest: Manifest, inputShapes: Set<string>) {
       imports.needsDataImport = true;
     }
 
-    // Check for streaming fields
     if (shape.type === 'structure' && 'members' in shape && shape.members) {
       const shapeName = extractShapeName(shapeId);
       for (const [memberName, member] of Object.entries(shape.members)) {
@@ -176,10 +164,6 @@ function analyzeImports(manifest: Manifest, inputShapes: Set<string>) {
   return imports;
 }
 
-function generateHeader(): string {
-  return `// This file is auto-generated from AWS Smithy specs. Do not edit manually.\n\n`;
-}
-
 function generateImports(imports: {
   needsDataImport: boolean;
   needsStreamImport: boolean;
@@ -191,7 +175,7 @@ function generateImports(imports: {
     code += `import type { Buffer } from "node:buffer";\n`;
   }
 
-  code += `import type { DynamoDBClientError } from "../../../domain/client-error/index.js";\n\n`;
+  code += `import type { DynamoDBClientError } from "../client-error.js";\n\n`;
 
   return code;
 }
@@ -205,14 +189,12 @@ function generateServiceClass(
   for (const operation of operations) {
     const methodName = toLowerCamelCase(operation.name);
 
-    // Get input and output types
     const inputType = getOperationType(operation.shape.input, typeNameMapping);
     const outputType = getOperationType(
       operation.shape.output,
       typeNameMapping,
     );
 
-    // Generate error union type
     const errorTypes = getErrorTypes(operation.shape.errors, typeNameMapping);
     const errorUnion =
       errorTypes.length > 1 ? errorTypes.join(' | ') : errorTypes[0];

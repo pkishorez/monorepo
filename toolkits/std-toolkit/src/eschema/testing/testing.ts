@@ -8,11 +8,17 @@ import { findNonPortableValue } from '../shared/stored-type/index.js';
 import type { AnyEvolvingSchema } from '../shared/model/index.js';
 
 export interface UpgradeCheckOptions {
-  /** Generated values per version. Defaults to 100. */
+  /**
+   * Generated values per version.
+   *
+   * Defaults to 100.
+   */
   readonly runs?: number;
   /**
-   * Chooses the generated values. A fixed default keeps a test deterministic;
-   * change it to explore other values.
+   * Chooses the generated values.
+   *
+   * A fixed default keeps a test deterministic; change it to explore other
+   * values.
    */
   readonly seed?: string | number;
 }
@@ -33,7 +39,6 @@ export interface UpgradeRoot {
   readonly unchanged?: readonly string[];
 }
 
-/** Follows a dotted path through a value; `undefined` when a step is missing. */
 const valueAt = (value: unknown, path: string): unknown => {
   let current = value;
   for (const segment of path.split('.')) {
@@ -49,7 +54,6 @@ class UpgradeFailure extends Data.TaggedError('UpgradeFailure')<{
   readonly message: string;
 }> {}
 
-/** One stored row of a version: the value it was written from, and its encoded form. */
 interface StoredRow {
   readonly value: unknown;
   readonly stored: unknown;
@@ -75,7 +79,6 @@ const messageOf = (error: unknown): string => {
 
 const json = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
-/** JSON with sorted keys, so two values compare by content, not reference. */
 const canonical = (value: unknown): string =>
   JSON.stringify(json(value) ?? null, (_, nested: unknown) =>
     nested !== null && typeof nested === 'object' && !Array.isArray(nested)
@@ -96,11 +99,6 @@ const stamp = (
     ? { _v: version, _value: encoded }
     : { ...(encoded as object), _v: version };
 
-/**
- * Rows a version can store: values valid at that version, encoded with that
- * version's own fields and stamped with it. A value the version cannot store
- * as JSON is discarded, since no such row can exist; encoding refuses it.
- */
 const storedRows = (
   introspection: ESchemaIntrospection,
   index: number,
@@ -121,10 +119,6 @@ const storedRows = (
   );
 };
 
-/**
- * What a stored row must survive: it reads as the latest value, keeps its id
- * and every `unchanged` path it had, saves again, and reads back the same.
- */
 const upgrades =
   (
     eschema: AnyEvolvingSchema,
@@ -157,7 +151,6 @@ const upgrades =
         }
       }
       for (const path of unchanged) {
-        // A path the old version did not have yet has nothing to keep.
         const before = valueAt(value, path);
         const after = valueAt(latest, path);
         if (before !== undefined && canonical(before) !== canonical(after)) {
@@ -178,17 +171,12 @@ const upgrades =
         });
       }
       if (introspection.kind === 'value' && index === 0) {
-        // A value saved before it was versioned has no envelope and reads as v1.
         const raw = (stored as { readonly _value: unknown })._value;
         yield* step('adoption', decode(json(raw)));
       }
       return true;
     });
 
-/**
- * The roots and every ESchema they nest, each once. A nested schema keeps no
- * paths: what must stay unchanged is the root's to say.
- */
 const reachable = (roots: readonly UpgradeRoot[]): readonly UpgradeRoot[] => {
   const found = new Map<object, string[]>();
   const pending: object[] = [];
@@ -275,9 +263,11 @@ const checkVersion = (
 };
 
 /**
- * Every version of every root, and of every ESchema they nest, that has a
- * stored row it cannot upgrade: one report entry per failing version, with
- * its smallest failing row. Empty when all upgrade.
+ * Every stored version that has a row it cannot upgrade, with its smallest
+ * failing row.
+ *
+ * It looks at every root and every ESchema they nest, and is empty when all
+ * upgrade.
  */
 export const findUpgradeFailures = (
   roots: readonly UpgradeRoot[],
@@ -295,11 +285,13 @@ export const findUpgradeFailures = (
   );
 
 /**
- * Generates rows every version of `schema` can store, and of every ESchema it
- * nests, and checks that each one reads as the latest value, keeps its id and
- * every `unchanged` path, and saves again unchanged. Resolves when all do;
- * otherwise rejects with one entry per failing version and its smallest
- * failing row. Works in any test runner.
+ * Checks that every row an older version of `schema` can have stored still
+ * reads.
+ *
+ * It makes rows of every version, and of every ESchema it nests. Each must
+ * read as the latest value, keep its id and every `unchanged` path, and save
+ * again unchanged. Otherwise it rejects, with the smallest failing row of each
+ * version. Works in any test runner.
  */
 export async function expectUpgradable(
   schema: AnyEvolvingSchema,

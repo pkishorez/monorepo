@@ -37,7 +37,6 @@ export default Proof.make({
   }),
   act: ({ document }) =>
     Effect.gen(function* () {
-      // Someone deletes Address from the file by hand.
       const edited = {
         ...document,
         schemas: document.schemas.filter(

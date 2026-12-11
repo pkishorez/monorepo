@@ -159,7 +159,6 @@ export const makeSingleEntity = <
       const version = yield* nextUlid;
       const applied = yield* op.apply(current, version);
       const contract = (yield* service).contract;
-      // Once written it is broadcast, even if interrupted in between.
       yield* contract.writeItem(applied.write).pipe(
         Effect.mapError((error) =>
           dbError('single.put', error as ContractFailure, definition.name),

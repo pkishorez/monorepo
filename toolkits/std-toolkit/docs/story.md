@@ -150,8 +150,13 @@ already there is lost or read wrongly:
 - **A migration that has shipped.** It copies what it needs of the old layout,
   and follows no later change.
 
-The tests hold most of these. The reasons are in [docs/adr](./adr/),
-[db's](../src/db/docs/adr/) and [replica's](../src/replica/docs/adr/).
+The tests hold most of these. The decisions are in [docs/adr](./adr/),
+[db's](../src/db/docs/adr/) and [replica's](../src/replica/docs/adr/). How each
+part works, and why its steps go in their order, is in
+[How a table checks itself](./how-a-table-checks-itself.md),
+[What each database needs](./databases.md), [Saving entities](./saving-entities.md),
+[Describing shapes](./describing-shapes.md) and
+[Inside Replica](./inside-replica.md).
 
 ## Where a change goes
 

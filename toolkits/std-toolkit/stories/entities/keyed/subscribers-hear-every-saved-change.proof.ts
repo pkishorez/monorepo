@@ -53,7 +53,6 @@ export default Proof.make({
         boardId: 'home',
         title: 'Cook',
       });
-      // Refused: t1 already exists. A refused write is never announced.
       yield* App.entities.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 'Again' })
         .pipe(Effect.ignore);

@@ -11,9 +11,11 @@ import {
 } from './dynamodb/index.js';
 
 /**
- * Every std-toolkit resource type, with the retired ones a migration keeps
- * registered so Alchemy can delete them. Provide Cloudflare's providers to it
- * for `D1.table`, and AWS's for `DynamoDB.table`.
+ * Every std-toolkit resource type, with the retired ones kept so Alchemy can
+ * delete them.
+ *
+ * Provide Cloudflare's providers to it for `D1.table`, and AWS's for
+ * `DynamoDB.table`.
  */
 export const providers = () =>
   Layer.effect(

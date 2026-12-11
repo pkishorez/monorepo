@@ -7,14 +7,6 @@ import {
 } from '../../shared/store/index.js';
 import { webLocks, type BrowserLockManager } from './web-locks.js';
 
-/*
- * How a browser's tabs share a Store, wherever it keeps its databases:
- * every write heard in every tab through a BroadcastChannel named as the
- * StdTable's own Broadcaster names it, a Web Lock per scope a Strategy
- * fetches, and removals told on one channel per Store. A browser without
- * one of them goes without: every tab fetches, or no tab hears the others.
- */
-
 type BroadcastChannelLike = {
   postMessage(message: unknown): void;
   onmessage: ((event: { data: unknown }) => void) | null;
@@ -28,7 +20,6 @@ type Globals = {
 
 const everyoneFetches: Lock = (_name, effect) => effect;
 
-/** The channel the StdTable's `sharedBroadcaster(database)` uses too. */
 const channelName = (database: string) => `std-toolkit/broadcaster/${database}`;
 
 const broadcastChannel = (database: string): Channel => {
@@ -52,8 +43,6 @@ const removals = (name: string): Adapter['removals'] => {
   return {
     tell: (database) => {
       if (Channel === undefined) return;
-      // Closed straight away: a posted message is still delivered, and an
-      // open channel keeps a Node process alive.
       const channel = new Channel(topic);
       channel.postMessage(database);
       channel.close();
@@ -62,13 +51,11 @@ const removals = (name: string): Adapter['removals'] => {
       if (Channel === undefined) return;
       const channel = new Channel(topic);
       channel.onmessage = (event) => heard(String(event.data));
-      // Node keeps a process alive while a channel is open; a browser does not care.
       (channel as { unref?: () => void }).unref?.();
     },
   };
 };
 
-/** How this browser's tabs share the Store named `name`. */
 export const sharedByTabs = (
   name: string,
 ): Pick<Adapter, 'channel' | 'lock' | 'removals'> => {

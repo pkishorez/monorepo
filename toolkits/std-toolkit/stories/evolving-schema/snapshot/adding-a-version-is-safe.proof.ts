@@ -18,7 +18,6 @@ const TaskV2 = EntityESchema.make('Task', 'taskId', {
   }))
   .build();
 
-// Last deploy and this deploy of the same table.
 const shipped = StdTable.define('board').primary('pk', 'sk').build();
 const shippedTask = shipped
   .entity(TaskV1)

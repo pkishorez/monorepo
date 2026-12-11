@@ -273,8 +273,6 @@ export const makeKeyedEntity = <
       };
     });
 
-  // Another system's Entity, read through the schema and laid out as it is
-  // stored: keys derived from the latest value, the given `_u` and `_d` kept.
   const preparePut = (given: Entity<unknown>) =>
     Effect.gen(function* () {
       const decoded = (yield* fromForeign(definition.schema, given)) as Entity<
@@ -303,7 +301,6 @@ export const makeKeyedEntity = <
         target: `${item.pk}\0${item.sk}`,
         readsCurrent: true,
         operationKind: 'putOp',
-        // Not newer: assert the stored item is where it was read, write nothing.
         apply: (current) =>
           Effect.succeed(
             current !== null && current.meta._u >= item.meta._u
@@ -342,7 +339,6 @@ export const makeKeyedEntity = <
         const applied = yield* op.apply(yield* readItem(op.key, true), '');
         if (applied.entity === null)
           return { status: 'skipped', entity } as PutResult<EntityValue<S>>;
-        // Once written it is broadcast, even if interrupted in between.
         const written = yield* contract.writeItem(applied.write).pipe(
           Effect.tap(() => broadcast(applied.entity)),
           Effect.result,
@@ -379,8 +375,6 @@ export const makeKeyedEntity = <
       }
     });
 
-  // Every Entity is read first, so a bad one writes nothing. Newer wins inside
-  // the batch too: one op per item, for the newest `_u`; the rest are skipped.
   const putMany = (givens: readonly Entity<unknown>[], retries: number) =>
     Effect.gen(function* () {
       const prepared = yield* Effect.forEach(givens, (given) =>
@@ -422,7 +416,6 @@ export const makeKeyedEntity = <
       const version = yield* nextUlid;
       const applied = yield* op.apply(current, version);
       const contract = (yield* service).contract;
-      // Once written it is broadcast, even if interrupted in between.
       yield* contract.writeItem(applied.write).pipe(
         Effect.mapError((error) => {
           if (operation === 'insert' && error instanceof ConditionFailure)

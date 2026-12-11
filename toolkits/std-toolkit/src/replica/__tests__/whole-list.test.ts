@@ -8,12 +8,6 @@ import { wholeList } from '../shared/strategy/index.js';
 import { MemoryStore } from '../store/memory/index.js';
 import { eventually, run } from './fixtures.js';
 
-/*
- * wholeList: a Backend that answers with the whole list each time. Each
- * answer yields only what changed: new or different rows, and rows gone
- * from the list as deleted.
- */
-
 const Computer = EntityESchema.make('Computer', 'id', {
   name: Schema.String,
   online: Schema.Boolean,

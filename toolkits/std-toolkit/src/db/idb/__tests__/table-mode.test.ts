@@ -21,7 +21,6 @@ import { makeTableContract } from '../table/index.js';
 const TaskV1 = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
-// Editing a shipped version is breaking: rows stored under it may not read.
 const TaskEdited = EntityESchema.make('Task', 'taskId', {
   title: Schema.String.check(Schema.isMaxLength(3)),
 }).build();
@@ -45,7 +44,6 @@ const tasks = (schema = TaskV1) => {
 
 type Tasks = ReturnType<typeof tasks>;
 
-// The same table with a new access pattern: a change that needs a backfill.
 const indexedTasks = () => {
   const table = makeTable();
   return StdTable.make(table, {
@@ -57,7 +55,6 @@ const indexedTasks = () => {
   });
 };
 
-// The same table with a new entity: an additive change.
 const tasksAndNotes = () => {
   const table = makeTable();
   return StdTable.make(table, {
@@ -69,7 +66,6 @@ const tasksAndNotes = () => {
 const connect = (factory: IDBFactory) =>
   IDB.database({ databaseName: 'app', indexedDB: factory });
 
-// Another tab: its own connection to the same database.
 const tab = (factory: IDBFactory) =>
   IDB.database({
     databaseName: 'app',
@@ -154,7 +150,6 @@ const internalContract = (factory: IDBFactory) =>
     'tasks',
   );
 
-/** The snapshot and mode the store keeps in its internal entities. */
 const stored = (factory: IDBFactory) =>
   Effect.runPromise(
     readStoredSnapshot(internalContract(factory)).pipe(
@@ -181,7 +176,6 @@ const requested = <A>(request: IDBRequest<A>) =>
     request.onerror = () => reject(request.error);
   });
 
-/** Everything setup could change: the version, the stores, the indexes, and every Record. */
 const everything = async (factory: IDBFactory) => {
   const database = await connect(factory).open();
   const store = database.transaction('tasks').objectStore('tasks');
@@ -250,8 +244,6 @@ describe('a persistent IndexedDB store', () => {
     await insertTask(factory, tasks(), 'persistent');
     const recorded = await everything(factory);
 
-    // A breaking edit that also adds a secondary index: the index waits for
-    // the check, so the refusal leaves it out.
     const table = makeTable(true);
     const after = StdTable.make(table, {
       tasks: table.entity(TaskEdited).primary().build(),
@@ -388,17 +380,15 @@ describe('IndexedDB setups that race', () => {
     const before = tasks();
     await insertTask(factory, before, 'disposable');
 
-    // The stale setup reads `__snapshot` and the two other partitions of the
-    // stored snapshot, three uses of the database, then wipes. Between the
-    // two, a newer tab promotes the store and writes a row the stale setup
-    // has never seen.
     const connection = connect(factory);
+    const snapshotReads = 3;
+    const theWipe = snapshotReads + 1;
     let uses = 0;
     let raced = false;
     const racing: IDBConnection = {
       ...connection,
       open: async () => {
-        if (++uses === 4) {
+        if (++uses === theWipe) {
           raced = true;
           await setup(factory, before, 'persistent');
           await insertTask(factory, before, 'persistent', 't2');
@@ -426,19 +416,17 @@ describe('IndexedDB setups that race', () => {
     const before = tasks();
     await insertTask(factory, before, 'persistent');
 
-    // Setup reads the three snapshot partitions (3 opens), then scans the
-    // table for backfill (4th open) and opens the store to reindex the
-    // drifted row (5th open). Right before that reindex write, an older tab
-    // rewrites the row without the new index keys, so the first reindex
-    // conflicts and the backfill retries on a second pass.
     const after = indexedTasks();
     const connection = connect(factory);
+    const snapshotReads = 3;
+    const backfillScan = 1;
+    const theReindex = snapshotReads + backfillScan + 1;
     let uses = 0;
     let rewritten = false;
     const racing: IDBConnection = {
       ...connection,
       open: async () => {
-        if (++uses === 5) {
+        if (++uses === theReindex) {
           rewritten = true;
           await Effect.runPromise(
             before.entities.tasks

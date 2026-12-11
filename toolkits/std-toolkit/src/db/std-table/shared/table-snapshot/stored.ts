@@ -41,10 +41,6 @@ import {
   type StoredTableSnapshot,
 } from './split.js';
 
-/**
- * The three internal entities' items as one read found them, tombstones
- * included: a write's condition needs the `_u` of every item there.
- */
 export interface StoredSnapshot {
   readonly snapshot: StoredItem | null;
   readonly entities: readonly StoredItem[];
@@ -76,16 +72,11 @@ const readPartition = (contract: StdTableContract, entity: string) =>
     }
   });
 
-/** Reads the `__snapshot` item alone, tombstone included. */
 export const readSnapshotRecord = (
   contract: StdTableContract,
 ): Effect.Effect<StoredItem | null, ContractFailure> =>
   contract.getItem(snapshotKey, { consistent: true });
 
-/**
- * Reads every item of the three internal entities; `__snapshot` only when it
- * is not given, as already read.
- */
 export const readStoredSnapshot = (
   contract: StdTableContract,
   snapshot?: StoredItem | null,
@@ -105,20 +96,14 @@ export const readStoredSnapshot = (
 const live = (items: readonly StoredItem[]) =>
   items.filter((item) => !item.meta._d);
 
-/** The `__snapshot` item, or `null` when none is stored or it is a tombstone. */
 export const recordedSnapshot = (stored: StoredSnapshot): StoredItem | null =>
   stored.snapshot === null || stored.snapshot.meta._d ? null : stored.snapshot;
 
-/** Whether any of the three entities' items is stored, tombstones aside. */
 export const hasStoredItems = (stored: StoredSnapshot): boolean =>
   recordedSnapshot(stored) !== null ||
   live(stored.entities).length > 0 ||
   live(stored.versions).length > 0;
 
-/**
- * Every stored value, decoded through its ESchema; `snapshot` is `null`
- * when no `__snapshot` is stored.
- */
 export const decodeStoredItems = (
   stored: StoredSnapshot,
 ): Effect.Effect<
@@ -140,7 +125,6 @@ export const decodeStoredItems = (
       fromStored(SnapshotEntities.version.schema, item),
     );
     return {
-      // The single-entity codec's type is wider than the struct it decodes.
       snapshot: snapshot === null ? null : (snapshot.value as SnapshotValue),
       entities: entities.map(({ value }) => value),
       versions: versions.map(({ value }) => value),
@@ -155,10 +139,6 @@ export const decodeStoredItems = (
     ),
   );
 
-/**
- * The stored values, decoded through their ESchemas; `undefined` when no
- * `__snapshot` is stored.
- */
 export const decodeStoredSnapshot = (
   stored: StoredSnapshot,
 ): Effect.Effect<SnapshotValues | undefined, SnapshotUnreadable> =>
@@ -168,11 +148,6 @@ export const decodeStoredSnapshot = (
     ),
   );
 
-/**
- * The table's Stored snapshot, read strongly consistently and joined; `null`
- * when no `__snapshot` is stored, as before any setup. It reads through the
- * table's own layer, and writes nothing.
- */
 export const storedTableSnapshot = <Name extends string>(
   table:
     | { readonly logicalName: Name }
@@ -198,14 +173,9 @@ export const storedTableSnapshot = <Name extends string>(
   );
 };
 
-/**
- * The stored mode, read from the raw `__snapshot` item even when it does not
- * decode; a mode it does not name reads as persistent, the cautious reading.
- */
 export const storedMode = (item: StoredItem): TableMode =>
   item.data.mode === 'disposable' ? 'disposable' : 'persistent';
 
-/** Whether the table holds an item of any entity but the internal ones. */
 export const tableHasRows = (
   contract: StdTableContract,
 ): Effect.Effect<boolean, ContractFailure> =>
@@ -261,12 +231,6 @@ const encodeKeyed = <
     })),
   );
 
-/**
- * The versions in the order they are written: each schema after every
- * schema its versions name, and each schema's versions by position. A setup
- * stopped midway then leaves no version naming a schema with none stored,
- * and no schema with a gap in its versions.
- */
 const inWriteOrder = (versions: readonly SnapshotVersionValue[]) => {
   const named = new Map<string, Set<string>>();
   for (const { schema, shape } of versions) {
@@ -291,20 +255,12 @@ const inWriteOrder = (versions: readonly SnapshotVersionValue[]) => {
   );
 };
 
-/**
- * The stored `__snapshot` with the indexes the code adds and no hash, and
- * nothing else changed, the mode included. Written before any entity item,
- * it leaves no item naming an index `__snapshot` lacks, and no hash the
- * items no longer match. One that does not read, which only a disposable
- * table's wipe writes over, becomes the code's under the stored mode.
- */
 const widenedSnapshot = (
   record: StoredItem,
   code: SnapshotValue,
 ): Effect.Effect<SnapshotValue> =>
   fromStoredSingle(SnapshotEntities.snapshot.schema, record).pipe(
     Effect.map(({ value }) => {
-      // The single-entity codec's type is wider than the struct it decodes.
       const prior = value as SnapshotValue;
       const taken = new Set(
         [...prior.localSecondaryIndexes, ...prior.globalSecondaryIndexes].map(
@@ -372,7 +328,6 @@ const putsFor = (
   });
 };
 
-/** A stored item the code no longer has becomes a tombstone, under the same condition as any write. */
 const tombstonesFor = (
   desired: readonly Desired[],
   existing: readonly StoredItem[],
@@ -390,11 +345,6 @@ const tombstonesFor = (
 const isConditionFailure = (cause: unknown): cause is ConditionFailure =>
   cause instanceof ConditionFailure;
 
-/**
- * Whether another setup wrote exactly this item since it was read. Then the
- * write's outcome is already there, and nothing it guards is lost: every
- * item that differs keeps its own condition.
- */
 const alreadyWritten = (contract: StdTableContract, item: StoredItem) =>
   contract
     .getItem({ pk: item.pk, sk: item.sk }, { consistent: true })
@@ -408,24 +358,6 @@ const alreadyWritten = (contract: StdTableContract, item: StoredItem) =>
       ),
     );
 
-/**
- * Every write that takes the stored items to the code's, in an order where
- * every prefix joins into a stored snapshot the next setup can compare
- * against, whether it runs this code or the code before, and where
- * `__snapshot` holds the code's hash only once every item matches it:
- *
- * 1. When `__snapshot` is stored and any item below changes,
- *    `widenedSnapshot`: the indexes the code adds, and no hash. With none
- *    stored, the check reads entity and version items under the code's
- *    topology.
- * 2. Versions, in `inWriteOrder`.
- * 3. Entities, which may then name any new index and any new version.
- * 4. Tombstones for the entities, then the versions, the code no longer has.
- *    Only a wipe leads to them, and it leaves no rows a stopped write could
- *    strand: a prefix that does not join is wiped again.
- * 5. `__snapshot` as the code has it, last: its mode, the indexes it
- *    removes, which no entity names by now, and its hash.
- */
 const writesFor = (
   values: SnapshotValues,
   stored: StoredSnapshot,
@@ -448,8 +380,6 @@ const writesFor = (
       ...tombstonesFor(entities, stored.entities, version),
       ...tombstonesFor(versions, stored.versions, version),
     ];
-    // With no item to change, the last write is the only one, and no prefix
-    // needs `__snapshot` widened first.
     const opening =
       record === null || items.length === 0
         ? []
@@ -470,20 +400,6 @@ const writesFor = (
     return [...opening, ...items, ...closing];
   }).pipe(Effect.orDie);
 
-/**
- * Writes the items of the code's snapshot that differ from the stored ones,
- * each under its own condition: `not-exists` for a new item, `updated` against
- * the `_u` read for a changed one. They go in the order `writesFor` gives, so
- * a setup stopped between two writes leaves a stored snapshot the next one
- * reads. A condition that fails means another setup wrote first. An item it
- * wrote just as this one would is left, and the table is read again at the
- * end: the write fails with `ConditionFailure` unless the table then holds
- * exactly this snapshot. The last write records the code's `snapshotHash`
- * in `__snapshot`, and any earlier write to it sets no hash, so a hash
- * stands only over items that all match it.
- * `localIndexOrder` is as `splitTableSnapshot` takes it. Returns how many
- * items were written.
- */
 export const writeTableSnapshot = (
   contract: StdTableContract,
   stored: StoredSnapshot,
@@ -508,16 +424,11 @@ export const writeTableSnapshot = (
           ),
         ),
       );
-    // The closing `__snapshot` write records the hash, so it waits until the
-    // table is known to hold every other item.
     const last = writes.at(-1);
     const closes = last?.item.meta._e === SnapshotEntities.snapshot.name;
     for (const write of closes ? writes.slice(0, -1) : writes)
       yield* put(write);
     let closing = closes && last !== undefined ? [last] : [];
-    // An item left to another setup proves only itself: the other may have
-    // written items this one never read, such as a newer version. The hash
-    // is recorded only if nothing but `__snapshot` is then left to write.
     if (skipped) {
       const after = yield* readStoredSnapshot(contract);
       const remaining = yield* writesFor(values, after, version, hash);

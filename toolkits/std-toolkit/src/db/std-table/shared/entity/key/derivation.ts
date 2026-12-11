@@ -25,7 +25,6 @@ const parts = (read: KeyReader, components: readonly string[]) =>
     return encodeKeyPart(part);
   });
 
-/** Encodes the sort-key components alone, as a query bound or position. */
 export const deriveSortKey = (read: KeyReader, components: readonly string[]) =>
   encodeCompositeKey(parts(read, components));
 
@@ -38,11 +37,6 @@ export const deriveStorageKey = (
   sk: deriveSortKey(read, derivation.sk),
 });
 
-/**
- * Secondary-index keys for every pattern the value belongs to. A pattern whose
- * component is absent — a missing union branch or a `null` step — is sparse:
- * the item is simply not in that index.
- */
 export const deriveStorageIndexes = (
   entity: string,
   patterns: readonly IndexedKeyDerivation[],

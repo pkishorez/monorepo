@@ -9,7 +9,6 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-// `boardId` is part of the task's key: it fills the partition key.
 const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)

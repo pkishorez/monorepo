@@ -11,21 +11,6 @@ import { openInstance, type Instance } from './shared/instance/index.js';
 import { Mutation, Read, type MakeRead } from './read/index.js';
 import { OnOutdated } from './shared/instance/sync/index.js';
 
-/*
- * The engine: what makes a Replica run.
- *
- * 1. Bind    `Replicas.layer` binds Replicas to a Store for as long as its
- *            Layer lives: each `at` then opens an Instance, made on first
- *            use, with what the app's Layer gave its Gate and Strategies.
- *            A Replica bound again while the last binding lives, as a
- *            remount does, uses the newest until it goes.
- * 2. Read    `Replica.read` is a live query over Instances' Collections,
- *            read through an Actor's `data`.
- * 3. Write   `Replica.mutation` is an optimistic action whose answer is
- *            kept in the Instances it changed.
- */
-
-// 1. Bind
 const bind = (
   replica: AnyReplica,
   store: StoreShape,
@@ -55,8 +40,6 @@ const bind = (
         return found.collections;
       },
     };
-    // On top of any binding still alive, as a Layer built again before the
-    // last one is gone does; the one before it comes back once this goes.
     const unpush = replica.binding.push(bound);
     return {
       bound,

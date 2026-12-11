@@ -4,19 +4,6 @@ import { serve } from './serve.js';
 import { filesIn, keptFor, pathOf } from './names.js';
 import type { FromWorker, ToWorker } from './protocol.js';
 
-/*
- * The pool's worker, started by the one page of an origin that holds the
- * pool's lock. It keeps the pool's SQLite files in OPFS through SQLite's
- * own "opfs-sahpool" file system, which needs a dedicated worker and no
- * cross-origin isolation, and which only one worker may hold at a time.
- *
- * A page that held the pool a moment ago may not have let its files go
- * yet, so opening the pool is tried again for a while before it gives up.
- * The pool grows before it fills: each file takes one slot, and its
- * journal another while a write runs. Asks are answered one at a time, in
- * the order they came, since growing the pool waits.
- */
-
 const SPARE = 4;
 
 const GROW_BY = 8;

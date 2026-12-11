@@ -10,8 +10,6 @@ describe('ESchema', () => {
       describe('top-level adoption', () => {
         it.effect('unstamped legacy row folds forward from v1 to latest', () =>
           Effect.gen(function* () {
-            // A schema that was a plain { name } struct before adoption,
-            // then wrapped as an ESchema and evolved twice.
             const User = ESchema.make('User', { name: Schema.String })
               .evolve(
                 'v2',
@@ -32,7 +30,6 @@ describe('ESchema', () => {
               )
               .build();
 
-            // Legacy data persisted under the plain schema — no `_v`.
             const decoded = yield* readEncoded(User, { name: 'Bob' });
 
             expect(decoded).toEqual({
@@ -56,7 +53,6 @@ describe('ESchema', () => {
               )
               .build();
 
-            // `name` is the wrong type for v1 — no fallback, decode rejects.
             const error = yield* Effect.flip(readEncoded(User, { name: 123 }));
             expect(error.message).toBe('Decode failed');
           }),
@@ -77,8 +73,6 @@ describe('ESchema', () => {
       });
 
       describe('adoption under composition', () => {
-        // Address was a plain nested struct before being wrapped as an evolving
-        // schema and evolved to add a `country` field.
         const Address = ESchema.make('Address', {
           street: Schema.String,
           city: Schema.String,
@@ -98,8 +92,6 @@ describe('ESchema', () => {
           'unstamped nested value folds forward through its own chain (parent stamped)',
           () =>
             Effect.gen(function* () {
-              // Order has always been evolving (stamped), but Address was adopted
-              // later: old orders carry an unstamped nested address.
               const Order = EntityESchema.make('Order', 'id', {
                 customer: Schema.String,
                 shippingAddress: Address.schema,
@@ -128,8 +120,6 @@ describe('ESchema', () => {
           'non-isolation: nested evolution changes parent output without parent version change',
           () =>
             Effect.gen(function* () {
-              // The parent itself is a single-version (v1) schema and was never
-              // evolved, yet decoding folds the nested address to its latest shape.
               const Order = EntityESchema.make('Order', 'id', {
                 shippingAddress: Address.schema,
               }).build();
@@ -140,7 +130,6 @@ describe('ESchema', () => {
                 shippingAddress: { street: '1 A St', city: 'LA' },
               });
 
-              // country injected by Address's own migration, parent still v1.
               expect(decoded.shippingAddress).toEqual({
                 street: '1 A St',
                 city: 'LA',
@@ -168,7 +157,6 @@ describe('ESchema', () => {
                 )
                 .build();
 
-              // The entire row predates adoption — neither level is stamped.
               const decoded = yield* readEncoded(Order, {
                 id: 'o1',
                 customer: 'Alice',
@@ -200,8 +188,8 @@ describe('ESchema', () => {
                 _v: 'v1',
                 id: 'o1',
                 addresses: [
-                  { street: 'legacy', city: 'NYC' }, // unstamped -> v1 -> v2
-                  { _v: 'v2', street: 'new', city: 'LA', country: 'CA' }, // stamped
+                  { street: 'legacy', city: 'NYC' },
+                  { _v: 'v2', street: 'new', city: 'LA', country: 'CA' },
                 ],
               });
 

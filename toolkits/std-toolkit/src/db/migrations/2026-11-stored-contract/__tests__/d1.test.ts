@@ -44,7 +44,6 @@ describe('2026-11 stored contract on D1', () => {
       tableName: 'migrated_tasks',
       mode: 'persistent' as const,
     };
-    // As the earlier release left it: the table, a row, and its contract row.
     await Effect.runPromise(SQLite.bind(v1, config).setup);
     await binding.exec(
       "DELETE FROM migrated_tasks WHERE substr(_e, 1, 2) = '__'",

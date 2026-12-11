@@ -37,14 +37,11 @@ const makeBoard = (title = Schema.String) => {
 };
 
 const board = makeBoard();
-// The committed file holds a plain title in v1 and v2; a minimum length on it
-// would refuse stored rows, so it is a breaking edit of both shipped versions.
 const tightened = () => makeBoard(Schema.String.check(Schema.isMinLength(3)));
 
 const file = './fixtures/board.snapshot.json';
 const fixture = new URL('./fixtures/board.snapshot.json', import.meta.url);
 
-/** Runs `body` as if vitest were started with `-u`. */
 const asIfUpdating = async (body: () => Promise<void>) => {
   const state = expect.getState().snapshotState as unknown as {
     _updateSnapshot: string;
@@ -90,7 +87,6 @@ describe('expectTableShippable', () => {
     await expect(expectTableShippable(board, file)).rejects.toThrow(
       /cannot be read as a table snapshot[\s\S]*Restore it from version control/,
     );
-    // An unreadable baseline would otherwise let -u accept a breaking change unseen.
     await asIfUpdating(() =>
       expect(expectTableShippable(tightened(), file)).rejects.toThrow(
         /-u does not replace it/,

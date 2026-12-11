@@ -11,7 +11,6 @@ const Task = EntityESchema.make('Task', 'taskId', {
   status: Schema.Literals(['open', 'done']),
 }).build();
 
-// The last release had no byStatus pattern. This release adds it on GSI1.
 const lastRelease = StdTable.define('board')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
@@ -67,7 +66,6 @@ export default Proof.make({
       const [repaired] = yield* Stream.runCollect(StdTable.scan(App));
       const rechecked = yield* StdTable.drift(App, repaired!);
       const after = yield* openTasks;
-      // The next real write is the first thing a subscriber hears.
       const finished = yield* App.entities.tasks.getAndUpdate(
         { boardId: 'work', taskId: 't1' },
         { status: 'done' },

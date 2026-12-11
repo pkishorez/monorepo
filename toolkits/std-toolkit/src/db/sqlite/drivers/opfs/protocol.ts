@@ -4,12 +4,6 @@ import type {
   SQLiteValue,
 } from '../../shared/database/index.js';
 
-/*
- * What a page asks the pool's worker, and what it answers. Every ask is
- * whole, so it can go to the worker over any page that holds it: a write
- * of several statements is one `Transaction`, never a BEGIN sent alone.
- */
-
 export type Op =
   | {
       readonly _tag: 'Run';
@@ -32,7 +26,6 @@ export type Op =
   | { readonly _tag: 'Bytes'; readonly file: string }
   | { readonly _tag: 'Remove'; readonly file: string };
 
-/** A failure, as it crosses to the page: `index` for a statement that changed the wrong number of rows. */
 export interface Failure {
   readonly name: string;
   readonly message: string;
@@ -50,7 +43,6 @@ export type Value =
   | readonly SQLiteRow[]
   | readonly string[];
 
-/** Between the page and its worker. */
 export type ToWorker = { readonly n: number; readonly op: Op };
 
 export type FromWorker =
@@ -58,7 +50,6 @@ export type FromWorker =
   | { readonly _tag: 'Unavailable'; readonly failure: Failure }
   | { readonly _tag: 'Answer'; readonly n: number; readonly reply: Reply };
 
-/** Between the pages of one origin, on the pool's BroadcastChannel. */
 export type Wire =
   | { readonly _tag: 'Leading'; readonly page: string }
   | {

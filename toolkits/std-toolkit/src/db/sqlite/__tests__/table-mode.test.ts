@@ -13,7 +13,6 @@ import { inMemoryDrivers } from './drivers.js';
 const TaskV1 = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
-// Editing a shipped version is breaking: rows stored under it may not read.
 const TaskEdited = EntityESchema.make('Task', 'taskId', {
   title: Schema.String.check(Schema.isMaxLength(3)),
 }).build();
@@ -41,7 +40,6 @@ const setup = (
 ) =>
   Effect.runPromise(Effect.exit(SQLite.bind(table, { database, mode }).setup));
 
-/** The layer never reads the mode, so any mode binds the table to write to it. */
 const layer = (
   database: SQLiteDriver,
   table: Parameters<typeof SQLite.bind>[0],
@@ -57,7 +55,6 @@ const insertTask = (database: SQLiteDriver, table: Tasks, taskId = 't1') =>
 const query = (database: SQLiteDriver, sql: string) =>
   Effect.runPromise(database.all(sql));
 
-/** The app's rows, without the internal entities' items. */
 const rowCount = async (database: SQLiteDriver) =>
   Number(
     (
@@ -68,7 +65,6 @@ const rowCount = async (database: SQLiteDriver) =>
     )[0]?.n,
   );
 
-/** Everything setup could change: the schema, and every row, internal ones too. */
 const everything = async (database: SQLiteDriver) => ({
   schema: await query(
     database,
@@ -130,8 +126,6 @@ describe.each(inMemoryDrivers)('SQLite setup on %s', (_, makeDriver) => {
       await insertTask(database, before);
       const recorded = await everything(database);
 
-      // A breaking edit that also adds a secondary index: the index waits for
-      // the check, so the refusal leaves it out.
       const table = StdTable.define('tasks')
         .primary('pk', 'sk')
         .gsi('GSI1', 'GSI1PK', 'GSI1SK')
@@ -185,7 +179,6 @@ describe.each(inMemoryDrivers)('SQLite setup on %s', (_, makeDriver) => {
       expect(columns.map(({ name }) => name)).toEqual(
         expect.arrayContaining(['GSI1PK', 'GSI1SK']),
       );
-      // The new snapshot is recorded: the same code is now unchanged.
       const recorded = await everything(database);
       await setup(database, tasks(TaskV1, true), 'persistent');
       expect(await everything(database)).toEqual(recorded);
@@ -221,8 +214,6 @@ describe.each(inMemoryDrivers)('SQLite setup on %s', (_, makeDriver) => {
       const after = StdTable.make(table, {
         tasks: table.entity(TaskV1).primary().build(),
       });
-      // Every run is refused the same way: none records a snapshot that
-      // would claim the code's primary key.
       for (let run = 0; run < 2; run++) {
         const failure = failureOf(await setup(database, after, 'persistent'));
         expect(failure).toMatchObject({ _tag: 'OperationFailure' });
@@ -295,7 +286,6 @@ describe.each(inMemoryDrivers)('SQLite setup on %s', (_, makeDriver) => {
       const listed = await query(database, 'PRAGMA index_list("tasks")');
       expect(listed.map(({ name }) => name)).toContain('idx_tasks_GSI1');
 
-      // The new snapshot is recorded: setting up again keeps what is written now.
       await Effect.runPromise(
         after.entities.tasks
           .insert({ taskId: 't2', title: 'ok' })
@@ -386,8 +376,6 @@ describe.each(inMemoryDrivers)('SQLite setup on %s', (_, makeDriver) => {
   });
 
   describe('setups that race', () => {
-    // Every statement yields first, so two setups interleave statement by
-    // statement, as two processes on one database file would.
     const interleaved = (database: SQLiteDriver): SQLiteDriver => ({
       run: (sql, parameters) =>
         Effect.yieldNow.pipe(Effect.andThen(database.run(sql, parameters))),
@@ -428,8 +416,6 @@ describe.each(inMemoryDrivers)('SQLite setup on %s', (_, makeDriver) => {
       await setup(database, before, 'disposable');
       await insertTask(database, before);
 
-      // Right after the stale setup reads `__snapshot`, a newer one promotes
-      // the table and writes a row the stale setup has never seen.
       let raced = false;
       const racing: SQLiteDriver = {
         ...database,

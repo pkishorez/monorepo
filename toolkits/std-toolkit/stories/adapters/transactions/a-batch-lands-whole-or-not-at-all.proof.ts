@@ -53,7 +53,6 @@ export default Proof.make({
         title: 'Ship',
         status: 'open',
       });
-      // t2 already exists: this op refuses.
       const duplicate = yield* App.entities.tasks.tx.insert({
         taskId: 't2',
         boardId: 'work',

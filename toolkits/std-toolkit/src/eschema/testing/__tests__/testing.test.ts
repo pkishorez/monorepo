@@ -74,7 +74,6 @@ describe('expectUpgradable', () => {
       }))
       .build();
     await expect(expectUpgradable(Task)).resolves.toBeUndefined();
-    // An object path compares by content: the round trip copies it.
     const Kept = EntityESchema.make('Kept', 'keptId', {
       owner: Schema.Struct({ teamId: Schema.String }),
     })

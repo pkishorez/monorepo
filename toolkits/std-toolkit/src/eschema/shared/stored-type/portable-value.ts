@@ -1,4 +1,3 @@
-/** Where and why an encoded value is not plain JSON. */
 export interface NonPortableValue {
   readonly path: string;
   readonly detail: string;
@@ -12,14 +11,6 @@ const isPlainObject = (value: object): boolean => {
 const pathOf = (path: readonly (string | number)[]) =>
   path.length === 0 ? '/' : `/${path.join('/')}`;
 
-/**
- * The first part of an encoded value that JSON cannot hold unchanged: a
- * non-finite number, `undefined`, a bigint, symbol, or function, a sparse
- * array or one with extra properties, a circular reference, a symbol key, a
- * non-enumerable property, a `toJSON` method, or an object that is not plain
- * (a `Date`, a `Map`, a class instance). Every store and transport receives the encoded
- * form, so a value that passes here reads back as it was written everywhere.
- */
 export function findNonPortableValue(
   value: unknown,
 ): NonPortableValue | undefined {
@@ -46,8 +37,6 @@ export function findNonPortableValue(
     }
     if (current === null) return undefined;
     if (ancestors.has(current)) return at('a circular reference');
-    // JSON writes only own enumerable string keys and calls `toJSON`;
-    // anything else it drops or replaces, so refuse it instead.
     if (Object.getOwnPropertySymbols(current).length > 0) {
       return at('a symbol key is not written by JSON');
     }

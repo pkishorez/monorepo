@@ -1,12 +1,6 @@
 import { Schema } from 'effect';
 import { ESchema, SnapshotTypeSchema } from '../../../eschema/index.js';
 
-/**
- * One version as it is stored: the snapshot type of its encoded side. For a
- * struct or entity ESchema that is the struct of its fields, and for a value
- * ESchema the value's own type; the `_v` stamp and the `{ _v, _value }`
- * envelope are implied by the kind.
- */
 const ESchemaVersionSchema = Schema.Struct({
   version: Schema.String,
   shape: SnapshotTypeSchema,

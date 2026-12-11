@@ -22,7 +22,6 @@ beforeAll(async () => {
     d1Databases: ['DB'],
   });
   binding = await miniflare.getD1Database('DB');
-  // Compile against Cloudflare's own binding type as well as exercising D1.
   driver = makeD1SQLite({ database: binding });
 }, 30_000);
 

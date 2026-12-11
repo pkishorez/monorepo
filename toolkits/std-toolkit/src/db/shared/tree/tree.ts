@@ -1,32 +1,10 @@
 import type { Context } from 'effect';
 import { Effect, Exit, Layer } from 'effect';
 
-/*
- * Every database an app keeps, listed in one place, one level at a time,
- * wherever the databases live: IndexedDB, or SQLite files on OPFS. A level
- * has databases of its own and groups below it, one copy of the group per
- * id: `connect:device`, then `connect:account:<id>:saved`. Names are built
- * from the list, so no one writes one by hand, and a level hands the one
- * below it only its own copy. A group keeps the ids it is told to, and
- * deletes everything else under it: every other id, and every name the
- * list no longer has. The root's own names the list drops go when its
- * Layer is built with `tidy`.
- *
- * A listed name owns its family: itself and every database named under it
- * with `/`, as a Replica Store placed at a level names its own
- * (`connect:account:a:replica/todos·c1`). What follows the `/` is the
- * owner's to name, `:` included, so it is never read as a level.
- *
- * A Catalog is where the databases live: it opens one by name, lists every
- * name it holds and deletes one.
- */
-
 const SEPARATOR = ':';
 const FAMILY = '/';
 
-/** Where a tree's databases live: `connect` opens one, `names` lists them all, `remove` deletes one. */
 export interface Catalog<Connection> {
-  /** What the catalog is, for errors: `IndexedDB`. */
   readonly kind: string;
   readonly connect: (name: string) => Connection;
   readonly names: Effect.Effect<ReadonlyArray<string>, unknown>;
@@ -73,9 +51,10 @@ export interface Group<E, Connection> {
   readonly at: (id: string) => LevelOf<E, Connection>;
   /**
    * Deletes every id not in `keep`, with everything under it, and every
-   * database under a kept id that the list no longer names. It answers the
-   * names it deleted. The caller says what it keeps, never what it drops,
-   * so a database no one remembers still goes.
+   * database under a kept id that the list no longer names.
+   *
+   * It answers the names it deleted. The caller says what it keeps, never what
+   * it drops, so a database no one remembers still goes.
    */
   readonly keep: (
     ids: ReadonlyArray<string>,
@@ -83,17 +62,7 @@ export interface Group<E, Connection> {
 }
 
 export interface UnderOptions {
-  /**
-   * Empty the root first: every database under it deleted, listed or not,
-   * so whatever runs on it starts with nothing, as a test or a Story does.
-   * One it cannot delete is a defect.
-   */
   readonly fresh?: boolean;
-  /**
-   * Tidy the root as the Layer is built: the database named `root` itself
-   * and every one under it that the list does not name, such as one a past
-   * release kept, deleted. One it cannot delete is left for the next build.
-   */
   readonly tidy?: boolean;
 }
 
@@ -123,8 +92,6 @@ const deleteWhere = <C>(
 ) =>
   Effect.gen(function* () {
     const names = (yield* catalog.names).filter(doomed);
-    // One that cannot be deleted does not keep the rest: each is tried, and
-    // the first failure is answered once all have been.
     const exits = yield* Effect.forEach(names, (name) =>
       Effect.exit(catalog.remove(name)),
     );
@@ -133,7 +100,6 @@ const deleteWhere = <C>(
     return names;
   });
 
-/** The levels of a name below a prefix: its family's owner, split on `:`. */
 const levelsOf = (name: string): string[] => {
   const family = name.indexOf(FAMILY);
   return (family === -1 ? name : name.slice(0, family)).split(SEPARATOR);
@@ -194,7 +160,6 @@ export const each = <
   groups: Groups = {} as Groups,
 ): Each<Names, Groups> => checked({ _tag: 'Each', names, groups });
 
-/** The shape check `under` puts on a Service: its shape is the level of its `list`. */
 export type ShapedByItsList<S extends { readonly list: Each }, Connection> = [
   Context.Service.Shape<S>,
 ] extends [LevelOf<S['list'], Connection>]
@@ -203,10 +168,6 @@ export type ShapedByItsList<S extends { readonly list: Each }, Connection> = [
     : { readonly 'its shape must be the level of its list': never }
   : { readonly 'its shape must be the level of its list': never };
 
-/**
- * The Layer of a Service whose static `list` is an app's databases, every
- * one named under `root` in `catalog`.
- */
 export const under = <
   S extends Context.Key<any, any> & { readonly list: Each },
   Connection,

@@ -58,7 +58,6 @@ const makeTopologyBuilder = <
   },
 });
 
-/** What `__snapshot` reads before setup first writes it. */
 const snapshotDefault = (
   logicalName: string,
   topology: MutableTopology,
@@ -77,14 +76,10 @@ const snapshotDefault = (
 };
 
 interface Registry {
-  /** The table's own snapshot entities (ADR 0020), defined with the table. */
   readonly internal: readonly RegisteredEntity[];
-  /** Every app entity built on the table so far, in build order. */
   readonly defined: RegisteredEntity[];
 }
 
-// Private to this module: only `StdTable.make` and setup read it, to check
-// that a StdTable holds every entity defined on its table (ADR 0009).
 const registries = new WeakMap<object, Registry>();
 
 const registryOf = (table: TableDefinition): Registry => {
@@ -96,12 +91,10 @@ const registryOf = (table: TableDefinition): Registry => {
   return registry;
 };
 
-/** The table's own snapshot entities, which every StdTable holds first. */
 export const internalEntities = (
   table: TableDefinition,
 ): readonly RegisteredEntity[] => registryOf(table).internal;
 
-/** Every app entity defined on the table so far, in definition order. */
 export const definedEntities = (
   table: TableDefinition,
 ): readonly RegisteredEntity[] => [...registryOf(table).defined];
@@ -141,7 +134,6 @@ const makeTableDefinition = <Name extends string>(
     },
   } as TableDefinition<Name>;
   registries.set(table, { internal, defined });
-  // The table's own snapshot (ADR 0020), before any entity of the app's.
   makeSingleEntityBuilder(table, SnapshotRecord, addInternal).default(
     snapshotDefault(logicalName, topology),
   );

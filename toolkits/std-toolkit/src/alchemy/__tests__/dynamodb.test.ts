@@ -4,8 +4,6 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { StdTable } from '../../db/std-table/table/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
 
-// Each fake resource's `tableName` is an output of the resource itself, so a
-// resource fed it is ordered after the one it came from.
 const { declared, fakeResource } = vi.hoisted(() => {
   const declared: { id: string; props: Record<string, unknown> }[] = [];
   const fakeResource = async () => {

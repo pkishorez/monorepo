@@ -43,17 +43,10 @@ export type ValueEnvelopeEncoded<
   readonly _value: ValueSchemaEncoded<TSchema>;
 };
 
-/**
- * Type-level enforcement that a schema name is a non-empty string.
- */
 export type ForbidEmptyName<N extends string> = N extends ''
   ? { 'Schema name must not be empty.': never }
   : unknown;
 
-/**
- * Type-level enforcement that fields are never optional and never admit
- * `undefined`. Absence must be modeled as `null` via `Schema.NullOr`.
- */
 export type ForbidOptionalFields<T> = {
   [K in keyof T]: T[K] extends { readonly '~type.optionality': 'optional' }
     ? 'Optional fields are forbidden. Model absence with Schema.NullOr(...).'
@@ -64,9 +57,6 @@ export type ForbidOptionalFields<T> = {
       : T[K];
 };
 
-/**
- * Type-level enforcement that a value schema never admits `undefined`.
- */
 export type ForbidUndefinedValue<S extends ValueSchema> = S extends {
   readonly '~type.optionality': 'optional';
 }
@@ -91,10 +81,6 @@ export type ForbidUnderscorePrefixValue<S extends ValueSchema> = S extends {
   ? { readonly fields: ForbidUnderscorePrefix<F> }
   : unknown;
 
-/**
- * Type-level enforcement that the schema must not contain the ID field.
- * The ID field is automatically added by EntityESchema and is reserved.
- */
 export type ForbidIdField<T, IdField extends string> = {
   [K in keyof T]: K extends IdField
     ? `Field "${IdField}" is reserved as the ID field and cannot be in the schema.`
@@ -126,8 +112,6 @@ export type ValueEvolution = {
   migration: ((prev: any) => any) | null;
 };
 
-// ─── Entity schemas ─────────────────────────────────────────────────────────
-
 type EntitySchemaWith<T, E, M> = Schema.Codec<
   { readonly value: T; readonly meta: M },
   { readonly value: Omit<E, '_v'>; readonly meta: M }
@@ -143,11 +127,6 @@ export type SingleEntitySchemaOf<T, E> = EntitySchemaWith<
   SingleEntityMeta
 >;
 
-// ─── Any* type aliases ──────────────────────────────────────────────────────
-
-/**
- * Widest type — matches any ESchema (base, SingleEntity, or Entity).
- */
 /**
  * An ESchema's `schema`: an Effect Schema whose constructor takes the latest
  * value, so an RPC payload or `make` built from it is typed.
@@ -204,9 +183,6 @@ export interface AnyEntityESchema<
   readonly idField: Id;
 }
 
-/**
- * Matches any ValueESchema.
- */
 export interface AnyValueESchema<
   V extends string = string,
   S extends ValueSchema = any,
@@ -222,8 +198,6 @@ export interface AnyValueESchema<
 
 export type AnyEvolvingSchema = AnyESchema | AnyEntityESchema | AnyValueESchema;
 
-// ─── Type extractors ────────────────────────────────────────────────────────
-
 export type ESchemaType<T extends AnyEvolvingSchema> = T['Type'];
 
 export type ESchemaEncoded<T extends AnyEvolvingSchema> = T['Encoded'];
@@ -236,7 +210,4 @@ export type ESchemaIdField<T extends AnyEntityESchema> =
     ? Id
     : never;
 
-/**
- * Extracts the name from any named evolving schema.
- */
 export type ESchemaName<T extends { readonly name: string }> = T['name'];

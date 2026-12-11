@@ -119,7 +119,6 @@ function editLine(edit: SnapshotChange['edits'][number]): string {
   return `${location}: ${valueLabel(edit.before)} → ${valueLabel(edit.after)}`;
 }
 
-/** One line naming a change, such as `Task v1 edited`: the subject and the action. */
 export function changeLabel(change: SnapshotChange): string {
   return `${subjectLabel(change)} ${change.action}`;
 }

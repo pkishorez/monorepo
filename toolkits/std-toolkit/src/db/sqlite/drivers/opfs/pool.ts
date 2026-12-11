@@ -14,30 +14,6 @@ import type {
   Wire,
 } from './protocol.js';
 
-/*
- * A pool of SQLite files in OPFS, shared by every page of one origin: a
- * tab, an app's frame, a hidden page. SQLite's OPFS file system lets only
- * one worker hold the files, so one page leads.
- *
- * 1. Wait    Every page on screen that uses the pool asks for its Web
- *            Lock, so they queue for it.
- * 2. Lead    The page holding the lock starts the worker, answers every
- *            other page's asks through it, and says it leads.
- * 3. Ask     Any other page sends each ask over the pool's
- *            BroadcastChannel and waits for the answer named for it. When
- *            a page starts leading, every page sends again what is still
- *            unanswered.
- *
- * A page that goes lets the lock go with it, and the next page waiting
- * leads. So does a page that leaves the screen: it finishes what it was
- * asked, stops its worker and lets the lock go, since a browser may freeze
- * a hidden page, which would then hold the lock and answer no one. It
- * queues again when it is back on screen. Every ask is whole (a write is one transaction), so it never
- * spans two leaders. One answered by a leader that went before its answer
- * arrived is asked again of the next: a write's `expectedChanges` then
- * fails it rather than writing twice.
- */
-
 /** The pool's files, by name: a driver for one, every name, a file's size, and deleting one. */
 export interface SQLitePool {
   readonly driver: (file: string) => SQLiteDriver;
@@ -65,7 +41,6 @@ type Worker = {
   terminate(): void;
 };
 
-/** Whether the page is on screen, and word when that changes. */
 export interface PageShown {
   readonly now: () => boolean;
   readonly onChange: (listener: () => void) => void;

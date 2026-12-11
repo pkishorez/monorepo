@@ -33,12 +33,6 @@ const scanSegment = (
     ),
   );
 
-/**
- * Each segment is its own paginated sub-stream; non-DynamoDB adapters answer
- * every segment but 0 with an immediate empty page, so merging never
- * duplicates rows. The internal entities' items describe the table, not its
- * rows, so a scan skips them.
- */
 export const scanStream = (
   contract: StdTableContract,
   parallelism: number,

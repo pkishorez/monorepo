@@ -4,7 +4,6 @@ import { StdTable } from '@kestack/std-toolkit/db';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 
-// Last release: v1 settings. This release: v2 adds a font size.
 const SettingsV1 = ESchema.make('Settings', {
   theme: Schema.Literals(['light', 'dark']),
 }).build();
@@ -14,7 +13,6 @@ const Settings = ESchema.make('Settings', {
   .evolve('v2', { fontSize: Schema.Finite }, (v1) => ({ ...v1, fontSize: 14 }))
   .build();
 
-// Two builds of the app over the same logical table.
 const lastRelease = StdTable.define('app').primary('pk', 'sk').build();
 const oldSettings = lastRelease
   .singleEntity(SettingsV1)

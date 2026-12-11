@@ -10,7 +10,6 @@ const Task = EntityESchema.make('Task', 'taskId', {
   assignee: Schema.String,
 }).build();
 
-// An LSI orders a board differently; a GSI reaches across boards.
 const table = StdTable.define('board')
   .primary('pk', 'sk')
   .lsi('LSI1', 'LSI1SK')

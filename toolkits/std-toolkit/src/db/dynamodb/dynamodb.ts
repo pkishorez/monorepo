@@ -51,14 +51,19 @@ export interface DynamoDBBindConfig extends DynamoDBConfig {
 
 export interface DynamoDBBinding<Name extends string = string> {
   readonly tableName: string;
-  /** Reads and writes the table. Providing it never touches the table's schema. */
+  /**
+   * Reads and writes the table.
+   *
+   * Providing it never touches the table's schema.
+   */
   readonly layer: Layer.Layer<StdTableService<Name>>;
   /**
-   * Creates the table when it is missing and waits until it is active,
-   * refuses one whose keys differ from the code's, then checks the snapshot
-   * the table keeps in its own internal entities (ADR 0020) and records the
-   * code's. A DynamoDB table is never wiped or re-keyed here: deployed tables
-   * evolve through `DynamoDB.table` in `@kestack/std-toolkit/alchemy`.
+   * Creates the table when it is missing, then checks it against the snapshot
+   * it keeps.
+   *
+   * It refuses a table whose keys differ from the code's, and never wipes or
+   * re-keys one: deployed tables evolve through `DynamoDB.table` in
+   * `@kestack/std-toolkit/alchemy`.
    */
   readonly setup: Effect.Effect<
     void,
@@ -66,7 +71,6 @@ export interface DynamoDBBinding<Name extends string = string> {
   >;
 }
 
-/** The layer for any source with the table's topology. */
 const dynamoDBLayer = <Name extends string>(
   table: DynamoTable<Name>,
   config: DynamoDBConfig,
@@ -114,8 +118,6 @@ const setUpTable = (table: DynamoBindTable, config: DynamoDBBindConfig) =>
       return yield* Effect.fail(
         new SetupRefused(meta.logicalName, 'keys-differ'),
       );
-    // The internal entities have no secondary keys, so the check reads and
-    // writes through the primary key alone.
     yield* checkTableSnapshot({
       contract: makeTableContract(
         client,
@@ -129,8 +131,6 @@ const setUpTable = (table: DynamoBindTable, config: DynamoDBBindConfig) =>
       snapshot: captureTable(table as unknown as SnapshotSource),
       mode: config.mode,
       localIndexOrder: Object.keys(meta.localSecondaryIndexes),
-      // A DynamoDB table is never wiped, so rows found with no snapshot are
-      // kept under the code's, as the Alchemy deploy does.
       hasRows: Effect.succeed(false),
       backfill: 'keep',
       wipe: () =>
@@ -138,7 +138,11 @@ const setUpTable = (table: DynamoBindTable, config: DynamoDBBindConfig) =>
     });
   });
 
-/** Binds a StdTable to one DynamoDB table. Nothing connects until it is used. */
+/**
+ * Binds a StdTable to one DynamoDB table.
+ *
+ * Nothing connects until it is used.
+ */
 const bind = <Name extends string>(
   table: DynamoBindTable<Name>,
   config: DynamoDBBindConfig,
@@ -149,9 +153,10 @@ const bind = <Name extends string>(
 });
 
 /**
- * Adapter-native: creates the table with its full topology when it is
- * missing and waits until it is active. In production the Alchemy DynamoDB
- * target owns the table; this exists for local DynamoDB in tests and stories.
+ * Creates the table with every index when it is missing, and waits until it is
+ * active.
+ *
+ * For DynamoDB Local in tests. A deployed table is made by `DynamoDB.table`.
  */
 const createTable = (
   table: DynamoTable | { readonly meta: DynamoTable },
@@ -163,7 +168,7 @@ const createTable = (
     config.tableName,
   );
 
-/** Adapter-native: deletes the physical table. The counterpart of `createTable`. */
+/** Deletes the physical table, as `createTable` makes it. */
 const deleteTable = (
   config: DynamoDBConfig,
 ): Effect.Effect<void, DynamoDBNativeError> =>

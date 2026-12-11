@@ -17,14 +17,6 @@ import { Replica } from '../index.js';
 import { Replicas } from '../engine/index.js';
 import { Store } from '../shared/store/index.js';
 
-/*
- * One small world to test Replica in: a Backend that serves wallets and
- * entries per account and counts every read, and a "tab": a Pocket Replica,
- * its Reads and a Transfer, and a Page Actor reading them through `data`.
- * Each tab makes its own Pocket, as each browser tab loads its own code, so
- * two tabs share only the Store.
- */
-
 export const Wallet = EntityESchema.make('Wallet', 'id', {
   account: Schema.String,
   name: Schema.String,
@@ -40,7 +32,6 @@ export const Entry = EntityESchema.make('Entry', 'id', {
 
 export type Wire = Entity<unknown>;
 
-/** The Backend: every Entity it holds, in encoded form, and each read of it. */
 export const makeBackend = () => {
   let clock = 0;
   const held: Wire[] = [];
@@ -50,11 +41,9 @@ export const makeBackend = () => {
     readonly after: string | null;
     readonly wallet?: string;
   }> = [];
-  /** While set, every read fails with it. */
   let failing: string | null = null;
   const nextU = () => String(++clock).padStart(10, '0');
 
-  /** Keeps an Entity at its latest version, or at the version given. */
   const put = <S extends AnyEntityESchema>(
     schema: S,
     value: S['Type'],
@@ -116,7 +105,6 @@ export const makeBackend = () => {
     fail: (message: string | null) => {
       failing = message;
     },
-    /** The reads of one Window. */
     readsOf: (wallet: string) => reads.filter((each) => each.wallet === wallet),
   };
 };
@@ -124,11 +112,8 @@ export const makeBackend = () => {
 export type Backend = ReturnType<typeof makeBackend>;
 
 export interface TabOptions {
-  /** How long an Instance or a Window runs on once nothing uses it: 50 milliseconds unless given. */
   readonly gcTime?: Duration.Input;
-  /** Whether the Gate starts open. */
   readonly gate?: boolean;
-  /** How often Strategies poll: 20 milliseconds unless given. */
   readonly pollEvery?: Duration.Input;
 }
 
@@ -146,13 +131,11 @@ export const entry = (
   account = 'a',
 ) => ({ id, account, walletId, amount: date, date });
 
-/** One tab: its own Pocket, Reads, Transfer and Page. */
 export const makeTab = (backend: Backend, options: TabOptions = {}) => {
   const gate = Effect.runSync(SubscriptionRef.make(options.gate ?? true));
   const pollEvery = options.pollEvery ?? '20 millis';
   let answer = Deferred.makeUnsafe<'ok' | 'refuse'>();
   Deferred.doneUnsafe(answer, Effect.succeed('ok'));
-  /** The Window each read this tab made was for, or `null` for the wallets. */
   const reads: Array<string | null> = [];
   const fetch =
     (entity: string, walletId?: string) =>
@@ -289,7 +272,6 @@ export const makeTab = (backend: Backend, options: TabOptions = {}) => {
 
   return {
     reads,
-    /** How many reads of one Window this tab made. */
     readsOf: (walletId: string) =>
       reads.filter((each) => each === walletId).length,
     Pocket,
@@ -298,7 +280,6 @@ export const makeTab = (backend: Backend, options: TabOptions = {}) => {
     Transfer,
     PageLive,
     setGate: (open: boolean) => SubscriptionRef.set(gate, open),
-    /** The next Transfer waits for the reply before the Backend answers. */
     holdAnswer: () => {
       answer = Deferred.makeUnsafe();
       return (reply: 'ok' | 'refuse') =>
@@ -311,7 +292,6 @@ export type Tab = ReturnType<typeof makeTab>;
 
 type DataEntry = { readonly status: string; readonly value: any };
 
-/** Runs a tab's Page on a Store, bound by `Replicas.layer`, which `extra` is given to. */
 export const start = (
   tab: Tab,
   store: Layer.Layer<Store>,
@@ -336,7 +316,6 @@ export const start = (
     };
   });
 
-/** The rows a data entry holds, when it holds a value. */
 export const rowsOf = (entry: DataEntry | undefined) =>
   (entry?.value?.value ?? []) as ReadonlyArray<Record<string, unknown>>;
 
@@ -346,26 +325,17 @@ export const idsOf = (entry: DataEntry | undefined) =>
 export const balances = (entry: DataEntry | undefined) =>
   Object.fromEntries(rowsOf(entry).map((row) => [row.id, row.balance]));
 
-/** Waits until the assertion holds, as the app settles. */
 export const eventually = (assertion: () => void, timeout = 3000) =>
   Effect.promise(() => vi.waitFor(assertion, { timeout, interval: 5 }));
 
 export const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
-/**
- * A Store over another that breaks when told: its next reads of a whole
- * Collection fail or wait, and its next transactions lose a race.
- */
 export const faulty = (base: Layer.Layer<Store>) => {
   const faults = {
-    /** How many of the next reads of a whole Collection fail. */
     failReads: 0,
-    /** While set, a read of a whole Collection reads, then waits for it before answering. */
     holdReads: null as Deferred.Deferred<void> | null,
-    /** Told when a held read has read. */
     readHeld: Deferred.makeUnsafe<void>(),
-    /** How many of the next transactions fail as if another writer moved an item first. */
     loseRaces: 0,
   };
   const whole = (request: QueryRequest) => request.index === undefined;
@@ -428,7 +398,6 @@ export const faulty = (base: Layer.Layer<Store>) => {
   return { layer, faults };
 };
 
-/** Every status a data entry was set, in order, as the Page changes. */
 export const statusesOf = (
   page: Effect.Success<ReturnType<typeof start>>,
   entry: 'wallets' | 'entries',
@@ -442,6 +411,5 @@ export const statusesOf = (
   return seen;
 };
 
-/** The Store a Layer gives. */
 export const storeOf = (store: Layer.Layer<Store>) =>
   Effect.provide(Effect.service(Store), store);

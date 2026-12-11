@@ -8,7 +8,6 @@ const Task = EntityESchema.make('Task', 'taskId', {
   boardId: Schema.String,
   title: Schema.String,
 }).build();
-// The mistake: priority written into v1 instead of added as v2.
 const TaskEditedInPlace = EntityESchema.make('Task', 'taskId', {
   boardId: Schema.String,
   title: Schema.String,
@@ -35,7 +34,6 @@ export default Proof.make({
   critical: true,
   prepare: Effect.gen(function* () {
     const accepted = TableSnapshot.capture(Shipped);
-    // A row the shipped code wrote.
     const shippedRow = {
       _v: 'v1',
       taskId: 't1',

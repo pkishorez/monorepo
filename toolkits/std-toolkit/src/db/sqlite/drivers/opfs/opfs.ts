@@ -10,12 +10,6 @@ import {
 import type { SQLiteDriver } from '../../shared/database/index.js';
 import { opfsPool, type SQLitePool } from './pool.js';
 
-/*
- * SQLite files in OPFS, one per database, kept as the database tree
- * (`db/tree`) lists them: the same names, groups, `keep` and `tidy` as
- * `IDB.under`, over a pool's files instead of IndexedDB's databases.
- */
-
 export interface OpfsUnderOptions extends UnderOptions {
   readonly pool: SQLitePool;
 }

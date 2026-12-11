@@ -21,8 +21,9 @@ export type SetupRefusedReason =
   | 'keys-differ';
 
 /**
- * Setup refused to touch a persistent table. It never wipes: the fix is a
- * code change, or a new physical table name.
+ * Setup refused to touch a persistent table.
+ *
+ * It never wipes one: the fix is a code change, or a new physical table name.
  */
 export class SetupRefused extends Error {
   readonly _tag = 'SetupRefused';

@@ -1,6 +1,5 @@
 import type { Manifest, Shape } from './schemas.js';
 
-// TypeScript reserved words that need prefixing
 const TYPESCRIPT_RESERVED_WORDS = new Set([
   'Date',
   'String',
@@ -40,7 +39,6 @@ const TYPESCRIPT_RESERVED_WORDS = new Set([
   'export',
 ]);
 
-// Fields that support streaming in DynamoDB
 const STREAMING_FIELDS = new Set(['StreamSpecification', 'Stream']);
 
 export interface TypeGenOptions {
@@ -135,7 +133,6 @@ export function generateTypeReference(
     outputShapes,
   } = options;
 
-  // Handle Smithy built-in types
   const builtinTypeMap: Record<string, string> = {
     'smithy.api#Unit': '{}',
     'smithy.api#String': 'string',
@@ -154,7 +151,6 @@ export function generateTypeReference(
     return builtinTypeMap[target];
   }
 
-  // Handle Blob type specially for streaming
   if (target === 'smithy.api#Blob') {
     if (memberName && shouldSupportStreaming(memberName, '')) {
       if (contextShapeName && inputShapes && outputShapes) {
@@ -169,7 +165,6 @@ export function generateTypeReference(
     return 'Uint8Array | string';
   }
 
-  // Check if target exists in manifest shapes
   const targetShape = manifest.shapes[target];
   if (!targetShape) {
     throw new Error(`Cannot resolve type reference: ${target}`);

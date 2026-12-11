@@ -16,9 +16,7 @@ import type { Providers } from '../shared/collection/index.js';
 interface D1TableOptions {
   readonly table: TableSource;
   readonly database: Cloudflare.D1.Database;
-  /** Physical table name inside the database. Defaults to the logical name. */
   readonly tableName?: string;
-  /** Required: whether this table's data must survive every schema change. */
   readonly mode: TableMode;
 }
 
@@ -27,7 +25,6 @@ interface D1TableProps {
   readonly tableName: string;
   readonly mode: TableMode;
   readonly snapshot: unknown;
-  /** The order the table declares its local secondary indexes in, which the snapshot does not keep. */
   readonly localIndexOrder: readonly string[];
 }
 
@@ -41,8 +38,6 @@ export type D1Table = Resource<
 
 export const D1Table = Resource<D1Table>('StdToolkit.D1.Table');
 
-// SQLite setup keeps the local secondary indexes in the order the topology
-// lists them.
 const topologyFromSnapshot = (
   snapshot: TableSnapshot,
   localIndexOrder: readonly string[],
@@ -84,9 +79,6 @@ export const setUpD1Table = <R>(
     return props;
   });
 
-// Under `alchemy dev`, QueryDatabaseLocal boots a workerd process per query
-// over the database's one SQLite file. Two at once lock each other out with
-// SQLITE_BUSY, so setup sends its queries one at a time.
 const oneAtATime = (driver: SQLiteDriver): SQLiteDriver => {
   const semaphore = Semaphore.makeUnsafe(1);
   return {
@@ -99,7 +91,6 @@ const oneAtATime = (driver: SQLiteDriver): SQLiteDriver => {
 
 const openD1 = (databaseId: string) =>
   Effect.gen(function* () {
-    // QueryDatabaseLocal expects a database id accessor from the resource.
     const database = {
       databaseId: Effect.succeed(Effect.succeed(databaseId)),
     } as unknown as Cloudflare.D1.Database;
@@ -107,8 +98,6 @@ const openD1 = (databaseId: string) =>
     return oneAtATime(makeD1SQLite({ database: yield* query.raw }));
   }).pipe(
     Effect.provide(Cloudflare.D1.QueryDatabaseLocal),
-    // The runtime context only resolves a database id still to come; this
-    // one is resolved already, so none is read.
     Effect.provide(RuntimeContext.phantom),
   );
 

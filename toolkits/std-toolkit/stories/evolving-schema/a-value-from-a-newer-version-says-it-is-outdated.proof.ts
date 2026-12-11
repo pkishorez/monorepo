@@ -5,7 +5,6 @@ import {
   findOutdatedVersion,
 } from '@kestack/std-toolkit/eschema';
 
-// This reader only knows v1. Somewhere, newer code already writes v2.
 const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();

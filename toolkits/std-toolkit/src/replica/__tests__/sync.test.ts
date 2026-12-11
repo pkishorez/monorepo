@@ -19,12 +19,6 @@ import {
   Wallet,
 } from './fixtures.js';
 
-/*
- * Sync: a Strategy reads the Backend while a Read has its scope open, each
- * yield is `put` into the Store with the scope's cursor, and the Read shows
- * what was kept.
- */
-
 const visit = (
   backend: ReturnType<typeof makeBackend>,
   store: ReturnType<typeof MemoryStore.make>,
@@ -87,7 +81,6 @@ describe('sync', () => {
         yield* eventually(() =>
           expect(balances(page.wallets())).toEqual({ w1: 100, w2: 50 }),
         );
-        // Older than what is kept: skipped. Newer: kept.
         backend.put(Wallet, wallet('w1', 'a', 1), { u: '0000000012' });
         backend.put(Wallet, wallet('w1', 'a', 999), { u: '0000000005' });
         yield* eventually(() =>
@@ -130,13 +123,11 @@ describe('sync', () => {
         backend.put(Wallet, wallet('w2', 'a', 1), { version: 'v9' });
         backend.put(Wallet, wallet('w3', 'a', 3));
         yield* eventually(() => expect(told).toBe(1));
-        // It stops reading that scope until a reload.
         const count = () =>
           backend.reads.filter((each) => each.entity === 'Wallet').length;
         const reads = count();
         yield* Effect.sleep('80 millis');
         expect(count()).toBe(reads);
-        // What it could read is kept; the cursor never passes the newer one.
         yield* eventually(() =>
           expect(balances(page.wallets())).toEqual({ w1: 100, w3: 3 }),
         );
@@ -223,7 +214,6 @@ describe('sync', () => {
         const page = yield* start(makeTab(backend), layer);
         const wallets = statusesOf(page, 'wallets');
         const entries = statusesOf(page, 'entries');
-        // Before a failed Strategy would try again.
         yield* eventually(
           () =>
             expect(page.wallets().value).toMatchObject({
@@ -245,7 +235,6 @@ describe('sync', () => {
         const backend = makeBackend();
         const store = MemoryStore.make();
         backend.put(Wallet, wallet('w1', 'a', 100));
-        // The first visit runs on a clock a day ahead.
         const ahead = Layer.succeed(Ulid, () => ulid(Date.now() + 86_400_000));
         yield* Effect.scoped(
           Effect.gen(function* () {

@@ -8,17 +8,6 @@ import {
   type SnapshotCheck,
 } from './check-catalogue.js';
 
-// ─── Model ──────────────────────────────────────────────────────────────────
-//
-// The toolkit's own language for a data shape. A table snapshot stores it in
-// place of Effect's schema representation, so a change in how Effect
-// describes itself can never alter a stored snapshot. It describes the
-// encoded side only: what a row looks like at rest.
-
-/**
- * Display metadata a node may carry: its checks, and the Entity its value
- * identifies. Neither changes what is stored.
- */
 type Checked = {
   readonly checks?: readonly SnapshotCheck[];
   readonly entityReference?: string;
@@ -107,9 +96,6 @@ export const SnapshotTypeSchema: Schema.Codec<SnapshotType> = Schema.suspend(
     ]) as unknown as Schema.Codec<SnapshotType>,
 );
 
-// ─── Refusal ────────────────────────────────────────────────────────────────
-
-/** Where and why a schema's encoded side has no snapshot type. */
 export interface UndescribableField {
   readonly path: string;
   readonly reason: 'type' | 'check';
@@ -126,24 +112,11 @@ const refuse = (path: string, detail: string): never => {
   throw new Refusal({ path: path || '/', reason: 'type', detail });
 };
 
-// ─── Description ────────────────────────────────────────────────────────────
-
-/**
- * One enclosing `Schema.suspend` while its body is described. A suspend is
- * transparent unless something inside refers back to the schema it resolves to, in which case it
- * becomes a `recursive` binder and each back-reference a `recurse` node
- * counting binders outward, so no generated name ever enters a snapshot.
- */
 interface Frame {
   readonly target: SchemaAST.AST;
   used: boolean;
 }
 
-/**
- * The state of one description. Inside a conversion's encoded side, checks
- * belong to the conversion (`BigIntFromString` checks its string), not to
- * the user, so they are neither recorded nor refused.
- */
 interface Walk {
   readonly frames: Frame[];
   readonly insideConversion: boolean;
@@ -192,10 +165,6 @@ function entityReferenceOf(ast: SchemaAST.AST): string | undefined {
   return typeof target === 'string' && target.length > 0 ? target : undefined;
 }
 
-/**
- * Keeps an `entityReference` annotation, declared with
- * `.annotate({ entityReference: 'User' })`, on the node it describes.
- */
 function withEntityReference(
   node: SnapshotType,
   ast: SchemaAST.AST,
@@ -285,8 +254,6 @@ function describeSuspend(
   path: string,
   walk: Walk,
 ): SnapshotType {
-  // Keyed on what the suspend resolves to, so two suspends of one schema
-  // close the same loop instead of unrolling it once.
   const target = ast.thunk();
   const enclosing = walk.frames.find((frame) => frame.target === target);
   if (enclosing !== undefined) {
@@ -324,8 +291,6 @@ function describeNode(
       'a constructor default changes what is written without appearing in the stored shape',
     );
   }
-  // A transformation's decoded side is free to change; only its encoded end
-  // reaches storage, so checks on the decoded side are not recorded.
   if (ast.encoding !== undefined)
     return describe(encodedEnd(ast), path, { ...walk, insideConversion: true });
 
@@ -333,8 +298,6 @@ function describeNode(
     case 'String':
       return withChecks({ type: 'string' }, ast, path, walk);
     case 'Number':
-      // A conversion's encoded end is not the user's to check (DurationFromMillis
-      // stores a plain number); encoding refuses a non-finite one at write.
       if (!walk.insideConversion && !isFiniteNumber(ast.checks)) {
         return refuse(
           path,
@@ -347,7 +310,6 @@ function describeNode(
     case 'Null':
       return withChecks({ type: 'null' }, ast, path, walk);
     case 'Unknown':
-      // An opaque value (`fromType`): stored as given, its shape unguarded.
       return withChecks({ type: 'unknown' }, ast, path, walk);
     case 'Literal':
       if (typeof ast.literal === 'bigint') {
@@ -360,7 +322,6 @@ function describeNode(
         walk,
       );
     case 'Enum':
-      // Only an enum's values reach storage, so it is the union of its values.
       return withChecks(
         union(ast.enums.map(([, value]) => ({ type: 'literal', value }))),
         ast,
@@ -405,7 +366,6 @@ function describeNode(
   }
 }
 
-/** Replaces each back-reference's frame with its distance to the binder. */
 function resolveRecursion(
   node: SnapshotType,
   enclosing: readonly Frame[] = [],
@@ -450,18 +410,12 @@ function resolveRecursion(
   }
 }
 
-/**
- * The snapshot type of a schema's encoded side. A nested ESchema becomes a
- * reference to its identity. Throws when the encoded side is anything a
- * snapshot cannot describe; use `findUndescribableField` to ask first.
- */
 export function describeSnapshotType(ast: SchemaAST.AST): SnapshotType {
   return resolveRecursion(
     describe(ast, '', { frames: [], insideConversion: false }),
   );
 }
 
-/** The first part of a schema's encoded side a snapshot cannot describe. */
 export function findUndescribableField(
   ast: SchemaAST.AST,
 ): UndescribableField | undefined {

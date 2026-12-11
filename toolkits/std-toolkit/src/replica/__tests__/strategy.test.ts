@@ -3,14 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { Entity } from '../../core/index.js';
 import { newToOld, oldToNew } from '../shared/strategy/index.js';
 
-/*
- * oldToNew and newToOld, run on their own against a Backend that answers in
- * pages: what each reads, in what order, and the cursor it keeps.
- */
-
 type Wire = Entity<unknown>;
 
-/** `_u` as an ISO time `seconds` after a fixed start, so order and time agree. */
 const at = (seconds: number) =>
   new Date(Date.UTC(2026, 0, 1, 0, 0, seconds)).toISOString();
 

@@ -46,7 +46,6 @@ export default Proof.make({
     Effect.all({
       missingSlot: refusal(() => {
         const table = StdTable.define('board').primary('pk', 'sk').build();
-        // The cast stands in for a placement written against an older table definition.
         return (table.entity(Task).primary({ pk: ['boardId'] }) as any)
           .index('GSI9', 'byTitle', { pk: ['title'] })
           .build();

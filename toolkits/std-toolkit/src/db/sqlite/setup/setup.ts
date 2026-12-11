@@ -40,7 +40,6 @@ type Primary = SQLiteTable['primary'];
 const failed = (cause: unknown) =>
   cause instanceof OperationFailure ? cause : new OperationFailure({ cause });
 
-/** Creates the physical table when it is missing; never alters an existing one. */
 export const ensureSQLiteTable = (
   database: SQLiteDriver,
   table: SQLiteTable,
@@ -50,7 +49,6 @@ export const ensureSQLiteTable = (
     .run(Statement.createTable(tableName, table).sql)
     .pipe(Effect.asVoid, Effect.mapError(failed));
 
-/** Adds missing index columns and indexes, and replaces incompatible ones. */
 export const reconcileSQLiteTable = (
   database: SQLiteDriver,
   table: SQLiteTable,
@@ -60,11 +58,6 @@ export const reconcileSQLiteTable = (
     Effect.mapError(failed),
   );
 
-/**
- * The physical table's primary key columns. The check reads through them,
- * since a table set up under another primary key must still be read before
- * it is refused or wiped. Fails when the table is no std-toolkit table.
- */
 const physicalPrimary = (database: SQLiteDriver, tableName: string) =>
   Effect.gen(function* () {
     const columns = yield* database.all(Statement.tableInfo(tableName).sql);
@@ -88,18 +81,12 @@ const physicalPrimary = (database: SQLiteDriver, tableName: string) =>
     return primary;
   }).pipe(Effect.mapError(failed));
 
-// The internal entities have no secondary keys, so the check writes only the
-// base columns: an index column the topology still has to add is not needed.
 const baseTopology = (primary: Primary): SQLiteTable => ({
   primary,
   localSecondaryIndexes: {},
   globalSecondaryIndexes: {},
 });
 
-/**
- * The StdTable contract over the physical table's base columns, switched to
- * the code's primary key once a wipe has recreated the table under it.
- */
 const checkContract = (
   database: SQLiteDriver,
   tableName: string,
@@ -124,12 +111,6 @@ const checkContract = (
   return { contract, recreatedUnder, currentPrimary: () => physical };
 };
 
-/**
- * Drops and recreates the table under the code's topology, in one
- * transaction that holds only while `__snapshot` is still the one the plan
- * was made from: a setup deciding on a stale read never wipes a table another
- * setup changed meanwhile, and starts over instead.
- */
 const wipeTable = (
   database: SQLiteDriver,
   table: SQLiteTable,
@@ -165,11 +146,6 @@ const hasRows = (database: SQLiteDriver, tableName: string) => {
 const samePrimary = (left: Primary, right: Primary) =>
   left.pk === right.pk && left.sk === right.sk;
 
-/**
- * SQLite cannot change a primary key in place, and only a wipe recreates the
- * table: a plan that keeps a table under another primary key could neither
- * reconcile it nor be undone once its snapshot claimed the code's.
- */
 const refuseOtherPrimary = (
   tableName: string,
   physical: Primary,
@@ -183,22 +159,6 @@ const refuseOtherPrimary = (
     ),
   );
 
-/**
- * Prepares the physical table under the snapshot it keeps in its own
- * internal entities (ADR 0020), in this order:
- *
- * 1. Creates the table when it is missing; an existing one is left as it is.
- * 2. Checks, changing nothing, that the table can take the topology.
- * 3. Runs the registered migrations.
- * 4. Checks the stored snapshot against the code's: a refusal writes
- *    nothing; a disposable table's wipe drops and recreates it; a table
- *    still under another primary key is refused; otherwise the changed
- *    snapshot items are written.
- * 5. Adds missing index columns and indexes, and replaces incompatible ones.
- *
- * Index changes wait for step 5, so a refused change leaves the table, its
- * indexes and its rows as they were.
- */
 export const setUpSQLiteTable = (
   database: SQLiteDriver,
   table: SQLiteTable,
@@ -209,9 +169,6 @@ export const setUpSQLiteTable = (
   Effect.gen(function* () {
     yield* ensureSQLiteTable(database, table, tableName);
     const primary = yield* physicalPrimary(database, tableName);
-    // A table under another primary key is checked once it is recreated,
-    // which only a wipe does; any other plan for it is refused before the
-    // snapshot is written.
     if (samePrimary(primary, table.primary))
       yield* validateSQLiteTopology(database, table, tableName).pipe(
         Effect.mapError(failed),

@@ -22,13 +22,6 @@ import {
   type Wire,
 } from './fixtures.js';
 
-/*
- * An Instance shows what the Store holds of the scopes open in this tab:
- * a row that leaves them leaves the Collection, a deleted row never comes
- * back, and a Store that failed to read is read again.
- */
-
-/** A `document` whose visibility a test changes, so an Instance reads its scopes again. */
 const fakeDocument = Effect.acquireRelease(
   Effect.sync(() => {
     const listeners = new Set<() => void>();
@@ -54,7 +47,6 @@ const fakeDocument = Effect.acquireRelease(
     }),
 );
 
-/** Writes Entities into the Store as another tab would, but no tab hears it. */
 const writeUnheard = (
   tab: Tab,
   store: Layer.Layer<Store>,
@@ -91,7 +83,6 @@ describe('an Instance', () => {
         yield* eventually(() =>
           expect(idsOf(pageA.entries())).toEqual(['e2', 'e1']),
         );
-        // Another tab reads Window w2, which this one does not.
         const pageB = yield* start(makeTab(backend), store);
         pageB.send({ _tag: 'Picked', walletId: 'w2' });
         yield* eventually(() =>
@@ -113,7 +104,6 @@ describe('an Instance', () => {
         backend.put(Entry, entry('e2', 'w1', 2));
         const store = MemoryStore.make();
         const tab = makeTab(backend, { gate: false });
-        // A first visit syncs the Window.
         yield* Effect.scoped(
           Effect.gen(function* () {
             const page = yield* start(makeTab(backend), store);
@@ -126,7 +116,6 @@ describe('an Instance', () => {
         yield* eventually(() =>
           expect(idsOf(page.entries())).toEqual(['e2', 'e1']),
         );
-        // e1 moves to w2 in the Store, and this tab misses the broadcast.
         yield* writeUnheard(tab, store, [
           backend.put(Entry, entry('e1', 'w2', 1)),
         ]);
@@ -151,14 +140,12 @@ describe('an Instance', () => {
           }),
         );
         backend.put(Wallet, wallet('w1', 'a', 100), { deleted: true });
-        // This tab reads w1 from the Store, live, and waits before showing it.
         const { layer, faults } = faulty(base);
         const hold = Deferred.makeUnsafe<void>();
         faults.holdReads = hold;
         const tab = makeTab(backend, { gate: false });
         const page = yield* start(tab, layer);
         yield* Deferred.await(faults.readHeld);
-        // Meanwhile another tab stores w1's tombstone.
         const other = yield* start(makeTab(backend), base);
         yield* eventually(() =>
           expect(other.wallets().value).toMatchObject({
@@ -201,7 +188,6 @@ describe('an Instance', () => {
             error: { message: expect.stringMatching(/could not read/) },
           }),
         );
-        // Another query of the same scope reads it again, and both show it.
         const live = createLiveQueryCollection({
           query: (q) => q.from({ w: tab.Pocket.at('a').wallets }),
           startSync: true,

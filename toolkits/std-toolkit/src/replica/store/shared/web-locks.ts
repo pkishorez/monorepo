@@ -13,11 +13,6 @@ export type BrowserLockManager = {
 
 type Held = { readonly release: () => void };
 
-/**
- * Asks for the lock: at once, answering `null` when another tab holds it,
- * or waiting for it. A lock given is held until released, so no tab takes
- * it between asking and holding.
- */
 const take = (
   locks: BrowserLockManager,
   name: string,
@@ -50,13 +45,6 @@ const take = (
     });
   });
 
-/**
- * Holds the Web Lock named `name` for as long as the effect runs. It asks
- * without waiting first: one free is held from then on; one held by another
- * tab runs `waiting`, then waits for it. Interrupting the effect while it
- * waits aborts the request; ending it releases the lock, and the next tab
- * waiting takes over.
- */
 export const webLocks =
   (locks: BrowserLockManager): Lock =>
   (name, effect, waiting) =>
@@ -71,7 +59,6 @@ export const webLocks =
           yield* Effect.acquireRelease(
             take(locks, name, true),
             (lock) => Effect.sync(() => lock?.release()),
-            // Waiting for the lock can take forever, so it must stay interruptible.
             { interruptible: true },
           );
         }

@@ -18,7 +18,7 @@ export const Ulid = Context.Reference<() => string>(
   },
 );
 
-/** Yields a fresh monotonic ULID from the {@link Ulid} generator. */
+/** Yields a new ULID, always later than the one before it. */
 export const nextUlid: Effect.Effect<string> = Effect.gen(function* () {
   return (yield* Ulid)();
 });

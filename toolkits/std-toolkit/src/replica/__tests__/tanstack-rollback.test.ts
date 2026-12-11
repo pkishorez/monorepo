@@ -55,7 +55,6 @@ it('replaces a rejected optimistic insert with the server row while another writ
     );
     void updated.when('settled').catch(() => undefined);
 
-    // Server deltas arrive while both optimistic transactions are pending.
     sync.begin();
     sync.write({
       type: 'insert',
@@ -73,7 +72,6 @@ it('replaces a rejected optimistic insert with the server row while another writ
     await rejected;
     resolveUpdate();
 
-    // DB 0.8.1–0.8.7 leave the rejected local row in the live query here.
     await vi.waitFor(() => {
       expect(screen.toArray.find((row) => row.id === 't3')).toMatchObject({
         title: 'Server',

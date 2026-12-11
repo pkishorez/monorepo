@@ -36,7 +36,6 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      // Renaming is only allowed while the task is open.
       const reason = yield* App.entities.tasks
         .getAndUpdate(
           key,

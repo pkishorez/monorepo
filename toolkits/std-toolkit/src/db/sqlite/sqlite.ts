@@ -20,15 +20,21 @@ import { setUpSQLiteTable } from './setup/index.js';
 
 export interface SQLiteConfig {
   readonly database: SQLiteDriver;
-  /** The physical table's name. Defaults to the logical name. */
+  /**
+   * The physical table's name.
+   *
+   * Defaults to the logical name.
+   */
   readonly tableName?: string;
   /** Required: whether this physical table's data must survive every schema change. */
   readonly mode: TableMode;
   /**
-   * When the table is set up: `separately` (the default) by running
-   * `setup` before the table is used; `onFirstUse` by the layer itself,
-   * before its first read or write, as an IndexedDB store is prepared the
-   * first time it opens. A failed setup is tried again by the next use.
+   * When the table is set up: `separately` (the default) by running `setup`
+   * before the table is used; `onFirstUse` by the layer itself, before its
+   * first read or write, as an IndexedDB store is prepared the first time it
+   * opens.
+   *
+   * A failed setup is tried again by the next use.
    */
   readonly setup?: 'separately' | 'onFirstUse';
 }
@@ -46,29 +52,24 @@ type TopologySource = Pick<
 export interface SQLiteBinding<Name extends string> {
   readonly tableName: string;
   /**
-   * Reads and writes the table. Providing it never reads or changes the
-   * schema, and set up `onFirstUse` its first use sets the table up.
+   * Reads and writes the table.
+   *
+   * Providing it never reads or changes the schema, and set up `onFirstUse`
+   * its first use sets the table up.
    */
   readonly layer: ReturnType<typeof contractLayer<Name>>;
   /**
-   * Prepares the physical table under the snapshot it keeps in its own
-   * internal entities (ADR 0020). A persistent table refuses a breaking
-   * change and is never wiped, and a refusal changes nothing; a disposable
-   * table is dropped and recreated on any change its stored rows cannot
-   * take. Then it adds missing index columns and indexes, and replaces
-   * incompatible ones. A table kept under the retired `_std_contract` table
-   * is migrated first.
+   * Prepares the table, checked against the snapshot it keeps.
    *
-   * Run it where no request pays for it, before the table is used: at
-   * process start for a SQLite file, at deploy for D1 (the Alchemy
-   * `D1.table` resource does), and in a Durable Object's constructor, inside
-   * `ctx.blockConcurrencyWhile`, so no request reaches the object before its
-   * table is set up.
+   * A persistent table is never wiped, and a refusal changes nothing; a
+   * disposable one is made anew when its rows cannot take the change. Run it
+   * before the table is used: as a process starts, at deploy for D1
+   * (`D1.table` does), or in a Durable Object's constructor inside
+   * `ctx.blockConcurrencyWhile`.
    */
   readonly setup: Effect.Effect<void, OperationFailure | SetupRefused>;
 }
 
-/** Internal: the layer for any source with the table's topology. */
 export const sqliteLayer = <Name extends string>(
   table: TableSource<Name>,
   database: SQLiteDriver,
@@ -101,7 +102,11 @@ const setUpFirst = (
   };
 };
 
-/** Binds a StdTable to one table in a SQLite database. Nothing connects until it is used. */
+/**
+ * Binds a StdTable to one table in a SQLite database.
+ *
+ * Nothing connects until it is used.
+ */
 const bind = <Name extends string>(
   table: {
     readonly meta: Pick<

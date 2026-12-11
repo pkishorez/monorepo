@@ -65,10 +65,6 @@ const sameKeys = (
   );
 };
 
-/**
- * The internal entities' surfaces with only their reads kept, so nothing an
- * app holds can write them: only setup does, through the contract.
- */
 const storedSnapshotReads = <Name extends string>(
   internal: readonly EntityDefinitionOf[],
 ): StoredSnapshotReads<Name> => {
@@ -107,11 +103,6 @@ const isEntityDefinition = (value: unknown): value is EntityDefinitionOf =>
   ((value as { kind?: unknown }).kind === 'keyed' ||
     (value as { kind?: unknown }).kind === 'single');
 
-/**
- * The record's entities, checked against the table they are made into
- * (ADR 0009): each was defined on this very definition, none appears twice,
- * and none defined on it is left out.
- */
 const checkedEntities = <Name extends string>(
   definition: TableDefinition<Name>,
   entities: EntityRecord<Name>,
@@ -156,12 +147,6 @@ const missingMessage = (table: string, missing: readonly string[]) =>
     missing.length === 1 ? 'is' : 'are'
   } defined on the table but not passed to StdTable.make`;
 
-/**
- * Throws unless the StdTable holds every entity defined on its table. Setup
- * runs it again, since an entity can be defined after `make` ran. It finds
- * the table definition through the entities themselves, so a copy of a
- * StdTable is checked too.
- */
 export const assertEntitiesComplete = (table: {
   readonly meta?: { readonly entities?: readonly object[] };
   readonly entities?: readonly object[] | Readonly<Record<string, unknown>>;
@@ -170,8 +155,6 @@ export const assertEntitiesComplete = (table: {
     table.meta?.entities ??
     (Array.isArray(table.entities) ? table.entities : []);
   const entities = raw as readonly EntityDefinitionOf[];
-  // A topology-only source, as some adapter-native setups pass, has no
-  // entities to check.
   const definition = entities[0]?.table;
   if (definition === undefined) return;
   const missing = missingEntities(definition, entities);
@@ -201,7 +184,6 @@ export const driftItem = <Name extends string>(
   item: StoredItem,
 ): TableEffect<DriftResult, Name> =>
   Effect.gen(function* () {
-    // Only setup writes the internal entities, so they are not found here.
     const found = isInternalEntity(item.meta._e)
       ? undefined
       : table.meta.entities.find(
@@ -211,7 +193,6 @@ export const driftItem = <Name extends string>(
         );
     if (found === undefined)
       return yield* failReason(new EntityNotFound({ entity: item.meta._e }));
-    // SingleEntity has no secondary indexes, so its key never drifts.
     if (found.kind === 'single') return { drifted: false, currentForm: item };
     const decoded = yield* fromStored(found.schema, item);
     const encoded = yield* toStored(
@@ -342,9 +323,6 @@ export const makeStdTable = <Name extends string>(
         Effect.withSpan('StdTable.transact', { attributes }),
       );
     },
-    // Table-wide: every entity broadcasting through this Broadcaster, not
-    // just this table's — Entity Meta carries no table identity to filter by.
-    // The internal entities describe a table, not its rows, so it skips them.
     subscribe: (): Stream.Stream<ChangeNotice> =>
       changesOrEmpty().pipe(
         Stream.filter((notice) => !isInternalEntity(notice.meta._e)),

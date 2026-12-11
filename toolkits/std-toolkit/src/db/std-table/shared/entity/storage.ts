@@ -101,10 +101,6 @@ export const fromStored = <S extends AnyEntityESchema>(
   }).pipe(Effect.mapError(decodeFailed(schema.name)));
 };
 
-/**
- * Reads an Entity that came from another system, in encoded form, migrating it
- * to the latest version. One newer than this code knows is `NewerVersion`.
- */
 export const fromForeign = <S extends AnyEntityESchema>(
   schema: S,
   entity: Entity<unknown>,
@@ -146,7 +142,6 @@ export const fromStoredSingle = <S extends AnyUnkeyedESchema>(
   }).pipe(Effect.mapError(decodeFailed(schema.name)));
 };
 
-/** Keys are read from the value; the item stores its encoded form. */
 export const makeStoredItem = (
   definition: KeyedEntityDefinition,
   value: object,

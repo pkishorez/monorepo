@@ -7,7 +7,6 @@ import { IDB } from '../index.js';
 import { makeTableContract } from '../table/index.js';
 import { reconcileIDBStore } from '../shared/database/index.js';
 
-// What a table does on its first open: create the store and its indexes.
 const setup = (
   table: Parameters<typeof reconcileIDBStore>[1] & { logicalName: string },
   database: ReturnType<typeof IDB.database>,
@@ -267,8 +266,6 @@ describe('IndexedDB setup', () => {
     const database = IDB.database({ databaseName });
     const people = StdTable.define('people').primary('pk', 'sk').build();
     await Effect.runPromise(setup(people, database));
-    // The connection an operation took, closed under it by another tab's
-    // version change; the next open is a fresh one.
     const closed = await database.open();
     const external = await openDatabase(
       indexedDB,
@@ -301,8 +298,6 @@ describe('IndexedDB setup', () => {
     const databaseName = `blocked-${crypto.randomUUID()}`;
     const database = IDB.database({ databaseName });
     await Effect.runPromise(database.setup('records', []));
-    // Another connection at the old version, closed a moment later rather
-    // than when the version changes.
     const other = await openDatabase(indexedDB, databaseName);
     setTimeout(() => other.close(), 50);
 

@@ -4,7 +4,6 @@ import { StdTable } from '@kestack/std-toolkit/db';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
-// While deciding, the app tried a v2 with a due date, then dropped the idea.
 const TaskTryingDueDate = EntityESchema.make('Task', 'taskId', {
   boardId: Schema.String,
   title: Schema.String,
@@ -19,7 +18,6 @@ const TaskWithoutDueDate = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-// Two builds of the app over the same logical table.
 const trialTable = StdTable.define('board').primary('pk', 'sk').build();
 const trialTask = trialTable
   .entity(TaskTryingDueDate)
@@ -39,7 +37,6 @@ export default Proof.make({
     'Nothing freezes a version but an approved snapshot, so a draft is free to drop, but a row stamped with it can no longer be read. Keep drafts on the Memory adapter.',
   prepare: Effect.gen(function* () {
     const db = Memory.bind(App);
-    // The trial build saves a task while v2 exists.
     const saved = yield* Trial.entities.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan', dueDate: null })
       .pipe(Effect.provide(db.layer));

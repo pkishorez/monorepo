@@ -31,10 +31,6 @@ const tasks = () => {
 const connect = (factory: IDBFactory) =>
   IDB.database({ databaseName: 'app', indexedDB: factory });
 
-/**
- * A database as the earlier release left it: the table's store and its
- * indexes, a row, and the `_std_contract` store holding the store's record.
- */
 const oldDatabase = async (factory: IDBFactory, mode: TableMode) => {
   const database = await new Promise<IDBDatabase>((resolve, reject) => {
     const request = factory.open('app', 1);
@@ -52,7 +48,6 @@ const oldDatabase = async (factory: IDBFactory, mode: TableMode) => {
     request.onsuccess = () => resolve(request.result);
   });
   database.close();
-  // The row is written straight to the store: no setup runs.
   const table = tasks();
   await Effect.runPromise(
     table.entities.tasks

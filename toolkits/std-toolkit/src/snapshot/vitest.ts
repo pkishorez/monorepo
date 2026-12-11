@@ -13,9 +13,6 @@ import type { TableSource } from './capture/index.js';
 
 export type ShippableOptions = UpgradeCheckOptions;
 
-// A file the toolkit cannot read is never replaced, not even under `-u`: it is
-// the baseline breaking changes are judged against, so replacing it would
-// accept them unseen. Older document formats still read, as an ESchema does.
 const readPrior = async (
   path: string,
   file: string,
@@ -44,10 +41,6 @@ const serialize = (snapshot: TableSnapshot): Promise<string> =>
     ),
   );
 
-/**
- * Each entity's schema, with the key paths its rows are stored under: a
- * migration that changes one strands the row at a key it no longer derives.
- */
 const upgradeRoots = (table: TableSource): readonly UpgradeRoot[] => {
   const source = 'meta' in table ? table.meta : table;
   return source.entities.map((entity) =>
@@ -60,7 +53,6 @@ const upgradeRoots = (table: TableSource): readonly UpgradeRoot[] => {
 const isBreaking = ({ impact }: SnapshotChange) =>
   impact === 'breaking' || impact === 'unverifiable';
 
-/** Why the table cannot ship, as sections of the failure; empty when it can. */
 const refusals = (
   file: string,
   changes: readonly SnapshotChange[],
@@ -94,16 +86,13 @@ const refusals = (
 };
 
 /**
- * The one test a persistent table needs; a table kept only in disposable
- * physical tables needs none. It fails unless the table is safe to ship:
+ * The one test a persistent table needs: it fails unless the table is safe to
+ * ship.
  *
- * - every stored version of every schema the table reaches upgrades to the
- *   latest, and a keyed row keeps its id and partition key;
- * - the table snapshot has no breaking change against the committed file;
- * - the committed file is up to date.
- *
- * `vitest -u` writes the file only for changes that are safe or need a
- * backfill. It never accepts a breaking change or a failing upgrade.
+ * Every stored version must upgrade to the latest, a keyed row must keep its
+ * id and partition key, and the committed snapshot file must be up to date
+ * with no breaking change. `vitest -u` writes that file, but never accepts a
+ * breaking change or a failing upgrade.
  */
 export async function expectTableShippable(
   table: TableSource,
@@ -111,8 +100,6 @@ export async function expectTableShippable(
   options: ShippableOptions = {},
 ): Promise<void> {
   const source = 'meta' in table ? table.meta : table;
-  // A StdTable holds its own snapshot as entities named `__…` (ADR 0020);
-  // only the app's count.
   if (source.entities.every(({ name }) => name.startsWith('__'))) {
     throw new Error(
       `Table "${source.logicalName}" has no entities; pass them to StdTable.make.`,

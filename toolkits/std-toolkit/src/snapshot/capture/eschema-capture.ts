@@ -48,11 +48,6 @@ function collectESchemas(roots: readonly SnapshotESchemaRoot[]) {
   return entries;
 }
 
-/**
- * Every ESchema the roots reach, each version described by the snapshot type
- * of its encoded side. The `_v` stamp and a value's `{ _v, _value }` envelope
- * follow from the kind, so they are not repeated in every shape.
- */
 export function buildESchemaDefinitions(
   roots: readonly SnapshotESchemaRoot[],
 ): readonly ESchemaDefinition[] {

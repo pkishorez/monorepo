@@ -2,16 +2,12 @@ import { Effect } from 'effect';
 import { OperationFailure } from '../../std-table/index.js';
 import { LEGACY_CONTRACT_STORE } from './legacy.js';
 
-/** A version change, as IndexedDB setup makes it. */
 export interface LegacyIDBUpgrade {
-  /** Whether the open database still needs it. */
   readonly needed: (database: IDBDatabase) => boolean;
-  /** Makes it, inside the version change. */
   readonly apply: (database: IDBDatabase, transaction: IDBTransaction) => void;
 }
 
 export interface LegacyIDBTarget {
-  /** The table store's name in the database. */
   readonly storeName: string;
 }
 
@@ -24,13 +20,6 @@ const deleteContractStore: LegacyIDBUpgrade = {
   },
 };
 
-/**
- * Deletes the `_std_contract` store a database kept every store's Stored
- * contract in (ADR 0019). Nothing in it is moved: every IndexedDB table in
- * this repo is disposable, so a store with rows and no snapshot is wiped by
- * the check, and a persistent one keeps its rows under the code's snapshot.
- * Refuses a table store named `_std_contract`, which the deletion would take.
- */
 export const migrateIDB = (
   target: LegacyIDBTarget,
 ): Effect.Effect<readonly LegacyIDBUpgrade[], OperationFailure> =>

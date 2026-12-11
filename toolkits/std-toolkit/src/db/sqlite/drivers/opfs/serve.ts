@@ -5,13 +5,6 @@ import {
 } from '../../shared/database/index.js';
 import type { Failure, Op, Reply } from './protocol.js';
 
-/*
- * The worker's half: answers each ask on SQLite files it opens once and
- * keeps open. Where the files live is the Engine's: SQLite's OPFS pool in
- * the worker, a test's in-memory files in Node.
- */
-
-/** One open SQLite database, as SQLite's own wasm build gives it. */
 export interface Connection {
   exec(options: {
     readonly sql: string;
@@ -24,7 +17,6 @@ export interface Connection {
   close(): void;
 }
 
-/** Where the files live: opens one, names them all, deletes one. */
 export interface Engine {
   readonly open: (file: string) => Connection;
   readonly names: () => readonly string[];
@@ -71,7 +63,6 @@ const transaction = (
   }
 };
 
-/** Answers asks on `engine`'s files, opening each file once. */
 export const serve = (engine: Engine) => {
   const open = new Map<string, Connection>();
   const connectionOf = (file: string) => {

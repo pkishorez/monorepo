@@ -8,7 +8,6 @@ const Task = EntityESchema.make('Task', 'taskId', {
   boardId: Schema.String,
   title: Schema.String,
 }).build();
-// Another tool's idea of a Task v1: the title is a number.
 const ForeignTask = EntityESchema.make('Task', 'taskId', {
   boardId: Schema.String,
   title: Schema.Finite,

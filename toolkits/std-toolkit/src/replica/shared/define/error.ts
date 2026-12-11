@@ -8,6 +8,7 @@ export class ReplicaError extends Data.TaggedError('ReplicaError')<{
 
 /**
  * What a Read shows in its `Failure`: a Strategy it waits on is failing.
+ *
  * Plain data, so a Snapshot keeps it.
  */
 export const ReplicaFailure = Schema.TaggedStruct('ReplicaFailure', {

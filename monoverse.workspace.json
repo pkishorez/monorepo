@@ -1,7 +1,7 @@
 {
   "$schema": "./devtools/monoverse/workspace.schema.json",
   "commentsNotCleanedYet": [
-    "@kestack/std-toolkit",
+    "@kestack/kabuki",
     "@kestack/use-gesture",
     "@kestack/web-platform",
     "laymos",

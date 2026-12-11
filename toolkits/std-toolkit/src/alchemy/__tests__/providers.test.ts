@@ -7,11 +7,7 @@ const registered = (type: string) =>
   Effect.runPromise(
     Effect.gen(function* () {
       return (yield* Providers).get(type);
-    }).pipe(
-      // Only reconciling a D1 or DynamoDB table needs Cloudflare's or AWS's
-      // providers; registering them does not.
-      Effect.provide(providers() as Layer.Layer<Providers>),
-    ),
+    }).pipe(Effect.provide(providers() as Layer.Layer<Providers>)),
   );
 
 const lifecycle = {

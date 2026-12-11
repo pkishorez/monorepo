@@ -9,12 +9,6 @@ import { Replicas } from '../engine/index.js';
 import { MemoryStore } from '../store/memory/index.js';
 import { eventually, run } from './fixtures.js';
 
-/*
- * The shape a row has: what the Backend saved under an older version shows
- * at the latest one, and a rich value such as a Date shows as itself while
- * the Store keeps its encoded form.
- */
-
 const Task = EntityESchema.make('Task', 'id', {
   title: Schema.String,
   open: Schema.Boolean,

@@ -10,7 +10,6 @@ const TaskV1 = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
   dueAt: Schema.NullOr(Schema.String),
 }).build();
-// v2 turns the stored ISO string into a Date in code; storage keeps a string.
 const Task = EntityESchema.make('Task', 'taskId', {
   boardId: Schema.String,
   title: Schema.String,
@@ -51,7 +50,6 @@ export default Proof.make({
     yield* Effect.addFinalizer(() => Effect.sync(() => database.close?.()));
     const db = SQLite.bind(App, { database, mode: 'persistent' });
     yield* db.setup;
-    // Both releases open the same database.
     const lastReleaseDb = SQLite.bind(LastRelease, {
       database,
       mode: 'persistent',

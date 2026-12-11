@@ -6,8 +6,6 @@ import type {
 } from '../../shared/database/index.js';
 import { SQLiteChangesMismatch } from '../../shared/database/index.js';
 
-// Wide enough that workerd's `SqlStorage` assigns structurally (its rows
-// admit `ArrayBuffer`, ours don't); the driver narrows every row it returns.
 export interface DurableObjectSqlCursor {
   readonly toArray: () => ReadonlyArray<Record<string, unknown>>;
   readonly rowsWritten: number;

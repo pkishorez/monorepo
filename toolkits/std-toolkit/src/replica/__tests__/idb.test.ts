@@ -15,11 +15,6 @@ import {
   start,
 } from './fixtures.js';
 
-/*
- * On IndexedDB: an Instance is a database of its own, a Window loads from
- * it through the `by` index, and a reload resumes each scope's cursor.
- */
-
 it('loads a Window from IndexedDB on demand after a reload, and resumes its cursor', () =>
   run(
     Effect.gen(function* () {
@@ -28,7 +23,6 @@ it('loads a Window from IndexedDB on demand after a reload, and resumes its curs
       backend.put(Entry, entry('e1', 'w1', 1));
       backend.put(Entry, entry('e2', 'w1', 2));
       const last = backend.put(Entry, entry('f1', 'w2', 1));
-      // The first visit syncs both Windows.
       yield* Effect.scoped(
         Effect.gen(function* () {
           const page = yield* start(makeTab(backend), IdbStore.make({ name }));
@@ -48,7 +42,6 @@ it('loads a Window from IndexedDB on demand after a reload, and resumes its curs
           .filter((each) => each?.startsWith(name)),
       ).toEqual([`${name}/pocket·a`]);
 
-      // After a reload, with the Gate shut: the Window loads from IndexedDB alone.
       const tab = makeTab(backend, { gate: false });
       const page = yield* start(tab, IdbStore.make({ name }));
       yield* eventually(() =>
@@ -61,7 +54,6 @@ it('loads a Window from IndexedDB on demand after a reload, and resumes its curs
       expect(tab.Pocket.at('a').entries.size).toBe(2);
       expect(tab.reads).toEqual([]);
 
-      // Opened, the Window's Strategy resumes from its own cursor.
       backend.reads.length = 0;
       yield* tab.setGate(true);
       yield* eventually(() =>

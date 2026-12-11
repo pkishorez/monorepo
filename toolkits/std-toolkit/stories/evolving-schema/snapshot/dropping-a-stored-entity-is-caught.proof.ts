@@ -25,7 +25,6 @@ const Shipped = StdTable.make(shipped, {
   boards: shippedBoard,
   tasks: shippedTask,
 });
-// A refactor forgot to define Board.
 const forgetful = StdTable.define('board').primary('pk', 'sk').build();
 const forgetfulTask = forgetful
   .entity(Task)

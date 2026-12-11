@@ -18,7 +18,6 @@ export default Proof.make({
   description:
     '`Schema.Date` stores a Date object and `Schema.Number` allows NaN and Infinity, which JSON turns into null; `Schema.DateFromString` and `Schema.Finite` are accepted.',
   prepare: Effect.gen(function* () {
-    // The accepted form: a Date in code, an ISO string in storage.
     const accepted = yield* refusal(() =>
       EntityESchema.make('Task', 'taskId', {
         dueAt: Schema.DateFromString,

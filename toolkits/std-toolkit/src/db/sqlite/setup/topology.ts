@@ -248,10 +248,6 @@ const inspectSQLiteTopology = (
     return mutations;
   });
 
-/**
- * Fails, changing nothing, when the physical table cannot take the topology:
- * the mutations reconciling would make are left for after the check.
- */
 export const validateSQLiteTopology = (
   database: SQLiteDriver,
   table: SQLiteTable,

@@ -25,7 +25,6 @@ type AnyEntity = Entity<object> | SingletonEntity<object>;
 
 const READ_CONCURRENCY = 12;
 
-/** A database-evaluated condition kind, as the status the caller acts on. */
 const conditionStatus = (detail: string | undefined): TransactOutcomeStatus =>
   detail === 'updated' ? 'stale' : 'missing';
 
@@ -54,7 +53,6 @@ const transactFailed = (
   });
 };
 
-/** An op refusing before submission: nothing was submitted, so no other op's condition was checked. */
 const refusedAt = (
   ops: readonly AnyTransactOp<string>[],
   index: number,
@@ -80,11 +78,6 @@ const REFUSAL_TAGS = new Set([
   'ItemAlreadyExists',
 ]);
 
-/**
- * Applies at most 100 ops on one StdTable atomically: reads what they need,
- * asks each for its write, submits them, then broadcasts what was written.
- * Each op's Entity, or `null`, in the order given.
- */
 export const transactOps = (
   logicalName: string,
   ops: readonly AnyTransactOp<string>[],
@@ -148,8 +141,6 @@ export const transactOps = (
       }
       applied.push(result.success);
     }
-    // One write per op, in order, so a positional outcome report lines up.
-    // Once written it is broadcast, even if interrupted in between.
     yield* contract.transactWriteItems(applied.map(({ write }) => write)).pipe(
       Effect.mapError((error) => transactFailed(ops, error as ContractFailure)),
       Effect.tap(() =>

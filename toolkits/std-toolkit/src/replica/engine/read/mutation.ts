@@ -9,28 +9,12 @@ import {
 } from '../../shared/define/index.js';
 import { instanceOf, type Instance } from '../shared/instance/index.js';
 
-/*
- * A Mutation: a TanStack DB optimistic action, as an Effect, so a Command,
- * a Worker or another Effect runs it with `yield* Transfer(args)`.
- *
- * 1. Change   `optimistic` changes Collections at once, in one transaction;
- *             every Instance it writes, changed or named by `into`, stays
- *             open until it ends.
- * 2. Run      `run` writes to the Backend, which answers the Entities it
- *             kept, in encoded form.
- * 3. Keep     each Entity is `put` into the Instance it belongs to, and
- *             shown there before the Optimistic Changes go, so no row
- *             flickers back. A failure anywhere rolls them back, and the
- *             Effect fails with it.
- */
-
 /** A write over Replicas, as `Replica.mutation` gives it: a function from its args to an Effect. */
 export interface ReplicaMutation<Args, A, E, R> {
   (args: Args): Effect.Effect<A, E | ReplicaError, R>;
   readonly name: string;
 }
 
-/** The Instance an Entity is kept in: one whose Collection shows its row, else the first holding its kind. */
 const homeOf = (instances: ReadonlyArray<Instance>, entity: Wire) => {
   let best: Instance | undefined;
   let fit = 0;
@@ -44,7 +28,6 @@ const homeOf = (instances: ReadonlyArray<Instance>, entity: Wire) => {
   return best;
 };
 
-// 3. Keep
 const keepIn = (
   instances: ReadonlyArray<Instance>,
   answer: ReadonlyArray<Wire>,
@@ -85,7 +68,6 @@ const make = <
     Effect.gen(function* () {
       for (const replica of options.uses) yield* replica;
       const context = yield* Effect.context<R>();
-      // Every Instance it writes stays open until it ends.
       const held = new Map<Instance, () => void>();
       const hold = (instances: ReadonlyArray<Instance>) => {
         for (const instance of instances)
@@ -114,7 +96,6 @@ const make = <
           : null;
         if (into) hold(into);
 
-        // 1. Change
         let outcome: Exit.Exit<A, E | ReplicaError> | null = null;
         const changedBy = (transaction: Transaction) => [
           ...new Set(
@@ -125,7 +106,6 @@ const make = <
         ];
         const action = createOptimisticAction<Args>({
           onMutate: (given) => options.optimistic?.(given),
-          // 2. Run, then 3. Keep, before the Optimistic Changes go.
           mutationFn: async (_given, { transaction }) => {
             const changed = changedBy(transaction);
             hold(changed);
@@ -142,7 +122,6 @@ const make = <
           return yield* failed('its Optimistic Changes failed')(cause);
         }
         hold(changedBy(transaction));
-        // With no Optimistic Change there is no transaction to wait on.
         if (transaction.mutations.length === 0) return yield* write(into ?? []);
         yield* Effect.promise(() =>
           transaction.when('settled').then(
@@ -159,5 +138,4 @@ const make = <
   return Object.defineProperty(mutation, 'name', { value: name }) as never;
 };
 
-/** A write over Replicas: Optimistic Changes, the Backend, then what it kept. */
 export const Mutation = { make };

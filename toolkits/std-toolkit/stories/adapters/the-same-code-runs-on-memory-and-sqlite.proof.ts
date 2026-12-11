@@ -23,7 +23,6 @@ const task = table
   .build();
 const App = StdTable.make(table, { tasks: task });
 
-// One program, written once against the StdTable surface.
 const program = Effect.gen(function* () {
   yield* App.entities.tasks.insert({
     taskId: 't1',

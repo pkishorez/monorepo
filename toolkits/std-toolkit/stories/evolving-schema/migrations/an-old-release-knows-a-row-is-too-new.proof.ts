@@ -21,7 +21,6 @@ const TaskV2 = EntityESchema.make('Task', 'taskId', {
   }))
   .build();
 
-// During a rolling deploy, the new release writes while the old one still reads.
 const newRelease = StdTable.define('board').primary('pk', 'sk').build();
 const newTask = newRelease
   .entity(TaskV2)

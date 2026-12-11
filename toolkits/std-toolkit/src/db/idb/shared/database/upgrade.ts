@@ -3,14 +3,8 @@ export interface IDBIndexDefinition {
   readonly keyPath: string | readonly [string, string];
 }
 
-/** A version change of the database, made only while it is needed. */
 export interface IDBUpgrade {
-  /**
-   * Whether the open database still needs it. It may throw, changing
-   * nothing, when the database cannot take it.
-   */
   readonly needed: (database: IDBDatabase) => boolean;
-  /** Makes it, inside the version change; does nothing if it is made already. */
   readonly apply: (database: IDBDatabase, transaction: IDBTransaction) => void;
 }
 
@@ -24,11 +18,6 @@ const refuseReserved = (indexes: readonly IDBIndexDefinition[]) => {
 const sameKeyPath = (left: unknown, right: unknown) =>
   JSON.stringify(left) === JSON.stringify(right);
 
-/**
- * The indexes an existing store lacks or holds in another form. Throws when
- * the store can never take the table: another key path, or a unique index
- * the table does not declare.
- */
 const changedIndexes = (
   store: IDBObjectStore,
   storeName: string,
@@ -83,10 +72,6 @@ const createStore = (
     [ENTITY_INDEX, ...indexes],
   );
 
-/**
- * Creates the store, with its indexes, when it is missing. An existing store
- * is only checked: its indexes are left for `reconcileStore`.
- */
 export const ensureStore = (
   storeName: string,
   indexes: readonly IDBIndexDefinition[],
@@ -103,7 +88,6 @@ export const ensureStore = (
   },
 });
 
-/** Creates the store when missing, then adds or replaces the indexes it lacks. */
 export const reconcileStore = (
   storeName: string,
   indexes: readonly IDBIndexDefinition[],

@@ -2,7 +2,6 @@ import { Effect, Schema } from 'effect';
 import { Proof } from 'laymos/story';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
-// v1 shipped with three fields; v2 adds `priority`, filled in for every v1 value.
 const Task = EntityESchema.make('Task', 'taskId', {
   boardId: Schema.String,
   title: Schema.String,
@@ -20,7 +19,6 @@ export default Proof.make({
     'A value written at v1 decodes to the v2 shape, with the field v2 added filled by its migration.',
   critical: true,
   prepare: Effect.gen(function* () {
-    // A task exactly as the v1 code encoded it.
     const v1Value = {
       _v: 'v1',
       taskId: 't1',

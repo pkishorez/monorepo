@@ -5,21 +5,12 @@ import { Memory } from '../../../db/memory/index.js';
 import type { Layer } from 'effect';
 import { channelOver, makeStore, type Lock } from '../../shared/store/index.js';
 
-/*
- * The Store in this process's memory, gone when it ends. Every app given the
- * same `MemoryStore.make({ name? })` shares it as tabs share IndexedDB: the same tables,
- * every write heard by each, and one lock per scope a Strategy fetches. So
- * two tabs run side by side in one test.
- */
-
 type Heard = (entities: ReadonlyArray<Entity<any>>) => void;
 
 export interface MemoryOptions {
-  /** What every database of this Store is named under: `memory` unless given. */
   readonly name?: string;
 }
 
-/** One lock per name, taken in turn; one held already runs `waiting` first. */
 const inProcessLock = (): Lock => {
   const locks = new Map<string, Semaphore.Semaphore>();
   return (name, effect, waiting) =>
@@ -58,7 +49,6 @@ const memory = (options: MemoryOptions = {}) => {
       listeners.set(database, here);
       let mine: Heard | null = null;
       return channelOver({
-        // Everyone else in this process with the database open hears it.
         send: (entities) => {
           for (const heard of here) if (heard !== mine) heard(entities);
         },
@@ -74,7 +64,6 @@ const memory = (options: MemoryOptions = {}) => {
     lock: inProcessLock(),
     databases: Effect.sync(() => [...tables.keys()]),
     destroy: (database) => Effect.sync(() => void tables.delete(database)),
-    // Every opener is in this process, and the Store tells them itself.
     removals: { tell: () => {}, listen: () => {} },
   });
 };

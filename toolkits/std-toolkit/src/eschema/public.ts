@@ -7,8 +7,6 @@ export {
   findOutdatedVersion,
 } from './shared/model/index.js';
 export { eschemaOf } from './shared/model/index.js';
-// The snapshot type language: how a snapshot describes a field's stored
-// shape, and the annotation that names a check the catalogue does not know.
 export {
   checkAnnotation,
   SnapshotTypeSchema,

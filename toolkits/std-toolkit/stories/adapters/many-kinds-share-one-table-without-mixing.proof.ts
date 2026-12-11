@@ -12,7 +12,6 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-// Both live under the board's partition key: one item collection per board.
 const table = StdTable.define('board').primary('pk', 'sk').build();
 const board = table
   .entity(Board)
@@ -40,7 +39,6 @@ export default Proof.make({
         title: `Task ${taskId}`,
       }),
     ).pipe(Effect.provide(db.layer));
-    // A task whose id happens to equal the board's id.
     yield* App.entities.tasks
       .insert({
         taskId: 'work',

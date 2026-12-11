@@ -4,14 +4,6 @@ import { filesIn, keptFor, pathOf } from './names.js';
 import { serve, type Connection, type Engine } from './serve.js';
 import type { FromWorker, ToWorker, Wire } from './protocol.js';
 
-/*
- * Pages of one origin sharing an OPFS pool, for tests in Node: SQLite's
- * own wasm build on in-memory files that outlive any one worker, as OPFS
- * files outlive the page that wrote them, kept under a URI path as SQLite's
- * OPFS pool keeps them; Web Locks and a BroadcastChannel
- * that deliver as a browser's do; and a way to close a page.
- */
-
 const sqlite3 = await sqlite3InitModule();
 
 const engineOf = (): Engine => {
@@ -139,7 +131,6 @@ export const testOrigin = () => {
     return worker;
   };
 
-  /** A page that opens the pool. */
   const open = (name = 'test') => {
     const page: Page = {
       id: `page-${++pages}`,

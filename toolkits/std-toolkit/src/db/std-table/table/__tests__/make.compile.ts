@@ -58,8 +58,6 @@ void todos.insert;
 // @ts-expect-error no such pattern
 void App.entities.todos.query('nope', {} as never);
 
-// Previously reserved names like `scan`, `snapshot`, `transact`, and `entities`
-// work freely as entity keys under `table.entities.*`.
 const namesTable = StdTable.define('free-names').primary('pk', 'sk').build();
 const scan = namesTable
   .entity(EntityESchema.make('Scan', 'id', { a: Schema.String }).build())

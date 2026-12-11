@@ -7,7 +7,6 @@ import {
 } from '../drivers/durable-object/index.js';
 import { makeNodeSQLite } from '../drivers/node/index.js';
 
-/** A Durable Object's `ctx.storage`, backed by a real SQLite database. */
 export const fakeDurableObjectStorage = (
   database = new BetterSqlite3(':memory:'),
 ): DurableObjectSQLiteStorage => ({
@@ -25,7 +24,6 @@ export const fakeDurableObjectStorage = (
   transactionSync: (callback) => database.transaction(callback)(),
 });
 
-/** The in-process drivers, each on a fresh in-memory database. */
 export const inMemoryDrivers: readonly (readonly [
   string,
   () => SQLiteDriver,

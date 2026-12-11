@@ -36,7 +36,6 @@ const makeWriteStatement = (
   const placeholders = names.map(() => '?').join(', ');
   const conflict = `ON CONFLICT(${quoteIdentifier(table.primary.pk)}, ${quoteIdentifier(table.primary.sk)})${conflictClause(names, table.primary, condition)}`;
 
-  // A bare upsert would resurrect a row deleted since it was read, so guard on existence.
   if (condition?.kind === 'updated' || condition?.kind === 'exists') {
     const version = condition.kind === 'updated' ? ' AND _u = ?' : '';
     return {
@@ -58,8 +57,6 @@ const makeWriteStatement = (
   };
 };
 
-// A no-op self-update makes `changes` report the condition result, so a check
-// needs no statement kind the drivers do not already run.
 const makeCheckStatement = (
   tableName: string,
   table: SQLiteTable,
@@ -93,7 +90,6 @@ const makeDeleteEntityStatement = (tableName: string) => ({
   sql: `DELETE FROM ${quoteIdentifier(tableName)} WHERE _e = ?`,
 });
 
-/** Every row but the internal entities', which describe the table itself. */
 const makeDeleteAllStatement = (tableName: string) => ({
   sql: `DELETE FROM ${quoteIdentifier(tableName)} WHERE substr(_e, 1, ?) <> ?`,
   parameters: [INTERNAL_ENTITY_PREFIX.length, INTERNAL_ENTITY_PREFIX],
@@ -183,17 +179,11 @@ const makeDropTableStatement = (tableName: string) => ({
   sql: `DROP TABLE IF EXISTS ${quoteIdentifier(tableName)}`,
 });
 
-/** Whether the table holds a row of any entity but the internal ones. */
 const makeHasRowsStatement = (tableName: string) => ({
   sql: `SELECT 1 AS found FROM ${quoteIdentifier(tableName)} WHERE substr(_e, 1, ?) <> ? LIMIT 1`,
   parameters: [INTERNAL_ENTITY_PREFIX.length, INTERNAL_ENTITY_PREFIX],
 });
 
-/**
- * Holds while an entity's items are as read: no item at all when `version`
- * is undefined, else one whose `_u` is `version`. A no-op self-update, as in
- * `check`, so `changes` reports the result.
- */
 const makeEntityGuardStatement = (
   tableName: string,
   entity: string,

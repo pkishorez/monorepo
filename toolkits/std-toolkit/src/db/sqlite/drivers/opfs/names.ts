@@ -1,11 +1,3 @@
-/*
- * SQLite's OPFS pool keeps each file under its path written as a URI, so
- * `replica/todos·mac` is kept, and listed, as `/replica/todos%C2%B7mac`.
- * The pool's files are named as their users name them, so a name is read
- * back from the kept path, and a file is removed by every kept path that
- * reads back as it or as its journal.
- */
-
 const JOURNAL = /-(journal|wal)$/;
 
 export const pathOf = (file: string) => `/${file}`;

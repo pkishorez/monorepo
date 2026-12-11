@@ -13,11 +13,6 @@ import {
   start,
 } from './fixtures.js';
 
-/*
- * On a pool of SQLite files: an Instance is a file of its own, a Window
- * loads from it after a reload.
- */
-
 it('loads a Window from its SQLite file after a reload, with no read of the Backend', () =>
   run(
     Effect.gen(function* () {

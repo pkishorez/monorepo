@@ -12,21 +12,11 @@ import type {
   ReplicaId,
 } from './shape.js';
 
-/*
- * `Replica.make`: what a Replica is, and nothing that runs. Its name, its
- * Key, its Gate, its GC Time and its Collections, each with how it syncs.
- * The Replica it gives is a Capability: `Replicas.layer` binds it to a
- * Store, and only then does `at` give an Instance.
- */
-
-/** Between a Replica's name and its Key, in an Instance's name. */
 export const SEPARATOR = '·';
 
-/** An Instance's name, from the Replica's name and its Key as text. */
 export const nameOf = (replica: string, keyText: string) =>
   keyText === '' ? replica : `${replica}${SEPARATOR}${keyText}`;
 
-/** The Replica and the Key text an Instance's name was made from. */
 export const partsOf = (name: string) => {
   const at = name.indexOf(SEPARATOR);
   return at === -1
@@ -36,15 +26,11 @@ export const partsOf = (name: string) => {
 
 const DEFAULT_GC_TIME = Duration.seconds(5);
 
-/** What `Replica.make` takes, besides its name. */
 export interface MakeOptions<K, C, RG> {
-  /** What tells one Instance from another; none: the Replica has one Instance. */
   readonly key?: KeySchema<K>;
-  /** Whether the Instance of a Key may fetch now; open unless given. */
   readonly gate?: (input: {
     readonly key: K;
   }) => Stream.Stream<boolean, never, RG>;
-  /** How long an Instance, or a Window, runs on once nothing uses it: 5 seconds unless given. */
   readonly gcTime?: Duration.Input;
   readonly collections: C & NoInfer<CheckedCollections<K, C>>;
 }
@@ -85,8 +71,6 @@ const make = <
     `@kestack/std-toolkit/replica/${name}`,
   );
   const binding = bindingStack();
-  // A Capability is a function, whose `name` is read-only: every field is
-  // defined, not assigned.
   const replica = defineAll(tag, {
     name,
     options,
@@ -109,10 +93,6 @@ const make = <
   return replica as unknown as ReplicaType<Name, K, C, RG | CollectionNeeds<C>>;
 };
 
-/**
- * A Replica's bindings, oldest first. A Layer built again before the last
- * one is gone, as a remount does, binds on top; the newest is used.
- */
 const bindingStack = (): Binding => {
   const stack: Bound[] = [];
   return {
@@ -140,5 +120,4 @@ function defineAll<T extends object, P extends object>(target: T, fields: P) {
   return target as T & P;
 }
 
-/** Says what a Replica is: its name, its Key, its Gate, its GC Time, and its Collections. */
 export const Replica = { make };

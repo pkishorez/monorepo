@@ -53,7 +53,6 @@ export default Proof.make({
   }),
   act: ({ db, currentForm }) =>
     Effect.gen(function* () {
-      // Someone finishes the task before the reindex lands.
       const finished = yield* App.entities.tasks.getAndUpdate(key, {
         status: 'done',
       });

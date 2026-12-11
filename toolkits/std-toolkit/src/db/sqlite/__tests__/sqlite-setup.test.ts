@@ -60,7 +60,6 @@ describe('SQLite setup', () => {
 
   it('additively creates missing index columns without backfilling', async () => {
     const database = makeNodeSQLite({ path: ':memory:' });
-    // A first deploy without the index, then a row written under that shape.
     const before = StdTable.make(
       StdTable.define('items').primary('pk', 'sk').build(),
       {},
@@ -86,7 +85,6 @@ describe('SQLite setup', () => {
         ],
       ),
     );
-    // The next deploy adds a GSI: requires-backfill, accepted, columns added.
     const table = StdTable.make(
       StdTable.define('items')
         .primary('pk', 'sk')

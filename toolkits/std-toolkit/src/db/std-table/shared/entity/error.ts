@@ -37,23 +37,15 @@ export class DecodeFailed extends Data.TaggedError('DecodeFailed')<{
   readonly entity: string;
   readonly cause: Error;
 }> {}
-/**
- * An Entity from another system is at a version newer than this code knows:
- * an out-of-date reader, not bad data, so a caller can skip it and warn.
- */
 export class NewerVersion extends Data.TaggedError('NewerVersion')<{
   readonly entity: string;
   readonly version: string;
   readonly latestVersion: string;
 }> {}
-/** A value could not be written in its encoded form, so nothing was stored. */
 export class EncodeFailed extends Data.TaggedError('EncodeFailed')<{
   readonly entity: string;
   readonly cause: Error;
 }> {}
-// Structural stand-in for the submitted op: `error` sits below `entity`, so it
-// cannot name `AnyTransactOp` without a cycle. The op itself is passed through,
-// so reference identity with what the caller handed to `transact` holds.
 export interface TransactOperation {
   readonly tableName: string;
   readonly entityName: string;

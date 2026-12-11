@@ -56,18 +56,17 @@ export interface DriftResult {
   readonly currentForm: StoredItem;
 }
 
-/** An internal keyed entity's one access pattern: a single partition, sorted by its id. */
 type InternalPrimary<Id extends string> = Record<
   'primary',
   AccessPatternDefinition<undefined, 'primary', readonly [], readonly [Id]>
 >;
 
 /**
- * Read-only surfaces over the three internal entities that hold the table's
- * Stored snapshot (ADR 0020). Only setup writes them, so they have no write
- * method, and every read is strongly consistent. `snapshot.get()` reads like
- * any single entity's: before setup first writes it, it returns the code's
- * topology under `persistent`, with `meta._u` empty.
+ * Reads of the three internal entities that hold the table's Stored snapshot.
+ *
+ * Only setup writes them, so they have no write method. Before the first
+ * setup, `snapshot.get()` gives the code's topology under `persistent`, with
+ * `meta._u` empty.
  */
 export interface StoredSnapshotReads<Name extends string> {
   readonly snapshot: Pick<
@@ -115,7 +114,11 @@ export interface StdTableMeta<
   readonly globalSecondaryIndexes: Gsis;
   /** Every entity definition the table holds: its own snapshot entities first, then the app's. */
   readonly entities: readonly EntityDefinitionOf<Name>[];
-  /** The table's snapshot, captured from code. Setup enforces it. */
+  /**
+   * The table's snapshot, captured from code.
+   *
+   * Setup enforces it.
+   */
   readonly snapshot: TableSnapshot;
   /** Read-only surfaces over the three internal snapshot entities. */
   readonly storedSnapshot: StoredSnapshotReads<Name>;
@@ -146,9 +149,10 @@ export interface StdTableHandle<Name extends string = string> {
 }
 
 /**
- * A table and every entity it holds, made with `StdTable.make`: the only
- * thing with operations. Entities live under `entities`, topology and
- * snapshot metadata under `meta`.
+ * A table and every entity it holds, made with `StdTable.make`: the only thing
+ * with operations.
+ *
+ * Entities live under `entities`, topology and snapshot metadata under `meta`.
  */
 export interface StdTable<
   Name extends string = string,
@@ -182,17 +186,20 @@ export interface StdTable<
 
 export const StdTable = {
   /**
-   * Starts a table definition: its topology, then `build()`. Entities are
-   * defined on the built definition, with `entity` and `singleEntity`.
+   * Starts a table definition: its topology, then `build()`.
+   *
+   * Entities are defined on the built definition, with `entity` and
+   * `singleEntity`.
    */
   define<const Name extends string>(name: Name): TableBuilder<Name> {
     return DefinitionTable.define(name as never) as TableBuilder<Name>;
   },
   /**
-   * Makes the StdTable from a table definition and every entity defined on
-   * it, keyed by the name each surface takes under `entities`. It throws when
-   * an entity was defined on another table, appears twice, or was defined on
-   * this one but is missing from the record.
+   * Makes the StdTable from a table definition and every entity defined on it,
+   * keyed by the name each surface takes under `entities`.
+   *
+   * It throws when an entity was defined on another table, appears twice, or
+   * was defined on this one but is missing from the record.
    */
   make<
     const Name extends string,
@@ -239,8 +246,8 @@ export const StdTable = {
     return reindexItem(table, currentForm);
   },
   /**
-   * Hard-deletes every non-internal item in the table. Keeps the table's
-   * stored snapshot entities.
+   * Deletes every row of the table for good, and keeps the table's stored
+   * snapshot.
    */
   dangerouslyRemoveAllItems<Name extends string>(
     table: { readonly meta: { readonly logicalName: Name } },
@@ -254,7 +261,9 @@ export const StdTable = {
   },
   /**
    * Reads the table's Stored snapshot strongly consistently and joins its
-   * three internal entities, returning `null` before any setup. Writes nothing.
+   * three internal entities, returning `null` before any setup.
+   *
+   * Writes nothing.
    */
   storedSnapshot<Name extends string>(table: {
     readonly meta: { readonly logicalName: Name };

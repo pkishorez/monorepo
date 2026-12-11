@@ -16,7 +16,6 @@ const shippedTask = shipped
   .primary({ pk: ['boardId'] })
   .build();
 const Shipped = StdTable.make(shipped, { tasks: shippedTask });
-// Tasks now partitioned by owner: every stored row sits under a key this table never looks up.
 const rekeyed = StdTable.define('board').primary('pk', 'sk').build();
 const rekeyedTask = rekeyed
   .entity(Task)

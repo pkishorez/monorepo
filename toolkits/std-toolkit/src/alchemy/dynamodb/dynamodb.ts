@@ -27,7 +27,6 @@ interface DynamoTable {
 interface DynamoDBTableOptions {
   readonly table: DynamoTable;
   readonly tableName: string;
-  /** Required: whether this table's data must survive every schema change. */
   readonly mode: TableMode;
 }
 
@@ -89,7 +88,6 @@ const tableProps = (topology: DynamoTableTopology, tableName: string) => {
   };
 };
 
-/** What the check and the record are given: the code's snapshot of the table. */
 export const snapshotProps = (options: DynamoDBTableOptions) =>
   TableSnapshot.serialize(TableSnapshot.capture(options.table)).pipe(
     Effect.orDie,
@@ -102,17 +100,13 @@ export const snapshotProps = (options: DynamoDBTableOptions) =>
   );
 
 /**
- * Creates or updates the DynamoDB table, checked against the snapshot it
- * keeps in its own internal entities (ADR 0020). Three resources, ordered
- * by their outputs: a check reads the snapshot from the live table and fails
- * the deploy on a refusal before Alchemy touches the table; Alchemy's table;
- * and a record that writes the code's snapshot into it once it is changed,
- * or first created. Nothing here replaces or wipes the table: in either
- * mode, a breaking change, a new physical name, or an index change other
- * than adding a global secondary index fails the deploy, and the way past it
- * is a new `DynamoDB.table` resource, with its own id and table name. A
- * deploy stopped before the record leaves the older snapshot, which the next
- * deploy checks against. Returns Alchemy's table.
+ * Creates or updates the DynamoDB table, checked against the snapshot the
+ * table keeps.
+ *
+ * It never replaces or wipes the table: a breaking change, a new physical
+ * name, or an index change other than adding a global secondary index fails
+ * the deploy. The way past is a new `DynamoDB.table` resource, with its own id
+ * and table name.
  */
 const table = (id: string, options: DynamoDBTableOptions) =>
   Effect.gen(function* () {

@@ -18,7 +18,6 @@ import { LegacySQL } from '../legacy.js';
 const TaskV1 = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
-// Editing a shipped version is breaking: rows stored under it may not read.
 const TaskEdited = EntityESchema.make('Task', 'taskId', {
   title: Schema.String.check(Schema.isMaxLength(3)),
 }).build();
@@ -39,7 +38,6 @@ const run = <A, E>(effect: Effect.Effect<A, E>) => Effect.runPromise(effect);
 
 const query = (database: SQLiteDriver, sql: string) => run(database.all(sql));
 
-/** The snapshot an earlier release recorded: it had no internal entities. */
 const oldSnapshot = (code: Tasks) => {
   const snapshot = TableSnapshot.capture(code);
   return JSON.stringify(
@@ -57,17 +55,12 @@ const oldSnapshot = (code: Tasks) => {
   );
 };
 
-/**
- * A database as the earlier release left it: the table and its index, a row,
- * and the table's `_std_contract` row.
- */
 const oldDatabase = async (
   database: SQLiteDriver,
   options: {
     readonly mode?: TableMode;
     readonly code?: Tasks;
     readonly row?: readonly [string, string, string, string];
-    /** Whether to write the app's row too. */
     readonly withRows?: boolean;
   } = {},
 ) => {
@@ -144,7 +137,6 @@ const appRows = async (database: SQLiteDriver) =>
     )[0]?.n,
   );
 
-/** The snapshot and mode the table keeps in its internal entities. */
 const stored = (database: SQLiteDriver, code: Tasks) =>
   run(
     Effect.gen(function* () {
@@ -199,8 +191,6 @@ describe.each(inMemoryDrivers)(
       });
       expect(await appRows(database)).toBe(1);
       expect(await legacyTable(database)).toEqual([]);
-      // The old snapshot is the table's now; without the internal entities,
-      // which the next setup adds.
       const recorded = await stored(database, tasks());
       expect(recorded?.snapshot.entities.map(({ name }) => name)).toEqual([
         'Task',
@@ -225,7 +215,6 @@ describe.each(inMemoryDrivers)(
         /Warn.*dropped the stored contract of SQLite table "tasks"/,
       );
       expect(await legacyTable(database)).toEqual([]);
-      // Persistent with rows and no snapshot: the rows are kept.
       expect(await appRows(database)).toBe(1);
       expect((await stored(database, tasks()))?.mode).toBe('persistent');
     });
@@ -249,7 +238,6 @@ describe.each(inMemoryDrivers)(
         undefined,
       );
       const before = await stored(database, tasks());
-      // A leftover row holding a snapshot the code would break.
       await oldDatabase(database, {
         withRows: false,
         row: [
@@ -317,7 +305,6 @@ describe.each(inMemoryDrivers)(
     });
 
     describe('stopped midway', () => {
-      /** The driver, failing every statement matching `stop` once `after` of them ran. */
       const stopping = (
         database: SQLiteDriver,
         stop: (sql: string) => boolean,
@@ -350,7 +337,6 @@ describe.each(inMemoryDrivers)(
           expect(Exit.isFailure(exit)).toBe(true);
           expect(await legacyRows(database)).toEqual([{ table_name: 'tasks' }]);
 
-          // Rerun with a breaking change: the old snapshot still guards.
           expect(
             failure(await setup(database, tasks(TaskEdited), 'persistent')),
           ).toMatchObject({ reason: 'breaking' });

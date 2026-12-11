@@ -14,7 +14,6 @@ import {
 } from '../std-table/shared/table-snapshot/index.js';
 
 const makeTable = () => {
-  // Declared out of name order: the Stored snapshot keeps the declared order.
   const table = StdTable.define('notes')
     .primary('pk', 'sk')
     .lsi('LSI2', 'LSI2SK')
@@ -36,7 +35,6 @@ const run = <A, E>(
   effect: Effect.Effect<A, E, StdTableService<'notes'>>,
 ) => Effect.runPromise(effect.pipe(Effect.provide(layer)));
 
-/** What every read should find once the code's snapshot is set up under `mode`. */
 const expectSetUp = async (
   table: Table,
   layer: Layer.Layer<StdTableService<'notes'>>,

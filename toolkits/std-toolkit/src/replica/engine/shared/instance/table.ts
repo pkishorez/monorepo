@@ -8,14 +8,6 @@ import type {
 } from '../../../shared/define/index.js';
 import { CursorRow } from './sync/index.js';
 
-/*
- * A Replica's StdTable, named as the Replica: each Collection is a keyed
- * entity of its own ESchema, and one with `by` is read a Window at a time
- * through a secondary index on that field. Each scope's cursor is a row of
- * its own. The StdTable is made here, before any table opens.
- */
-
-/** A keyed entity, as the Instance reads and writes it. */
 export interface Surface {
   readonly query: (
     pattern: string,
@@ -38,14 +30,11 @@ export interface Surface {
 
 export interface ReplicaTable {
   readonly table: StdTable;
-  /** Each Collection's entity, by the Collection's name. */
   readonly entities: Readonly<Record<string, Surface>>;
   readonly cursors: Surface;
-  /** The Collection an entity name belongs to. */
   readonly collectionOf: ReadonlyMap<string, string>;
 }
 
-/** The secondary index a Collection's Windows are read through: `byWalletId`. */
 export const indexOf = (by: string) =>
   `by${by.charAt(0).toUpperCase()}${by.slice(1)}`;
 
@@ -57,7 +46,6 @@ const make = (replica: AnyReplica): ReplicaTable => {
     .primary('pk', 'sk')
     .gsi('GSI1', 'GSI1PK', 'GSI1SK')
     .build();
-  // Keyed as `collection:<name>`, which no StdTable member name looks like.
   const record: Record<string, unknown> = {};
   const collectionOf = new Map<string, string>();
   for (const [collection, { schema, by }] of Object.entries(collections)) {
@@ -93,7 +81,6 @@ const make = (replica: AnyReplica): ReplicaTable => {
   return { table, entities, cursors, collectionOf };
 };
 
-/** A Replica's StdTable, made once. */
 export const tableOf = (replica: AnyReplica): ReplicaTable => {
   let found = made.get(replica);
   if (found === undefined) {

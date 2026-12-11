@@ -13,8 +13,6 @@ const {
 });
 const key = { probeId: 'a' };
 
-// An entity invariant, or a last-write-wins clobber, but never both: the
-// invariant judges a value that only the `_u` condition still holds.
 probe.tx.update(key, { n: 1 }, { check: (current) => current.n > 0 });
 probe.tx.update(key, { n: 1 }, { lastWriteWins: true });
 probe.tx.delete(key, { check: (current) => current.n > 0 });
@@ -27,5 +25,4 @@ type Both = {
   readonly lastWriteWins: true;
 };
 
-// Fails to compile the moment the pair becomes assignable again.
 export type BothRejected = Assert<Both extends Options ? true : false>;

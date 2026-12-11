@@ -87,7 +87,6 @@ describe('scan, drift, and reindex', () => {
         const after = yield* StdTable.drift(afterTable, repaired);
         expect(after.drifted).toBe(false);
 
-        // A table-wide subscriber never hears of the internal entities.
         (yield* Broadcaster).broadcast([
           {
             value: {},

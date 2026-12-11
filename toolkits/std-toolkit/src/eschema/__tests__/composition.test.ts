@@ -344,8 +344,6 @@ describe('ESchema', () => {
         }).build();
         const namedValue = ValueESchema.make('Status', Schema.String).build();
 
-        // The identifier annotation is what JSON Schema generation uses as the
-        // `$defs` key, so assert through that observable surface.
         const idOf = (schema: Schema.Codec<any, any>) =>
           Object.keys(Schema.toJsonSchemaDocument(schema).definitions)[0];
 

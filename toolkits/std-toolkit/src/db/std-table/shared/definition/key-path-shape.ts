@@ -72,7 +72,6 @@ const resolve = (ast: SchemaAST.AST, segments: readonly string[]): Resolved => {
     );
     if (property !== undefined) {
       const reached = resolve(property.type, rest);
-      // An optional property may be left out of a valid value.
       return SchemaAST.isOptional(property.type)
         ? combine([reached, absent])
         : reached;
@@ -90,7 +89,6 @@ const resolve = (ast: SchemaAST.AST, segments: readonly string[]): Resolved => {
 const resolvePath = (schema: AnyEntityESchema, path: string) =>
   resolve(SchemaAST.toType(Schema.Struct(schema.fields).ast), path.split('.'));
 
-/** Whether a valid key path reads a string or a number; `_u` is a string. */
 export const keyPathKind = (
   schema: AnyEntityESchema,
   path: string,
@@ -102,11 +100,6 @@ export const keyPathKind = (
     : undefined;
 };
 
-/**
- * Checks a key path against an Entity's latest value. It must reach a string
- * or number (not a mix of both); a primary component must also exist, non-null,
- * in every union branch. Returns the reason it is refused, if any.
- */
 export const keyPathRefusal = (
   schema: AnyEntityESchema,
   path: string,

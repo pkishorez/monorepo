@@ -8,7 +8,6 @@ const entity = (id: string): Entity<{ id: string }> => ({
   meta: { _e: 'item', _v: 'v1', _d: false, _u: id },
 });
 
-// One participant's Broadcaster, as its own runtime builds it.
 const participant = (name: string) =>
   Layer.build(sharedBroadcaster(name)).pipe(
     Effect.map(

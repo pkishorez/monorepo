@@ -31,16 +31,10 @@ if (endpoint === undefined && required)
     'DYNAMODB_LOCAL_ENDPOINT is required when REQUIRE_DYNAMODB_LOCAL=true',
   );
 
-// ─── The code, at each release ──────────────────────────────────────────────
-
 interface Release {
-  /** Task gains a v2 with a `done` flag: additive. */
   readonly taskV2?: boolean;
-  /** Task v1's title becomes a number: breaking. */
   readonly breaking?: boolean;
-  /** The order the table declares its local secondary indexes in. */
   readonly localIndexes?: readonly ('LSI1' | 'LSI2')[];
-  /** The global secondary indexes, each `[name, pk, sk]`. */
   readonly globalIndexes?: readonly (readonly [string, string, string])[];
 }
 
@@ -74,9 +68,6 @@ const tasks = (release: Release = {}) => {
 
 const withGSI1 = { globalIndexes: [['GSI1', 'GSI1PK', 'GSI1SK']] } as const;
 
-// ─── Alchemy, faked ─────────────────────────────────────────────────────────
-
-// The AWS environment Alchemy's AWS providers deploy with, at DynamoDB Local.
 const environment = Layer.succeed(
   AWSEnvironment,
   Effect.succeed({
@@ -103,7 +94,6 @@ const providers = Effect.gen(function* () {
   ),
 );
 
-/** What a stage's Alchemy state keeps: each resource's last accepted props. */
 interface Stage {
   check?: TableSnapshotProps;
   tableTouched: number;
@@ -122,15 +112,12 @@ const configFor = (tableName: string) => ({
   credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
 });
 
-// As Alchemy runs a resource: reconciled when it is new or its props differ
-// from the ones its state keeps, which it then keeps.
 const apply = (
   stage: Stage,
   key: 'check' | 'record',
   news: TableSnapshotProps,
 ) =>
   Effect.gen(function* () {
-    // The two take the same props.
     const provider = (yield* providers)[key] as ProviderService<SnapshotCheck>;
     const olds = stage[key];
     if (olds !== undefined) {
@@ -150,18 +137,12 @@ const apply = (
     stage[key] = news;
   });
 
-/**
- * One deploy of `DynamoDB.table`, in the order its outputs give it: the
- * check, Alchemy's table, then the record. Alchemy's table is created when it
- * is missing; it changes nothing the snapshot items live in.
- */
 const deploy = (
   stage: Stage,
   code: ReturnType<typeof tasks>,
   options: {
     readonly tableName: string;
     readonly mode?: TableMode;
-    /** The deploy stops once the table is changed, before the record. */
     readonly stopAfterTable?: boolean;
   },
 ) =>
@@ -188,8 +169,6 @@ const refusal = (promise: Promise<unknown>) =>
     (cause: unknown) => cause as { readonly _tag: string; reason: string },
   );
 
-// ─── The live table ─────────────────────────────────────────────────────────
-
 const contract = (tableName: string) =>
   Effect.gen(function* () {
     return (yield* StdTableService('tasks')).contract;
@@ -207,7 +186,6 @@ const storedItems = (tableName: string) =>
     contract(tableName).pipe(Effect.flatMap(readStoredSnapshot)),
   );
 
-/** Every internal item, by key, to the `_u` of its last write. */
 const versions = (stored: StoredSnapshot) =>
   Object.fromEntries(
     [stored.snapshot, ...stored.entities, ...stored.versions]
@@ -215,7 +193,6 @@ const versions = (stored: StoredSnapshot) =>
       .map((item) => [item.sk, item.meta._u]),
   );
 
-/** Writes one internal item over, as no setup would. */
 const rewrite = (
   tableName: string,
   sk: string,
@@ -270,8 +247,6 @@ const countTasks = (tableName: string) =>
     ),
   );
 
-// ─── The deploys ────────────────────────────────────────────────────────────
-
 describe.skipIf(endpoint === undefined)('DynamoDB.table at deploy', () => {
   it('records the first snapshot once the new table exists', async () => {
     const tableName = newTableName();
@@ -289,7 +264,6 @@ describe.skipIf(endpoint === undefined)('DynamoDB.table at deploy', () => {
     const tableName = newTableName();
     await deploy(newStage(), tasks(), { tableName });
     const before = versions(await storedItems(tableName));
-    // A fresh stage runs both resources again; neither changes an item.
     await deploy(newStage(), tasks(), { tableName });
     expect(versions(await storedItems(tableName))).toEqual(before);
   });
@@ -297,8 +271,6 @@ describe.skipIf(endpoint === undefined)('DynamoDB.table at deploy', () => {
   it('takes an unchanged redeploy on __snapshot alone, in both resources', async () => {
     const tableName = newTableName();
     await deploy(newStage(), tasks(), { tableName });
-    // A version item neither resource could read, under the code's hash:
-    // only a check that reads it would refuse the deploy.
     await rewrite(tableName, 'Task@v1', () => ({ _v: 'v1', id: 7 }));
     await deploy(newStage(), tasks(), { tableName });
 
@@ -399,7 +371,6 @@ describe.skipIf(endpoint === undefined)('DynamoDB.table at deploy', () => {
     expect((await storedItems(tableName)).snapshot?.data).toMatchObject({
       localSecondaryIndexes: [{ name: 'LSI1' }, { name: 'LSI2' }],
     });
-    // A fresh stage: only the stored order can refuse it.
     const refused = await refusal(
       deploy(newStage(), tasks({ localIndexes: ['LSI2', 'LSI1'] }), {
         tableName,
@@ -505,7 +476,6 @@ describe.skipIf(endpoint === undefined)('DynamoDB.table at deploy', () => {
     });
 
     it('passes local secondary indexes DescribeTable lists in an order of its own', async () => {
-      // DynamoDB Local lists these two as LSI2, LSI1.
       const release = { localIndexes: ['LSI1', 'LSI2'] } as const;
       const tableName = await existing(release);
       await deploy(newStage(), tasks(release), { tableName });
@@ -551,7 +521,6 @@ describe.skipIf(endpoint === undefined)('DynamoDB.table at deploy', () => {
         tableName,
         stopAfterTable: true,
       });
-      // The stored snapshot has no GSI1; the table, and the check's state, do.
       const refused = await refusal(deploy(stage, tasks(), { tableName }));
       expect(refused).toMatchObject({ reason: 'replaces-table' });
     });

@@ -29,7 +29,6 @@ export type TableEffect<A, Name extends string> = Effect.Effect<
   StdTableService<Name>
 >;
 export type EntityValue<S extends AnyEntityESchema> = S['Type'];
-/** The key paths of the primary key (partition components and the id field). */
 export type EntityKey<
   S extends AnyEntityESchema,
   Pk extends readonly string[],
@@ -46,10 +45,6 @@ export type UpdateFn<S extends AnyEntityESchema> = (
 export type UpdateInput<S extends AnyEntityESchema> =
   | UpdateValue<S>
   | UpdateFn<S>;
-/**
- * `check` and `lastWriteWins` are mutually exclusive: an invariant is only
- * meaningful while the `_u` condition still holds the value it judged.
- */
 export type WriteOptions<T> =
   | { readonly check?: undefined; readonly lastWriteWins?: boolean }
   | { readonly check: EntityInvariant<T>; readonly lastWriteWins?: false };
@@ -84,11 +79,6 @@ export interface TransactOp<
   >;
 }
 
-/**
- * A `putOp`: another system's Entity, written as it is when its `_u` is newer
- * than the stored one. When it is not newer the op asserts that the stored
- * item has not moved instead of writing, and yields `null` in `transact`.
- */
 export interface PutOp<
   Name extends string = string,
   T extends object = object,
@@ -105,8 +95,10 @@ export interface PutOp<
 }
 
 /**
- * What `put` did with one Entity. `entity` is the Entity given, read through
- * its schema: the latest version's value with the given `_u` and `_d`.
+ * What `put` did with one Entity.
+ *
+ * `entity` is the Entity given, read through its schema: the latest version's
+ * value with the given `_u` and `_d`.
  */
 export interface PutResult<T> {
   readonly status: 'written' | 'skipped';
@@ -114,7 +106,11 @@ export interface PutResult<T> {
 }
 
 export interface PutOptions {
-  /** Times to re-read and try again when another writer moves the item first. Defaults to 3. */
+  /**
+   * Times to re-read and try again when another writer moves the item first.
+   *
+   * Defaults to 3.
+   */
   readonly retries?: number;
 }
 
@@ -223,9 +219,10 @@ export interface KeyedEntity<
   insert(value: InsertValue<S>): TableEffect<Entity<EntityValue<S>>, Name>;
   /**
    * Stores an Entity from another system, in the encoded form it arrived in,
-   * keeping its `_u` and `_d`. It is written only when no item is stored or
-   * the stored `_u` is older; otherwise it is skipped. An array is written in
-   * atomic chunks of 100.
+   * keeping its `_u` and `_d`.
+   *
+   * It is written only when no item is stored or the stored `_u` is older;
+   * otherwise it is skipped. An array is written in atomic chunks of 100.
    */
   put(
     entity: Entity<unknown>,
