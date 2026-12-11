@@ -304,9 +304,17 @@ Computer at `/c/<computer>/rpc` on the same origin. `Plugin.layer` gives
 an App the same kit in memory, for tests and Stories.
 _Avoid_: page runtime, boot, Directory (in a Plugin UI), tab, version-log
 
+**Frame**:
+The iframe in an app's tab that shows its Plugin UI. The Hub and the page in
+it talk only in the messages of `@kestack/connect-protocol/frame`: the page
+says it is opening, has drawn or failed, the Hub gives it its space, and the
+Phone line. The Hub's side is its `Frames` service, the kit's `ui/frame/`
+(ADR 0054).
+_Avoid_: webview, embed, portal
+
 **Phone line**:
 The frame of an app and the Hub, by `postMessage`, in the shapes of
-`protocol/forward/phone.ts`: an app asks to tap, notify, download or take
+`protocol/frame/phone.ts`: an app asks to tap, notify, download or take
 shared links, and the Hub's `Phone` asks the phone. Outside Connect's apps,
 or with an older Hub, the answer is "no phone" (ADR 0052).
 _Avoid_: bridge (for this), native API

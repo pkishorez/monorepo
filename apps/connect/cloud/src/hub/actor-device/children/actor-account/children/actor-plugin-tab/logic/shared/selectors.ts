@@ -11,6 +11,9 @@ const OPENS: ReadonlyArray<Standing> = ['running', 'offline'];
 export const isOpen = ({ props }: Pick<Tab, 'props'>) =>
   OPENS.includes(props.standing);
 
+export const framedUrlOf = (tab: Tab) =>
+  tab.state._tag === 'Shown' || isOpen(tab) ? urlOf(tab) : null;
+
 type Closed = Exclude<Standing, 'running' | 'offline'>;
 
 const HEADLINE = {
@@ -25,18 +28,17 @@ const ABOUT = {
   stopped: 'Start it on a Computer to open it here.',
 } as const satisfies Record<Closed, string>;
 
+const TONE = {
+  starting: 'busy',
+  failed: 'failed',
+  stopped: 'idle',
+} as const satisfies Record<Closed, string>;
+
 export const closedOf = ({ props }: Pick<Tab, 'props'>) =>
   props.standing === 'running' || props.standing === 'offline'
     ? null
     : {
         headline: HEADLINE[props.standing](props.title),
         about: ABOUT[props.standing],
+        tone: TONE[props.standing],
       };
-
-export const frameKey = ({
-  plugin,
-  account,
-}: {
-  readonly plugin: string;
-  readonly account: string;
-}) => `${plugin}/${account}`;

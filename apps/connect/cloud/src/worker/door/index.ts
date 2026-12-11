@@ -15,10 +15,10 @@ import {
   verifyFileLink,
   type PageAt,
   SESSION_PATH,
-  TIDY_PATH,
   UI_PATH,
   UI_VERSION_HEADER,
 } from '@kestack/connect-protocol/forward';
+import { TIDY_PATH } from '@kestack/connect-protocol/frame';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
 import {
   type DoorComputer,
@@ -86,7 +86,7 @@ const inIosApp = (request: Request) => {
 };
 
 const shell = (request: Request, page: PageAt) =>
-  new Response(shellHtml(page.plugin), {
+  new Response(shellHtml(page.plugin, connectHost(page)), {
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': inIosApp(request)

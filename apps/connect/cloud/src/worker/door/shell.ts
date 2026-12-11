@@ -39,6 +39,9 @@ export const titled = (name: string) =>
     .map((word) => `${word[0]!.toUpperCase()}${word.slice(1)}`)
     .join(' ');
 
+const originOf = (hub: string) =>
+  JSON.stringify(`https://${hub}`).replace(/</g, '\\u003c');
+
 const THEME = themeScript({ defaultTheme: 'dark' });
 
 const RELOADED_KEY = 'connect-plugin:reloaded-for';
@@ -140,13 +143,49 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') checkNow();
 });`;
 
-const BOOT = `if (window.top !== window) document.documentElement.setAttribute('data-framed', '');
+export const FRAME_LINE = `const lineOf = (page) => {
+  const tell = (said) => {
+    if (page.framed) page.post(said);
+  };
+  const drawn = page.watch(() => {
+    if (page.root.childElementCount === 0) return;
+    drawn.stop();
+    tell({ _tag: 'FrameDrawn' });
+  });
+  tell({ _tag: 'FrameOpening' });
+  return {
+    failed: (error) => {
+      drawn.stop();
+      tell({ _tag: 'FrameFailed', why: String(error?.message ?? error) });
+    },
+  };
+};`;
+
+const boot = (hub: string) => `${FRAME_LINE}
+const framed = window.parent !== window;
+if (framed) document.documentElement.setAttribute('data-framed', '');
+const root = document.getElementById('root');
+const line = lineOf({
+  framed,
+  root,
+  post: (said) => parent.postMessage(said, ${originOf(hub)}),
+  watch: (changed) => {
+    const observer = new MutationObserver(changed);
+    observer.observe(root, { childList: true });
+    return { stop: () => observer.disconnect() };
+  },
+});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('${WORKER_PATH}', { scope: '/' }).catch(() => {});
-const { default: plugin } = await import('/ui/ui.mjs');
-plugin.mount(document.getElementById('root'));
+try {
+  const { default: plugin } = await import('/ui/ui.mjs');
+  plugin.mount(root);
+} catch (error) {
+  line.failed(error);
+  throw error;
+}
 ${WATCH}`;
 
-export const shellHtml = (plugin: string) => {
+export const shellHtml = (plugin: string, hub: string) => {
   const title = escaped(titled(plugin));
   return `<!doctype html>
 <html lang="en">
@@ -165,16 +204,14 @@ export const shellHtml = (plugin: string) => {
 <link rel="icon" href="/ui/assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/ui/ui.css">
 <style>html,body,#root{height:100%;margin:0}</style>
-<script type="module">${BOOT}</script>
+<script type="module">${boot(hub)}</script>
 </head>
 <body><div id="root"></div></body>
 </html>
 `;
 };
 
-const TIDY = (
-  hub: string,
-) => `const HUB = ${JSON.stringify(`https://${hub}`).replace(/</g, '\\u003c')};
+const TIDY = (hub: string) => `const HUB = ${originOf(hub)};
 const tell = (answer) => parent.postMessage(answer, HUB);
 const PLANS = ['Accounts', 'Computers'];
 const tidy = async (event) => {

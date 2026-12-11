@@ -66,7 +66,7 @@ somewhere, then **Settings** at the end. Below 48rem it is web-platform's
 bottom `TabBar`, which scrolls sideways when the apps outgrow it; from
 48rem it is a rail at the side. An app's tab shows its glyph, with a red or
 grey dot when it failed or is only on an offline Computer. Each panel stays
-mounted once opened, so an app keeps its place. The Hub remembers each
+mounted once opened, at its real size, so an app keeps its place. The Hub remembers each
 Account's last tab, and how its Computers tab is grouped, in its Listing,
 so they outlive a reload and go when
 the account signs out.
@@ -129,14 +129,22 @@ your Computer…".
 ### An app's tab
 
 The app's page fills the panel in an `IFrame` of `<app>-plugin.<zone>`,
-`<app>-plugin-<stage>.<zone>` on a PR or demo stage, and "Opening <App>…" until it
-loads. While its address is being found it waits; with no door at all it
-says the page can’t be reached from here.
+`<app>-plugin-<stage>.<zone>` on a PR or demo stage. One that draws within
+100 ms, as a page kept on this device does, just fades in. Otherwise the
+logo, busy, is at its center until the page says it has drawn, for 300 ms at
+least, with "Opening <App>…" under it after two seconds; then one fades out
+as the other fades in. With no door at all it says the page can’t be reached
+from here, and a page that can’t start says "<App> didn’t open", with **Try
+again** (ADR 0054).
+
+Once drawn, the page stays while the app restarts, fails or is stopped: a
+line under it, above the tab bar, has the dot, "<App> is getting ready", "ran
+into a problem" or "isn’t running", and **Computers**.
 
 When every Computer that runs it is offline, or this device is, the page
 still opens: it shows what it kept on this device, such as Video's offline
-copies, from its own cache. Otherwise, when it runs nowhere it can be used,
-the panel says why over its glyph: "<App> is getting ready", "ran into a
+copies, from its own cache. An app not yet open here that runs nowhere it can
+be used has no page: the panel says why over its glyph: "<App> is getting ready", "ran into a
 problem" or "isn’t running", one line on when it opens, a row per Computer
 with its dot and status, and **Open Computers**.
 

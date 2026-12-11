@@ -1,6 +1,6 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { fakeSignIn } from '@kestack/auth-toolkit/fake';
-import { Tidy } from '@kestack/connect-protocol/forward';
+import { Tidy } from '@kestack/connect-protocol/frame';
 import { Fake } from '@kestack/kabuki/fake';
 import { Doors } from '../contract/index.ts';
 

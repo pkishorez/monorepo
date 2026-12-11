@@ -20,6 +20,11 @@
       "types": "./dist/forward/index.d.ts",
       "default": "./dist/forward/index.js"
     },
+    "./frame": {
+      "@kestack/source": "./src/frame/index.ts",
+      "types": "./dist/frame/index.d.ts",
+      "default": "./dist/frame/index.js"
+    },
     "./package": {
       "@kestack/source": "./src/package/index.ts",
       "types": "./dist/package/index.d.ts",

@@ -36,12 +36,7 @@ export {
   ABOUT_QUERY,
   DoorComputer,
   DoorSession,
-  FrameInsets,
-  FrameInsetsAsked,
   SESSION_PATH,
-  Tidy,
-  TIDY_PATH,
-  TidyAnswer,
   UI_LOADED_ATTRIBUTE,
   UI_UPDATE_ATTRIBUTE,
   UI_VERSION_HEADER,
@@ -61,21 +56,6 @@ export {
   signFileLink,
   verifyFileLink,
 } from './link.js';
-export {
-  noPhone,
-  PHONE_READ_WAIT,
-  PHONE_WAIT,
-  PhoneAnswer,
-  PhoneAnswered,
-  PhoneAsk,
-  PhoneAsked,
-  PhoneDownload,
-  PhoneNews,
-  PhoneOffers,
-  PhoneTold,
-  SharedLink,
-  Touch,
-} from './phone.js';
 export type { CallingPlugin, Target } from './caller.js';
 export type { PageAt } from './host.js';
 export type { Forward } from './sign.js';

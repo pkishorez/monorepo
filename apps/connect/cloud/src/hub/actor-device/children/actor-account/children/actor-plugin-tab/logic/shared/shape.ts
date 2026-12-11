@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Doors } from '../../../../../../../services/doors/contract/index.ts';
+import { Frames } from '../../../../../../../services/frames/contract/index.ts';
 import { Phone } from '../../../../../../../services/phone/contract/index.ts';
 import { Pages } from '../../../../../../../services/pages/contract/index.ts';
 
@@ -15,8 +16,8 @@ export type Standing = typeof Standing.Type;
 
 export const PluginTabShape = Actor.define('PluginTab', {
   description:
-    'One app’s own page, drawn in a frame from its door, kept loaded while another tab shows, or why it can’t open while it runs nowhere',
-  requires: [Pages, Doors, Phone],
+    'One app’s own page, drawn in a frame from its door. It shows once the page has drawn, stays while another tab shows and while the app restarts, and says why when it can’t open',
+  requires: [Pages, Doors, Phone, Frames],
   input: Schema.Struct({ plugin: Schema.String, account: Schema.String }),
   props: {
     title: Schema.String,
@@ -34,13 +35,20 @@ export const PluginTabShape = Actor.define('PluginTab', {
   model: Schema.Struct({ plugin: Schema.String, account: Schema.String }),
   state: {
     Finding: {},
-    Loading: { url: Schema.String },
+    Loading: { url: Schema.String, heard: Schema.Boolean },
     Shown: { url: Schema.String },
+    Failed: { url: Schema.String, why: Schema.String },
     Unreachable: {},
   },
   message: {
     Found: { url: Schema.NullOr(Schema.String) },
     Loaded: {},
+    PageOpening: {},
+    PageDrawn: {},
+    PageFailed: { why: Schema.String },
+    Retried: Schema.Struct({}).annotate({
+      description: 'Open the app’s page again after it could not open',
+    }),
     ComputersChosen: Schema.Struct({}).annotate({
       description: 'Leave this app for the Computers tab',
     }),

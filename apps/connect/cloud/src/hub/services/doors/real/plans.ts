@@ -1,4 +1,4 @@
-import type { Tidy } from '@kestack/connect-protocol/forward';
+import type { Tidy } from '@kestack/connect-protocol/frame';
 
 export interface Door {
   readonly plugin: string;

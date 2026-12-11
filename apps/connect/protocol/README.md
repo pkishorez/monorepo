@@ -116,9 +116,25 @@ pnpm add @kestack/connect-protocol effect
 | `DoorSession`        | The Schema of that answer: `{ account, computers, ui? }`, `ui` the Version the door serves the UI of now. |
 | `UI_VERSION_HEADER`  | `x-connect-version`, the Version of the Computer a door's UI file came from.                              |
 | `DoorComputer`       | The Schema of one Computer a door lists: `{ id, name, online, kind? }`.                                   |
-| `TIDY_PATH`          | `/connect/tidy`, the Tidy page the Hub frames to hand a Plan to the kit.                                  |
-| `Tidy`               | The Schema of a Plan: `Accounts { keep }` or `Computers { account, keep }`.                               |
-| `TidyAnswer`         | The Schema of the Tidy page's answers: `TidyReady`, `Tidied`, `TidyFailed`.                               |
+
+### `@kestack/connect-protocol/frame`
+
+What the Hub and a page it frames say to each other, by `postMessage`.
+
+| Export                                     | What it does                                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `FrameSaid`                                | The Schema of all an app's page says: the next four, and `PhoneAsked`.               |
+| `FrameOpening`                             | The page has started.                                                                |
+| `FrameDrawn`                               | The app has put something on the page, so the Hub shows it.                          |
+| `FrameFailed`                              | The page could not start, with `why`.                                                |
+| `FrameInsetsAsked`                         | The page asks for its space.                                                         |
+| `FrameTold`                                | The Schema of all the Hub says back: `FrameInsets`, `PhoneAnswered` and `PhoneTold`. |
+| `FrameInsets`                              | The room to keep clear at each edge of the frame, in pixels.                         |
+| `PhoneAsked`, `PhoneAnswered`, `PhoneTold` | The Phone line: one ask, its answer, and news (ADR 0052).                            |
+| `noPhone`                                  | What a page is offered outside Connect's apps.                                       |
+| `TIDY_PATH`                                | `/connect/tidy`, the Tidy page the Hub frames to hand a Plan to the kit.             |
+| `Tidy`                                     | The Schema of a Plan: `Accounts { keep }` or `Computers { account, keep }`.          |
+| `TidyAnswer`                               | The Schema of the Tidy page's answers: `TidyReady`, `Tidied`, `TidyFailed`.          |
 
 ### `@kestack/connect-protocol/package`
 

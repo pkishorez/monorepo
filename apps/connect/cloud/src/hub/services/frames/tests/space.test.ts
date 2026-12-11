@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { insetsOf } from '../view/insets.ts';
+import { insetsOf } from '../real/space.ts';
 
 const PHONE = { top: 62, right: 0, bottom: 34, left: 0 };
 
@@ -22,5 +22,15 @@ describe('the room an app frame keeps clear of the screen’s edges', () => {
         { width: 852, height: 393 },
       ),
     ).toEqual({ _tag: 'FrameInsets', top: 0, right: 59, bottom: 21, left: 0 });
+  });
+
+  it('is not told of a frame with no size, which would claim the notch’s room twice', () => {
+    expect(
+      insetsOf(
+        PHONE,
+        { top: 0, right: 0, bottom: 0, left: 0 },
+        { width: 393, height: 852 },
+      ),
+    ).toBeNull();
   });
 });

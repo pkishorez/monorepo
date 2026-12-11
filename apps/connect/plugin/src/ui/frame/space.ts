@@ -2,7 +2,7 @@ import { Option, Schema } from 'effect';
 import {
   FrameInsets,
   type FrameInsetsAsked,
-} from '@kestack/connect-protocol/forward';
+} from '@kestack/connect-protocol/frame';
 
 const EDGES = ['top', 'right', 'bottom', 'left'] as const;
 

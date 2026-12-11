@@ -56,16 +56,17 @@ describe('TabShell', () => {
     act(() => root.unmount());
   });
 
-  it('keeps a panel that is not current, hidden and inert, so its frame stays loaded', () => {
+  it('keeps a panel that is not current out of sight and inert but laid out, so its frame stays loaded at its real size', () => {
     const { host, root } = draw('computers');
     const todos = host.querySelector<HTMLElement>('[data-tab-panel="todos"]');
-    expect(todos?.hidden).toBe(true);
+    expect(todos?.className).toContain('invisible');
+    expect(todos?.hidden).toBe(false);
     expect(todos?.hasAttribute('inert')).toBe(true);
     expect(todos?.querySelector('iframe')).not.toBeNull();
     const computers = host.querySelector<HTMLElement>(
       '[data-tab-panel="computers"]',
     );
-    expect(computers?.hidden).toBe(false);
+    expect(computers?.className).not.toContain('invisible');
     act(() => root.unmount());
   });
 

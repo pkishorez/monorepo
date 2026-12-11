@@ -4,14 +4,14 @@ import {
   DoorSession,
   FORWARD_HEADER,
   SESSION_PATH,
-  TIDY_PATH,
   UI_VERSION_HEADER,
   verifyForward,
 } from '@kestack/connect-protocol/forward';
+import { TIDY_PATH } from '@kestack/connect-protocol/frame';
 import { Computer } from '@kestack/connect-plugin/ui';
 import { themeScript } from '@kestack/web-platform/theme/script';
 import { serveOver } from '../index.js';
-import { UNNAMED, VERSION_WATCH } from '../door/shell.js';
+import { FRAME_LINE, UNNAMED, VERSION_WATCH } from '../door/shell.js';
 import {
   as,
   cloudAs,
@@ -266,6 +266,9 @@ describe("a Plugin's door", () => {
     const html = await page.text();
     expect(html).toContain("import('/ui/ui.mjs')");
     expect(html).toContain('/ui/sw.js');
+    expect(html).toContain(
+      'parent.postMessage(said, "https://connect.kishore.test")',
+    );
     const theme = themeScript({ defaultTheme: 'dark' });
     expect(html).toContain(theme);
     expect(html.indexOf(theme)).toBeLessThan(html.indexOf('/ui/ui.css'));
@@ -326,6 +329,58 @@ describe("a Plugin's door", () => {
       host: 'https://todos-plugin.elsewhere.test',
     });
     expect(outside.status).toBe(404);
+  });
+});
+
+const frameLine = (framed: boolean) => {
+  const said: Array<unknown> = [];
+  const root = { childElementCount: 0 };
+  let changed: (() => void) | null = null;
+  const line = (
+    new Function(`${FRAME_LINE}\nreturn lineOf;`)() as (page: object) => {
+      failed: (error: unknown) => void;
+    }
+  )({
+    framed,
+    root,
+    post: (each: unknown) => said.push(each),
+    watch: (told: () => void) => {
+      changed = told;
+      return { stop: () => (changed = null) };
+    },
+  });
+  return {
+    said,
+    failed: line.failed,
+    draws: (count: number) => {
+      root.childElementCount = count;
+      changed?.();
+    },
+  };
+};
+
+describe('what a framed page tells the Hub', () => {
+  it('says it is opening, then that it has drawn, once there is something to see', () => {
+    const page = frameLine(true);
+    expect(page.said).toEqual([{ _tag: 'FrameOpening' }]);
+    page.draws(0);
+    expect(page.said).toHaveLength(1);
+    page.draws(1);
+    page.draws(2);
+    expect(page.said.slice(1)).toEqual([{ _tag: 'FrameDrawn' }]);
+  });
+
+  it('says why it failed, and nothing at all when opened on its own', () => {
+    const page = frameLine(true);
+    page.failed(new Error('no bundle'));
+    page.draws(1);
+    expect(page.said.slice(1)).toEqual([
+      { _tag: 'FrameFailed', why: 'no bundle' },
+    ]);
+    const alone = frameLine(false);
+    alone.draws(1);
+    alone.failed('no bundle');
+    expect(alone.said).toEqual([]);
   });
 });
 

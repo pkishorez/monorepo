@@ -1,10 +1,14 @@
 import { View } from '@kestack/kabuki/react';
 import {
+  failedUpdates,
+  failedWorkers,
   findingUpdates,
   findingWorkers,
   init,
   loadingUpdates,
+  loadingWorkers,
   PluginTabShape,
+  shownUpdates,
   updates,
   workers,
 } from './logic/index.ts';
@@ -16,7 +20,9 @@ export const PluginTab = PluginTabShape.build({
   workers,
   states: {
     Finding: { on: findingUpdates, workers: findingWorkers },
-    Loading: { on: loadingUpdates },
+    Loading: { on: loadingUpdates, workers: loadingWorkers },
+    Shown: { on: shownUpdates },
+    Failed: { on: failedUpdates, workers: failedWorkers },
   },
 });
 

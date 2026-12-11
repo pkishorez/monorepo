@@ -1,7 +1,7 @@
 import { Effect, Layer, Stream } from 'effect';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Files, Phone, Plugin, Transports } from '../ui/index.ts';
-import { lineTo } from '../ui/phone/line.ts';
+import { lineTo } from '../ui/frame/line.ts';
 import { fakePhone, phoneOver } from '../ui/phone/phone.ts';
 
 const HUB = 'https://connect.kishore.test';

@@ -1,10 +1,10 @@
 import { Effect, Schema } from 'effect';
+import { pageOrigin } from '@kestack/connect-protocol/forward';
 import {
-  pageOrigin,
   TIDY_PATH,
   type Tidy,
   TidyAnswer,
-} from '@kestack/connect-protocol/forward';
+} from '@kestack/connect-protocol/frame';
 
 const ANSWER_WITHIN = '20 seconds';
 

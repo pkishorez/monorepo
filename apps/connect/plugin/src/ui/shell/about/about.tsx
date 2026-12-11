@@ -22,7 +22,7 @@ import {
   DialogTrigger,
 } from '@kestack/web-platform/ui/components/dialog';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import { feelHere } from '../../phone/line.js';
+import { feelHere } from '../../frame/line.js';
 import type { Usage } from '../../store/tree/usage.js';
 import {
   estimateHere,

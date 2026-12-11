@@ -1,5 +1,5 @@
 import { Effect, Schema, Stream } from 'effect';
-import { Tidy } from '@kestack/connect-protocol/forward';
+import { Tidy } from '@kestack/connect-protocol/frame';
 import { Store } from '@kestack/std-toolkit/replica';
 import type { ReplicaOf } from '@kestack/std-toolkit/replica';
 import { Account, Connect, sessionHere } from '../replica/connect.js';

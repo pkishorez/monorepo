@@ -1,6 +1,6 @@
 import { Option, Schema } from 'effect';
+import { connectHost, pageOfHost } from '@kestack/connect-protocol/forward';
 import {
-  connectHost,
   noPhone,
   PHONE_WAIT,
   PhoneAnswered,
@@ -11,8 +11,7 @@ import {
   type PhoneOffers,
   PhoneTold,
   type Touch,
-  pageOfHost,
-} from '@kestack/connect-protocol/forward';
+} from '@kestack/connect-protocol/frame';
 
 export interface Line {
   readonly ask: (

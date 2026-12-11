@@ -53,7 +53,8 @@ where a Computer is, and a Computer answers only calls the Worker signed.
   (Releases),
   [0045](docs/adr/0045-mcp-goes-through-the-worker-with-a-token.md) (MCP),
   [0051](docs/adr/0051-only-bot-calls-apps-and-asks-first.md) (Bot),
-  [0052](docs/adr/0052-an-app-reaches-the-phone-through-the-hub.md) (the phone) and
+  [0052](docs/adr/0052-an-app-reaches-the-phone-through-the-hub.md) (the phone),
+  [0054](docs/adr/0054-an-app-page-says-when-it-has-drawn.md) (its frame) and
   [0046](docs/adr/0046-no-plugin-registry-yet-a-user-adds-every-plugin.md)
   (a User adds every app).
 - Connect's own Plugins are released as GitHub Releases, `<plugin>@<version>`

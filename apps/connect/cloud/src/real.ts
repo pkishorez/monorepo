@@ -2,6 +2,7 @@ import { Layer } from 'effect';
 import { accountsLayer } from './hub/services/accounts/real/index.ts';
 import { cloudLayer } from './hub/services/cloud/real/index.ts';
 import { databasesLayer } from './hub/services/databases/real/index.ts';
+import { framesLayer } from './hub/services/frames/real/index.ts';
 import { networkLayer } from './hub/services/network/real/index.ts';
 import { phoneLayerReal } from './hub/services/phone/real/index.ts';
 import { pagesLayer } from './hub/services/pages/real/index.ts';
@@ -18,6 +19,7 @@ export const layer = Layer.mergeAll(
   versionsLayer,
   storageLayer,
   phoneLayerReal,
+  framesLayer,
 ).pipe(
   Layer.provideMerge(networkLayer),
   Layer.provideMerge(accountsLayer),

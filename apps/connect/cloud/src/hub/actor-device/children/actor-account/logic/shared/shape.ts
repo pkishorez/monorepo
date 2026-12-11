@@ -6,7 +6,7 @@ import { Doors } from '../../../../../services/doors/contract/index.ts';
 import { Network } from '../../../../../services/network/contract/index.ts';
 import { Pages } from '../../../../../services/pages/contract/index.ts';
 import { Phone } from '../../../../../services/phone/contract/index.ts';
-import { SharedLink } from '@kestack/connect-protocol/forward';
+import { SharedLink } from '@kestack/connect-protocol/frame';
 import {
   ComputerPlugin,
   Listing,

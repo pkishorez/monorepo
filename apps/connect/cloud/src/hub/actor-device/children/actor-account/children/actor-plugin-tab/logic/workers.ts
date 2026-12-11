@@ -1,13 +1,14 @@
-import { Effect, Option, Queue, Schema, Stream } from 'effect';
+import { Effect, Stream } from 'effect';
+import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import {
-  type PhoneAnswered,
-  PhoneAsked,
-  type PhoneTold,
-} from '@kestack/connect-protocol/forward';
-import type { WorkersOf } from '@kestack/kabuki/types';
+  Frames,
+  type Heard,
+} from '../../../../../../services/frames/contract/index.ts';
 import { Pages } from '../../../../../../services/pages/contract/index.ts';
 import { Phone } from '../../../../../../services/phone/contract/index.ts';
-import { frameKey, type PluginTabShape, urlOf } from './shared/index.ts';
+import { isOpen, type PluginTabShape } from './shared/index.ts';
+
+const ANSWER_WITHIN = '20 seconds';
 
 export const findingWorkers: WorkersOf<typeof PluginTabShape, 'Finding'> = {
   find: {
@@ -22,84 +23,73 @@ export const findingWorkers: WorkersOf<typeof PluginTabShape, 'Finding'> = {
   },
 };
 
-const frameOf = (at: {
-  readonly plugin: string;
-  readonly account: string;
-}): HTMLIFrameElement | null =>
-  document.querySelector<HTMLIFrameElement>(
-    `iframe[data-app="${CSS.escape(frameKey(at))}"]`,
-  );
+export const loadingWorkers: WorkersOf<typeof PluginTabShape, 'Loading'> = {
+  patience: {
+    while: (tab) => !tab.state.heard && isOpen(tab),
+    run: (self) =>
+      self
+        .send({ _tag: 'PageFailed', why: 'Its page did not answer in time.' })
+        .pipe(Effect.delay(ANSWER_WITHIN)),
+  },
+};
 
-const WAITING_MAX = 256;
+export const failedWorkers: WorkersOf<typeof PluginTabShape, 'Failed'> = {
+  comeBack: {
+    run: (self) =>
+      self.changes.pipe(
+        Stream.map(({ props }) => props.standing),
+        Stream.changes,
+        Stream.drop(1),
+        Stream.filter((standing) => standing === 'running'),
+        Stream.take(1),
+        Stream.runForEach(() => self.send({ _tag: 'Retried' })),
+      ),
+  },
+};
 
-const asked = Schema.decodeUnknownOption(PhoneAsked);
-
-const framed = typeof document !== 'undefined';
-
-const messages = Stream.callback<MessageEvent>(
-  (queue) =>
-    Effect.acquireRelease(
-      Effect.sync(() => {
-        const heard = (event: MessageEvent) => {
-          Queue.offerUnsafe(queue, event);
-        };
-        addEventListener('message', heard);
-        return heard;
-      }),
-      (heard) => Effect.sync(() => removeEventListener('message', heard)),
-    ),
-  { bufferSize: WAITING_MAX, strategy: 'sliding' },
-);
+const hear =
+  (self: SelfOf<typeof PluginTabShape>) =>
+  (heard: Heard): Effect.Effect<unknown, never, Frames | Phone> => {
+    switch (heard._tag) {
+      case 'FrameOpening':
+        return self.send({ _tag: 'PageOpening' });
+      case 'FrameDrawn':
+        return self.send({ _tag: 'PageDrawn' });
+      case 'FrameFailed':
+        return self.send({ _tag: 'PageFailed', why: heard.why });
+      case 'PhoneAsked':
+        return Effect.gen(function* () {
+          const frames = yield* Frames;
+          const phone = yield* Phone;
+          const { model } = yield* self.get;
+          const answer = yield* phone.answer(model, heard.ask);
+          yield* frames.tell(model, {
+            _tag: 'PhoneAnswered',
+            id: heard.id,
+            answer,
+          });
+        });
+    }
+  };
 
 export const workers: WorkersOf<typeof PluginTabShape> = {
   line: {
     run: (self) =>
       Effect.gen(function* () {
-        if (!framed) return;
+        const frames = yield* Frames;
         const phone = yield* Phone;
         const { model } = yield* self.get;
-        const at = { plugin: model.plugin, account: model.account };
-        const target = Effect.map(self.get, (now) => {
-          const url = urlOf(now);
-          const frame = frameOf(at);
-          return url === null || frame?.contentWindow == null
-            ? null
-            : { window: frame.contentWindow, origin: new URL(url).origin };
-        });
-        const tell = (news: PhoneTold['news']) =>
-          Effect.flatMap(target, (to) =>
-            Effect.sync(() => {
-              const message: PhoneTold = { _tag: 'PhoneTold', news };
-              to?.window.postMessage(message, to.origin);
-            }),
-          );
-        const hear = (event: MessageEvent) =>
-          Effect.gen(function* () {
-            const to = yield* target;
-            if (
-              to === null ||
-              event.source !== to.window ||
-              event.origin !== to.origin
-            )
-              return;
-            const ask = asked(event.data);
-            if (Option.isNone(ask)) return;
-            const answer = yield* phone.answer(at, ask.value.ask);
-            const message: PhoneAnswered = {
-              _tag: 'PhoneAnswered',
-              id: ask.value.id,
-              answer,
-            };
-            to.window.postMessage(message, {
-              targetOrigin: to.origin,
-              transfer: answer._tag === 'Piece' ? [answer.bytes.buffer] : [],
-            });
-          });
-        yield* Effect.forkScoped(Stream.runForEach(phone.news(at), tell));
-        yield* messages.pipe(
-          Stream.mapEffect(hear, { concurrency: 4 }),
-          Stream.runDrain,
+        yield* Effect.forkScoped(
+          Stream.runForEach(phone.news(model), (news) =>
+            frames.tell(model, { _tag: 'PhoneTold', news }),
+          ),
         );
+        yield* frames
+          .heard(model)
+          .pipe(
+            Stream.mapEffect(hear(self), { concurrency: 4 }),
+            Stream.runDrain,
+          );
       }),
   },
 };

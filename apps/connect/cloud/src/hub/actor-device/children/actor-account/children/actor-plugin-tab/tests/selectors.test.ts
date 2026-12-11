@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closedOf, isOpen } from '../logic/shared/index.ts';
+import { closedOf, framedUrlOf, isOpen } from '../logic/shared/index.ts';
 import type { Standing } from '../logic/shared/index.ts';
 
 const tab = (standing: Standing) => ({
@@ -21,6 +21,17 @@ describe('a plugin tab', () => {
     for (const standing of ['starting', 'failed', 'stopped'] as const) {
       expect(isOpen(tab(standing))).toBe(false);
       expect(closedOf(tab(standing))?.headline).toContain('Video');
+    }
+  });
+
+  it('keeps its page once shown while the app restarts or fails, and opens none before that', () => {
+    const url = 'https://video-plugin.kishore.test/';
+    for (const standing of ['starting', 'failed', 'stopped'] as const) {
+      const props = tab(standing).props;
+      expect(framedUrlOf({ props, state: { _tag: 'Shown', url } })).toBe(url);
+      expect(
+        framedUrlOf({ props, state: { _tag: 'Loading', url, heard: false } }),
+      ).toBeNull();
     }
   });
 });

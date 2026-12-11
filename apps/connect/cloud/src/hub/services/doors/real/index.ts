@@ -7,7 +7,7 @@ import {
   Stream,
   SubscriptionRef,
 } from 'effect';
-import type { Tidy } from '@kestack/connect-protocol/forward';
+import type { Tidy } from '@kestack/connect-protocol/frame';
 import { IDB } from '@kestack/std-toolkit/db/idb';
 import { Databases } from '../../databases/contract/index.ts';
 import { Network } from '../../network/contract/index.ts';

@@ -52,7 +52,8 @@ falling back to `env(safe-area-inset-*)`. In the Hub's frame, iOS gives a
 page the screen's home-indicator room though the Hub's tab bar already
 keeps clear of it, so the page asks the Hub (`FrameInsetsAsked`) and sets
 them from the room the Hub measures at each edge of the frame
-(`FrameInsets`).
+(`FrameInsets`). Everything a page and the Hub say to each other is in
+`@kestack/connect-protocol/frame`, and the kit's side of it in `ui/frame/`.
 
 ## Install
 

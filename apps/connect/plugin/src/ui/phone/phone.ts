@@ -4,8 +4,8 @@ import {
   type PhoneOffers,
   type SharedLink,
   type Touch,
-} from '@kestack/connect-protocol/forward';
-import { type Line, lineHere } from './line.js';
+} from '@kestack/connect-protocol/frame';
+import { type Line, lineHere } from '../frame/line.js';
 
 export interface Note {
   readonly title: string;

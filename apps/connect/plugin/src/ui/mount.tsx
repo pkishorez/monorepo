@@ -8,7 +8,7 @@ import type { AnyActor, Needs } from '@kestack/kabuki/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import type { AnyDefinition } from '../shared/index.js';
-import { followFrameInsets } from './frame-insets.js';
+import { followFrameInsets } from './frame/space.js';
 import { aboutAsked, forgetAboutAsked } from './shell/about/browser.js';
 import { HereContext } from './shell/about/here.js';
 import { type AnyReplica, type KitGives, kitLayer } from './store/kit.js';

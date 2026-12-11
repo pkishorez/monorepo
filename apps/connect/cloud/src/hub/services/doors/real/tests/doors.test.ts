@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { Context, Effect, Layer, Stream, SubscriptionRef } from 'effect';
 import type { Scope } from 'effect';
-import type { Tidy } from '@kestack/connect-protocol/forward';
+import type { Tidy } from '@kestack/connect-protocol/frame';
 import { IDB } from '@kestack/std-toolkit/db/idb';
 import { describe, expect, it } from 'vitest';
 import { Databases } from '../../../databases/contract/index.ts';

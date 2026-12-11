@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { followFrameInsets } from '../ui/frame-insets.ts';
+import { followFrameInsets } from '../ui/frame/space.ts';
 
 const framedBy = (parent: { postMessage: (message: unknown) => void }) =>
   Object.defineProperty(window, 'parent', {

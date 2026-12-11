@@ -190,9 +190,8 @@ export function TabShellPanel({
   return (
     <section
       data-tab-panel={id}
-      hidden={!shown}
       inert={!shown}
-      className={cn(PANEL_CLASS, className)}
+      className={cn(PANEL_CLASS, !shown && 'invisible', className)}
     >
       {children}
     </section>

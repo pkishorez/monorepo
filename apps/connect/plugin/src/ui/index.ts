@@ -46,7 +46,7 @@ export type { Listed, PluginReplica } from './store/replica/replica.js';
 export type { FilesAt, FilesService } from './store/tree/files.js';
 export type { ToKeep } from './store/tree/kept/index.js';
 export type { FakePhone, Note, PhoneService } from './phone/phone.js';
-export type { SharedLink, Touch } from '@kestack/connect-protocol/forward';
+export type { SharedLink, Touch } from '@kestack/connect-protocol/frame';
 export type {
   ComputerSwitcherProps,
   SwitcherComputer,

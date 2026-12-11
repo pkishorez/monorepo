@@ -1,5 +1,5 @@
 import { Effect, Stream } from 'effect';
-import type { SharedLink } from '@kestack/connect-protocol/forward';
+import type { SharedLink } from '@kestack/connect-protocol/frame';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Doors } from '../../../../services/doors/contract/index.ts';
 import { Network } from '../../../../services/network/contract/index.ts';

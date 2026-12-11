@@ -110,6 +110,14 @@ const standing =
   (_, listing) =>
     pluginTabsOf(listing).find((each) => each.id === id)?.standing === expected;
 
+const page = (said: 'PageOpens' | 'PageDraws') => (app: string) =>
+  Story.control('frames', said, { app });
+
+const pageShown =
+  (id: string): Check =>
+  (account) =>
+    account.children.tabs.find(({ key }) => key === id)?._tag === 'Shown';
+
 const badge =
   (id: string, expected: 'busy' | 'failed' | null): Check =>
   (_, listing) =>
@@ -187,6 +195,17 @@ export const stories = [
               (account) => account.children.tabs.length === 1,
             ),
             next: [
+              story('its page draws, then Todos restarts, and its page stays', {
+                steps: [
+                  page('PageOpens')('todos'),
+                  page('PageDraws')('todos'),
+                  report('todos', 'Starting', 'Migrating'),
+                ],
+                expect: listed(
+                  pageShown('plugin:todos'),
+                  standing('plugin:todos', 'starting'),
+                ),
+              }),
               story('opens Settings, and comes back to Todos', {
                 steps: [tab('settings'), tab('plugin:todos')],
                 expect: listed(
