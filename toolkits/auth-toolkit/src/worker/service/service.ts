@@ -1,25 +1,28 @@
 import { betterAuth, type Auth, type BetterAuthOptions } from 'better-auth';
 import { dash } from '@better-auth/infra';
-import { authorizationServerOptions } from './authorization-server/authorization-server.js';
-import { identityOptions } from './identity/identity.js';
-import { browserApi, type AuthApi } from './browser/browser-api.js';
-import { refuseCaller } from './browser/callers.js';
 import {
+  authorizationServerOptions,
+  normalizeClientRegistration,
+} from './authorization-server/index.js';
+import { identityOptions } from './identity/index.js';
+import {
+  browserApi,
   nativeSignIn,
   nativeSignInPlugin,
+  refuseCaller,
+  withoutSessionTokens,
+  type AuthApi,
   type NativeAuthApi,
-} from './browser/native-sign-in.js';
-import { normalizeClientRegistration } from './authorization-server/client-registration.js';
+} from './browser/index.js';
 import {
   resolveConfig,
   trustedOriginPatterns,
   type AuthWorkerConfig,
   type Resolved,
-} from './config.js';
-import { AUTH_API_PATH } from '../../contract/index.js';
-import { withoutSessionTokens } from './browser/no-tokens.js';
+} from './shared/index.js';
+import { AUTH_API_PATH } from '../../shared/index.js';
 import { servePages, type PagesApp, type PagesContext } from './pages.js';
-import { d1 } from '../database/d1/database/index.js';
+import { d1 } from './database/index.js';
 
 export { d1 };
 

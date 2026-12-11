@@ -12,9 +12,9 @@ pnpm db:generate
 ```
 
 This runs the Better Auth Relations v2 adapter to regenerate
-`src/worker/database/schema/schema.generated.ts`, formats it, then runs
+`src/worker/service/database/schema.generated.ts`, formats it, then runs
 Drizzle Kit to add a timestamped folder under
-`src/worker/database/migration/migrations/` containing `migration.sql`
+`src/worker/service/database/migrations/` containing `migration.sql`
 and `snapshot.json`.
 
 Do not edit `schema.generated.ts` or any migration folder by hand. Normal

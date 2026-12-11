@@ -1,5 +1,5 @@
 import { makeSignature } from 'better-auth/crypto';
-import type { AuthWorkerConfig } from '../config.js';
+import type { AuthWorkerConfig } from '../shared/index.js';
 import { authWorker } from '../service.js';
 
 export const baseURL = 'https://auth.example.com';

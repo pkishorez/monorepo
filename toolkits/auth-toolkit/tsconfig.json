@@ -4,20 +4,27 @@
     "types": ["@cloudflare/workers-types", "node"],
     "target": "ESNext",
     "paths": {
-      "@kestack/auth-toolkit": ["./src/guard/authz/index.ts"],
-      "@kestack/auth-toolkit/server": ["./src/guard/server/index.ts"],
-      "@kestack/auth-toolkit/client": ["./src/guard/client/accounts/index.ts"],
+      "@kestack/auth-toolkit": ["./src/app/authz/index.ts"],
+      "@kestack/auth-toolkit/server": ["./src/app/server/index.ts"],
+      "@kestack/auth-toolkit/client": ["./src/app/client/index.ts"],
       "@kestack/auth-toolkit/client/browser": [
-        "./src/guard/client/browser/index.ts"
+        "./src/app/client/browser/index.ts"
       ],
       "@kestack/auth-toolkit/client/device": [
-        "./src/guard/client/device/index.ts"
+        "./src/app/client/device/index.ts"
       ],
-      "@kestack/auth-toolkit/fake": ["./src/guard/fake/index.ts"],
+      "@kestack/auth-toolkit/fake": ["./src/app/fake/index.ts"],
       "@kestack/auth-toolkit/google-button": ["./src/google-button/index.ts"]
     },
     "rootDir": "."
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "src/worker/app"]
+  "exclude": [
+    "node_modules",
+    "src/worker/pages",
+    "src/worker/tests",
+    "src/worker/views",
+    "src/worker/*.ts",
+    "src/worker/*.tsx"
+  ]
 }

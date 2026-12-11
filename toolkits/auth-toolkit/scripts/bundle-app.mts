@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('../dist/worker/app/', import.meta.url));
+const root = fileURLToPath(new URL('../dist/worker/', import.meta.url));
 const client = join(root, 'client');
 
 const TEXT = new Map([
@@ -68,9 +68,9 @@ writeFileSync(
 // dist/worker/service/index.d.ts.
 import pages from './ssr/index.js';
 import { assets } from './assets.js';
-import { makeAuthWorker } from '../service/service.js';
+import { makeAuthWorker } from './service/service.js';
 
-export * from '../service/index.js';
+export * from './service/index.js';
 export const authWorker = (config) =>
   makeAuthWorker(config, {
     fetch: (request, context) => pages.fetch(request, context),
@@ -78,4 +78,4 @@ export const authWorker = (config) =>
   });
 `,
 );
-console.log(`embedded ${entries.length} assets into dist/worker/app/assets.js`);
+console.log(`embedded ${entries.length} assets into dist/worker/assets.js`);

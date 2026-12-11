@@ -2604,6 +2604,9 @@ importers:
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../packages/kabuki
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../devtools/monoverse
       '@kestack/rpc-toolkit':
         specifier: workspace:*
         version: link:../rpc-toolkit
@@ -2652,9 +2655,6 @@ importers:
       jose:
         specifier: 'catalog:'
         version: 6.2.13
-      laymos:
-        specifier: workspace:*
-        version: link:../../devtools/laymos
       lucide-react:
         specifier: 'catalog:'
         version: 1.61.0(@types/react@19.3.0)(react@19.3.1)

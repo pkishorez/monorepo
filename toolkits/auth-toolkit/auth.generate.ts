@@ -5,8 +5,8 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { authorizationServerOptions } from './src/worker/service/authorization-server/authorization-server.ts';
-import { identityOptions } from './src/worker/service/identity/identity.ts';
+import { authorizationServerOptions } from './src/worker/service/authorization-server/index.ts';
+import { identityOptions } from './src/worker/service/identity/index.ts';
 
 const identity = identityOptions({
   google: {

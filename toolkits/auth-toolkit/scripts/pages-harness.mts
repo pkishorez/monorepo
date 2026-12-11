@@ -15,8 +15,8 @@
 // Loader RPC and /api/auth alike, to watch the pages on a slow network.
 import { createServer } from 'node:http';
 import { makeSignature } from 'better-auth/crypto';
-import { authWorker } from '../dist/worker/app/worker.js';
-import { memory } from '../dist/worker/database/memory/index.js';
+import { authWorker } from '../dist/worker/worker.js';
+import { memory } from '../dist/worker/service/database/memory.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const DELAY = Number(process.env.API_DELAY_MS ?? 0);

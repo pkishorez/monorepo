@@ -1,4 +1,4 @@
-import { memory } from '../../database/memory/index.js';
+import { memory } from '../database/memory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { baseURL, makeWith } from './fixture.js';
 

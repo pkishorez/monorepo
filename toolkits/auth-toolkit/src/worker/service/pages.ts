@@ -1,5 +1,5 @@
-import type { BrowserReads } from './browser/browser-api.js';
-import type { Brand } from './config.js';
+import type { BrowserReads } from './browser/index.js';
+import type { Brand } from './shared/index.js';
 
 /** What the Auth Worker hands its pages app on every request. */
 export interface PagesContext {

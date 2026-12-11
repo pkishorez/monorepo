@@ -12,5 +12,11 @@
     "moduleResolution": "nodenext"
   },
   "include": ["src/**/*"],
-  "exclude": ["src/**/tests/**", "src/worker/app"]
+  "exclude": [
+    "src/**/tests/**",
+    "src/worker/pages",
+    "src/worker/views",
+    "src/worker/*.ts",
+    "src/worker/*.tsx"
+  ]
 }

@@ -16,8 +16,8 @@
 import type { BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthEndpoint, isAPIError } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
-import { AUTH_API_PATH, AUTH_PAGES } from '../../../contract/index.js';
-import type { Resolved } from '../config.js';
+import { AUTH_API_PATH, AUTH_PAGES } from '../../../shared/index.js';
+import type { Resolved } from '../shared/index.js';
 
 /** How long a started sign-in may take in the sheet. */
 const START_SECONDS = 10 * 60;

@@ -41,6 +41,8 @@ their Accounts in [`@kestack/std-toolkit`](../std-toolkit/README.md) tables.
 `Accounts`. The pages are a [`@kestack/kabuki`](../../packages/kabuki) app,
 bundled into the `worker` door.
 
+How the code is split, how a sign-in travels through it, and where a change
+goes, is in [docs/story.md](./docs/story.md).
 The words are in [`CONTEXT.md`](./CONTEXT.md), the decisions in
 [`docs/adr/`](./docs/adr/) (the doors are
 [ADR 0018](./docs/adr/0018-three-caller-kinds-four-doors.md), the one Guard
@@ -187,8 +189,8 @@ Its font file is imported with a `?url` suffix, so the app's bundler must resolv
 
 The contract guards `WhoAmI`; the backend at `api.example.com` serves it with
 `auth.rpc({ url })`; the web app at `app.example.com` provides `browser({ url })`
-and calls it. Lifted from `src/guard/server/tests/rpc.test.ts` and
-`src/guard/client/browser/tests/browser.test.ts`.
+and calls it. Lifted from `src/app/server/tests/rpc.test.ts` and
+`src/app/client/browser/tests/browser.test.ts`.
 
 ```ts
 // api.ts, imported by both sides
@@ -238,7 +240,7 @@ const whoAmI = Effect.gen(function* () {
 
 `device` keeps each Account's Sign-in token in a StdTable the program
 chooses; here SQLite, so the Accounts last between runs. Lifted from
-`src/guard/client/device/tests/device.test.ts`.
+`src/app/client/device/tests/device.test.ts`.
 
 ```ts
 import { client } from '@kestack/rpc-toolkit/rpc/http';
@@ -291,7 +293,7 @@ await Effect.runPromise(
 
 An MCP server is one HttpApi endpoint behind `auth.http` with
 `oauth`; its tools check Scopes inside. The Auth Worker lists the resource
-under `oauth.resources`. Lifted from `src/guard/server/tests/http.test.ts`;
+under `oauth.resources`. Lifted from `src/app/server/tests/http.test.ts`;
 the MCP protocol itself is left out.
 
 ```ts

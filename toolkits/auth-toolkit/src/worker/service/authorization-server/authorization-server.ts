@@ -5,7 +5,7 @@ import {
   DEFAULT_OAUTH_SCOPES,
   oauthProvider,
 } from '@better-auth/oauth-provider';
-import { AUTH_PAGES, accessTokenUserClaims } from '../../../contract/index.js';
+import { AUTH_PAGES, accessTokenUserClaims } from '../../../shared/index.js';
 import { workerClientMetadataFetch } from './client-metadata-fetch.js';
 import { grantRevocation } from './grant-revocation.js';
 
