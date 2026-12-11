@@ -1,20 +1,19 @@
 import { Effect, Layer, Queue, Stream, SubscriptionRef } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
-import {
-  TELEMETRY_RPC_PATH,
-  TelemetryRpc,
-} from '../../../server/rpc/telemetry/contract/index.js';
+import { Replicas, Store } from '@kestack/std-toolkit/replica';
+import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
+import { TELEMETRY_RPC_PATH } from '../../../server/rpc/telemetry/contract/index.js';
 import {
   Telemetry,
   type Live,
   type OtelEvent,
   type OtelSpan,
 } from '../contract/index.js';
-import { openCollections, type Collections } from './collections.js';
 import { attachLogs, transformLog, transformSpan } from './normalization.js';
+import { Records, TelemetryClient } from './records.js';
 
-const watch = ({ spans, logs }: Collections) =>
+const watch = ({ spans, logs }: ReturnType<typeof Records.at>) =>
   Stream.callback<Live>(
     (queue) =>
       Effect.gen(function* () {
@@ -98,25 +97,20 @@ const watch = ({ spans, logs }: Collections) =>
   );
 
 const make = Effect.gen(function* () {
-  const client = yield* RpcClient.make(TelemetryRpc);
-  let generation = 0;
-  const current = yield* SubscriptionRef.make(
-    openCollections(client, generation),
-  );
-  const dispose = (collections: Collections) =>
-    Effect.tryPromise(() => collections.dispose()).pipe(Effect.ignore);
-  yield* Effect.addFinalizer(() =>
-    SubscriptionRef.get(current).pipe(Effect.flatMap(dispose)),
-  );
+  const client = yield* TelemetryClient;
+  const store = yield* Store;
+  yield* Records;
+  const clears = yield* SubscriptionRef.make(0);
 
   return Telemetry.of({
-    live: SubscriptionRef.changes(current).pipe(Stream.switchMap(watch)),
+    live: SubscriptionRef.changes(clears).pipe(
+      Stream.switchMap((cleared) => watch(Records.at(cleared))),
+    ),
     clear: Effect.gen(function* () {
       const { deleted } = yield* client.ClearTelemetry({});
-      const previous = yield* SubscriptionRef.get(current);
-      generation += 1;
-      yield* SubscriptionRef.set(current, openCollections(client, generation));
-      yield* dispose(previous);
+      const before = yield* SubscriptionRef.get(clears);
+      yield* SubscriptionRef.set(clears, before + 1);
+      yield* store.remove(Records, before).pipe(Effect.ignore);
       return deleted;
     }),
   });
@@ -124,6 +118,8 @@ const make = Effect.gen(function* () {
 
 export const telemetryLayer = (origin: string) =>
   Layer.effect(Telemetry)(make).pipe(
+    Layer.provide(Replicas.layer([Records])),
+    Layer.provide(Layer.merge(MemoryStore.make(), TelemetryClient.layer)),
     Layer.provide(
       RpcClient.layerProtocolHttp({
         url: `${origin}${TELEMETRY_RPC_PATH}`,

@@ -38,13 +38,7 @@ export default defineConfig({
     __DEVTOOLS_VERSION__: JSON.stringify(packageJson.version),
   },
   resolve: {
-    dedupe: [
-      '@tanstack/db',
-      '@tanstack/react-db',
-      'effect',
-      'react',
-      'react-dom',
-    ],
+    dedupe: ['@tanstack/db', 'effect', 'react', 'react-dom'],
   },
   optimizeDeps: {
     include: [

@@ -46,7 +46,7 @@
     "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@tailwindcss/vite": "catalog:",
-    "@tanstack/react-db": "catalog:",
+    "@tanstack/db": "catalog:",
     "@tanstack/react-virtual": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
