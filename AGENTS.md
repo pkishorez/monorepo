@@ -11,3 +11,6 @@
 - Merge PRs with `gh pr merge --rebase`, never squash, so every commit lands
   on `main` as it is. Push `main` before branching from it, so a PR carries
   only its own commits.
+- A drawer holds nothing to type in. Anything with a field is
+  `<Dialog phone="top">`. Why is in
+  [platforms/web-platform/docs/touch.md](platforms/web-platform/docs/touch.md).

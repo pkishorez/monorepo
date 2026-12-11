@@ -42,6 +42,7 @@ import {
   SHEET_BODY_CLASS,
   SHEET_CLASS,
   TITLE_CLASS,
+  TOP_CLASS,
 } from './styles.ts';
 
 /*
@@ -50,6 +51,11 @@ import {
  * inert and still behind it, focus kept inside and given back, Escape, a
  * press outside, and a Close part that waits for its action. This adds
  * how it looks, and one choice: its shape on a phone.
+ *
+ * `phone="top"` is for a dialog that is typed in: the box sits at the top
+ * of a phone, no taller than its top half, and scrolls inside. A keyboard
+ * never reaches it, so nothing moves and nothing is measured. That matters
+ * in a frame, where iOS tells the page nothing of the keyboard.
  *
  * `phone="drawer"` shows the same dialog as a drawer on a phone: a sheet
  * rising from the bottom, within thumb reach, that a swipe down closes.
@@ -78,6 +84,9 @@ import {
 
 // Which shape the dialog has now, for its parts to draw the same one.
 const Sheet = createContext(false);
+
+// Whether a phone shows the box at its top, clear of the keyboard.
+const AtTop = createContext(false);
 
 // What a tap in the space over the sheet does. None where the page there
 // stays usable, and so there is no such space.
@@ -111,10 +120,12 @@ const PINNED: Partial<SheetPhysics> = {
 export type DialogProps = Omit<PrimitiveProps, 'presentation'> & {
   /**
    * Its shape on a phone: a `dialog` in the middle of the screen, the
-   * default, or a `drawer` rising from the bottom that a swipe down
-   * closes. On anything larger it is always a dialog.
+   * default; `top`, the box at the top, clear of the keyboard, for one
+   * that is typed in; or a `drawer` rising from the bottom that a swipe
+   * down closes, for one that is not. On anything larger it is always a
+   * dialog.
    */
-  readonly phone?: 'dialog' | 'drawer';
+  readonly phone?: 'dialog' | 'top' | 'drawer';
 };
 
 /** Holds the trigger and the dialog, which opens over the page. */
@@ -140,11 +151,13 @@ export function Dialog({ phone = 'dialog', ...props }: DialogProps) {
   if (!sheet) {
     return (
       <Sheet value={false}>
-        <Primitive
-          {...props}
-          presentation="dialog"
-          onOpenChange={onOpenChange}
-        />
+        <AtTop value={phone === 'top'}>
+          <Primitive
+            {...props}
+            presentation="dialog"
+            onOpenChange={onOpenChange}
+          />
+        </AtTop>
       </Sheet>
     );
   }
@@ -260,6 +273,7 @@ export function DialogContent({
 }: DialogContentProps) {
   const sheet = useContext(Sheet);
   const pressAbove = useContext(PressAbove);
+  const atTop = useContext(AtTop);
   return (
     <div
       data-slot="dialog-layer"
@@ -309,7 +323,7 @@ export function DialogContent({
             {...props}
             {...(inline === undefined ? {} : { inline })}
             data-zone-gesture="disabled"
-            className={cn(CONTENT_CLASS, className)}
+            className={cn(atTop ? TOP_CLASS : CONTENT_CLASS, className)}
           >
             {children}
           </ContentPrimitive>

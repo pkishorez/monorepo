@@ -36,6 +36,18 @@ glossary's: see [CONTEXT.md](../CONTEXT.md) and, for Code, `apps/code/CONTEXT.md
   staying up.
 - While a field has focus, nothing animates: open, close and resize jump.
 
+## A drawer or a dialog
+
+- **Nothing to type: a drawer**, `<Dialog phone="drawer">`.
+- **A field anywhere in it: a dialog at the top**, `<Dialog phone="top">`,
+  even when the field shows only after a tap. It keeps to the top half of the
+  screen and scrolls inside, so it stays put as the keyboard comes and goes and
+  as focus moves between fields. Put its main button at the top, beside the
+  title, where it stays in sight.
+- Never put a field in a drawer. It sits where the keyboard rises, and can only
+  get out of the way by knowing the keyboard's height. In a frame, as every
+  Connect app is, iOS never tells it.
+
 ## Choosing from a list
 
 A Picker is drawn as the input that opened it asks, whatever the device:

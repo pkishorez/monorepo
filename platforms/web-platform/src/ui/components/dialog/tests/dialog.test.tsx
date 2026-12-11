@@ -110,6 +110,20 @@ describe('Dialog', () => {
     expect(classes(content)).toContain('bg-popover');
   });
 
+  it('sits in the top half of a phone when asked to, clear of the keyboard', () => {
+    draw({ defaultOpen: true, phone: 'top' });
+    const content = slot('dialog-content');
+    expect(content?.getAttribute('data-presentation')).toBe('dialog');
+    expect(classes(content)).toEqual(
+      expect.arrayContaining([
+        'max-sm:pointer-coarse:bottom-auto',
+        'max-sm:pointer-coarse:my-0',
+        'max-sm:pointer-coarse:max-h-[calc(50svh-max(1rem,env(safe-area-inset-top)))]',
+        'overflow-y-auto',
+      ]),
+    );
+  });
+
   it('dims the page behind it', () => {
     draw({ defaultOpen: true });
     // Black at 50% as an image, never a background color: iOS Safari

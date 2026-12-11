@@ -6,8 +6,9 @@ import { Examples } from './components/examples.tsx';
 A dialog is a side task over the page, to finish or to leave: edit a
 profile, share a link, fill in a few details. The page waits behind it.
 For something small about one control use a
-[Popover](/web-platform/popover). On a phone a dialog can show as a
-[Drawer](/web-platform/drawer), a sheet from the bottom.
+[Popover](/web-platform/popover). On a phone a dialog with
+fields sits at the top, clear of the keyboard, and one with none can show
+as a [Drawer](/web-platform/drawer), a sheet from the bottom.
 
 ## Using it
 
@@ -23,7 +24,7 @@ import {
   DialogTrigger,
 } from '@kestack/web-platform/ui/components/dialog';
 
-<Dialog phone="drawer">
+<Dialog phone="top">
   <DialogTrigger render={<Button variant="secondary" />}>
     Edit profile
   </DialogTrigger>
@@ -55,20 +56,26 @@ inert and still behind it, focus kept inside and given back, Escape, and
 a press outside. Pass `dismissible={false}` while it holds unsaved work,
 and ask in `onDismissAttempt`.
 
-## A drawer on a phone
+## On a phone
 
-A dialog has one more choice: its shape on a phone. `phone="drawer"`
-shows it as a [Drawer](/web-platform/drawer) there, a sheet rising from
-the bottom, within thumb reach, that a swipe down closes. A drawer is a
-phone's shape only: on anything larger, and without it, the dialog is a
-box in the middle of the screen.
+A dialog has one more choice: its shape on a phone, a touch screen no
+wider than 640px. On anything larger it is always a box in the middle of
+the screen. The parts inside are the same either way, so a dialog is
+written once.
 
-The parts inside are the same either way, so a dialog is written once.
-A phone is a touch screen no wider than 640px. The shape is picked as
-the dialog opens and kept until it has closed, so turning the phone
-never loses what was typed in it. What the sheet holds scrolls inside it
-when it is taller than the sheet may be. Use it for anything with fields or more than a line or
-two; leave a short question as a dialog everywhere.
+- `phone="top"` is for a dialog with a field. The box sits at the top and
+  never grows past the top half of the screen: more than that scrolls
+  inside it. The keyboard comes and goes below, and the dialog stays
+  where it is. Put the main button beside the title, so it stays in sight.
+- `phone="drawer"` is for a dialog with nothing to type in. It shows as a
+  [Drawer](/web-platform/drawer), a sheet rising from the bottom, within
+  thumb reach, that a swipe down closes.
+- Without it the dialog stays in the middle, for a short question.
+
+Never put a field in a drawer: it sits where the keyboard rises.
+
+A drawer's shape is picked as it opens and kept until it has closed, so
+turning the phone never swaps it for another.
 
 ## Touch and mouse
 
