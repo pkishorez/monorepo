@@ -20,30 +20,42 @@ type Say = (said: unknown) => void;
 
 type Ended = Effect.Effect<void, string>;
 
+const hiddenFrame = (src: string) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const frame = document.createElement('iframe');
+      frame.hidden = true;
+      frame.src = src;
+      return frame;
+    }),
+    (frame) => Effect.sync(() => frame.remove()),
+  );
+
 const asking = (
   src: string,
   heard: (data: unknown, say: Say) => Ended | null,
 ): Ended =>
-  Effect.callback<void, string>((resume) => {
+  Effect.gen(function* () {
     const { origin } = new URL(src);
-    const frame = document.createElement('iframe');
-    frame.hidden = true;
-    frame.src = src;
-    const listen = (event: MessageEvent) => {
-      if (event.origin !== origin || event.source !== frame.contentWindow)
-        return;
-      const ended = heard(event.data, (said) =>
-        frame.contentWindow?.postMessage(said, origin),
+    const frame = yield* hiddenFrame(src);
+    const listening = new AbortController();
+    yield* Effect.addFinalizer(() => Effect.sync(() => listening.abort()));
+    yield* Effect.callback<void, string>((resume) => {
+      addEventListener(
+        'message',
+        (event) => {
+          if (event.origin !== origin || event.source !== frame.contentWindow)
+            return;
+          const ended = heard(event.data, (said) =>
+            frame.contentWindow?.postMessage(said, origin),
+          );
+          if (ended !== null) resume(ended);
+        },
+        { signal: listening.signal },
       );
-      if (ended !== null) resume(ended);
-    };
-    addEventListener('message', listen);
-    document.body.appendChild(frame);
-    return Effect.sync(() => {
-      removeEventListener('message', listen);
-      frame.remove();
+      document.body.appendChild(frame);
     });
-  });
+  }).pipe(Effect.scoped);
 
 const atDoor = (
   plugin: string,
