@@ -8,7 +8,7 @@ import {
   Schema,
   Semaphore,
 } from 'effect';
-import type { Item, Summary } from '../actions.ts';
+import { Block, type Item, type Summary, type Text } from '../actions.ts';
 import { askTwice, decodePageSummary, pagePrompt } from './edit/index.ts';
 import { readJson, writeJson } from './json.ts';
 import { edited, folderOf, found, Library, listed } from './library.ts';
@@ -18,7 +18,13 @@ const AT_ONCE = 2;
 
 const ENOUGH = 400;
 
+const ASKED_MAX = 40_000;
+
 const summaryPath = (id: string) => `${folderOf(id)}/summary.json`;
+
+const textPath = (id: string) => `${folderOf(id)}/text.json`;
+
+const Kept = Schema.Struct({ blocks: Schema.Array(Block) });
 
 const Notes = Schema.Struct({
   overview: Schema.String,
@@ -41,16 +47,30 @@ const notesFor = (id: string) =>
     readJson(files, summaryPath(id), Notes as Schema.Codec<Notes, unknown>),
   );
 
+const textFor = (id: string) =>
+  Effect.flatMap(Library, ({ files }) =>
+    readJson(
+      files,
+      textPath(id),
+      Kept as Schema.Codec<typeof Kept.Type, unknown>,
+    ),
+  );
+
 const none = (why: string): Notes => ({ overview: '', points: [], why });
 
 const summed = (item: Item, page: Page) =>
   Effect.gen(function* () {
-    if (page.text.length < ENOUGH)
+    const text = page.blocks.map((block) => block.text).join('\n');
+    if (text.length < ENOUGH)
       return none('There was too little to read on this page to sum up.');
     const judge = yield* Judge;
     const answer = yield* askTwice(
       judge.ask,
-      pagePrompt({ title: item.title, site: item.source, text: page.text }),
+      pagePrompt({
+        title: item.title,
+        site: item.source,
+        text: text.slice(0, ASKED_MAX),
+      }),
       decodePageSummary,
     );
     return Result.isSuccess(answer)
@@ -72,13 +92,17 @@ const read = (id: string) =>
       title: page.title ?? item.title,
       about: page.about ?? item.about,
       picture: page.picture ?? item.picture,
+      framed: page.framed,
     });
+    const { files } = yield* Library;
+    if (known.want !== 'summary' && page.blocks.length > 0)
+      yield* Effect.ignore(
+        writeJson(files, textPath(id), { blocks: page.blocks }),
+      );
     const notes = yield* summed(known, page);
     const before = yield* notesFor(id);
-    if (notes.why === null || before === null || before.why !== null) {
-      const { files } = yield* Library;
+    if (notes.why === null || before === null || before.why !== null)
       yield* Effect.ignore(writeJson(files, summaryPath(id), notes));
-    }
     yield* edited(id, {
       state: 'ready',
       progress: 1,
@@ -92,7 +116,7 @@ const read = (id: string) =>
         yield* edited(id, {
           state: kept === null ? 'failed' : 'ready',
           progress: kept === null ? 0 : 1,
-          error: kept === null ? why : null,
+          error: why,
         });
       }),
     ),
@@ -112,6 +136,30 @@ export const readLater = (id: string) =>
 
 export const unread = (id: string) =>
   Effect.flatMap(Reader, ({ reading }) => FiberMap.remove(reading, id));
+
+export const textDropped = (id: string) =>
+  Effect.flatMap(Library, ({ files }) =>
+    Effect.ignore(files.remove(textPath(id))),
+  );
+
+export const textOf = (item: Item): Effect.Effect<Text, never, Library> =>
+  Effect.gen(function* () {
+    const kept = item.want === 'summary' ? null : yield* textFor(item.id);
+    const why =
+      item.kind === 'video'
+        ? 'This is a video; read its transcript.'
+        : item.want === 'summary'
+          ? 'Only its summary is kept.'
+          : item.state === 'ready'
+            ? 'This page has no text that could be kept.'
+            : 'Its page is being read; the text comes in a moment.';
+    return {
+      id: item.id,
+      ready: kept !== null,
+      why: kept === null ? why : null,
+      blocks: kept?.blocks ?? [],
+    };
+  });
 
 export const pageSummaryOf = (
   item: Item,

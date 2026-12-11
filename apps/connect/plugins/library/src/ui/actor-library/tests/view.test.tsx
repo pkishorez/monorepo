@@ -58,7 +58,7 @@ const buttonOf = (name: string) =>
   [...document.querySelectorAll('button')].find(
     (button) =>
       button.closest('[inert]') === null &&
-      (button.getAttribute('aria-label') === name ||
+      (button.getAttribute('aria-label')?.startsWith(name) ||
         button.textContent?.trim().startsWith(name)),
   );
 
@@ -104,8 +104,8 @@ const item = (name: string) =>
 const movesTo = (folder: string) =>
   vi.waitFor(() => {
     const dialog = document.querySelector('[role="dialog"]');
-    const chip = [...(dialog?.querySelectorAll('button') ?? [])].find(
-      (each) => each.textContent === folder,
+    const chip = [...(dialog?.querySelectorAll('button') ?? [])].find((each) =>
+      each.textContent?.startsWith(folder),
     );
     expect(chip).toBeDefined();
     chip?.click();
@@ -114,10 +114,9 @@ const movesTo = (folder: string) =>
 it('offers the link it is opened with, saves it, and drops it from the address', async () => {
   history.replaceState(null, '', `/?add=${encodeURIComponent(LINK)}&tab=1`);
   const { ada, unmount } = await mounted();
-  await says('A talk worth watching', 'Add to Library', 'Ada-MacBook');
+  await says('A talk worth watching', 'Add to Library', 'Get it ready');
   const field = document.querySelector<HTMLInputElement>('input[type="url"]');
   expect(field?.value).toBe(LINK);
-  expect(document.body.textContent).toContain('Short version and summary');
   press('Save');
   await vi.waitFor(() => expect(location.search).toBe('?tab=1'), {
     timeout: 5_000,
@@ -132,16 +131,16 @@ it('opens a video, shortens it, reads what it holds, and files it when done', as
   const { ada, unmount } = await mounted();
   await says('A talk worth watching');
   press('Open “A talk worth watching”');
-  await says('Shorten and sum up', 'Done');
+  await says('Trim and sum up', 'Done');
   expect(document.querySelector('video')?.src).toContain('items/talk');
-  press('Shorten and sum up');
-  await says('Long pauses get shorter.', 'What was cut');
-  press('What was cut');
+  press('Trim and sum up');
+  await says('Long pauses get shorter.', 'today we look at how');
+  await vi.waitFor(() => expect(buttonOf('Playing: Short')).toBeDefined());
+  buttonOf('Playing: Short')?.click();
+  await vi.waitFor(() => expect(item('What was cut')).toBeDefined());
+  item('What was cut')?.click();
   await says('sponsor read for a VPN');
   press('Close');
-  await says('Transcript');
-  press('Transcript');
-  await says('today we look at how');
   press('Done');
   await vi.waitFor(() => expect(buttonOf('Move to folder')).toBeDefined());
   expect(document.querySelector('[role="dialog"]')).toBeNull();
@@ -211,5 +210,32 @@ it('goes back from a page swiped left to right, to the folder it was opened from
   await swipe(document.querySelector('[aria-label="Kept"]'), 20, 700);
   await vi.waitFor(() => expect(buttonOf('Trips')).toBeDefined());
   expect(buttonOf('Back to the Vault')).toBeUndefined();
+  unmount();
+}, 20_000);
+
+it('shows a bookmark’s own page in a frame once its tab is picked, with Done under it', async () => {
+  const { unmount } = await mounted();
+  await says('A talk worth watching');
+  press('Vault');
+  await vi.waitFor(() => expect(buttonOf('Trips')).toBeDefined());
+  press('Trips');
+  await vi.waitFor(() => expect(buttonOf('Open “On quiet')).toBeDefined());
+  press('Open “On quiet');
+  const tab = () =>
+    [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((each) =>
+      each.textContent?.startsWith('Page'),
+    );
+  await vi.waitFor(() => expect(tab()).toBeDefined());
+  expect(document.querySelector('iframe')).toBeNull();
+  tab()?.click();
+  await vi.waitFor(() =>
+    expect(document.querySelector('iframe')?.src).toBe(
+      'https://essays.example.com/on-quiet',
+    ),
+  );
+  expect(document.querySelector('iframe')?.getAttribute('sandbox')).toContain(
+    'allow-same-origin',
+  );
+  expect(buttonOf('Put in Up next')).toBeDefined();
   unmount();
 }, 20_000);

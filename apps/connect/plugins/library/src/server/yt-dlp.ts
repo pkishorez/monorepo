@@ -25,6 +25,8 @@ const FORMAT = [
   'mp4',
 ];
 
+const SOUND = ['--format', 'ba[ext=m4a]/ba/b'];
+
 const COMMON = ['--no-playlist', '--no-warnings', '--no-color'];
 
 const PROGRESS = 'progress';
@@ -39,9 +41,13 @@ export const infoArgs = (url: string) => [
   url,
 ];
 
-export const downloadArgs = (url: string, folder: string) => [
+export const downloadArgs = (
+  url: string,
+  folder: string,
+  soundOnly = false,
+) => [
   ...COMMON,
-  ...FORMAT,
+  ...(soundOnly ? SOUND : FORMAT),
   '--newline',
   '--quiet',
   '--progress',
@@ -187,16 +193,19 @@ export const ytDlp: Layer.Layer<Downloader> = Layer.succeed(Downloader, {
         }),
       ),
     ),
-  download: (url, parts, progress) =>
+  download: (url, { parts, soundOnly }, progress) =>
     Effect.gen(function* () {
       const folder = yield* temporary;
-      const tracked = progressTracker(parts);
+      const tracked = progressTracker(soundOnly ? 1 : parts);
       const said: Array<string> = [];
-      yield* Stream.runForEach(lines(downloadArgs(url, folder)), (line) => {
-        said.push(line);
-        const fraction = tracked(line);
-        return fraction === null ? Effect.void : progress(fraction);
-      });
+      yield* Stream.runForEach(
+        lines(downloadArgs(url, folder, soundOnly)),
+        (line) => {
+          said.push(line);
+          const fraction = tracked(line);
+          return fraction === null ? Effect.void : progress(fraction);
+        },
+      );
       const file = yield* downloadedIn(folder, fileOf(said));
       const size = (yield* attempt(() => stat(file))).size;
       return {

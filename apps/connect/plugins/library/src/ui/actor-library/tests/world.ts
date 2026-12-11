@@ -37,6 +37,8 @@ const stored = {
   list: 'items',
   about: '',
   picture: null,
+  want: 'ready' as 'ready' | 'summary' | 'download',
+  framed: false,
   next: true,
   folder: null,
   watched: 0,
@@ -54,13 +56,14 @@ const stored = {
 const video = {
   ...stored,
   kind: 'video' as const,
+  want: 'download' as const,
   source: 'Ada’s channel',
   duration: 1312,
   language: 'en',
   size: 48_000_000,
 };
 
-const bookmark = { ...stored, kind: 'bookmark' as const };
+const bookmark = { ...stored, kind: 'bookmark' as const, framed: true };
 
 interface Seed extends Omit<typeof stored, 'folder' | 'picture'> {
   readonly folder: string | null;
@@ -213,6 +216,9 @@ export const connect = Fake.make({
     ...fakeConnect.controls(World),
     ClaudeGoesAway: Fake.control(World, Nothing, (_, state) =>
       turned(state)({ claudeAway: true }),
+    ),
+    ClaudeComesBack: Fake.control(World, Nothing, (_, state) =>
+      turned(state)({ claudeAway: false }),
     ),
     DownloadsHold: Fake.control(World, Nothing, (_, state) =>
       turned(state)({ downloadsHeld: true }),

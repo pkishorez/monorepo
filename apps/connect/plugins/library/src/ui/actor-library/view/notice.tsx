@@ -15,7 +15,7 @@ export function Notices({ self }: { readonly self: Self }) {
     told.current = at;
     if (shown.current !== null) toast.dismiss(shown.current);
     if (notice === null) return void (shown.current = null);
-    const { move } = notice;
+    const { move, change } = notice;
     const undo = notice.undo !== null && {
       label: 'Undo',
       onAction: () => send({ _tag: 'Undone' }),
@@ -23,7 +23,16 @@ export function Notices({ self }: { readonly self: Self }) {
     shown.current = toast(notice.text, {
       duration: SHOWN_FOR,
       ...(move === null
-        ? { description: notice.about, ...(undo && { action: undo }) }
+        ? {
+            description: notice.about,
+            ...(undo && { action: undo }),
+            ...(change !== null && {
+              action: {
+                label: 'Change',
+                onAction: () => send({ _tag: 'ChoosingOpened', ...change }),
+              },
+            }),
+          }
         : {
             action: {
               label: 'Move to folder',

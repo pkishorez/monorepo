@@ -167,7 +167,7 @@ describe('Library', () => {
       Effect.gen(function* () {
         const { app, ada, device } = yield* openedWith();
         yield* four(app);
-        seen(app)?.send({ _tag: 'KeepAsked', ...TALK });
+        seen(app)?.send({ _tag: 'KeepAsked', ...TALK, version: 'original' });
         yield* until(app, () => itemIn(app, 'talk')?.copy?.state === 'kept');
         seen(app)?.send({ _tag: 'RemoveAsked', ...TALK });
         yield* until(app, () => seen(app)?.model.removing !== null);
@@ -192,7 +192,7 @@ describe('Library', () => {
       Effect.gen(function* () {
         const { app, ada, device } = yield* openedWith();
         yield* four(app);
-        seen(app)?.send({ _tag: 'KeepAsked', ...TALK });
+        seen(app)?.send({ _tag: 'KeepAsked', ...TALK, version: 'original' });
         yield* until(app, () => itemIn(app, 'talk')?.copy?.state === 'kept');
         yield* ada.client.remove_item({ id: 'talk' });
         yield* untilSo(
@@ -205,12 +205,75 @@ describe('Library', () => {
       }),
     ));
 
+  it('keeps the short version with its notes, and removes them together', () =>
+    live(
+      Effect.gen(function* () {
+        const { app, device } = yield* openedWith();
+        yield* four(app);
+        seen(app)?.send({ _tag: 'WantPicked', ...TALK, want: 'ready' });
+        yield* until(app, () => itemIn(app, 'talk')?.trimmedUrl != null);
+        yield* until(app, () => itemIn(app, 'talk')?.edit?.state === 'ready');
+        seen(app)?.send({ _tag: 'KeepAsked', ...TALK, version: 'trimmed' });
+        yield* until(
+          app,
+          () =>
+            itemIn(app, 'talk')?.trimmedCopy?.state === 'kept' &&
+            itemIn(app, 'talk')?.notesCopy?.state === 'kept',
+        );
+        expect(itemIn(app, 'talk')?.copy).toBeNull();
+        seen(app)?.send({ _tag: 'CopiesRemoved', ...TALK });
+        yield* untilSo(
+          app,
+          Effect.map(
+            SubscriptionRef.get(device),
+            ({ copies }) => copies.length === 0,
+          ),
+        );
+      }),
+    ));
+
+  it('keeps the notes again once the video is cut again', () =>
+    live(
+      Effect.gen(function* () {
+        const { app, device } = yield* openedWith();
+        yield* four(app);
+        const cut = () =>
+          Effect.gen(function* () {
+            const before = itemIn(app, 'talk')?.edit?.askedAt;
+            seen(app)?.send({ _tag: 'TrimAsked', ...TALK, choice: 'light' });
+            yield* until(app, () => {
+              const edit = itemIn(app, 'talk')?.edit;
+              return edit?.state === 'ready' && edit.askedAt !== before;
+            });
+            return `ada:talk:notes:${itemIn(app, 'talk')?.edit?.askedAt}`;
+          });
+        const notes = yield* cut();
+        seen(app)?.send({ _tag: 'KeepAsked', ...TALK, version: 'original' });
+        yield* until(
+          app,
+          () =>
+            itemIn(app, 'talk')?.notesCopy?.key === notes &&
+            itemIn(app, 'talk')?.notesCopy?.state === 'kept',
+        );
+        const again = yield* cut();
+        expect(again).not.toBe(notes);
+        yield* untilSo(
+          app,
+          Effect.map(SubscriptionRef.get(device), ({ copies }) => {
+            const keys = copies.map(({ key }) => key);
+            return keys.includes(again) && !keys.includes(notes);
+          }),
+        );
+        expect(itemIn(app, 'talk')?.copy?.state).toBe('kept');
+      }),
+    ));
+
   it('keeps the copies of a Computer that goes away', () =>
     live(
       Effect.gen(function* () {
         const { app, computers, device } = yield* openedWith();
         yield* four(app);
-        seen(app)?.send({ _tag: 'KeepAsked', ...TALK });
+        seen(app)?.send({ _tag: 'KeepAsked', ...TALK, version: 'original' });
         yield* until(app, () => itemIn(app, 'talk')?.copy?.state === 'kept');
         yield* goesAway(computers);
         yield* until(app, () => itemIn(app, 'talk')?.online === false);
@@ -278,7 +341,7 @@ describe('Library', () => {
         seen(app)?.send({ _tag: 'PlacePicked', place: 'Trips' });
         yield* goesAway(computers);
         yield* until(app, () => itemIn(app, 'talk')?.online === false);
-        seen(app)?.send({ _tag: 'FolderRenamed', to: 'Away' });
+        seen(app)?.send({ _tag: 'FolderRenamed', from: 'Trips', to: 'Away' });
         yield* Effect.sleep('50 millis');
         expect(seen(app)?.model.place).toBe('Trips');
       }),
@@ -307,7 +370,7 @@ describe('Library', () => {
         yield* goesAway(computers);
         yield* until(app, () => itemIn(app, 'talk')?.online === false);
         seen(app)?.send({ _tag: 'Finished', ...TALK });
-        seen(app)?.send({ _tag: 'KeepAsked', ...TALK });
+        seen(app)?.send({ _tag: 'KeepAsked', ...TALK, version: 'original' });
         seen(app)?.send({ _tag: 'Removed', ...TALK });
         yield* Effect.sleep('50 millis');
         expect(itemIn(app, 'talk')).toMatchObject({ next: true, copy: null });
@@ -367,7 +430,8 @@ describe('Library', () => {
         yield* until(
           app,
           () =>
-            seen(app)?.children.opened[0]?.data?.summary?.value?.ready === true,
+            seen(app)?.children.opened[0]?.data?.read?.value?.notes?.summary
+              .ready === true,
         );
       }),
     ));

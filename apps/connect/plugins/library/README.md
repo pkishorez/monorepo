@@ -16,10 +16,17 @@ words are in [../../CONTEXT.md](../../CONTEXT.md). It is built on
 Plugin is.
 
 Each Computer keeps its own items. Its server answers a save at once, then
-works: yt-dlp downloads a video, one at a time; ffmpeg, a speech model that
-runs on the Computer, and Claude Code trim it into a shorter copy beside the
-original, with a transcript, a summary and a list of what was cut. A
-bookmark's page is read and summed up the same way. Without Claude a video
+works. `want` says what is kept, and can be changed later:
+
+| `want`     | A video                                                             | A bookmark              |
+| ---------- | ------------------------------------------------------------------- | ----------------------- |
+| `ready`    | The video, a shorter copy of it, a transcript, a summary, the cuts  | Its text and a summary  |
+| `summary`  | A transcript and a summary; only its sound is downloaded, then gone | A summary               |
+| `download` | The video as it is                                                  | No such choice: `ready` |
+
+yt-dlp downloads a video, one at a time; ffmpeg, a speech model that runs on
+the Computer, and Claude Code trim it and sum it up. A trim that saves less
+than 3% leaves no shorter copy. Without Claude a video
 still loses its pauses and fillers, and the item says what is missing. Work a
 restart cut short is taken up again. An item's Files are in `items/<id>/`, and
 deleting it deletes them.
@@ -28,8 +35,13 @@ Its UI shows every Computer together (`shows: 'all'`), or one that is picked.
 `Library` is the root Actor: the two tabs, the add form and the Vault. It
 places a `Rows` for each Computer, which holds that Computer's items in a
 Replica, so they show offline too, and an `Opened` for the item on screen. The
-items of a Computer that is away are dimmed, except a video kept on this
-device, which still plays.
+items of a Computer that is away are dimmed, except what is kept on this
+device: a video, short or full, with its summary and transcript, or a
+bookmark's text and summary.
+
+An open bookmark also shows its own page, in a frame, when its site allows
+that. The Computer checks the page's headers as it reads it, and keeps the
+answer as `framed`. The frame is sandboxed, so the page cannot move the app.
 
 On a phone it is swiped: between Up next and the Vault; a row in Up next to
 the right for Done, a row in a folder to the left to put it back in Up next;

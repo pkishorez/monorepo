@@ -31,6 +31,7 @@ export interface Tools {
   cutFails: string | null;
   silent: boolean;
   noSound: boolean;
+  tight: boolean;
   summing: Deferred.Deferred<void> | null;
   breaks: boolean;
   readonly prompts: Array<string>;
@@ -51,6 +52,7 @@ export const tools = (given: Partial<Tools> = {}): Tools => ({
   cutFails: null,
   silent: false,
   noSound: false,
+  tight: false,
   summing: null,
   breaks: false,
   prompts: [],
@@ -72,7 +74,11 @@ const PAGES: Readonly<
   },
 };
 
-const PAGE_TEXT = 'A link kept is a link found again. '.repeat(20);
+const PAGE_BLOCKS = [
+  { kind: 'heading', text: 'Keep the link' },
+  { kind: 'text', text: 'A link kept is a link found again. '.repeat(20) },
+  { kind: 'item', text: 'Read it later.' },
+] as const;
 
 export const bytesOf = (url: string) =>
   new TextEncoder().encode(`the video at ${url}`);
@@ -91,29 +97,40 @@ const SPACE = 0.08;
 const PAUSE = 1.6;
 const LEAD = 1;
 
-export const TALK: ReadonlyArray<Word> = (() => {
+const spoken = (script: ReadonlyArray<string>, pause: number) => {
   const words: Array<Word> = [];
   let at = LEAD;
-  for (const sentence of SCRIPT) {
+  for (const sentence of script) {
     for (const text of sentence.split(' ')) {
       words.push({ text, start: at, end: at + WORD });
       at += WORD + SPACE;
     }
-    at += PAUSE;
+    at += pause;
   }
   return words;
-})();
+};
+
+export const TALK = spoken(SCRIPT, PAUSE);
+
+const TIGHT_TALK = spoken(
+  SCRIPT.filter((line) => !/sponsor|code TALK/.test(line)).map((line) =>
+    line.replace(/^(Um|Uh) /, ''),
+  ),
+  0.5,
+);
 
 export const TALK_LENGTH = TALK.at(-1)!.end + LEAD;
 
-const talkSound = () => {
-  const pcm = new Int16Array(Math.ceil(TALK_LENGTH * SOUND_RATE));
+const lengthOf = (talk: ReadonlyArray<Word>) => talk.at(-1)!.end + LEAD / 2;
+
+const talkSound = (talk: ReadonlyArray<Word>, length: number) => {
+  const pcm = new Int16Array(Math.ceil(length * SOUND_RATE));
   let seed = 7;
   for (let i = 0; i < pcm.length; i++) {
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
     pcm[i] = Math.round(((seed / 0x7fffffff) * 2 - 1) * 30);
   }
-  for (const word of TALK) {
+  for (const word of talk) {
     const from = Math.round(word.start * SOUND_RATE);
     const to = Math.round(word.end * SOUND_RATE);
     for (let i = from; i < to && i < pcm.length; i++)
@@ -130,6 +147,7 @@ const PROBE: Probe = {
   videoStart: 0,
   audioStart: 0,
   bitrate: 2_000_000,
+  soundBitrate: 128_000,
   sampleRate: 48_000,
   channels: 2,
   hasSound: true,
@@ -187,18 +205,26 @@ const answer = (prompt: string) => {
   });
 };
 
-const editing = (state: Tools) =>
-  Layer.mergeAll(
+const editing = (state: Tools) => {
+  const talk = () => (state.tight ? TIGHT_TALK : TALK);
+  const length = () => (state.tight ? lengthOf(TIGHT_TALK) : TALK_LENGTH);
+  return Layer.mergeAll(
     Layer.effect(
       Workshop,
       Effect.map(Plugin.files, (files) => ({
         probe: () =>
-          Effect.sync(() => ({ ...PROBE, hasSound: !state.noSound })),
+          Effect.sync(() => ({
+            ...PROBE,
+            duration: length(),
+            hasSound: !state.noSound,
+          })),
         sound: (_file, progress) =>
           Effect.gen(function* () {
             yield* progress(0.5);
             yield* progress(1);
-            return state.silent ? new Int16Array(SOUND_RATE * 4) : talkSound();
+            return state.silent
+              ? new Int16Array(SOUND_RATE * 4)
+              : talkSound(talk(), length());
           }),
         render: (job, progress) =>
           Effect.gen(function* () {
@@ -239,13 +265,13 @@ const editing = (state: Tools) =>
               const to = offset + samples.length / SOUND_RATE;
               offset = to;
               if (state.silent) return [];
-              return TALK.filter(
-                (word) => word.start >= from && word.start < to,
-              ).map((word) => ({
-                text: word.text,
-                start: word.start - from,
-                end: word.end - from,
-              }));
+              return talk()
+                .filter((word) => word.start >= from && word.start < to)
+                .map((word) => ({
+                  text: word.text,
+                  start: word.start - from,
+                  end: word.end - from,
+                }));
             }),
         };
       }),
@@ -263,6 +289,7 @@ const editing = (state: Tools) =>
         }),
     }),
   );
+};
 
 export const fakeTools = (state: Tools) =>
   Layer.mergeAll(
@@ -280,9 +307,9 @@ export const fakeTools = (state: Tools) =>
             })
           : Effect.fail(new DownloadFailed({ why }));
       },
-      download: (url, _parts, progress) =>
+      download: (url, { soundOnly }, progress) =>
         Effect.gen(function* () {
-          state.asked.push(url);
+          state.asked.push(soundOnly ? `the sound of ${url}` : url);
           yield* progress(0.25);
           yield* progress(0.5);
           if (state.held !== null) yield* Deferred.await(state.held);
@@ -303,7 +330,8 @@ export const fakeTools = (state: Tools) =>
               title: PAGES[url]?.title ?? null,
               about: PAGES[url]?.about ?? null,
               picture: null,
-              text: PAGE_TEXT,
+              framed: true,
+              blocks: PAGE_BLOCKS,
             }),
     }),
     editing(state),

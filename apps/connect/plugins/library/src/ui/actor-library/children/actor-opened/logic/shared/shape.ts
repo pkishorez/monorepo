@@ -2,27 +2,33 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Transport } from '@kestack/connect-plugin/ui';
 import {
-  Cuts,
-  Summary,
-  Transcript,
+  Notes,
   TrimChoice,
   Version,
+  WantChoice,
 } from '../../../../../../actions.ts';
 import { Offline } from '../../../../../services/offline/contract/index.ts';
 import { Shown, Where } from '../../../../logic/shared/index.ts';
 
-export const Tab = Schema.Literals(['summary', 'transcript', 'cuts']);
+export const Tab = Schema.Literals(['summary', 'transcript', 'read', 'page']);
 export type Tab = typeof Tab.Type;
+
+export const Read = Schema.Struct({
+  notes: Schema.NullOr(Notes),
+  why: Schema.NullOr(Schema.String),
+});
+export type Read = typeof Read.Type;
 
 export const OpenedShape = Actor.define('Opened', {
   description:
-    'One item of the Library, opened: a video plays, the short version when there is one, beside its summary, transcript and cuts; a bookmark shows its summary.',
+    'One item of the Library, opened: a video plays, the short version when there is one, beside its summary, transcript and cuts; a bookmark shows its summary, its text to read, and its own page where its site allows it.',
   requires: [Transport, Offline],
   input: Where.fields,
   props: { item: Shown },
   model: {
     ...Where.fields,
     tab: Tab,
+    cutting: Schema.Boolean,
     version: Schema.NullOr(Version),
     file: Schema.NullOr(
       Schema.Struct({ key: Schema.String, src: Schema.String }),
@@ -30,25 +36,35 @@ export const OpenedShape = Actor.define('Opened', {
     broken: Schema.Array(Schema.String),
   },
   data: {
-    summary: { schema: Schema.NullOr(Summary), initial: null },
-    transcript: { schema: Schema.NullOr(Transcript), initial: null },
-    cuts: { schema: Schema.NullOr(Cuts), initial: null },
+    read: { schema: Schema.NullOr(Read), initial: null },
   },
   message: {
     TabPicked: Schema.Struct({ tab: Tab }).annotate({
-      description: 'Show the video’s summary, its transcript or what was cut',
+      description:
+        'Show one part of the item: a video’s summary or transcript; a bookmark’s summary, its text to read, or its page as it is on the web',
+    }),
+    CutsOpened: Schema.Struct({}).annotate({
+      description: 'Show what was cut to make the short version of this video',
+    }),
+    CutsClosed: Schema.Struct({}).annotate({
+      description: 'Leave what was cut, for the summary and transcript',
     }),
     VersionPicked: Schema.Struct({ version: Version }).annotate({
       description: 'Play the original video, or the short version of it',
     }),
+    WantAsked: Schema.Struct({ want: WantChoice }).annotate({
+      description:
+        'Change what is kept of this item: it ready to watch or read, just its summary, or just its video',
+    }),
     ShortenAsked: Schema.Struct({ choice: TrimChoice }).annotate({
-      description: 'Make the short version of this video, with its summary',
+      description: 'Cut this video again, more or less than before',
     }),
     ShortenStopped: Schema.Struct({}).annotate({
       description: 'Stop making the short version of this video',
     }),
     RetryPressed: Schema.Struct({}).annotate({
-      description: 'Download this video, or sum up this bookmark’s page, again',
+      description:
+        'Try again what failed: this video’s download, its short version or its summary, or reading this bookmark’s page',
     }),
     Started: { version: Version },
     Progressed: { watched: Schema.Finite },
@@ -59,6 +75,7 @@ export const OpenedShape = Actor.define('Opened', {
   emits: {
     Ended: {},
     Watched: { watched: Schema.Finite },
+    WantAsked: { want: WantChoice },
     TrimAsked: { choice: TrimChoice },
     TrimCancelled: {},
     RetryAsked: {},

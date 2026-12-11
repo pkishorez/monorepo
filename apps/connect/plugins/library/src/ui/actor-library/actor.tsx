@@ -35,6 +35,11 @@ export const Library = LibraryShape.build({
           ...whereOfKey(key),
           watched,
         }),
+        WantAsked: ({ want }, key) => ({
+          _tag: 'WantPicked',
+          ...whereOfKey(key),
+          want,
+        }),
         TrimAsked: ({ choice }, key) => ({
           _tag: 'TrimAsked',
           ...whereOfKey(key),

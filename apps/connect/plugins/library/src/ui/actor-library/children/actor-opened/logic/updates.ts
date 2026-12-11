@@ -6,6 +6,7 @@ export const init: InitOf<typeof OpenedShape> = ({ computer, id }) => ({
     computer,
     id,
     tab: 'summary',
+    cutting: false,
     version: null,
     file: null,
     broken: [],
@@ -14,10 +15,16 @@ export const init: InitOf<typeof OpenedShape> = ({ computer, id }) => ({
 
 export const updates: UpdatesOf<typeof OpenedShape> = {
   TabPicked: ({ tab }) => ({ model: { tab } }),
+  CutsOpened: () => ({ model: { cutting: true } }),
+  CutsClosed: () => ({ model: { cutting: false } }),
   VersionPicked: ({ version }) => ({ model: { version } }),
   Started: ({ version }, { model }) =>
     model.version === null ? { model: { version } } : {},
-  ShortenAsked: ({ choice }) => ({ emit: { _tag: 'TrimAsked', choice } }),
+  WantAsked: ({ want }) => ({ emit: { _tag: 'WantAsked', want } }),
+  ShortenAsked: ({ choice }) => ({
+    model: { version: 'original' },
+    emit: { _tag: 'TrimAsked', choice },
+  }),
   ShortenStopped: () => ({ emit: { _tag: 'TrimCancelled' } }),
   RetryPressed: () => ({ emit: { _tag: 'RetryAsked' } }),
   Progressed: ({ watched }) => ({ emit: { _tag: 'Watched', watched } }),

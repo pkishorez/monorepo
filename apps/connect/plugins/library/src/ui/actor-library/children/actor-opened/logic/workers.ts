@@ -1,86 +1,57 @@
-import { Effect } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Plugin } from '@kestack/connect-plugin/ui';
-import type {
-  Cuts,
-  Summary,
-  Transcript,
-  Version,
-} from '../../../../../actions.ts';
+import { Notes } from '../../../../../actions.ts';
 import { LibraryPlugin } from '../../../../../plugin.ts';
 import { Offline } from '../../../../services/offline/contract/index.ts';
 import { whereOfKey } from '../../../logic/shared/index.ts';
-import { copyKeysPlaying, type OpenedShape } from './shared/index.ts';
+import {
+  copyKeysPlaying,
+  type OpenedShape,
+  type Read,
+} from './shared/index.ts';
 
 const library = Plugin.client(LibraryPlugin);
 
-const why = 'Couldn’t reach its Computer.';
+const parsed = Schema.decodeUnknownEffect(Schema.fromJsonString(Notes));
 
-interface Reading<Args, Value> {
-  readonly args: Args;
-  readonly set: (value: Value | null) => Effect.Effect<void>;
-}
+const keptNotes = Effect.fnUntraced(function* (
+  computer: string,
+  key: string | null,
+) {
+  if (key === null) return yield* Effect.fail('Nothing is kept here.');
+  const offline = yield* Offline;
+  return yield* parsed(yield* offline.read({ computer, key }));
+});
 
-interface Asked {
-  readonly computer: string;
-  readonly id: string;
-}
+const UNREAD: Read = { notes: null, why: 'Couldn’t reach its Computer.' };
 
-export const readSummary = ({
-  args: { computer, id },
+export const readNotes = ({
+  args: { computer, id, online, copy },
   set,
-}: Reading<Asked, Summary>) =>
-  id === ''
-    ? set(null)
-    : library
-        .on(computer)
-        .item_summary({ id })
-        .pipe(
-          Effect.orElseSucceed(() => ({
-            id,
-            ready: false,
-            why,
-            overview: '',
-            points: [],
-            chapters: [],
-          })),
-          Effect.flatMap(set),
-        );
-
-export const readTranscript = ({
-  args: { computer, id, version },
-  set,
-}: Reading<Asked & { readonly version: Version }, Transcript>) =>
-  id === ''
-    ? set(null)
-    : library
-        .on(computer)
-        .item_transcript({ id, version })
-        .pipe(
-          Effect.orElseSucceed(() => ({
-            id,
-            version,
-            ready: false,
-            why,
-            language: null,
-            lines: [],
-          })),
-          Effect.flatMap(set),
-        );
-
-export const readCuts = ({
-  args: { computer, id },
-  set,
-}: Reading<Asked, Cuts>) =>
-  id === ''
-    ? set(null)
-    : library
-        .on(computer)
-        .item_cuts({ id })
-        .pipe(
-          Effect.orElseSucceed(() => ({ id, ready: false, cuts: [] })),
-          Effect.flatMap(set),
-        );
+}: {
+  readonly args: {
+    readonly computer: string;
+    readonly id: string;
+    readonly online: boolean;
+    readonly copy: string | null;
+  };
+  readonly set: (value: Read | null) => Effect.Effect<void>;
+}) =>
+  Effect.gen(function* () {
+    if (id === '') return yield* set(null);
+    const fresh = online
+      ? yield* Effect.option(
+          library.on(computer).item_notes({ id, file: false }),
+        )
+      : Option.none();
+    const found = Option.isSome(fresh)
+      ? fresh
+      : yield* Effect.option(keptNotes(computer, copy));
+    return yield* set(
+      Option.isSome(found) ? { notes: found.value, why: null } : UNREAD,
+    );
+  });
 
 export const workers: WorkersOf<typeof OpenedShape> = {
   opening: {

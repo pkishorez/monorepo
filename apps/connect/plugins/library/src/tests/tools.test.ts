@@ -36,6 +36,7 @@ describe('the ffmpeg workshop', () => {
       videoStart: 0,
       audioStart: expect.closeTo(0.02, 6),
       bitrate: 2_000_000,
+      soundBitrate: null,
       sampleRate: 44_100,
       channels: 2,
       hasSound: true,
@@ -71,11 +72,12 @@ describe('the ffmpeg workshop', () => {
     expect(offLength({ ...short, videoDuration: 2.52 }, 4)).toBe(2.52);
   });
 
-  it('reads progress lines and picks an encoder', () => {
+  it('reads progress lines, and never writes more than the original does', () => {
     expect(progressTime('out_time_us=2500000')).toBe(2.5);
     expect(progressTime('frame=12')).toBeNull();
-    expect(encoderArgs('videotoolbox', 2e6)).toContain('h264_videotoolbox');
-    expect(encoderArgs('x264', null)).toContain('libx264');
+    const args = encoderArgs(2e6);
+    expect(args[args.indexOf('-maxrate') + 1]).toBe('2000000');
+    expect(encoderArgs(null)).toContain('libx264');
   });
 });
 

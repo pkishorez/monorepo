@@ -6,7 +6,7 @@ import {
   type Shown,
   trimmedKeyOf,
 } from '../../../../logic/shared/index.ts';
-import type { OpenedShape } from './shape.ts';
+import type { OpenedShape, Tab } from './shape.ts';
 
 type Data = Pick<InstanceOf<typeof OpenedShape>, 'model' | 'props'>;
 
@@ -57,24 +57,28 @@ export const srcOf = (data: Data) => {
   return data.model.file?.key === playing.copy ? data.model.file.src : null;
 };
 
-const stampOf = ({ edit, readyAt }: Shown) =>
-  `${readyAt}:${edit?.state === 'ready' ? edit.askedAt : ''}`;
+export const tabsOf = ({ props: { item } }: Data): ReadonlyArray<Tab> =>
+  item.kind === 'video'
+    ? ['summary', 'transcript']
+    : [
+        'summary',
+        ...(item.want === 'summary' ? [] : (['read'] as const)),
+        ...(item.framed ? (['page'] as const) : []),
+      ];
 
-const askOf = ({ model, props }: Data, wanted: boolean) => ({
+export const tabOf = (data: Data): Tab =>
+  tabsOf(data).includes(data.model.tab) ? data.model.tab : 'summary';
+
+export const hasNotes = ({ kind, edit }: Pick<Shown, 'kind' | 'edit'>) =>
+  kind === 'bookmark' || edit !== null;
+
+const stampOf = ({ want, state, readyAt, edit }: Shown) =>
+  [want, state, readyAt, edit?.askedAt, edit?.state].join(':');
+
+export const readArgsOf = ({ model, props: { item } }: Data) => ({
   computer: model.computer,
-  id: wanted && props.item.online ? model.id : '',
-  stamp: stampOf(props.item),
-});
-
-const isReadable = ({ item }: Data['props']) =>
-  item.kind === 'bookmark' ? item.state === 'ready' : isShort(item);
-
-export const summaryArgsOf = (data: Data) =>
-  askOf(data, isReadable(data.props));
-
-export const cutsArgsOf = (data: Data) => askOf(data, isShort(data.props.item));
-
-export const transcriptArgsOf = (data: Data) => ({
-  ...askOf(data, isShort(data.props.item) && data.model.tab === 'transcript'),
-  version: playingOf(data)?.version ?? 'original',
+  id: hasNotes(item) ? model.id : '',
+  online: item.online,
+  copy: item.notesCopy?.state === 'kept' ? item.notesCopy.key : null,
+  stamp: stampOf(item),
 });

@@ -6,6 +6,7 @@ import {
   Layer,
   Queue,
   Ref,
+  Semaphore,
   SubscriptionRef,
 } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
@@ -41,22 +42,32 @@ export class Library extends Context.Service<
     readonly running: Ref.Ref<Running | null>;
     readonly finished: Ref.Ref<number>;
     readonly at: Ref.Ref<number | null>;
+    readonly turn: Semaphore.Semaphore;
     readonly files: FilesService;
   }
 >()('Library/server/Library') {}
+
+export const inTurn = <A, E, R>(change: Effect.Effect<A, E, R>) =>
+  Effect.flatMap(Library, ({ turn }) => turn.withPermits(1)(change));
 
 export const folderOf = (id: string) => `items/${id}`;
 
 export const fileOf = (id: string) => `${folderOf(id)}/video.mp4`;
 
+export const soundOf = (id: string) => `${folderOf(id)}/sound.m4a`;
+
+export const sharedOf = (id: string) => `${folderOf(id)}/notes.json`;
+
 const rowOf = ({ value }: Stored): Row => ({
   id: value.id,
   kind: value.kind,
+  want: value.want,
   url: value.url,
   title: value.title,
   source: value.source,
   about: value.about,
   picture: value.picture,
+  framed: value.framed,
   next: value.next,
   folder: value.folder,
   placedAt: value.placedAt,
@@ -77,7 +88,8 @@ const itemOf =
   (files: FilesService) =>
   (row: Row): Item => ({
     ...row,
-    fileUrl: row.file === null ? null : files.url(row.file),
+    fileUrl:
+      row.file === null || row.want === 'summary' ? null : files.url(row.file),
     trimmedUrl:
       row.edit?.state === 'ready' && row.edit.file !== null
         ? files.url(row.edit.file)
@@ -184,18 +196,50 @@ const filesOf = (id: string) =>
       () => [],
     );
     yield* Effect.forEach(
-      [...kept, `${fileOf(id)}.writing`],
+      [...kept, `${fileOf(id)}.writing`, `${soundOf(id)}.writing`],
       (path) => Effect.ignore(files.remove(path)),
       { discard: true },
     );
   });
 
-export const removed = (id: string) =>
+const halted = (id: string) =>
   Effect.gen(function* () {
-    const { list, running } = yield* Library;
-    yield* found(id);
+    const { running } = yield* Library;
     const now = yield* Ref.get(running);
     if (now !== null && now.id === id) yield* Fiber.interrupt(now.fiber);
+  });
+
+export const mediaDropped = (id: string) =>
+  Effect.gen(function* () {
+    const { files } = yield* Library;
+    yield* halted(id);
+    yield* Effect.forEach(
+      [fileOf(id), soundOf(id)],
+      (path) => Effect.ignore(files.remove(path)),
+      { discard: true },
+    );
+  });
+
+export const fetchAgain = (id: string, change: Change) =>
+  Effect.gen(function* () {
+    yield* mediaDropped(id);
+    const video = yield* edited(id, {
+      ...change,
+      state: 'queued',
+      progress: 0,
+      error: null,
+      file: null,
+      size: null,
+    });
+    yield* kicked;
+    return video;
+  });
+
+export const removed = (id: string) =>
+  Effect.gen(function* () {
+    const { list } = yield* Library;
+    yield* found(id);
+    yield* halted(id);
     yield* Effect.orDie(libraryTable.entities.items.delete({ list: LIST, id }));
     yield* SubscriptionRef.update(list, (videos) =>
       videos.filter((video) => video.id !== id),
@@ -234,12 +278,13 @@ const fetched = (video: Item) =>
         downloading(fraction),
       ).pipe(Effect.provideContext(context));
     };
-    const path = fileOf(video.id);
+    const soundOnly = video.want === 'summary';
+    const path = soundOnly ? soundOf(video.id) : fileOf(video.id);
     const size = yield* Effect.scoped(
       Effect.gen(function* () {
         const downloaded = yield* downloader.download(
           video.url,
-          info.parts,
+          { parts: info.parts, soundOnly },
           progress,
         );
         yield* files.write(path, downloaded.bytes);
@@ -284,15 +329,21 @@ const once = Effect.gen(function* () {
     yield* Effect.race(Queue.take(kick), Effect.sleep(SETUP_AGAIN));
     return;
   }
-  const video = next(yield* listed);
-  if (video === null) {
+  const fiber = yield* inTurn(
+    Effect.gen(function* () {
+      const video = next(yield* listed);
+      if (video === null) return null;
+      const started = yield* Effect.forkChild(fetched(video));
+      yield* Ref.set(running, { id: video.id, fiber: started });
+      return started;
+    }),
+  );
+  if (fiber === null) {
     yield* Ref.set(finished, 0);
     yield* Plugin.status('Ready');
     yield* Queue.take(kick);
     return;
   }
-  const fiber = yield* Effect.forkChild(fetched(video));
-  yield* Ref.set(running, { id: video.id, fiber });
   yield* Fiber.await(fiber);
   yield* Ref.set(running, null);
   yield* Ref.set(at, null);
@@ -333,6 +384,7 @@ export const opened = Layer.effect(
       running: yield* Ref.make<Running | null>(null),
       finished: yield* Ref.make(0),
       at: yield* Ref.make<number | null>(null),
+      turn: yield* Semaphore.make(1),
       files,
     };
     yield* Effect.forkScoped(

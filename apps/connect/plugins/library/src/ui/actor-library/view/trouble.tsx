@@ -17,7 +17,8 @@ const SAYS: Readonly<Record<Unsaved['change']['_tag'], string>> = {
   Rename: 'Not renamed',
   Again: 'Not tried again',
   Remove: 'Not deleted',
-  Trim: 'Not shortened',
+  Want: 'Not changed',
+  Trim: 'Not cut again',
   Untrim: 'Not stopped',
   Keep: 'Not kept on this device',
 };

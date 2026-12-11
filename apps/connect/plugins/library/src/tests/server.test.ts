@@ -57,7 +57,7 @@ describe('the library Plugin server', () => {
         const { client, lines, files } = yield* started(state);
         const saved = yield* client.save_item({
           url: `${YOUTUBE}&si=abc`,
-          trim: 'none',
+          want: 'download',
         });
         expect(saved).toMatchObject({
           url: YOUTUBE,
@@ -101,12 +101,12 @@ describe('the library Plugin server', () => {
         const { client, lines } = yield* started(state);
         const first = yield* client.save_item({
           url: 'https://vimeo.com/1',
-          trim: 'none',
+          want: 'download',
         });
         yield* Effect.sleep('2 millis');
         const second = yield* client.save_item({
           url: 'https://vimeo.com/2',
-          trim: 'none',
+          want: 'download',
         });
         const now = yield* until(client, one(first.id, 'downloading'));
         expect(now.find(({ id }) => id === second.id)?.state).toBe('queued');
@@ -132,7 +132,7 @@ describe('the library Plugin server', () => {
         const { client, tool } = yield* started(state);
         const saved = yield* client.save_item({
           url: 'vimeo.com/7',
-          trim: 'none',
+          want: 'download',
         });
         const failed = yield* until(client, one(saved.id, 'failed'));
         expect(failed[0]).toMatchObject({
@@ -154,7 +154,10 @@ describe('the library Plugin server', () => {
     live(
       Effect.gen(function* () {
         const { client } = yield* started(tools());
-        const first = yield* client.save_item({ url: YOUTUBE, trim: 'none' });
+        const first = yield* client.save_item({
+          url: YOUTUBE,
+          want: 'download',
+        });
         for (const url of [
           'youtu.be/dQw4w9WgXcQ?si=xyz',
           'https://m.youtube.com/watch?v=dQw4w9WgXcQ&feature=share',
@@ -202,9 +205,16 @@ describe('the library Plugin server', () => {
         expect(good.ready).toBe(true);
         state.pages = 'offline';
         yield* client.retry_item({ id });
-        yield* until(client, one(id, 'ready'));
+        const unread = yield* until(client, (items) =>
+          items.some(({ state, error }) => state === 'ready' && error !== null),
+        );
+        expect(unread[0]?.error).toBe('offline');
         expect(yield* client.item_summary({ id })).toEqual(good);
         state.pages = null;
+        yield* client.retry_item({ id });
+        yield* until(client, (items) =>
+          items.some(({ state, error }) => state === 'ready' && error === null),
+        );
         state.claude = 'Claude is not signed in.';
         yield* client.retry_item({ id });
         yield* until(client, one(id, 'ready'));
@@ -237,9 +247,11 @@ describe('the library Plugin server', () => {
           url: 'https://vimeo.com/9',
           title: 'Left halfway',
           kind: 'video' as const,
+          want: 'download' as const,
           source: 'vimeo.com',
           about: '',
           picture: null,
+          framed: false,
           next: true,
           folder: null,
           placedAt: 1,
@@ -275,7 +287,7 @@ describe('the library Plugin server', () => {
         const { client, files } = yield* started(state);
         const kept = yield* client.save_item({
           url: 'https://vimeo.com/1',
-          trim: 'none',
+          want: 'download',
         });
         yield* until(client, one(kept.id, 'ready'));
         expect(files()).toEqual([`items/${kept.id}/video.mp4`]);
@@ -286,7 +298,7 @@ describe('the library Plugin server', () => {
         state.held = yield* Deferred.make<void>();
         const busy = yield* client.save_item({
           url: 'https://vimeo.com/2',
-          trim: 'none',
+          want: 'download',
         });
         yield* until(client, one(busy.id, 'downloading'));
         yield* client.remove_item({ id: busy.id });
@@ -320,7 +332,10 @@ describe('the library Plugin server', () => {
           'queued',
         );
         state.missing = [];
-        yield* client.save_item({ url: 'https://vimeo.com/4', trim: 'none' });
+        yield* client.save_item({
+          url: 'https://vimeo.com/4',
+          want: 'download',
+        });
         yield* until(
           client,
           (videos) =>
@@ -345,7 +360,7 @@ describe('the library Plugin server', () => {
           url: 'https://vimeo.com/5',
           next: false,
           folder: 'Work',
-          trim: 'none',
+          want: 'download',
         });
         expect(kept).toMatchObject({
           kind: 'video',
@@ -447,9 +462,55 @@ describe('the library Plugin server', () => {
         const without = yield* client.item_summary({ id: other.id });
         expect(without.ready).toBe(false);
         expect(without.why).toContain('not signed in');
+        const text = yield* client.item_text({ id: saved.id });
+        expect(text).toMatchObject({ ready: true, why: null });
+        expect(text.blocks[0]).toEqual({
+          kind: 'heading',
+          text: 'Keep the link',
+        });
         yield* client.remove_item({ id: other.id });
         yield* client.remove_item({ id: saved.id });
         expect(files()).toEqual([]);
+      }),
+    ));
+
+  it('keeps only the summary of a page, and its text again when asked', () =>
+    live(
+      Effect.gen(function* () {
+        const { client, files } = yield* started(tools());
+        const { id } = yield* client.save_item({ url: POST, want: 'summary' });
+        yield* until(client, one(id, 'ready'));
+        expect(files()).toEqual([`items/${id}/summary.json`]);
+        expect((yield* client.item_text({ id })).why).toBe(
+          'Only its summary is kept.',
+        );
+        yield* client.want_item({ id, want: 'ready' });
+        yield* until(client, one(id, 'ready'));
+        expect((yield* client.item_text({ id })).ready).toBe(true);
+        const less = yield* client.want_item({ id, want: 'summary' });
+        expect(less).toMatchObject({ want: 'summary', state: 'ready' });
+        expect(files()).toEqual([`items/${id}/summary.json`]);
+        const same = yield* client.save_item({
+          url: 'https://example.com/whole',
+          want: 'download',
+        });
+        expect(same.want).toBe('ready');
+      }),
+    ));
+
+  it('gives everything about an item at once, as a file to keep when asked', () =>
+    live(
+      Effect.gen(function* () {
+        const { client, files } = yield* started(tools());
+        const { id } = yield* client.save_item({ url: POST });
+        yield* until(client, one(id, 'ready'));
+        const notes = yield* client.item_notes({ id, file: false });
+        expect(notes.url).toBeNull();
+        expect(notes.summary.ready).toBe(true);
+        expect(notes.text.blocks).toHaveLength(3);
+        const kept = yield* client.item_notes({ id, file: true });
+        expect(kept.url).toBe(`/c/test/files/items/${id}/notes.json`);
+        expect(files()).toContain(`items/${id}/notes.json`);
       }),
     ));
 
@@ -459,7 +520,7 @@ describe('the library Plugin server', () => {
         const { client } = yield* started(tools());
         const { id } = yield* client.save_item({
           url: YOUTUBE,
-          trim: 'none',
+          want: 'download',
         });
         yield* client.watched_item({ id, watched: 0.4 });
         expect((yield* client.item_info({ id })).watched).toBe(0.4);
@@ -479,11 +540,13 @@ describe('the library Plugin definition', () => {
       ['rename_folder', true],
       ['retry_item', true],
       ['remove_item', true],
+      ['want_item', true],
       ['trim_item', true],
       ['cancel_trim', true],
       ['item_transcript', false],
       ['item_summary', false],
       ['item_cuts', false],
+      ['item_text', false],
     ]);
   });
 

@@ -1,6 +1,6 @@
 import { Effect, Exit, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { type Fetch, pagesOver } from '../server/pages.ts';
+import { type Fetch, framedOf, pagesOver } from '../server/pages.ts';
 import { Pages } from '../server/services.ts';
 
 const readWith = (fetcher: Fetch, url = 'https://example.com/a/post') =>
@@ -31,7 +31,11 @@ describe('reading a page', () => {
       title: "Tom & Jerry's post",
       about: 'A short description.',
       picture: 'https://example.com/images/cover.png',
-      text: 'It starts here. And ends.',
+      framed: true,
+      blocks: [
+        { kind: 'text', text: 'It starts here.' },
+        { kind: 'text', text: 'And ends.' },
+      ],
     });
   });
 
@@ -42,12 +46,98 @@ describe('reading a page', () => {
       title: 'Just a title',
       about: null,
       picture: null,
-      text: 'Just a title Hi',
+      framed: true,
+      blocks: [{ kind: 'text', text: 'Hi' }],
     });
   });
 
+  it('keeps an article’s parts as they are, without its menus and buttons', async () => {
+    const long = 'A paragraph long enough to be the article itself. '.repeat(
+      12,
+    );
+    const { blocks } = await readWith(
+      page(`<title>On quiet</title><body><article class="card"><p>Read next</p></article>
+        <article><h1>On quiet</h1><p>${long}</p><h2>Why<a href="#why">#</a></h2>
+        <ul><li>One <b>bold</b> thing</li><li><p>Two</p></li></ul>
+        <blockquote><p>Said <em>softly</em>.</p></blockquote>
+        <pre><code>let a = 1;\n  let b;</code></pre>
+        <button>Share</button><p><a href="/x">Subscribe to our letter</a></p><h3>Related</h3></article></body>`),
+    );
+    expect(blocks).toEqual([
+      { kind: 'text', text: long.trim() },
+      { kind: 'heading', text: 'Why' },
+      { kind: 'item', text: 'One bold thing' },
+      { kind: 'item', text: 'Two' },
+      { kind: 'quote', text: 'Said softly.' },
+      { kind: 'code', text: 'let a = 1;\n  let b;' },
+    ]);
+  });
+
+  it('reads a page wrapped in a form, and leaves what is not a character', async () => {
+    const { blocks } = await readWith(
+      page('<form><p>Said &#99999999; &amp; done.</p></form>'),
+    );
+    expect(blocks).toEqual([
+      { kind: 'text', text: 'Said &#99999999; & done.' },
+    ]);
+  });
+
+  it.each(['<p', '<!--', '<script>', '<article><p>a', '<ul><li>', '&#'])(
+    'is quick with a page that is only %s, over and over',
+    async (bit) => {
+      const started = Date.now();
+      await readWith(
+        page(bit.repeat(Math.floor((2 * 1024 * 1024) / bit.length))),
+      );
+      expect(Date.now() - started).toBeLessThan(4000);
+    },
+  );
+
+  it('gives nothing for a public link that leads to a private address', async () => {
+    const answer = new Response('<title>Router</title><p>Hi</p>', {
+      headers: { 'content-type': 'text/html' },
+    });
+    Object.defineProperty(answer, 'url', { value: 'http://192.168.1.1/' });
+    const found = await readWith(() => Promise.resolve(answer));
+    expect(found).toMatchObject({ title: null, blocks: [] });
+  });
+
+  it.each([
+    [{}, 'https://a.example.com', true],
+    [{}, 'http://a.example.com', false],
+    [{ 'x-frame-options': 'SAMEORIGIN' }, 'https://a.example.com', false],
+    [
+      { 'content-security-policy': "default-src 'self'" },
+      'https://a.example.com',
+      true,
+    ],
+    [
+      {
+        'content-security-policy':
+          "default-src *; frame-ancestors 'self' https://b.example.com",
+      },
+      'https://a.example.com',
+      false,
+    ],
+    [
+      { 'content-security-policy': 'frame-ancestors https:' },
+      'https://a.example.com',
+      true,
+    ],
+  ])('with %j, %s can show in a frame: %s', (headers, url, framed) => {
+    expect(framedOf(new Headers(headers as Record<string, string>), url)).toBe(
+      framed,
+    );
+  });
+
   it('gives nothing, never a failure, for a page that fails, is not a page, or does not answer', async () => {
-    const nothing = { title: null, about: null, picture: null, text: '' };
+    const nothing = {
+      title: null,
+      about: null,
+      picture: null,
+      framed: false,
+      blocks: [],
+    };
     await expect(
       readWith(() => Promise.reject(new Error('offline'))),
     ).rejects.toThrow();
@@ -59,7 +149,7 @@ describe('reading a page', () => {
     expect(await readWith(page('binary', 'video/mp4'))).toEqual(nothing);
   });
 
-  it('gives up on a page that takes longer than five seconds', async () => {
+  it('gives up on a page that takes longer than fifteen seconds', async () => {
     const started = Date.now();
     const found = await Effect.runPromiseExit(
       Effect.flatMap(Pages, (pages) =>
@@ -78,11 +168,11 @@ describe('reading a page', () => {
       ),
     );
     expect(Exit.isFailure(found)).toBe(true);
-    expect(Date.now() - started).toBeGreaterThanOrEqual(4_900);
-  }, 10_000);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(14_900);
+  }, 20_000);
 
-  it('reads no more than half a megabyte of a page', async () => {
-    const filler = 'x'.repeat(600 * 1024);
+  it('reads no more than three megabytes of a page', async () => {
+    const filler = 'x'.repeat(3200 * 1024);
     expect(
       (await readWith(page(`<p>${filler}</p><title>Too far</title>`))).title,
     ).toBeNull();

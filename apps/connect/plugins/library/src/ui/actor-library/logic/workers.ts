@@ -5,7 +5,9 @@ import { Address } from '../../services/address/contract/index.ts';
 import {
   type LibraryShape,
   outdatedOf,
+  ownerOf,
   sharedReadyOf,
+  unkeptNotesOf,
   whereOfKey,
 } from './shared/index.ts';
 
@@ -29,6 +31,10 @@ export const workers: WorkersOf<typeof LibraryShape> = {
   sharing: {
     each: sharedReadyOf,
     run: (self, id) => self.send({ _tag: 'SharedPicked', id }),
+  },
+  noting: {
+    each: unkeptNotesOf,
+    run: (self, key) => self.send({ _tag: 'NotesMissed', ...ownerOf(key) }),
   },
   tidying: {
     each: outdatedOf,

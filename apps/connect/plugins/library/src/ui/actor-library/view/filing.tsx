@@ -1,13 +1,28 @@
+import { FolderIcon, FolderPlusIcon, InboxIcon } from 'lucide-react';
 import { useState } from 'react';
+import {
+  List,
+  ListItem,
+  ListText,
+  ListTitle,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
   DialogActions,
+  DialogBar,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '@kestack/web-platform/ui/components/dialog';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from '@kestack/web-platform/ui/components/drawer';
 import {
   Field,
   FieldDescription,
@@ -17,13 +32,14 @@ import { Input } from '@kestack/web-platform/ui/components/input';
 import { FOLDER_MAX } from '../../../actions.ts';
 import {
   filingOf,
+  foldersOf,
   holdersOf,
   isWritable,
   keyOf,
   removingOf,
   type Shown,
 } from '../logic/shared/index.ts';
-import { FolderChips } from './chips.tsx';
+import { PickRow } from './pick-row.tsx';
 import type { Self } from './props.ts';
 
 export function Filing({ self }: { readonly self: Self }) {
@@ -32,30 +48,106 @@ export function Filing({ self }: { readonly self: Self }) {
   const [kept, setKept] = useState(found);
   if (found !== null && (kept === null || keyOf(found) !== keyOf(kept)))
     setKept(found);
+  const inside = (found ?? kept)?.folder ?? null;
   return (
-    <Dialog
-      phone="top"
-      open={found !== null}
+    <Drawer
+      open={found !== null && !self.model.naming}
       onOpenChange={(open) => {
         if (!open) send({ _tag: 'MoveClosed' });
       }}
     >
-      <DialogContent>
-        <DialogTitle>Move to a folder</DialogTitle>
-        <DialogDescription>{kept?.title}</DialogDescription>
-        <FolderChips
-          self={self}
-          value={(found ?? kept)?.folder}
-          onPick={(folder) => {
-            if (found !== null)
-              send({
-                _tag: 'Moved',
-                computer: found.computer,
-                id: found.id,
-                folder,
-              });
-          }}
+      <DrawerContent>
+        <DrawerTitle>Move to a folder</DrawerTitle>
+        <DrawerDescription className="line-clamp-2">
+          {kept?.title}
+        </DrawerDescription>
+        <List aria-label="Folders">
+          {[null, ...foldersOf(self)].map((folder) => (
+            <ListItem key={folder ?? ''}>
+              <PickRow
+                title={folder ?? 'Unsorted'}
+                icon={
+                  folder === null ? (
+                    <InboxIcon aria-hidden />
+                  ) : (
+                    <FolderIcon aria-hidden />
+                  )
+                }
+                picked={inside?.toLowerCase() === folder?.toLowerCase()}
+                disabled={found === null}
+                onPick={() => {
+                  if (found !== null)
+                    send({
+                      _tag: 'Moved',
+                      computer: found.computer,
+                      id: found.id,
+                      folder,
+                    });
+                }}
+              />
+            </ListItem>
+          ))}
+          <ListItem>
+            <button
+              type="button"
+              onClick={() => send({ _tag: 'NamingOpened' })}
+              className={rowClass()}
+            >
+              <FolderPlusIcon aria-hidden />
+              <ListText>
+                <ListTitle>New folder…</ListTitle>
+              </ListText>
+            </button>
+          </ListItem>
+        </List>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+function NameForm({ self }: { readonly self: Self }) {
+  const [name, setName] = useState('');
+  return (
+    <form
+      className="flex flex-col gap-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const { filing } = self.model;
+        if (name.trim() !== '' && filing !== null)
+          self.send({ _tag: 'Moved', ...filing, folder: name });
+      }}
+    >
+      <DialogBar>
+        <DialogTitle>New folder</DialogTitle>
+        <Button type="submit" disabled={name.trim() === ''}>
+          Move
+        </Button>
+      </DialogBar>
+      <Field>
+        <FieldLabel>Name</FieldLabel>
+        <Input
+          autoComplete="off"
+          enterKeyHint="done"
+          maxLength={FOLDER_MAX}
+          value={name}
+          onChange={(event) => setName(event.currentTarget.value)}
         />
+      </Field>
+    </form>
+  );
+}
+
+export function Naming({ self }: { readonly self: Self }) {
+  return (
+    <Dialog
+      phone="top"
+      open={filingOf(self) !== null && self.model.naming}
+      onOpenChange={(open) => {
+        if (!open) self.send({ _tag: 'MoveClosed' });
+      }}
+    >
+      <DialogContent initialFocus="input">
+        <NameForm self={self} />
       </DialogContent>
     </Dialog>
   );
@@ -76,10 +168,11 @@ function RenameForm({
       className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (name.trim() !== '') self.send({ _tag: 'FolderRenamed', to: name });
+        if (name.trim() !== '')
+          self.send({ _tag: 'FolderRenamed', from, to: name });
       }}
     >
-      <div className="flex items-center justify-between gap-3">
+      <DialogBar>
         <DialogTitle>Rename the folder</DialogTitle>
         <Button
           type="submit"
@@ -87,7 +180,7 @@ function RenameForm({
         >
           Save
         </Button>
-      </div>
+      </DialogBar>
       <Field>
         <FieldLabel>Name</FieldLabel>
         <Input
@@ -152,17 +245,19 @@ export function Remove({ self }: { readonly self: Self }) {
 }
 
 export function Rename({ self }: { readonly self: Self }) {
-  const { place, renaming } = self.model;
+  const { renaming } = self.model;
+  const [kept, setKept] = useState(renaming);
+  if (renaming !== null && renaming !== kept) setKept(renaming);
   return (
     <Dialog
       phone="top"
-      open={renaming && place !== null}
+      open={renaming !== null}
       onOpenChange={(open) => {
         if (!open) self.send({ _tag: 'RenameClosed' });
       }}
     >
       <DialogContent initialFocus="input">
-        {place !== null && <RenameForm key={place} self={self} from={place} />}
+        {kept !== null && <RenameForm key={kept} self={self} from={kept} />}
       </DialogContent>
     </Dialog>
   );

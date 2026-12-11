@@ -1,4 +1,5 @@
 import { Context, Data, type Effect, type Scope, type Stream } from 'effect';
+import type { Block } from '../actions.ts';
 import type { Plan, Word } from './edit/index.ts';
 
 export interface Info {
@@ -25,7 +26,7 @@ export class Downloader extends Context.Service<
     readonly info: (url: string) => Effect.Effect<Info, DownloadFailed>;
     readonly download: (
       url: string,
-      parts: number,
+      given: { readonly parts: number; readonly soundOnly: boolean },
       progress: (fraction: number) => Effect.Effect<void>,
     ) => Effect.Effect<Downloaded, DownloadFailed, Scope.Scope>;
   }
@@ -49,6 +50,7 @@ export interface Probe {
   readonly videoStart: number;
   readonly audioStart: number;
   readonly bitrate: number | null;
+  readonly soundBitrate: number | null;
   readonly sampleRate: number;
   readonly channels: number;
   readonly hasSound: boolean;
@@ -123,7 +125,8 @@ export interface Page {
   readonly title: string | null;
   readonly about: string | null;
   readonly picture: string | null;
-  readonly text: string;
+  readonly framed: boolean;
+  readonly blocks: ReadonlyArray<Block>;
 }
 
 export class PageAway extends Data.TaggedError('PageAway')<{

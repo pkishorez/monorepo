@@ -5,9 +5,9 @@ import {
   FOLDER_MAX,
   Item,
   LINK_MAX,
-  Recipe,
   TrimChoice,
   Version,
+  WantChoice,
   watch,
 } from '../../../../actions.ts';
 import { LibraryPlugin } from '../../../../plugin.ts';
@@ -55,7 +55,7 @@ export const Change = Schema.TaggedUnion({
   Save: {
     url: Schema.String,
     kind: Schema.NullOr(Kind),
-    recipe: Recipe,
+    want: WantChoice,
     next: Schema.Boolean,
     folder: Folder,
     link: Schema.NullOr(Schema.String),
@@ -64,9 +64,10 @@ export const Change = Schema.TaggedUnion({
   Rename: { from: Schema.String, to: Schema.String },
   Again: { id: Schema.String },
   Remove: { id: Schema.String },
+  Want: { id: Schema.String, want: WantChoice },
   Trim: { id: Schema.String, choice: TrimChoice },
   Untrim: { id: Schema.String },
-  Keep: { id: Schema.String, version: Version },
+  Keep: { id: Schema.String, version: Schema.NullOr(Version) },
 });
 export type Change = typeof Change.Type;
 
@@ -91,6 +92,7 @@ export const Shown = Schema.Struct({
   online: Schema.Boolean,
   copy: Schema.NullOr(Copy),
   trimmedCopy: Schema.NullOr(Copy),
+  notesCopy: Schema.NullOr(Copy),
   unsaved: Schema.NullOr(Unsaved),
 });
 export type Shown = typeof Shown.Type;
@@ -98,12 +100,18 @@ export type Shown = typeof Shown.Type;
 export const Draft = Schema.Struct({
   url: LinkText,
   kind: Schema.NullOr(Kind),
-  recipe: Recipe,
+  want: WantChoice,
   next: Schema.Boolean,
   folder: Folder,
   computer: Schema.NullOr(Schema.String),
 });
 export type Draft = typeof Draft.Type;
+
+export const Link = Schema.Struct({
+  computer: Schema.String,
+  url: Schema.String,
+});
+export type Link = typeof Link.Type;
 
 export const Notice = Schema.Struct({
   at: Schema.Finite,
@@ -117,6 +125,7 @@ export const Notice = Schema.Struct({
     }),
   ),
   move: Schema.NullOr(Where),
+  change: Schema.NullOr(Link),
 });
 export type Notice = typeof Notice.Type;
 
@@ -147,7 +156,9 @@ export const LibraryShape = Actor.define('Library', {
     opened: Schema.NullOr(Where),
     draft: Schema.NullOr(Draft),
     filing: Schema.NullOr(Where),
-    renaming: Schema.Boolean,
+    naming: Schema.Boolean,
+    choosing: Schema.NullOr(Link),
+    renaming: Schema.NullOr(Schema.String),
     seen: Schema.Array(Seen),
     latest: Schema.Array(Asked),
     unsaved: Schema.Array(Unsaved),
@@ -176,7 +187,7 @@ export const LibraryShape = Actor.define('Library', {
       'Search titles, sites and folders, in Up next and the Vault alike; null closes the search',
     ),
     ItemOpened: one(
-      'Open one item, by its Computer and id: a video to watch with its summary, transcript and cuts, a bookmark with its summary',
+      'Open one item, by its Computer and id: a video to watch with its summary, transcript and cuts, a bookmark to read with its summary',
     ),
     ItemClosed: asked({}, 'Close the open item'),
     AddOpened: asked({}, 'Open the form that adds a link'),
@@ -184,12 +195,12 @@ export const LibraryShape = Actor.define('Library', {
       {
         url: Schema.optionalKey(LinkText),
         kind: Schema.optionalKey(Kind),
-        recipe: Schema.optionalKey(Recipe),
+        want: Schema.optionalKey(WantChoice),
         next: Schema.optionalKey(Schema.Boolean),
         folder: Schema.optionalKey(Folder),
         computer: Schema.optionalKey(Schema.String),
       },
-      'Fill in the form that adds a link: the link, whether it is a video or a bookmark when its link does not tell, what to do with a video, Up next or the Vault and its folder there, and the Computer to keep it',
+      'Fill in the form that adds a link: the link, whether it is a video or a bookmark when its link does not tell, what to keep of it, Up next or the Vault and its folder there, and the Computer to keep it',
     ),
     AddClosed: asked({}, 'Close the form that adds a link, saving nothing'),
     SaveAsked: asked(
@@ -201,26 +212,40 @@ export const LibraryShape = Actor.define('Library', {
     ),
     NextPicked: one('Put one item of the Vault in Up next again'),
     MoveOpened: one('Choose a folder for one item of the Vault'),
+    NamingOpened: asked({}, 'Name a new folder for the item to move'),
     MoveClosed: asked({}, 'Leave the item in the folder it is in'),
     Moved: asked(
       { ...Where.fields, folder: Folder },
       'Move one item of the Vault to a folder by its name, new or not, or to Unsorted with null',
     ),
-    RenameOpened: asked({}, 'Open the form that renames the open folder'),
+    ChoosingOpened: asked(
+      Link.fields,
+      'Ask what to keep of one item, by its Computer and link: it ready to watch or read, just its summary, or just its video',
+    ),
+    ChoosingClosed: asked({}, 'Leave what is kept of it as it is'),
+    WantPicked: asked(
+      { ...Where.fields, want: WantChoice },
+      'Change what is kept of one item on its Computer: it ready to watch or read, just its summary, or just its video',
+    ),
+    RenameOpened: asked(
+      { folder: Schema.String },
+      'Open the form that renames a folder, by its name',
+    ),
     RenameClosed: asked({}, 'Close the form that renames a folder'),
     FolderRenamed: asked(
-      { to: FolderName },
-      'Rename the open folder on every Computer that can be reached; renamed to one that is there already, the two become one',
+      { from: FolderName, to: FolderName },
+      'Rename a folder on every Computer that can be reached; renamed to one that is there already, the two become one',
     ),
     RemoveAsked: one('Ask whether to delete one item for good'),
     RemoveClosed: asked({}, 'Keep the item it asks about'),
     Removed: one('Delete one item for good, with its files, without asking'),
     Undone: asked({}, 'Undo the last move'),
-    KeepAsked: one(
-      'Keep one video on this device, the short version when there is one, so it plays while its Computer is away',
+    KeepAsked: asked(
+      { ...Where.fields, version: Schema.NullOr(Version) },
+      'Keep one item on this device, for while its Computer is away: the short version or the full video, with its summary and transcript; null for what has no video, its text and summary',
     ),
     CopiesRemoved: one(
-      'Remove one video from this device; it stays on its Computer',
+      'Remove one item from this device; it stays on its Computer',
     ),
     TrimAsked: asked(
       { ...Where.fields, choice: TrimChoice },
@@ -246,6 +271,7 @@ export const LibraryShape = Actor.define('Library', {
     LinkAsked: { url: Schema.String },
     LinkShared: { id: Schema.String, url: Schema.String },
     SharedPicked: { id: Schema.String },
+    NotesMissed: Where.fields,
     CopyOutdated: { computer: Schema.String, key: Schema.String },
     Failed: Unsaved.fields,
   },

@@ -3,6 +3,33 @@ import { type Copy, Offline, OfflineFailed } from '../contract/index.ts';
 
 const FAKE_SIZE = 48_000_000;
 
+const heard = { id: '', ready: false, why: null, language: 'en', lines: [] };
+
+const FAKE_TEXT = JSON.stringify({
+  summary: {
+    id: '',
+    ready: true,
+    why: null,
+    overview: 'Kept on this device, to read anywhere.',
+    points: [],
+    chapters: [],
+  },
+  original: {
+    ...heard,
+    version: 'original',
+    ready: true,
+    lines: [{ start: 0, end: 3, text: 'Read where there is no signal.' }],
+  },
+  trimmed: { ...heard, version: 'trimmed' },
+  cuts: { id: '', ready: false, cuts: [] },
+  text: {
+    id: '',
+    ready: true,
+    why: null,
+    blocks: [{ kind: 'text', text: 'Read where there is no signal.' }],
+  },
+});
+
 export const emptyDevice: FakeDevice = { copies: [], full: false, lost: [] };
 
 const on = (computer: string) => (copy: Copy) =>
@@ -43,6 +70,17 @@ const kept = (
     });
   });
 
+const here = (
+  device: SubscriptionRef.SubscriptionRef<FakeDevice>,
+  key: string,
+) =>
+  Effect.flatMap(SubscriptionRef.get(device), ({ copies, lost }) =>
+    !lost.includes(key) &&
+    copies.some((each) => each.key === key && each.state === 'kept')
+      ? Effect.void
+      : Effect.fail(new OfflineFailed({ why: 'This is not kept here' })),
+  );
+
 export const fakeOffline = (
   device: SubscriptionRef.SubscriptionRef<FakeDevice>,
 ): Layer.Layer<Offline> =>
@@ -57,15 +95,8 @@ export const fakeOffline = (
         ...now,
         copies: others(now.copies, key),
       })),
-    open: ({ key }) =>
-      Effect.flatMap(SubscriptionRef.get(device), ({ copies, lost }) =>
-        !lost.includes(key) &&
-        copies.some((each) => each.key === key && each.state === 'kept')
-          ? Effect.succeed(`blob:fake/${key}`)
-          : Effect.fail(
-              new OfflineFailed({ why: 'This video is not kept here' }),
-            ),
-      ),
+    open: ({ key }) => Effect.as(here(device, key), `blob:fake/${key}`),
+    read: ({ key }) => Effect.as(here(device, key), FAKE_TEXT),
     close: () => Effect.void,
   });
 

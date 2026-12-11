@@ -10,8 +10,10 @@ import {
   retryItem,
   saveItem,
   trimItem,
+  wantItem,
   watchedItem,
 } from '../../../actions.ts';
+import { LibraryPlugin } from '../../../plugin.ts';
 import { isVideoLink, siteOf, titleOf } from '../../../links.ts';
 import { Address } from '../../services/address/contract/index.ts';
 import { Offline } from '../../services/offline/contract/index.ts';
@@ -37,11 +39,13 @@ const SaveItem = Plugin.mutation(LibraryReplica, saveItem, {
     itemsAt(computer).insert({
       id: pending,
       kind,
+      want: input.want ?? 'ready',
       url: input.url,
       title: titleOf(input.url),
       source: siteOf(input.url),
       about: '',
       picture: null,
+      framed: false,
       next: input.next ?? true,
       folder: input.folder ?? null,
       placedAt: Date.now(),
@@ -111,6 +115,14 @@ const RemoveItem = Plugin.mutation(LibraryReplica, removeItem, {
   answer: ({ input }) => ({ removed: [input.id] }),
 });
 
+const WantItem = Plugin.mutation(LibraryReplica, wantItem, {
+  into: 'items',
+  optimistic: ({ computer, input }) =>
+    changing(computer, input.id, (item) => {
+      item.want = input.want;
+    }),
+});
+
 const TrimItem = Plugin.mutation(LibraryReplica, trimItem, {
   into: 'items',
   optimistic: ({ computer, input }) =>
@@ -175,7 +187,7 @@ export const save = Command.make('save', {
           input: {
             url: change.url,
             next: change.next,
-            trim: change.recipe,
+            want: change.want,
             ...(change.kind === null ? {} : { kind: change.kind }),
             ...(change.folder === null ? {} : { folder: change.folder }),
           },
@@ -251,6 +263,17 @@ export const remove = Command.make('remove', {
     }),
 });
 
+export const want = Command.make('want', {
+  args: Schema.Struct({ computer: Schema.String, change: Change.cases.Want }),
+  run: ({ computer, change }) =>
+    Effect.map(
+      Effect.exit(
+        WantItem({ computer, input: { id: change.id, want: change.want } }),
+      ),
+      (exit) => endedOf(computer, change, exit),
+    ),
+});
+
 export const trim = Command.make('trim', {
   args: Schema.Struct({ computer: Schema.String, change: Change.cases.Trim }),
   run: ({ computer, change }) =>
@@ -274,20 +297,42 @@ export const untrim = Command.make('untrim', {
     ),
 });
 
+const library = Plugin.client(LibraryPlugin);
+
+const keepNotes = ({ computer, id, key, title }: typeof Noting.Type) =>
+  Effect.gen(function* () {
+    const offline = yield* Offline;
+    const { url } = yield* library.on(computer).item_notes({ id, file: true });
+    if (url !== null) yield* offline.keep({ computer, key, title, url });
+  });
+
+const Noting = Schema.Struct({
+  ...Where.fields,
+  key: Schema.String,
+  title: Schema.String,
+});
+
+export const note = Command.make('note', {
+  args: Noting,
+  run: (notes) => Effect.ignore(keepNotes(notes)),
+});
+
 export const keep = Command.make('keep', {
   args: Schema.Struct({
     computer: Schema.String,
     change: Change.cases.Keep,
-    key: Schema.String,
     title: Schema.String,
-    url: Schema.String,
+    key: Schema.String,
+    url: Schema.NullOr(Schema.String),
   }),
-  run: ({ computer, change, ...copy }) =>
+  run: ({ computer, change, title, key, url }) =>
     Effect.map(
       Effect.exit(
-        Effect.flatMap(Offline, (offline) =>
-          offline.keep({ computer, ...copy }),
-        ),
+        url === null
+          ? keepNotes({ computer, id: change.id, key, title })
+          : Effect.flatMap(Offline, (offline) =>
+              offline.keep({ computer, key, title, url }),
+            ),
       ),
       (exit) => endedOf(computer, change, exit),
     ),

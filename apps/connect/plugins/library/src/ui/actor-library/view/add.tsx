@@ -2,23 +2,16 @@ import { useState } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
+  DialogBar,
   DialogContent,
   DialogTitle,
 } from '@kestack/web-platform/ui/components/dialog';
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from '@kestack/web-platform/ui/components/field';
+import { Field, FieldLabel } from '@kestack/web-platform/ui/components/field';
 import { Input } from '@kestack/web-platform/ui/components/input';
 import {
   Radio,
   RadioGroup,
 } from '@kestack/web-platform/ui/components/radio-group';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@kestack/web-platform/ui/components/segmented-control';
 import {
   Select,
   SelectContent,
@@ -26,149 +19,153 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@kestack/web-platform/ui/components/select';
-import { LINK_MAX, type Recipe } from '../../../actions.ts';
-import type { Kind } from '../../../tables.ts';
+import { FOLDER_MAX, LINK_MAX } from '../../../actions.ts';
+import type { Kind, Want } from '../../../tables.ts';
 import {
   canSaveOf,
   type Draft,
   type Drafted,
   draftedOf,
+  foldersOf,
   targetOf,
-  type View,
+  UNSORTED,
   whereIs,
 } from '../logic/shared/index.ts';
-import { FolderChips } from './chips.tsx';
 import type { Self } from './props.ts';
+import { choicesOf, chosenOf } from './wants.ts';
 
 type Part = { readonly self: Self; readonly draft: Draft };
 
-const STRENGTHS = {
-  light: 'Silences, fillers and ads.',
-  normal: 'Also greetings, small talk and repeats.',
-  heavy: 'Also side stories and long introductions.',
-} as const;
+const NAMES: Readonly<Record<Kind, string>> = {
+  video: 'Video',
+  bookmark: 'Bookmark',
+};
 
-type Strength = keyof typeof STRENGTHS;
-
-const strengthOf = (recipe: Recipe): Strength | null =>
-  recipe === 'light' || recipe === 'normal' || recipe === 'heavy'
-    ? recipe
-    : null;
-
-function Strengths({ self, draft }: Part) {
-  const strength = strengthOf(draft.recipe) ?? 'normal';
+function Wants({ self, draft, kind }: Part & { readonly kind: Kind }) {
   return (
-    <div className="flex flex-col gap-1.5 bg-foreground/[0.03] pr-3.5 pb-3 pl-11.5">
-      <SegmentedControl<Strength>
-        size="sm"
-        aria-label="How much to cut"
-        value={strength}
-        onValueChange={(recipe) => {
-          if (recipe !== null) self.send({ _tag: 'Drafted', recipe });
-        }}
-        className="w-full"
-      >
-        <SegmentedControlItem value="light">Light</SegmentedControlItem>
-        <SegmentedControlItem value="normal">Normal</SegmentedControlItem>
-        <SegmentedControlItem value="heavy">Heavy</SegmentedControlItem>
-      </SegmentedControl>
-      <p className="text-caption text-muted-foreground">
-        {STRENGTHS[strength]}
-      </p>
-    </div>
-  );
-}
-
-const RECIPES = [
-  {
-    value: 'short',
-    title: 'Short version and summary',
-    text: 'Cuts silences, fillers and ads, and writes a summary and transcript. Keeps the original too.',
-  },
-  { value: 'none', title: 'Just download', text: 'Nothing else.' },
-] as const;
-
-function Recipes({ self, draft }: Part) {
-  const value = draft.recipe === 'none' ? 'none' : 'short';
-  return (
-    <div className="flex flex-col gap-2">
-      <p id="recipe" className="text-label">
-        What to do with it
-      </p>
-      <div className="overflow-hidden rounded-xl border border-border">
-        <RadioGroup<'short' | 'none'>
-          aria-labelledby="recipe"
-          value={value}
-          onValueChange={(next) => {
-            if (next !== null && next !== value)
-              self.send({
-                _tag: 'Drafted',
-                recipe: next === 'none' ? 'none' : 'normal',
-              });
-          }}
-          className="gap-0 pointer-fine:gap-0"
+    <RadioGroup<Want>
+      aria-label="What to keep"
+      value={chosenOf(kind, draft.want)}
+      onValueChange={(want) => {
+        if (want !== null) self.send({ _tag: 'Drafted', want });
+      }}
+      className="-mx-3 gap-0 pointer-fine:gap-0"
+    >
+      {choicesOf(kind).map(({ want, title, text }) => (
+        <label
+          key={want}
+          className="flex cursor-pointer touch-manipulation items-start gap-3 rounded-xl px-3 py-2.5 transition-colors duration-150 ease-out select-none has-data-checked:bg-foreground/5"
         >
-          {RECIPES.map((recipe) => (
-            <div
-              key={recipe.value}
-              className="border-b border-border last:border-transparent"
-            >
-              <label className="flex cursor-pointer items-start gap-3 px-3.5 py-3 has-data-checked:bg-foreground/[0.03]">
-                <Radio value={recipe.value} className="mt-0.5" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-label">{recipe.title}</span>
-                  <span className="block text-caption text-pretty text-muted-foreground">
-                    {recipe.text}
-                  </span>
-                </span>
-              </label>
-              {recipe.value === 'short' && value === 'short' && (
-                <Strengths self={self} draft={draft} />
-              )}
-            </div>
-          ))}
-        </RadioGroup>
-      </div>
-    </div>
+          <Radio value={want} className="mt-0.5" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-label">{title}</span>
+            <span className="block text-caption text-pretty text-muted-foreground">
+              {text}
+            </span>
+          </span>
+        </label>
+      ))}
+    </RadioGroup>
   );
 }
 
-function KindField({
+function Found({
   self,
-  drafted,
+  drafted: { kind, site },
 }: {
   readonly self: Self;
   readonly drafted: Drafted;
 }) {
-  const { kind, guessed } = drafted;
+  const other: Kind = kind === 'video' ? 'bookmark' : 'video';
   return (
-    <Field>
-      <FieldLabel>Save as</FieldLabel>
-      <SegmentedControl<Kind>
-        aria-label="Save as"
-        value={kind}
-        onValueChange={(next) => {
-          if (next !== null) self.send({ _tag: 'Drafted', kind: next });
-        }}
-        className="w-full"
+    <div className="-mt-3 flex min-h-9 items-center justify-between gap-3">
+      <p className="min-w-0 truncate text-caption text-muted-foreground">
+        {NAMES[kind]} · {site}
+      </p>
+      <Button
+        variant="quiet"
+        size="sm"
+        flush="end"
+        className="shrink-0"
+        onClick={() => self.send({ _tag: 'Drafted', kind: other })}
       >
-        <SegmentedControlItem value="video">Video</SegmentedControlItem>
-        <SegmentedControlItem value="bookmark">Bookmark</SegmentedControlItem>
-      </SegmentedControl>
-      <FieldDescription>
-        {kind === guessed
-          ? `It looks like a ${guessed === 'video' ? 'video' : 'web page'}.`
-          : kind === 'bookmark'
-            ? 'Only the link is saved, with a summary of its page.'
-            : 'It will try to download a video from this page.'}
-      </FieldDescription>
-    </Field>
+        It’s {other === 'video' ? 'a video' : 'a bookmark'}
+      </Button>
+    </div>
+  );
+}
+
+const NEXT = ':next';
+
+const FRESH = ':new';
+
+function PlaceField({ self, draft }: Part) {
+  const folders = foldersOf(self);
+  const { next, folder } = draft;
+  const [naming, setNaming] = useState(
+    folder !== null && !folders.includes(folder),
+  );
+  const value = next ? NEXT : naming ? FRESH : (folder ?? UNSORTED);
+  const places = [
+    { value: NEXT, label: 'Up next' },
+    { value: UNSORTED, label: 'Vault, unsorted' },
+    ...folders.map((name) => ({ value: name, label: name })),
+    { value: FRESH, label: 'New folder…' },
+  ];
+  return (
+    <>
+      <Select
+        items={places}
+        value={value}
+        onValueChange={(place) => {
+          if (place === null) return;
+          setNaming(place === FRESH);
+          self.send({
+            _tag: 'Drafted',
+            next: place === NEXT,
+            folder: folders.includes(place) ? place : null,
+          });
+        }}
+      >
+        <Field>
+          <FieldLabel>Save to</FieldLabel>
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+        </Field>
+        <SelectContent>
+          {places.map((place) => (
+            <SelectItem key={place.value} value={place.value}>
+              {place.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {value === FRESH && (
+        <Field>
+          <FieldLabel>Folder’s name</FieldLabel>
+          <Input
+            autoComplete="off"
+            enterKeyHint="done"
+            maxLength={FOLDER_MAX}
+            value={folder ?? ''}
+            onChange={(event) =>
+              self.send({
+                _tag: 'Drafted',
+                folder: event.currentTarget.value,
+              })
+            }
+          />
+        </Field>
+      )}
+    </>
   );
 }
 
 function ComputerField({ self }: { readonly self: Self }) {
   const { computers } = self.props;
   const target = targetOf(self);
+  if (computers.length < 2) return null;
   return (
     <Select
       items={computers.map(({ id, name }) => ({ value: id, label: name }))}
@@ -191,41 +188,6 @@ function ComputerField({ self }: { readonly self: Self }) {
         ))}
       </SelectContent>
     </Select>
-  );
-}
-
-function Options({
-  self,
-  draft,
-  drafted,
-}: Part & { readonly drafted: Drafted }) {
-  const [open, setOpen] = useState(false);
-  if (!open)
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="-mx-2 flex min-h-11 touch-manipulation items-center gap-2 rounded-lg px-2 text-left text-caption text-muted-foreground outline-none transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring active:bg-foreground/5"
-      >
-        <span className="min-w-0 flex-1 truncate">
-          {[
-            drafted.kind === 'bookmark'
-              ? 'Link and summary'
-              : draft.recipe === 'none'
-                ? 'Just download'
-                : 'Short version and summary',
-            targetOf(self)?.name ?? 'No Computer is on',
-          ].join(' · ')}
-        </span>
-        <span className="text-label text-foreground">Change</span>
-      </button>
-    );
-  return (
-    <>
-      <KindField self={self} drafted={drafted} />
-      {drafted.kind === 'video' && <Recipes self={self} draft={draft} />}
-      <ComputerField self={self} />
-    </>
   );
 }
 
@@ -258,33 +220,6 @@ function Already({
   );
 }
 
-function Places({ self, draft }: Part) {
-  return (
-    <>
-      <SegmentedControl<View>
-        aria-label="Put it in"
-        value={draft.next ? 'next' : 'vault'}
-        onValueChange={(view) => {
-          if (view !== null)
-            self.send({ _tag: 'Drafted', next: view === 'next' });
-        }}
-        className="w-full"
-      >
-        <SegmentedControlItem value="next">Up next</SegmentedControlItem>
-        <SegmentedControlItem value="vault">Vault</SegmentedControlItem>
-      </SegmentedControl>
-      {!draft.next && (
-        <FolderChips
-          drafting
-          self={self}
-          value={draft.folder}
-          onPick={(folder) => self.send({ _tag: 'Drafted', folder })}
-        />
-      )}
-    </>
-  );
-}
-
 function Form({ self, draft }: Part) {
   const [tried, setTried] = useState(false);
   const drafted = draftedOf(self);
@@ -299,12 +234,12 @@ function Form({ self, draft }: Part) {
         self.send({ _tag: 'SaveAsked' });
       }}
     >
-      <div className="sticky -top-6 z-sticky -mx-6 -mt-6 flex items-center justify-between gap-3 bg-popover px-6 pt-6 pb-1">
+      <DialogBar>
         <DialogTitle>Add to Library</DialogTitle>
         <Button type="submit" disabled={!canSaveOf(self)}>
           Save
         </Button>
-      </div>
+      </DialogBar>
       <Field>
         <FieldLabel>Link</FieldLabel>
         <Input
@@ -333,11 +268,10 @@ function Form({ self, draft }: Part) {
       {drafted !== null &&
         (drafted.already === null ? (
           <>
-            <p className="-mt-2 truncate text-caption text-muted-foreground">
-              {drafted.kind === 'video' ? 'Video' : 'Bookmark'} · {drafted.site}
-            </p>
-            <Places self={self} draft={draft} />
-            <Options self={self} draft={draft} drafted={drafted} />
+            <Found self={self} drafted={drafted} />
+            <Wants self={self} draft={draft} kind={drafted.kind} />
+            <PlaceField self={self} draft={draft} />
+            <ComputerField self={self} />
           </>
         ) : (
           <Already self={self} item={drafted.already} />

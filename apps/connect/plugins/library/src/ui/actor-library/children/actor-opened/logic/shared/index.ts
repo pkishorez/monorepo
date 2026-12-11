@@ -1,9 +1,11 @@
-export { OpenedShape } from './shape.ts';
+export { OpenedShape, Tab } from './shape.ts';
 export {
   copyKeysPlaying,
-  cutsArgsOf,
+  hasNotes,
   playingOf,
+  readArgsOf,
   srcOf,
-  summaryArgsOf,
-  transcriptArgsOf,
+  tabOf,
+  tabsOf,
 } from './selectors.ts';
+export type { Read } from './shape.ts';

@@ -22,6 +22,12 @@ describe('asking yt-dlp', () => {
     expect(downloadArgs(url, '/tmp/x')).toContain('/tmp/x/video.%(ext)s');
   });
 
+  it('asks for the sound alone when only a summary is wanted', () => {
+    const args = downloadArgs('https://vimeo.com/1', '/tmp/x', true).join(' ');
+    expect(args).toContain('--format ba[ext=m4a]/ba/b ');
+    expect(args).not.toContain('height');
+  });
+
   it('reads what a video is from its JSON', () => {
     expect(
       infoOf({

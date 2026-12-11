@@ -16,6 +16,7 @@ export class Offline extends Context.Service<
     }) => Effect.Effect<void, OfflineFailed>;
     readonly remove: (at: At) => Effect.Effect<void>;
     readonly open: (at: At) => Effect.Effect<string, OfflineFailed>;
+    readonly read: (at: At) => Effect.Effect<string, OfflineFailed>;
     readonly close: (src: string) => Effect.Effect<void>;
   }
 >()('Library/service/Offline') {}

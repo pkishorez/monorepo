@@ -5,12 +5,14 @@ import {
   failedStories,
   lostStories,
   germanStories,
+  keptNotesStories,
   keptStories,
   talkStories,
 } from '../children/actor-opened/stories/index.ts';
 import { Library } from '../index.ts';
 import {
   allOf,
+  choosingOf,
   type Draft,
   draftedOf,
   filingOf,
@@ -98,7 +100,7 @@ const unsaved = {
   _tag: 'Save',
   url: 'https://vimeo.com/33',
   kind: null,
-  recipe: 'normal',
+  want: 'ready',
   next: true,
   folder: null,
   link: null,
@@ -143,6 +145,16 @@ const finishing = [
         filingOf(seen) === null,
     ),
     next: [
+      story('moves it to a folder that is new', {
+        steps: [
+          story.send({ _tag: 'MoveOpened', ...TALK }),
+          story.send({ _tag: 'NamingOpened' }),
+          story.send({ _tag: 'Moved', ...TALK, folder: 'Talks' }),
+        ],
+        expect: when(
+          (seen) => filingOf(seen) === null && folderOf(TALK)(seen) === 'Talks',
+        ),
+      }),
       story('moves it to Trips', {
         steps: [
           story.send({ _tag: 'MoveOpened', ...TALK }),
@@ -290,12 +302,23 @@ const adding = [
         isReady(POST)(seen) && savedAs(POST)(seen)?.folder === 'Reading',
     ),
   }),
+  story('adds a video, to keep just its summary', {
+    steps: [
+      ...drafts({ url: SHORT }),
+      story.send({ _tag: 'Drafted', want: 'summary' }),
+      story.send({ _tag: 'SaveAsked' }),
+    ],
+    expect: when((seen) => {
+      const item = savedAs(SHORT)(seen);
+      return item?.edit?.state === 'ready' && item.fileUrl === null;
+    }),
+  }),
   story('runs into trouble', { next: troubles }),
 ];
 
 const keeping = [
   story('keeps the talk on this device', {
-    steps: [story.send({ _tag: 'KeepAsked', ...TALK })],
+    steps: [story.send({ _tag: 'KeepAsked', ...TALK, version: 'original' })],
     expect: when((seen) => isKept(itemAt(seen, TALK)!)),
     next: [
       story('Ada-MacBook goes away, and the talk still plays', {
@@ -321,14 +344,55 @@ const keeping = [
       }),
     ],
   }),
+  story('wants the talk shortened, from its row', {
+    steps: [story.send({ _tag: 'WantPicked', ...TALK, want: 'ready' })],
+    expect: when((seen) => {
+      const item = itemAt(seen, TALK);
+      return item !== null && isShort(item) && item.trimmedUrl !== null;
+    }),
+    next: [
+      story('keeps the short version on this device', {
+        steps: [story.send({ _tag: 'KeepAsked', ...TALK, version: 'trimmed' })],
+        expect: when((seen) => {
+          const item = itemAt(seen, TALK);
+          return item?.trimmedCopy?.state === 'kept' && item.copy === null;
+        }),
+      }),
+    ],
+  }),
+  story('the talk is to be just a summary, but Ada-MacBook doesn’t answer', {
+    steps: [
+      stopsAnswering('ada'),
+      story.send({ _tag: 'WantPicked', ...TALK, want: 'summary' }),
+    ],
+    expect: when(
+      (seen) =>
+        failedAt(TALK)(seen) === 'Want' &&
+        itemAt(seen, TALK)?.want !== 'summary',
+    ),
+  }),
   story('this device is full, and the talk isn’t kept', {
     steps: [
       Story.control('device', 'StorageIsFull', {}),
-      story.send({ _tag: 'KeepAsked', ...TALK }),
+      story.send({ _tag: 'KeepAsked', ...TALK, version: 'original' }),
     ],
     expect: when(
       (seen) => failedAt(TALK)(seen) === 'Keep' && !isKept(itemAt(seen, TALK)!),
     ),
+  }),
+  story('keeps the knots to read on this device', {
+    steps: [story.send({ _tag: 'KeepAsked', ...KNOTS, version: null })],
+    expect: when((seen) => isKept(itemAt(seen, KNOTS)!)),
+    next: [
+      story('Studio goes away, and the knots can still be read', {
+        steps: [goesAway('studio'), opens(KNOTS)],
+        expect: when(
+          (seen) =>
+            openedOf(seen)?.online === false && !isAway(openedOf(seen)!),
+        ),
+        next: [story.child('opened', 'studio:knots', keptNotesStories)],
+      }),
+    ],
   }),
   story('Studio goes away, and its video stays, dimmed', {
     steps: [goesAway('studio')],
@@ -363,7 +427,11 @@ const sorting = [
             {
               steps: [
                 stopsAnswering('studio'),
-                story.send({ _tag: 'FolderRenamed', to: 'Away' }),
+                story.send({
+                  _tag: 'FolderRenamed',
+                  from: 'Trips',
+                  to: 'Away',
+                }),
               ],
               expect: when(
                 (seen) =>
@@ -374,7 +442,9 @@ const sorting = [
             },
           ),
           story('renames it on both', {
-            steps: [story.send({ _tag: 'FolderRenamed', to: 'Away' })],
+            steps: [
+              story.send({ _tag: 'FolderRenamed', from: 'Trips', to: 'Away' }),
+            ],
             expect: when(
               (seen) =>
                 folderOf(ESSAY)(seen) === 'Away' &&
@@ -450,8 +520,22 @@ export const stories = [
     steps: [Story.control('connect', 'LinkShared', { url: YOUTUBE })],
     expect: when(
       (seen) =>
-        seen.model.shared.length === 0 && savedAs(YOUTUBE)(seen)?.next === true,
+        seen.model.shared.length === 0 &&
+        savedAs(YOUTUBE)(seen)?.next === true &&
+        seen.model.notice?.change?.url === YOUTUBE,
     ),
+    next: [
+      story('changes what is kept of it', {
+        steps: [
+          story.send({
+            _tag: 'ChoosingOpened',
+            computer: 'ada',
+            url: YOUTUBE,
+          }),
+        ],
+        expect: when((seen) => choosingOf(seen)?.url === YOUTUBE),
+      }),
+    ],
   }),
   story('Opens Library as a link it has already is shared', {
     steps: [Story.control('connect', 'LinkShared', { url: ESSAY_LINK })],

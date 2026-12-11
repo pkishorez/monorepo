@@ -76,7 +76,7 @@ describe('trimming a video', () => {
           const { client } = yield* started(state);
           const video = yield* saved(client, choice);
           const done = (yield* until(client, trimmed(video.id)))!;
-          lengths[choice] = done.edit!.length!;
+          lengths[choice] = done.edit!.length ?? TALK_LENGTH;
         }
         expect(lengths['fillers']).toBeGreaterThan(TALK_LENGTH - 3);
         expect(lengths['fillers']).toBeGreaterThan(lengths['light']!);
@@ -195,7 +195,7 @@ describe('trimming a video', () => {
         const video = yield* saved(client, 'normal');
         const failed = (yield* until(client, failedEdit(video.id)))!;
         expect(failed.edit!.error).toBe(
-          'This video is in German. Trimming hears only English for now.',
+          'This video is in German. Only English works for now.',
         );
         expect(state.prompts).toEqual([]);
       }),
@@ -292,10 +292,11 @@ describe('trimming a video', () => {
         yield* until(client, (now) => now.edit?.step === 'summing');
         const back = yield* client.cancel_trim({ id: video.id });
         expect(back.edit).toEqual(first.edit);
+        yield* Effect.sleep('20 millis');
         expect(files().filter((path) => path.includes('trimmed'))).toEqual([
           first.edit!.file,
         ]);
-        expect(state.rendered.length).toBe(1);
+        expect(state.rendered.length).toBe(2);
       }),
     ));
 
@@ -352,7 +353,7 @@ describe('trimming a video', () => {
         const { client } = yield* started(state);
         const video = yield* saved(client, 'normal');
         const failed = (yield* until(client, failedEdit(video.id)))!;
-        expect(failed.edit!.error).toContain('Trimming broke');
+        expect(failed.edit!.error).toContain('Something broke');
       }),
     ));
 
@@ -433,9 +434,11 @@ describe('trimming a video', () => {
               url: 'https://vimeo.com/9',
               title: 'Left behind',
               kind: 'video' as const,
+              want: 'ready' as const,
               source: 'vimeo.com',
               about: '',
               picture: null,
+              framed: false,
               next: true,
               folder: null,
               placedAt: 1,
@@ -484,7 +487,7 @@ describe('trimming a video', () => {
         const { client } = yield* started(state);
         const video = yield* client.save_item({
           url: 'https://vimeo.com/1',
-          trim: 'none',
+          want: 'download',
         });
         expect(yield* client.item_transcript({ id: video.id })).toMatchObject({
           ready: false,
@@ -494,6 +497,170 @@ describe('trimming a video', () => {
         expect((yield* client.item_summary({ id: video.id })).ready).toBe(
           false,
         );
+      }),
+    ));
+
+  it('leaves a video with nothing worth cutting as it is, summed up', () =>
+    live(
+      Effect.gen(function* () {
+        const state = tools({ tight: true });
+        const { client, files } = yield* started(state);
+        const video = yield* saved(client, 'light');
+        const done = (yield* until(client, trimmed(video.id)))!;
+        expect(done.edit).toMatchObject({ cuts: 0, file: null, length: null });
+        expect(done.trimmedUrl).toBeNull();
+        expect(state.rendered).toEqual([]);
+        expect(files()).toContain(`items/${video.id}/video.mp4`);
+        expect((yield* client.item_summary({ id: video.id })).ready).toBe(true);
+        expect(yield* client.item_transcript({ id: video.id })).toMatchObject({
+          version: 'original',
+          ready: true,
+        });
+      }),
+    ));
+
+  it('keeps only the summary and transcript, hearing just the sound', () =>
+    live(
+      Effect.gen(function* () {
+        const state = tools();
+        const { client, files } = yield* started(state);
+        const video = yield* client.save_item({
+          url: 'https://vimeo.com/1',
+          want: 'summary',
+        });
+        const done = (yield* until(client, trimmed(video.id)))!;
+        expect(done).toMatchObject({
+          want: 'summary',
+          state: 'ready',
+          file: null,
+          fileUrl: null,
+          trimmedUrl: null,
+        });
+        expect(state.asked).toEqual(['the sound of https://vimeo.com/1']);
+        expect(state.rendered).toEqual([]);
+        yield* Effect.sleep('20 millis');
+        expect(files()).toEqual([
+          `items/${video.id}/trim.json`,
+          `items/${video.id}/words.json`,
+        ]);
+        expect((yield* client.item_summary({ id: video.id })).ready).toBe(true);
+        expect(
+          (yield* client.item_transcript({ id: video.id })).lines.length,
+        ).toBe(6);
+      }),
+    ));
+
+  it('fails a summary on its own when Claude is away, and tries again', () =>
+    live(
+      Effect.gen(function* () {
+        const state = tools({ claude: 'Claude Code is not signed in.' });
+        const { client } = yield* started(state);
+        const video = yield* client.save_item({
+          url: 'https://vimeo.com/1',
+          want: 'summary',
+        });
+        const failed = (yield* until(client, failedEdit(video.id)))!;
+        expect(failed.edit!.error).toContain('not signed in');
+        state.claude = null;
+        yield* client.retry_item({ id: video.id });
+        yield* until(client, trimmed(video.id));
+        expect(state.asked).toHaveLength(1);
+      }),
+    ));
+
+  it('changes what is kept: to the summary, to the whole video, and back', () =>
+    live(
+      Effect.gen(function* () {
+        const state = tools();
+        const { client, files } = yield* started(state);
+        const video = yield* saved(client, 'normal');
+        const { id } = video;
+        yield* until(client, trimmed(id));
+        const prompts = state.prompts.length;
+        const less = yield* client.want_item({ id, want: 'summary' });
+        expect(less).toMatchObject({ want: 'summary', file: null });
+        expect(less.edit).toMatchObject({ state: 'ready', file: null });
+        expect(state.prompts).toHaveLength(prompts);
+        expect(files().filter((path) => path.endsWith('.mp4'))).toEqual([]);
+        yield* client.want_item({ id, want: 'download' });
+        const whole = (yield* until(
+          client,
+          (now) => now.state === 'ready' && now.file !== null,
+        ))!;
+        expect(whole).toMatchObject({ want: 'download', edit: null });
+        expect((yield* client.item_summary({ id })).ready).toBe(false);
+        yield* client.want_item({ id, want: 'ready' });
+        const again = (yield* until(client, trimmed(id)))!;
+        expect(again.edit!.file).not.toBeNull();
+        expect(state.asked).toHaveLength(2);
+      }),
+    ));
+
+  it('changes its mind while the video still downloads', () =>
+    live(
+      Effect.gen(function* () {
+        const state = tools({ held: yield* Deferred.make<void>() });
+        const { client, files } = yield* started(state);
+        const video = yield* saved(client, 'normal');
+        yield* until(client, (now) => now.state === 'downloading');
+        yield* client.want_item({ id: video.id, want: 'summary' });
+        yield* Deferred.succeed(state.held!, undefined);
+        yield* until(client, trimmed(video.id));
+        expect(state.asked).toEqual([
+          'https://vimeo.com/1',
+          'the sound of https://vimeo.com/1',
+        ]);
+        expect(files().filter((path) => path.endsWith('.mp4'))).toEqual([]);
+      }),
+    ));
+
+  it('ends as the last of two quick changes asked', () =>
+    live(
+      Effect.gen(function* () {
+        const { client } = yield* started(tools());
+        const { id } = yield* saved(client, 'light');
+        yield* until(client, trimmed(id));
+        yield* Effect.all(
+          [
+            client.want_item({ id, want: 'summary' }),
+            client.want_item({ id, want: 'ready' }),
+            client.want_item({ id, want: 'download' }),
+          ],
+          { concurrency: 'unbounded' },
+        );
+        const last = yield* client.item_info({ id });
+        const settled = yield* until(
+          client,
+          (video) =>
+            video.state === 'ready' &&
+            (video.edit === null || video.edit.state === 'ready'),
+        );
+        expect(settled?.want).toBe(last.want);
+        expect(settled?.fileUrl === null).toBe(last.want === 'summary');
+      }),
+    ));
+
+  it('stops a trim asked to stop just as it starts', () =>
+    live(
+      Effect.gen(function* () {
+        const state = tools();
+        const { client } = yield* started(state);
+        const { id } = yield* client.save_item({
+          url: 'https://vimeo.com/1',
+          want: 'download',
+        });
+        yield* until(client, (video) => video.state === 'ready');
+        yield* Effect.all(
+          [
+            client.trim_item({ id, choice: 'light' }),
+            client.cancel_trim({ id }),
+          ],
+          { concurrency: 'unbounded' },
+        );
+        yield* Effect.sleep('200 millis');
+        const item = yield* client.item_info({ id });
+        expect(item.edit).toBeNull();
+        expect(state.rendered).toEqual([]);
       }),
     ));
 

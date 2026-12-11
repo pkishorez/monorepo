@@ -16,6 +16,9 @@ export type ItemState = typeof ItemState.Type;
 export const Choice = Schema.Literals(['fillers', 'light', 'normal', 'heavy']);
 export type Choice = typeof Choice.Type;
 
+export const Want = Schema.Literals(['ready', 'summary', 'download']);
+export type Want = typeof Want.Type;
+
 export const EditState = Schema.Literals([
   'queued',
   'working',
@@ -71,7 +74,16 @@ export const ItemRecord = EntityESchema.make('Item', 'id', {
   file: Schema.NullOr(Schema.String),
   size: Schema.NullOr(Schema.Finite),
   edit: Schema.NullOr(Edit),
-}).build();
+})
+  .evolve('v2', { want: Want, framed: Schema.Boolean }, (v1) => ({
+    ...v1,
+    framed: false,
+    want:
+      v1.kind === 'video' && v1.edit === null
+        ? ('download' as const)
+        : ('ready' as const),
+  }))
+  .build();
 
 const table = StdTable.define('library').primary('pk', 'sk').build();
 

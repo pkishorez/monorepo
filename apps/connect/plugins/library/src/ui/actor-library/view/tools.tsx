@@ -64,7 +64,13 @@ function ComputerFilter({ self }: { readonly self: Self }) {
   );
 }
 
-function FolderMenu({ self }: { readonly self: Self }) {
+function FolderMenu({
+  self,
+  folder,
+}: {
+  readonly self: Self;
+  readonly folder: string;
+}) {
   return (
     <Menu>
       <MenuTrigger
@@ -79,7 +85,7 @@ function FolderMenu({ self }: { readonly self: Self }) {
         <EllipsisIcon aria-hidden />
       </MenuTrigger>
       <MenuContent align="end">
-        <MenuItem onClick={() => self.send({ _tag: 'RenameOpened' })}>
+        <MenuItem onClick={() => self.send({ _tag: 'RenameOpened', folder })}>
           <PencilIcon aria-hidden /> Rename
         </MenuItem>
       </MenuContent>
@@ -101,7 +107,9 @@ export function Tools({ self }: { readonly self: Self }) {
         {open ? <XIcon aria-hidden /> : <SearchIcon aria-hidden />}
       </Button>
       <ComputerFilter self={self} />
-      {place !== null && place !== UNSORTED && <FolderMenu self={self} />}
+      {place !== null && place !== UNSORTED && (
+        <FolderMenu self={self} folder={place} />
+      )}
     </>
   );
 }

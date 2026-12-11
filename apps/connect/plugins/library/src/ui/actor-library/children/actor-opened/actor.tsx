@@ -1,13 +1,9 @@
 import { View } from '@kestack/kabuki/react';
 import {
-  cutsArgsOf,
   init,
   OpenedShape,
-  readCuts,
-  readSummary,
-  readTranscript,
-  summaryArgsOf,
-  transcriptArgsOf,
+  readArgsOf,
+  readNotes,
   updates,
   workers,
 } from './logic/index.ts';
@@ -17,11 +13,7 @@ export const Opened = OpenedShape.build({
   init,
   on: updates,
   workers,
-  data: {
-    summary: { args: summaryArgsOf, read: readSummary },
-    transcript: { args: transcriptArgsOf, read: readTranscript },
-    cuts: { args: cutsArgsOf, read: readCuts },
-  },
+  data: { read: { args: readArgsOf, read: readNotes } },
 });
 
 export const OpenedView = View.make(Opened, (self) => <Body {...self} />);

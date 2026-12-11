@@ -4,6 +4,7 @@ import { SwipeRow } from '@kestack/web-platform/recipes/swipe-row';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
 import {
+  coversOf,
   isAway,
   isKept,
   isWritable,
@@ -20,7 +21,7 @@ import { Trouble } from './trouble.tsx';
 const EASE = [0.32, 0.72, 0, 1] as const;
 
 const captionOf = (item: Shown, showPlace: boolean) => {
-  const copy = item.trimmedCopy ?? item.copy;
+  const copy = coversOf(item);
   if (copy?.state === 'keeping')
     return `Keeping on this device ${percent(copy.progress)}`;
   const work = workOf(item);

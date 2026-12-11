@@ -22,36 +22,45 @@ export const span = (seconds: number) => {
 
 export const percent = (share: number) => `${Math.round(share * 100)}%`;
 
-const STEPS = {
-  waiting: { name: 'Waiting for the download', from: 0, to: 0 },
-  model: { name: 'Getting the speech model', from: 0, to: 0.1 },
-  listening: { name: 'Finding pauses and fillers', from: 0.1, to: 0.45 },
-  judging: { name: 'Looking for ads', from: 0.45, to: 0.55 },
-  cutting: { name: 'Cutting', from: 0.55, to: 0.95 },
-  summing: { name: 'Writing the summary', from: 0.95, to: 1 },
+export const megabytes = (size: number) =>
+  size >= 1e9
+    ? `${(size / 1e9).toFixed(1)} GB`
+    : `${Math.max(1, Math.round(size / 1e6))} MB`;
+
+const TRIMS = {
+  waiting: [0, 0],
+  model: [0, 0.1],
+  listening: [0.1, 0.45],
+  judging: [0.45, 0.55],
+  cutting: [0.55, 0.95],
+  summing: [0.95, 1],
 } as const;
+
+const SUMS = { ...TRIMS, listening: [0.1, 0.8], summing: [0.8, 1] } as const;
 
 export interface Work {
   readonly name: string;
   readonly done: number;
 }
 
-export const workOf = ({ kind, state, progress, edit }: Shown): Work | null => {
-  if (state === 'queued')
-    return {
-      name:
-        kind === 'bookmark' ? 'Reading the page' : 'Waiting for its download',
-      done: 0,
-    };
-  if (state === 'downloading')
+export const workOf = ({
+  kind,
+  want,
+  state,
+  progress,
+  edit,
+}: Shown): Work | null => {
+  if (state === 'queued' || state === 'downloading')
     return {
       name: kind === 'bookmark' ? 'Reading the page' : 'Downloading',
-      done: progress,
+      done: state === 'queued' ? 0 : progress,
     };
   if (state !== 'ready') return null;
-  if (edit?.state === 'queued')
-    return { name: 'Waiting to be shortened', done: 0 };
-  if (edit?.state !== 'working') return null;
-  const { name, from, to } = STEPS[edit.step];
-  return { name, done: from + (to - from) * edit.progress };
+  if (edit?.state !== 'queued' && edit?.state !== 'working') return null;
+  const [from, to] = (want === 'summary' ? SUMS : TRIMS)[edit.step];
+  return {
+    name:
+      want === 'summary' || edit.step === 'summing' ? 'Summing up' : 'Trimming',
+    done: edit.state === 'queued' ? 0 : from + (to - from) * edit.progress,
+  };
 };

@@ -1,11 +1,10 @@
-import { BookOpenIcon, CheckIcon, ListPlusIcon } from 'lucide-react';
+import { CheckIcon, ListPlusIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { PageShell } from '@kestack/connect-plugin/ui';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { isWritable, type Shown, whereIs } from '../logic/shared/index.ts';
 import { ItemMenu } from './menu.tsx';
 import type { Self } from './props.ts';
-import { openProps } from './shared/index.ts';
 import { Trouble } from './trouble.tsx';
 
 function Dock({ self, item }: { readonly self: Self; readonly item: Shown }) {
@@ -14,19 +13,10 @@ function Dock({ self, item }: { readonly self: Self; readonly item: Shown }) {
   return (
     <>
       <Trouble self={self} item={item} />
-      <div className="flex gap-2">
-        {item.kind === 'bookmark' && (
-          <Button
-            variant="secondary"
-            className="flex-1"
-            render={<a {...openProps(item.url)} />}
-          >
-            <BookOpenIcon aria-hidden /> Read it
-          </Button>
-        )}
+      <div className="flex justify-center">
         {item.next ? (
           <Button
-            className="flex-1"
+            className="w-full @3xl/page:w-auto @3xl/page:min-w-48"
             disabled={locked}
             onClick={() => self.send({ _tag: 'Finished', ...where })}
           >
@@ -35,7 +25,7 @@ function Dock({ self, item }: { readonly self: Self; readonly item: Shown }) {
         ) : (
           <Button
             variant="secondary"
-            className="flex-1"
+            className="w-full @3xl/page:w-auto @3xl/page:min-w-48"
             disabled={locked}
             onClick={() => self.send({ _tag: 'NextPicked', ...where })}
           >
@@ -58,6 +48,7 @@ export function ItemPage({
 }) {
   return (
     <PageShell
+      fill
       inner={{
         title: item.title,
         line: `${item.source} · ${whereIs(item)}`,

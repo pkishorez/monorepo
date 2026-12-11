@@ -1,7 +1,14 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance, InstanceOf } from '@kestack/kabuki/types';
 import { Opened } from '../index.ts';
-import { type OpenedShape, playingOf, srcOf } from '../logic/shared/index.ts';
+import {
+  type OpenedShape,
+  playingOf,
+  srcOf,
+  type Tab,
+  tabOf,
+  tabsOf,
+} from '../logic/shared/index.ts';
 
 const story = Story.for(Opened);
 
@@ -15,20 +22,27 @@ const when =
 
 const editOf = (seen: Seen) => seen.props.item.edit;
 
-const isShort = (seen: Seen) => editOf(seen)?.state === 'ready';
+const isShort = (seen: Seen) =>
+  editOf(seen)?.state === 'ready' && editOf(seen)?.file !== null;
+
+const notesOf = (seen: Seen) => seen.data.read.value?.notes ?? null;
 
 const summed = (seen: Seen) => {
-  const { value } = seen.data.summary;
-  return value?.ready === true && value.points.length > 0;
+  const summary = notesOf(seen)?.summary;
+  return summary?.ready === true && summary.points.length > 0;
 };
+
+const heard = (seen: Seen) => (notesOf(seen)?.original.lines ?? []).length > 0;
 
 const trimFailed = (why: string) => (seen: Seen) =>
   editOf(seen)?.state === 'failed' && (editOf(seen)?.error ?? '').includes(why);
 
-const shortens = story.send({ _tag: 'ShortenAsked', choice: 'normal' });
+const wants = (want: 'ready' | 'summary' | 'download') =>
+  story.send({ _tag: 'WantAsked', want });
 
-const pickTab = (tab: 'summary' | 'transcript' | 'cuts') =>
-  story.send({ _tag: 'TabPicked', tab });
+const shortens = wants('ready');
+
+const pickTab = (tab: Tab) => story.send({ _tag: 'TabPicked', tab });
 
 export const talkStories = [
   story('shortens it', {
@@ -42,24 +56,24 @@ export const talkStories = [
         steps: [pickTab('transcript')],
         expect: when(
           (seen) =>
-            (seen.data.transcript.value?.lines ?? []).length > 0 &&
-            seen.data.transcript.value?.version === 'trimmed',
+            tabOf(seen) === 'transcript' &&
+            (notesOf(seen)?.trimmed.lines ?? []).length > 0,
         ),
         next: [
           story('turns to the full video', {
             steps: [story.send({ _tag: 'VersionPicked', version: 'original' })],
             expect: when(
-              (seen) =>
-                playingOf(seen)?.version === 'original' &&
-                seen.data.transcript.value?.version === 'original',
+              (seen) => playingOf(seen)?.version === 'original' && heard(seen),
             ),
           }),
         ],
       }),
       story('looks at what was cut', {
-        steps: [pickTab('cuts')],
-        expect: when((seen) =>
-          (seen.data.cuts.value?.cuts ?? []).some(({ kind }) => kind === 'ad'),
+        steps: [story.send({ _tag: 'CutsOpened' })],
+        expect: when(
+          (seen) =>
+            seen.model.cutting &&
+            (notesOf(seen)?.cuts.cuts ?? []).some(({ kind }) => kind === 'ad'),
         ),
         next: [
           story('cuts it again, more heavily', {
@@ -78,7 +92,7 @@ export const talkStories = [
             expect: when(
               (seen) =>
                 isShort(seen) &&
-                editOf(seen)?.choice === 'normal' &&
+                editOf(seen)?.choice === 'light' &&
                 (editOf(seen)?.error ?? '').includes('ffmpeg') &&
                 summed(seen),
             ),
@@ -98,7 +112,10 @@ export const talkStories = [
     next: [
       story('stops it', {
         steps: [story.send({ _tag: 'ShortenStopped' })],
-        expect: when((seen) => editOf(seen) === null),
+        expect: when(
+          (seen) =>
+            editOf(seen) === null && seen.props.item.want === 'download',
+        ),
       }),
       story('the cutting goes on', {
         steps: [Story.control('connect', 'CuttingGoesOn', {})],
@@ -115,6 +132,18 @@ export const talkStories = [
       }),
     ],
   }),
+  story('wants only its summary, and the video goes', {
+    steps: [wants('summary')],
+    expect: when((seen) => summed(seen) && playingOf(seen) === null),
+    next: [
+      story('wants the video after all', {
+        steps: [shortens],
+        expect: when(
+          (seen) => isShort(seen) && playingOf(seen)?.version === 'trimmed',
+        ),
+      }),
+    ],
+  }),
   story('Claude goes away', {
     steps: [Story.control('connect', 'ClaudeGoesAway', {})],
     expect: when(() => true),
@@ -125,8 +154,38 @@ export const talkStories = [
           (seen) =>
             isShort(seen) &&
             (editOf(seen)?.missing ?? '').includes('not signed in') &&
-            seen.data.summary.value?.ready === false,
+            notesOf(seen)?.summary.ready === false &&
+            heard(seen),
         ),
+        next: [
+          story('Claude comes back, and it tries again', {
+            steps: [
+              Story.control('connect', 'ClaudeComesBack', {}),
+              story.send({ _tag: 'RetryPressed' }),
+            ],
+            expect: when(summed),
+          }),
+        ],
+      }),
+      story('wants only its summary, which can’t be written yet', {
+        steps: [wants('summary')],
+        expect: when(
+          (seen) =>
+            playingOf(seen) === null &&
+            notesOf(seen)?.summary.ready === false &&
+            (editOf(seen)?.error ?? editOf(seen)?.missing ?? '').includes(
+              'not signed in',
+            ),
+        ),
+        next: [
+          story('Claude comes back, and it tries again', {
+            steps: [
+              Story.control('connect', 'ClaudeComesBack', {}),
+              story.send({ _tag: 'RetryPressed' }),
+            ],
+            expect: when(summed),
+          }),
+        ],
       }),
       story('the speech model can’t be fetched, and shortening fails', {
         steps: [
@@ -169,9 +228,38 @@ export const lostStories = [
   }),
 ];
 
+export const keptNotesStories = [
+  story('reads its text from this device', {
+    steps: [pickTab('read')],
+    expect: when(
+      (seen) =>
+        !seen.props.item.online &&
+        tabOf(seen) === 'read' &&
+        notesOf(seen)?.text.ready === true,
+    ),
+  }),
+];
+
 export const bookmarkStories = [
-  story('sums up its page', {
+  story('reads its page again, and sums it up', {
     steps: [story.send({ _tag: 'RetryPressed' })],
     expect: when((seen) => seen.props.item.state === 'ready' && summed(seen)),
+    next: [
+      story('reads its text', {
+        steps: [pickTab('read')],
+        expect: when(
+          (seen) =>
+            tabOf(seen) === 'read' && notesOf(seen)?.text.ready === true,
+        ),
+      }),
+      story('looks at its page as it is on the web', {
+        steps: [pickTab('page')],
+        expect: when((seen) => tabOf(seen) === 'page'),
+      }),
+      story('wants only its summary, and there is no text to read', {
+        steps: [wants('summary')],
+        expect: when((seen) => summed(seen) && !tabsOf(seen).includes('read')),
+      }),
+    ],
   }),
 ];

@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Action } from '@kestack/connect-plugin';
-import { Choice, Edit, ItemState, Kind } from './tables.ts';
+import { Choice, Edit, ItemState, Kind, Want } from './tables.ts';
 
 export const LINK_MAX = 2048;
 
@@ -25,11 +25,13 @@ export const Folder = Schema.Trim.check(
 export const Item = Schema.Struct({
   id: Schema.String,
   kind: Kind,
+  want: Want,
   url: Schema.String,
   title: Schema.String,
   source: Schema.String,
   about: Schema.String,
   picture: Schema.NullOr(Schema.String),
+  framed: Schema.Boolean,
   next: Schema.Boolean,
   folder: Schema.NullOr(Schema.String),
   placedAt: Schema.Finite,
@@ -49,17 +51,15 @@ export const Item = Schema.Struct({
 });
 export type Item = typeof Item.Type;
 
-const TRIMS =
-  '"fillers" takes out only um, uh and the like and keeps every pause; "light" also shortens long pauses and takes out ads and asks to like or subscribe; "normal" also takes out greetings, small talk, repeats and tangents; "heavy" also takes out anecdotes, known background and long introductions.';
-
 export const TrimChoice = Choice.annotate({
-  description: `How much to trim: ${TRIMS}`,
+  description:
+    'How much to trim: "fillers" takes out only um, uh and the like and keeps every pause; "light" also shortens long pauses and takes out ads and asks to like or subscribe; "normal" also takes out greetings, small talk, repeats and tangents; "heavy" also takes out anecdotes, known background and long introductions.',
 });
 
-export const Recipe = Schema.Literals(['none', ...Choice.literals]).annotate({
-  description: `What to do with a video once it is downloaded: "none" keeps it as it is; every other trims it into a shorter copy, with a transcript and summary: ${TRIMS} Left out, "normal".`,
+export const WantChoice = Want.annotate({
+  description:
+    'What to keep of it. "ready": a video is downloaded, trimmed into a shorter copy beside the original, and summed up with a transcript; a page is kept as text to read, with a summary. "summary": only the summary, and a video’s transcript; no video and no text. "download": the video as it is and nothing else; a page has no such choice and is taken as "ready".',
 });
-export type Recipe = typeof Recipe.Type;
 
 export const Version = Schema.Literals(['original', 'trimmed']).annotate({
   description:
@@ -117,6 +117,29 @@ export const Cuts = Schema.Struct({
 });
 export type Cuts = typeof Cuts.Type;
 
+export const Block = Schema.Struct({
+  kind: Schema.Literals(['heading', 'text', 'item', 'quote', 'code']),
+  text: Schema.String,
+});
+export type Block = typeof Block.Type;
+
+export const Text = Schema.Struct({
+  id: Schema.String,
+  ready: Schema.Boolean,
+  why: Schema.NullOr(Schema.String),
+  blocks: Schema.Array(Block),
+});
+export type Text = typeof Text.Type;
+
+export const Notes = Schema.Struct({
+  summary: Summary,
+  original: Transcript,
+  trimmed: Transcript,
+  cuts: Cuts,
+  text: Text,
+});
+export type Notes = typeof Notes.Type;
+
 export class ItemNotFound extends Schema.TaggedError<ItemNotFound>()(
   'ItemNotFound',
   { id: Schema.String },
@@ -131,10 +154,10 @@ const Id = Schema.String.annotate({
 });
 
 const ABOUT_ONE =
-  'Each item has its id, kind (video or bookmark), url, title, source (its channel or site), about (how its page describes it) and picture (a url or null). next is true while it is in Up next, to watch or read now; else it is in the Vault, under folder, or Unsorted when folder is null. state is queued, downloading, ready or failed, with progress (0 to 1) and error; a bookmark is ready once its page is read and summed up. A video also has its duration in seconds, file and fileUrl once downloaded, size in bytes, watched (how much of it, 0 to 1), and edit, how far its trim is.';
+  'Each item has its id, kind (video or bookmark), want (what is kept of it: ready, summary or download), url, title, source (its channel or site), about (how its page describes it), picture (a url or null) and framed (whether its site lets its page show inside another). next is true while it is in Up next, to watch or read now; else it is in the Vault, under folder, or Unsorted when folder is null. state is queued, downloading, ready or failed, with progress (0 to 1) and error; a bookmark is ready once its page is read and summed up. A video also has its duration in seconds, file and fileUrl once downloaded, size in bytes, watched (how much of it, 0 to 1), and edit, how far its trim is.';
 
 export const saveItem = Action.make('save_item', {
-  about: `Saves a link on this Computer, in Up next unless next is false, and gives it back at once. A video is downloaded there, one at a time, then trimmed into a shorter copy with a transcript and summary; any other page is kept as a bookmark, with its title, picture and a summary. A link already saved, even written a little differently, is not saved twice: the one already saved comes back as it is. ${ABOUT_ONE}`,
+  about: `Saves a link on this Computer, in Up next unless next is false, and gives it back at once. A video is downloaded there, one at a time, then trimmed into a shorter copy with a transcript and summary; any other page is kept as a bookmark, with its text to read and a summary. want keeps less than that. A link already saved, even written a little differently, is not saved twice: the one already saved comes back as it is. ${ABOUT_ONE}`,
   input: {
     url: Link,
     kind: Schema.optionalKey(
@@ -150,7 +173,8 @@ export const saveItem = Action.make('save_item', {
       }),
     ),
     folder: Schema.optionalKey(Folder),
-    trim: Schema.optionalKey(Recipe),
+    want: Schema.optionalKey(WantChoice),
+    trim: Schema.optionalKey(TrimChoice),
   },
   output: Item,
   error: NotALink,
@@ -211,7 +235,7 @@ export const watchedItem = Action.make('watched_item', {
 
 export const retryItem = Action.make('retry_item', {
   about:
-    'Tries an item again and gives it back: a video whose download failed is queued to download, and a bookmark’s page is read and summed up again. Any other video comes back as it is.',
+    'Tries an item again and gives it back: a video whose download, trim or summary failed is queued again, and a bookmark’s page is read and summed up again. Any other video comes back as it is.',
   input: { id: Id },
   output: Item,
   error: ItemNotFound,
@@ -227,9 +251,18 @@ export const removeItem = Action.make('remove_item', {
   confirm: true,
 });
 
+export const wantItem = Action.make('want_item', {
+  about:
+    'Changes what is kept of an item, and gives it back at once; what is needed is downloaded or read again, and what is no longer wanted is deleted. The same choice as before changes nothing.',
+  input: { id: Id, want: WantChoice },
+  output: Item,
+  error: ItemNotFound,
+  changes: true,
+});
+
 export const trimItem = Action.make('trim_item', {
   about:
-    'Trims a saved video on this Computer into a shorter copy, keeping the original, and answers at once: a video still downloading is trimmed once it is downloaded. Read how far it is with item_info: its edit says the state (queued, working, ready or failed), the step, the progress (0 to 1), what was missing, such as Claude, and once ready the trimmed length in seconds and the number of cuts. Trimming again with another choice replaces the trimmed copy. A bookmark comes back as it is.',
+    'Trims a saved video on this Computer into a shorter copy, keeping the original, and answers at once: a video still downloading is trimmed once it is downloaded. Read how far it is with item_info: its edit says the state (queued, working, ready or failed), the step, the progress (0 to 1), what was missing, such as Claude, and once ready the trimmed length in seconds and the number of cuts. Trimming again with another choice replaces the trimmed copy. Nothing worth cutting leaves no trimmed copy, with 0 cuts. A bookmark comes back as it is.',
   input: { id: Id, choice: TrimChoice },
   output: Item,
   error: ItemNotFound,
@@ -247,7 +280,7 @@ export const cancelTrim = Action.make('cancel_trim', {
 
 export const itemTranscript = Action.make('item_transcript', {
   about:
-    'The transcript of a video, heard on this Computer once it is trimmed, as lines with their start and end in seconds of that video. English only. ready is false, with why, while there is none yet.',
+    'The transcript of a video, heard on this Computer as it is trimmed or summed up, as lines with their start and end in seconds of that video. English only. ready is false, with why, while there is none yet.',
   input: { id: Id, version: Schema.optionalKey(Version) },
   output: Transcript,
   error: ItemNotFound,
@@ -266,6 +299,21 @@ export const itemCuts = Action.make('item_cuts', {
     'What the trim took out of a video, in order: each cut with its start and end in seconds of the original, its kind (pause, filler, ad, ask or filler-talk), and for what Claude took out, why, and what was said. ready is false while it is not trimmed.',
   input: { id: Id },
   output: Cuts,
+  error: ItemNotFound,
+});
+
+export const itemText = Action.make('item_text', {
+  about:
+    'The text of a bookmark’s page, as it was when it was read: its headings, paragraphs, list items, quotes and code, in order. ready is false, with why, while there is none, as when only its summary is kept.',
+  input: { id: Id },
+  output: Text,
+  error: ItemNotFound,
+});
+
+export const itemNotes = Action.make('item_notes', {
+  for: 'rpc',
+  input: { id: Id, file: Schema.Boolean },
+  output: Schema.Struct({ ...Notes.fields, url: Schema.NullOr(Schema.String) }),
   error: ItemNotFound,
 });
 

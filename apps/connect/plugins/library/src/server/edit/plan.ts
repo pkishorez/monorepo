@@ -53,12 +53,14 @@ export const PAUSES: Readonly<
   Record<Choice, { readonly limit: number; readonly keep: number } | null>
 > = {
   fillers: null,
-  light: { limit: 1, keep: 0.7 },
-  normal: { limit: 0.7, keep: 0.5 },
-  heavy: { limit: 0.45, keep: 0.32 },
+  light: { limit: 1.5, keep: 0.8 },
+  normal: { limit: 1, keep: 0.6 },
+  heavy: { limit: 0.7, keep: 0.45 },
 };
 
-const EDGE_KEEP = 0.4;
+const EDGE_KEEP = 0.5;
+
+const FILLER_LEAST = 0.35;
 
 const PAD_BEFORE = 0.05;
 
@@ -82,9 +84,9 @@ const NUDGE = 0.04;
 
 const SMALLEST_PIECE = 0.2;
 
-export const FADE = 0.012;
+export const FADE = 0.03;
 
-export const BUSY_FADE = 0.04;
+export const BUSY_FADE = 0.06;
 
 interface Span extends Range {
   readonly words: ReadonlyArray<number>;
@@ -443,7 +445,12 @@ export const plan = (input: PlanInput): Plan => {
       const pauseOf =
         input.words[b.words[0]!]!.start - input.words[a.words.at(-1)!]!.end;
       const cut = cutIn(input, bg, region, must, pauseOf);
-      if (cut !== null && cut.end > cut.start) raw.push(cut);
+      if (cut === null || cut.end <= cut.start) continue;
+      const barely =
+        must !== null &&
+        inside.every(({ owner }) => owner === 'filler') &&
+        cut.end - cut.start < FILLER_LEAST;
+      if (!barely) raw.push(cut);
     }
     if (edges !== null && end - lastSpan!.end > edges)
       raw.push({

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Summary as Summed, Version } from '../../../../../actions.ts';
-import { clock, Waiting } from '../../../view/shared/index.ts';
+import { clock } from '../../../view/shared/index.ts';
+import { Quiet } from './absent.tsx';
 
 export const LINE =
   '-mx-2 flex w-[calc(100%+1rem)] gap-3 rounded-lg px-2 py-2 text-left outline-none touch-manipulation [-webkit-tap-highlight-color:transparent] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring active:bg-foreground/[0.06] pointer-fine:hover:bg-foreground/[0.04]';
@@ -32,22 +33,15 @@ function Part({
 
 export function Summary({
   summary,
-  missing,
   version,
   onSeek,
 }: {
-  readonly summary: Summed | null;
-  readonly missing: string | null;
+  readonly summary: Summed;
   readonly version: Version;
   readonly onSeek: ((at: number) => void) | null;
 }) {
-  if (summary === null) return <Waiting />;
   if (!summary.ready)
-    return (
-      <p className="text-body text-pretty text-muted-foreground">
-        {missing ?? summary.why ?? 'There is no summary.'}
-      </p>
-    );
+    return <Quiet>{summary.why ?? 'There is no summary.'}</Quiet>;
   return (
     <div className="flex flex-col gap-5">
       <p className="text-body text-pretty">{summary.overview}</p>

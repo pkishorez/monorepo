@@ -1,10 +1,11 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
-import { cleanLink } from '../../../links.ts';
+import { cleanLink, siteOf } from '../../../links.ts';
 import {
   decline,
   drop,
   forget,
   keep,
+  note,
   move,
   remove,
   rename,
@@ -13,6 +14,7 @@ import {
   tell,
   trim,
   untrim,
+  want,
 } from './commands.ts';
 import {
   canSaveOf,
@@ -23,11 +25,11 @@ import {
   holdersOf,
   isLatestOf,
   isReachable,
-  isShort,
   isTrimming,
   isWritable,
   itemAt,
   keyOf,
+  notesKeyOf,
   type LibraryShape,
   type Notice,
   savedAlreadyOf,
@@ -54,7 +56,9 @@ export const init: InitOf<typeof LibraryShape> = () => ({
     opened: null,
     draft: null,
     filing: null,
-    renaming: false,
+    naming: false,
+    choosing: null,
+    renaming: null,
     seen: [],
     latest: [],
     unsaved: [],
@@ -64,17 +68,21 @@ export const init: InitOf<typeof LibraryShape> = () => ({
   },
 });
 
+const siteAt = (link: string | null, url: string) =>
+  link === null ? url : siteOf(link);
+
 const told = (
   { model }: Data,
   text: string,
   about: string,
-  offers: Partial<Pick<Notice, 'undo' | 'move'>> = {},
+  offers: Partial<Pick<Notice, 'undo' | 'move' | 'change'>> = {},
 ): Notice => ({
   at: (model.notice?.at ?? 0) + 1,
   text,
   about,
   undo: null,
   move: null,
+  change: null,
   ...offers,
 });
 
@@ -88,7 +96,7 @@ const placeOf = ({ computer, id, next, folder }: Shown): Notice['undo'] => ({
 const blank = ({ model }: Data): Draft => ({
   url: '',
   kind: null,
-  recipe: 'normal',
+  want: 'ready',
   next: model.place === null && model.view === 'next',
   folder: model.place === UNSORTED ? null : model.place,
   computer: null,
@@ -100,22 +108,22 @@ const writable = (data: Data, where: Where | null) => {
 };
 
 const keeping = (item: Shown, change: Extract<Change, { _tag: 'Keep' }>) => {
+  const asked = { computer: item.computer, change, title: item.title };
+  if (change.version === null) {
+    const key = notesKeyOf(item, item);
+    return key === null || item.notesCopy !== null
+      ? []
+      : [keep({ ...asked, key, url: null })];
+  }
   const short = change.version === 'trimmed';
   const url = short ? item.trimmedUrl : item.fileUrl;
   const copy = short ? item.trimmedCopy : item.copy;
   if (url === null || copy !== null) return [];
-  return [
-    keep({
-      computer: item.computer,
-      change,
-      key:
-        short && item.edit !== null
-          ? trimmedKeyOf(item, item.edit.askedAt)
-          : keyOf(item),
-      title: item.title,
-      url,
-    }),
-  ];
+  const key =
+    short && item.edit !== null
+      ? trimmedKeyOf(item, item.edit.askedAt)
+      : keyOf(item);
+  return [keep({ ...asked, key, url })];
 };
 
 const NOTHING = { model: {}, command: [] };
@@ -140,6 +148,10 @@ const changing = (data: Data, computer: string, change: Change) => {
       return { model, command: [move({ computer, change })] };
     case 'Again':
       return { model, command: [retry({ computer, change })] };
+    case 'Want':
+      return item.want === change.want
+        ? NOTHING
+        : { model, command: [want({ computer, change })] };
     case 'Trim':
       return item.kind !== 'video' || isTrimming(item)
         ? NOTHING
@@ -270,7 +282,7 @@ const placed = (
 export const updates: UpdatesOf<typeof LibraryShape> = {
   ViewPicked: ({ view }) => ({ model: { view, place: null } }),
   PlacePicked: ({ place }) => ({
-    model: { place, view: 'vault', show: 'all', renaming: false },
+    model: { place, view: 'vault', show: 'all' },
   }),
   ShowPicked: ({ show }) => ({ model: { show } }),
   ComputerPicked: ({ computer }) => ({ model: { computer } }),
@@ -280,7 +292,7 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
       ? {}
       : { model: { opened: { computer, id }, draft: null } },
   ItemClosed: () => ({ model: { opened: null } }),
-  AddOpened: (_, data) => ({ model: { draft: blank(data) } }),
+  AddOpened: (_, data) => ({ model: { draft: blank(data), notice: null } }),
   LinkAsked: ({ url }, data) => ({ model: { draft: { ...blank(data), url } } }),
   Drafted: ({ _tag, ...given }, { model }) =>
     model.draft === null
@@ -297,7 +309,7 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
       _tag: 'Save',
       url: drafted.link,
       kind: draft.kind,
-      recipe: draft.recipe,
+      want: draft.want,
       next: draft.next,
       folder,
       link: null,
@@ -342,7 +354,7 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
       _tag: 'Save',
       url: link ?? shared.url,
       kind: null,
-      recipe: 'normal',
+      want: 'ready',
       next: true,
       folder: null,
       link: id,
@@ -352,7 +364,9 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
       model: {
         ...model,
         shared: left,
-        notice: told(data, 'Added to Up next', shared.url),
+        notice: told(data, 'Added to Up next', siteAt(link, shared.url), {
+          change: link === null ? null : { computer: target.id, url: link },
+        }),
       },
     };
   },
@@ -361,8 +375,10 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
   NextPicked: (where, data) =>
     placed(data, where, ({ folder }) => ({ next: true, folder })),
   MoveOpened: ({ computer, id }) => ({
-    model: { filing: { computer, id }, notice: null },
+    model: { filing: { computer, id }, naming: false, notice: null },
   }),
+  NamingOpened: (_, { model }) =>
+    model.filing === null ? {} : { model: { naming: true } },
   MoveClosed: () => ({ model: { filing: null } }),
   Moved: ({ folder, ...where }, data) => {
     const { command = [], model = stuck(data, where) } = placed(
@@ -372,24 +388,37 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
     );
     return { command, model: { ...model, filing: null } };
   },
-  RenameOpened: () => ({ model: { renaming: true } }),
-  RenameClosed: () => ({ model: { renaming: false } }),
-  FolderRenamed: ({ to }, data) => {
-    const from = data.model.place;
+  ChoosingOpened: ({ computer, url }) => ({
+    model: { choosing: { computer, url }, notice: null },
+  }),
+  ChoosingClosed: () => ({ model: { choosing: null } }),
+  WantPicked: ({ want: wanted, ...where }, data) => {
+    const { model, command } = on(data, where, ({ id }) => ({
+      _tag: 'Want',
+      id,
+      want: wanted,
+    }));
+    return { command, model: { ...model, choosing: null } };
+  },
+  RenameOpened: ({ folder }) => ({
+    model: { renaming: folder, notice: null },
+  }),
+  RenameClosed: () => ({ model: { renaming: null } }),
+  FolderRenamed: ({ from, to }, data) => {
     const name = to.trim();
-    if (from === null || from === UNSORTED || name === '' || name === from)
-      return { model: { renaming: false } };
+    if (from === UNSORTED || name === '' || name === from)
+      return { model: { renaming: null } };
     const change = { _tag: 'Rename', from, to: name } as const;
     const places = holdersOf(data, from).filter(({ reachable }) => reachable);
-    if (places.length === 0) return { model: { renaming: false } };
+    if (places.length === 0) return { model: { renaming: null } };
     return {
       model: {
         ...places.reduce((model, { id }) => startedOf(model, id, change), {
           latest: data.model.latest,
           unsaved: data.model.unsaved,
         }),
-        renaming: false,
-        place: name,
+        renaming: null,
+        place: data.model.place === from ? name : data.model.place,
       },
       command: places.map(({ id }) => rename({ computer: id, change })),
     };
@@ -431,15 +460,18 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
       model: { ...model, notice: null, filing: null },
     };
   },
-  KeepAsked: (where, data) =>
-    on(data, where, (item) => ({
-      _tag: 'Keep',
-      id: item.id,
-      version: isShort(item) ? 'trimmed' : 'original',
-    })),
+  KeepAsked: ({ version, ...where }, data) =>
+    on(data, where, ({ id }) => ({ _tag: 'Keep', id, version })),
   CopiesRemoved: ({ computer, id }, data) => ({
     command: forget({ computer, keys: copyKeysOf(data, { computer, id }) }),
   }),
+  NotesMissed: ({ computer, id }, data) => {
+    const item = itemAt(data, { computer, id });
+    const key = item === null ? null : notesKeyOf(item, item);
+    return item === null || key === null
+      ? {}
+      : { command: note({ computer, id, key, title: item.title }) };
+  },
   CopyOutdated: ({ computer, key }) => ({
     command: forget({ computer, keys: [key] }),
   }),

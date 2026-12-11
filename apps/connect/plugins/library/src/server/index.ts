@@ -4,29 +4,40 @@ import {
   type KitServices,
   Plugin,
 } from '@kestack/connect-plugin/server';
-import { type Item, NotALink } from '../actions.ts';
+import { type Item, NotALink, type Notes } from '../actions.ts';
 import { cleanLink, isVideoLink, sameLink, siteOf, titleOf } from '../links.ts';
 import { LibraryPlugin } from '../plugin.ts';
+import type { Kind, Want } from '../tables.ts';
 import {
+  arranged,
   cancelled,
   cutsFor,
   editing,
+  firstEdit,
   stopped,
   summaryOf,
   transcriptOf,
-  trimAsked,
 } from './editor.ts';
 import {
   added,
   edited,
+  inTurn,
   found,
-  kicked,
   Library,
   listed,
   opened,
   removed,
+  sharedOf,
 } from './library.ts';
-import { pageSummaryOf, reading, readLater, unread } from './reader.ts';
+import {
+  pageSummaryOf,
+  reading,
+  readLater,
+  textDropped,
+  textOf,
+  unread,
+} from './reader.ts';
+import { writeJson } from './json.ts';
 import {
   type Downloader,
   type Ears,
@@ -77,6 +88,24 @@ const moved = (
         });
   });
 
+const wantFor = (kind: Kind, want: Want): Want =>
+  kind === 'bookmark' && want === 'download' ? 'ready' : want;
+
+const summaryIn = (item: Item) =>
+  item.kind === 'bookmark' ? pageSummaryOf(item) : summaryOf(item.id);
+
+const readAgain = (id: string, change: { readonly want?: Want }) =>
+  Effect.gen(function* () {
+    const item = yield* edited(id, {
+      ...change,
+      state: 'queued',
+      progress: 0,
+      error: null,
+    });
+    yield* readLater(id);
+    return item;
+  });
+
 export const libraryServer = <R extends KitServices<typeof LibraryPlugin>>(
   services: Layer.Layer<
     Downloader | Setup | Workshop | Ears | Judge | Pages,
@@ -92,7 +121,7 @@ export const libraryServer = <R extends KitServices<typeof LibraryPlugin>>(
       Layer.provideMerge(services),
     ),
     handlers: {
-      save_item: ({ url, kind, next, folder, trim }) =>
+      save_item: ({ url, kind, next, folder, want, trim }) =>
         Effect.gen(function* () {
           const link = cleanLink(url);
           if (link === null) return yield* new NotALink({ url });
@@ -102,14 +131,18 @@ export const libraryServer = <R extends KitServices<typeof LibraryPlugin>>(
           );
           if (already !== undefined) return already;
           const now = yield* Clock.currentTimeMillis;
+          const is = kind ?? (isVideoLink(link) ? 'video' : 'bookmark');
+          const keeps = wantFor(is, want ?? 'ready');
           const item = yield* added({
             id: crypto.randomUUID(),
-            kind: kind ?? (isVideoLink(link) ? 'video' : 'bookmark'),
+            kind: is,
+            want: keeps,
             url: link,
             title: titleOf(link),
             source: siteOf(link),
             about: '',
             picture: null,
+            framed: false,
             next: next ?? true,
             folder: yield* spelled(folder ?? null),
             placedAt: now,
@@ -123,15 +156,11 @@ export const libraryServer = <R extends KitServices<typeof LibraryPlugin>>(
             language: null,
             file: null,
             size: null,
-            edit: null,
+            edit:
+              is === 'video' ? firstEdit(keeps, trim ?? 'light', now) : null,
           });
-          if (item.kind === 'bookmark') {
-            yield* readLater(item.id);
-            return item;
-          }
-          return trim === 'none'
-            ? item
-            : yield* Effect.orDie(trimAsked(item.id, trim ?? 'normal'));
+          if (is === 'bookmark') yield* readLater(item.id);
+          return item;
         }),
       list_items: ({ next, folder, text }) =>
         Effect.map(listed, (items) => {
@@ -165,46 +194,65 @@ export const libraryServer = <R extends KitServices<typeof LibraryPlugin>>(
         Effect.gen(function* () {
           const item = yield* found(id);
           if (item.kind === 'bookmark') {
-            const again = yield* edited(id, {
-              state: 'queued',
-              progress: 0,
-              error: null,
-            });
-            yield* readLater(id);
-            return again;
+            return yield* readAgain(id, {});
           }
-          if (item.state !== 'failed') return item;
-          const queued = yield* edited(id, {
-            state: 'queued',
-            progress: 0,
-            error: null,
-            edit:
-              item.edit?.state === 'failed'
-                ? {
-                    ...item.edit,
-                    state: 'queued',
-                    step: 'waiting',
-                    error: null,
-                  }
-                : item.edit,
-          });
-          yield* kicked;
-          return queued;
-        }),
+          const { edit } = item;
+          return item.state === 'failed' ||
+            edit?.state === 'failed' ||
+            (edit?.state === 'ready' &&
+              (edit.error !== null || edit.missing !== null))
+            ? yield* arranged(id, item.want, edit?.choice ?? 'light')
+            : item;
+        }).pipe(inTurn),
       remove_item: ({ id }) =>
         Effect.andThen(
           Effect.andThen(stopped(id), unread(id)),
           Effect.as(removed(id), { removed: id }),
-        ),
-      trim_item: ({ id, choice }) => trimAsked(id, choice),
-      cancel_trim: ({ id }) => cancelled(id),
+        ).pipe(inTurn),
+      want_item: ({ id, want }) =>
+        Effect.gen(function* () {
+          const item = yield* found(id);
+          const keeps = wantFor(item.kind, want);
+          if (keeps === item.want) return item;
+          const { files } = yield* Library;
+          yield* Effect.ignore(files.remove(sharedOf(id)));
+          if (item.kind === 'video')
+            return yield* arranged(id, keeps, item.edit?.choice ?? 'light');
+          if (keeps === 'ready') return yield* readAgain(id, { want: keeps });
+          yield* unread(id);
+          yield* textDropped(id);
+          return yield* item.state === 'ready'
+            ? edited(id, { want: keeps, error: null })
+            : readAgain(id, { want: keeps });
+        }).pipe(inTurn),
+      trim_item: ({ id, choice }) =>
+        Effect.flatMap(found(id), (item) =>
+          item.kind === 'video'
+            ? arranged(id, 'ready', choice)
+            : Effect.succeed(item),
+        ).pipe(inTurn),
+      cancel_trim: ({ id }) => inTurn(cancelled(id)),
       item_transcript: ({ id, version }) =>
         Effect.andThen(found(id), transcriptOf(id, version)),
-      item_summary: ({ id }) =>
-        Effect.flatMap(found(id), (item) =>
-          item.kind === 'bookmark' ? pageSummaryOf(item) : summaryOf(id),
-        ),
+      item_summary: ({ id }) => Effect.flatMap(found(id), summaryIn),
       item_cuts: ({ id }) => Effect.andThen(found(id), cutsFor(id)),
+      item_text: ({ id }) => Effect.flatMap(found(id), textOf),
+      item_notes: ({ id, file }) =>
+        Effect.gen(function* () {
+          const item = yield* found(id);
+          const notes: Notes = {
+            summary: yield* summaryIn(item),
+            original: yield* transcriptOf(id, 'original'),
+            trimmed: yield* transcriptOf(id, 'trimmed'),
+            cuts: yield* cutsFor(id),
+            text: yield* textOf(item),
+          };
+          if (!file) return { ...notes, url: null };
+          const { files } = yield* Library;
+          const path = sharedOf(id);
+          yield* Effect.orDie(writeJson(files, path, notes));
+          return { ...notes, url: files.url(path) };
+        }),
       watch: () =>
         Stream.unwrap(
           Effect.map(Library, ({ list }) => SubscriptionRef.changes(list)),

@@ -8,10 +8,13 @@ import {
   MenuRadioItem,
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
-import type { Cut } from '../../../../../actions.ts';
+import type { Cut, Cuts as Cutting } from '../../../../../actions.ts';
 import type { Choice } from '../../../../../tables.ts';
 import { clock, span } from '../../../view/shared/index.ts';
+import { Quiet } from './absent.tsx';
 import { type Kind, KINDS, kindOf, secondsOf } from './cut-times.ts';
+import type { Self } from './props.ts';
+import type { Player } from './use-player.ts';
 
 const CHOICES: Readonly<Record<Choice, string>> = {
   fillers: 'Only fillers',
@@ -20,7 +23,7 @@ const CHOICES: Readonly<Record<Choice, string>> = {
   heavy: 'Heavy',
 };
 
-export function CutAgain({
+function CutAgain({
   choice,
   disabled,
   onPick,
@@ -140,7 +143,7 @@ function CutRow({
   );
 }
 
-export function Cuts({
+function Cuts({
   cuts,
   length,
   onPlay,
@@ -151,8 +154,7 @@ export function Cuts({
 }) {
   const [picked, setPicked] = useState<Kind | null>(null);
   const shown = cuts.filter(({ kind }) => picked === null || kind === picked);
-  if (cuts.length === 0)
-    return <p className="text-body text-muted-foreground">Nothing was cut.</p>;
+  if (cuts.length === 0) return <Quiet>There was nothing worth cutting.</Quiet>;
   return (
     <div className="flex flex-col gap-3">
       <Strip cuts={cuts} length={length} picked={picked} />
@@ -195,5 +197,58 @@ export function Cuts({
         ))}
       </ol>
     </div>
+  );
+}
+
+export function WhatWasCut({
+  self,
+  player,
+  cuts: { ready, cuts },
+}: {
+  readonly self: Self;
+  readonly player: Player;
+  readonly cuts: Cutting;
+}) {
+  const { item } = self.props;
+  const { edit, online, copy } = item;
+  return (
+    <section
+      aria-label="What was cut"
+      className="-mx-4 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-8 @3xl/page:-mx-8 @3xl/page:px-8"
+    >
+      <div className="sticky top-0 z-sticky flex items-center justify-between gap-2 bg-background pt-3 pb-1">
+        <h2 className="text-lede font-medium">
+          What was cut
+          {cuts.length > 0 && (
+            <span className="ml-2 text-caption font-normal text-muted-foreground tabular-nums">
+              {span(secondsOf(cuts))}
+            </span>
+          )}
+        </h2>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => self.send({ _tag: 'CutsClosed' })}
+        >
+          Close
+        </Button>
+      </div>
+      {ready ? (
+        <Cuts
+          cuts={cuts}
+          length={item.duration ?? cuts.at(-1)?.end ?? 1}
+          onPlay={online || copy?.state === 'kept' ? player.playCut : null}
+        />
+      ) : (
+        <Quiet>What is cut shows here once it is done.</Quiet>
+      )}
+      {edit !== null && (
+        <CutAgain
+          choice={edit.choice}
+          disabled={!online || edit.state !== 'ready'}
+          onPick={(choice) => self.send({ _tag: 'ShortenAsked', choice })}
+        />
+      )}
+    </section>
   );
 }

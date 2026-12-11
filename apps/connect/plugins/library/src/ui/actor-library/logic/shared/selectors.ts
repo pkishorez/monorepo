@@ -5,6 +5,7 @@ import type { Kind } from '../../../../tables.ts';
 import {
   type Change,
   type LibraryShape,
+  type Link,
   type Show,
   type Shown,
   type Unsaved,
@@ -23,15 +24,29 @@ export const whereOfKey = (key: string): Where => {
   return { computer: key.slice(0, at), id: key.slice(at + 1) };
 };
 
-const ownerOf = (key: string): Where => {
+export const ownerOf = (key: string): Where => {
   const [computer = '', id = ''] = key.split(':');
   return { computer, id };
 };
 
-export const sameWhere = (one: Where, other: Where) =>
+const sameWhere = (one: Where, other: Where) =>
   one.computer === other.computer && one.id === other.id;
 
 const trimmedKeysOf = (where: Where) => `${keyOf(where)}:trimmed`;
+
+const notesKeysOf = (where: Where) => `${keyOf(where)}:notes`;
+
+type Noted = Pick<Shown, 'kind' | 'readyAt' | 'edit'>;
+
+const stampOf = ({ kind, readyAt, edit }: Noted) => {
+  if (kind === 'bookmark') return readyAt;
+  return edit?.state === 'ready' ? edit.askedAt : null;
+};
+
+export const notesKeyOf = (where: Where, item: Noted) => {
+  const stamp = stampOf(item);
+  return stamp === null ? null : `${notesKeysOf(where)}:${stamp}`;
+};
 
 export const trimmedKeyOf = (where: Where, askedAt: number) =>
   `${trimmedKeysOf(where)}:${askedAt}`;
@@ -116,6 +131,12 @@ export const allOf = (data: Data): ReadonlyArray<Shown> => {
                 ? null
                 : trimmedKeyOf(where, item.edit.askedAt),
             ),
+            notesCopy:
+              copyAt(notesKeyOf(where, item)) ??
+              seen?.copies.find(({ key }) =>
+                key.startsWith(notesKeysOf(where)),
+              ) ??
+              null,
             unsaved:
               model.unsaved.find(
                 ({ computer, change }) =>
@@ -142,6 +163,11 @@ export const openedKeysOf = (data: Data) =>
 
 export const filingOf = (data: Data) => itemAt(data, data.model.filing);
 
+export const choosingOf = (data: Data): Shown | null => {
+  const { choosing } = data.model;
+  return choosing === null ? null : savedAt(data, choosing);
+};
+
 export const removingOf = (data: Data) => itemAt(data, data.model.removing);
 
 export const isWritable = (item: Shown) => item.online && !item.pending;
@@ -149,13 +175,19 @@ export const isWritable = (item: Shown) => item.online && !item.pending;
 export const isTrimming = ({ edit }: Shown) =>
   edit?.state === 'queued' || edit?.state === 'working';
 
-export const isShort = ({ edit }: Shown) => edit?.state === 'ready';
+export const isShort = ({ edit }: Pick<Shown, 'edit'>) =>
+  edit?.state === 'ready' && edit.file !== null;
 
-export const isKept = ({ copy, trimmedCopy }: Shown) =>
-  copy?.state === 'kept' || trimmedCopy?.state === 'kept';
+export const isOnlyNotes = ({ kind, want }: Shown) =>
+  kind === 'bookmark' || want === 'summary';
 
-export const isAway = (item: Shown) =>
-  item.kind === 'video' && !item.online && !isKept(item);
+export const coversOf = ({ trimmedCopy, copy, notesCopy }: Shown) =>
+  trimmedCopy ?? copy ?? notesCopy;
+
+export const isKept = ({ trimmedCopy, copy, notesCopy }: Shown) =>
+  [trimmedCopy, copy, notesCopy].some((each) => each?.state === 'kept');
+
+export const isAway = (item: Shown) => !item.online && !isKept(item);
 
 export const lengthOf = ({ duration, edit }: Shown) =>
   edit?.state === 'ready' && edit.length !== null ? edit.length : duration;
@@ -239,6 +271,15 @@ export const targetOf = (data: Data): Place | null => {
   return places.find(({ id }) => id === wanted) ?? places[0] ?? null;
 };
 
+const savedAt = (data: Data, { computer, url }: Link) => {
+  const key = sameLink(url);
+  return (
+    allOf(data).find(
+      (item) => item.computer === computer && sameLink(item.url) === key,
+    ) ?? null
+  );
+};
+
 export const savedAlreadyOf = (data: Data, link: string) => {
   const key = sameLink(link);
   return allOf(data).find((item) => sameLink(item.url) === key) ?? null;
@@ -318,7 +359,7 @@ export const copyKeysOf = (
   (model.seen.find(({ computer }) => computer === where.computer)?.copies ?? [])
     .map(({ key }) => key)
     .filter(
-      (key) => key === keyOf(where) || key.startsWith(trimmedKeysOf(where)),
+      (key) => key === keyOf(where) || key.startsWith(`${keyOf(where)}:`),
     );
 
 const isRemoving = ({ model }: Data, where: Where) =>
@@ -343,16 +384,40 @@ const orphanedOf = (data: Data): ReadonlyArray<string> =>
         }),
     );
 
-const replacedOf = (data: Data): ReadonlyArray<string> =>
-  allOf(data).flatMap((item) =>
-    isShort(item) && item.edit !== null
-      ? copyKeysOf(data, item).filter(
-          (key) =>
-            key !== keyOf(item) &&
-            key !== trimmedKeyOf(item, item.edit!.askedAt),
-        )
-      : [],
+const isSettled = ({ edit }: Shown) => edit === null || edit.state === 'ready';
+
+const isOldNotes = (item: Shown, key: string) => {
+  const now = notesKeyOf(item, item);
+  return (
+    (item.kind === 'video' && item.want === 'download') ||
+    (key !== now && item.notesCopy?.key === now && isKept(item))
   );
+};
+
+const replacedOf = (data: Data): ReadonlyArray<string> =>
+  allOf(data).flatMap((item) => {
+    const short =
+      isShort(item) && item.edit !== null
+        ? trimmedKeyOf(item, item.edit.askedAt)
+        : null;
+    return copyKeysOf(data, item).filter((key) =>
+      key.startsWith(notesKeysOf(item))
+        ? isOldNotes(item, key)
+        : key !== keyOf(item) && key !== short && isSettled(item),
+    );
+  });
+
+export const unkeptNotesOf = (data: Data): ReadonlyArray<string> =>
+  allOf(data).flatMap((item) => {
+    const key = notesKeyOf(item, item);
+    return key !== null &&
+      item.online &&
+      !item.pending &&
+      isKept(item) &&
+      item.notesCopy?.key !== key
+      ? [key]
+      : [];
+  });
 
 export const outdatedOf = (data: Data): ReadonlyArray<string> => [
   ...orphanedOf(data),

@@ -52,6 +52,7 @@ export const readProbe = (json: unknown): Probe => {
     videoStart: (number(video['start_time']) ?? start) - start,
     audioStart: (number(audio['start_time']) ?? start) - start,
     bitrate: number(video['bit_rate']),
+    soundBitrate: number(audio['bit_rate']),
     sampleRate: number(audio['sample_rate']) ?? 48_000,
     channels: Math.min(2, number(audio['channels']) ?? 2),
     hasSound: heard !== undefined,
@@ -66,36 +67,25 @@ export const progressTime = (line: string): number | null => {
   return null;
 };
 
-type Encoder = 'videotoolbox' | 'x264';
+const MOST = 16e6;
 
-const target = (bitrate: number | null) =>
-  Math.round(Math.min(16e6, Math.max(1.5e6, (bitrate ?? 4e6) * 1.25)));
-
-export const encoderArgs = (
-  encoder: Encoder,
-  bitrate: number | null,
-): ReadonlyArray<string> =>
-  encoder === 'videotoolbox'
-    ? [
-        '-c:v',
-        'h264_videotoolbox',
-        '-b:v',
-        String(target(bitrate)),
-        '-profile:v',
-        'high',
-        '-pix_fmt',
-        'yuv420p',
-      ]
-    : [
-        '-c:v',
-        'libx264',
-        '-preset',
-        'veryfast',
-        '-crf',
-        '21',
-        '-pix_fmt',
-        'yuv420p',
-      ];
+export const encoderArgs = (bitrate: number | null): ReadonlyArray<string> => {
+  const most = Math.round(Math.min(MOST, bitrate ?? MOST));
+  return [
+    '-c:v',
+    'libx264',
+    '-preset',
+    'veryfast',
+    '-crf',
+    '23',
+    '-maxrate',
+    String(most),
+    '-bufsize',
+    String(most * 2),
+    '-pix_fmt',
+    'yuv420p',
+  ];
+};
 
 export const selectFilter = (
   kept: ReadonlyArray<readonly [number, number]>,
@@ -208,15 +198,6 @@ const soundOf = (
     );
   });
 
-const encoderHere = Effect.map(
-  Effect.orElseSucceed(
-    capture('ffmpeg', ['-hide_banner', '-encoders']),
-    () => ({ out: '', code: 1, tail: [] }),
-  ),
-  (ran): Encoder =>
-    /\sh264_videotoolbox\s/.test(ran.out) ? 'videotoolbox' : 'x264',
-);
-
 const marginOf = (fps: number) => Math.round(fps) / fps;
 
 const picture = (
@@ -226,7 +207,6 @@ const picture = (
     readonly made: Plan;
     readonly probe: Probe;
   },
-  encoder: Encoder,
   report: (fraction: number) => Effect.Effect<void>,
 ) =>
   Effect.gen(function* () {
@@ -238,7 +218,7 @@ const picture = (
     for (const [index, group] of batches(kept, 80).entries()) {
       const out = join(
         input.folder,
-        `${String(index + 1).padStart(4, '0')}-${encoder}.mp4`,
+        `${String(index + 1).padStart(4, '0')}.mp4`,
       );
       const first = group[0]!;
       const last = group.at(-1)!;
@@ -271,7 +251,7 @@ const picture = (
           '-dn',
           '-/filter:v',
           script,
-          ...encoderArgs(encoder, input.probe.bitrate),
+          ...encoderArgs(input.probe.bitrate),
           '-fps_mode',
           'passthrough',
           '-f',
@@ -291,6 +271,8 @@ const picture = (
     }
     return Result.succeed(parts);
   });
+
+const SOUND_MOST = 160_000;
 
 const sound = (input: {
   readonly file: string;
@@ -361,7 +343,11 @@ const sound = (input: {
           '-c:a',
           'aac',
           '-b:a',
-          '160k',
+          String(
+            Math.round(
+              Math.min(SOUND_MOST, input.probe.soundBitrate ?? SOUND_MOST),
+            ),
+          ),
           '-f',
           'mp4',
           out,
@@ -407,14 +393,9 @@ const rendered = (
       Effect.promise(() => rm(folder, { recursive: true, force: true })),
     );
     const input = { file: job.file, folder, made: job.plan, probe: job.probe };
-    const first = yield* encoderHere;
-    let parts = yield* picture(input, first, (fraction) =>
+    const parts = yield* picture(input, (fraction) =>
       progress(fraction * 0.85),
     );
-    if (Result.isFailure(parts) && first === 'videotoolbox')
-      parts = yield* picture(input, 'x264', (fraction) =>
-        progress(fraction * 0.85),
-      );
     if (Result.isFailure(parts))
       return yield* failed(
         `ffmpeg could not cut the picture: ${tail(parts.failure)}`,

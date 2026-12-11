@@ -92,6 +92,14 @@ export const layer = Layer.effect(
             Effect.map((file) => URL.createObjectURL(file)),
             Effect.mapError(({ why }) => new OfflineFailed({ why })),
           ),
+      read: ({ computer, key }: At) =>
+        files
+          .at(computer)
+          .get(key)
+          .pipe(
+            Effect.flatMap((file) => Effect.promise(() => file.text())),
+            Effect.mapError(({ why }) => new OfflineFailed({ why })),
+          ),
       close: (src) => Effect.sync(() => URL.revokeObjectURL(src)),
     };
   }),

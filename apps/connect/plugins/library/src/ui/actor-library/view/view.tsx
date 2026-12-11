@@ -22,7 +22,8 @@ import {
   View,
 } from '../logic/shared/index.ts';
 import { Add } from './add.tsx';
-import { Filing, Remove, Rename } from './filing.tsx';
+import { Choosing } from './choosing.tsx';
+import { Filing, Naming, Remove, Rename } from './filing.tsx';
 import { ItemPage } from './item.tsx';
 import { Notices } from './notice.tsx';
 import type { BodyProps, Self } from './props.ts';
@@ -169,23 +170,28 @@ export function Body({ opened, ...self }: BodyProps) {
   const item = openedOf(self);
   const { place } = self.model;
   return (
-    <>
-      <PageStack>
-        <Main self={self}>
-          <Home self={self} />
-        </Main>
-        {place !== null && <PlacePage self={self} place={place} />}
-        {item !== null && (
-          <ItemPage self={self} item={item}>
-            {opened}
-          </ItemPage>
-        )}
-      </PageStack>
-      <Add self={self} />
-      <Filing self={self} />
-      <Rename self={self} />
-      <Remove self={self} />
-      <Notices self={self} />
-    </>
+    <PageStack
+      over={
+        <>
+          <Add self={self} />
+          <Choosing self={self} />
+          <Filing self={self} />
+          <Naming self={self} />
+          <Rename self={self} />
+          <Remove self={self} />
+          <Notices self={self} />
+        </>
+      }
+    >
+      <Main self={self}>
+        <Home self={self} />
+      </Main>
+      {place !== null && <PlacePage self={self} place={place} />}
+      {item !== null && (
+        <ItemPage self={self} item={item}>
+          {opened}
+        </ItemPage>
+      )}
+    </PageStack>
   );
 }
