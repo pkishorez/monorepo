@@ -25,8 +25,8 @@ installs; the web version is ours. What each platform does, and its setup,
 is in [docs/platforms.md](./docs/platforms.md).
 
 Every package in `plugins/` has the same shape and rules:
-[ADR 0018](../../docs/adr/0018-a-device-plugin-is-one-effect-service-the-platform-picks-the-code.md)
-says why, [ADR 0020](../../docs/adr/0020-a-plugin-says-what-it-can-do-here-as-its-own-tagged-union.md)
+[ADR 0018](../../docs/adr/0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md)
+says why, [ADR 0020](../../docs/adr/0020-a-capability-says-what-it-can-do-here-as-its-own-tagged-union.md)
 explains `support`, and [docs/plugins.md](../../docs/plugins.md)
 shows the layout.
 How this one is split, and where a change goes, is in

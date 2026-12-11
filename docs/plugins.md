@@ -7,7 +7,7 @@ loads that same URL: iOS and Android through Capacitor
 ([`@kestack/desktop-shell`](../shells/desktop)). A **plugin** is an
 Effect service, such as `BackgroundDownload` or `AuthSession`, that works
 everywhere and that a shell can do better. Why it is built this way is
-[ADR 0018](./adr/0018-a-device-plugin-is-one-effect-service-the-platform-picks-the-code.md)
+[ADR 0018](./adr/0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md)
 and [ADR 0019](./adr/0019-a-native-app-loads-the-live-site.md).
 
 ## What an app writes
@@ -126,7 +126,7 @@ Which part may use which, checked by [Monoverse](../devtools/monoverse):
 ## The Service's contract
 
 Every Service has `support`: what it can do where the page runs, as a
-tagged union of its own ([ADR 0020](./adr/0020-a-plugin-says-what-it-can-do-here-as-its-own-tagged-union.md)).
+tagged union of its own ([ADR 0020](./adr/0020-a-capability-says-what-it-can-do-here-as-its-own-tagged-union.md)).
 
 ```ts
 // Every method works everywhere; the union says how well.
