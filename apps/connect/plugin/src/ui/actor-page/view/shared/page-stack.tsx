@@ -227,7 +227,12 @@ const useLeaving = (pages: ReadonlyArray<ReactElement>) => {
 
 const FIRST = { inner: false, onBack: { current: () => {} } } as const;
 
-export function PageStack({ children }: { readonly children: ReactNode }) {
+export interface PageStackProps {
+  readonly over?: ReactNode;
+  readonly children: ReactNode;
+}
+
+export function PageStack({ over, children }: PageStackProps) {
   const { layers, slid, covered } = useContext(PageContext);
   const large = useLarge();
   const gone = useMotionValue(1);
@@ -276,6 +281,8 @@ export function PageStack({ children }: { readonly children: ReactNode }) {
           )),
           layers,
         )}
+      {layers !== null &&
+        createPortal(<div className="contents">{over}</div>, layers)}
     </>
   );
 }

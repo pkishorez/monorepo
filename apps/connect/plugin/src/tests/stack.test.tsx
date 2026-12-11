@@ -52,7 +52,7 @@ function App({ open }: { readonly open: boolean }) {
           slid={slid}
           covered={covered}
         >
-          <PageStack>
+          <PageStack over={<button type="button">Delete</button>}>
             <PageShell end={<button type="button">Search</button>}>
               <button type="button">Open</button>
             </PageShell>
@@ -92,6 +92,14 @@ it('opens a whole page over the one before, with its own title and buttons', asy
   expect(page.contains(button('More')!)).toBe(true);
   expect(page.textContent).toContain('Once upon a time');
   expect(page.contains(document.activeElement)).toBe(true);
+  expect(button('Open')!.closest('[inert]')).not.toBeNull();
+});
+
+it('leaves what opens over the pages in reach, whichever page is open', async () => {
+  await draw(false);
+  expect(button('Delete')!.closest('[inert]')).toBeNull();
+  await draw(true);
+  expect(button('Delete')!.closest('[inert]')).toBeNull();
   expect(button('Open')!.closest('[inert]')).not.toBeNull();
 });
 
