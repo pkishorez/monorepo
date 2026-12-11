@@ -16,8 +16,6 @@ const isHttpLoopback = (value: unknown): boolean => {
   }
 };
 
-// The provider defaults a registration to `web`, which forbids the plaintext
-// loopback redirects MCP clients such as the Inspector register with.
 export const normalizeClientRegistration = async (
   request: Request,
 ): Promise<Request> => {

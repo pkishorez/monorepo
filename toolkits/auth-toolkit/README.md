@@ -42,7 +42,9 @@ their Accounts in [`@kestack/std-toolkit`](../std-toolkit/README.md) tables.
 bundled into the `worker` door.
 
 How the code is split, how a sign-in travels through it, and where a change
-goes, is in [docs/story.md](./docs/story.md).
+goes, is in [docs/story.md](./docs/story.md). Why each security rule is as it
+is, is in [docs/security.md](./docs/security.md), and the rest worth knowing
+before a change in [docs/behaviour.md](./docs/behaviour.md).
 The words are in [`CONTEXT.md`](./CONTEXT.md), the decisions in
 [`docs/adr/`](./docs/adr/) (the doors are
 [ADR 0018](./docs/adr/0018-three-caller-kinds-four-doors.md), the one Guard

@@ -1,18 +1,3 @@
-// Serves the built Auth Worker, pages included, on http://auth.acme.localhost:8787
-// over an in-memory database with two Accounts, a few Sign-ins, a Grant and
-// a pending Device Login, to look at the pages in a browser.
-//
-//   pnpm build && node scripts/pages-harness.mts
-//
-//   /__harness/sign-in?as=ada|grace|both  sets this browser's cookies, then /
-//                                          (or a list: as=ada,grace,alan)
-//   /__harness/device                      a fresh Device Login code, then /device
-//   /__harness/consent[?page=login]        a signed consent request, then /consent
-//                                          (or the Login Screen continuing it)
-//
-// MAX_ACCOUNTS=3 caps the Accounts a browser holds, to see the menu at its limit.
-// API_DELAY_MS=800 holds every answer but the assets that long: a page, the
-// Loader RPC and /api/auth alike, to watch the pages on a slow network.
 import { createServer } from 'node:http';
 import { makeSignature } from 'better-auth/crypto';
 import { authWorker } from '../dist/worker/worker.js';
@@ -83,11 +68,9 @@ const session = async (userId: string, userAgent: string, minutes = 0) => {
   return made;
 };
 
-// Somewhere else Ada is signed in: a Windows laptop, and her CLI.
 await session(users.ada!.id, FIREFOX_WIN, 60 * 26);
 await session(users.ada!.id, 'acme-cli/1.4.0 (ada-mbp)', 35);
 
-// An app with access to Ada's notes.
 await context.adapter.create({
   model: 'oauthClient',
   data: {

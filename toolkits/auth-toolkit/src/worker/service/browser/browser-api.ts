@@ -1,15 +1,9 @@
-// The Auth Worker's own endpoints for Browser callers: its pages and a
-// First-Party web app's `Accounts`. Everything is keyed by userId or Sign-in
-// id; no response carries a token (ADR 0019). The Approving Account
-// endpoints act as an Account other than the Active Account by picking its
-// session out of this browser's multi-session cookies on the server.
 import { isAPIError } from 'better-auth/api';
 import { makeSignature } from 'better-auth/crypto';
 import { AUTH_API_PATH } from '../../../shared/index.js';
 import type { Resolved } from '../shared/index.js';
 import { signInName, type SignInKind } from './sign-in-name.js';
 
-/** An Account as a page sees it: a User, never a token. */
 export interface AccountView {
   id: string;
   email: string;
@@ -19,10 +13,8 @@ export interface AccountView {
 
 export interface SignInView {
   id: string;
-  /** "Chrome on macOS", "acme-cli on laptop". */
   name: string;
   kind: SignInKind;
-  /** This browser's Sign-in of the Active Account. */
   current: boolean;
   createdAt: string;
   lastActiveAt: string;
@@ -49,7 +41,6 @@ export interface GrantView {
 }
 
 export interface AccountListView {
-  /** The Active Account, if it is one of `accounts`. */
   active: string | null;
   accounts: AccountView[];
 }
@@ -57,7 +48,6 @@ export interface AccountListView {
 export interface DeviceRequestView {
   userCode: string;
   status: string;
-  /** The Device's OAuth Client id, as it named itself. */
   app: string | null;
 }
 
@@ -66,20 +56,11 @@ export interface ConsentRequestView {
   scopes: ScopeView[];
 }
 
-/**
- * What the pages read of this browser, in-process, keyed by its request's
- * cookies; each read fails as its endpoint does, with a `code` and a
- * `message`. Nothing it answers carries a token (ADR 0019).
- */
 export interface BrowserReads {
   accounts: (request: Request) => Promise<AccountListView>;
-  /** The Active Account's Sign-ins; fails `signed_out` without one. */
   signIns: (request: Request) => Promise<SignInView[]>;
-  /** The Active Account's Grants; fails `signed_out` without one. */
   grants: (request: Request) => Promise<GrantView[]>;
-  /** A Device Login code, looked up without claiming it. */
   deviceRequest: (userCode: string) => Promise<DeviceRequestView>;
-  /** The consent request in a page's signed query (`?…`). */
   consentRequest: (search: string) => Promise<ConsentRequestView>;
 }
 
@@ -152,8 +133,6 @@ interface WithHeaders<T> {
   response: T;
 }
 
-/** The slice of better-auth this module calls; typed by hand because the
- * options are assembled at runtime. */
 export interface AuthApi {
   api: {
     getSession: (input: {
@@ -251,9 +230,7 @@ const readBody = async (request: Request) => {
     if (body !== null && typeof body === 'object') {
       return body as Record<string, unknown>;
     }
-  } catch {
-    // Falls through to the same failure.
-  }
+  } catch {}
   throw new Failure(400, 'invalid_request', 'Send a JSON object.');
 };
 
@@ -277,15 +254,11 @@ const flag = (body: Record<string, unknown>, key: string) => {
   return value;
 };
 
-// better-auth's own lookup: exact first, then the default alphabet
-// without separators, upper-cased.
 const userCodeCandidates = (userCode: string) => {
   const normalized = userCode.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
   return normalized === userCode ? [userCode] : [userCode, normalized];
 };
 
-/** The consent page's signed query, as the oauth-provider client builds it:
- * only the signed parameters. */
 const signedOAuthQuery = (search: string) => {
   const params = new URLSearchParams(search.replace(/^\?/, ''));
   const names = new Set(params.getAll('ba_param'));
@@ -339,8 +312,6 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
     return active;
   };
 
-  /** The Active Account, which must be the one the page shows: another
-   * tab may have switched since the page loaded its lists. */
   const requireShown = async (request: Request, userId: string) => {
     const active = await requireActive(request);
     if (active.user.id !== userId) {
@@ -353,7 +324,6 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
     return active;
   };
 
-  /** The Approving Account: that User's Sign-in on this browser. */
   const accountOf = async (request: Request, userId: string) => {
     const accounts = await browserAccounts(request);
     const account = accounts.find((entry) => entry.user.id === userId);
@@ -367,14 +337,10 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
     return { account, accounts };
   };
 
-  /** Ends one Account's Sign-in on this browser. When it was the Active
-   * Account, the next Account still signed in here becomes active. */
   const signOutAccount = async (request: Request, userId: string) => {
     const { account, accounts } = await accountOf(request, userId);
     const active = await activeSession(request);
     if (!active) {
-      // better-auth's revoke needs an Active Account; without one the
-      // Sign-in is simply ended.
       const { internalAdapter } = await auth.$context;
       await internalAdapter.deleteSession(account.session.token);
       return json({ active: null });
@@ -390,7 +356,6 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
     }
     const next = accounts.find((entry) => entry.user.id !== userId);
     if (!next) return json({ active: null }, 200, cookies);
-    // Pick the next Account ourselves, so the answer names it.
     const switched = await auth.api.setActiveSession({
       headers: request.headers,
       body: { sessionToken: next.session.token },
@@ -439,8 +404,6 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
     return record;
   };
 
-  /** What a page shows of this browser, read in-process by the pages'
-   * Loaders as the endpoints below answer it; no answer carries a token. */
   const reads: BrowserReads = {
     accounts: async (request) => {
       const [accounts, active] = await Promise.all([
@@ -499,8 +462,6 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
       );
       return grants.sort((a, b) => b.grantedAt.localeCompare(a.grantedAt));
     },
-    // Reads the record directly: better-auth's GET /device would claim the
-    // code for whoever is active.
     deviceRequest: async (userCode) => {
       const record = await pendingDeviceCode(userCode);
       return {
@@ -614,7 +575,6 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
           model: 'oauthConsent',
           where: [{ field: 'id', value: id }],
         });
-        // As grant-revocation does for better-auth's own delete-consent.
         const where = [
           { field: 'userId', value: consent.userId },
           { field: 'clientId', value: consent.clientId },
@@ -656,9 +616,6 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
           );
         }
         if (record.userId && record.userId !== userId) {
-          // Claimed by another Account of this browser (a lookup through
-          // better-auth while it was active): hand it to the chosen one.
-          // A code claimed by anyone else stays theirs.
           if (!accounts.some((entry) => entry.user.id === record.userId)) {
             throw new Failure(
               403,
@@ -677,7 +634,6 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
           });
         }
         const headers = bearer(account.session.token);
-        // Claims the code for the Approving Account, then answers as it.
         await auth.api.deviceVerify({
           headers,
           query: { user_code: record.userCode },
@@ -703,8 +659,6 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
         const userId = text(body, 'userId');
         const accept = flag(body, 'accept');
         const { account } = await accountOf(request, userId);
-        // Through the handler: the provider's authorize step needs a real
-        // request.
         const response = await auth.handler(
           new Request(`${resolved.origin}${AUTH_API_PATH}/oauth2/consent`, {
             method: 'POST',
@@ -745,8 +699,6 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
     },
   };
 
-  /** Answers one of these endpoints, or undefined for any other path.
-   * `apiPath` is the path below `/api/auth`. */
   const handle = async (
     request: Request,
     apiPath: string,
@@ -760,7 +712,6 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
         405,
       );
     }
-    // A state change must come from a page on the Shared Cookie Domain.
     if (
       request.method === 'POST' &&
       !resolved.isTrustedOrigin(request.headers.get('origin'))

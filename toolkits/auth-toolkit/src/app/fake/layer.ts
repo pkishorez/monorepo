@@ -17,23 +17,8 @@ import { warn } from './mark.js';
 import type { SignInState } from './sign-in.js';
 import { fakeToken } from './token.js';
 
-/*
- * The browser's Accounts over the Sign-in fake's state: the real client
- * (auth-toolkit's engine, its cache, its signing) with the fake as its
- * Auth Worker, as `client/browser`'s `browser` runs over the real one.
- *
- * 1. Ask     a sign-in puts itself in `asking` and waits there, on this
- *            page, until a control answers it (signed in, or nobody) or a
- *            newer sign-in ends it; given up, it takes itself out.
- * 2. Here    a switch or sign-out asked here changes the state at once.
- * 3. Sign    every guarded call carries the Active Account's fake token,
- *            which `fakeGuard` reads.
- */
-
-/** Where the fake Auth Worker is, as its errors name it. */
 const FAKE_AUTH_WORKER = 'https://auth.sign-in.fake';
 
-/** How many Accounts the fake Auth Worker holds for one browser. */
 const MAX_ACCOUNTS = 5;
 
 const snapshotOf = ({ active, accounts }: SignInState): Snapshot => ({
@@ -41,20 +26,17 @@ const snapshotOf = ({ active, accounts }: SignInState): Snapshot => ({
   accounts: accounts.map((user) => ({ ...user, image: null })),
 });
 
-/** `Accounts` for the browser, and the signing of every guarded call, over the Sign-in fake's state. */
 export const accountsOver = (
   state: SubscriptionRef.SubscriptionRef<SignInState>,
   { cache }: { readonly cache?: CacheStorage | undefined },
 ): AccountsLayer =>
   Layer.unwrap(
     Effect.gen(function* () {
-      // The mark every fake carries: a production build that has it fails.
       yield* warn;
       const read = Effect.map(SubscriptionRef.get(state), snapshotOf);
       const changed = (change: (now: SignInState) => SignInState) =>
         Effect.andThen(SubscriptionRef.update(state, change), read);
 
-      // 1. Ask. Each sign-in's turn: only the latest may be answered.
       let latest = 0;
       const answered = (turn: number) =>
         SubscriptionRef.changes(state).pipe(
@@ -85,7 +67,6 @@ export const accountsOver = (
           );
         });
 
-      // 2. Here
       const source: Source = {
         read,
         signIn,
@@ -125,7 +106,6 @@ export const accountsOver = (
         keep: remembered.keep,
       });
 
-      // 3. Sign
       const signature = made.accounts.current.pipe(
         Effect.flatMap((now) => acting(now, made.settle)),
         Effect.map((user) => bearer(fakeToken.make(user))),

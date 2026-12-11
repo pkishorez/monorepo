@@ -12,11 +12,6 @@ import {
   wait,
 } from './harness.ts';
 
-/*
- * The Home Page's removals answer for the Account they were asked for: one
- * that lands after an Account Switch hides nothing of the Account shown now.
- */
-
 const model = (app: Runtime) =>
   find(app, 'Home')!.model as {
     readonly pending: ReadonlyArray<string>;
@@ -24,13 +19,11 @@ const model = (app: Runtime) =>
     readonly confirming: boolean;
   };
 
-/** The Sign-in ids the Home Page draws: its data, less what it hides. */
 const drawn = (app: Runtime) =>
   ((shownData(app, 'Home')?.signIns ?? []) as ReadonlyArray<{ id: string }>)
     .map(({ id }) => id)
     .filter((id) => !model(app).removed.includes(id));
 
-/** Switches to Grace from this tab's Account menu, as the user does. */
 const switchToGrace = (app: Runtime) =>
   sendTo(app, 'App', {
     _tag: 'SwitchChosen',
@@ -90,7 +83,6 @@ describe('a removal that lands after an Account Switch', () => {
           removed: [],
           confirming: false,
         });
-        // Nothing of Grace's was changed: nothing is loaded again for it.
         expect(tab.calls['Home']).toBe(loads);
       }),
     ));

@@ -7,18 +7,12 @@ export interface AuthService {
   readonly fetch: typeof globalThis.fetch;
 }
 
-/** What Server-Side Verification returns for a Sign-in. */
 export interface VerifyPayload {
   session: Session;
   user: User;
-  /** Cookies set when the Auth Worker refreshed the Sign-in during this
-   * check; each is one `Set-Cookie` value. */
   refreshedCookies: string[];
 }
 
-/** Asks the Auth Worker who `request`'s cookie or Device token names,
- * forwarding only that credential and the `x-forwarded-*` headers.
- * Resolves null for nobody; rejects when the Auth Worker can't answer. */
 export const verifySignIn = async (
   url: string,
   request: Request,
@@ -55,8 +49,6 @@ export const verifySignIn = async (
       },
     },
   });
-  // better-fetch resolves non-2xx instead of rejecting, so an unhandled `error`
-  // here is the Auth Worker being unavailable, not an absent Sign-in.
   if (error) {
     throw new Error(
       `Auth Worker session check failed with status ${error.status ?? 'unknown'}`,

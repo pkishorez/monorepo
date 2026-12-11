@@ -23,7 +23,6 @@ export interface PagesContext {
 
 export type Theme = 'light' | 'dark';
 
-/** The `theme` cookie the pages write on the Shared Cookie Domain. */
 const themeOf = (request: Request): Theme | undefined =>
   /(?:^|;\s*)theme=(light|dark)(?:;|$)/.exec(
     request.headers.get('cookie') ?? '',

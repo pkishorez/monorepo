@@ -4,13 +4,6 @@ import pages from 'virtual:kabuki-start/worker';
 import { makeAuthWorker } from './service/index.ts';
 import type { AuthWorker, AuthWorkerConfig } from './service/index.ts';
 
-/*
- * `@kestack/auth-toolkit/worker` read from source: the Auth Worker paired
- * with its pages, which the deployment's Vite serves with `pages()` from
- * `./vite.ts`, their scripts and styles included, so no asset is embedded.
- * The built door does the same with the bundled pages and their assets.
- */
-
 export { d1, makeAuthWorker } from './service/index.ts';
 export type {
   AuthWorker,
@@ -19,6 +12,10 @@ export type {
   PagesContext,
 } from './service/index.ts';
 
+/**
+ * The Auth Worker with its pages, as a fetch handler and its better-auth
+ * instance.
+ */
 export const authWorker = (config: AuthWorkerConfig): AuthWorker =>
   makeAuthWorker(config, {
     fetch: (request, context) => pages.fetch(request, context),

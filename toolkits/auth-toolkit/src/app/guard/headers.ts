@@ -1,7 +1,5 @@
-/** The header a Browser call names the User it expects to act as by. */
 export const EXPECT_USER = 'expect-user';
 
-/** The token of a request's `Authorization: Bearer` header, if any. */
 export const bearerToken = (
   headers: Pick<globalThis.Headers, 'get'>,
 ): string | null => {

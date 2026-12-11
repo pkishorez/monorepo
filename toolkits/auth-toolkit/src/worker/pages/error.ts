@@ -4,10 +4,6 @@ import { Api, PageData } from './api/index.ts';
 import { titled } from './metadata.ts';
 import { followPageAccounts } from './shown.ts';
 
-/*
- * Where better-auth sends a sign-in that failed: what happened, and the
- * way back, keeping `return_to`.
- */
 export const ErrorPage = Page.define({
   path: '/error',
   query: {
@@ -23,7 +19,6 @@ export const ErrorPage = Page.define({
 
 export const ErrorPageLive = ErrorPage.build({
   workers: {
-    // Another tab changed who is signed in: loaded anew once shown again.
     accounts: {
       run: (self) => followPageAccounts(self),
     },

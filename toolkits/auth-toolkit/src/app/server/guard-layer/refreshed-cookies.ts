@@ -1,7 +1,5 @@
 import { Cookies, HttpServerResponse } from 'effect/http';
 
-/** Puts the Auth Worker's refreshed cookies on `response`, one per name
- * (ADR 0004). */
 export const appendRefreshedCookies = (
   response: HttpServerResponse.HttpServerResponse,
   setCookieHeaders: ReadonlyArray<string>,
@@ -16,8 +14,6 @@ export const appendRefreshedCookies = (
         ),
       );
 
-/** How the refreshed cookies differ from the ones the request sent, for
- * logs. */
 export const cookieChanges = (
   cookieHeader: string | undefined,
   setCookieHeaders: ReadonlyArray<string>,

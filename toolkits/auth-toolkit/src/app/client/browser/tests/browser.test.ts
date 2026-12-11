@@ -59,7 +59,6 @@ type Account = {
   readonly image: string | null;
 };
 
-/** The Auth Worker's pages-facing endpoints over one browser's cookie. */
 const fakeAuthWorker = (
   accounts: Account[] = [ada, bob],
   active: string | null = 'bob',
@@ -124,7 +123,6 @@ const fakeAuthWorker = (
           url: 'https://accounts.google.com/o/oauth2/auth?state=s',
           redirect: true,
         });
-      // The code the sheet ended on signs Carol in here.
       case 'POST /native/redeem':
         cookie.accounts = [...cookie.accounts, carol];
         cookie.active = carol.id;
@@ -172,7 +170,6 @@ const runExit = <A, E>(
     Effect.scoped(effect).pipe(Effect.provide(layerOf(worker))),
   );
 
-/** The first state that is not Checking. */
 const settled = Effect.flatMap(Accounts, ({ state }) =>
   state.pipe(
     Stream.filter((state) => state._tag !== 'Checking'),
@@ -181,7 +178,6 @@ const settled = Effect.flatMap(Accounts, ({ state }) =>
   ),
 );
 
-/** Waits until `accounts`' state passes `holds`. */
 const until = (
   accounts: Accounts['Service'],
   holds: (state: AccountsState) => boolean,
@@ -236,7 +232,6 @@ describe('browser', () => {
       Effect.gen(function* () {
         const accounts = yield* Accounts;
         yield* settled;
-        // The cookie gone for a moment: signed out, as the Auth Worker says.
         worker.cookie.accounts = [];
         worker.cookie.active = null;
         yield* accounts.check;
@@ -380,7 +375,6 @@ describe('browser', () => {
         startImmediately: true,
       });
       yield* Effect.sleep(1);
-      // The page is leaving, so sign-in never completes.
       expect(fiber.pollUnsafe()).toBeUndefined();
       yield* Fiber.interrupt(fiber);
     });
@@ -443,7 +437,6 @@ describe('browser', () => {
         { startImmediately: true },
       );
       yield* Effect.sleep(5);
-      // The page is leaving for Google, so sign-in never completes.
       expect(fiber.pollUnsafe()).toBeUndefined();
       yield* Fiber.interrupt(fiber);
     });
@@ -596,7 +589,6 @@ describe('browser', () => {
             there,
             (state) => state._tag === 'SignedIn' && state.active.id === 'ada',
           );
-          // `here` read once after switching; `there` asked nobody.
           expect(worker.reads()).toBe(reads + 1);
           return seen;
         }),
@@ -608,7 +600,6 @@ describe('browser', () => {
 
 describe('browser with a sign-in sheet', () => {
   const scheme = 'app.example.notes';
-  /** A sheet that ends as `ends` says, recording each URL it opened. */
   const sheetOf = (
     ends: Effect.Effect<string, 'Cancelled' | 'Failed'>,
     available = true,
@@ -759,8 +750,6 @@ describe('browser signing', () => {
     WhoAmI: () => Effect.map(User, ({ user }) => user.id),
   });
 
-  /** The Guard's server half over `worker`'s cookie: a call naming a User
-   * other than the Active Account fails AccountChanged. */
   const server = (worker: Worker, seen: Array<string | undefined>) =>
     rpcMiddleware.layer(({ headers }) =>
       Effect.gen(function* () {

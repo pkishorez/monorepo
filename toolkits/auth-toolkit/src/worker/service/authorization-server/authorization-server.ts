@@ -9,8 +9,6 @@ import { AUTH_PAGES, accessTokenUserClaims } from '../../../shared/index.js';
 import { workerClientMetadataFetch } from './client-metadata-fetch.js';
 import { grantRevocation } from './grant-revocation.js';
 
-/** The Authorization Server Role. OAuth Clients register themselves, by
- * Dynamic Client Registration or a Client ID Metadata Document. */
 export const authorizationServerOptions = (config: {
   resources: string[];
   scopes: string[];
@@ -20,7 +18,6 @@ export const authorizationServerOptions = (config: {
     oauthProvider({
       loginPage: AUTH_PAGES.login,
       consentPage: AUTH_PAGES.consent,
-      // The schema generator's mock adapter has no tables to seed.
       ...(config.resources.length > 0
         ? {
             resources: config.resources,

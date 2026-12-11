@@ -16,8 +16,12 @@ export class Forbidden
     { httpApiStatus: 403 },
   ) {}
 
-/** Who is calling could not be found out, because the Auth Worker could not
- * be asked. Not the same as a call nobody signed. */
+/**
+ * Who is calling could not be found out, because the Auth Worker could not be
+ * asked.
+ *
+ * Not the same as a call nobody signed.
+ */
 export class Unavailable
   extends /*#__PURE__*/ Schema.Error<Unavailable>(
     '@kestack/auth-toolkit/Unavailable',
@@ -26,8 +30,12 @@ export class Unavailable
     { httpApiStatus: 503 },
   ) {}
 
-/** A Browser call whose cookie's Active Account is not the User it expected
- * (`expect-user`): another tab switched. Nothing ran as the wrong User. */
+/**
+ * A Browser call whose cookie's Active Account is not the User it expected
+ * (`expect-user`): another tab switched.
+ *
+ * Nothing ran as the wrong User.
+ */
 export class AccountChanged
   extends /*#__PURE__*/ Schema.Error<AccountChanged>(
     '@kestack/auth-toolkit/AccountChanged',

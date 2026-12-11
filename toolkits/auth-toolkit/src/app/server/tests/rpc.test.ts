@@ -1,7 +1,6 @@
 import { server as httpServer } from '@kestack/rpc-toolkit/rpc/http';
 import { Effect, Layer, Schema } from 'effect';
-import type { RpcClient } from 'effect/rpc';
-import { Rpc, RpcGroup, RpcTest } from 'effect/rpc';
+import { Rpc, type RpcClient, RpcGroup, RpcTest } from 'effect/rpc';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({

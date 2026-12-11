@@ -1,10 +1,3 @@
-/*
- * What the pages say when something did not work: each code the Auth
- * Worker or Google sends back, in words that say what happened and what to
- * do next.
- */
-
-/** Why a Google sign-in came back without signing in. */
 export const signInFailure = (
   code: string | undefined,
   description: string | undefined,
@@ -35,7 +28,6 @@ export const signInFailure = (
   }
 };
 
-/** What a Device Login code's failure means for the person holding it. */
 export const deviceCodeFailure = (code: string, message: string) => {
   switch (code) {
     case 'invalid_code':

@@ -17,12 +17,6 @@ import { useRoot } from './shared/root.ts';
 import { ago, onDay } from './time.ts';
 import { Unready, useWaited } from './shared/frame/unready.tsx';
 
-/*
- * The Home Page: who is signed in, where, and which apps have access, each
- * removable on its own. Single column; it arrives with its lists, and while
- * a move or an Account Switch loads them, one placeholder of the page.
- */
-
 const KIND = {
   browser: Monitor,
   device: SquareTerminal,
@@ -49,7 +43,6 @@ function Section({
 }: {
   title: string;
   lead: string;
-  /** Drawn as bars, words and all, while the page loads. */
   loading?: boolean;
   children: ReactNode;
 }) {
@@ -71,7 +64,6 @@ function Section({
   );
 }
 
-/** A labelled group inside a Section: its caption, an optional action on the right, its rows. */
 function Group({
   label,
   action,
@@ -123,7 +115,6 @@ function Row({
   );
 }
 
-/** A row's detail: its parts joined by " · ", a line breaking between them, inside one only when it is wider than the row. */
 function Parts({ parts }: { parts: ReadonlyArray<ReactNode> }) {
   return parts.map((part, index) => (
     <span key={index}>
@@ -136,7 +127,6 @@ function Parts({ parts }: { parts: ReadonlyArray<ReactNode> }) {
   ));
 }
 
-/** The quiet line a Group shows when it has no rows, as tall as one row. */
 function EmptyRow({ children }: { children: ReactNode }) {
   return (
     <Card className="flex min-h-[68px] items-center px-4 py-3 text-sm text-muted-fg text-pretty">
@@ -145,7 +135,6 @@ function EmptyRow({ children }: { children: ReactNode }) {
   );
 }
 
-/** Rows still loading, each line where a Row puts its own. */
 function SkeletonRows({ count }: { count: number }) {
   return (
     <Rows>
@@ -173,10 +162,6 @@ function SkeletonRows({ count }: { count: number }) {
   );
 }
 
-/**
- * The whole page while it loads, line for line where the page will be:
- * this browser's Sign-in, two others and one app, as most Accounts have.
- */
 function HomePlaceholder() {
   const last = useRoot().last.current;
   return (
@@ -222,7 +207,6 @@ const SignInIcon = ({ signIn }: { signIn: SignIn }) => {
   );
 };
 
-/** What the app may do, without "know who you are" when it may do more. */
 const scopeWords = (grant: Grant) => {
   const words = grant.scopes
     .filter((scope) => grant.scopes.length === 1 || scope.name !== 'openid')

@@ -1,7 +1,6 @@
 import { Schema } from 'effect';
 import type { Account } from './accounts.js';
 
-/** An Account as a Source knows it, stored and sent between tabs. */
 export type SourceAccount = Account;
 
 export const AccountSchema = Schema.Struct({
@@ -16,8 +15,6 @@ export const SnapshotSchema = Schema.Struct({
   accounts: Schema.Array(AccountSchema),
 });
 
-/** Who is signed in, as a Source answers it: the Active Account's User id
- * (null when signed out) and every Account in sign-in order. */
 export interface Snapshot {
   readonly active: string | null;
   readonly accounts: ReadonlyArray<SourceAccount>;

@@ -1,24 +1,17 @@
 import type { BetterAuthOptions } from 'better-auth';
 type Awaitable<T> = T | Promise<T>;
 
-/** What the pages show. */
 export interface Brand {
-  /** The product's name: "Sign in to {name}". */
   name: string;
-  /** An image URL; also the favicon. */
   logo?: string | undefined;
-  /** One CSS colour for the primary button and the focus ring. */
   accent?: string | undefined;
 }
 
-/** Who is about to register, link, or sign in with Google. */
 export interface Candidate {
   email: string;
   name: string;
 }
 
-/** Each Resource Server's URL, with the Scopes it understands and the words
- * the Consent Screen and Home Page use for each. */
 export type OAuthResources = Readonly<
   Record<string, Readonly<Record<string, string>>>
 >;
@@ -26,35 +19,62 @@ export type OAuthResources = Readonly<
 export interface AuthWorkerConfig {
   /** The Auth Worker's own public URL. */
   url: string;
-  /** The better-auth secret. Rotating it signs every User out. */
+  /**
+   * The better-auth secret.
+   *
+   * Rotating it signs every User out.
+   */
   secret: string;
   google: { clientId: string; clientSecret: string };
   /** The Primary Database: `d1(env.DB)`, or `memory()` in tests. */
   database: BetterAuthOptions['database'];
-  /** The Shared Cookie Domain, e.g. `.example.com`. Every origin under it
-   * is trusted; no other origin is. */
+  /**
+   * The Shared Cookie Domain, e.g. `.example.com`.
+   *
+   * Every origin under it is trusted; no other origin is.
+   */
   cookieDomain: string;
+  /**
+   * What the pages show.
+   *
+   * `name` is the product's, as in "Sign in to {name}". `logo` is an image URL,
+   * the favicon too. `accent` is one CSS colour, for the primary button.
+   */
   brand: Brand;
-  /** Accounts one browser may hold. @default 5 */
+  /** Accounts one browser may hold; 5 unless given. */
   maxAccounts?: number | undefined;
-  /** The User Admission Policy: `false` refuses the identity. */
+  /**
+   * The User Admission Policy: `false` refuses the identity.
+   *
+   * Asked about whoever is about to register, link, or sign in with Google.
+   */
   admit?: ((user: Candidate) => Awaitable<boolean>) | undefined;
-  /** Connects better-auth's hosted dashboard. Blank leaves it off. */
+  /**
+   * Connects better-auth's hosted dashboard.
+   *
+   * Blank leaves it off.
+   */
   dashApiKey?: string | undefined;
-  /** Turns on the Authorization Server Role. */
+  /**
+   * Turns on the Authorization Server Role.
+   *
+   * `resources` holds each Resource Server's URL, with the Scopes it
+   * understands and the words the Consent Screen and Home Page use for each.
+   */
   oauth?: { resources: OAuthResources } | undefined;
-  /** The schemes a native app is opened with when its sign-in sheet ends,
-   * such as `app.example.notes`: only these get a native sign-in's code.
-   * Absent or empty, native sign-in is off. */
+  /**
+   * The schemes a native app is opened with when its sign-in sheet ends, such
+   * as `app.example.notes`: only these get a native sign-in's code.
+   *
+   * Absent or empty, native sign-in is off.
+   */
   nativeSchemes?: ReadonlyArray<string> | undefined;
 }
 
 export const DEFAULT_MAX_ACCOUNTS = 5;
 
-/** How long the Cookie Cache vouches for a Sign-in without a database read. */
 export const COOKIE_CACHE_SECONDS = 300;
 
-/** OpenID's Scopes, always offered, in the words a User reads. */
 export const OPENID_SCOPES: Readonly<Record<string, string>> = {
   openid: 'Know who you are',
   profile: 'See your name and picture',
@@ -77,19 +97,13 @@ const parseUrl = (value: string, field: string) => {
 const isUnder = (hostname: string, domain: string) =>
   hostname === domain || hostname.endsWith(`.${domain}`);
 
-/** The config, checked, with what the worker derives from it. */
 export interface Resolved {
   config: AuthWorkerConfig;
   origin: string;
-  /** The Shared Cookie Domain without its leading dot. */
   domain: string;
   maxAccounts: number;
-  /** Every Scope the Authorization Server Role offers, with its words;
-   * undefined when the role is off. */
   scopes: Readonly<Record<string, string>> | undefined;
   resources: string[];
-  /** The native app schemes, lower-cased; empty when native sign-in is
-   * off. */
   nativeSchemes: ReadonlySet<string>;
   isTrustedOrigin: (origin: string | null) => boolean;
 }
@@ -132,7 +146,6 @@ export const resolveConfig = (config: AuthWorkerConfig): Resolved => {
     }
   }
 
-  // A custom scheme of its own (RFC 8252 §7.1), never a web one.
   const nativeSchemes = new Set(
     (config.nativeSchemes ?? []).map((scheme) => {
       const name = scheme.toLowerCase();
@@ -146,7 +159,6 @@ export const resolveConfig = (config: AuthWorkerConfig): Resolved => {
     }),
   );
 
-  // http only when the worker itself runs on http (local development).
   const protocols = new Set(['https:', url.protocol]);
   const isTrustedOrigin = (origin: string | null) => {
     if (!origin || origin === 'null') return false;
@@ -174,8 +186,6 @@ export const resolveConfig = (config: AuthWorkerConfig): Resolved => {
   };
 };
 
-/** better-auth's own form of the same trust rule, for its origin and
- * redirect checks. */
 export const trustedOriginPatterns = ({ origin, domain }: Resolved) => {
   const schemes = new Set(['https', new URL(origin).protocol.slice(0, -1)]);
   return [

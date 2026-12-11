@@ -4,10 +4,7 @@ import { Frame } from './shared/frame/frame.tsx';
 import { TaskHeading } from './shared/frame/heading.tsx';
 import { useRoot } from './shared/root.ts';
 
-/** A URL that names no page: what happened, and the way back. */
 export function NotFound({ path }: { path: string }) {
-  // Who is signed in is known only from a page drawn before this one: a
-  // signed-in visitor who came here directly is sent on by the Login Screen.
   const signedIn = Boolean(useRoot().last.current?.accounts.active);
   return (
     <Frame data={null}>

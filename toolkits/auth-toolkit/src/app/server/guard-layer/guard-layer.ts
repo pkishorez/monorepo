@@ -17,8 +17,6 @@ import { appendRefreshedCookies } from './refreshed-cookies.js';
 import { batchedRequests, credentialOf } from './batched-request.js';
 
 interface HttpGuardOptions {
-  /** Rewrites a guarded endpoint's response, given the Scopes its policy
-   * asks for: a Resource Server's `WWW-Authenticate` challenge. */
   readonly challenge?:
     | ((
         response: HttpServerResponse.HttpServerResponse,
@@ -27,12 +25,6 @@ interface HttpGuardOptions {
     | undefined;
 }
 
-/**
- * The Guard's server half for Effect RPC over `resolve`. A Batched RPC
- * Request is verified once per credential, and the Sign-in cookies
- * refreshed while verifying go on its response. A call that arrived
- * otherwise (a socket message, in-process) is verified on its own.
- */
 export const rpcGuardLayer = (resolve: Resolve): RpcGuard => {
   const stateOf = batchedRequests();
 
@@ -74,11 +66,6 @@ export const rpcGuardLayer = (resolve: Resolve): RpcGuard => {
   );
 };
 
-/**
- * The Guard's server half for Effect HttpApi over `resolve`. The Sign-in
- * cookies refreshed while verifying go on the response, and `challenge`,
- * when given, rewrites it.
- */
 export const httpGuardLayer = (
   resolve: Resolve,
   { challenge }: HttpGuardOptions = {},

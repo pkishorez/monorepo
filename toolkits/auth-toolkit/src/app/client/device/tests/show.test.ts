@@ -65,7 +65,6 @@ describe('showIn', () => {
         expect(fake.launched).toEqual([]);
         fake.press('o');
         expect(fake.launched).toEqual([login.url]);
-        // The login ended: the prompt is put away.
         yield* Fiber.interrupt(fiber);
       }),
     );

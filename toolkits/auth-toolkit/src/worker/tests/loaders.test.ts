@@ -14,12 +14,6 @@ import { makeAuthWorker } from '../service/service.js';
 import app from '../app.tsx';
 import server from '../pages/loaders.server.ts';
 
-/*
- * The pages drawn by the Auth Worker itself, from source: every page
- * arrives with its data in the first drawing, read from the request's
- * cookies, and no drawing or Loader answer ever carries a token.
- */
-
 const pages = handler({
   app,
   server,
@@ -58,7 +52,6 @@ const page = async (worker: Worker, path: string, cookie = '') => {
   return { response, html: await response.text() };
 };
 
-/** The page's saved History: what the browser hydrates and carries on from. */
 const saved = (html: string) =>
   /<script type="application\/json" id="kabuki-start">(.*?)<\/script>/s.exec(
     html,
@@ -67,7 +60,6 @@ const saved = (html: string) =>
 const twoAccounts = async (worker: Worker) => {
   const ada = await signIn(worker, 'ada@example.com');
   const mary = await signIn(worker, 'mary@example.com');
-  // Somewhere else Mary is signed in too.
   const laptop = await signIn(
     worker,
     'mary@example.com',
@@ -113,13 +105,11 @@ describe('the Home Page', () => {
     await grant(worker, mary.user.id);
     const { response, html } = await page(worker, '/', cookie);
     expect(response.status).toBe(200);
-    // Drawn: the Account, both Sign-ins and the app, with no skeleton.
     expect(html).toContain('mary@example.com');
     expect(html).toContain('You&#x27;re using it now');
     expect(html).toContain('acme-cli on mary-mbp');
     expect(html).toContain('Remove access for Claude');
     expect(html).not.toContain('aria-busy="true"');
-    // And saved for the browser to carry on from, every Account in it.
     expect(saved(html)).toContain('ada@example.com');
     for (const token of tokens) expect(html).not.toContain(token);
   });
@@ -160,7 +150,6 @@ describe('the Device Screen', () => {
       cookie,
     );
     expect(html).toContain('Sign in to acme-cli?');
-    // The hinted Account is picked, though Mary is active.
     expect(html).toContain(`checked="" value="${ada.user.id}"`);
     for (const token of tokens) expect(html).not.toContain(token);
     const { adapter } = await worker.auth.$context;
@@ -201,7 +190,6 @@ describe('the Login Screen', () => {
   });
 });
 
-/** An authorization's signed query, as oauth-provider sends the browser on with it. */
 const signedQuery = async (clientId: string) => {
   const params = new URLSearchParams({
     client_id: clientId,
@@ -222,7 +210,6 @@ const signedQuery = async (clientId: string) => {
   return params.toString();
 };
 
-/** The Loader RPC, as a browser's move asks it: no Referer, the place's params alone. */
 const load = async (
   worker: Worker,
   cookie: string,

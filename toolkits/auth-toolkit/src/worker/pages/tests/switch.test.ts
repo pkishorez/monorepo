@@ -12,13 +12,6 @@ import {
   wait,
 } from './harness.ts';
 
-/*
- * An Account Switch from this tab's Account menu is one transition: the
- * page shown stays, dimmed once the switch has been under way a moment,
- * until the new Account's data takes its place; it never blanks into a
- * loading screen in between.
- */
-
 type Switching = {
   readonly userId: string;
   readonly shownAt: number | null;
@@ -57,13 +50,11 @@ describe('an Account Switch from the Account menu', () => {
         const load = tab.hold('Home');
         choose(app, 'grace');
         yield* wait(50);
-        // Under way, not shown yet.
         expect(root(app).switching).toMatchObject({ shownAt: null });
         yield* wait(150);
         expect(root(app).switching?.shownAt).not.toBeNull();
         confirm();
         yield* wait(600);
-        // Confirmed, the new data still on its way: Ada's page stays.
         expect(root(app).switching?.step).toBe('confirmed');
         expect(homeResult(app)).toBe('Success');
         expect(shownData(app, 'Home')?.accounts.active).toBe('ada');

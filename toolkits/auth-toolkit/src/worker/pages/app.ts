@@ -9,31 +9,9 @@ import { Home, HomeLive } from './home.ts';
 import { Login, LoginLive } from './login.ts';
 import { Toasts } from './toasts.ts';
 
-/*
- * The root page: the Account menu's Account Switch and sign-outs, and the
- * toasts. Every page arrives with this browser's Accounts in its data; once
- * they change here, the page's data is no one's any more and is loaded
- * anew. Each page notices another tab's change itself (`followAccounts`).
- *
- * An Account Switch is one transition, timed as the Router times a move:
- *
- * 1. Chosen     the switch is asked of the Auth Worker; the page shown
- *               stays as it is.
- * 2. Shown      still under way after `SWITCH_DELAY`, the page is dimmed
- *               and still, the chosen Account spinning in the menu.
- * 3. Confirmed  the page's data is loaded anew for the new Account, held:
- *               what is shown stays until the new data takes its place.
- * 4. Landed     once shown, the switch stays shown `SWITCH_MINIMUM` at
- *               least, so it never flashes; then it is done, in a toast.
- *
- * A switch that fails changes nothing but the toast it says so in.
- */
-
 const Toast = Schema.Struct({ id: Schema.Number, text: Schema.String });
 
-/** How long a switch is under way before it shows, as the Router's `delay`. */
 export const SWITCH_DELAY = 150;
-/** How long a switch, once shown, stays shown at least, so it never flashes. */
 export const SWITCH_MINIMUM = 300;
 
 const switchTo = Command.make('switchTo', {
@@ -45,7 +23,6 @@ const switchTo = Command.make('switchTo', {
     }).pipe(failedAs),
 });
 
-/** Loads the page's data anew for the new Account, the data shown held until it lands. */
 const loadSwitched = Command.make('loadSwitched', {
   run: () =>
     Navigation.use((navigation) =>
@@ -79,14 +56,11 @@ function failedAs<A, R>(effect: Effect.Effect<A, { message: string }, R>) {
   );
 }
 
-/** How long a toast stays: long enough to read it. */
 const toastMillis = (text: string) =>
   Math.min(7000, 2500 + text.split(/\s+/).length * 250);
 
 const AppModel = Schema.Struct({
-  /** The Account an action is under way for, or `all`. */
   busy: Schema.NullOr(Schema.String),
-  /** The Account Switch under way: since when, when it showed, and how far it is. */
   switching: Schema.NullOr(
     Schema.Struct({
       userId: Schema.String,
@@ -128,10 +102,8 @@ const toasted = (model: Model, text: string): Model => ({
   nextToast: model.nextToast + 1,
 });
 
-/** The Account the page's data belonged to changed: it is loaded anew. */
 const anew = () => Router.reload({ anew: true });
 
-/** The switch is over: the new Account is shown, and said so. */
 const switched = (model: Model): Model =>
   model.switching
     ? toasted(
@@ -159,7 +131,6 @@ export const AppLive = App.build({
       }),
   },
   workers: {
-    // A switch still under way after the delay shows.
     showSwitch: {
       while: ({ model }) =>
         model.switching !== null &&
@@ -175,7 +146,6 @@ export const AppLive = App.build({
           yield* self.send({ _tag: 'SwitchShown' });
         }),
     },
-    // A switch that landed soon after it showed stays shown the minimum.
     endSwitch: {
       while: ({ model }) => model.switching?.step === 'landed',
       run: (self) =>

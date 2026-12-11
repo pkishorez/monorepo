@@ -43,9 +43,12 @@ export type Guarded<T> =
  * HttpApiGroup. */
 export type Guard = <T extends RpcTarget | HttpTarget>(target: T) => Guarded<T>;
 
-/** A Guard carrying an Authorization Policy, which is also the same check
- * as an Effect for use inside a handler. An interface, not an intersection,
- * so `pipe` still infers the target. */
+/**
+ * A Guard carrying an Authorization Policy, which is also the same check as an
+ * Effect for use inside a handler.
+ *
+ * An interface, not an intersection, so `pipe` still infers the target.
+ */
 export interface PolicyGuard extends Effect.Effect<void, Forbidden, User> {
   <T extends RpcTarget | HttpTarget>(target: T): Guarded<T>;
 }
@@ -61,8 +64,12 @@ const guard =
       ? httpMiddleware.with(policy)(target)
       : rpcMiddleware.with(policy)(target)) as never;
 
-/** Guards an Rpc, RpcGroup, HttpApiEndpoint or HttpApiGroup: it runs only
- * for a known caller. The nearest declaration wins. */
+/**
+ * Guards an Rpc, RpcGroup, HttpApiEndpoint or HttpApiGroup: it runs only for a
+ * known caller.
+ *
+ * The nearest declaration wins.
+ */
 const required: Guard = /*#__PURE__*/ guard();
 
 /** Guards it for an Access Token carrying every named Scope; `yield*` it
@@ -81,11 +88,12 @@ const policy = (invariant: Invariant, reason: string): PolicyGuard => {
 
 /**
  * The Guard, the contract both sides import, the same for Effect RPC and
- * Effect HttpApi: `Authz.required`, `Authz.scope` and `Authz.policy` guard
- * a call, `Authz.User` is who called, and the errors are what a guarded
- * call fails with. The server half is `auth.rpc()` or `auth.http()`
- * from `server`; the client half comes with the `client/browser` and
- * `client/device` Layers.
+ * Effect HttpApi: `Authz.required`, `Authz.scope` and `Authz.policy` guard a
+ * call, `Authz.User` is who called, and the errors are what a guarded call
+ * fails with.
+ *
+ * The server half is `auth.rpc()` or `auth.http()` from `server`; the client
+ * half comes with the `client/browser` and `client/device` Layers.
  */
 export const Authz = {
   required,
@@ -98,7 +106,6 @@ export const Authz = {
   AccountChanged,
 };
 
-/** The types of `Authz`'s classes, so `Authz.Unauthenticated` names the error too. */
 type UserService = User;
 type UnauthenticatedError = Unauthenticated;
 type ForbiddenError = Forbidden;

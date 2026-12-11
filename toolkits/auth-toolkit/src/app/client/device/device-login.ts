@@ -9,9 +9,7 @@ import {
 
 class Pending extends Data.TaggedError('Pending') {}
 
-/** How long the Auth Worker has to answer what a Device asks on its own: a
- * sign-out, or a check after a refused call. */
-export const ANSWER = Duration.seconds(5);
+export const ANSWER_TIMEOUT = Duration.seconds(5);
 
 const Code = Schema.Struct({
   device_code: Schema.String,
@@ -36,7 +34,6 @@ const Session = Schema.NullOr(
   }),
 );
 
-/** Where the Device Screen approves `code`, for the `account` hinted. */
 export const verificationUrl = (
   url: string,
   code: string,
@@ -48,8 +45,6 @@ export const verificationUrl = (
   return page.toString();
 };
 
-/** Device Login and the Sign-in token's life on one Auth Worker: a code for
- * `app`, polling until it is approved, who a token names, and revoking it. */
 export const deviceLogin = (
   worker: AuthWorkerApi,
   app: string,
@@ -57,7 +52,6 @@ export const deviceLogin = (
 ) => {
   const requestCode = worker.post('/device/code', { client_id: app }, Code);
 
-  // The schedule already keeps to the interval, so `slow_down` just waits.
   const awaitToken = (code: Code) =>
     worker
       .post(
@@ -115,7 +109,6 @@ export const deviceLogin = (
         ),
       );
 
-  /** The Account a Sign-in token names; null once its Sign-in is gone. */
   const whoIs = (token: string) =>
     worker.get('/get-session', Session, { bearer: token }).pipe(
       Effect.map((session): SourceAccount | null =>
@@ -130,13 +123,11 @@ export const deviceLogin = (
       ),
     );
 
-  /** Ends a Sign-in on the Auth Worker. Best effort, for five seconds at
-   * most: a Device signing out forgets the token either way. */
   const revoke = (token: string) =>
     Effect.ignore(
       worker
         .post('/sign-out', {}, Schema.Unknown, { bearer: token })
-        .pipe(Effect.timeout(ANSWER)),
+        .pipe(Effect.timeout(ANSWER_TIMEOUT)),
     );
 
   return { requestCode, awaitToken, whoIs, revoke };

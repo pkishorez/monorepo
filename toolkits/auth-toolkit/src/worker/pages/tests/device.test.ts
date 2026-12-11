@@ -12,11 +12,6 @@ import {
   twoAccounts,
 } from './harness.ts';
 
-/*
- * The Device Screen's answer is for the code it answered: a move to
- * another code, or to none, starts the question again.
- */
-
 const state = (app: Runtime) => find(app, 'Device')!.state;
 
 const withCodes = () => {

@@ -1,7 +1,3 @@
-// A fixture Auth Worker config for `auth generate` to introspect. It is the
-// superset of every plugin the toolkit supports, so the Migration Recipe is
-// role-independent; runtime values are throwaway.
-//
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2';
 import { drizzle } from 'drizzle-orm/better-sqlite3';

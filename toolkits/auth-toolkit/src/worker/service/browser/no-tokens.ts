@@ -1,11 +1,3 @@
-// ADR 0019: page JavaScript never holds a Sign-in token. better-auth hands
-// one back in several places (`session.token` in get-session, list-sessions
-// and list-device-sessions, `token` after a sign-in, the bearer plugin's
-// `set-auth-token` header), so every response leaving the worker loses them.
-// The exceptions issue a credential on purpose to a program that is not a
-// page: a Device's token after Device Login, the OAuth Client's tokens, and
-// the hosted dashboard's own API.
-
 const ISSUES_CREDENTIALS = (path: string) =>
   path === '/device/token' ||
   path.startsWith('/oauth2/') ||
@@ -26,7 +18,6 @@ const withoutTokenKeys = (value: unknown): unknown => {
 const isJson = (response: Response) =>
   response.headers.get('content-type')?.includes('json') === true;
 
-/** `apiPath` is the path below `/api/auth`. */
 export const withoutSessionTokens = async (
   response: Response,
   apiPath: string,

@@ -2,11 +2,6 @@ import { Check } from 'lucide-react';
 import type { Account } from '../../pages/api/index.ts';
 import { Avatar, Skeleton, cx } from '../shared/ui/index.ts';
 
-/*
- * The Approving Account: which of this browser's Accounts answers. Picking
- * one previews it only; the Active Account stays as it is. One Account is
- * shown as itself, with nothing to pick.
- */
 export function AccountPicker({
   label,
   accounts,
@@ -14,7 +9,6 @@ export function AccountPicker({
   disabled,
   onChoose,
 }: {
-  /** What the choice is for: "Approve as", "Allow as". */
   label: string;
   accounts: ReadonlyArray<Account>;
   chosen: Account | undefined;
@@ -92,7 +86,6 @@ function Identity({ account }: { account: Account }) {
   );
 }
 
-/** The picker while the page loads: as many rows as this browser had Accounts. */
 export function PickerPlaceholder({ count }: { count: number }) {
   const row = <Skeleton className="h-[60px] rounded-xl" />;
   return count <= 1 ? (
@@ -101,7 +94,6 @@ export function PickerPlaceholder({ count }: { count: number }) {
       {row}
     </div>
   ) : (
-    // A legend sits outside the rows' gap, 8px above them.
     <div>
       <Skeleton className="mb-2 h-5 w-24" />
       <div className="flex flex-col gap-1.5">

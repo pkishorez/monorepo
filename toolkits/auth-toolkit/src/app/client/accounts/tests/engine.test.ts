@@ -118,7 +118,6 @@ describe('makeAccounts', () => {
         states.push(yield* accounts.current);
         yield* accounts.signOutAll;
         states.push(yield* accounts.current);
-        // Nobody to sign out is nothing to do.
         yield* accounts.signOut();
         return states;
       }),
@@ -170,7 +169,6 @@ describe('makeAccounts', () => {
           keep: (snapshot) => Effect.sync(() => void kept.push(snapshot)),
         });
         yield* settle;
-        // An Auth Worker restarting answers signed out for a moment.
         answer = signedOut;
         const out = yield* accounts.check;
         answer = signedIn;
@@ -261,7 +259,6 @@ describe('makeAccounts', () => {
               };
             }),
         });
-        // Unchanged: nothing to tell.
         yield* accounts.check;
         yield* accounts.signIn();
         yield* apply({ active: null, accounts: [] });
@@ -272,8 +269,6 @@ describe('makeAccounts', () => {
     expect(state).toEqual(AccountsState.SignedOut({ accounts: [] }));
   });
 
-  /** A Source whose next read sees who is signed in now but answers only
-   * once `answer` is opened: a check slower than what follows it. */
   const slowRead = (initial: Snapshot) =>
     Effect.gen(function* () {
       const fake = fakeSource(initial);
@@ -366,8 +361,6 @@ describe('makeAccounts', () => {
     expect(state).toEqual(AccountsState.SignedOut({ accounts: [] }));
   });
 
-  /** A Source whose switches wait until `answer` is opened, and fail when
-   * `refuse` is set. */
   const slowSwitch = (initial: Snapshot) =>
     Effect.gen(function* () {
       const fake = fakeSource(initial);
@@ -569,7 +562,6 @@ describe('makeAccounts', () => {
         });
         const switching = yield* Effect.forkChild(accounts.switchTo(bob.id));
         yield* Effect.yieldNow;
-        // Another tab saw Ada active before this switch reached the server.
         const told = yield* Effect.forkChild(apply(both));
         yield* Effect.yieldNow;
         yield* slow.answer;
@@ -603,7 +595,6 @@ describe('makeAccounts', () => {
         const queued = yield* Effect.forkChild(accounts.switchTo(ada.id));
         yield* Effect.yieldNow;
         yield* Fiber.interrupt(queued);
-        // Another tab saw Ada active before Bob's switch reached the server.
         const told = yield* Effect.forkChild(apply(both));
         yield* Effect.yieldNow;
         yield* slow.answer;

@@ -8,20 +8,15 @@ import {
 import { AuthWorkerRejected, AuthWorkerUnavailable } from './accounts.js';
 import { authWorkerApiUrl } from '../../../shared/index.js';
 
-/** Why a call to the Auth Worker failed. */
 export type AuthWorkerFailure = AuthWorkerUnavailable | AuthWorkerRejected;
 
 interface Options {
-  /** Sent on every call: a Device names itself to the Home Page with it. */
   readonly userAgent?: string;
-  /** `'include'` sends the browser's cookie. */
   readonly credentials?: RequestCredentials;
 }
 
 interface Call {
-  /** Sent as `Authorization: Bearer`. */
   readonly bearer?: string;
-  /** Statuses besides 2xx whose body is still the answer. */
   readonly accept?: ReadonlyArray<number>;
 }
 
@@ -30,8 +25,6 @@ const Refusal = Schema.Struct({
   code: Schema.optionalKey(Schema.String),
 });
 
-/** JSON calls to an Auth Worker's API (`${url}/api/auth`), each failure
- * named: unreachable, unavailable (5xx), rejected (4xx) or unreadable. */
 export const authWorkerApi = (url: string, options: Options = {}) =>
   Effect.map(HttpClient.HttpClient, (client) => {
     const init: RequestInit = options.credentials

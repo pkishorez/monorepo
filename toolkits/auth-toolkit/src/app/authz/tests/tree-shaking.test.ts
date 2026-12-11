@@ -4,16 +4,6 @@ import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'vite';
 import { describe, expect, it } from 'vitest';
 
-/*
- * What an app does not ship for using auth-toolkit's Guard: neither the
- * contract (the root, used on RPC or HttpApi targets) nor the RPC server
- * half brings Effect's HttpApiBuilder, the contract brings none of
- * rpc-toolkit's Transports, and no real door brings the fake. Each case bundles a small entry with Vite,
- * nothing external, importing the package by the names consumers use:
- * every `exports` entry is resolved to the source file its `dist` file is
- * built from, and rpc-toolkit is its built `dist`, as consumers get it.
- */
-
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const pkg = JSON.parse(
   readFileSync(path.join(root, 'package.json'), 'utf8'),
@@ -78,9 +68,7 @@ const bundle = async (code: string) => {
   };
 };
 
-// Effect HttpApi's server builder, and rpc-toolkit's Transports.
 const HTTP_API_BUILDER = '/effect/dist/http-api/HttpApiBuilder.';
-// The fake, which no real door may carry, and the mark it carries.
 const FAKE = '/auth-toolkit/src/app/fake/';
 const FAKE_MARK = 'kestack-fake';
 const TRANSPORTS = [

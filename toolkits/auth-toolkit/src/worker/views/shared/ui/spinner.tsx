@@ -1,6 +1,5 @@
 import { cx } from './cx.ts';
 
-/** A quiet spinner, still when the visitor asks for less motion. */
 export function Spinner({ className }: { className?: string }) {
   return (
     <svg

@@ -10,7 +10,6 @@ import {
 } from './shared/frame/heading.tsx';
 import { Unready, useWaited } from './shared/frame/unready.tsx';
 
-/** A sign-in that failed: what happened, then the way back, keeping `return_to`. */
 export const ErrorView = View.make(ErrorPageLive, (self) => {
   const { props } = self;
   const { loader } = self.data;

@@ -2,7 +2,6 @@ import { CircleAlert, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cx } from './cx.ts';
 
-/** Says what went wrong, or what to know before going on: icon and words, never colour alone. */
 export function Notice({
   tone = 'error',
   children,

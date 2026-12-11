@@ -42,7 +42,6 @@ const NOT_ADMITTED = {
   errorDescription: 'This account cannot sign in here.',
 };
 
-// The User Admission Policy, asked of every identity before it signs in.
 const admission = (
   admit: NonNullable<AuthWorkerConfig['admit']>,
 ): ValidateUserInfo => {
@@ -183,7 +182,5 @@ export const makeAuthWorker = (
   return { auth, handler };
 };
 
-/** The Auth Worker. From source it serves no pages; the built
- * `@kestack/auth-toolkit/worker` door pairs it with them. */
 export const authWorker = (config: AuthWorkerConfig): AuthWorker =>
   makeAuthWorker(config);

@@ -14,8 +14,6 @@ export const config = {
   brand: { name: 'Example' },
 } satisfies Omit<AuthWorkerConfig, 'database'>;
 
-/** `make` for a test file, over a fresh Primary Database each time. The
- * test passes `memory` in, so this helper imports nothing but the worker. */
 export const makeWith =
   (database: () => AuthWorkerConfig['database']) =>
   (overrides: Partial<AuthWorkerConfig> = {}) =>
@@ -26,9 +24,6 @@ export type Worker = ReturnType<typeof authWorker>;
 export const CHROME_MAC =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
 
-/** Signs a User in the way a browser ends up after Google: a Session in the
- * Primary Database, its signed token as the session cookie, and the same
- * under the Account's own multi-session cookie. */
 export const signIn = async (
   worker: Worker,
   email: string,
@@ -79,7 +74,6 @@ export const post = (
     }),
   );
 
-/** A POST the way a program sends it: no Origin, no Sec-Fetch headers. */
 export const postAsProgram = (
   worker: Worker,
   path: string,
@@ -94,11 +88,8 @@ export const postAsProgram = (
     }),
   );
 
-/** The headers of a call from the Auth Worker's own pages. */
 export const fromPages = (cookie: string) => ({ cookie, origin: baseURL });
 
-/** The browser's cookies after a response: each Set-Cookie replaces or
- * expires the cookie of its name. */
 export const applyCookies = (cookie: string, response: Response) => {
   const jar = new Map(
     cookie

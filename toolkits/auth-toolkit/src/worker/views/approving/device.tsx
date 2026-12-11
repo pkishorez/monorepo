@@ -15,13 +15,6 @@ import {
 import { useRoot } from '../shared/root.ts';
 import { Unready, useWaited } from '../shared/frame/unready.tsx';
 
-/*
- * The Device Screen. A link with the code goes straight to "Sign in to
- * {app}?", the code looked up before the page arrives; a visit by hand asks
- * for the code first. Every failure says what happened and leaves a way on.
- */
-
-/** `ABCDEFGH` reads as `ABCD-EFGH`, as most devices print it. */
 const spaced = (code: string) =>
   /^[A-Z0-9]{8}$/i.test(code) ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
 
@@ -35,7 +28,6 @@ function Entering({
   code: string;
   failure: string | null;
   product: string;
-  /** The code entered is being looked up. */
   checking: boolean;
   onCode: (code: string) => void;
 }) {
@@ -87,7 +79,6 @@ function Entering({
   );
 }
 
-/** The question while it loads: its heading, the code, who approves, the answers. */
 function DevicePlaceholder() {
   const last = useRoot().last.current;
   const product = last?.brand.name ?? 'your';

@@ -85,7 +85,6 @@ describe('Device Login', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(Date.now() + 10_000);
 
-    // Approving requires the signed-in User to have looked the code up first.
     const pending = await get(
       handler,
       `/device?user_code=${code.user_code}`,

@@ -12,13 +12,9 @@ const CORS = {
 const resourcePath = (resource: string) =>
   new URL(resource).pathname.replace(/\/$/, '');
 
-/** Where an OAuth Client reads this Resource Server's Protected Resource
- * Metadata (RFC 9728), named in every challenge. */
 const metadataUrl = (resource: string) =>
   `${new URL(resource).origin}${WELL_KNOWN}${resourcePath(resource)}`;
 
-/** Serves the Protected Resource Metadata at both RFC 9728 paths, readable
- * from any origin. */
 export const protectedResourceMetadata = (options: {
   readonly resource: string;
   readonly issuer: string;
@@ -53,8 +49,6 @@ export const protectedResourceMetadata = (options: {
     : Layer.merge(route(WELL_KNOWN), route(`${WELL_KNOWN}${path}`));
 };
 
-/** `response` with the `WWW-Authenticate` challenge an OAuth Client follows
- * when it is a 401 (sign in) or a 403 (ask for more Scopes). */
 export const withChallenge = (
   response: HttpServerResponse.HttpServerResponse,
   resource: string,

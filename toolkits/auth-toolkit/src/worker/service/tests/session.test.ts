@@ -23,7 +23,6 @@ describe('database sessions', () => {
     expect(signOut.status).toBe(200);
     const context = await writer.auth.$context;
     expect(await context.internalAdapter.findSession(ada.token)).toBeNull();
-    // Replay the token without a cookie cache: revocation is read from the DB.
     expect(await (await readSession()).json()).toBeNull();
   });
 });

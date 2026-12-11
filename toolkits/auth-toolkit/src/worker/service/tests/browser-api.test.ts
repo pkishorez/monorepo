@@ -18,7 +18,6 @@ import {
 
 const make = makeWith(memory);
 
-/** Two Accounts in one browser, Mary active. */
 const twoAccounts = async (worker: Worker = make()) => {
   const ada = await signIn(worker, 'ada@example.com');
   const mary = await signIn(worker, 'mary@example.com');
@@ -241,7 +240,6 @@ describe('Sign-ins', () => {
 });
 
 describe('acting on the Account the page shows', () => {
-  // The page shows Ada's lists; another tab has since switched to Mary.
   it('refuses to sign out everywhere else for another Account', async () => {
     const { worker, ada, mary, cookie } = await twoAccounts();
     const cli = await signIn(worker, 'mary@example.com', 'acme-cli/1.0 (box)');
@@ -389,7 +387,6 @@ describe('the Device Screen', () => {
   it('takes back a code another Account of this browser claimed', async () => {
     const { worker, ada, mary, cookie } = await twoAccounts();
     const code = await deviceCode(worker);
-    // better-auth's own lookup claims the code for the Active Account.
     await get(worker, `/device?user_code=${code.user_code}`, { cookie });
     expect((await deviceRecord(worker, code.user_code))?.userId).toBe(
       mary.user.id,
@@ -459,8 +456,6 @@ const withOAuth = () =>
 const base64url = (bytes: ArrayBuffer) =>
   Buffer.from(bytes).toString('base64url');
 
-/** Registers a client and starts an authorization in the browser: the
- * worker sends it to the Consent Screen with a signed query. */
 const startAuthorization = async (worker: Worker, cookie: string) => {
   const client = await body<{ client_id: string }>(
     await post(worker, '/oauth2/register', {
@@ -618,7 +613,6 @@ describe('Grants', () => {
         ],
       }),
     ]);
-    // Mary, active in the other cookie, has none and cannot remove Ada's.
     expect(await body(await get(worker, '/grants', { cookie }))).toEqual({
       grants: [],
     });
@@ -833,7 +827,6 @@ describe('who may call', () => {
       expect(polled.status).toBe(403);
       expect(await polled.text()).not.toContain('access_token');
     }
-    // The program still gets its token.
     const issued = await body<{ access_token?: string }>(
       await postAsProgram(
         worker,

@@ -11,18 +11,10 @@ import {
 } from './api/index.ts';
 import { router } from './router.ts';
 
-/*
- * Every page arrives with its data: the Auth Worker is the server, so each
- * Loader reads this browser's Accounts, Sign-ins, Grants and requests in
- * process, from the request's cookies, through what the worker hands its
- * pages. Nothing read here carries a token (ADR 0019).
- */
-
 class Pages extends Context.Service<Pages, PagesEnv>()(
   '@kestack/auth-toolkit/pages/Pages',
 ) {}
 
-/** A read's failure, as its endpoint would answer it. */
 interface Failure {
   readonly code: string;
   readonly message: string;
@@ -45,11 +37,9 @@ const read = <A>(run: (reads: PagesEnv['reads']) => Promise<A>) =>
     });
   });
 
-/** A read the page can't be drawn without: its failure breaks the page. */
 const must = <A>(run: (reads: PagesEnv['reads']) => Promise<A>) =>
   read(run).pipe(Effect.orDie);
 
-/** What every page is drawn with: the pages context and this browser's Accounts. */
 const visit = (request: Request) =>
   Effect.gen(function* () {
     const env = yield* Pages;
@@ -62,7 +52,6 @@ const visit = (request: Request) =>
     } satisfies PageData;
   });
 
-/** The app a Login continues to: an OAuth Client's, or a Device's. */
 const continuing = (search: string, returnTo: string | undefined) =>
   Effect.gen(function* () {
     if (signedOAuthQuery(search)) {
@@ -79,7 +68,6 @@ const continuing = (search: string, returnTo: string | undefined) =>
   }).pipe(Effect.orElseSucceed(() => null));
 
 const loaders = router.loaders({
-  // Signed out, the Home Page is the Login Screen's to show.
   Home: (_, request) =>
     Effect.gen(function* () {
       const page = yield* visit(request);
@@ -96,7 +84,6 @@ const loaders = router.loaders({
       );
       return { ...page, signIns: [...signIns], grants: [...grants] };
     }),
-  // Signed in with nothing to continue or add: back where `return_to` says.
   Login: (query, request) =>
     Effect.gen(function* () {
       const page = yield* visit(request);
@@ -116,8 +103,6 @@ const loaders = router.loaders({
         continuing: yield* continuing(query.search ?? '', query.return_to),
       };
     }),
-  // Looks the code up without claiming it: better-auth binds a code to the
-  // first signed-in viewer of `/device/verify`, so that waits for Approve.
   Device: (query, request) =>
     Effect.gen(function* () {
       const page = yield* visit(request);
@@ -131,7 +116,6 @@ const loaders = router.loaders({
       );
       return { ...page, lookup };
     }),
-  // The signed request is the page's whole query, as its address gives it.
   Consent: (query, request) =>
     Effect.gen(function* () {
       const page = yield* visit(request);
@@ -155,7 +139,6 @@ const loaders = router.loaders({
   Error: (_, request) => visit(request),
 });
 
-// The worker hands each request its own pages context, as its env.
 export default Start.server({
   visitor: Layer.effect(Pages, Start.env<PagesEnv>()),
 }).loaders(loaders);

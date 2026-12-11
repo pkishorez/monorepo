@@ -6,18 +6,8 @@ import { AccountMenu } from './account-menu.tsx';
 import { useRoot } from '../root.ts';
 import { ThemeToggle } from './theme.tsx';
 
-/*
- * What every page is drawn in, the same on every page: a header with the
- * product's name, the Theme toggle and, once signed in, the Account menu;
- * and the page's column, top-aligned at the same height everywhere.
- * `account` is the Home Page's 640px column; `task` is a single task's
- * 400px one (sign in, approve, an error).
- */
-
-/** Only a colour: anything that could close the rule is dropped. */
 const safeColor = (value: string) => value.replace(/[;{}<>\\]/g, '');
 
-/** The product's logo, or its first letter on the accent. */
 function BrandMark({ brand }: { brand: Brand }) {
   return brand.logo ? (
     <img
@@ -45,16 +35,13 @@ export function Frame({
   waited = false,
   children,
 }: {
-  /** The page's data; null while it loads, or on the not-found page. */
   data: PageData | null;
   layout?: 'account' | 'task';
-  /** The data took the place of a loading screen: it fades in, unless the visitor asks for less motion. */
   waited?: boolean;
   children: ReactNode;
 }) {
   const root = useRoot();
   const still = useReducedMotion();
-  // Loading, the page keeps the brand it was drawn in.
   if (data) root.last.current = data;
   const chrome = data ?? root.last.current;
   const switching = root.switching?.shown === true;
@@ -88,7 +75,6 @@ export function Frame({
               cookieDomain={chrome.cookieDomain}
             />
           ) : null}
-          {/* Signed in, the menu's slot is held while the page loads, so nothing moves. */}
           {active || (!data && chrome?.accounts.active) ? (
             <div className="grid size-11 place-items-center">
               {data && active ? (
@@ -102,7 +88,6 @@ export function Frame({
           ) : null}
         </div>
       </header>
-      {/* An Account Switch under way: what is shown is still the Account before's, dimmed and still until the new one's takes its place. */}
       <main
         inert={switching}
         aria-busy={switching ? true : undefined}

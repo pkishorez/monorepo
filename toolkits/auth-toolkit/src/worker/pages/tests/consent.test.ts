@@ -11,12 +11,6 @@ import {
   twoAccounts,
 } from './harness.ts';
 
-/*
- * The Consent Screen's "Sign in to continue", with no Account here: the
- * Login Screen it moves to keeps the authorization's signed query whole,
- * so the sign-in comes back to the same request.
- */
-
 const SIGNED =
   'client_id=notes&redirect_uri=https%3A%2F%2Fnotes.example%2Fcb&scope=openid+notes%3Aread&state=xyz&ba_iat=1&ba_param=ba_iat&ba_param=client_id&ba_param=redirect_uri&ba_param=scope&ba_param=state&sig=abc';
 
@@ -33,7 +27,6 @@ describe('Sign in to continue', () => {
         expect(request?._tag).toBe('Found');
         const href = signInToContinue(request.query);
         const { route } = router.read(href);
-        // As the Router writes the address it moves to.
         expect(new URLSearchParams(router.path(route).split('?')[1])).toEqual(
           new URLSearchParams(SIGNED),
         );

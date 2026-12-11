@@ -210,7 +210,6 @@ describe('authWorker', () => {
         maxAccounts: expected,
         cookieDomain: 'example.com',
         origin: 'https://auth.example.com',
-        // Functions, read in-process; JSON drops them.
         reads: {},
       });
     },

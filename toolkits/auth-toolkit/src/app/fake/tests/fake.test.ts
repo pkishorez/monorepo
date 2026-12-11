@@ -15,7 +15,6 @@ import { Accounts, AccountsState } from '../../client/accounts/index.js';
 import { fakeAccounts, fakeGuard, fakeSignIn, fakeSigning } from '../index.js';
 import { fakeToken } from '../token.js';
 
-/** Signs in whoever is next in line, as a test's stand-in for a dialog. */
 const queue = (...choices: Array<{ email: string; name?: string } | null>) =>
   Effect.sync(() => choices.shift() ?? null);
 

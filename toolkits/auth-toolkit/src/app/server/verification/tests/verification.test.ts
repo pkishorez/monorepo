@@ -16,7 +16,6 @@ import { resolver, type Target } from '../verification.js';
 const url = 'https://auth.example.com';
 const resource = 'https://api.example.com';
 const jwt = 'eyJhbGciOiJFZERTQSJ9.eyJzdWIiOiJ1MSJ9.c2ln';
-// better-auth's client hands the expiry over as JSON gives it.
 const session = { id: 's1', expiresAt: '2030-01-01T00:00:00.000Z' };
 const signIn = { id: 's1', expiresAt: new Date(session.expiresAt) };
 const user = { id: 'u1', email: 'ada@example.com', name: 'Ada' };

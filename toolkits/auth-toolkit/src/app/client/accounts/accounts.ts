@@ -11,7 +11,11 @@ export {
   type AccountsError,
 } from './errors.js';
 
-/** A User signed in on this client. Never carries a token. */
+/**
+ * A User signed in on this client.
+ *
+ * Never carries a token.
+ */
 export interface Account {
   readonly id: string;
   readonly email: string;
@@ -19,52 +23,72 @@ export interface Account {
   readonly image: string | null;
 }
 
-/** Who is signed in on this client.
- *
- * - `Checking`: not confirmed yet; `last` is the Active Account last seen
- *   here, when the client remembers one.
- * - `SignedIn`: the Active Account and every Account, in sign-in order.
- *   `switchingTo` is the Account an Account Switch under way makes active:
- *   `active` stays the Active Account, and every call acts as it, until the
- *   switch is confirmed.
- * - `SignedOut`: no Active Account. `accounts` are those still signed in
- *   here, in sign-in order, none of them active: an Active Account whose
- *   Sign-in ended leaves the others as they were, for the User to pick. */
+/** Who is signed in on this client. */
 export type AccountsState = Data.TaggedEnum<{
+  /**
+   * Not confirmed yet.
+   *
+   * `last` is the Active Account last seen here, when the client remembers one.
+   */
   Checking: { readonly last?: Account };
+  /**
+   * The Active Account and every Account, in sign-in order.
+   *
+   * `switchingTo` is the Account an Account Switch under way makes active.
+   * Until it is confirmed, `active` stays active and every call acts as it.
+   */
   SignedIn: {
     readonly active: Account;
     readonly accounts: ReadonlyArray<Account>;
     readonly switchingTo?: Account;
   };
+  /**
+   * No Active Account.
+   *
+   * `accounts` are those still signed in here, none of them active. They are
+   * left when the Active Account's Sign-in ends, for the User to pick from.
+   */
   SignedOut: { readonly accounts: ReadonlyArray<Account> };
 }>;
 
 export const AccountsState = /*#__PURE__*/ Data.taggedEnum<AccountsState>();
 
-/** How to sign one more Account in. A Browser uses `provider` and
- * `returnTo` (a sign-in sheet needs no `returnTo`); a Device uses `account`
- * and `open`. Each ignores the rest. */
+/**
+ * How to sign one more Account in.
+ *
+ * A Browser uses `provider` and `returnTo` (a sign-in sheet needs no
+ * `returnTo`); a Device uses `account` and `open`. Each ignores the rest.
+ */
 export interface SignInOptions {
-  /** Browser: signs in with this identity provider at once, from the
-   * app's own screen, without the Login Screen: the page leaves for it,
-   * and it comes back to `returnTo`. A sign-in it fails lands on the Login
-   * Screen, saying why. Under the Sign-in fake, the same as without it. */
+  /**
+   * Browser: signs in with this identity provider at once, from the app's own
+   * screen, without the Login Screen: the page leaves for it, and it comes
+   * back to `returnTo`.
+   *
+   * A sign-in it fails lands on the Login Screen, saying why. Under the
+   * Sign-in fake, the same as without it.
+   */
   readonly provider?: 'google';
   /** Browser: where the sign-in comes back to; unless given, the
    * `browser` Layer's own `returnTo`, else the current page. */
   readonly returnTo?: string;
   /** Device: the email the Device Screen should approve as. */
   readonly account?: string;
-  /** Device: `'prompt'` prints the link and code and opens the browser when
-   * `o` is pressed; `'auto'` opens it at once. Without a terminal, both only
-   * print. */
+  /**
+   * Device: `'prompt'` prints the link and code and opens the browser when `o`
+   * is pressed; `'auto'` opens it at once.
+   *
+   * Without a terminal, both only print.
+   */
   readonly open?: 'prompt' | 'auto';
 }
 
-/** The Accounts signed in on this client, and signing them in and out. The
- * same for a Browser (`client/browser`) and a Device (`client/device`), so
- * app code is the same for both. */
+/**
+ * The Accounts signed in on this client, and signing them in and out.
+ *
+ * The same for a Browser (`client/browser`) and a Device (`client/device`), so
+ * app code is the same for both.
+ */
 export class Accounts
   extends /*#__PURE__*/ Context.Service<
     Accounts,
@@ -75,29 +99,41 @@ export class Accounts
       readonly current: Effect.Effect<AccountsState>;
       /** Asks again who is signed in, and answers the new state. */
       readonly check: Effect.Effect<AccountsState, AccountsError>;
-      /** Signs one more Account in and makes it active. A Browser leaves the
-       * page for the Login Screen, or for the identity provider at once
-       * (`provider`), so it never completes, unless it has a sign-in sheet
-       * (a native app's), where it completes in place once the person
-       * signs in there, or fails `SignInCancelled` when they close it; a
-       * Device completes once its Device Login is approved. */
+      /**
+       * Signs one more Account in and makes it active.
+       *
+       * A Browser leaves the page for the Login Screen, or for the identity
+       * provider at once (`provider`), so it never completes, unless it has a
+       * sign-in sheet (a native app's), where it completes in place once the
+       * person signs in there, or fails `SignInCancelled` when they close it;
+       * a Device completes once its Device Login is approved.
+       */
       readonly signIn: (
         options?: SignInOptions,
       ) => Effect.Effect<void, AccountsError>;
-      /** Makes another signed-in Account the Active Account. While it is
-       * under way the state is `SignedIn` with `switchingTo`; once confirmed,
-       * `SignedIn` with the new Active Account. A switch that fails leaves
-       * the state as it was, without `switchingTo`, and fails. */
+      /**
+       * Makes another signed-in Account the Active Account.
+       *
+       * While it is under way the state is `SignedIn` with `switchingTo`; once
+       * confirmed, `SignedIn` with the new Active Account. A switch that fails
+       * leaves the state as it was, without `switchingTo`, and fails.
+       */
       readonly switchTo: (userId: string) => Effect.Effect<void, AccountsError>;
-      /** Signs one Account out, the active one unless given. Signing out the
-       * Active Account makes the next one active, if any. */
+      /**
+       * Signs one Account out, the active one unless given.
+       *
+       * Signing out the Active Account makes the next one active, if any.
+       */
       readonly signOut: (userId?: string) => Effect.Effect<void, AccountsError>;
       /** Signs every Account out. */
       readonly signOutAll: Effect.Effect<void, AccountsError>;
     }
   >()('@kestack/auth-toolkit/Accounts') {}
 
-/** What a client provides its app: `Accounts`, and the signing of every
- * guarded RPC and HttpApi call. `browser()`, `device()` and `fakeAccounts()`
- * each give one. */
+/**
+ * What a client provides its app: `Accounts`, and the signing of every guarded
+ * RPC and HttpApi call.
+ *
+ * `browser()`, `device()` and `fakeAccounts()` each give one.
+ */
 export type AccountsLayer = Layer.Layer<Accounts | Signing>;

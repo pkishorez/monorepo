@@ -97,7 +97,6 @@ describe('verifyAccessToken', () => {
       'fetch',
       vi.fn(async () => new Response('down', { status: 503 })),
     );
-    // Keys are cached per issuer, so an issuer no other test has used.
     await expect(
       verifyAccessToken(
         'https://auth-down.example.com',

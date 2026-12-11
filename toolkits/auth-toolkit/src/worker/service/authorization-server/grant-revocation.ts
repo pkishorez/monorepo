@@ -12,11 +12,8 @@ const isDeleteConsent = (ctx: { path?: string }) =>
 const consentId = (ctx: { body?: unknown }) =>
   (ctx.body as { id?: string } | undefined)?.id;
 
-/** Deleting a Grant also revokes its tokens; the provider only deletes the
- * Grant. JWT access tokens still live until they expire. */
 export const grantRevocation = (): BetterAuthPlugin => {
-  // The Grant is gone by the after hook, so the before hook remembers it.
-  const deleting = new Map<string, Consent>();
+  const consentsBeingDeleted = new Map<string, Consent>();
   return {
     id: 'grant-revocation',
     hooks: {
@@ -31,7 +28,7 @@ export const grantRevocation = (): BetterAuthPlugin => {
                 model: 'oauthConsent',
                 where: [{ field: 'id', value: id }],
               }));
-            if (id && consent) deleting.set(id, consent);
+            if (id && consent) consentsBeingDeleted.set(id, consent);
           }),
         },
       ],
@@ -40,9 +37,9 @@ export const grantRevocation = (): BetterAuthPlugin => {
           matcher: isDeleteConsent,
           handler: createAuthMiddleware(async (ctx) => {
             const id = consentId(ctx);
-            const consent = id && deleting.get(id);
+            const consent = id && consentsBeingDeleted.get(id);
             if (!id || !consent) return;
-            deleting.delete(id);
+            consentsBeingDeleted.delete(id);
             if (isAPIError(ctx.context.returned)) return;
             const where = [
               { field: 'userId', value: consent.userId },

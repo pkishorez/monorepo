@@ -16,19 +16,25 @@ const accounts = definition
   .singleEntity(KnownAccounts)
   .default({ active: null, accounts: [] });
 
-/** Where a Browser remembers the Accounts last signed in, without tokens.
- * Bind it to a StdTable adapter (IDB keeps them across reloads) and pass
- * the binding's Layer as `cache`. */
+/**
+ * Where a Browser remembers the Accounts last signed in, without tokens.
+ *
+ * Bind it to a StdTable adapter (IDB keeps them across reloads) and pass the
+ * binding's Layer as `cache`.
+ */
 export const browserAccountsTable = StdTable.make(definition, { accounts });
 
 export type CacheStorage = Layer.Layer<
   StdTableService<typeof browserAccountsTable.meta.logicalName>
 >;
 
-/** The Accounts the `cache` remembers as last signed in, without tokens, in
- * sign-in order: none when it remembers none or cannot be read. For an app
- * that shows them before the first check answers, as `Checking { last }`
- * names only the Active Account. */
+/**
+ * The Accounts the `cache` remembers as last signed in, without tokens, in
+ * sign-in order: none when it remembers none or cannot be read.
+ *
+ * For an app that shows them before the first check answers, as `Checking {
+ * last }` names only the Active Account.
+ */
 export const rememberedAccounts: Effect.Effect<
   Snapshot['accounts'],
   never,
@@ -38,10 +44,12 @@ export const rememberedAccounts: Effect.Effect<
   Effect.catchCause(() => Effect.succeed([])),
 );
 
-/** The Snapshot last signed in, null when none is remembered, and keeping a
- * new one: one signed in, or one signed out to forget it (the engine says
- * which, see its `keep`). A cache that fails is a cache that missed, and
- * says so as a warning. */
+/**
+ * The Snapshot last signed in, null when none is remembered, and keeping a new
+ * one: one signed in, or one signed out to forget it.
+ *
+ * A cache that fails is a cache that missed, and says so as a warning.
+ */
 export const makeCache = Effect.gen(function* () {
   const table =
     yield* Effect.context<

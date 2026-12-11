@@ -7,14 +7,12 @@ const tiles = {
   warning: 'bg-warning-soft text-warning',
 };
 
-/** What a task page says first: a 44px mark, the question or outcome, one line of why. */
 export function TaskHeading({
   mark,
   tone = 'neutral',
   title,
   lead,
 }: {
-  /** An icon, drawn in a tile of `tone`; or a 44px ClientMark, drawn as is. */
   mark: ReactNode;
   tone?: keyof typeof tiles | 'none';
   title: string;
@@ -42,12 +40,10 @@ export function TaskHeading({
   );
 }
 
-/** A TaskHeading still loading: its mark's tile and its words as bars, as they will lie. */
 export function TaskHeadingPlaceholder({
   title,
   lead,
 }: {
-  /** Words as long as the title will be. */
   title: string;
   lead?: string;
 }) {

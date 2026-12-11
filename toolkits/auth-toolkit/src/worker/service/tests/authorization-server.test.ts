@@ -67,7 +67,6 @@ describe('Authorization Server Role', () => {
       0,
     );
 
-    // The JWT plugin's own user-token route stays closed.
     const token = await get(handler, '/token');
     expect(token.status).toBe(404);
   });

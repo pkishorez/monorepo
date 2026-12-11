@@ -1,5 +1,3 @@
-// Runs after `vite build`: embeds the client assets and wraps the Kabuki
-// Start server bundle so `@kestack/auth-toolkit/worker` can serve the pages itself.
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,9 +25,6 @@ const walk = (dir: string): string[] =>
     return statSync(path).isDirectory() ? walk(path) : [path];
   });
 
-// workerd has no import.meta.url, so a CommonJS dependency inlined next to an
-// external `require` crashes every request. Keep such packages external by
-// listing them as dependencies of this package.
 const requiring = walk(join(root, 'ssr')).filter((path) =>
   readFileSync(path, 'utf8').includes('createRequire('),
 );

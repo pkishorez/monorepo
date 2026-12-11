@@ -5,6 +5,7 @@ import {
   AccountChanged,
   bearerToken,
   EXPECT_USER,
+  type Forbidden,
   Unauthenticated,
   Unavailable,
   type Policy,
@@ -13,14 +14,11 @@ import {
 import type { Resolution, Resolve } from '../contract/index.js';
 import { cookieChanges } from './refreshed-cookies.js';
 
-/** A request carrying only `headers`, as the Resolver reads it. */
 export const requestOf = (headers: Readonly<Record<string, string>>) =>
   new Request('http://auth.local', { headers: Object.entries(headers) });
 
 type Attributes = Readonly<Record<string, unknown>>;
 
-/** Runs the Resolver for one call, logging what it found and failing
- * Unavailable when the Auth Worker could not be asked. */
 export const identify = (
   resolve: Resolve,
   request: Request,
@@ -67,11 +65,6 @@ export const identify = (
     Effect.withSpan('auth.verify_session', { attributes }),
   );
 
-/**
- * Applies the Guard to one call's caller: Unauthenticated for nobody,
- * AccountChanged when a cookie caller's User is not the one its
- * `expect-user` names (a bearer caller's is ignored), then the policy.
- */
 export const admit = (
   resolved: Resolution | null,
   request: Request,

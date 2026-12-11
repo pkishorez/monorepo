@@ -5,21 +5,6 @@ import { loginHref, type Account } from '../../../pages/api/index.ts';
 import { Avatar, Spinner, cx } from '../ui/index.ts';
 import { useRoot } from '../root.ts';
 
-/*
- * The Account menu: at the top right of a signed-in page, after the Theme
- * toggle. On top, on its own surface, the Active Account and a quiet
- * "Sign out" for it alone. Then the other Accounts: choosing one makes it
- * the Active Account, here and in every First-Party app. Then adding one,
- * and signing out of them all. Signing out of another Account is
- * switching to it, then "Sign out".
- *
- * A Base UI Menu: arrow keys, Home/End and typing a name move through the
- * items; Escape closes and focus goes back to the avatar. An action stays
- * open on its item, busy, until it is done. An Account Switch shows only
- * once it has been under way a moment: a quick one shows nothing.
- */
-
-// Items sit 6px inside the 12px-round popup, so they round at 6px.
 const item =
   'flex min-h-11 w-full cursor-default select-none items-center gap-3 rounded-md px-2.5 py-1.5 text-left text-[15px] transition-colors duration-150 focus-visible:outline-offset-0 data-[highlighted]:bg-hover data-[disabled]:text-faint motion-reduce:transition-none';
 
@@ -27,7 +12,6 @@ const caption = 'px-2.5 pt-2 pb-1 text-xs font-medium text-muted-fg';
 
 const rule = <Menu.Separator className="-mx-1.5 my-1.5 h-px bg-line" />;
 
-/** Name and email, each on one line, cut with … and whole in a title. */
 function Who({ account }: { account: Account }) {
   return (
     <span className="min-w-0 flex-1">
@@ -67,10 +51,8 @@ export function AccountMenu({
   const full = accounts.length >= maxAccounts;
   const others = accounts.filter((account) => account.id !== active.id);
   const busy = root.busy !== null;
-  // Until a switch shows, the items look as they did, and do nothing.
   const disabled = busy && root.switching?.shown !== false;
 
-  // An action done (or failed), the menu has nothing more to show.
   const wasBusy = useRef(busy);
   useEffect(() => {
     if (wasBusy.current && !busy) setOpen(false);

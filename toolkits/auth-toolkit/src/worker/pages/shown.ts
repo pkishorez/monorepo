@@ -3,7 +3,6 @@ import { Navigation } from '@kestack/kabuki/routing';
 import type { LoaderEntry } from '@kestack/kabuki/routing/types';
 import { Api, type Accounts } from './api/index.ts';
 
-/** A page's data, once its Loader answered. */
 export const readyData = <D>(loader: LoaderEntry<D>): D | undefined =>
   loader.value._tag === 'Success' ? loader.value.value : undefined;
 
@@ -20,15 +19,6 @@ const same = (
     now.accounts.some(({ id }) => id === account.id),
   );
 
-/**
- * A page's Worker: each time the page is shown again, as after another tab
- * switched or signed out, who is signed in here is held against the
- * Accounts the page was drawn with; when they differ, its data is no one's
- * any more and is loaded anew, which drops every copy the Query cache kept.
- * A page shown again while its data is still on its way is checked once it
- * arrives: that data may have been read for the Account before. `drawn` is
- * the Accounts the page is drawn with, each time its data changes.
- */
 export const followAccounts = (drawn: Stream.Stream<Accounts | undefined>) =>
   Effect.gen(function* () {
     const api = yield* Api;
@@ -51,7 +41,6 @@ export const followAccounts = (drawn: Stream.Stream<Accounts | undefined>) =>
     return yield* Effect.forever(Effect.andThen(Queue.take(shown), check));
   });
 
-/** `followAccounts` for a page whose data carries the Accounts, as every page's does. */
 export const followPageAccounts = <
   S extends {
     readonly data: {

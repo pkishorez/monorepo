@@ -1,9 +1,12 @@
 import { Data } from 'effect';
 
-/** The Auth Worker could not be asked. `kind` says how:
- * `'unreachable'`, no answer at all; `'server-error'`, it answered with a
- * server error (`status`); `'unreadable'`, its answer could not be read,
- * so the service and this client may be incompatible. */
+/**
+ * The Auth Worker could not be asked.
+ *
+ * `kind` says how: `'unreachable'`, no answer at all; `'server-error'`, it
+ * answered with a server error (`status`); `'unreadable'`, its answer could
+ * not be read, so the service and this client may be incompatible.
+ */
 export class AuthWorkerUnavailable extends Data.TaggedError(
   'AuthWorkerUnavailable',
 )<{
@@ -64,8 +67,11 @@ export class AccountLimitReached extends Data.TaggedError(
   }
 }
 
-/** The person closed the sign-in sheet before signing in. Nothing
- * changed. */
+/**
+ * The person closed the sign-in sheet before signing in.
+ *
+ * Nothing changed.
+ */
 export class SignInCancelled extends Data.TaggedError('SignInCancelled') {
   override get message() {
     return 'Sign-in was cancelled.';

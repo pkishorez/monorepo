@@ -1,8 +1,5 @@
-/** What kind of place a Sign-in is, read from its User-Agent. */
 export type SignInKind = 'browser' | 'device' | 'unknown';
 
-// A Device sends `<app>/<version> (<hostname>)`; a browser's User-Agent
-// starts the same way but never ends at the parenthesis.
 const DEVICE = /^([^\s/()]+)\/\S+(?: \(([^()]+)\))?$/;
 
 const BROWSERS: ReadonlyArray<readonly [RegExp, string]> = [
@@ -28,8 +25,6 @@ const first = (
   userAgent: string,
 ) => table.find(([pattern]) => pattern.test(userAgent))?.[1];
 
-/** A Sign-in's name as the Home Page shows it: "Chrome on macOS",
- * "acme-cli on laptop". */
 export const signInName = (
   userAgent: string | null | undefined,
 ): { name: string; kind: SignInKind } => {

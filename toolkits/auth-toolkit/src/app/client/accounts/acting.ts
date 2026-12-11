@@ -4,8 +4,6 @@ import type { Account, AccountsState } from './accounts.js';
 
 const notSignedIn = new Unauthenticated({ reason: 'Not signed in' });
 
-/** Who a call acts as: the Active Account, or while Checking the one last
- * seen. With nothing remembered, the call waits for `settle`. */
 export const acting = (
   state: AccountsState,
   settle: Effect.Effect<AccountsState, { readonly message: string }>,

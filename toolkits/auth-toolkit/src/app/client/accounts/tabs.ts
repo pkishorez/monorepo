@@ -4,10 +4,6 @@ import { type Snapshot, SnapshotSchema } from './snapshot.js';
 
 const decode = Schema.decodeUnknownOption(SnapshotSchema);
 
-/** Keeps this tab in step with the others: checks again when it becomes
- * visible, and a BroadcastChannel carries each new Snapshot to the other
- * tabs at once. Where there is no document or no BroadcastChannel, that part
- * is skipped. */
 export const watchTabs =
   (channel: string) =>
   ({ check, apply }: Peers) =>

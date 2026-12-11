@@ -6,7 +6,6 @@ const sizes = {
   lg: 'size-12 text-lg',
 };
 
-/** An Account's picture, or its first letter when it has none. */
 export function Avatar({
   name,
   email,

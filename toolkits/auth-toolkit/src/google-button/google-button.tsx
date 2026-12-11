@@ -1,20 +1,6 @@
 import latin from '@fontsource/google-sans/files/google-sans-latin-500-normal.woff2?url';
 import type { ButtonHTMLAttributes } from 'react';
 
-/*
- * Google's own "Sign in with Google" button, drawn as its branding
- * guidelines say (developers.google.com/identity/branding-guidelines): the
- * GSI material button, 40px tall, 12px either side, the 20px "G" 10px from
- * the words, Google Sans Medium 14/20, Google's fill, stroke and text
- * colours, 4px corners. The "G" is Google's, unaltered.
- *
- * Google Sans is declared here, in the button's own `<style>`, under a name
- * no app uses, so the browser fetches it only on a page that draws the
- * button. Its file is imported `?url`: the app's bundler ships it and gives
- * it its URL. One installed on the computer is used instead. The three
- * labels are plain Latin, so the Latin file is the only one.
- */
-
 /** `auto` follows the page: dark under `.dark`, `data-theme="dark"` or web-platform's `data-ui-theme="dark"`, else light. */
 export type GoogleButtonTheme = 'light' | 'dark' | 'auto';
 
@@ -229,8 +215,10 @@ const GoogleIcon = () => (
 
 /**
  * Google's own "Sign in with Google" button, as its branding guidelines draw
- * it. It has no busy look: while the page leaves for Google, disable it and
- * say so beside it. Place it with `className`; it sets no margin or width.
+ * it.
+ *
+ * It has no busy look: while the page leaves for Google, disable it and say so
+ * beside it. Place it with `className`; it sets no margin or width.
  */
 export function GoogleButton({
   theme = 'light',

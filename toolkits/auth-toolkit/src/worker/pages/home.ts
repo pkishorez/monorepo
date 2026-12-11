@@ -7,19 +7,6 @@ import { titled } from './metadata.ts';
 import { followPageAccounts, readyData } from './shown.ts';
 import { Toasts } from './toasts.ts';
 
-/*
- * The Home Page: where the Active Account is signed in, and which apps
- * have access, loaded with the page; a signed-out visitor's Loader sends
- * them to the Login Screen. Each removal is immediate, says so in a toast,
- * and reloads the lists behind what is shown; signing out everywhere else
- * is the one action that asks first. Ending this browser's own Sign-in
- * changes the Active Account, so the page is loaded anew.
- */
-
-// An Account another tab switched away from is no longer the one shown:
-// the page is loaded anew for the Account active now. Each answer names the
-// Account it was for, so one that lands after an Account Switch touches
-// nothing of the Account shown now.
 const failedAs =
   (id: string, userId: string) =>
   <A, R>(effect: Effect.Effect<A, { code: string; message: string }, R>) =>
@@ -37,7 +24,6 @@ const failedAs =
       ),
     );
 
-/** The pending entry of signing an Account out everywhere else. */
 export const othersOf = (userId: string | null | undefined) =>
   `others:${userId ?? ''}`;
 
@@ -61,7 +47,6 @@ const revokeSignIn = Command.make('revokeSignIn', {
 const revokeOthers = Command.make('revokeOthers', {
   args: Schema.Struct({
     userId: Schema.String,
-    /** The other Sign-ins shown when it was asked: hidden once it lands. */
     ids: Schema.Array(Schema.String),
   }),
   run: ({ userId, ids }) =>
@@ -97,9 +82,7 @@ export const Home = Page.define({
   metadata: (_, data) => titled('Your account')(data),
   requires: [Api, Toasts],
   model: Schema.Struct({
-    /** Rows being removed, by id; `others:{userId}` for everywhere else. */
     pending: Schema.Array(Schema.String),
-    /** Rows removed here, hidden until the reload behind them lands. */
     removed: Schema.Array(Schema.String),
     confirming: Schema.Boolean,
   }),
@@ -130,14 +113,12 @@ export const Home = Page.define({
 const without = (list: ReadonlyArray<string>, id: string) =>
   list.filter((each) => each !== id);
 
-/** Whether the page still shows the Account an answer was for. */
 const showing = (loader: LoaderEntry<typeof HomeData.Type>, userId: string) =>
   readyData(loader)?.accounts.active === userId;
 
 export const HomeLive = Home.build({
   init: () => ({ model: { pending: [], removed: [], confirming: false } }),
   workers: {
-    // Another tab changed who is signed in: loaded anew once shown again.
     accounts: {
       run: (self) => followPageAccounts(self),
     },

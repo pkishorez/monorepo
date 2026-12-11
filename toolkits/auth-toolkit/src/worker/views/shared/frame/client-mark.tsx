@@ -1,7 +1,6 @@
 import type { Client } from '../../../pages/api/index.ts';
 import { cx } from '../ui/index.ts';
 
-/** An OAuth Client's icon, or the first letter of its name. */
 export function ClientMark({
   client,
   size = 'lg',

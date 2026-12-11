@@ -1,16 +1,8 @@
 import { Context, Data, Effect, Layer } from 'effect';
 import type { AccountList } from './schemas.ts';
 
-/*
- * The pages' one way out: the Auth Worker's `/api/auth` endpoints, called
- * from the browser with this browser's cookies for what the visitor does,
- * and leaving the page. What a page shows arrives with it, from its Loader.
- * No answer carries a token.
- */
-
 const BASE = '/api/auth';
 
-/** An endpoint's `{ error, message }`, or a request that never got one. */
 export class ApiError extends Data.TaggedError('ApiError')<{
   readonly status: number;
   readonly code: string;
@@ -24,13 +16,9 @@ const OFFLINE = new ApiError({
 });
 
 export interface GoogleSignIn {
-  /** Where Google's answer lands; better-auth's OAuth continuation when absent. */
   readonly returnTo?: string | undefined;
-  /** Where a failed sign-in lands, with `error` and `error_description`. */
   readonly errorTo: string;
-  /** Asks Google to offer this account first. */
   readonly loginHint?: string | undefined;
-  /** The signed query of an OAuth authorization this sign-in continues. */
   readonly oauthQuery?: string | undefined;
 }
 
@@ -45,8 +33,6 @@ export class Api extends Context.Service<
       userId: string,
     ) => Effect.Effect<{ readonly active: string | null }, ApiError>;
     readonly signOutAll: Effect.Effect<void, ApiError>;
-    /** Each change to the lists names `userId`, the Account they are
-     * for; one that is no longer active fails `account_changed`. */
     readonly revokeSignIn: (
       id: string,
       userId: string,
@@ -63,23 +49,18 @@ export class Api extends Context.Service<
       readonly userId: string;
       readonly approve: boolean;
     }) => Effect.Effect<'approved' | 'denied', ApiError>;
-    /** The URL to go to next: back to the OAuth Client. */
     readonly consentAnswer: (answer: {
       readonly query: string;
       readonly userId: string;
       readonly accept: boolean;
     }) => Effect.Effect<string, ApiError>;
-    /** Google's URL for this sign-in. */
     readonly google: (sign: GoogleSignIn) => Effect.Effect<string, ApiError>;
-    /** The page's own address, query included. */
     readonly location: Effect.Effect<{
       readonly pathname: string;
       readonly search: string;
       readonly origin: string;
     }>;
-    /** Leaves the page for a URL. */
     readonly leave: (url: string) => Effect.Effect<void>;
-    /** Says each time the page is shown again, as after another tab. */
     readonly onShown: (listener: () => void) => () => void;
   }
 >()('@kestack/auth-toolkit/pages/Api') {}
@@ -117,7 +98,6 @@ const get = <A>(path: string) => request<A>(path);
 const post = <A>(path: string, body: unknown = {}) =>
   request<A>(path, { body });
 
-/** The Api over `fetch` and `window`, for the browser. */
 export const apiLive = Layer.succeed(Api, {
   accounts: get<AccountList>('/accounts'),
   switchTo: (userId) => post('/accounts/switch', { userId }),

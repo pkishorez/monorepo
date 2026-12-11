@@ -8,7 +8,6 @@ import {
 import { AUTH_PAGES } from '../../../shared/index.js';
 import { COOKIE_CACHE_SECONDS, DEFAULT_MAX_ACCOUNTS } from '../shared/index.js';
 
-/** The Identity Role: always on. */
 export const identityOptions = (config: {
   google: { clientId: string; clientSecret: string };
   maxAccounts?: number | undefined;

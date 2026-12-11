@@ -16,7 +16,6 @@ describe('returnDestination', () => {
     '//evil.example',
     '/\\evil.example',
     '',
-    // A browser drops tabs and newlines, leaving `//evil.example`.
     '/\t/evil.example',
     '/\n/evil.example',
     '/\r/evil.example',

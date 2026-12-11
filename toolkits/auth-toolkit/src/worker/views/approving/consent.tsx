@@ -13,12 +13,6 @@ import { Frame } from '../shared/frame/frame.tsx';
 import { useRoot } from '../shared/root.ts';
 import { Unready, useWaited } from '../shared/frame/unready.tsx';
 
-/*
- * The Consent Screen: "{Client} wants to use your {App} account", what it
- * may do, in words, and which Account answers. Allow sends the browser
- * back to the Client; so does Cancel, with a refusal.
- */
-
 const hostOf = (uri: string | null) => {
   if (!uri) return null;
   try {
@@ -28,7 +22,6 @@ const hostOf = (uri: string | null) => {
   }
 };
 
-/** The request while it loads: who asks, what it may do, who answers. */
 function ConsentPlaceholder() {
   const last = useRoot().last.current;
   return (

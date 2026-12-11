@@ -1,10 +1,6 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import type { ReactNode } from 'react';
 
-/*
- * The one confirmation the pages ask: centred, focus held inside, Escape
- * and the backdrop cancel. Opens in 200ms, closes faster.
- */
 export function ConfirmDialog({
   open,
   onOpenChange,
@@ -16,7 +12,6 @@ export function ConfirmDialog({
   onOpenChange: (open: boolean) => void;
   title: string;
   description: ReactNode;
-  /** The actions, cancel first. */
   children: ReactNode;
 }) {
   return (

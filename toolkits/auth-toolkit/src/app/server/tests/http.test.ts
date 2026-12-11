@@ -47,7 +47,6 @@ const TestServices = Layer.mergeAll(
   Etag.layer,
 );
 
-/** Serves `Api` with `handlers` and `server`, answering web requests. */
 const serve = async <Id extends string, Groups extends HttpApiGroup.Constraint>(
   Api: HttpApi.HttpApi<Id, Groups>,
   handlers: Layer.Layer<any, never, any>,
@@ -284,7 +283,6 @@ describe('auth.http with oauth', () => {
       }),
     );
 
-  // An MCP server: one endpoint, its tools checking Scopes inside.
   const Mcp = HttpApiEndpoint.post('mcp', '/mcp', {
     success: Schema.Struct({ user: Schema.String, client: Schema.String }),
     error: Authz.Forbidden,

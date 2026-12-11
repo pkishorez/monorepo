@@ -81,7 +81,8 @@ a bad script in a page has nothing to steal.
 Another company's app, such as Claude, gets neither. It asks you for access on
 the consent page, and gets a token that works only for what you allowed.
 
-Why each rule is as it is, is in the [decisions](./adr/): the
+Why each rule is as it is, is in [security.md](./security.md). What was weighed
+is in the [decisions](./adr/): the
 [three kinds of caller](./adr/0018-three-caller-kinds-four-doors.md),
 [pages never hold tokens](./adr/0019-browser-callers-are-same-site-and-never-hold-tokens.md)
 and [devices](./adr/0010-device-login-is-a-first-party-session.md).
@@ -111,6 +112,10 @@ the top of the sign-in website, and uses `pages` and `google-button` below it.
 the internet apart, and meet only there.
 
 ## Where a change goes
+
+Before a change, read what the code itself can't say:
+[security.md](./security.md) for what keeps a sign-in safe, and
+[behaviour.md](./behaviour.md) for the rest.
 
 | A change like this                               | goes here                              |
 | ------------------------------------------------ | -------------------------------------- |

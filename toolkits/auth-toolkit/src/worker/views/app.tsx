@@ -10,16 +10,10 @@ import { LoginView } from './login.tsx';
 import { NotFound } from './not-found.tsx';
 import { RootContext, type Root } from './shared/root.ts';
 
-/*
- * The root page's View: the one page the URL names, the Account menu's
- * actions handed to its chrome, and the toasts.
- */
-
 export const AppView = View.make(
   AppLive,
   ({ model, props, children, send }) => {
     const { Home, Login, Device, Consent, Error } = children;
-    // The last page data drawn, which each Frame with data keeps here.
     const last = useRef<PageData | null>(null);
     const switchingTo = model.switching?.userId ?? null;
     const shown = model.switching?.shownAt != null;

@@ -17,7 +17,6 @@ const scheme = 'app.example.notes';
 const make = (overrides = {}) =>
   makeWith(memory)({ nativeSchemes: [scheme], ...overrides });
 
-// RFC 7636 appendix B's own pair.
 const verifier = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
 const challenge = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
 
@@ -28,11 +27,9 @@ const location = (response: Response) => {
   return new URL(response.headers.get('location')!);
 };
 
-/** Opens the sheet at `start`, and answers where it was sent. */
 const start = (worker: Worker, query: string, cookie = '') =>
   get(worker, `/native/start?${query}`, cookie ? { cookie } : {});
 
-/** The finish URL a start sends the sheet back to, after sign-in. */
 const finishOf = async (worker: Worker, cookie = '') => {
   const login = location(
     await start(worker, `challenge=${challenge}&scheme=${scheme}`, cookie),
@@ -43,7 +40,6 @@ const finishOf = async (worker: Worker, cookie = '') => {
 const finish = (worker: Worker, path: string, cookie: string) =>
   worker.handler(new Request(`${baseURL}${path}`, { headers: { cookie } }));
 
-/** A whole sheet: started, signed in as `email`, finished: the code. */
 const sheet = async (worker: Worker, email = 'ada@example.com') => {
   const back = await finishOf(worker);
   const ada = await signIn(worker, email);
@@ -149,8 +145,6 @@ describe('native sign-in', () => {
       'mary@example.com',
     ]);
 
-    // A new Sign-in: the sheet's own is still there, and signing the
-    // web view out leaves it.
     const context = await worker.auth.$context;
     const sessions = await context.internalAdapter.listSessions(ada.user.id);
     expect(sessions).toHaveLength(2);
@@ -172,7 +166,6 @@ describe('native sign-in', () => {
     });
     expect(refused.status).toBe(400);
     expect(await refused.json()).toMatchObject({ error: 'invalid_code' });
-    // A code tried once is spent, even with the wrong verifier.
     expect((await redeem(worker, { code: wrong.code, verifier })).status).toBe(
       400,
     );

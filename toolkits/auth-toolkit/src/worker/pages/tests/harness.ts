@@ -10,13 +10,6 @@ import type { Account, DeviceRequest, Grant, SignIn } from '../api/index.ts';
 import { AppLive } from '../app.ts';
 import { router } from '../router.ts';
 
-/*
- * The pages running in memory, as in a browser tab: the Router, the Query
- * cache and every page's Workers, over Loaders that read a pretend Auth
- * Worker and an Api that answers from it. Another tab is a change to the
- * Auth Worker's state, then `shown()`.
- */
-
 export const ada: Account = {
   id: 'ada',
   email: 'ada@acme.dev',
@@ -40,7 +33,6 @@ const signIn = (id: string, current: boolean): SignIn => ({
   expiresAt: '2026-11-01T00:00:00.000Z',
 });
 
-/** What the pretend Auth Worker holds: this browser's Accounts, each one's Sign-ins and Grants. */
 export interface Server {
   active: string | null;
   accounts: Array<Account>;
@@ -73,7 +65,6 @@ export const harness = (server: Server) => {
   const listeners = new Set<() => void>();
   let location = { pathname: '/', search: '', origin: env.origin };
   const left: Array<string> = [];
-  /** Answers of the Api's actions, held until opened: `hold('revokeOthers')`. */
   const held: Record<string, Promise<void>> = {};
 
   const accounts = () => ({
@@ -82,7 +73,6 @@ export const harness = (server: Server) => {
       : null,
     list: [...server.accounts],
   });
-  /** A Loader: reads the Auth Worker as it is asked, then waits on its gate. */
   const loader = <A>(name: string, read: () => A) =>
     Effect.suspend(() => {
       calls[name] = (calls[name] ?? 0) + 1;
@@ -112,7 +102,6 @@ export const harness = (server: Server) => {
             ? Effect.succeed(data)
             : Effect.fail(Page.redirect(router.Login({ return_to: '/' }))),
       ),
-    // An authorization it continues is named by its signed query alone.
     Login: (query) =>
       loader('Login', () => ({
         ...page(),
@@ -259,7 +248,6 @@ export const harness = (server: Server) => {
     QueryCache.layer({ maxEntries: 0 }),
   );
 
-  /** The app, opened at `path` as a tab would: its data loads once it runs. */
   const open = (path = '/') =>
     Runtime.scoped(Root.actor, {
       input: Root.startAt(path),
@@ -271,11 +259,9 @@ export const harness = (server: Server) => {
     calls,
     left,
     open,
-    /** This tab is shown again, as after another tab. */
     shown: () => {
       for (const listener of listeners) listener();
     },
-    /** Holds a Loader's answer back until the returned function is called. */
     hold: (name: string) => {
       let release!: () => void;
       gates[name] = new Promise((done) => (release = done));
@@ -284,7 +270,6 @@ export const harness = (server: Server) => {
         release();
       };
     },
-    /** Holds an Api action's answer back until the returned function is called. */
     holdAction: (name: string) => {
       let release!: () => void;
       held[name] = new Promise((done) => (release = done));
@@ -301,7 +286,6 @@ export const harness = (server: Server) => {
 
 export const wait = (ms: number) =>
   Effect.promise(() => new Promise((done) => setTimeout(done, ms)));
-/** Long enough for any move or reload to land, held or not. */
 export const settle = wait(400);
 
 export const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) =>
@@ -316,7 +300,6 @@ const walk = (at: Instance): ReadonlyArray<Instance> => [
 export const find = (app: Runtime, name: string) =>
   walk(app.snapshot.root).find((each) => each.actor === name);
 
-/** The data the page `name` shows, once its Loader answered. */
 export const shownData = <D = Record<string, any>>(
   app: Runtime,
   name: string,
@@ -329,14 +312,12 @@ export const shownData = <D = Record<string, any>>(
   return result?._tag === 'Success' ? result.value : undefined;
 };
 
-/** Sends the page `name` a Message. */
 export const sendTo = (
   app: Runtime,
   name: string,
   message: { readonly _tag: string; readonly [field: string]: unknown },
 ) => app.at(find(app, name)!.address)?.send(message);
 
-/** Sends the Router a Message: `{ _tag: 'Pushed', route }`, `{ _tag: 'Went', by: -1 }`. */
 export const sendRouter = (
   app: Runtime,
   message: { readonly _tag: string; readonly [field: string]: unknown },

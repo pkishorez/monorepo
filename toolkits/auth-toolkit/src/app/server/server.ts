@@ -30,33 +30,20 @@ const targetOf = (options: AuthOptions) => {
  * The Guard's server half for Effect RPC: give it with the group's handlers
  * and every guarded call is checked.
  *
- * - `auth.rpc({ url })`: asks the Auth Worker at `url` about the call's
- *   cookie or Device token (Server-Side Verification).
- * - `auth.rpc({ url, oauth: { resource } })`: also accepts Access Tokens
- *   for `resource`, checked against the Auth Worker's keys.
- *
- * A Batched RPC Request is verified once, and the Sign-in cookies refreshed
- * while verifying go on its response. A cookie call whose Active Account is
- * not its `expect-user` fails AccountChanged before the handler runs.
+ * It asks the Auth Worker at `url` about the call's cookie or Device token.
+ * With `oauth` it also accepts Access Tokens for that `resource`.
  */
 const rpc = (options: AuthOptions): RpcGuard =>
   rpcGuardLayer(resolver(targetOf(options)));
 
 /**
- * The Guard's server half for Effect HttpApi: give it with the API's
- * handlers and every guarded endpoint is checked.
+ * The Guard's server half for Effect HttpApi: give it with the API's handlers
+ * and every guarded endpoint is checked.
  *
- * - `auth.http({ url })`: asks the Auth Worker at `url` about the call's
- *   cookie or Device token (Server-Side Verification).
- * - `auth.http({ url, oauth: { resource, scopes? } })`: a Resource Server.
- *   Also accepts Access Tokens for `resource`, checked against the Auth
- *   Worker's keys; serves the Protected Resource Metadata; and answers a
- *   401 or 403 with the `WWW-Authenticate` challenge an MCP client follows.
- *   An MCP server is this, with `Authz.scope` inside its tools.
- *
- * The Sign-in cookies refreshed while verifying go on the response. A
- * cookie call whose Active Account is not its `expect-user` fails
- * AccountChanged before the handler runs.
+ * It asks the Auth Worker at `url` about the call's cookie or Device token.
+ * With `oauth` it is a Resource Server: it also accepts Access Tokens, serves
+ * the Protected Resource Metadata, and answers a 401 or 403 with the challenge
+ * an MCP client follows.
  */
 function http(options: {
   readonly url: string;
@@ -90,16 +77,22 @@ function http(
       );
 }
 
-/** The Guard's server half, one per protocol: `auth.rpc` for Effect RPC,
- * `auth.http` for Effect HttpApi. The browser environment's is `fakeGuard`
- * from `fake`. */
+/**
+ * The Guard's server half, one per protocol: `auth.rpc` for Effect RPC,
+ * `auth.http` for Effect HttpApi.
+ *
+ * The browser environment's is `fakeGuard` from `fake`.
+ */
 export const auth = { rpc, http };
 
-/** The Guard's server half for Effect RPC calls whose caller was found out
- * before they arrived, such as over a socket verified at its upgrade:
- * `caller` says who, at each call (null for nobody); its failure fails the
- * call Unavailable. Asks no one; `expect-user` and the policies still
- * apply. */
+/**
+ * The Guard's server half for Effect RPC calls whose caller was found out
+ * before they arrived, such as over a socket verified at its upgrade: `caller`
+ * says who, at each call (null for nobody); its failure fails the call
+ * Unavailable.
+ *
+ * Asks no one; `expect-user` and the policies still apply.
+ */
 export const authAs = (
   caller: Effect.Effect<Principal | null, unknown>,
 ): RpcGuard =>
@@ -111,8 +104,9 @@ export const authAs = (
 
 /**
  * Who `request` is from, for code outside Effect's servers: a raw WebSocket
- * upgrade, a plain fetch handler. Resolves null for nobody; rejects when
- * the Auth Worker could not be asked.
+ * upgrade, a plain fetch handler.
+ *
+ * Resolves null for nobody; rejects when the Auth Worker could not be asked.
  */
 export const verify = async (
   request: Request,

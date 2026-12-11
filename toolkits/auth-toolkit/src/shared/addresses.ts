@@ -1,7 +1,5 @@
-/** Where the Auth Worker's Better Auth API lives, below its own URL. */
 export const AUTH_API_PATH = '/api/auth';
 
-/** Where the Auth Worker serves its own pages. */
 export const AUTH_PAGES = {
   login: '/login',
   consent: '/consent',
@@ -9,14 +7,11 @@ export const AUTH_PAGES = {
   error: '/error',
 } as const;
 
-/** An Auth Worker API endpoint, e.g. `authWorkerApiUrl(url, '/get-session')`. */
 export const authWorkerApiUrl = (authWorkerUrl: string, path = ''): string =>
   `${authWorkerUrl.replace(/\/$/, '')}${AUTH_API_PATH}${path}`;
 
-/** The `iss` of every Access Token the Auth Worker signs. */
 export const authWorkerIssuer = (authWorkerUrl: string): string =>
   authWorkerApiUrl(authWorkerUrl);
 
-/** Where a Resource Server fetches the keys that sign Access Tokens. */
 export const authWorkerJwksUrl = (authWorkerUrl: string): string =>
   authWorkerApiUrl(authWorkerUrl, '/jwks');

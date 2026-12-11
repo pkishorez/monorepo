@@ -1,11 +1,3 @@
-/*
- * The pages' look: Tailwind, with the few tokens every surface uses (see
- * docs/design.md). Every colour is `light-dark(light, dark)`, so the Theme
- * is one `color-scheme` on the root, the one its `data-theme` names: the
- * saved Theme, or the system's until one is saved. The brand's accent, set as --brand-accent
- * on :root by the page, colours the primary button and the picked Account;
- * with none, both are ink. The focus ring stays ink, whatever the brand.
- */
 @import 'tailwindcss';
 
 @source './';
@@ -56,10 +48,8 @@
 :root {
   color-scheme: light dark;
   --accent-light: var(--brand-accent, oklch(0.25 0.01 265));
-  /* A brand colour at full chroma vibrates on a dark page: calm it a little. */
   --accent-dark: var(--brand-accent, oklch(0.94 0.004 265));
 
-  /* Depth: a hairline ring and a layered shadow in light; the ring alone in dark. */
   --shadow-raised:
     0 0 0 1px var(--color-line),
     0 1px 2px light-dark(rgb(0 0 0 / 0.04), transparent),
@@ -75,7 +65,6 @@
     light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.08));
 }
 
-/* The Theme the Document's script set, or the toggle switched to. */
 :root[data-theme='light'] {
   color-scheme: light;
 }
@@ -88,7 +77,6 @@
     --accent-dark: oklch(
       from var(--brand-accent, oklch(0.94 0.004 265)) l calc(c * 0.82) h
     );
-    /* Text on the accent: white on a dark one, ink on a light one. */
     --color-accent-fg: light-dark(
       oklch(from var(--accent-light) clamp(0, (0.68 - l) * 1000, 1) 0 0),
       oklch(from var(--accent-dark) clamp(0, (0.68 - l) * 1000, 1) 0 0)

@@ -1,11 +1,6 @@
 import { GoogleButton } from '../../../../google-button/index.ts';
 import { Spinner } from '../ui/index.ts';
 
-/*
- * Signing in, on every page: Google's own button, never the accent, even
- * when it is the page's next step. It has no busy look, so while the page
- * leaves for Google it disables and the line under it says so.
- */
 export function GoogleSignIn({
   label = 'Continue with Google',
   leaving,

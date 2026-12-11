@@ -34,8 +34,6 @@ const account = (id: string, email: string, name: string) => ({
 const ada = account('ada', 'ada@example.com', 'Ada');
 const bob = account('bob', 'bob@example.com', 'Bob');
 
-/** An Auth Worker doing Device Login: each `/device/token` poll takes the
- * next answer; `'ada'` or `'bob'` approves as that User. */
 const fakeAuthWorker = (answers: string[]) => {
   const live = new Map<string, typeof ada>();
   const calls: string[] = [];
@@ -150,7 +148,6 @@ describe('device', () => {
       open: 'prompt',
     });
 
-    // The next run trusts the Sign-in Store without asking anyone.
     const calls = worker.calls.length;
     expect(
       await run(worker, (accounts) => accounts.current, { storage }),
@@ -219,7 +216,6 @@ describe('device', () => {
         AccountsState.SignedIn({ active: bob, accounts: [bob] }),
       ]),
     );
-    // Signing Ada out revoked her Sign-in on the Auth Worker.
     expect([...worker.live.values()]).toEqual([bob]);
   });
 
@@ -248,7 +244,6 @@ describe('device', () => {
     const worker = fakeAuthWorker(['ada']);
     let asked = () => {};
     const asking = new Promise<void>((done) => (asked = done));
-    // The token comes, then the Auth Worker never says whose it is.
     const fetch = ((input, init) => {
       if (new Request(input, init).url.endsWith('/get-session')) {
         asked();
@@ -415,7 +410,6 @@ describe('device', () => {
         AccountsState.SignedIn({ active: bob, accounts: [ada, bob] }),
       ),
     );
-    // And the next run still holds Bob's Sign-in.
     expect(
       await run(worker, (accounts) => accounts.current, { storage }),
     ).toEqual(
@@ -471,7 +465,6 @@ describe('device signing', () => {
     WhoAmI: () => Effect.map(User, ({ user }) => user.email),
   });
 
-  /** The Guard's server half asking `worker` who a bearer names. */
   const server = (worker: Worker) =>
     rpcMiddleware.layer(({ headers }) => {
       const token = bearerToken({ get: (name) => headers[name] ?? null });
@@ -508,12 +501,10 @@ describe('device signing', () => {
     );
   });
 
-  /** The Guard's server half refusing every call. */
   const refusing = rpcMiddleware.layer(() =>
     Effect.fail(new Unauthenticated({ reason: 'Refused' })),
   );
 
-  // Over a Transport's client, which tells the signing how each call ended.
   const refused = Effect.gen(function* () {
     const client = yield* RpcClient.make(Api);
     return yield* Effect.result(client.WhoAmI());
@@ -522,7 +513,6 @@ describe('device signing', () => {
     Effect.provide(inProcessClient(Api, Layer.mergeAll(Handlers, refusing))),
   );
 
-  /** Two Auth Workers, A and B, at their own URLs; `stalled` never answer. */
   const twoWorkers = () => {
     const a = fakeAuthWorker(['ada']);
     const b = fakeAuthWorker(['ada']);
@@ -563,7 +553,6 @@ describe('device signing', () => {
       const request = new Request(input, init);
       const { origin, pathname } = new URL(request.url);
       if (origin === 'https://b.example.com') return b.fetch(input, init);
-      // A's answer to the poll waits until the test lets it go.
       return pathname.endsWith('/device/token')
         ? released.then(() => workers.a.fetch(input, init))
         : workers.a.fetch(input, init);
@@ -623,7 +612,6 @@ describe('device signing', () => {
           workers.stalled.add(new URL(url).origin);
           const before = workers.b.calls.length;
           const answer = yield* refused;
-          // The check runs beside the refusal: wait for it.
           yield* Effect.sleep('20 millis').pipe(
             Effect.repeat({
               until: () => workers.b.calls.length > before,

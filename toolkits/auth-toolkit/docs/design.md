@@ -44,6 +44,13 @@ Radii nest: 16px Card (`rounded-2xl`), 12px tiles, picker rows, popup and
 dialog (`rounded-xl`), 8px buttons and inputs (`rounded-lg`), 6px rows inside
 the popup (`rounded-md`, 12 − 6 padding).
 
+The brand's accent arrives as `--brand-accent`, set on the root by the page. It
+colours the primary button and the picked Account; with none, both are ink. At
+full strength a brand colour vibrates on a dark page, so dark uses 82% of its
+chroma. The text on it is white on a dark accent and ink on a light one, worked
+out in CSS. `Skeleton` has corners of its own only when given none: two radii
+on one element would leave the winner to chance.
+
 ## Page templates
 
 Every page is drawn in `Frame` (`views/shared/frame/frame.tsx`). Never build a page
@@ -120,6 +127,15 @@ above it. It is Google's 40px, not 44px, and has no busy look: while the
 page leaves for Google it disables and the line under it says "Opening
 Google…". Where an action is a link (`/`, `/login`), use `LinkButton`, not
 a button that navigates.
+
+`GoogleButton` (`src/google-button`) follows
+[Google's branding guidelines](https://developers.google.com/identity/branding-guidelines):
+40px tall, 12px either side, the "G" 20px wide, unaltered and 10px from the
+words, Google Sans Medium 14/20, Google's own colours, 4px corners. It declares
+its font in its own `<style>`, under a name no app uses, so a browser fetches
+the font only on a page that draws the button, and not when the computer has it.
+The file is imported `?url`, so the app's bundler ships it. Google allows three
+labels, all plain Latin, so the Latin file is the only one.
 
 ```tsx
 // Correct: the answer's two halves, the second still an answer
@@ -251,3 +267,26 @@ keyboard navigation.
 - State is never colour alone: the picked Account has a check, the Active
   Account its own band captioned "Signed in as", the current
   Sign-in has words, a Notice has an icon.
+
+## Looking at the pages
+
+```sh
+pnpm build && node scripts/pages-harness.mts
+```
+
+This serves the built Auth Worker at `http://auth.acme.localhost:8787`, with a
+database in memory: three people, a few sign-ins, one app with access and a
+device that waits.
+
+| Open                        | To see                                                                                  |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| `/__harness/sign-in?as=ada` | The Home Page as one of `ada`, `grace`, `alan`, or several: `both`, or `as=ada,grace`.  |
+| `/__harness/device`         | The Device Screen with a fresh code.                                                    |
+| `/__harness/consent`        | The Consent Screen with a signed request; `?page=login` for the Login Screen before it. |
+
+| Set                | To                                                                       |
+| ------------------ | ------------------------------------------------------------------------ |
+| `MAX_ACCOUNTS=3`   | Cap the Accounts a browser holds, to see the menu at its limit.          |
+| `API_DELAY_MS=800` | Hold every answer but the files that long, to see the pages load slowly. |
+| `ACCENT=#7c3aed`   | Give the brand an accent.                                                |
+| `PORT=9000`        | Use another port.                                                        |

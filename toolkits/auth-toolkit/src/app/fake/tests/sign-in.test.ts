@@ -10,12 +10,6 @@ import {
 import { signIn, type SignInState } from '../index.js';
 import { fakeUser } from '../token.js';
 
-/*
- * The Sign-in fake's controls, as the app sees them: each changes the
- * fake's state, and the app's Accounts, the real client over it, change
- * as they would over the real Auth Worker, on the same page.
- */
-
 type World = ReturnType<typeof worldOf>;
 
 const worldOf = (cache?: CacheStorage, start?: SignInState) =>
@@ -24,7 +18,6 @@ const worldOf = (cache?: CacheStorage, start?: SignInState) =>
     start ? { start: { signIn: start } } : {},
   );
 
-/** The Sign-in fake's world started, and the app's Accounts over it. */
 const run = <A, E>(
   body: (world: World) => Effect.Effect<A, E, Accounts | Scope.Scope>,
   { cache, start }: { cache?: CacheStorage; start?: SignInState } = {},
@@ -39,7 +32,6 @@ const run = <A, E>(
     ),
   );
 
-/** The fake's state once it passes `test`. */
 const stateOf = (
   world: World,
   test: (state: SignInState) => boolean = () => true,
@@ -51,7 +43,6 @@ const stateOf = (
     Effect.map((found) => (found._tag === 'Some' ? found.value : null)),
   );
 
-/** Who the app sees signed in, by email, the active one marked. */
 const shown = (state: AccountsState) =>
   state._tag === 'SignedIn'
     ? state.accounts.map(({ email }) =>
@@ -63,7 +54,6 @@ const current = Effect.flatMap(Accounts, ({ current }) =>
   Effect.map(current, shown),
 );
 
-/** Starts a sign-in, and waits until the fake asks who. */
 const asking = (world: World, options?: { readonly returnTo: string }) =>
   Effect.gen(function* () {
     const accounts = yield* Accounts;
@@ -77,7 +67,6 @@ const asking = (world: World, options?: { readonly returnTo: string }) =>
 const signInAs = (world: World, email: string, name = '') =>
   world.control('signIn', 'SignInAs', { email, name });
 
-/** Signs in as each email in turn, through the SignInAs control. */
 const signedInAs = (world: World, ...emails: ReadonlyArray<string>) =>
   Effect.forEach(
     emails,
@@ -305,7 +294,6 @@ describe('the Sign-in fake', () => {
   it('with a cache, starts Checking the Account last kept, then answers', async () => {
     const cache = Memory.bind(browserAccountsTable).layer;
     await run((world) => signedInAs(world, 'ada'), { cache });
-    // A world of its own this time: the Auth Worker has nobody for this browser.
     const [first, settled] = await run(
       () =>
         Effect.gen(function* () {

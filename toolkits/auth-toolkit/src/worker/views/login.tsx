@@ -17,12 +17,6 @@ import { GoogleSignIn } from './shared/frame/google-sign-in.tsx';
 import { useRoot } from './shared/root.ts';
 import { Unready, useWaited } from './shared/frame/unready.tsx';
 
-/*
- * The Login Screen: "Sign in to {App}", "Sign in to continue to {Client}",
- * or "Add another account"; one Google button; why the last try failed,
- * just above it.
- */
-/** The Login Screen while it loads: its heading and the one button. */
 function LoginPlaceholder() {
   const last = useRoot().last.current;
   return (
