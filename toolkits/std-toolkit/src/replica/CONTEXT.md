@@ -2,8 +2,7 @@
 
 Replica keeps local copies of the Backend on the device and keeps them fresh,
 for Kabuki apps: an Actor reads them through its `data`, as TanStack DB live
-queries, so time travel and the Inspector see every value it read. It
-replaces [[sync]] for Kabuki apps; [[sync]] stays the React way. Every edge
+queries, so time travel and the Inspector see every value it read. Every edge
 it shares with a Backend or a Store carries [[core]] **Entities**.
 
 ## Language
@@ -15,7 +14,7 @@ One domain's local copy of the Backend: a Key, a Gate, a GC Time and a set
 of Collections, with one responsibility, like one single-table database. It
 is a Capability of its own: an Actor that reads it requires it, and
 `Replicas.layer` binds it to a Store.
-_Avoid_: Std Sync, Mirror, Dataset.
+_Avoid_: Mirror, Dataset.
 
 **Key**:
 What tells one Instance of a Replica from another, such as an account id. A
@@ -29,7 +28,7 @@ the first time `at` asks for it, and closes once nothing reads it for its
 GC Time, or when the Store removes it: a Read of it then fails, and the
 next one reads a new Instance. Its stored data is named by Replica and Key,
 never by a place in the tree.
-_Avoid_: Replica Instance, Std Sync, current instance.
+_Avoid_: Replica Instance, current instance.
 
 **Collection**:
 One kind of record in a Replica, one entity of the Instance's StdTable. In

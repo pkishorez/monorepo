@@ -1,14 +1,14 @@
 # @kestack/std-toolkit
 
-Single-table design toolkit: database-agnostic sync over single-table item collections, with schema evolution, portable database adapters, and TanStack DB integration
+Describe your app's data once, change its shape safely, keep it in DynamoDB, SQLite, IndexedDB or memory, and keep a fresh copy of it on each device
 
 ## Big picture
 
-Applications that store many entity types in one table, then mirror that data into a browser, end up writing the same three things by hand: a schema that can still read last year's rows, a storage layer that is bolted to one database, and a sync loop that keeps a client cache fresh. std-toolkit provides each as a separate subpath that shares one Entity model, so they compose without glue code.
+Applications that store many entity types in one table, then keep a copy of it in a browser, end up writing the same three things by hand: a schema that can still read last year's rows, a storage layer that is bolted to one database, and a loop that keeps the copy fresh. std-toolkit provides each as a separate subpath that shares one Entity model, so they compose without glue code.
 
-`core` defines the Entity envelope and metadata every other subpath speaks. `eschema` gives versioned schemas that migrate on read. `db` defines a StdTable once, and the DynamoDB, SQLite, IndexedDB, and Memory adapters realize it without changing application code. `sync` drives TanStack DB Collections from any backend and persists its replica through the same StdTable contract; `replica` keeps the same local copies for Kabuki apps: TanStack DB live queries an Actor reads through its `data`. `snapshot` captures the resulting storage contract as one document per table. Every physical table declares a mode: `persistent` data must survive every schema change, `disposable` data may be thrown away when a change is not safe. Every table keeps the snapshot its data was last set up under inside itself, as three internal entities, and one check compares the code's snapshot with it, then refuses a persistent table's breaking change or wipes a disposable one. It runs at deploy for D1 and DynamoDB, through `alchemy`, and at setup for SQLite files, Durable Objects and IndexedDB. Code that moves data from a layout an earlier release wrote lives in `src/migrations/`, one folder per release, and runs on the next setup or deploy. `@kestack/std-toolkit/snapshot/vitest` is the one test a persistent table needs: it fails unless the table's snapshot has no breaking change against the committed file and every stored version of every entity upgrades. Snapshot never runs at request time.
+`core` defines the Entity envelope and metadata every other subpath speaks. `eschema` gives versioned schemas that migrate on read. `db` defines a StdTable once, and the DynamoDB, SQLite, IndexedDB, and Memory adapters realize it without changing application code. `replica` keeps a local copy of the Backend on each device through the same StdTable contract, and a Kabuki Actor reads it through its `data` as TanStack DB live queries. `snapshot` captures the resulting storage contract as one document per table. Every physical table declares a mode: `persistent` data must survive every schema change, `disposable` data may be thrown away when a change is not safe. Every table keeps the snapshot its data was last set up under inside itself, as three internal entities, and one check compares the code's snapshot with it, then refuses a persistent table's breaking change or wipes a disposable one. It runs at deploy for D1 and DynamoDB, through `alchemy`, and at setup for SQLite files, Durable Objects and IndexedDB. Code that moves data from a layout an earlier release wrote lives in `src/migrations/`, one folder per release, and runs on the next setup or deploy. `@kestack/std-toolkit/snapshot/vitest` is the one test a persistent table needs: it fails unless the table's snapshot has no breaking change against the committed file and every stored version of every entity upgrades. Snapshot never runs at request time.
 
-Each subpath owns its vocabulary in a `CONTEXT.md`: [core](src/core/CONTEXT.md), [eschema](src/eschema/CONTEXT.md), [snapshot](src/snapshot/CONTEXT.md), [db](src/db/CONTEXT.md), [sync](src/sync/CONTEXT.md), [replica](src/replica/CONTEXT.md). The [context map](CONTEXT-MAP.md) explains how they relate. Decisions live in [docs/adr/](docs/adr/), [src/db/docs/adr/](src/db/docs/adr/), [src/sync/docs/adr/](src/sync/docs/adr/), and [src/replica/docs/adr/](src/replica/docs/adr/). Longer reads: [Evolving schema](docs/evolving-schema.md), [Sync guide](docs/sync-guide.md). The [stories](stories/) folder tells this package as a tree of Stories, each folder a `story.md` with runnable Proofs beside it: `evolving-schema` (with `migrations` and `snapshot`), `entities` (`keyed` and `single`), `adapters` (with `transactions`), and `sync`. Run them with `pnpm stories`.
+Each subpath owns its vocabulary in a `CONTEXT.md`: [core](src/core/CONTEXT.md), [eschema](src/eschema/CONTEXT.md), [snapshot](src/snapshot/CONTEXT.md), [db](src/db/CONTEXT.md), [replica](src/replica/CONTEXT.md). The [context map](CONTEXT-MAP.md) explains how they relate. Decisions live in [docs/adr/](docs/adr/), [src/db/docs/adr/](src/db/docs/adr/), and [src/replica/docs/adr/](src/replica/docs/adr/). Longer reads: [Evolving schema](docs/evolving-schema.md), [Replica guide](docs/replica-guide.md). The [stories](stories/) folder tells this package as a tree of Stories, each folder a `story.md` with runnable Proofs beside it: `evolving-schema` (with `migrations` and `snapshot`), `entities` (`keyed` and `single`), and `adapters` (with `transactions`). Run them with `pnpm stories`.
 
 ## Install
 
@@ -19,8 +19,6 @@ pnpm add @kestack/std-toolkit effect
 Node 24 or later. Peer dependencies:
 
 - `effect` (required): every subpath is built on Effect Services, Layers, and Schema.
-- `@tanstack/react-db` (optional): `@kestack/std-toolkit/sync` creates and drives TanStack DB Collections.
-- `react` (optional): required by `@tanstack/react-db`; only needed when you use `@kestack/std-toolkit/sync`.
 - `@kestack/kabuki` (optional): `@kestack/std-toolkit/replica` is read through Kabuki Actors' `data` as a Kabuki `QueryResult`.
 - `@tanstack/db` (optional): `@kestack/std-toolkit/replica` shows each Instance in TanStack DB Collections and reads them with live queries, without React.
 - `@sqlite.org/sqlite-wasm` (optional): `@kestack/std-toolkit/db/sqlite/opfs` runs SQLite in a browser on OPFS, and `/replica/sqlite` keeps a Store there.
@@ -116,27 +114,30 @@ See [src/db/memory/README.md](src/db/memory/README.md).
 
 See [src/db/sqlite/README.md](src/db/sqlite/README.md). It also covers the driver entrypoints `./db/sqlite/node`, `./db/sqlite/bun`, `./db/sqlite/better-sqlite3`, `./db/sqlite/d1`, `./db/sqlite/durable-object`, and the browser pool `./db/sqlite/opfs`, `./db/sqlite/opfs/worker` and `./db/sqlite/opfs/testing`.
 
-### `@kestack/std-toolkit/sync`
-
-See [src/sync/README.md](src/sync/README.md). It also covers `./sync/paced` and the Sync adapters `./sync/idb` and `./sync/memory`.
-
 ### `@kestack/std-toolkit/replica`
 
 See [src/replica/README.md](src/replica/README.md). It also covers the Stores `./replica/idb`, `./replica/sqlite` and `./replica/memory`.
 
 ## Usage
 
-### Define a schema, store it in a table, sync it to the browser
+### Define a schema, store it in a table, keep a copy in the browser
 
-The same `Task` schema serves storage and sync. The table is bound to memory here; swapping `Memory.bind(board)` for a SQLite, IndexedDB, or DynamoDB binding changes nothing else. The sync instance polls the table for changes and projects them into a TanStack DB Collection.
+The same `Task` schema serves the table and the copy on the device. The table is bound to memory here; swapping `Memory.bind(board)` for a SQLite, IndexedDB, or DynamoDB binding changes nothing else. The Replica asks the table for changes every second, and a Kabuki Actor reads them as a live query.
 
 ```ts
-import { createLiveQueryCollection, eq } from '@tanstack/react-db';
+import { eq } from '@tanstack/db';
 import { Effect, Schema } from 'effect';
+import { Actor } from '@kestack/kabuki';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
-import { createStdSync, strategy } from '@kestack/std-toolkit/sync';
+import {
+  oldToNew,
+  Replica,
+  Replicas,
+  type Wire,
+} from '@kestack/std-toolkit/replica';
+import { IdbStore } from '@kestack/std-toolkit/replica/idb';
 
 // 1. The shape of a task; `taskId` identifies one.
 const Task = EntityESchema.make('Task', 'taskId', {
@@ -154,50 +155,69 @@ const task = table
 const board = StdTable.make(table, { tasks: task });
 const memory = Memory.bind(board);
 
-// 3. The server side of sync: tasks on one board changed after `cursor`.
-const changesOn = (boardId: string, cursor: { meta: { _u: string } } | null) =>
+// 3. The server's side: the tasks of one board changed after `after`,
+// encoded as they travel.
+const encodeTasks = Schema.encodeEffect(Schema.Array(Task.entity));
+const changesOn = (boardId: string, after: Wire | null) =>
   board.entities.tasks.query('primary', { pk: { boardId }, '>=': null }).pipe(
     Effect.map((page) =>
       page.items
-        .filter((item) => cursor === null || item.meta._u > cursor.meta._u)
+        .filter((item) => after === null || item.meta._u > after.meta._u)
         .sort((a, b) => (a.meta._u < b.meta._u ? -1 : 1)),
     ),
+    Effect.flatMap(encodeTasks),
     Effect.provide(memory.layer),
   );
 
-// 4. A sync instance and a Collection that reads one board at a time.
-const app = createStdSync({ name: 'board' });
-const tasks = app.collection(Task, {
-  sync: {
-    windows: {
-      boardId: (boardId) =>
-        strategy.oldToNew({
+// 4. The app's side: a local copy of the tasks, fetched one board at a time.
+const Board = Replica.make('board', {
+  collections: {
+    tasks: {
+      schema: Task,
+      by: 'boardId',
+      sync: (boardId: string) =>
+        oldToNew({
           fetch: ({ after }) => changesOn(boardId, after),
           pollEvery: '1 second',
         }),
     },
   },
-  onInsert: (items) =>
-    Effect.forEach(items, (item) => board.entities.tasks.insert(item)).pipe(
-      Effect.provide(memory.layer),
-    ),
 });
 
-// 5. A live query for the `work` board starts the sync for that window.
-const screen = createLiveQueryCollection({
-  query: (q) =>
-    q.from({ task: tasks }).where(({ task }) => eq(task.boardId, 'work')),
-  startSync: true,
+const BoardTasks = Replica.read('BoardTasks', {
+  uses: [Board],
+  args: Schema.Struct({ boardId: Schema.String }),
+  query:
+    ({ boardId }) =>
+    (q) =>
+      q
+        .from({ task: Board.at().tasks })
+        .where(({ task }) => eq(task.boardId, boardId)),
 });
+
+// 5. An Actor that shows one board: reading it starts its sync.
+const Screen = Actor.define('Screen', {
+  requires: [Board],
+  model: { boardId: Schema.String },
+  data: { tasks: BoardTasks.result },
+});
+const ScreenLive = Screen.build({
+  init: () => ({ model: { boardId: 'work' } }),
+  data: {
+    tasks: BoardTasks.follow(({ model }) => ({ boardId: model.boardId })),
+  },
+});
+
+// 6. Where the copy is kept: IndexedDB, shared by the browser's tabs.
+const layer = Replicas.layer([Board], IdbStore.make({ name: 'board' }));
 ```
 
 - `EntityESchema.make(...).build()` produces a schema that encodes with a `_v` stamp and decodes any past version to the latest shape.
 - `table.entity(Task).primary({ pk: ['boardId'] })` maps key paths of the value to the table's key attributes; the sort key is always the id field. A key path may reach into nested objects and union branches (`owner.teamId`) and must end at a string or number.
 - `StdTable.make(table, { tasks: task })` makes the StdTable; `board.entities.tasks` is the only way to reach the entity's operations.
 - `Memory.bind(board).layer` satisfies the `StdTableService<'board'>` requirement of every `board.entities.tasks.*` call. Any other adapter's layer does the same.
-- `createStdSync` keeps its local copy in memory by default. In a real page pass `store: Sync.idb()` from `@kestack/std-toolkit/sync/idb` to keep it in IndexedDB and let one tab read for all.
-- A window's strategy starts when a TanStack query filters on `boardId`. `after` is exclusive: return entities strictly after it.
-- `onInsert` writes through to the same table, so the next poll confirms the optimistic row.
+- The `eq` on `boardId` opens one board, which starts its Strategy. `after` is exclusive: return entities strictly after it.
+- The copy opens offline, and one tab fetches for all of them. Write back with `Replica.mutation`. See the [Replica guide](docs/replica-guide.md).
 
 ### Deploy a table and refuse a breaking change
 

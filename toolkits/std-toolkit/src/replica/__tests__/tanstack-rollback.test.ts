@@ -3,7 +3,7 @@ import {
   createLiveQueryCollection,
   eq,
   type SyncConfig,
-} from '@tanstack/react-db';
+} from '@tanstack/db';
 import { expect, it, vi } from 'vitest';
 
 type Row = { id: string; board: string; title: string };

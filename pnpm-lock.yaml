@@ -180,9 +180,6 @@ catalogs:
     '@tanstack/db':
       specifier: 1.0.0-rc.1.6
       version: 1.0.0-rc.1.6
-    '@tanstack/react-db':
-      specifier: 1.0.0-rc.1.6
-      version: 1.0.0-rc.1.6
     '@tanstack/react-query':
       specifier: 5.104.5
       version: 5.104.5
@@ -2768,9 +2765,6 @@ importers:
       '@tanstack/db':
         specifier: 'catalog:'
         version: 1.0.0-rc.1.6(typescript@7.0.2)
-      '@tanstack/react-db':
-        specifier: 'catalog:'
-        version: 1.0.0-rc.1.6(react@19.3.1)(typescript@7.0.2)
       '@tsconfig/node22':
         specifier: 'catalog:'
         version: 22.0.6
@@ -2783,12 +2777,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
-      '@types/react':
-        specifier: 'catalog:'
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: 'catalog:'
-        version: 19.3.0(@types/react@19.3.0)
       alchemy:
         specifier: 'catalog:'
         version: 2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1)))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.5)(ws@8.23.0)
@@ -2807,12 +2795,6 @@ importers:
       miniflare:
         specifier: 'catalog:'
         version: 4.20260730.0
-      react:
-        specifier: 'catalog:'
-        version: 19.3.1
-      react-dom:
-        specifier: 'catalog:'
-        version: 19.3.1(react@19.3.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -6943,11 +6925,6 @@ packages:
 
   '@tanstack/query-core@5.104.5':
     resolution: {integrity: sha512-Q94gI8Opd+CbdVNOdj8ZCyV8WqLYitrDq1t96Xc8WZT6lY0r5iRnJLXYDxMex7EEf2v+mXvn4FcjaBKSxXZQ9A==}
-
-  '@tanstack/react-db@1.0.0-rc.1.6':
-    resolution: {integrity: sha512-HxdZKJfbgp/5GAvUkJq+LdY+4pAz9XEjiBy2Mk2sk5is+GT5/iOYxSJJ6go+isPj6kkLR8/zXUrcCp1or+fYoA==}
-    peerDependencies:
-      react: '>=18.0.0'
 
   '@tanstack/react-query@5.104.5':
     resolution: {integrity: sha512-RORgFe052U+93weaNuqg7qHq7vNVNzXN/VrXqD4bbAuQCWUqOl2lV5Ui9flWk5CVvMyL/Bh27QWhzwH0aaOx9g==}
@@ -16945,13 +16922,6 @@ snapshots:
   '@tanstack/pacer-lite@0.3.0': {}
 
   '@tanstack/query-core@5.104.5': {}
-
-  '@tanstack/react-db@1.0.0-rc.1.6(react@19.3.1)(typescript@7.0.2)':
-    dependencies:
-      '@tanstack/db': 1.0.0-rc.1.6(typescript@7.0.2)
-      react: 19.3.1
-    transitivePeerDependencies:
-      - typescript
 
   '@tanstack/react-query@5.104.5(@types/react@19.3.0)(react@19.3.1)':
     dependencies:

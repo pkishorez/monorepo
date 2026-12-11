@@ -5,11 +5,11 @@ The shared spine of std-toolkit. Defines the **Entity** model and metadata vocab
 ## Language
 
 **Entity**:
-One record shaped as `{ value, meta }`. `value` is an ESchema value with no top-level `_v`; **Entity Meta** says which **version** it is in. This one shape is used everywhere: database results, **Broadcaster**, **Change Notice**, transport, and the [[sync]] Sync Store. An Entity read from the database has been migrated, so its `_v` is the reader's latest version; the same Entity sent to another process still says which version it is in, so a newer receiver can migrate it and an older one can recognize that it cannot read it.
+One record shaped as `{ value, meta }`. `value` is an ESchema value with no top-level `_v`; **Entity Meta** says which **version** it is in. This one shape is used everywhere: database results, **Broadcaster**, **Change Notice**, transport, and the [[replica]] Store. An Entity read from the database has been migrated, so its `_v` is the reader's latest version; the same Entity sent to another process still says which version it is in, so a newer receiver can migrate it and an older one can recognize that it cannot read it.
 _Avoid_: StoredEntity, MigratedEntity, EncodedEntity, DecodedEntity, WireEntity.
 
 **entity schema**:
-The sole complete-entity schema, read from the Entity's ESchema as [[eschema]] **entity schema** (`X.entity`). Reading accepts an **Entity** in any known **version** and migrates its value to the latest, updating `_v`; writing produces the latest version. Database, Sync, Peer Sync, and transport integrations use it instead of rebuilding entity conversion separately. An Entity whose `_v` is newer than any version the reader knows fails with a distinct `OutdatedVersion` error rather than a generic parse failure, so a caller can tell an out-of-date reader from bad data.
+The sole complete-entity schema, read from the Entity's ESchema as [[eschema]] **entity schema** (`X.entity`). Reading accepts an **Entity** in any known **version** and migrates its value to the latest, updating `_v`; writing produces the latest version. Database, Replica, and transport integrations use it instead of rebuilding entity conversion separately. An Entity whose `_v` is newer than any version the reader knows fails with a distinct `OutdatedVersion` error rather than a generic parse failure, so a caller can tell an out-of-date reader from bad data.
 _Avoid_: EntitySchema(X), Entity codec, WireSchema.
 
 **Entity Meta**:
@@ -33,7 +33,7 @@ _Avoid_: EventBus, emitter, channel.
 
 **Change Notice**:
 The notification a subscriber receives when a committed write matches its subscription. Its payload is the same **Entity** shape Broadcaster already carries — no separate operation-kind field; a delete is inferable from `_d`. Fires only as a byproduct of a real committed write, never manually. Delivery is in-process (or across the participants of a shared Broadcaster), fire-and-forget, unordered, with no replay of missed notices.
-_Avoid_: EventBus, emitter, subscription callback. Deliberately distinct from [[sync]] Peer Sync, which is best-effort, same-origin, multi-tab delivery for freshness rather than a per-write notification — see Peer Sync's own definition.
+_Avoid_: EventBus, emitter, subscription callback.
 
 **StdToolkitError**:
 The union of context-level toolkit errors such as [[db]] `DatabaseError`, `ESchemaError`, and `SnapshotError`. It is a type-level umbrella, not a base class.

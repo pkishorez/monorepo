@@ -22,14 +22,7 @@
     "src/migrations/2026-11-stored-contract/__tests__",
     "src/replica/__tests__",
     "src/snapshot/__tests__",
-    "src/snapshot/vitest/__tests__",
-    "src/sync/__tests__",
-    "src/sync/domain/collection-item/__tests__",
-    "src/sync/domain/identity/__tests__",
-    "src/sync/paced/__tests__",
-    "src/sync/session/__tests__",
-    "src/sync/store/idb/__tests__",
-    "src/sync/strategy/__tests__"
+    "src/snapshot/vitest/__tests__"
   ],
   "storiesPath": "stories",
   "fileModules": ["src/core/error.ts", "src/core/ulid.ts"],
@@ -190,43 +183,7 @@
       "src/db/table-snapshot",
       "src/snapshot"
     ],
-    "src/sync/domain/collection-item": ["src/eschema", "src/core"],
-    "src/sync/domain/stored-entity": ["src/db", "src/eschema"],
-    "src/sync/store": ["src/sync/domain/stored-entity"],
-    "src/sync/store/contract": ["src/db"],
-    "src/sync/store/idb": [
-      "src/db/idb",
-      "src/sync/domain/identity",
-      "src/sync/store/contract"
-    ],
-    "src/sync/store/memory": ["src/db/memory", "src/sync/store/contract"],
-    "src/sync/store/store-runtime": ["src/db", "src/sync/store/contract"],
-    "src/sync/session": ["src/sync/store/contract", "src/sync/strategy"],
-    "src/sync/collection": [
-      "src/db",
-      "src/eschema",
-      "src/sync/domain",
-      "src/sync/session",
-      "src/sync/store/contract",
-      "src/sync/store/effect-runner",
-      "src/sync/store/store-runtime",
-      "src/sync/strategy",
-      "src/core"
-    ],
-    "src/sync/std-sync": [
-      "src/eschema",
-      "src/sync/collection",
-      "src/sync/domain/collection-item",
-      "src/sync/domain/identity",
-      "src/sync/domain/sync-event",
-      "src/sync/store/contract",
-      "src/sync/store/effect-runner",
-      "src/sync/store/memory",
-      "src/sync/store/store-runtime"
-    ],
     "src/eschema/domain/schema-model": ["src/core"],
-    "src/sync/domain/entity-validation": ["src/core"],
-    "src/sync/strategy": ["src/core"],
     "src/replica/shared/define": ["src/eschema", "src/core"],
     "src/replica/shared/store": [
       "src/db",

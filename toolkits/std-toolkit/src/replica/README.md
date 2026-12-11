@@ -10,7 +10,7 @@ An Actor reads a Replica through its `data`. `Replica.read` is a named TanStack 
 
 The Store is the truth on the device. Every write to an Instance's database is heard in every tab through the StdTable's Broadcaster, and a Web Lock per scope says which tab fetches it. Entities travel and are stored in encoded form, and show in Collections at their latest version, their meta under `_meta`.
 
-It replaces [`sync`](../sync/README.md) for Kabuki apps and shares no code with it. Vocabulary is in [CONTEXT.md](CONTEXT.md), decisions in [docs/adr/](docs/adr/), and Kabuki's `data` and Queries in [data.md](../../../../packages/kabuki/docs/data.md) and [query.md](../../../../packages/kabuki/docs/query.md).
+Vocabulary is in [CONTEXT.md](CONTEXT.md), the rules for cursors, the Settle Window, offline use and sign-out in the [Replica guide](../../docs/replica-guide.md), decisions in [docs/adr/](docs/adr/), and Kabuki's `data` and Queries in [data.md](../../../../packages/kabuki/docs/data.md) and [query.md](../../../../packages/kabuki/docs/query.md).
 
 ## Install
 

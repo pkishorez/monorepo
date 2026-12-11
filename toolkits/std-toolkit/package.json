@@ -2,16 +2,16 @@
   "name": "@kestack/std-toolkit",
   "version": "0.0.6",
   "private": false,
-  "description": "Single-table design toolkit: database-agnostic sync over single-table item collections, with schema evolution, portable database adapters, and TanStack DB integration",
+  "description": "Describe your app's data once, change its shape safely, keep it in DynamoDB, SQLite, IndexedDB or memory, and keep a fresh copy of it on each device",
   "keywords": [
     "dynamodb",
     "effect",
     "in-memory",
     "indexeddb",
+    "offline",
     "schema",
     "single table design",
     "sqlite",
-    "sync",
     "tanstack"
   ],
   "license": "MIT",
@@ -118,26 +118,6 @@
       "types": "./dist/snapshot/vitest/index.d.ts",
       "default": "./dist/snapshot/vitest/index.js"
     },
-    "./sync": {
-      "@kestack/source": "./src/sync/index.ts",
-      "types": "./dist/sync/index.d.ts",
-      "default": "./dist/sync/index.js"
-    },
-    "./sync/paced": {
-      "@kestack/source": "./src/sync/paced/index.ts",
-      "types": "./dist/sync/paced/index.d.ts",
-      "default": "./dist/sync/paced/index.js"
-    },
-    "./sync/idb": {
-      "@kestack/source": "./src/sync/store/idb/index.ts",
-      "types": "./dist/sync/store/idb/index.d.ts",
-      "default": "./dist/sync/store/idb/index.js"
-    },
-    "./sync/memory": {
-      "@kestack/source": "./src/sync/store/memory/index.ts",
-      "types": "./dist/sync/store/memory/index.d.ts",
-      "default": "./dist/sync/store/memory/index.js"
-    },
     "./replica": {
       "@kestack/source": "./src/replica/index.ts",
       "types": "./dist/replica/index.d.ts",
@@ -195,21 +175,16 @@
     "@kestack/kabuki": "workspace:*",
     "@sqlite.org/sqlite-wasm": "catalog:",
     "@tanstack/db": "catalog:",
-    "@tanstack/react-db": "catalog:",
     "@tsconfig/node22": "catalog:",
     "@types/better-sqlite3": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
-    "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
     "alchemy": "catalog:",
     "better-sqlite3": "catalog:",
     "effect": "catalog:",
     "fake-indexeddb": "catalog:",
     "laymos": "workspace:*",
     "miniflare": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:",
@@ -221,10 +196,8 @@
     "@kestack/kabuki": "workspace:*",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "@tanstack/db": "^1.0.0-rc.1.6",
-    "@tanstack/react-db": "^1.0.0-rc.1.6",
     "alchemy": "2.0.0-beta.87",
     "effect": "^4.1.5",
-    "react": "^19.0.0",
     "vitest": "^5.0.0"
   },
   "peerDependenciesMeta": {
@@ -232,12 +205,6 @@
       "optional": true
     },
     "@alchemy.run/cloudflare": {
-      "optional": true
-    },
-    "@tanstack/react-db": {
-      "optional": true
-    },
-    "react": {
       "optional": true
     },
     "alchemy": {

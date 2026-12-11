@@ -31,7 +31,6 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - Rename types: `MemoryTable`, `SQLiteTable`, `IDBTable` and `DynamoDBTable` are now `MemoryBinding`, `SQLiteBinding`, `IDBBinding` and `DynamoDBBinding`.
 - Use `SQLiteConfig`, which now has `mode`, instead of `SQLiteSetupConfig`, which is gone.
 - The `StdTable` type is now `StdTable<Name, Entities, Primary, Lsis, Gsis>`.
-- `/sync`: `syncStore` is now the made StdTable. Use `replicas`, `replicaCursors` and `syncStates` from `syncStore.entities`.
 - `@kestack/std-toolkit/replica`: `Query`, `Action`, `Replica.build` and the `Replicas` actor are gone. `Replica` is now `{ make, read, mutation }`, and `Replicas` is only `{ layer }`.
   - Declare a Replica with `Replica.make`.
   - Read it with `Replica.read`. Its `ReadData` and `ReadFollow` types are exported, so a package can publish an Actor that reads a Replica.
@@ -42,7 +41,7 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - `/replica/memory`: use `MemoryStore.make()` instead of `Store.memory()`.
 - `/db/idb`: `IDB.prune({ prefix, keep })` is gone. List every database the app keeps with `IDB.databases` and `IDB.each` instead, and let a group `keep` its ids.
 - Use a `@kestack/kabuki` that has `@kestack/kabuki/query`. `/replica` needs it.
-- Install `@tanstack/db` and `@tanstack/react-db` `^1.0.0-rc.1.6`. Both `/replica` and `/sync` need them.
+- Install `@tanstack/db` `^1.0.0-rc.1.6`. `/replica` needs it.
 - Install `effect` `^4.1.5`, and `alchemy` and `@alchemy.run/*` `2.0.0-beta.87`.
 - Run `vitest -u` once. Every StdTable now holds `__snapshot`, `__snapshot_entity` and `__snapshot_version`, so every committed table snapshot file gains them. Table-wide reads and change notices skip them.
 - Do not start entity names with `__`. Those names are reserved.

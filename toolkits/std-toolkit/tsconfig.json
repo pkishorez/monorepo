@@ -14,10 +14,6 @@
       "@kestack/std-toolkit/snapshot/vitest": [
         "./src/snapshot/vitest/index.ts"
       ],
-      "@kestack/std-toolkit/sync": ["./src/sync/index.ts"],
-      "@kestack/std-toolkit/sync/paced": ["./src/sync/paced/index.ts"],
-      "@kestack/std-toolkit/sync/idb": ["./src/sync/store/idb/index.ts"],
-      "@kestack/std-toolkit/sync/memory": ["./src/sync/store/memory/index.ts"],
       "@kestack/std-toolkit/replica": ["./src/replica/index.ts"],
       "@kestack/std-toolkit/replica/idb": ["./src/replica/store/idb/index.ts"],
       "@kestack/std-toolkit/replica/memory": [
