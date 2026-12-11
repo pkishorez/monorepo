@@ -53,6 +53,7 @@ export const PluginTabShape = Actor.define('PluginTab', {
     PageOpening: {},
     PageDrawn: {},
     PageFailed: { why: Schema.String },
+    PageFills: { fills: Schema.Boolean },
     Retried: Schema.Struct({}).annotate({
       description: 'Open the app’s page again after it could not open',
     }),
@@ -65,5 +66,5 @@ export const PluginTabShape = Actor.define('PluginTab', {
       description: 'Leave this app for the Computers tab',
     }),
   },
-  emits: { ComputersChosen: {} },
+  emits: { ComputersChosen: {}, Filled: { fills: Schema.Boolean } },
 });

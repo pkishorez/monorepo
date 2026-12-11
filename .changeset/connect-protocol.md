@@ -12,3 +12,4 @@
 - `./frame` also holds the Phone line, `PhoneAsked`, `PhoneAnswered` and `PhoneTold`, in which an app's frame asks the Hub to tap, notify, download, read and remove a download, or take shared links; `noPhone` is the answer outside Connect's apps. `./forward` has file links: `signFileLink`, `readFileLink` and `verifyFileLink`, `LINK_PATH` and `FILE_LINK_PREFIX`, for a day at most.
 - `ComputerPlugin` and the reported Plugin carry `takesLinks`; `Connection` is v10, and `plugin.json` may say `takesLinks`.
 - `./live` is the Live line: `LiveLine` and how it is written, its paths, and `keep`, which a page uses to keep Cloud's answer and a line to each Computer. `mayCall` takes the door `live`. `HEARTBEAT_EVERY` is 5 minutes and `ONLINE_WITHIN` 11. `HubApi` has `Listing`.
+- `./frame` has `FrameFills`, with which a page asks the Hub for the whole screen and gives it back.

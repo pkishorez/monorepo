@@ -61,3 +61,4 @@ Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heart
 - `HubApi` has `Listing`, the Computers and the Plugin list in one call.
 - On a deployed stage, Cloud checks sign-ins over a service binding to the Auth Worker.
 - An app's page opened at its own address, outside the Hub, says it is opening, or why it can't open with Try again. It used to stay blank when no Computer was online.
+- On a phone the Hub hides its tab bar while an app says it needs the whole screen, and shows it again when the app is done, reloads, or another tab is picked.

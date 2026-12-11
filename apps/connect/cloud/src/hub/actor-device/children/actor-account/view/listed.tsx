@@ -6,6 +6,7 @@ import {
   type AccountShape,
   COMPUTERS_TAB,
   currentTabOf,
+  isFilled,
   linkAppsOf,
   type Listed as Listing,
   pluginTabsOf,
@@ -41,6 +42,7 @@ export function Listed({
     <TabShell
       aria-label="Connect"
       current={currentTabOf(self)}
+      filled={isFilled(self)}
       onSelect={choose}
       tabs={[
         {

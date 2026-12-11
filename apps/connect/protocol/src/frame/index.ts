@@ -16,5 +16,5 @@ export {
   Touch,
 } from './phone.js';
 export { FrameSaid, FrameTold } from './said.js';
-export { FrameInsets, FrameInsetsAsked } from './space.js';
+export { FrameFills, FrameInsets, FrameInsetsAsked } from './space.js';
 export { Tidy, TIDY_PATH, TidyAnswer } from './tidy.js';

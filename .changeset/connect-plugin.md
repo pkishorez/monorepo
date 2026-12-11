@@ -43,3 +43,4 @@
 - A file the phone downloaded is now kept whole. Handing a piece to the writer emptied it, so the page thought the file ended after the first 2 MB and kept nothing.
 - A page follows each Computer on a line that stays open instead of asking `/connect/computers` every 15 seconds. It asks again only when a line shows something new, when you come back to it, and every 5 minutes while it is on screen. `Transports.real` does this; a Plugin changes nothing, and gets it with its next Version.
 - `navigator.vibrate` works in an App inside Connect on iOS, where the browser has none: it taps through the Hub, so swipes and long presses are felt.
+- `useWholeScreen(wanted)` from `/ui` has the Hub hide its tabs on a phone, for as long as it is wanted.

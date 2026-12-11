@@ -4,6 +4,7 @@ export {
   codesOf,
   computersPropsOf,
   currentTabOf,
+  isFilled,
   doorPlansOf,
   isListed,
   linkAppsOf,

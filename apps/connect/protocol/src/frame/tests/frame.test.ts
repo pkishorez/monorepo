@@ -9,6 +9,7 @@ describe('what the Hub and a framed app say to each other', () => {
       { _tag: 'FrameDrawn' },
       { _tag: 'FrameFailed', why: 'no bundle' },
       { _tag: 'FrameInsetsAsked' },
+      { _tag: 'FrameFills', fills: true },
       { _tag: 'PhoneAsked', id: 'a1', ask: { _tag: 'Hello' } },
     ])
       expect(Schema.decodeUnknownSync(FrameSaid)(said)).toEqual(said);

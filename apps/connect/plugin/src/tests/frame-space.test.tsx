@@ -1,4 +1,7 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
+import { useWholeScreen } from '../ui/frame/fill.ts';
 import { followFrameInsets } from '../ui/frame/space.ts';
 
 const framedBy = (parent: { postMessage: (message: unknown) => void }) =>
@@ -48,4 +51,22 @@ it('leaves a page that is not framed to the screen’s own safe areas', () => {
     '',
   );
   unfollow();
+});
+
+it('asks the Hub for the whole screen, and gives it back when it leaves', () => {
+  const hub = { postMessage: vi.fn() };
+  framedBy(hub);
+  const Filling = ({ on }: { readonly on: boolean }) => {
+    useWholeScreen(on);
+    return null;
+  };
+  const root = createRoot(document.createElement('div'));
+  act(() => root.render(<Filling on={false} />));
+  expect(hub.postMessage).not.toHaveBeenCalled();
+  act(() => root.render(<Filling on />));
+  act(() => root.unmount());
+  expect(hub.postMessage.mock.calls.map(([said]) => said.fills)).toEqual([
+    true,
+    false,
+  ]);
 });

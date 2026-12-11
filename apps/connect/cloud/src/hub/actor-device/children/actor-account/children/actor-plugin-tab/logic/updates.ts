@@ -58,7 +58,9 @@ export const loadingUpdates: UpdatesOf<typeof PluginTabShape, 'Loading'> = {
 export const shownUpdates: UpdatesOf<typeof PluginTabShape, 'Shown'> = {
   PageOpening: (_, { state }) => ({
     state: { _tag: 'Loading', url: state.url, heard: true },
+    emit: { _tag: 'Filled', fills: false },
   }),
+  PageFills: ({ fills }) => ({ emit: { _tag: 'Filled', fills } }),
 };
 
 export const failedUpdates: UpdatesOf<typeof PluginTabShape, 'Failed'> = {

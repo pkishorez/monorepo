@@ -33,6 +33,7 @@ export type TabShellProps = {
   readonly 'aria-label': string;
   readonly tabs: ReadonlyArray<TabShellTab>;
   readonly current: string;
+  readonly filled?: boolean;
   readonly onSelect: (id: string) => void;
   readonly className?: string;
   readonly children: ReactNode;
@@ -111,6 +112,7 @@ function BarTab({
 export function TabShell({
   tabs,
   current,
+  filled = false,
   onSelect,
   className,
   children,
@@ -121,7 +123,7 @@ export function TabShell({
   const { wide } = useTabShell();
   return (
     <div className={cn(FRAME_CLASS, className)}>
-      {!wide ? (
+      {filled && !wide ? null : !wide ? (
         <TabBar aria-label={props['aria-label']}>
           {start.length > 0 && (
             <TabBarGroup>

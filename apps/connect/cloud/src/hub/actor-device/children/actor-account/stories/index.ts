@@ -17,6 +17,7 @@ import { Schema } from 'effect';
 import type { World } from '@kestack/kabuki/fake/types';
 import {
   currentTabOf,
+  isFilled,
   linkAppsOf,
   type Listed,
   listingOf,
@@ -116,6 +117,9 @@ const standing =
 const page = (said: 'PageOpens' | 'PageDraws') => (app: string) =>
   Story.control('frames', said, { app });
 
+const fills = (on: boolean) =>
+  Story.control('frames', 'PageFills', { app: 'todos', fills: on });
+
 const pageShown =
   (id: string): Check =>
   (account) =>
@@ -208,6 +212,28 @@ export const stories = [
                   pageShown('plugin:todos'),
                   standing('plugin:todos', 'starting'),
                 ),
+              }),
+              story('its page opens something over the whole screen', {
+                steps: [
+                  page('PageOpens')('todos'),
+                  page('PageDraws')('todos'),
+                  fills(true),
+                ],
+                expect: listed(isFilled),
+                next: [
+                  story('leaves it, and the tabs are back', {
+                    steps: [fills(false)],
+                    expect: listed((account) => !isFilled(account)),
+                  }),
+                  story('opens Settings, with the tabs there', {
+                    steps: [tab('settings')],
+                    expect: listed((account) => !isFilled(account)),
+                  }),
+                  story('its page reloads, and the tabs are back', {
+                    steps: [page('PageOpens')('todos')],
+                    expect: listed((account) => !isFilled(account)),
+                  }),
+                ],
               }),
               story('opens Settings, and comes back to Todos', {
                 steps: [tab('settings'), tab('plugin:todos')],

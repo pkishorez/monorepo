@@ -28,6 +28,7 @@ export {
   Transports,
 } from './shared/index.js';
 export { Account } from './shared/index.js';
+export { useWholeScreen } from './frame/fill.js';
 export { Files } from './store/tree/files.js';
 export { KeepFailed, KeptFile } from './store/tree/kept/index.js';
 export { fakeConnect } from './fake-connect.js';

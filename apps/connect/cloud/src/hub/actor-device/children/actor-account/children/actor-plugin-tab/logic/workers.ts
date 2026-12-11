@@ -57,6 +57,8 @@ const hear =
         return self.send({ _tag: 'PageDrawn' });
       case 'FrameFailed':
         return self.send({ _tag: 'PageFailed', why: heard.why });
+      case 'FrameFills':
+        return self.send({ _tag: 'PageFills', fills: heard.fills });
       case 'PhoneAsked':
         return Effect.gen(function* () {
           const frames = yield* Frames;

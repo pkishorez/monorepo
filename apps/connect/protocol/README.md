@@ -131,11 +131,12 @@ What the Hub and a page it frames say to each other, by `postMessage`.
 
 | Export                                     | What it does                                                                         |
 | ------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `FrameSaid`                                | The Schema of all an app's page says: the next four, and `PhoneAsked`.               |
+| `FrameSaid`                                | The Schema of all an app's page says: the next five, and `PhoneAsked`.               |
 | `FrameOpening`                             | The page has started.                                                                |
 | `FrameDrawn`                               | The app has put something on the page, so the Hub shows it.                          |
 | `FrameFailed`                              | The page could not start, with `why`.                                                |
 | `FrameInsetsAsked`                         | The page asks for its space.                                                         |
+| `FrameFills`                               | Whether the page wants the whole screen, so the Hub hides its tabs.                  |
 | `FrameTold`                                | The Schema of all the Hub says back: `FrameInsets`, `PhoneAnswered` and `PhoneTold`. |
 | `FrameInsets`                              | The room to keep clear at each edge of the frame, in pixels.                         |
 | `PhoneAsked`, `PhoneAnswered`, `PhoneTold` | The Phone line: one ask, its answer, and news (ADR 0052).                            |

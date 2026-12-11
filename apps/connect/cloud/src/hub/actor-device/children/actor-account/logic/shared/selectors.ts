@@ -402,6 +402,9 @@ export const currentTabOf = (account: Account): string => {
     : COMPUTERS_TAB;
 };
 
+export const isFilled = (account: Account) =>
+  account.model.filled.includes(currentTabOf(account));
+
 export const tabKeysOf = (account: Account): ReadonlyArray<string> => {
   const listing = listingOf(account);
   if (listing._tag !== 'Listed') return [];

@@ -3,11 +3,17 @@ import { Fake } from '@kestack/kabuki/fake';
 import {
   FrameDrawn,
   FrameFailed,
+  FrameFills,
   FrameOpening,
 } from '@kestack/connect-protocol/frame';
 import { Frames } from '../contract/index.ts';
 
-const Saying = Schema.Union([FrameOpening, FrameDrawn, FrameFailed]);
+const Saying = Schema.Union([
+  FrameOpening,
+  FrameDrawn,
+  FrameFailed,
+  FrameFills,
+]);
 
 const FramesFakeState = Schema.Struct({
   count: Schema.Finite,
@@ -46,6 +52,15 @@ export const frames = Fake.make({
         description: 'The app’s page has drawn its first screen.',
       }),
       ({ app }, state) => says(state, app, { _tag: 'FrameDrawn' }),
+    ),
+    PageFills: Fake.control(
+      FramesFakeState,
+      Schema.Struct({ app: Schema.String, fills: Schema.Boolean }).annotate({
+        description:
+          'The app’s page opens something over the whole screen, or leaves it.',
+      }),
+      ({ app, fills }, state) =>
+        says(state, app, { _tag: 'FrameFills', fills }),
     ),
     PageFails: Fake.control(
       FramesFakeState,

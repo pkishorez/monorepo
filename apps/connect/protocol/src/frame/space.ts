@@ -9,6 +9,11 @@ export const FrameInsets = Schema.Struct({
 });
 export type FrameInsets = typeof FrameInsets.Type;
 
+export const FrameFills = Schema.TaggedStruct('FrameFills', {
+  fills: Schema.Boolean,
+});
+export type FrameFills = typeof FrameFills.Type;
+
 export const FrameInsetsAsked = Schema.Struct({
   _tag: Schema.Literal('FrameInsetsAsked'),
 });
