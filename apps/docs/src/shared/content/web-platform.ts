@@ -329,6 +329,11 @@ const TABLE = [
             summary: 'How long ago, said the way a phone says it.',
           },
           {
+            slug: 'page-message',
+            title: 'Page message',
+            summary: 'What a whole page says when it has nothing to show.',
+          },
+          {
             slug: 'stale-banner',
             title: 'Stale banner',
             summary: 'One sentence over a screen that shows a saved copy.',

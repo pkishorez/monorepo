@@ -1,0 +1,45 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Moments } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A page message is what a whole page says when it has nothing to show: what
+is happening, what to do about it, and at most one thing to press. For an
+empty place inside a page, use Empty.
+
+## Using it
+
+```tsx
+import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
+
+<PageMessage
+  icon={<MonitorOffIcon />}
+  title="Studio is away"
+  action={<Button variant="secondary">Choose another Computer</Button>}
+>
+  Nothing from it is saved here yet.
+</PageMessage>;
+```
+
+Put it in a flex column, where it fills what is left. The children are the
+sentence. `note` says why the action did not work, under it. `className` is
+added last, such as room for the screen's safe area.
+
+## Nothing moves
+
+The icon, the title, two lines of sentence and one action each have their own
+place, counted from the top. A page that goes from connecting to away to not
+working only changes its words, which cross-fade in 150ms. Nothing fades the
+first time, so a page that opens on a message is simply there.
+
+<Moments />
+
+## Work under way
+
+`progress` takes the action's place while there is none: `true` for a
+spinner, or a number from 0 to 1 for a bar.
+
+## Screen readers
+
+The message is a status region, so a screen reader reads each new one out
+without moving focus. Its note is an alert.

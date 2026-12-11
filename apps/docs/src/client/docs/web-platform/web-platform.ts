@@ -83,6 +83,9 @@ import statusDot, {
 import freshness, {
   headings as freshnessHeadings,
 } from './blocks/freshness/freshness.mdx';
+import pageMessage, {
+  headings as pageMessageHeadings,
+} from './blocks/page-message/page-message.mdx';
 import staleBanner, {
   headings as staleBannerHeadings,
 } from './blocks/stale-banner/stale-banner.mdx';
@@ -162,6 +165,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   'thumb-picker': page(thumbPicker, thumbPickerHeadings),
   'status-dot': page(statusDot, statusDotHeadings),
   freshness: page(freshness, freshnessHeadings),
+  'page-message': page(pageMessage, pageMessageHeadings),
   'stale-banner': page(staleBanner, staleBannerHeadings),
   composition: page(composition, compositionHeadings),
 };
