@@ -35,7 +35,6 @@ An app's stylesheet imports `@kestack/web-platform/ui-deprecated/theme/global.cs
 - `vite` (optional): needed by `./pwa/vite` and `./app/vite`.
 - `@tailwindcss/vite`, `@vitejs/plugin-react` (optional): the Tailwind and React plugins `./app/vite` adds.
 - `alchemy` and `@alchemy.run/cloudflare` (optional): the Cloudflare Website and state `./app/alchemy` deploys with.
-- `laymos` (optional): the file diff and change types the diff, git-changes and source-explorer viewers read.
 - `use-effect-ts` (optional): runs `./ui-deprecated/viewers/source-explorer`'s loaders inside React.
 - `@kestack/kabuki` (optional): the Start parts `./app/document`'s Document draws, the Start app `./pwa/vite` builds beside, the Actor and View `./recipes/account-switcher` is, and `./pwa/fake`'s Fake, made with its `Fake.make`.
 - `@kestack/std-toolkit` (optional): `OnOutdated`, which `./pwa/fake` serves.

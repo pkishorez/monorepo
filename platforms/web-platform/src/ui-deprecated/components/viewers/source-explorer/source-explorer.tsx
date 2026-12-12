@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Effect } from 'effect';
-import type { ChangeStatus, FileDiff } from 'laymos';
+import type { FileDiff } from '../diff-viewer/file-diff';
+import type { ChangeStatus } from '../git-changes/change';
 import { useComponentLifecycle } from 'use-effect-ts';
 
 import { DiffViewer } from '../diff-viewer';

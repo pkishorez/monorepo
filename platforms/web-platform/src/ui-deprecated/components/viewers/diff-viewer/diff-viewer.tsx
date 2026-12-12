@@ -17,7 +17,7 @@ import {
   Rows3,
   WrapText,
 } from 'lucide-react';
-import type { FileDiff } from 'laymos';
+import type { FileDiff } from './file-diff';
 
 import { SourceViewer } from '../source-viewer';
 import { Button } from '#components/button';

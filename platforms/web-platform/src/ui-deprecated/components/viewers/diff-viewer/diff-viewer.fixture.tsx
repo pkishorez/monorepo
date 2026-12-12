@@ -1,4 +1,4 @@
-import type { FileDiff } from 'laymos';
+import type { FileDiff } from './file-diff';
 
 import { DiffViewer } from './diff-viewer';
 

@@ -1,4 +1,4 @@
-import type { DiffHunk, DiffLine } from 'laymos';
+import type { DiffHunk, DiffLine } from './file-diff';
 
 export type DiffCell =
   | { readonly kind: 'context' | 'added' | 'removed'; readonly line: DiffLine }

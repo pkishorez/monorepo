@@ -1,4 +1,4 @@
-import type { DiffHunk } from 'laymos';
+import type { DiffHunk } from './file-diff';
 import type { SourceViewerLine } from '../source-viewer';
 
 import { alignHunks, unifiedLines, type DiffCell, type DiffRow } from './align';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Branch, ChangeStatus } from 'laymos';
+import type { Branch, ChangeStatus } from './change';
 
 import { ChevronDown, GitBranch, Search } from 'lucide-react';
 import { Input } from '#components/input';

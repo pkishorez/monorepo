@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { DiffHunk } from 'laymos';
+import type { DiffHunk } from './file-diff';
 
 import { fullSide } from './render-model';
 
