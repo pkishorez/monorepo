@@ -13,9 +13,9 @@ import {
   type Live,
   type Request,
   type RunInput,
-} from '../contract/index.ts';
-import type { Reply } from '../../projection/index.ts';
-import { Event, Step, type Adapter, type Piece } from './adapter.ts';
+} from './contract/index.ts';
+import type { Reply } from '../projection/index.ts';
+import { Event, Step, type Adapter, type Piece } from './adapters/index.ts';
 import { makeFeed, type Feed } from './feed.ts';
 
 export const BATCHING: Batching = { words: 200, every: Duration.seconds(5) };

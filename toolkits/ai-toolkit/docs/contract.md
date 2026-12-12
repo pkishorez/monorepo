@@ -138,10 +138,11 @@ thread, OpenCode's SDK client, ACP's connection. Name it plainly
 ## Folder
 
 Each harness is one Service: its contract, a real implementation and a fake
-one. `monoverse.json` makes `contract/` and `shared/` the only doors, each
-open only inside the harness folder that holds it, so harnesses cannot
-import each other; and it checks every `contract/`: it exports the Service
-tag and error classes as values, everything else as types.
+one. In `monoverse.json`, `shared/` is a door only inside the harness folder
+that holds it. Each `contract/` is a door to all of `src/`, since the Agent
+and the projection read it, and a restriction keeps each harness from
+importing any other. Monoverse checks every `contract/`: it exports the
+Service tag and error classes as values, everything else as types.
 
 ```
 src/harness/<harness>/

@@ -3,22 +3,45 @@
   "ignore": ["**/tests/**", "**/*.test.ts"],
   "areas": {
     "src": {
-      "preset": "default",
-      "exceptions": [
+      "rules": {
+        "imports": {
+          "doors": ["shared", "contract", "harness/*/contract"]
+        },
+        "contracts": {
+          "folders": ["contract"]
+        }
+      },
+      "doors": [
         {
-          "from": "src/projection/projectors/",
-          "to": "src/harness/*/contract/index.ts",
-          "reason": "A projector reads the records of one harness, typed by that harness's contract."
+          "path": "src/projection",
+          "reason": "The Agent asks each harness's projector how to show a request and how to turn a reply into the harness's answer, and an app projects stored records without an Agent."
+        }
+      ],
+      "restrictions": [
+        {
+          "from": "src/harness/acp/",
+          "to": "src/harness/{antigravity,claude,codex,opencode}/",
+          "reason": "Harnesses share no code and import nothing from each other: each is true to its own harness."
         },
         {
-          "from": "src/agent/",
-          "to": "src/harness/*/contract/index.ts",
-          "reason": "The Agent drives each harness through its Service, typed by that harness's contract."
+          "from": "src/harness/antigravity/",
+          "to": "src/harness/{acp,claude,codex,opencode}/",
+          "reason": "Harnesses share no code and import nothing from each other: each is true to its own harness."
         },
         {
-          "from": "src/agent/",
-          "to": "src/projection/index.ts",
-          "reason": "The Agent asks each harness's projector how to show a request and how to turn a reply into the harness's answer."
+          "from": "src/harness/claude/",
+          "to": "src/harness/{acp,antigravity,codex,opencode}/",
+          "reason": "Harnesses share no code and import nothing from each other: each is true to its own harness."
+        },
+        {
+          "from": "src/harness/codex/",
+          "to": "src/harness/{acp,antigravity,claude,opencode}/",
+          "reason": "Harnesses share no code and import nothing from each other: each is true to its own harness."
+        },
+        {
+          "from": "src/harness/opencode/",
+          "to": "src/harness/{acp,antigravity,claude,codex}/",
+          "reason": "Harnesses share no code and import nothing from each other: each is true to its own harness."
         }
       ]
     }

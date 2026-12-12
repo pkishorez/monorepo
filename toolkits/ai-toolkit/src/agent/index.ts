@@ -5,7 +5,8 @@ export {
   NoSession,
   Unsupported,
 } from './contract/index.ts';
-export { BATCHING, makeAgent } from './shared/index.ts';
+export { BATCHING } from './agent.ts';
+export { makeAgent } from './make.ts';
 
 export type {
   AgentError,
