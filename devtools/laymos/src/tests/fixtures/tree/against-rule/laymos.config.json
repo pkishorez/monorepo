@@ -1,4 +1,0 @@
-{
-  "sourceRoots": ["src"],
-  "rules": { "src/a": ["src/b"] }
-}

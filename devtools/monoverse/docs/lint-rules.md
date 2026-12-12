@@ -188,8 +188,8 @@ like a table of contents. Kabuki's root is the shape to aim for: a handful
 of namespaces and no loose types.
 
 It is not a lint rule yet, because a cap today would fail about a dozen
-entry points at once (laymos has 37 values and 35 types, `ai-toolkit/contract`
-28 and 26). When it becomes one, it belongs in `monoverse lint`, which knows a
+entry points at once (`ai-toolkit/contract` alone has 28 values and 26
+types). When it becomes one, it belongs in `monoverse lint`, which knows a
 package's entry points from its `package.json` `exports`.
 
 ### `monoverse/values-before-types`

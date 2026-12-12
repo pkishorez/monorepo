@@ -6,7 +6,7 @@ const names = [
   'apps/connect/cli',
   'apps/docs',
   'apps/kabuki-start',
-  'devtools/laymos',
+  'devtools/monoverse',
   'new/workspace',
   'toolkits/auth-toolkit',
   'toolkits/std-toolkit',

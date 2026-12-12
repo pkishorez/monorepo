@@ -45,7 +45,6 @@ nested ones included, or in `node_modules`, is not.
 
 The `kabuki` preset fills the rules in for a Kabuki app, following the
 [kabuki-guidelines](../../.claude/skills/kabuki-guidelines/SKILL.md) skill.
-Monoverse is meant to replace [laymos](../laymos/README.md) lint.
 
 It also holds the oxlint rules the code inside each file follows, such as
 `no-comments`, `no-star` and `values-before-types`, so every rule this

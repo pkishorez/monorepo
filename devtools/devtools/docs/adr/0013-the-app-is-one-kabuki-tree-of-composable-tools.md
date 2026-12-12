@@ -1,6 +1,7 @@
 # The app is one Kabuki tree of composable Tools
 
-**Status:** accepted
+**Status:** accepted. Amended: Laymos was removed, so DevTools reads no
+`laymos.config.json`.
 
 DevTools' browser side is one client-rendered Kabuki app, and each Tool —
 Lotel, Monoverse, Kabuki — is one plain Actor that starts from its Input and

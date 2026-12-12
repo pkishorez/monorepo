@@ -3,7 +3,6 @@
   "commentsNotCleanedYet": [
     "@kestack/use-gesture",
     "@kestack/web-platform",
-    "laymos",
     "public-monorepo",
     "slides"
   ],

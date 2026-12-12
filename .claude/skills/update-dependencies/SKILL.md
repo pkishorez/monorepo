@@ -23,7 +23,7 @@ Fill syncpack's gaps:
 - **Failed fetches.** Syncpack prints `✗ Failed to fetch <name>` for some large packages (effect, wrangler, react-dom, better-auth, …) and leaves them alone. Look each one up with `npm view <name> dist-tags` and set it by hand.
 - **Prerelease lines.** For a package pinned to a prerelease (`alchemy` beta, `drizzle-*` rc, `@distilled.cloud/*` rc), syncpack picks the highest version on any tag, including branch builds like `1.0.0-rc.5-ab785fc`. Pick from the matching dist-tag instead, unless a dependency's peer pins that exact build (see step 4).
 - **Lockstep families.** Keep each family on one version: `vite` (the `@voidzero-dev/vite-plus-core` alias) matches `vite-plus`, `vitest` matches what `vite-plus` depends on (`npm view vite-plus@<v> dependencies`), and every `@better-auth/*`, `@effect/*` and `@shikijs/*` matches its family.
-- **Pinned peers.** Bump every exact-pinned peer (alchemy, `@tanstack/db`, `@vitejs/plugin-react`, …) to the catalog's new version. Bump the `^x.y.z` floor of a peer whose range names a tested version (`playwright-core`) in both the package.json files and `.syncpackrc.json`.
+- **Pinned peers.** Bump every exact-pinned peer (alchemy, `@tanstack/db`, `@vitejs/plugin-react`, …) to the catalog's new version. Bump the floor of a peer whose range names a tested version (`electron`) in both the package.json files and `.syncpackrc.json`.
 - **Unused entries.** List catalog entries no package.json references (`catalog:` only applies where referenced, so they do nothing) and ask the user which to delete, rather than updating them.
 - **Holds whose reason is gone.** Read every comment in `pnpm-workspace.yaml` and `.syncpackrc.json`. A dated `TEMPORARY` entry past its date comes out; a "before upgrading, run …" note means run that check in step 5.
 
@@ -43,7 +43,7 @@ Repeat until install, dedupe and peers check are all clean, then confirm with `p
 
 ## 5. Gate
 
-Run exactly what `.github/workflows/test-monorepo.yml` runs, in order: build, lint, the Laymos script, then the tests. The tests need DynamoDB Local on port 8090 (`docker run -d --rm -p 8090:8000 amazon/dynamodb-local:latest`). Then run `pnpm stories`; after a `playwright-core` bump it first needs that version's browser: `pnpm exec playwright-core install chromium-headless-shell` from a package that depends on it.
+Run exactly what `.github/workflows/test-monorepo.yml` runs, in order: build, lint, the scripts' own tests (`node --test .github/scripts/*.test.mjs`), then the tests. The tests need DynamoDB Local on port 8090 (`docker run -d --rm -p 8090:8000 amazon/dynamodb-local:latest`).
 
 Every failure is a breaking change to fix at its source, in the package's code. Read the dependency's changelog or upgrade guide for the change behind it before editing. A formatting failure in a file you didn't touch comes from the newer formatter in `vite-plus`: run `pnpm fmt`.
 

@@ -27,9 +27,8 @@ If a subpath folder has its own `README.md` in this same five-section shape
 (as std-toolkit's subpaths do), its Exports live there and the parent lists the
 subpath with one line and a link instead.
 
-A module `README.md` that Laymos shows as module documentation is a long-form
-guide: it stays where it is, keeps its own shape, and the parent still carries
-the full Exports table and links it.
+A module `README.md` that is a long-form guide stays where it is and keeps its
+own shape, and the parent still carries the full Exports table and links it.
 
 ## Private apps
 

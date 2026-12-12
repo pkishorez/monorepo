@@ -76,7 +76,6 @@ export default defineConfig({
       '**/test/fixtures/**',
       'platforms/web-platform/src/ui-deprecated/components/primitives/*.tsx',
       '**/package.json',
-      'devtools/laymos/schema.json',
     ],
   },
   staged: {

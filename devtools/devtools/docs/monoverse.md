@@ -11,7 +11,7 @@ The DevTools Tool, and the collection of Monorepos and Single Packages a
 developer has added to it, each shown as its Folder tree: which Packages it
 holds, how its folders import each other, where they break their monoverse.json rules,
 and what changed.
-_Avoid_: Monorepo Tool, Workspace view, Laymos
+_Avoid_: Monorepo Tool, Workspace view
 
 **Monorepo**:
 A folder whose Packages are listed by its `pnpm-workspace.yaml` or by the
@@ -66,7 +66,7 @@ _Avoid_: monorepo graph, package cards
 The Folder tree of one Package, every folder open to its files, entered by
 double-clicking a Package in the Repo view, or by choosing it from the
 Package menu.
-_Avoid_: Embedded Laymos, drill-down
+_Avoid_: drill-down
 
 **Package menu**:
 Top left beside the project's own menu in a Monorepo: the Package shown,
@@ -80,7 +80,7 @@ same for `monoverse lint` and for Monoverse: the files it ignores, and its
 Areas, each with a preset or its own rules, and the doors, exceptions and
 restrictions it adds, each with its reason. A Package without one is
 drawn but never checked.
-_Avoid_: laymos.config.json, lint config
+_Avoid_: lint config
 
 **Area**:
 A folder of a Package with rules of its own in the Package's monoverse.json,

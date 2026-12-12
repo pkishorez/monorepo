@@ -128,4 +128,4 @@ A Kabuki app (`@kestack/kabuki`, Start on `cloudflare()`), still bundled into th
 
 ## Done means
 
-`pnpm lint` and `pnpm test` pass in every touched package (`laymos lint` included); README follows `docs/readme-conventions.md`; `docs/auth-worker-configuration.md` matches the new config; one changeset bumping every changed package by `patch`.
+`pnpm lint` and `pnpm test` pass in every touched package; README follows `docs/readme-conventions.md`; `docs/auth-worker-configuration.md` matches the new config; one changeset bumping every changed package by `patch`.

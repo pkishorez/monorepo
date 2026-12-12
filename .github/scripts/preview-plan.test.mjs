@@ -9,10 +9,10 @@ test('only public workspaces are published, not the root', () => {
     { path: '/repo' },
     { path: '/repo/toolkits/std-toolkit' },
     { path: '/repo/apps/code', private: true },
-    { path: '/repo/devtools/laymos', private: false },
+    { path: '/repo/devtools/monoverse', private: false },
   ];
   assert.deepEqual(published(root, list), [
-    'devtools/laymos',
+    'devtools/monoverse',
     'toolkits/std-toolkit',
   ]);
 });

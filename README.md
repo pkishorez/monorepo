@@ -19,10 +19,10 @@ packages are at [docs.kishore.app](https://docs.kishore.app).
 
 ## kestack packages
 
-These packages are published under the `@kestack` npm scope (plus `laymos`
-and `use-effect-ts`). They release in three version groups, so keep each group
+These packages are published under the `@kestack` npm scope (plus
+`use-effect-ts`). They release in three version groups, so keep each group
 on one version: the stack (ai-toolkit, auth-toolkit, rpc-toolkit, std-toolkit
-and web-platform), DevTools (devtools, effect-tracer and laymos) and Connect
+and web-platform), DevTools (devtools and effect-tracer) and Connect
 (connect and connect-plugin). kabuki, use-gesture and `use-effect-ts` depend
 on nothing here and version on their own. See [ADR 0009](./docs/adr/0009-two-version-groups-the-stack-and-devtools.md).
 
@@ -44,7 +44,6 @@ on nothing here and version on their own. See [ADR 0009](./docs/adr/0009-two-ver
 | ---------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | [`devtools/devtools`](./devtools/devtools)           | [`@kestack/devtools`](https://www.npmjs.com/package/@kestack/devtools)           | Local DevTools server for traces, logs, and architecture, plus Client Commands for reading traces. |
 | [`devtools/effect-tracer`](./devtools/effect-tracer) | [`@kestack/effect-tracer`](https://www.npmjs.com/package/@kestack/effect-tracer) | In-process recording and OTLP export for Effect traces and logs.                                   |
-| [`devtools/laymos`](./devtools/laymos)               | [`laymos`](https://www.npmjs.com/package/laymos)                                 | Declares and enforces TypeScript architecture as layers.                                           |
 
 ## Stand-alone packages
 
@@ -105,7 +104,7 @@ To work on one project, filter by its workspace name:
 ```bash
 pnpm --filter docs dev
 pnpm --filter @kestack/std-toolkit test
-pnpm --filter laymos lint
+pnpm --filter @kestack/web-platform lint
 ```
 
 Other useful repository commands:

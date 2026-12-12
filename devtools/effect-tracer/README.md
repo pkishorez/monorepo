@@ -17,8 +17,7 @@ The dev-telemetry layer does the same job for local development with
 `effect/observability` and `fetch`, batching every 100 ms and
 exporting provisional spans while they run.
 
-[laymos](../laymos/README.md) Stories use the recorder to attach traces to
-reports, and `apps/docs` uses it to drive a live trace panel.
+`apps/docs` uses the recorder to drive a live trace panel.
 
 How the code is split, and where a change goes, is in
 [docs/story.md](./docs/story.md).

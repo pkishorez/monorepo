@@ -14,5 +14,4 @@ dist
 /.claude/issues
 .pnpm-store
 x.md
-.laymos
 /.claude/worktrees

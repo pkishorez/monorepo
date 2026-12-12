@@ -15,10 +15,6 @@ if git diff --cached --name-only | grep -qE '(^|/)package\.json$|^pnpm-workspace
   syncpack lint
 fi
 
-# Architecture is checked per Laymos Project, every Project a staged file
-# sits in, whether or not its package's lint script runs Laymos.
-node .github/scripts/laymos-lint.mjs --staged
-
 # Imports and documentation comments are checked in every package a staged
 # file sits in, from source so the hook never waits on a build.
 node devtools/monoverse/src/cli/main.ts lint --staged

@@ -26,7 +26,7 @@ _Avoid_: Plugin (alone: in Connect a Plugin is something else), capability (in K
 
 **Door**:
 One subpath of a Toolkit, named for the side that imports it, such as auth-toolkit's `worker`, `guard`, `server` and `client`. What a door exports is assembled from parts that stay exported underneath for the unusual app.
-_Avoid_: entry point, barrel, layer (that is Laymos's word)
+_Avoid_: entry point, barrel, layer
 
 **Transport**:
 How an Api is called and served: `http`, `websocket` or `inProcess`, each a client and server pair in rpc-toolkit with the protocol fixed, so the two always agree.
@@ -137,7 +137,7 @@ Where a Std Sync is kept: `Sync.idb` or `Sync.memory`. Whether that place is sha
 _Avoid_: sync platform, StdSyncPlatform, browser platform
 
 **Stand-alone tool**:
-A package from this repo that is useful without kestack and keeps its own unscoped name, such as `laymos` or `use-effect-ts`.
+A package from this repo that is useful without kestack and keeps its own unscoped name, such as `use-effect-ts`.
 
 **Re-export package**:
 A package that depends on every Toolkit and only re-exports them. Considered and rejected for kestack.

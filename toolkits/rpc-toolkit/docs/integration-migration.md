@@ -39,7 +39,7 @@ The WebSocket client owns transport construction, connection status, and subscri
 - Alchemy deployment modules may depend on runtime modules; runtime modules never depend on deployment modules.
 - DynamoDB resource provisioning consumes table topology; the ordinary DynamoDB entry point does not import or re-export Alchemy provisioning.
 
-Update Laymos rules to enforce these directions using disjoint layer paths. Folder nesting alone must not give platform-independent modules permission to import deployment code.
+Update Monoverse rules to enforce these directions using disjoint layer paths. Folder nesting alone must not give platform-independent modules permission to import deployment code.
 
 ## Invocation behavior
 
@@ -57,7 +57,7 @@ Keep native Effect composition for the protocol, client, and Cannotation layers.
 
 ## Migration and verification
 
-1. Add the destination modules and explicit exports, retaining the existing public operations and deployment resource identities. Configure optional peers, build output, and Laymos boundaries.
+1. Add the destination modules and explicit exports, retaining the existing public operations and deployment resource identities. Configure optional peers, build output, and Monoverse boundaries.
 2. Add invocation kind and supply it on restoration dispatch. Prove context propagation through the installed Effect server with integration tests.
 3. Move DynamoDB resource provisioning, correcting the omitted local secondary indexes and testing preservation of the declared topology.
 4. Update workspace imports, manifests, documentation, examples, and lockfile. Preserve Worker IDs, Durable Object class names, instance routing, transfer settings, and the independent workspace Alchemy patch.

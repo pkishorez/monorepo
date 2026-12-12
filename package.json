@@ -24,7 +24,6 @@
     "syncpack:update:minor": "syncpack update --interactive --target minor",
     "syncpack:update:all": "syncpack update --interactive --target latest",
     "test": "vp run -r test",
-    "stories": "vp run -r stories",
     "updates": "npx -y npm-check-updates -iws",
     "version": "changeset version && vp fmt"
   },
@@ -32,7 +31,6 @@
     "@changesets/changelog-github": "catalog:",
     "@changesets/cli": "catalog:",
     "del-cli": "catalog:",
-    "laymos": "workspace:*",
     "pkg-pr-new": "catalog:",
     "syncpack": "catalog:",
     "tsx": "catalog:",

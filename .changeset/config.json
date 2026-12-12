@@ -9,7 +9,7 @@
   "commit": false,
   "format": false,
   "fixed": [
-    ["@kestack/devtools", "@kestack/effect-tracer", "laymos"],
+    ["@kestack/devtools", "@kestack/effect-tracer"],
     [
       "@kestack/ai-toolkit",
       "@kestack/auth-toolkit",

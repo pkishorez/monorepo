@@ -24,7 +24,7 @@ const TOOLS: ReadonlyArray<{
   {
     tool: 'Monoverse',
     description:
-      'Packages, their dependencies, and changes across a monorepo or a single package, with Laymos for each.',
+      'Packages, their dependencies, and changes across a monorepo or a single package.',
   },
   {
     tool: 'Kabuki',
