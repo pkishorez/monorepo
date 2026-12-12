@@ -10,6 +10,8 @@ import WebKit
 /// leave its folder, is a 404. The query string never changes which file is served.
 final class SchemeHandler: NSObject, WKURLSchemeHandler {
     private let store: Store
+    private let queue = DispatchQueue(label: "kestack.local-pages.scheme", qos: .userInitiated, attributes: .concurrent)
+    private var active = Set<ObjectIdentifier>()
 
     init(store: Store) {
         self.store = store
@@ -20,14 +22,26 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
             task.didFailWithError(URLError(.badURL))
             return
         }
-        guard let file = resolve(url), let data = try? Data(contentsOf: file) else {
-            respond(task, url: url, status: 404, type: "text/plain; charset=utf-8", body: Data("Not found".utf8))
-            return
+        let id = ObjectIdentifier(task)
+        active.insert(id)
+        queue.async { [weak self] in
+            guard let self else { return }
+            let resolved = self.resolve(url)
+            let body = resolved.flatMap { try? Data(contentsOf: $0) }
+            DispatchQueue.main.async {
+                guard self.active.remove(id) != nil else { return }
+                guard let file = resolved, let data = body else {
+                    self.respond(task, url: url, status: 404, type: "text/plain; charset=utf-8", body: Data("Not found".utf8))
+                    return
+                }
+                self.respond(task, url: url, status: 200, type: SchemeHandler.type(of: file.pathExtension), body: data)
+            }
         }
-        respond(task, url: url, status: 200, type: SchemeHandler.type(of: file.pathExtension), body: data)
     }
 
-    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {
+        active.remove(ObjectIdentifier(task))
+    }
 
     private func resolve(_ url: URL) -> URL? {
         guard let name = url.host?.lowercased() else { return nil }
@@ -137,7 +151,7 @@ open class LocalPagesViewController: CAPBridgeViewController {
     public func liftLaunchCover() {
         guard let cover = launchCover else { return }
         launchCover = nil
-        UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut], animations: {
+        UIView.animate(withDuration: 0.12, delay: 0, options: [.curveEaseOut], animations: {
             cover.alpha = 0
         }, completion: { _ in
             cover.removeFromSuperview()

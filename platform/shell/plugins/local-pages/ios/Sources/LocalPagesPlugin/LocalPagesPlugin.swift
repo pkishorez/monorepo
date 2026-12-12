@@ -42,7 +42,10 @@ public class LocalPagesPlugin: CAPPlugin, CAPBridgedPlugin {
             capacitor.setServerBasePath(dir.path)
             store.serveHub(dir)
         }
-        store.pruneAll()
+        let store = self.store
+        DispatchQueue.global(qos: .utility).async {
+            store.pruneAll()
+        }
     }
 
     @objc func support(_ call: CAPPluginCall) {

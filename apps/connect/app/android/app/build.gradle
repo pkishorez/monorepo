@@ -13,7 +13,7 @@ android {
     defaultConfig {
         applicationId "app.kishore.connect"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 4
+        versionCode 5
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

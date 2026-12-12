@@ -308,10 +308,12 @@ final class Store {
         guard let (_, dir) = current(name) else { return }
         lock.lock()
         let keep = [dir.standardizedFileURL.path, servedHub?.path].compactMap { $0 }
+        let installing = installs[name] != nil
         lock.unlock()
         let pageDir = folder(of: name)
         let found = (try? FileManager.default.contentsOfDirectory(atPath: pageDir.path)) ?? []
         for item in found where item != "current.json" {
+            if installing && item.hasPrefix(".incoming-") { continue }
             let path = pageDir.appendingPathComponent(item, isDirectory: true).standardizedFileURL.path
             if !keep.contains(path) { try? FileManager.default.removeItem(atPath: path) }
         }
