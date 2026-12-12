@@ -86,9 +86,9 @@ One import is let through, as an exception:
   goes through the system's own sheet and comes back on the shell's id.
 - **The theme is kept in a cookie on the site's whole domain**, so every app
   there shares it. With nothing kept, it is dark.
-- **Two parts are still drawn in the old UI**: Kabuki's inspector and the
-  devtools dock. Their styles load first, and they turn dark with a `dark` class
-  on `<html>`, so `theme.ts` keeps that class in step until they move.
+- **What the app draws itself turns dark with the theme**, through Tailwind's
+  `dark:` variant, which reads `data-ui-theme` on `<html>`: the status colors
+  in `styles.css` use it too, never a `dark` class.
 - **On Android the status and navigation bars follow the theme too.** Android
   reads a color only as a packed number, never as `oklch()`, so the page draws
   one pixel and reads it back.

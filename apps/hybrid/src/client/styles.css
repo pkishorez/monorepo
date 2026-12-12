@@ -12,12 +12,12 @@
   --status-busy: oklch(0.65 0.13 70);
   --status-failed: var(--destructive);
   --status-idle: oklch(0.708 0 0);
-}
 
-:root:where(.dark, [data-theme='dark']) {
-  --status-ready: oklch(0.74 0.15 150);
-  --status-busy: oklch(0.8 0.13 75);
-  --status-idle: oklch(0.556 0 0);
+  @variant dark {
+    --status-ready: oklch(0.74 0.15 150);
+    --status-busy: oklch(0.8 0.13 75);
+    --status-idle: oklch(0.556 0 0);
+  }
 }
 
 @utility shadow-card {

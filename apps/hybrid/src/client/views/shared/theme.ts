@@ -23,14 +23,11 @@ const packedArgb = (color: string): number => {
   return (0xff << 24) | (red << 16) | (green << 8) | blue | 0;
 };
 
-const DEPRECATED_UI_DARK_CLASS = 'dark';
-
 if (typeof document !== 'undefined') {
   const root = document.documentElement;
   const bars = themeBars();
   const followTheme = () => {
     const dark = getComputedStyle(root).colorScheme.includes('dark');
-    root.classList.toggle(DEPRECATED_UI_DARK_CLASS, dark);
     const background = document.querySelector<HTMLMetaElement>(
       'meta[name="theme-color"]',
     )?.content;
