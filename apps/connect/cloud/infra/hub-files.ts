@@ -18,7 +18,10 @@ interface HubFile {
   readonly size: number;
 }
 
+const RELEASES = 'releases/';
+
 const isServed = (path: string) =>
+  !path.startsWith(RELEASES) &&
   !path.endsWith('.map') &&
   !path.endsWith('.html') &&
   !path.split('/').some((part) => part.startsWith('.') || part.startsWith('_'));

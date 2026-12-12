@@ -5,10 +5,22 @@ import {
   type PluginRun,
 } from '@kestack/connect-protocol/heartbeat';
 import { signCredential } from '@kestack/connect-protocol/forward';
+import {
+  type ReleaseList,
+  releaseOf,
+  sourceOfRelease,
+} from '@kestack/connect-protocol/releases';
+import type { PluginEntry } from '@kestack/connect-protocol/hub';
 import { runOf } from './runs.js';
 import type { ApiStore } from './store.js';
 
-export const heartbeatHandlers = (store: ApiStore) =>
+const sourceOf = (releases: ReleaseList, entry: PluginEntry) => {
+  if (entry.source._tag !== 'Official') return entry.source;
+  const release = releaseOf(releases, entry.name);
+  return release === null ? entry.source : sourceOfRelease(release);
+};
+
+export const heartbeatHandlers = (store: ApiStore, releases: ReleaseList) =>
   HeartbeatApi.toLayer({
     Report: (report) =>
       Effect.gen(function* () {
@@ -38,7 +50,7 @@ export const heartbeatHandlers = (store: ApiStore) =>
               const { runner, running } = runOf(computer, entry.name);
               return {
                 plugin: entry.name,
-                source: entry.source,
+                source: sourceOf(releases, entry),
                 official: entry.official,
                 on: !entry.off.includes(computer.id),
                 running,

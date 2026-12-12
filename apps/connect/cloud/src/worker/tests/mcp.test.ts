@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { BOT } from '@kestack/connect-protocol/forward';
+import { BOT, isOfficial } from '@kestack/connect-protocol/forward';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
+import type { PluginSource } from '@kestack/connect-protocol/package';
 import { credentialCaller } from '../door/index.js';
 import { fakeComputer, type Heard } from './computer.js';
 import {
@@ -8,7 +9,9 @@ import {
   as,
   cloudAs,
   now,
+  official,
   reportOf,
+  runningAll,
   setNow,
   setUp,
   signInWithTodos,
@@ -28,7 +31,6 @@ afterEach(async () => {
 });
 
 const ALL = 'https://connect.kishore.test/mcp';
-const BOT_SOURCE = `github.com/pkishorez/monorepo#${BOT}`;
 const NOTES_SOURCE = 'github.com/ada/plugins#notes';
 
 const computer = async (
@@ -41,7 +43,7 @@ const computer = async (
   const fake = await fakeComputer(id, plugins, heard, () => now);
   answering.set(`${id}.tunnel.test`, fake.answer);
   closing.push(fake.close);
-  return as(user, (m) =>
+  return runningAll(user, (m) =>
     m.Report(
       reportOf(id, {
         ...reported,
@@ -55,7 +57,7 @@ const computer = async (
 
 const signInWithBot = async (name: string) => {
   const user = await signInWithTodos(name);
-  await as(user, (m) => m.AddPlugin({ source: BOT_SOURCE }));
+  await official(user, BOT);
   return user;
 };
 
@@ -249,7 +251,7 @@ describe('calling an app on a Computer', () => {
     expect(unknown.result.content[0]!.text).toContain(
       'not one of your Computers',
     );
-    await as(ada, (m) =>
+    await runningAll(ada, (m) =>
       m.Report({ ...reportOf('x1', { ready: ['todos'] }), url: null }),
     );
     heard.length = 0;
@@ -269,7 +271,7 @@ describe('calling an app on a Computer', () => {
   it('reads a tools/list sent as server-sent events, and passes a streamed call through, each in one self-contained POST', async () => {
     const ada = await signInWithBot('ada');
     const token = credentialOf(
-      await as(ada, (m) =>
+      await runningAll(ada, (m) =>
         m.Report(reportOf('s1', { ready: ['todos', BOT], reach: [BOT] })),
       ),
     );
@@ -320,7 +322,7 @@ describe('calling an app on a Computer', () => {
   it('lists only the computers tool when no Computer that runs it is online', async () => {
     const ada = await signInWithBot('ada');
     const token = credentialOf(await computer(ada, 'z1', ['todos']));
-    await as(ada, (m) => m.Report({ ...reportOf('z1'), url: null }));
+    await runningAll(ada, (m) => m.Report({ ...reportOf('z1'), url: null }));
     expect((await toolsAt(ALL, token)).map(({ name }) => name)).toEqual([
       'computers',
     ]);
@@ -346,12 +348,17 @@ describe('calling an app on a Computer', () => {
 describe('the one MCP for every Plugin', () => {
   it('lists every Plugin’s tools as <plugin>__<tool>, each with computer, and routes each call', async () => {
     const ada = await signInWithBot('ada');
-    await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
+    await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE, computer: null }));
     await as(ada, (m) =>
-      m.AddPlugin({ source: 'github.com/ada/plugins#video' }),
+      m.AddPlugin({ source: 'github.com/ada/plugins#video', computer: null }),
     );
     await computer(ada, 'u1', ['todos', 'notes']);
     const token = credentialOf(await computer(ada, 'u2', ['todos']));
+    await runningAll(ada, (m) =>
+      m.Report({ ...reportOf('u3', { name: 'u3' }), url: null }),
+    );
+    for (const plugin of ['todos', 'notes', BOT])
+      await as(ada, (m) => m.TurnOff({ id: 'u3', plugin }));
     await as(ada, (m) => m.TurnOff({ id: 'u2', plugin: 'notes' }));
     await as(ada, (m) => m.TurnOff({ id: 'u2', plugin: 'video' }));
     await as(ada, (m) => m.TurnOff({ id: 'u1', plugin: 'video' }));
@@ -406,6 +413,12 @@ describe('the one MCP for every Plugin', () => {
           apps: [{ name: 'notes', title: 'Notes' }, ...TODOS_APP],
         },
         { id: 'u2', name: 'u2', online: true, apps: TODOS_APP },
+        {
+          id: 'u3',
+          name: 'u3',
+          online: false,
+          apps: [{ name: 'video', title: 'Video' }],
+        },
       ],
     });
   });
@@ -434,7 +447,7 @@ describe('the one MCP for every Plugin', () => {
 describe('a Plugin calling MCP with its Credential', () => {
   it('reaches its own Plugin only, unless it is Bot', async () => {
     const ada = await signInWithBot('ada');
-    await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
+    await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE, computer: null }));
     const todos = credentialOf(
       await computer(ada, 'p1', ['todos', 'notes']),
       'todos',
@@ -456,7 +469,7 @@ describe('a Plugin calling MCP with its Credential', () => {
   it('is refused once its Computer Key no longer signs it, or its time is past', async () => {
     const ada = await signInWithBot('ada');
     const bot = credentialOf(await computer(ada, 'p2', ['todos']));
-    await as(ada, (m) =>
+    await runningAll(ada, (m) =>
       m.Report({ ...reportOf('p2', { ready: ['todos'] }), key: 'rotated' }),
     );
     expect((await rpc(ALL, bot, { method: 'tools/list' })).status).toBe(401);
@@ -465,35 +478,53 @@ describe('a Plugin calling MCP with its Credential', () => {
     expect((await rpc(ALL, fresh, { method: 'tools/list' })).status).toBe(401);
   });
 
-  it("is not Bot when bot came from someone else's repository", async () => {
+  it('is not Bot when bot was added by its address, even from Connect’s own repository', async () => {
     const bob = await signInWithTodos('bob');
-    await as(bob, (m) => m.AddPlugin({ source: `github.com/eve/fork#${BOT}` }));
+    await as(bob, (m) =>
+      m.AddPlugin({
+        source: `github.com/pkishorez/monorepo#${BOT}`,
+        computer: null,
+      }),
+    );
+    expect(
+      (await as(bob, (m) => m.PluginList())).find(({ name }) => name === BOT),
+    ).toMatchObject({ official: false });
     const own = credentialOf(await computer(bob, 'b3', ['todos']));
     expect((await toolsAt(ALL, own)).map(({ name }) => name)).toEqual([
       'computers',
     ]);
   });
 
-  it("is Bot only for Connect's own bot with reach all", () => {
-    const entry = (name: string, official: boolean): PluginEntry => ({
-      name,
-      official,
+  it('is Bot only for the official bot with reach all, never one from a folder or an address', () => {
+    const entry = (source: PluginSource): PluginEntry => ({
+      name: BOT,
+      official: isOfficial(source),
       off: [],
-      source: {
-        _tag: 'GitHub',
-        owner: 'pkishorez',
-        repo: 'monorepo',
-        plugin: name,
-      },
+      source,
     });
-    expect(credentialCaller(entry(BOT, true), 'all')).toEqual({ _tag: 'Bot' });
-    expect(credentialCaller(entry(BOT, false), 'all')).toEqual({
-      _tag: 'Plugin',
-      name: BOT,
-    });
-    expect(credentialCaller(entry(BOT, true), undefined)).toEqual({
-      _tag: 'Plugin',
-      name: BOT,
-    });
+    const own = { _tag: 'Plugin', name: BOT };
+    expect(
+      credentialCaller(entry({ _tag: 'Official', plugin: BOT }), 'all'),
+    ).toEqual({ _tag: 'Bot' });
+    expect(
+      credentialCaller(entry({ _tag: 'Official', plugin: BOT }), undefined),
+    ).toEqual(own);
+    expect(
+      credentialCaller(
+        entry({ _tag: 'Folder', path: `/plugins/${BOT}` }),
+        'all',
+      ),
+    ).toEqual(own);
+    expect(
+      credentialCaller(
+        entry({
+          _tag: 'GitHub',
+          owner: 'pkishorez',
+          repo: 'monorepo',
+          plugin: BOT,
+        }),
+        'all',
+      ),
+    ).toEqual(own);
   });
 });

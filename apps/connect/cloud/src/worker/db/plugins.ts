@@ -6,7 +6,9 @@ import {
 } from '@kestack/connect-protocol/hub';
 import { isOfficial } from '@kestack/connect-protocol/forward';
 import {
+  isLocalName,
   nameOfSource,
+  NotLocalName,
   parseSource,
   SourceInvalid,
   sourceText,
@@ -69,12 +71,24 @@ const upsert = (userId: string, entry: PluginEntry) =>
     return entryOf(written.value);
   }).pipe(Effect.orDie);
 
-export const add = (userId: string, given: string) =>
+export interface Adding {
+  readonly reserved: ReadonlyArray<string>;
+  readonly off: ReadonlyArray<string>;
+}
+
+export const add = (userId: string, given: string, adding: Adding) =>
   Effect.gen(function* () {
     const source = yield* parseSource(given);
     const name = nameOfSource(source);
     if (name === null)
       return yield* new SourceInvalid({ text: sourceText(source) });
+    if (source._tag === 'Folder' && !isLocalName(name))
+      return yield* new NotLocalName({ name });
+    if (
+      source._tag !== 'Folder' &&
+      (isLocalName(name) || adding.reserved.includes(name))
+    )
+      return yield* new PluginTaken({ name });
     const list = yield* listOf(userId);
     if (list.some((entry) => entry.name === name))
       return yield* new PluginTaken({ name });
@@ -82,8 +96,37 @@ export const add = (userId: string, given: string) =>
       name,
       source,
       official: isOfficial(source),
-      off: [],
+      off: [...adding.off],
     });
+  });
+
+export const install = (
+  userId: string,
+  name: string,
+  computer: string,
+  others: ReadonlyArray<string>,
+) =>
+  Effect.gen(function* () {
+    const source = { _tag: 'Official', plugin: name } as const;
+    const entry = (yield* listOf(userId)).find((each) => each.name === name);
+    return yield* upsert(userId, {
+      name,
+      source,
+      official: isOfficial(source),
+      off:
+        entry === undefined
+          ? [...others]
+          : entry.off.filter((id) => id !== computer),
+    });
+  });
+
+export const startOff = (userId: string, computer: string) =>
+  Effect.gen(function* () {
+    const list = yield* listOf(userId);
+    yield* Effect.forEach(
+      list.filter((entry) => !entry.off.includes(computer)),
+      (entry) => upsert(userId, { ...entry, off: [...entry.off, computer] }),
+    );
   });
 
 export const remove = (userId: string, name: string) =>
@@ -105,5 +148,8 @@ export const turn = (
     const entry = list.find((each) => each.name === name);
     if (entry === undefined) return yield* new PluginNotFound({ name });
     const off = entry.off.filter((id) => id !== computer);
-    yield* upsert(userId, { ...entry, off: on ? off : [...off, computer] });
+    return yield* upsert(userId, {
+      ...entry,
+      off: on ? off : [...off, computer],
+    });
   });

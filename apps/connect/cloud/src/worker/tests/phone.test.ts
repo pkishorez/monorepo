@@ -11,10 +11,10 @@ import {
 } from '@kestack/connect-protocol/frame';
 import { HUB_PATH } from '@kestack/connect-protocol/hub';
 import {
-  as,
   callOn,
   cloudAs,
   reportOf,
+  runningAll,
   setNow,
   setUp,
   signInWithTodos,
@@ -86,7 +86,7 @@ describe('a Plugin door, asked by the Hub on the phone', () => {
 
   it('forwards a relayed call that carries the Device bearer, and tells the phone it may read the answer', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('p1')));
+    await runningAll(ada, (m) => m.Report(reportOf('p1')));
     const answer = await ask(`${DOOR}/c/p1/rpc`, {
       method: 'POST',
       origin: ANDROID,
@@ -102,7 +102,7 @@ describe('a Plugin door, asked by the Hub on the phone', () => {
 
   it('never takes a cookie from a phone origin, only the bearer', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('p2')));
+    await runningAll(ada, (m) => m.Report(reportOf('p2')));
     const answer = await ask(`${DOOR}/c/p2/rpc`, {
       method: 'POST',
       origin: IOS,
@@ -115,7 +115,7 @@ describe('a Plugin door, asked by the Hub on the phone', () => {
 
   it('still refuses a call to a Computer from any other origin', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('p3')));
+    await runningAll(ada, (m) => m.Report(reportOf('p3')));
     const answer = await ask(`${DOOR}/c/p3/rpc`, {
       method: 'POST',
       origin: 'https://notes-plugin.kishore.test',
@@ -127,7 +127,7 @@ describe('a Plugin door, asked by the Hub on the phone', () => {
 
   it('gives a Bundle and a file link for the bearer', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) =>
+    await runningAll(ada, (m) =>
       m.Report(
         reportOf('p4', { versions: { todos: 'beef' }, ready: ['todos'] }),
       ),
@@ -166,7 +166,7 @@ describe("the Hub's own calls from the phone", () => {
 
   it('follows a Computer on its live line for a phone origin with the bearer', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('p5')));
+    await runningAll(ada, (m) => m.Report(reportOf('p5')));
     const answer = await ask(`${HUB}/rpc/live/p5`, {
       method: 'POST',
       origin: IOS,

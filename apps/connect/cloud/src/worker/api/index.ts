@@ -13,6 +13,7 @@ import {
 import { HUB_PATH, HubApi } from '@kestack/connect-protocol/hub';
 import { allowsOrigin, pageOfHost } from '@kestack/connect-protocol/forward';
 import { isHubOnPhone } from '@kestack/connect-protocol/frame';
+import type { ReleaseList } from '@kestack/connect-protocol/releases';
 import { heartbeatHandlers } from './heartbeat.js';
 import { hubHandlers } from './hub.js';
 import type { ApiStore, Nudge, Restart } from './store.js';
@@ -45,15 +46,15 @@ const withHeaders = (response: Response, more: Record<string, string>) => {
 };
 
 export const apiOver = (options: ApiOptions) => {
-  const { store, guard, minCli } = options;
+  const { store, guard, minCli, releases } = options;
   const heartbeat = server(
     HeartbeatApi,
-    Layer.mergeAll(heartbeatHandlers(store), guard),
+    Layer.mergeAll(heartbeatHandlers(store, releases), guard),
   );
   const hub = server(
     HubApi,
     Layer.mergeAll(
-      hubHandlers(store, minCli, options.restart, options.nudge),
+      hubHandlers(store, minCli, releases, options.restart, options.nudge),
       guard,
     ),
   );
@@ -106,6 +107,7 @@ export interface ApiOptions {
   readonly authInfo: AuthInfo;
   readonly origins: ReadonlyArray<string>;
   readonly minCli: string | null;
+  readonly releases: ReleaseList;
   readonly restart: Restart;
   readonly nudge: Nudge;
 }

@@ -8,6 +8,7 @@ import {
   UI_VERSION_HEADER,
   verifyForward,
 } from '@kestack/connect-protocol/forward';
+import type { ReleaseList } from '@kestack/connect-protocol/releases';
 import { Computer } from '@kestack/connect-plugin/ui';
 import { themeScript } from '@kestack/web-platform/theme/script';
 import { serveOver } from '../index.js';
@@ -18,10 +19,14 @@ import {
   as,
   cloudAs,
   driver,
+  MIN_CLI,
+  official,
   ORIGINS,
   reportOf,
+  runningAll,
   setNow,
   setUp,
+  signIn,
   signInWithTodos,
   tunnels,
   type User,
@@ -48,10 +53,54 @@ const ask = (
   return cloudAs(user)(new Request(`${host}${path}`, { ...rest, headers }));
 };
 
+const RELEASES: ReleaseList = [
+  {
+    name: 'notes',
+    title: 'Notes',
+    about: 'Things to remember.',
+    note: 'Sorts by date.',
+    builtAt: 1_700_000_000_000,
+    from: {
+      _tag: 'Archive',
+      url: '/releases/notes-bbbbbbbbbbbb.tgz',
+      hash: 'b'.repeat(64),
+    },
+  },
+  {
+    name: 'todos',
+    title: 'To-dos',
+    about: 'Things to do.',
+    note: 'Keeps what is done.',
+    builtAt: 1_700_000_000_000,
+    from: {
+      _tag: 'Archive',
+      url: '/releases/todos-cccccccccccc.tgz',
+      hash: 'c'.repeat(64),
+    },
+  },
+  {
+    name: 'folder',
+    title: 'Folder',
+    about: 'Built on this machine.',
+    note: 'Built from this folder as you change it.',
+    builtAt: null,
+    from: { _tag: 'Folder', path: '/repo/apps/connect/plugins/folder' },
+  },
+];
+
+const released = async (user: User, plugin: string) => {
+  const answer = await cloudAs(user, { minCli: MIN_CLI, releases: RELEASES })(
+    new Request(`https://${plugin}-plugin.kishore.test${SESSION_PATH}`, {
+      headers: { cookie: user.cookie },
+    }),
+  );
+  return Schema.decodeUnknownSync(DoorSession)(await answer.json());
+};
+
 describe("a Plugin's door", () => {
   it('forwards a call to the Computer, signed with its Computer Key, without the cookie, keeping no cookie it sets', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('d1')));
+    await runningAll(ada, (m) => m.Report(reportOf('d1')));
     const response = await ask(ada, '/c/d1/rpc?x=1', {
       method: 'POST',
       origin: DOOR,
@@ -83,7 +132,7 @@ describe("a Plugin's door", () => {
 
   it('forwards the path an Effect RPC client sends, with its trailing slash, as the Computer knows it', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('slash')));
+    await runningAll(ada, (m) => m.Report(reportOf('slash')));
     await ask(ada, '/c/slash/rpc/', {
       method: 'POST',
       origin: DOOR,
@@ -96,7 +145,7 @@ describe("a Plugin's door", () => {
 
   it("refuses a call from another Plugin's Origin, or a change with no Origin", async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('d2')));
+    await runningAll(ada, (m) => m.Report(reportOf('d2')));
     for (const origin of [
       'https://notes-plugin.kishore.test',
       'https://connect.kishore.test',
@@ -125,7 +174,7 @@ describe("a Plugin's door", () => {
 
   it('refuses the signed out: 401 for a call, and the page sends them to sign in and back', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('d3')));
+    await runningAll(ada, (m) => m.Report(reportOf('d3')));
     const call = await ask(null, '/c/d3/rpc', {
       method: 'POST',
       origin: DOOR,
@@ -145,8 +194,9 @@ describe("a Plugin's door", () => {
   it('refuses a Computer that is not yours 404, and one offline 503', async () => {
     const ada = await signInWithTodos('ada');
     const bob = await signInWithTodos('bob');
-    await as(bob, (m) => m.Report(reportOf('bobs')));
-    await as(ada, (m) => m.Report(reportOf('d4')));
+    await runningAll(bob, (m) => m.Report(reportOf('bobs')));
+    await runningAll(ada, (m) => m.Report(reportOf('d4')));
+    await runningAll(ada, (m) => m.Report(reportOf('d5')));
     const notYours = await ask(ada, '/c/bobs/rpc', {
       method: 'POST',
       origin: DOOR,
@@ -161,7 +211,6 @@ describe("a Plugin's door", () => {
         await ask(ada, '/c/d4/rpc', { method: 'POST', origin: DOOR, body: '' })
       ).json(),
     ).toMatchObject({ error: 'PluginNotOn' });
-    await as(ada, (m) => m.Report(reportOf('d5')));
     setNow(Date.now() + ONLINE_WITHIN);
     const offline = await ask(ada, '/c/d5/rpc', {
       method: 'POST',
@@ -175,7 +224,7 @@ describe("a Plugin's door", () => {
 
   it('asks a Computer to restart the Plugin, and says when its Connect is too old to', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('r1')));
+    await runningAll(ada, (m) => m.Report(reportOf('r1')));
     const restart = () =>
       ask(ada, '/c/r1/restart', { method: 'POST', origin: DOOR });
     tunnels.length = 0;
@@ -199,7 +248,7 @@ describe("a Plugin's door", () => {
   it('follows a Computer for its page, and says when its Connect is too old to', async () => {
     const LIVE = { method: 'POST', origin: DOOR };
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('l1')));
+    await runningAll(ada, (m) => m.Report(reportOf('l1')));
     tunnels.length = 0;
     expect((await ask(ada, '/c/l1/live', LIVE)).status).toBe(200);
     expect(tunnels.map(({ url }) => url)).toEqual([
@@ -226,7 +275,7 @@ describe("a Plugin's door", () => {
   it("follows every app on a Computer for the Hub, its User's only", async () => {
     const ada = await signInWithTodos('ada');
     const bob = await signInWithTodos('bob');
-    await as(ada, (m) => m.Report(reportOf('h1')));
+    await runningAll(ada, (m) => m.Report(reportOf('h1')));
     tunnels.length = 0;
     const HUB = 'https://connect.kishore.test';
     const follow = (user: User | null, origin: string | null = HUB) =>
@@ -263,12 +312,12 @@ describe("a Plugin's door", () => {
 
   it('serves its UI from the next Computer when the newest does not answer', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) =>
+    await runningAll(ada, (m) =>
       m.Report(
         reportOf('down-new', { versions: { todos: '2.0.0' }, name: 'new' }),
       ),
     );
-    await as(ada, (m) =>
+    await runningAll(ada, (m) =>
       m.Report(reportOf('old', { versions: { todos: '1.0.0' }, name: 'old' })),
     );
     const file = await ask(ada, '/ui/ui.mjs');
@@ -279,7 +328,7 @@ describe("a Plugin's door", () => {
 
   it('answers 502 when the Tunnel does not answer', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('down1')));
+    await runningAll(ada, (m) => m.Report(reportOf('down1')));
     const response = await ask(ada, '/c/down1/rpc', {
       method: 'POST',
       origin: DOOR,
@@ -290,7 +339,7 @@ describe("a Plugin's door", () => {
 
   it("lists the User's Computers the Plugin is on, with the Version each runs and its Status, as the kit reads them", async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) =>
+    await runningAll(ada, (m) =>
       m.Report(
         reportOf('e1', {
           name: 'Desk',
@@ -299,7 +348,7 @@ describe("a Plugin's door", () => {
         }),
       ),
     );
-    await as(ada, (m) => m.Report(reportOf('e2')));
+    await runningAll(ada, (m) => m.Report(reportOf('e2')));
     await as(ada, (m) => m.TurnOff({ id: 'e2', plugin: 'todos' }));
     const listed = await (await ask(ada, '/computers')).json();
     expect(Schema.decodeUnknownSync(Schema.Array(Computer))(listed)).toEqual([
@@ -316,10 +365,10 @@ describe("a Plugin's door", () => {
 
   it('tells its page whose account it runs in, with the same Computers as /computers, never kept', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) =>
+    await runningAll(ada, (m) =>
       m.Report(reportOf('f1', { name: 'Desk', kind: 'linux' })),
     );
-    await as(ada, (m) => m.Report(reportOf('f2')));
+    await runningAll(ada, (m) => m.Report(reportOf('f2')));
     await as(ada, (m) => m.TurnOff({ id: 'f2', plugin: 'todos' }));
     const response = await ask(ada, SESSION_PATH);
     expect(response.headers.get('cache-control')).toBe('no-store');
@@ -338,29 +387,64 @@ describe("a Plugin's door", () => {
         },
       ],
       ui: null,
+      release: null,
     });
     const bob = await signInWithTodos('bob');
     expect(await (await ask(bob, SESSION_PATH)).json()).toEqual({
       account: bob.id,
       computers: [],
       ui: null,
+      release: null,
     });
     expect((await ask(null, SESSION_PATH)).status).toBe(401);
   });
 
-  it('serves its page from Cloud, and its UI files from the online Computer with the newest Version', async () => {
+  it('tells the page of an official app its newest release, and names none the list does not have or that is built from a folder', async () => {
+    const ada = signIn('ada');
+    await official(ada, 'notes');
+    await official(ada, 'ghost');
+    await official(ada, 'folder');
+    await runningAll(ada, (m) =>
+      m.Report(reportOf('rel1', { versions: { notes: 'aaaaaaaaaaaa' } })),
+    );
+    const notes = await released(ada, 'notes');
+    expect(notes.release).toEqual({
+      version: 'bbbbbbbbbbbb',
+      note: 'Sorts by date.',
+      builtAt: 1_700_000_000_000,
+    });
+    expect(notes.computers.map(({ version }) => version)).toEqual([
+      'aaaaaaaaaaaa',
+    ]);
+    expect((await released(ada, 'ghost')).release).toBeNull();
+    expect((await released(ada, 'folder')).release).toBeNull();
+  });
+
+  it('names no release for an app that is not official, a local one or one added by its address', async () => {
     const ada = await signInWithTodos('ada');
     await as(ada, (m) =>
+      m.AddPlugin({ source: './plugins/local-notes', computer: null }),
+    );
+    await runningAll(ada, (m) => m.Report(reportOf('rel2')));
+    expect((await released(ada, 'local-notes')).release).toBeNull();
+    expect((await released(ada, 'todos')).release).toBeNull();
+    const old = await (await ask(ada, SESSION_PATH)).json();
+    expect(old).toMatchObject({ account: ada.id, release: null });
+  });
+
+  it('serves its page from Cloud, and its UI files from the online Computer with the newest Version', async () => {
+    const ada = await signInWithTodos('ada');
+    await runningAll(ada, (m) =>
       m.Report(
         reportOf('u1', { versions: { todos: '1.2.0' }, ready: ['todos'] }),
       ),
     );
-    await as(ada, (m) =>
+    await runningAll(ada, (m) =>
       m.Report(
         reportOf('u2', { versions: { todos: '1.10.0' }, ready: ['todos'] }),
       ),
     );
-    await as(ada, (m) =>
+    await runningAll(ada, (m) =>
       m.Report(reportOf('u3', { versions: { todos: '2.0.0' } })),
     );
     const page = await ask(ada, '/');
@@ -393,7 +477,7 @@ describe("a Plugin's door", () => {
 
   it('lets the iOS app keep its page and assets itself, since iOS allows one app only three service workers', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) =>
+    await runningAll(ada, (m) =>
       m.Report(
         reportOf('i1', { versions: { todos: '1.2.0' }, ready: ['todos'] }),
       ),
@@ -425,7 +509,7 @@ describe("a Plugin's door", () => {
 
   it("is served only on its own stage's hosts", async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('s1')));
+    await runningAll(ada, (m) => m.Report(reportOf('s1')));
     const elsewhere = await ask(ada, '/computers', {
       host: 'https://todos-plugin-pr7.kishore.test',
     });
@@ -787,7 +871,7 @@ describe("the Plugin door's install", () => {
 
   it('titles the manifest as its Computers do, for one signed in', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) =>
+    await runningAll(ada, (m) =>
       m.Report(reportOf('m1', { titles: { todos: 'To-dos' } })),
     );
     const manifest = (await (

@@ -13,7 +13,10 @@ import type {
   PluginNotFound,
   PluginTaken,
 } from '@kestack/connect-protocol/hub';
-import type { SourceInvalid } from '@kestack/connect-protocol/package';
+import type {
+  NotLocalName,
+  SourceInvalid,
+} from '@kestack/connect-protocol/package';
 
 export interface Run {
   readonly plugin: string;
@@ -74,7 +77,17 @@ export interface ApiStore {
     readonly add: (
       userId: string,
       source: string,
-    ) => Effect.Effect<PluginEntry, SourceInvalid | PluginTaken>;
+      adding: {
+        readonly reserved: ReadonlyArray<string>;
+        readonly off: ReadonlyArray<string>;
+      },
+    ) => Effect.Effect<PluginEntry, SourceInvalid | PluginTaken | NotLocalName>;
+    readonly install: (
+      userId: string,
+      name: string,
+      computer: string,
+      others: ReadonlyArray<string>,
+    ) => Effect.Effect<PluginEntry>;
     readonly remove: (
       userId: string,
       name: string,
@@ -84,6 +97,6 @@ export interface ApiStore {
       name: string,
       computer: string,
       on: boolean,
-    ) => Effect.Effect<void, PluginNotFound>;
+    ) => Effect.Effect<PluginEntry, PluginNotFound>;
   };
 }

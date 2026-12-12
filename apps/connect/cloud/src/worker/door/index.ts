@@ -3,8 +3,10 @@ import type { Principal } from '@kestack/auth-toolkit';
 import {
   connectHost,
   type Door,
+  type DoorRelease,
   encodedPath,
   FILE_LINK_PREFIX,
+  isOfficial,
   LINK_MAX_AGE,
   LINK_PATH,
   LinkAsked,
@@ -27,6 +29,11 @@ import { isHubOnPhone } from '@kestack/connect-protocol/frame';
 import { LIVE_PATH } from '@kestack/connect-protocol/live';
 import { statusOf } from '@kestack/connect-protocol/heartbeat';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
+import {
+  officialAppOf,
+  type ReleaseList,
+  releaseOf,
+} from '@kestack/connect-protocol/releases';
 import { NO_STORE, problem, signedOut } from './answers.js';
 import {
   type DoorComputer,
@@ -197,6 +204,18 @@ export const doorOver = (options: DoorOptions) => {
       );
     });
 
+  const newestOf = (userId: string, plugin: string) =>
+    Effect.map(store.plugins(userId), (entries): DoorRelease | null => {
+      const entry = entries.find(({ name }) => name === plugin);
+      const release =
+        entry === undefined || !isOfficial(entry.source)
+          ? null
+          : releaseOf(options.releases, plugin);
+      if (release === null) return null;
+      const { version, note, builtAt } = officialAppOf(release);
+      return version === null ? null : { version, note, builtAt };
+    });
+
   const sessionOf = (userId: string, page: PageAt) =>
     Effect.gen(function* () {
       const computers = yield* shownOf(userId, page);
@@ -206,6 +225,7 @@ export const doorOver = (options: DoorOptions) => {
           account: userId,
           computers,
           ui: served?.versions[page.plugin] || null,
+          release: yield* newestOf(userId, page.plugin),
         },
         { headers: NO_STORE },
       );
@@ -623,6 +643,7 @@ export interface DoorOptions {
   readonly fetch: typeof globalThis.fetch;
   readonly now: () => number;
   readonly linkKey: string;
+  readonly releases: ReleaseList;
 }
 
 export type { DoorComputer } from './forward.js';

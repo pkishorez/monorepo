@@ -14,3 +14,10 @@ declare module 'virtual:connect/hub-files' {
   }>;
   export default files;
 }
+
+declare module 'virtual:connect/releases' {
+  import type { ReleaseList } from '@kestack/connect-protocol/releases';
+
+  const releases: ReleaseList;
+  export default releases;
+}

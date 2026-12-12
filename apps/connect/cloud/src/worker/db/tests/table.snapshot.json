@@ -4097,6 +4097,207 @@
               }
             ]
           }
+        },
+        {
+          "version": "v2",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "off",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "official",
+                "type": {
+                  "type": "boolean"
+                }
+              },
+              {
+                "name": "source",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "GitHub"
+                          }
+                        },
+                        {
+                          "name": "owner",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "pattern",
+                                "source": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$",
+                                "flags": ""
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "plugin",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "pattern",
+                                "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                                "flags": ""
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "repo",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "pattern",
+                                "source": "^(?!\\.{1,2}$)[A-Za-z0-9._-]{1,100}$",
+                                "flags": ""
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Folder"
+                          }
+                        },
+                        {
+                          "name": "path",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "minLength",
+                                "minLength": 1
+                              },
+                              {
+                                "check": "maxLength",
+                                "maxLength": 1024
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Official"
+                          }
+                        },
+                        {
+                          "name": "plugin",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "pattern",
+                                "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                                "flags": ""
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Release"
+                          }
+                        },
+                        {
+                          "name": "hash",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "pattern",
+                                "source": "^[a-f0-9]{64}$",
+                                "flags": ""
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "plugin",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "pattern",
+                                "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                                "flags": ""
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "url",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "minLength",
+                                "minLength": 1
+                              },
+                              {
+                                "check": "maxLength",
+                                "maxLength": 2048
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
         }
       ]
     },

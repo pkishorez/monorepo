@@ -13,6 +13,7 @@ import {
   cloudAs,
   now,
   reportOf,
+  runningAll,
   setNow,
   setUp,
   signInWithTodos,
@@ -56,7 +57,7 @@ const linkFor = async (user: User, computer: string, path: string) => {
 describe('a signed link to one file', () => {
   it('is given to the signed-in User from the Plugin’s own origin, for a day, and reaches that one file with no cookie, ranges kept', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('l1')));
+    await runningAll(ada, (m) => m.Report(reportOf('l1')));
     const given = await linkFor(ada, 'l1', 'videos/talk.mp4');
     expect(given.until).toBe(now + LINK_MAX_AGE);
     expect(given.url.startsWith(`${DOOR}${FILE_LINK_PREFIX}`)).toBe(true);
@@ -83,7 +84,7 @@ describe('a signed link to one file', () => {
 
   it('reaches a file whose name has spaces, other letters or %', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('l1names')));
+    await runningAll(ada, (m) => m.Report(reportOf('l1names')));
     const given = await linkFor(ada, 'l1names', 'my clips/100% é.mp4');
     expect((await ask(null, given.url)).status).toBe(200);
     expect(tunnels.map(({ url }) => url)).toEqual([
@@ -94,8 +95,8 @@ describe('a signed link to one file', () => {
   it('is refused from another origin, signed out, or for a Computer or path that is not allowed', async () => {
     const ada = await signInWithTodos('ada');
     const bob = await signInWithTodos('bob');
-    await as(ada, (m) => m.Report(reportOf('l2')));
-    await as(bob, (m) => m.Report(reportOf('l2bob')));
+    await runningAll(ada, (m) => m.Report(reportOf('l2')));
+    await runningAll(bob, (m) => m.Report(reportOf('l2bob')));
     const body = JSON.stringify({ computer: 'l2', path: 'a.mp4' });
     for (const origin of [NOTES, 'https://connect.kishore.test', undefined])
       expect(
@@ -136,8 +137,8 @@ describe('a signed link to one file', () => {
 
   it('opens nothing else: not another path, Computer or Plugin, not once expired or altered, and never a POST', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('l3')));
-    await as(ada, (m) => m.Report(reportOf('l4')));
+    await runningAll(ada, (m) => m.Report(reportOf('l3')));
+    await runningAll(ada, (m) => m.Report(reportOf('l4')));
     const given = await linkFor(ada, 'l3', 'a.mp4');
     const token = given.url.slice(`${DOOR}${FILE_LINK_PREFIX}`.length);
     const [body, signature] = token.split('.') as [string, string];
@@ -161,23 +162,26 @@ describe('a signed link to one file', () => {
       (await ask(null, given.url, { method: 'POST', body: 'x' })).status,
     ).toBe(405);
     setNow(given.until + 1);
-    await as(ada, (m) => m.Report(reportOf('l3')));
+    await runningAll(ada, (m) => m.Report(reportOf('l3')));
     expect((await ask(null, given.url)).status).toBe(403);
     expect(tunnels).toHaveLength(0);
   });
 
   it('goes on working after the Computer changes its key, which it does every hour', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('l6')));
+    await runningAll(ada, (m) => m.Report(reportOf('l6')));
     const given = await linkFor(ada, 'l6', 'a.mp4');
-    await as(ada, (m) => m.Report({ ...reportOf('l6'), key: 'next-key' }));
+    await runningAll(ada, (m) =>
+      m.Report({ ...reportOf('l6'), key: 'next-key' }),
+    );
     expect((await ask(null, given.url)).status).toBe(200);
     expect(tunnels).toHaveLength(1);
   });
 
   it('still passes every check of the forward: the Plugin on that Computer, and the Computer online', async () => {
     const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('l5')));
+    await runningAll(ada, (m) => m.Report(reportOf('l5')));
+    await runningAll(ada, (m) => m.Report(reportOf('l5-other')));
     const given = await linkFor(ada, 'l5', 'a.mp4');
     await as(ada, (m) => m.TurnOff({ id: 'l5', plugin: 'todos' }));
     expect((await ask(null, given.url)).status).toBe(404);

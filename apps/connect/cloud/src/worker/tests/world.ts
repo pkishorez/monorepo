@@ -20,7 +20,9 @@ import {
   type PluginSource,
   sourceText,
 } from '@kestack/connect-protocol/package';
+import type { ReleaseList } from '@kestack/connect-protocol/releases';
 import { CloudClient } from '../../client/index.js';
+import { storeOver } from '../db/index.js';
 import { cloudTable, type Hub, type HubFiles, serveOver } from '../index.js';
 
 export const CLOUD = 'https://connect.kishore.test';
@@ -95,6 +97,7 @@ export const cloudAs = (
     readonly minCli?: string;
     readonly stage?: string | null;
     readonly hub?: HubFiles;
+    readonly releases?: ReleaseList;
   } = {
     minCli: MIN_CLI,
   },
@@ -118,6 +121,7 @@ export const cloudAs = (
     now: () => now,
     ...(options.minCli === undefined ? {} : { minCli: options.minCli }),
     ...(options.hub === undefined ? {} : { hub: options.hub }),
+    ...(options.releases === undefined ? {} : { releases: options.releases }),
   });
   return (request: Request, hub?: Hub) => serve(request, hub);
 };
@@ -171,6 +175,32 @@ export const as = <A, E>(
   origin?: string,
 ) => callOn(cloudAs(user), program, origin === undefined ? {} : { origin });
 
+const store = storeOver(
+  SQLite.bind(cloudTable, { database: driver, mode: 'persistent' }).layer,
+);
+
+export const runningAll = async <A, E>(
+  user: User,
+  program: (cloud: Calls) => Effect.Effect<A, E>,
+) => {
+  const before = await Effect.runPromise(store.computers.list(user.id));
+  const first = await as(user, program);
+  const joined = (await Effect.runPromise(store.computers.list(user.id)))
+    .map(({ id }) => id)
+    .filter((id) => !before.some((known) => known.id === id));
+  if (joined.length === 0) return first;
+  const list = await Effect.runPromise(store.plugins.list(user.id));
+  for (const computer of joined)
+    for (const { name } of list)
+      await Effect.runPromise(
+        store.plugins.turn(user.id, name, computer, true),
+      );
+  return as(user, program);
+};
+
+export const official = (user: User, name: string) =>
+  Effect.runPromise(store.plugins.install(user.id, name, '', []));
+
 export const reportOf = (
   id: string,
   options: {
@@ -212,6 +242,8 @@ export const reportOf = (
 
 export const signInWithTodos = async (name: string) => {
   const user = signIn(name);
-  await as(user, (m) => m.AddPlugin({ source: sourceText(TODOS) }));
+  await as(user, (m) =>
+    m.AddPlugin({ source: sourceText(TODOS), computer: null }),
+  );
   return user;
 };

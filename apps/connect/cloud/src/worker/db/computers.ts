@@ -10,6 +10,7 @@ import {
   type Statuses,
 } from '@kestack/connect-protocol/heartbeat';
 import type { ConnectionRecord } from './connection.js';
+import { startOff } from './plugins.js';
 import { cloudTable } from './table.js';
 
 export interface Signer {
@@ -118,6 +119,7 @@ export const report = ({ userId, signInId }: Signer, input: Report) =>
       kind: input.kind,
       reported: input.plugins,
     };
+    if (existing === null) yield* startOff(userId, input.id);
     const written =
       existing === null
         ? yield* cloudTable.entities.connections.insert({

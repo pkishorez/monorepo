@@ -11,7 +11,14 @@ import {
   setRun,
   type Signer,
 } from './computers.js';
-import { add, listOf, remove as removePlugin, turn } from './plugins.js';
+import {
+  add,
+  type Adding,
+  install,
+  listOf,
+  remove as removePlugin,
+  turn,
+} from './plugins.js';
 
 export type CloudTable = StdTableService<'connections'>;
 
@@ -37,7 +44,14 @@ export const storeOver = <E>(table: Layer.Layer<CloudTable, E>) => {
     },
     plugins: {
       list: (userId: string) => over(listOf(userId)),
-      add: (userId: string, source: string) => over(add(userId, source)),
+      add: (userId: string, source: string, adding: Adding) =>
+        over(add(userId, source, adding)),
+      install: (
+        userId: string,
+        name: string,
+        computer: string,
+        others: ReadonlyArray<string>,
+      ) => over(install(userId, name, computer, others)),
       remove: (userId: string, name: string) =>
         over(removePlugin(userId, name)),
       turn: (userId: string, name: string, computer: string, on: boolean) =>

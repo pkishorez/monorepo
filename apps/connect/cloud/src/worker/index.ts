@@ -14,6 +14,7 @@ import {
   placeOfConnect,
 } from '@kestack/connect-protocol/forward';
 import { MCP_PATH } from '@kestack/connect-protocol/heartbeat';
+import type { ReleaseList } from '@kestack/connect-protocol/releases';
 import { apiOver } from './api/index.js';
 import { hubBundleOver } from './hub-bundle/index.js';
 import { fromPhone, phoneOriginOf } from './phone.js';
@@ -33,6 +34,8 @@ const notFound = () => new Response('Not found', { status: 404 });
 
 const APP_SHELL_PATH = '/_kabuki/shell';
 
+const RELEASES_PATH = '/releases/';
+
 export const serveOver = (options: ServeOptions) => {
   const table = SQLite.bind(cloudTable, {
     database: options.driver,
@@ -42,12 +45,14 @@ export const serveOver = (options: ServeOptions) => {
   const fetched: typeof globalThis.fetch =
     options.fetch ?? ((input, init) => fetch(input, init));
   const now = options.now ?? Date.now;
+  const releases = options.releases ?? [];
   const api = apiOver({
     store,
     guard: options.guard,
     authInfo: options.authInfo,
     origins: options.origins,
     minCli: options.minCli ?? null,
+    releases,
     restart: restartOver({ fetch: fetched, now }),
     nudge: nudgeOver({ fetch: fetched, now }),
   });
@@ -66,6 +71,7 @@ export const serveOver = (options: ServeOptions) => {
     fetch: fetched,
     now,
     linkKey: options.linkKey,
+    releases,
   });
   const mcp = mcpOver({
     store: {
@@ -75,10 +81,13 @@ export const serveOver = (options: ServeOptions) => {
     fetch: fetched,
     now,
   });
-  const hubBundle = hubBundleOver({
-    files: options.hub?.files ?? [],
-    file: options.hub?.file ?? (() => Promise.resolve(null)),
-  });
+  const file: HubFiles['file'] =
+    options.hub?.file ?? (() => Promise.resolve(null));
+  const hubBundle = hubBundleOver({ files: options.hub?.files ?? [], file });
+  const release = (request: Request, pathname: string) =>
+    request.method === 'GET' || request.method === 'HEAD'
+      ? file(pathname.slice(1), request).then((found) => found ?? notFound())
+      : Promise.resolve(notFound());
   const allowed = allowsOrigin(options.origins);
   const answer =
     (hub: Hub) =>
@@ -91,6 +100,7 @@ export const serveOver = (options: ServeOptions) => {
           ? Promise.resolve(notFound())
           : door(request, page);
       if (pathname.startsWith(HUB_LIVE_PATH)) return hubLive(request);
+      if (pathname.startsWith(RELEASES_PATH)) return release(request, pathname);
       return Promise.resolve(
         api(request) ??
           hubBundle(request, () =>
@@ -123,6 +133,7 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
   readonly minCli?: string;
   readonly linkKey: string;
   readonly hub?: HubFiles;
+  readonly releases?: ReleaseList;
 }) => {
   const { auth: authOptions, database, ...rest } = options;
   return serveOver({
@@ -146,6 +157,7 @@ export interface ServeOptions {
   readonly fetch?: typeof globalThis.fetch;
   readonly now?: () => number;
   readonly hub?: HubFiles;
+  readonly releases?: ReleaseList;
 }
 
 export interface HubFiles {

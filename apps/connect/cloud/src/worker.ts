@@ -1,6 +1,7 @@
 import { pwaVersion } from '@kestack/web-platform/pwa';
 import start from 'virtual:kabuki-start/worker';
 import hubFiles from 'virtual:connect/hub-files';
+import releases from 'virtual:connect/releases';
 import { serve } from './worker/index.ts';
 
 interface Env {
@@ -30,6 +31,7 @@ const make = (env: Env) => {
     linkKey: env.LINK_KEY,
     stage: env.HOST_STAGE || null,
     ...(env.MIN_CLI ? { minCli: env.MIN_CLI } : {}),
+    releases,
     hub: {
       files: hubFiles,
       file: async (path, request) => {

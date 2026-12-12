@@ -6,9 +6,9 @@ import {
   UI_VERSION_HEADER,
 } from '@kestack/connect-protocol/forward';
 import {
-  as,
   cloudAs,
   reportOf,
+  runningAll,
   setNow,
   setUp,
   signInWithTodos,
@@ -38,7 +38,7 @@ const sha256 = async (bytes: ArrayBuffer) =>
   ).join('');
 
 const readyOn = async (user: User, computer: string, version: string) =>
-  as(user, (m) =>
+  runningAll(user, (m) =>
     m.Report(
       reportOf(computer, { versions: { todos: version }, ready: ['todos'] }),
     ),

@@ -11,6 +11,11 @@ import {
   PluginOff,
   ReloadFailed,
 } from '@kestack/connect-protocol/hub';
+import {
+  officialAppOf,
+  type ReleaseList,
+  releaseOf,
+} from '@kestack/connect-protocol/releases';
 import { runOf } from './runs.js';
 import type { ApiStore, Computer, Nudge, Restart } from './store.js';
 
@@ -51,6 +56,7 @@ const connectionOf =
 export const hubHandlers = (
   store: ApiStore,
   minCli: string | null,
+  releases: ReleaseList,
   restart: Restart,
   nudge: Nudge,
 ) => {
@@ -111,10 +117,35 @@ export const hubHandlers = (
         if (computer !== null) yield* nudge([computer]);
       }),
     PluginList: () => Effect.flatMap(userId, store.plugins.list),
-    AddPlugin: ({ source }) =>
-      Effect.flatMap(userId, (user) =>
-        Effect.tap(store.plugins.add(user, source), () => nudgeAll(user)),
-      ),
+    AddPlugin: ({ source, computer }) =>
+      Effect.gen(function* () {
+        const user = yield* userId;
+        const computers = yield* store.computers.list(user);
+        const added = yield* store.plugins.add(user, source, {
+          reserved: releases.map(({ name }) => name),
+          off:
+            computer === null
+              ? []
+              : computers.map(({ id }) => id).filter((id) => id !== computer),
+        });
+        yield* nudge(computers);
+        return added;
+      }),
+    Releases: () => Effect.succeed(releases.map(officialAppOf)),
+    Install: ({ id, plugin, runner }) =>
+      Effect.gen(function* () {
+        const user = yield* userId;
+        const computer = yield* found(user, id);
+        if (releaseOf(releases, plugin) === null)
+          return yield* new PluginNotFound({ name: plugin });
+        const others = (yield* store.computers.list(user))
+          .map((each) => each.id)
+          .filter((each) => each !== id);
+        const entry = yield* store.plugins.install(user, plugin, id, others);
+        yield* store.computers.setRun(user, id, plugin, { runner });
+        yield* nudge([computer]);
+        return entry;
+      }),
     RemovePlugin: ({ name }) =>
       Effect.flatMap(userId, (user) =>
         Effect.tap(store.plugins.remove(user, name), () => nudgeAll(user)),
@@ -131,7 +162,10 @@ export const hubHandlers = (
       Effect.gen(function* () {
         const user = yield* userId;
         const computer = yield* found(user, id);
-        yield* store.plugins.turn(user, plugin, id, false);
+        const entry = yield* store.plugins.turn(user, plugin, id, false);
+        const computers = yield* store.computers.list(user);
+        if (computers.every((each) => entry.off.includes(each.id)))
+          yield* store.plugins.remove(user, plugin);
         yield* nudge([computer]);
       }),
     Stop: ({ id, plugin }) => run(id, plugin, false),
