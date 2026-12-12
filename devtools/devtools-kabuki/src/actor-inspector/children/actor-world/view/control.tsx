@@ -1,20 +1,17 @@
 import { useState } from 'react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
+  DialogActions,
   DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
-} from '@kestack/web-platform/ui-deprecated/components/dialog';
+} from '@kestack/web-platform/ui/components/dialog';
 import { draftOf, valueOf } from '../../../logic/shared/index.ts';
 import type { Draft, Problem } from '../../../logic/shared/index.ts';
 import { Fields } from '../../../view/shared/index.ts';
 import type { Control } from '../logic/shared/index.ts';
-
-const BUTTON = 'h-7 rounded-md px-2.5 text-xs touch:h-11';
 
 export function ControlButton({
   control,
@@ -30,10 +27,10 @@ export function ControlButton({
     return (
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
+        size="xs"
         title={control.description}
         onClick={() => onRun({})}
-        className={BUTTON}
       >
         {control.label}
       </Button>
@@ -42,16 +39,21 @@ export function ControlButton({
     <>
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
+        size="xs"
         aria-haspopup="dialog"
         title={control.description}
         onClick={() => setOpen(true)}
-        className={BUTTON}
       >
         {control.label}…
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+      <Dialog phone="top" open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogTitle>{control.label}</DialogTitle>
+          <DialogDescription className="text-pretty">
+            {control.description ??
+              'Runs this control on its Fake. What it changes shows in the Fake’s state.'}
+          </DialogDescription>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -61,27 +63,22 @@ export function ControlButton({
               onRun(built.value);
               setOpen(false);
             }}
-            className="flex flex-col gap-5"
+            className="flex flex-col gap-6"
           >
-            <DialogHeader>
-              <DialogTitle>{control.label}</DialogTitle>
-              <DialogDescription className="text-pretty">
-                {control.description ??
-                  'Runs this control on its Fake. What it changes shows in the Fake’s state.'}
-              </DialogDescription>
-            </DialogHeader>
             <Fields
               input={control.input}
               draft={draft}
               problems={problems}
               onDraft={setDraft}
             />
-            <DialogFooter>
-              <DialogClose render={<Button type="button" variant="ghost" />}>
+            <DialogActions>
+              <DialogClose
+                render={<Button type="button" variant="secondary" />}
+              >
                 Cancel
               </DialogClose>
               <Button type="submit">{control.label}</Button>
-            </DialogFooter>
+            </DialogActions>
           </form>
         </DialogContent>
       </Dialog>

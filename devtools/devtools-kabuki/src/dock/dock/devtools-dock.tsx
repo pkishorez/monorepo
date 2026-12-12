@@ -8,16 +8,14 @@ import {
   PanelRight,
   X,
 } from 'lucide-react';
+import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
 import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuLabel,
-  ContextMenuRadioGroup,
-  ContextMenuRadioItem,
-  ContextMenuTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/context-menu';
-import { useIsMobile } from '@kestack/web-platform/ui-deprecated/components/hooks/use-mobile';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+  MenuGroupLabel,
+  MenuRadioGroup,
+  MenuRadioItem,
+} from '@kestack/web-platform/ui/components/menu';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import { useIsMobile } from '../../shared/index.ts';
 
 export type DockLayout = 'full' | 'bottom' | 'side' | 'floating';
 
@@ -102,6 +100,7 @@ export function DevtoolsDock({
   const open = kept.open && !away;
   const [mounted, setMounted] = useState(false);
   if (open && !mounted) setMounted(true);
+  const [picking, setPicking] = useState(false);
   const layout = phone ? ON_PHONE[kept.layout] : kept.layout;
   const current = offered.find((each) => each.value === layout)!;
   const next = offered[(offered.indexOf(current) + 1) % offered.length]!;
@@ -267,36 +266,38 @@ export function DevtoolsDock({
               </span>
             )}
           </button>
-          <ContextMenu>
-            <ContextMenuTrigger
-              render={
-                <button
-                  type="button"
-                  aria-label={`Devtools layout: ${current.label}`}
-                  title={`${current.label}. Click for ${next.label.toLowerCase()}, right click to pick`}
-                  onClick={() => keep({ layout: next.value, open: true })}
-                  className="text-muted-foreground hover:text-foreground grid h-full w-9 place-items-center rounded-r-[5px] border-l transition-colors duration-150 outline-offset-2 focus-visible:outline-2 [&_svg]:size-4"
-                />
-              }
+          <ContextMenu
+            label="Devtools layout"
+            open={picking}
+            onOpenChange={setPicking}
+            className="h-full"
+            items={
+              <MenuRadioGroup
+                value={layout}
+                onValueChange={(value: string) => {
+                  keep({ layout: value as DockLayout, open: true });
+                  setPicking(false);
+                }}
+              >
+                <MenuGroupLabel>Layout</MenuGroupLabel>
+                {offered.map(({ value, label: name, Icon }) => (
+                  <MenuRadioItem key={value} value={value}>
+                    <Icon aria-hidden />
+                    {name}
+                  </MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
+            }
+          >
+            <button
+              type="button"
+              aria-label={`Devtools layout: ${current.label}`}
+              title={`${current.label}. Click for ${next.label.toLowerCase()}, right click to pick`}
+              onClick={() => keep({ layout: next.value, open: true })}
+              className="text-muted-foreground hover:text-foreground grid h-full w-9 place-items-center rounded-r-[5px] border-l transition-colors duration-150 outline-offset-2 focus-visible:outline-2 [&_svg]:size-4"
             >
               <current.Icon />
-            </ContextMenuTrigger>
-            <ContextMenuContent className="w-44">
-              <ContextMenuRadioGroup
-                value={layout}
-                onValueChange={(value) =>
-                  keep({ layout: value as DockLayout, open: true })
-                }
-              >
-                <ContextMenuLabel>Layout</ContextMenuLabel>
-                {offered.map(({ value, label: name, Icon }) => (
-                  <ContextMenuRadioItem key={value} value={value} closeOnClick>
-                    <Icon />
-                    {name}
-                  </ContextMenuRadioItem>
-                ))}
-              </ContextMenuRadioGroup>
-            </ContextMenuContent>
+            </button>
           </ContextMenu>
         </div>
       )}

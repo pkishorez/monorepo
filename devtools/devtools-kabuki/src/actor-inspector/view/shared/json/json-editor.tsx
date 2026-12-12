@@ -2,7 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import CodeMirror, { EditorView, Prec } from '@uiw/react-codemirror';
 import { json } from '@codemirror/lang-json';
 import { xcodeDark, xcodeLight } from '@uiw/codemirror-theme-xcode';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import {
+  THEME_ATTRIBUTE,
+  THEMES,
+  cn,
+  schemeOf,
+} from '@kestack/web-platform/ui/foundations';
+import type { Theme } from '@kestack/web-platform/ui/foundations';
 
 export type JsonEditorProps = {
   value: string;
@@ -23,9 +29,14 @@ const baseTheme = EditorView.theme({
   '.cm-scroller': { overflow: 'auto' },
 });
 
+const isTheme = (name: string | null): name is Theme =>
+  name !== null && (THEMES as ReadonlyArray<string>).includes(name);
+
 function readDarkMode(): boolean {
   if (typeof document === 'undefined') return false;
-  return getComputedStyle(document.body).colorScheme === 'dark';
+  const theme = document.documentElement.getAttribute(THEME_ATTRIBUTE);
+  if (isTheme(theme)) return schemeOf(theme) === 'dark';
+  return getComputedStyle(document.documentElement).colorScheme === 'dark';
 }
 
 function useDarkMode(): boolean {
@@ -36,11 +47,7 @@ function useDarkMode(): boolean {
     const observer = new MutationObserver(update);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['class', 'data-theme', 'style'],
-    });
-    observer.observe(document.body, {
-      attributes: true,
-      attributeFilter: ['class', 'data-theme', 'style'],
+      attributeFilter: [THEME_ATTRIBUTE, 'style'],
     });
     update();
     return () => observer.disconnect();

@@ -1,4 +1,3 @@
-@import '@kestack/web-platform/ui-deprecated/theme/beside.css';
 @import './tokens.css';
 @import './shared/source-viewer/shiki.css';
 @source "..";

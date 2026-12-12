@@ -1,12 +1,17 @@
 import { useId } from 'react';
-import { Input as TextInput } from '@kestack/web-platform/ui-deprecated/components/input';
 import {
-  NativeSelect,
-  NativeSelectOption,
-} from '@kestack/web-platform/ui-deprecated/components/native-select';
-import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
-import { Textarea } from '@kestack/web-platform/ui-deprecated/components/textarea';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+  Input as TextInput,
+  Textarea,
+} from '@kestack/web-platform/ui/components/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@kestack/web-platform/ui/components/select';
+import { Switch } from '@kestack/web-platform/ui/components/switch';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { fieldDraft } from '../../logic/shared/index.ts';
 import type {
   Draft,
@@ -14,8 +19,6 @@ import type {
   Input,
   Problem,
 } from '../../logic/shared/index.ts';
-
-const CONTROL = 'h-7 px-2 font-mono text-xs md:text-xs';
 
 function Control({
   id,
@@ -46,38 +49,44 @@ function Control({
           spellCheck={false}
           autoComplete="off"
           onChange={(event) => onDraft(event.target.value)}
-          className={CONTROL}
         />
       );
     case 'switch':
       return (
         <Switch
           id={id}
-          size="sm"
           checked={draft === true}
           onCheckedChange={(on) => onDraft(on)}
         />
       );
-    case 'choice':
+    case 'choice': {
+      const items = [
+        { value: '', label: blank ?? 'Pick one' },
+        ...input.options.map((option, index) => ({
+          value: String(index),
+          label: JSON.stringify(option),
+        })),
+      ];
       return (
-        <NativeSelect
-          id={id}
-          size="sm"
+        <Select
+          items={items}
           value={text}
-          aria-invalid={invalid || undefined}
-          onChange={(event) => onDraft(event.target.value)}
-          className="w-full"
+          placeholder={blank ?? 'Pick one'}
+          onValueChange={(value) => onDraft(value ?? '')}
         >
-          <NativeSelectOption value="">
-            {blank ?? 'Pick one'}
-          </NativeSelectOption>
-          {input.options.map((option, index) => (
-            <NativeSelectOption key={index} value={String(index)}>
-              {JSON.stringify(option)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+          <SelectTrigger id={id} aria-invalid={invalid || undefined}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {items.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       );
+    }
     case 'json':
       return (
         <Textarea
@@ -88,7 +97,6 @@ function Control({
           aria-invalid={invalid || undefined}
           spellCheck={false}
           onChange={(event) => onDraft(event.target.value)}
-          className="min-h-14 px-2 py-1 font-mono text-xs md:text-xs"
         />
       );
   }

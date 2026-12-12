@@ -23,8 +23,6 @@ const cssOf = () =>
     '}',
     '',
     [
-      '.dark .shiki,',
-      "[data-theme='dark'] .shiki,",
       "[data-ui-theme='dark'] .shiki,",
       "[data-ui-theme='midnight'] .shiki,",
       "[data-ui-theme='forest'] .shiki {",

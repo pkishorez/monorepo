@@ -9,10 +9,9 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
-} from '@kestack/web-platform/ui-deprecated/components/dialog';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+} from '@kestack/web-platform/ui/components/dialog';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { JsonViewer } from './shared/json/index.ts';
 import { instanceLabel } from '../logic/shared/index.ts';
 import type {
@@ -193,7 +192,7 @@ function Effects({
             TONE[effect.kind],
           )}
         >
-          <span className="w-56 shrink-0 truncate text-muted-foreground">
+          <span className="w-2/5 max-w-56 shrink-0 truncate text-muted-foreground">
             {label(effect.instance)}
             {effect.path && (
               <span className="text-foreground/80"> · {effect.path}</span>
@@ -264,7 +263,7 @@ function Asked({
     <div className="flex flex-col text-[13px] leading-6">
       {rows.map((row) => (
         <div key={row.key} className="flex min-w-0 items-baseline gap-2 px-2">
-          <span className="w-56 shrink-0 truncate">{row.what}</span>
+          <span className="w-2/5 max-w-56 shrink-0 truncate">{row.what}</span>
           <Value value={row.value} label={row.what} />
           {row.leads && (
             <span className="ml-auto shrink-0 text-xs text-muted-foreground">
@@ -293,19 +292,17 @@ function MessageDialog({
   const label: Label = (address) => instanceLabel(address, trace.actors);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[min(44rem,calc(100dvh-2rem))] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle className="flex flex-wrap items-baseline gap-x-2 text-base">
-            {message.tag}
-            <span className="text-[13px] font-normal text-muted-foreground">
-              → {label(message.to)}
-            </span>
-          </DialogTitle>
-          <DialogDescription className="tabular-nums">
-            Step #{message.id} · {OUTCOME[message.outcome]} · at{' '}
-            {seconds(message.at)}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogTitle className="flex flex-wrap items-baseline gap-x-2">
+          {message.tag}
+          <span className="text-[13px] font-normal text-muted-foreground">
+            → {label(message.to)}
+          </span>
+        </DialogTitle>
+        <DialogDescription className="tabular-nums">
+          Step #{message.id} · {OUTCOME[message.outcome]} · at{' '}
+          {seconds(message.at)}
+        </DialogDescription>
         <div className="flex min-w-0 flex-col gap-6">
           <Part title="How it got here">
             <Chain

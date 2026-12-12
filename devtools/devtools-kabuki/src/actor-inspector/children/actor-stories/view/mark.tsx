@@ -1,5 +1,5 @@
 import { CheckIcon, LoaderCircleIcon, PlayIcon, XIcon } from 'lucide-react';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import type { Mark } from '../logic/shared/index.ts';
 
 const SAID: Record<Mark, string> = {

@@ -5,10 +5,9 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
-} from '@kestack/web-platform/ui-deprecated/components/dialog';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+} from '@kestack/web-platform/ui/components/dialog';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { DiffViewer } from './diff-viewer/index.ts';
 import { JsonViewer } from './json/index.ts';
 import { jsonDiff } from '../../logic/shared/index.ts';
@@ -105,17 +104,15 @@ export function JsonDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle className="font-mono text-[13px]">{title}</DialogTitle>
-          <DialogDescription>
-            {description ??
-              (both
-                ? 'What this Step changed, line by line'
-                : 'after' in pair
-                  ? 'Its value at this Step'
-                  : 'What this Step removed')}
-          </DialogDescription>
-        </DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>
+          {description ??
+            (both
+              ? 'What this Step changed, line by line'
+              : 'after' in pair
+                ? 'Its value at this Step'
+                : 'What this Step removed')}
+        </DialogDescription>
         {both ? (
           <div className="max-h-[60vh] min-w-0 overflow-auto rounded-md border border-border">
             <DiffViewer

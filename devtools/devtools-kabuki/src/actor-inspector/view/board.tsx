@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { MaximizeIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import type { MotionValue } from 'motion/react';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { foldOf } from '../logic/shared/index.ts';
 import type { Board as Shown, Trace } from '../logic/shared/index.ts';
 import { Card } from './card.tsx';

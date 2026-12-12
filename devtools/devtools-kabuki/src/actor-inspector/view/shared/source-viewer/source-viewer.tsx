@@ -13,9 +13,8 @@ import {
 } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { THEME, theme } from './theme.ts';
-import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
 
 export interface SourceViewerRange {
   readonly startLine: number;
@@ -466,10 +465,7 @@ export function SourceViewer({
           'min-h-0 flex-1 bg-background font-mono text-[13px] [&_.shiki]:bg-transparent! [&_.shiki]:py-3 [&_code]:flex [&_code]:flex-col [&_.source-line]:relative [&_.source-line]:box-border [&_.source-line]:block [&_.source-line]:min-h-[1.375rem] [&_.source-line]:border-s-2 [&_.source-line]:border-transparent [&_.source-line]:pe-6 [&_.source-line]:leading-[1.375rem] [&_.source-line]:transition-colors [&_.source-line]:duration-100 [&_.source-line-section]:cursor-pointer [&_.source-line-focused]:cursor-pointer',
           autoHeight
             ? 'overflow-visible [&_.shiki]:min-h-0'
-            : cn(
-                'overflow-y-scroll overscroll-contain [scrollbar-gutter:stable] [&_.shiki]:min-h-full',
-                scrollbarStyles,
-              ),
+            : 'overflow-y-scroll overscroll-contain [scrollbar-gutter:stable] [&_.shiki]:min-h-full',
           showLineNumbers
             ? cn(
                 '[&_.source-line]:ps-14 [&_.source-line]:before:absolute [&_.source-line]:before:start-0 [&_.source-line]:before:w-11 [&_.source-line]:before:pe-3 [&_.source-line]:before:text-end [&_.source-line]:before:text-[11px] [&_.source-line]:before:text-muted-foreground/35',

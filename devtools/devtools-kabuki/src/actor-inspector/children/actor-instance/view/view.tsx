@@ -1,13 +1,12 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
-} from '@kestack/web-platform/ui-deprecated/components/dialog';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+} from '@kestack/web-platform/ui/components/dialog';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { WorkerChip } from './chip.tsx';
 import {
   actionsOf,
@@ -30,34 +29,33 @@ export function Body(self: BodyProps) {
   const past = isPast(self);
   return (
     <Dialog
+      phone="top"
       open
       onOpenChange={(open) => {
         if (!open) send({ _tag: 'Closed' });
       }}
     >
-      <DialogContent className="max-h-[min(44rem,calc(100dvh-2rem))] overflow-y-auto sm:max-w-4xl">
-        <DialogHeader>
-          <DialogTitle className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-base">
-            {looked ? (looked.slot ?? looked.actor) : 'Instance'}
-            {looked?.key !== undefined && (
-              <span className="font-mono text-[13px] font-normal text-muted-foreground">
-                {looked.key}
-              </span>
-            )}
-            {looked && (
-              <span className="text-[13px] font-normal text-changed">
-                {looked.state}
-              </span>
-            )}
-          </DialogTitle>
-          <DialogDescription className="text-pretty">
-            {looked
-              ? [looked.actor, looked.description, whenOf(props.at)]
-                  .filter(Boolean)
-                  .join(' · ')
-              : (model.problem ?? 'Reading it…')}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="sm:max-w-4xl">
+        <DialogTitle className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          {looked ? (looked.slot ?? looked.actor) : 'Instance'}
+          {looked?.key !== undefined && (
+            <span className="font-mono text-[13px] font-normal text-muted-foreground">
+              {looked.key}
+            </span>
+          )}
+          {looked && (
+            <span className="text-[13px] font-normal text-changed">
+              {looked.state}
+            </span>
+          )}
+        </DialogTitle>
+        <DialogDescription className="text-pretty">
+          {looked
+            ? [looked.actor, looked.description, whenOf(props.at)]
+                .filter(Boolean)
+                .join(' · ')
+            : (model.problem ?? 'Reading it…')}
+        </DialogDescription>
         {looked && (
           <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
             <div className="flex min-w-0 flex-col gap-5">
@@ -137,10 +135,10 @@ export function Body(self: BodyProps) {
                   </p>
                   <Button
                     type="button"
-                    variant="outline"
-                    size="sm"
+                    variant="secondary"
+                    size="xs"
                     onClick={() => send({ _tag: 'NowAsked' })}
-                    className="ml-auto h-7 shrink-0 text-xs"
+                    className="ml-auto shrink-0"
                   >
                     Go to now
                   </Button>

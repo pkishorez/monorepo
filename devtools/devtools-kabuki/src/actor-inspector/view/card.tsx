@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { BracesIcon } from 'lucide-react';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import type { Card as Shown, Field } from '../logic/shared/index.ts';
 import { JsonDialog } from './shared/index.ts';
 import { Fields, Jobs, wholeOf } from './rows.tsx';

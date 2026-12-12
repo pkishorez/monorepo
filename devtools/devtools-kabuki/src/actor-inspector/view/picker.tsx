@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
+import { CheckIcon } from 'lucide-react';
 import {
   Command,
   CommandEmpty,
@@ -6,12 +7,12 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@kestack/web-platform/ui-deprecated/components/command';
+} from '@kestack/web-platform/ui/components/command';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/popover';
+} from '@kestack/web-platform/ui/components/popover';
 
 export function Picker({
   trigger,
@@ -32,26 +33,26 @@ export function Picker({
   readonly onPick?: (id: string) => void;
 }) {
   return (
-    <Popover>
+    <Popover modal={false}>
       <PopoverTrigger render={trigger}>{label}</PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-0">
+      <PopoverContent align="start" aria-label={placeholder}>
         <Command>
-          <CommandInput placeholder={placeholder} />
-          <CommandList className="max-h-72">
-            <CommandEmpty>Nothing matches.</CommandEmpty>
+          <CommandInput aria-label={placeholder} placeholder={placeholder} />
+          <CommandEmpty>Nothing matches.</CommandEmpty>
+          <CommandList>
             <CommandGroup>
               {items.map((item) => (
                 <CommandItem
                   key={item.id}
-                  value={`${item.name} ${item.hint}`}
-                  data-checked={item.checked}
+                  value={item.id}
+                  label={`${item.name} ${item.hint}`}
                   onSelect={() => onPick?.(item.id)}
-                  className="text-xs"
                 >
                   <span className="min-w-0 flex-1 truncate">{item.name}</span>
                   <span className="shrink-0 text-muted-foreground">
                     {item.hint}
                   </span>
+                  {item.checked && <CheckIcon aria-hidden="true" />}
                 </CommandItem>
               ))}
             </CommandGroup>

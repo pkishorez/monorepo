@@ -1,6 +1,6 @@
 import { ChevronRightIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { lastOf, rowsOf } from '../logic/shared/index.ts';
 import type { Row, StoriesShape } from '../logic/shared/index.ts';
 import { MarkIcon } from './mark.tsx';

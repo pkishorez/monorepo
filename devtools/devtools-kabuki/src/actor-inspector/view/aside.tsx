@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { ChevronLeftIcon } from 'lucide-react';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import type { Aside as Shown } from '../logic/shared/index.ts';
 
 const TABS: ReadonlyArray<readonly [Shown, string]> = [

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronRightIcon, SendIcon } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { draftOf } from '../../../logic/shared/index.ts';
 import type { Draft, Problem } from '../../../logic/shared/index.ts';
 import { Fields } from '../../../view/shared/index.ts';
@@ -116,13 +116,8 @@ export function Form({
           />
           {whole && <p className="text-[11px] text-removed">{whole.problem}</p>}
           <div>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={sending || blocked}
-              className="h-7 gap-1.5 px-3 text-xs"
-            >
-              <SendIcon aria-hidden className="size-3" />
+            <Button type="submit" size="xs" disabled={sending || blocked}>
+              <SendIcon aria-hidden />
               Send {action.tag}
             </Button>
           </div>

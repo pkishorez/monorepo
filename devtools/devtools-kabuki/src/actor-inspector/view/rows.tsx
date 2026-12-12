@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BracesIcon, ChevronDownIcon } from 'lucide-react';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import type { BeforeAfter, Field, Job, Kind } from '../logic/shared/index.ts';
 import { Picker } from './picker.tsx';
 import { JsonDialog, Value } from './shared/index.ts';

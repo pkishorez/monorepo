@@ -1,5 +1,5 @@
 import { ListFilterIcon } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import type { Card, More } from '../logic/shared/index.ts';
 import { Picker } from './picker.tsx';
 
@@ -44,13 +44,7 @@ export function MoreCard({
       <div className="flex items-center gap-1.5">
         {!more.open && listed.length > 0 && (
           <Picker
-            trigger={
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 gap-1.5 px-2 text-xs"
-              />
-            }
+            trigger={<Button variant="secondary" size="xs" />}
             label={
               <>
                 <ListFilterIcon aria-hidden className="size-3.5" />
@@ -73,12 +67,7 @@ export function MoreCard({
             onPick={onPick}
           />
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onOpen}
-          className="h-7 px-2 text-xs text-muted-foreground"
-        >
+        <Button variant="quiet" size="xs" onClick={onOpen}>
           {more.open ? 'Show fewer' : `Show all ${more.total}`}
         </Button>
       </div>

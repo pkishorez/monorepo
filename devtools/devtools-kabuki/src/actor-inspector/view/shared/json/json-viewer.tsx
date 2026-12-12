@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { JsonEditor } from './json-editor.tsx';
 

@@ -5,9 +5,9 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/popover';
-import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+} from '@kestack/web-platform/ui/components/popover';
+import { Switch } from '@kestack/web-platform/ui/components/switch';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import type { Next } from '../logic/shared/index.ts';
 
 const PILL =
@@ -112,7 +112,7 @@ export function Settings({
   readonly onCompared: (on: boolean) => void;
 }) {
   return (
-    <Popover>
+    <Popover modal={false}>
       <PopoverTrigger
         aria-label="Inspector settings"
         className={cn(
@@ -125,7 +125,11 @@ export function Settings({
       >
         <Settings2Icon aria-hidden className="size-3.5" />
       </PopoverTrigger>
-      <PopoverContent align="end" className="flex w-80 flex-col gap-1">
+      <PopoverContent
+        align="end"
+        aria-label="Inspector settings"
+        className="w-80 gap-1"
+      >
         <Toggle
           label="Preview in the app"
           hint="The app itself draws the Step you pick. It keeps its History; Sends wait until you turn this off."

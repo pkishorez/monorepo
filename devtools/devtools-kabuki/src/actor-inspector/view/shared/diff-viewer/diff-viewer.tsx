@@ -20,17 +20,16 @@ import {
 import type { FileDiff } from './file-diff.ts';
 
 import { SourceViewer } from '../source-viewer/index.ts';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/dropdown-menu';
-import { useIsMobile } from '@kestack/web-platform/ui-deprecated/components/hooks/use-mobile';
-import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
-import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuTrigger,
+} from '@kestack/web-platform/ui/components/menu';
+import { Switch } from '@kestack/web-platform/ui/components/switch';
+import { useIsMobile } from '../../../../shared/index.ts';
+import { cn } from '@kestack/web-platform/ui/foundations';
 
 import { collapseRows } from './collapse.ts';
 import {
@@ -257,16 +256,22 @@ export function DiffViewer({
             <span className="text-green-600 dark:text-green-400">{`+${counts.added}`}</span>
             <span className="text-rose-600 dark:text-rose-400">{`-${counts.removed}`}</span>
           </span>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label="Diff options"
-              className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground"
+          <Menu>
+            <MenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Diff options"
+                  className="shrink-0"
+                />
+              }
             >
-              <Ellipsis className="size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuCheckboxItem
-                className="min-h-11"
+              <Ellipsis aria-hidden />
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuCheckboxItem
+                value="expand-all"
                 disabled={expandAllDisabled}
                 checked={allExpanded && !expandAllDisabled}
                 onCheckedChange={(checked) => {
@@ -275,16 +280,16 @@ export function DiffViewer({
                 }}
               >
                 Expand all
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                className="min-h-11"
+              </MenuCheckboxItem>
+              <MenuCheckboxItem
+                value="wrap"
                 checked={wrap}
                 onCheckedChange={setWrap}
               >
                 Wrap lines
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              </MenuCheckboxItem>
+            </MenuContent>
+          </Menu>
         </header>
       ) : (
         <header
@@ -295,7 +300,7 @@ export function DiffViewer({
         >
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="icon-sm"
             disabled={layout === 'unified'}
             aria-label={paneModes[panes].hint}
@@ -320,7 +325,6 @@ export function DiffViewer({
             <ChevronsUpDown className="size-3.5" />
             Expand all
             <Switch
-              size="sm"
               disabled={expandAllDisabled}
               checked={allExpanded && !expandAllDisabled}
               onCheckedChange={(checked) => {
@@ -332,13 +336,12 @@ export function DiffViewer({
           <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground">
             <WrapText className="size-3.5" />
             Wrap
-            <Switch size="sm" checked={wrap} onCheckedChange={setWrap} />
+            <Switch checked={wrap} onCheckedChange={setWrap} />
           </label>
           <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground">
             <Rows3 className="size-3.5" />
             Unified
             <Switch
-              size="sm"
               checked={layout === 'unified'}
               onCheckedChange={(checked) =>
                 setLayout(checked ? 'unified' : 'split')
@@ -353,7 +356,6 @@ export function DiffViewer({
             autoHeight
               ? 'overflow-x-auto bg-background'
               : 'min-h-0 flex-1 overflow-auto bg-background',
-            scrollbarStyles,
           )}
         >
           <div className={cn('min-w-full', wrap ? 'w-full' : 'w-max')}>
@@ -460,7 +462,6 @@ function Pane({
         grow
           ? 'overflow-x-auto bg-background'
           : 'h-full overflow-auto bg-background',
-        scrollbarStyles,
         className,
       )}
     >
@@ -506,7 +507,6 @@ function WholeFile({
       className={cn(
         'min-w-0 flex-1 bg-background',
         grow ? 'overflow-x-auto' : 'overflow-auto',
-        scrollbarStyles,
       )}
     >
       <SourceViewer

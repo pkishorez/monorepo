@@ -56,8 +56,6 @@
   --shiki-44: #032f62;
 }
 
-.dark .shiki,
-[data-theme='dark'] .shiki,
 [data-ui-theme='dark'] .shiki,
 [data-ui-theme='midnight'] .shiki,
 [data-ui-theme='forest'] .shiki {
@@ -161,16 +159,12 @@
   color: rgb(225 29 72);
 }
 
-.dark .source-line-add::after,
-[data-theme='dark'] .source-line-add::after,
 [data-ui-theme='dark'] .source-line-add::after,
 [data-ui-theme='midnight'] .source-line-add::after,
 [data-ui-theme='forest'] .source-line-add::after {
   color: rgb(74 222 128);
 }
 
-.dark .source-line-remove::after,
-[data-theme='dark'] .source-line-remove::after,
 [data-ui-theme='dark'] .source-line-remove::after,
 [data-ui-theme='midnight'] .source-line-remove::after,
 [data-ui-theme='forest'] .source-line-remove::after {

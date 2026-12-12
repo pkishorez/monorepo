@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Network } from 'lucide-react';
-import { useIsMobile } from '@kestack/web-platform/ui-deprecated/components/hooks/use-mobile';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { useIsMobile } from '../../shared/index.ts';
+import { cn } from '@kestack/web-platform/ui/foundations';
 
 export function DevtoolsDialog({
   devtools,

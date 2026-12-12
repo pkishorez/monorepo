@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
   PauseIcon,
   PlayIcon,
 } from 'lucide-react';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import type { Tick, Timeline as Shown, Tone } from '../logic/shared/index.ts';
 import { Track } from './track.tsx';
 
@@ -77,38 +77,35 @@ export function Timeline({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             aria-label="Step back"
             disabled={index <= 0}
             onClick={() => {
               onPlaying(false);
               go(index - 1);
             }}
-            className="size-8 touch:size-11"
           >
             <ChevronLeftIcon aria-hidden />
           </Button>
           <Button
             type="button"
-            size="icon"
+            size="icon-sm"
             aria-label={playing ? 'Pause' : 'Play'}
             disabled={ticks.length === 0}
             onClick={() => onPlaying(!playing)}
-            className="size-8 touch:size-11"
           >
             {playing ? <PauseIcon aria-hidden /> : <PlayIcon aria-hidden />}
           </Button>
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             aria-label="Step forward"
             disabled={index >= last}
             onClick={() => {
               onPlaying(false);
               go(index + 1);
             }}
-            className="size-8 touch:size-11"
           >
             <ChevronRightIcon aria-hidden />
           </Button>
@@ -140,14 +137,13 @@ export function Timeline({
           ) : (
             <Button
               type="button"
-              variant="outline"
-              size="sm"
+              variant="secondary"
+              size="xs"
               onClick={() => {
                 onPlaying(false);
                 onAt(null);
               }}
               title="Go back to now: the app runs at its Head again"
-              className="h-7 touch:h-11"
             >
               Now
             </Button>

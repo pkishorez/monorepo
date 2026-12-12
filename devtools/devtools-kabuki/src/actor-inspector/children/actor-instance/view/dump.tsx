@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { Value } from '../../../view/shared/index.ts';
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>

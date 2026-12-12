@@ -1,5 +1,5 @@
 import { LoaderCircleIcon } from 'lucide-react';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import type { Last } from '../logic/shared/index.ts';
 import { MarkIcon } from './mark.tsx';
 
