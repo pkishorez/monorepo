@@ -20,7 +20,8 @@ let package = Package(
         .package(name: "HybridLiveActivity", path: "../../../node_modules/@hybrid/live-activity"),
         .package(name: "KestackPluginAuthSession", path: "../../../node_modules/@kestack/plugin-auth-session"),
         .package(name: "KestackPluginBackgroundDownload", path: "../../../node_modules/@kestack/plugin-background-download"),
-        .package(name: "KestackPluginBackgroundSync", path: "../../../node_modules/@kestack/plugin-background-sync")
+        .package(name: "KestackPluginBackgroundSync", path: "../../../node_modules/@kestack/plugin-background-sync"),
+        .package(name: "KestackPluginLiveStatus", path: "../../../node_modules/@kestack/plugin-live-status")
     ],
     targets: [
         .target(
@@ -35,7 +36,8 @@ let package = Package(
                 .product(name: "HybridLiveActivity", package: "HybridLiveActivity"),
                 .product(name: "KestackPluginAuthSession", package: "KestackPluginAuthSession"),
                 .product(name: "KestackPluginBackgroundDownload", package: "KestackPluginBackgroundDownload"),
-                .product(name: "KestackPluginBackgroundSync", package: "KestackPluginBackgroundSync")
+                .product(name: "KestackPluginBackgroundSync", package: "KestackPluginBackgroundSync"),
+                .product(name: "KestackPluginLiveStatus", package: "KestackPluginLiveStatus")
             ]
         )
     ]

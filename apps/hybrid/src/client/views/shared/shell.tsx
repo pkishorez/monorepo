@@ -64,6 +64,11 @@ export const GROUPS: ReadonlyArray<Group> = [
         label: 'Downloads',
         to: router.Downloads(),
       },
+      {
+        place: 'LiveStatus',
+        label: 'Live Status',
+        to: router.LiveStatus(),
+      },
       { place: 'Sync', label: 'Sync', to: router.Sync() },
     ],
   },

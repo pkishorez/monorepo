@@ -78,6 +78,12 @@ export const bridge = (
       Effect.orDie,
     ),
 
+    pause: (id: string): Effect.Effect<void, DownloadError> =>
+      attempt(() => plugin.pause({ id })),
+
+    resume: (id: string): Effect.Effect<Download, DownloadError> =>
+      attempt(() => plugin.resume({ id })).pipe(Effect.map(toDownload)),
+
     cancel: (id: string): Effect.Effect<void, DownloadError> =>
       attempt(() => plugin.cancel({ id })),
 

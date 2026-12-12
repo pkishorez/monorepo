@@ -1,8 +1,9 @@
+import { memoryFileStore } from '@kestack/opfs-files';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Download } from '../../../contract/index.ts';
 import { fromBase64 } from '../../../shared/index.ts';
 import { BackgroundDownloadWeb } from '../index.ts';
-import { openStore } from '../store/index.ts';
+import { openStore, setOpfsStoreForTests } from '../store/index.ts';
 import worker from '../background/index.ts';
 import {
   eventually,
@@ -30,6 +31,7 @@ const state = async (page: BackgroundDownloadWeb, id: string) =>
   (await page.get({ id })).download?.state;
 
 afterEach(() => {
+  setOpfsStoreForTests(undefined);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -443,5 +445,61 @@ describe('Background Fetch', () => {
     await expect(page.start(request('a'))).rejects.toMatchObject({
       code: 'Exists',
     });
+  });
+});
+
+describe('resumable OPFS downloads (pause & resume with Range + If-Range)', () => {
+  it('pauses mid-stream, keeps partial OPFS bytes, and resumes with 206 Partial Content', async () => {
+    installBrowser();
+    const opfs = memoryFileStore(['kestack-downloads']);
+    setOpfsStoreForTests(opfs);
+
+    const firstBody = streamed({
+      'content-length': '10',
+      'content-type': 'video/mp4',
+      etag: '"v1"',
+    });
+    const seenHeaders: Array<Record<string, string>> = [];
+    let callCount = 0;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        callCount += 1;
+        seenHeaders.push((init?.headers ?? {}) as Record<string, string>);
+        if (callCount === 1) return firstBody.response;
+        return new Response('world', {
+          status: 206,
+          headers: {
+            'content-length': '5',
+            'content-range': 'bytes 5-9/10',
+            'content-type': 'video/mp4',
+            etag: '"v1"',
+          },
+        });
+      }),
+    );
+
+    const page = new BackgroundDownloadWeb();
+    await page.start(request('clip'));
+    await eventually(async () => (await state(page, 'clip')) === 'running');
+    firstBody.push('hello');
+    await settle();
+
+    await page.pause({ id: 'clip' });
+    await eventually(async () => (await state(page, 'clip')) === 'paused');
+    await eventually(async () => (await opfs.size('clip.bin')) === 5);
+
+    await page.resume({ id: 'clip' });
+    await eventually(async () => (await state(page, 'clip')) === 'done');
+
+    expect(seenHeaders[1]).toMatchObject({
+      range: 'bytes=5-',
+      'if-range': '"v1"',
+    });
+    const file = await opfs.openFile('clip.bin');
+    expect(await file?.text()).toBe('helloworld');
+    const { url } = await page.src({ id: 'clip' });
+    expect(url).toMatch(/^blob:/);
   });
 });

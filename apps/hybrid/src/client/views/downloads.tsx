@@ -10,6 +10,8 @@ import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import {
   DownloadIcon,
   ExternalLinkIcon,
+  PauseIcon,
+  PlayIcon,
   ShieldCheckIcon,
   Trash2Icon,
   XIcon,
@@ -79,6 +81,24 @@ function Row({
         <span className="ml-auto truncate font-mono">{id}</span>
       </Hint>
       <div className="-mx-1 flex flex-wrap items-center gap-1">
+        {(state === 'queued' || state === 'running') && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => send({ _tag: 'Paused', id })}
+          >
+            <PauseIcon aria-hidden /> Pause
+          </Button>
+        )}
+        {(state === 'paused' || state === 'failed') && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => send({ _tag: 'Resumed', id })}
+          >
+            <PlayIcon aria-hidden /> Resume
+          </Button>
+        )}
         {open && (
           <Button
             variant="ghost"

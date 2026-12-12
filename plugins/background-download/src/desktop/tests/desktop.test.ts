@@ -169,4 +169,22 @@ describe('the desktop download', () => {
     await again.methods.cancel({ id: 'r' });
     await first.methods.cancel({ id: 'r' }).catch(() => undefined);
   });
+
+  it('pauses while keeping partial bytes on disk, then resumes with Range', async () => {
+    const { methods, changes, dataDir } = make();
+    await methods.start({
+      id: 'p',
+      url: `${base}/slow?size=2048`,
+      title: 'P',
+    });
+    await until(() => (changes.at(-1)?.received ?? 0) >= 1024);
+    await methods.pause({ id: 'p' });
+    expect((await methods.get({ id: 'p' })).download?.state).toBe('paused');
+    expect(statSync(join(dataDir, 'files', 'p')).size).toBeGreaterThanOrEqual(
+      1024,
+    );
+    await methods.resume({ id: 'p' });
+    await until(() => ranges.includes('bytes=1024-'));
+    await methods.cancel({ id: 'p' });
+  });
 });

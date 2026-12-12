@@ -29,6 +29,8 @@ export class BackgroundDownload extends Context.Service<
     ) => Effect.Effect<Download, DownloadError>;
     readonly get: (id: string) => Effect.Effect<Option.Option<Download>>;
     readonly list: Effect.Effect<ReadonlyArray<Download>>;
+    readonly pause: (id: string) => Effect.Effect<void, DownloadError>;
+    readonly resume: (id: string) => Effect.Effect<Download, DownloadError>;
     readonly cancel: (id: string) => Effect.Effect<void, DownloadError>;
     readonly remove: (id: string) => Effect.Effect<void>;
     readonly src: (id: string) => Effect.Effect<string, DownloadError>;

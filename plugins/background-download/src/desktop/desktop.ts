@@ -133,7 +133,7 @@ export default desktopPlugin<BackgroundDownloadPlugin>(
     };
 
     for (const entry of store.all())
-      if (!finished(entry.state)) void run(entry);
+      if (!finished(entry.state) && entry.state !== 'paused') void run(entry);
 
     return {
       support: () =>
@@ -171,6 +171,34 @@ export default desktopPlugin<BackgroundDownloadPlugin>(
       },
 
       list: () => Promise.resolve({ downloads: store.all().map(toDownload) }),
+
+      pause: async ({ id }: { id: string }) => {
+        const entry = known(id);
+        if (finished(entry.state) || entry.state === 'paused') return;
+        stop(id);
+        const path = store.fileOf(id);
+        const received = existsSync(path)
+          ? statSync(path).size
+          : entry.received;
+        put({ ...entry, state: 'paused', received, error: null });
+      },
+
+      resume: async ({ id }: { id: string }) => {
+        const entry = known(id);
+        if (entry.state === 'done') return toDownload(entry);
+        if (entry.state === 'running') return toDownload(entry);
+        const path = store.fileOf(id);
+        const received = existsSync(path) ? statSync(path).size : 0;
+        const next: Entry = {
+          ...entry,
+          state: 'queued',
+          received,
+          error: null,
+        };
+        put(next);
+        void run(next);
+        return toDownload(next);
+      },
 
       cancel: async ({ id }: { id: string }) => {
         const entry = known(id);

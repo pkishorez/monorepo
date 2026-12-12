@@ -1,4 +1,10 @@
-export { finishedEntry, openStore, PING, toDownload } from './store.ts';
+export {
+  finishedEntry,
+  openStore,
+  PING,
+  setOpfsStoreForTests,
+  toDownload,
+} from './store.ts';
 export type {
   BackgroundFetchManager,
   BackgroundFetchRegistration,

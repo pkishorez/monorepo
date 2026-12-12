@@ -4,6 +4,9 @@ export interface Entry extends Download {
   readonly headers: Record<string, string>;
   readonly mode: 'background' | 'foreground';
   readonly createdAt: number;
+  readonly etag?: string | null;
+  readonly contentType?: string | null;
+  readonly storage?: 'cache' | 'opfs';
 }
 
 const DATABASE = 'kestack-background-download';

@@ -1,5 +1,6 @@
 import Capacitor
 import Foundation
+import UIKit
 import UniformTypeIdentifiers
 
 /// The `BackgroundDownload` plugin on iOS: background URLSession downloads
@@ -15,6 +16,8 @@ public class BackgroundDownloadPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "get", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "list", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pause", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "resume", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "src", returnType: CAPPluginReturnPromise),
@@ -31,10 +34,24 @@ public class BackgroundDownloadPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private let downloader = Downloader.shared
+    private var activeObserver: NSObjectProtocol?
 
     override public func load() {
         downloader.onChange = { [weak self] record in
             self?.notifyListeners("change", data: record.json)
+        }
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.downloader.sync()
+        }
+    }
+
+    deinit {
+        if let observer = activeObserver {
+            NotificationCenter.default.removeObserver(observer)
         }
     }
 
@@ -56,8 +73,24 @@ public class BackgroundDownloadPlugin: CAPPlugin, CAPBridgedPlugin {
         if let note = call.getObject("whenDone"), let title = note["title"] as? String, let body = note["body"] as? String {
             whenDone = Record.Notice(title: title, body: body, data: note["data"] as? String)
         }
+        var liveStatus = false
+        var liveStatusGroup: String?
+        if let enabled = call.getBool("liveStatus") {
+            liveStatus = enabled
+        } else if let obj = call.getObject("liveStatus") {
+            liveStatus = true
+            liveStatusGroup = obj["group"] as? String
+        }
         downloader.run {
-            switch self.downloader.start(id: id, url: url, title: title, headers: headers, whenDone: whenDone) {
+            switch self.downloader.start(
+                id: id,
+                url: url,
+                title: title,
+                headers: headers,
+                whenDone: whenDone,
+                liveStatus: liveStatus,
+                liveStatusGroup: liveStatusGroup
+            ) {
             case .success(let record): call.resolve(record.json)
             case .failure(let failure): call.reject(failure.message, failure.code)
             }
@@ -74,6 +107,26 @@ public class BackgroundDownloadPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func list(_ call: CAPPluginCall) {
         downloader.run {
             call.resolve(["downloads": self.downloader.list().map { $0.json }])
+        }
+    }
+
+    @objc func pause(_ call: CAPPluginCall) {
+        let id = call.getString("id") ?? ""
+        downloader.run {
+            switch self.downloader.pause(id) {
+            case .success: call.resolve()
+            case .failure(let failure): call.reject(failure.message, failure.code)
+            }
+        }
+    }
+
+    @objc func resume(_ call: CAPPluginCall) {
+        let id = call.getString("id") ?? ""
+        downloader.run {
+            switch self.downloader.resume(id) {
+            case .success(let record): call.resolve(record.json)
+            case .failure(let failure): call.reject(failure.message, failure.code)
+            }
         }
     }
 

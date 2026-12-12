@@ -17,14 +17,28 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		5E2E4C974A3C45042E0A4B87 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7B668EFF88F3BCE3F6C4D4C1 /* UIKit.framework */; };
 		785F71A53EA01627DB36B516 /* UniformTypeIdentifiers.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 89B62451E85B80C2C4C02CDA /* UniformTypeIdentifiers.framework */; };
+		8B10D4C1E952C0AF306738AE /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1512C0D60563B9E6E857C23B /* WidgetKit.framework */; };
+		91A6588527F8E93B09ECF052 /* LiveStatusWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7DDBD513948CC7CD42F6CC71 /* LiveStatusWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeaderMirrorOnCopy, ); }; };
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		9C8C4AFC8AB7B338DF7A88CD /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55C8F10A7753644633220209 /* ShareViewController.swift */; };
+		A72F7B6608EF6224EC2466E3 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1AE348DAFF7CB2E2C263EF97 /* ActivityKit.framework */; };
+		AD2C1FA8491921BB416242CF /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EDF07C0874B4EE587850453D /* Foundation.framework */; };
+		B77E3C27D347DDBBEA402600 /* LiveStatusAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A469A712120A889713A24207 /* LiveStatusAttributes.swift */; };
+		C4CED5BCFE05E5E654175D16 /* LiveStatusWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 165CD494821505E71220BEDA /* LiveStatusWidget.swift */; };
 		C88F7AD4DC1E5947CAA180C8 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EDF07C0874B4EE587850453D /* Foundation.framework */; };
+		D22AE7B5B75E0C0617E8C141 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5D36F4389BF30517B376EFA6 /* SwiftUI.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		02B34505F872A479B68EB058 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 648E259FB426B18036CA94AE;
+			remoteInfo = LiveStatusWidgets;
+		};
 		2DAFE832B54F25C03D379E7B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
@@ -42,6 +56,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				19B7584E2850496ECA6922DF /* ConnectShare.appex in Embed Foundation Extensions */,
+				91A6588527F8E93B09ECF052 /* LiveStatusWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -49,6 +64,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		1512C0D60563B9E6E857C23B /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/WidgetKit.framework; sourceTree = DEVELOPER_DIR; };
+		165CD494821505E71220BEDA /* LiveStatusWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LiveStatusWidget.swift; path = Widget/LiveStatusWidget.swift; sourceTree = "<group>"; };
+		1AE348DAFF7CB2E2C263EF97 /* ActivityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ActivityKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/ActivityKit.framework; sourceTree = DEVELOPER_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -58,17 +76,32 @@
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		55C8F10A7753644633220209 /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ShareViewController.swift; path = Extension/ShareViewController.swift; sourceTree = "<group>"; };
+		5D36F4389BF30517B376EFA6 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
 		6A145AAAFA01307FE1CA415A /* ConnectShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ConnectShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B668EFF88F3BCE3F6C4D4C1 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/UIKit.framework; sourceTree = DEVELOPER_DIR; };
+		7DDBD513948CC7CD42F6CC71 /* LiveStatusWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LiveStatusWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		89B62451E85B80C2C4C02CDA /* UniformTypeIdentifiers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UniformTypeIdentifiers.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/UniformTypeIdentifiers.framework; sourceTree = DEVELOPER_DIR; };
 		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		9B9717559EEB0928000EB9A6 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = Info.plist; path = Extension/Info.plist; sourceTree = "<group>"; };
+		A469A712120A889713A24207 /* LiveStatusAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LiveStatusAttributes.swift; path = Sources/LiveStatusPlugin/LiveStatusAttributes.swift; sourceTree = "<group>"; };
+		A49655EF38746F63AF5336A1 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = Info.plist; path = Widget/Info.plist; sourceTree = "<group>"; };
 		EDF07C0874B4EE587850453D /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		2AF25AF7301EF058E8AE1E2E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD2C1FA8491921BB416242CF /* Foundation.framework in Frameworks */,
+				8B10D4C1E952C0AF306738AE /* WidgetKit.framework in Frameworks */,
+				D22AE7B5B75E0C0617E8C141 /* SwiftUI.framework in Frameworks */,
+				A72F7B6608EF6224EC2466E3 /* ActivityKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		344FC9784B1A2AC14FFF17A8 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -90,6 +123,17 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		27F33DA3E297BA8C4253DB62 /* LiveStatusWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				165CD494821505E71220BEDA /* LiveStatusWidget.swift */,
+				A469A712120A889713A24207 /* LiveStatusAttributes.swift */,
+				A49655EF38746F63AF5336A1 /* Info.plist */,
+			);
+			name = LiveStatusWidgets;
+			path = "../../../../../plugins/live-status/ios";
+			sourceTree = "<group>";
+		};
 		37581F5F1E5706792B644E6D /* ConnectShare */ = {
 			isa = PBXGroup;
 			children = (
@@ -107,6 +151,7 @@
 				504EC3051FED79650016851F /* Products */,
 				854812CBFDDBC6F2DCB70BFE /* Frameworks */,
 				37581F5F1E5706792B644E6D /* ConnectShare */,
+				27F33DA3E297BA8C4253DB62 /* LiveStatusWidgets */,
 			);
 			sourceTree = "<group>";
 		};
@@ -115,6 +160,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				6A145AAAFA01307FE1CA415A /* ConnectShare.appex */,
+				7DDBD513948CC7CD42F6CC71 /* LiveStatusWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -150,6 +196,9 @@
 				EDF07C0874B4EE587850453D /* Foundation.framework */,
 				7B668EFF88F3BCE3F6C4D4C1 /* UIKit.framework */,
 				89B62451E85B80C2C4C02CDA /* UniformTypeIdentifiers.framework */,
+				1512C0D60563B9E6E857C23B /* WidgetKit.framework */,
+				5D36F4389BF30517B376EFA6 /* SwiftUI.framework */,
+				1AE348DAFF7CB2E2C263EF97 /* ActivityKit.framework */,
 			);
 			name = iOS;
 			sourceTree = "<group>";
@@ -187,6 +236,7 @@
 			);
 			dependencies = (
 				4135E3D4FBC65C5A40FE4164 /* PBXTargetDependency */,
+				156BCAF2A7B313A3E18E2C11 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -195,6 +245,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		648E259FB426B18036CA94AE /* LiveStatusWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0B3131127B4D7BD906BE0BE6 /* Build configuration list for PBXNativeTarget "LiveStatusWidgets" */;
+			buildPhases = (
+				24A2DE288300E20CC76E7220 /* Sources */,
+				2AF25AF7301EF058E8AE1E2E /* Frameworks */,
+				49C1AC828A61D2B509884B43 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LiveStatusWidgets;
+			productName = LiveStatusWidgets;
+			productReference = 7DDBD513948CC7CD42F6CC71 /* LiveStatusWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -230,11 +297,19 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				001F0F8E2A1F88493638402A /* ConnectShare */,
+				648E259FB426B18036CA94AE /* LiveStatusWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		49C1AC828A61D2B509884B43 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3021FED79650016851F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -257,6 +332,15 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		24A2DE288300E20CC76E7220 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C4CED5BCFE05E5E654175D16 /* LiveStatusWidget.swift in Sources */,
+				B77E3C27D347DDBBEA402600 /* LiveStatusAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3001FED79650016851F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -279,6 +363,12 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		156BCAF2A7B313A3E18E2C11 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = LiveStatusWidgets;
+			target = 648E259FB426B18036CA94AE /* LiveStatusWidgets */;
+			targetProxy = 02B34505F872A479B68EB058 /* PBXContainerItemProxy */;
+		};
 		4135E3D4FBC65C5A40FE4164 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = ConnectShare;
@@ -486,6 +576,59 @@
 			};
 			name = Release;
 		};
+		61C10A6E5AA1C7E5717FE548 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "../../../../../plugins/live-status/ios/Widget/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Live Status";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kishore.connect.LiveStatusWidgets;
+				PRODUCT_NAME = LiveStatusWidgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		6D00497BD6BC635DB0E71DAD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "../../../../../plugins/live-status/ios/Widget/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Live Status";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kishore.connect.LiveStatusWidgets;
+				PRODUCT_NAME = LiveStatusWidgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		7B8F8C496128F9D6A0BD3F09 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -518,6 +661,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		0B3131127B4D7BD906BE0BE6 /* Build configuration list for PBXNativeTarget "LiveStatusWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				61C10A6E5AA1C7E5717FE548 /* Release */,
+				6D00497BD6BC635DB0E71DAD /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		1C85C11FA17BE57873AF589A /* Build configuration list for PBXNativeTarget "ConnectShare" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

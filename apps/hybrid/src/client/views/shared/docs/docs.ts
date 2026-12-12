@@ -2,6 +2,7 @@ import deskIsland from './desk-island.md?raw';
 import downloads from './downloads.md?raw';
 import haptics from './haptics.md?raw';
 import liveActivity from './live-activity.md?raw';
+import liveStatus from './live-status.md?raw';
 import liveUpdate from './live-update.md?raw';
 import location from './location.md?raw';
 import notifications from './notifications.md?raw';
@@ -181,6 +182,35 @@ export const DOCS = {
       { levels: ['no', 'no'], note: 'Desk Island instead' },
     ],
   },
+  liveStatus: {
+    markdown: liveStatus,
+    abilities: [
+      'Progress, status, timer & lists',
+      'Visible when minimized',
+      'Automatic fallback',
+    ],
+    platforms: [
+      { levels: ['yes', 'no', 'yes'], note: 'Reactive in-app stream' },
+      { levels: ['yes', 'no', 'yes'], note: 'Reactive in-app stream' },
+      { levels: ['yes', 'no', 'yes'], note: 'Reactive in-app stream' },
+      {
+        levels: ['yes', 'yes', 'yes'],
+        note: 'Promoted Live Updates (Android 16+) and ongoing notifications',
+      },
+      {
+        levels: ['yes', 'yes', 'yes'],
+        note: 'Dynamic Island & Lock Screen Live Activities; local notification fallback',
+      },
+      {
+        levels: ['yes', 'yes', 'yes'],
+        note: 'Floating Desk Island pill + Dock progress bar',
+      },
+      {
+        levels: ['yes', 'yes', 'yes'],
+        note: 'Floating Desk Island pill + Taskbar progress bar',
+      },
+    ],
+  },
   signIn: {
     markdown: signIn,
     abilities: ['Sign in', 'System sheet'],
@@ -246,6 +276,15 @@ const SAID: Record<string, string> = {
     'Only in the Android app. iOS has Live Activity, and the desktop app Desk Island.',
   BrowserLacksBackgroundSync:
     'This browser has no Background Sync: it sends while the page is open.',
+  LiveActivity: 'Dynamic Island and Lock Screen Live Activities.',
+  AndroidLiveUpdate: 'Android promoted Live Updates.',
+  AndroidOngoing: 'Android persistent ongoing notifications.',
+  DeskIsland: 'Floating pill over every app + Dock progress bar.',
+  InApp: 'Live reactive status stream across browser tabs.',
+  ActivitiesTurnedOff:
+    'Live Activities are off in Settings; falling back to local notifications.',
+  NotificationsDenied:
+    'Notifications are off; live status remains visible in-app.',
 };
 
 export const said = (variant: string, detail: string): string =>

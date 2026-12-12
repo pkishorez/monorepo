@@ -56,12 +56,15 @@ pnpm add @kestack/plugin-background-download @kestack/web-platform @capacitor/co
 
 ### `@kestack/plugin-background-download`
 
-| Export                     | What it does                                                                                                   |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `BackgroundDownload`       | The service: start, read, cancel and remove downloads, get a URL for a finished file, and follow every change. |
-| `BackgroundDownload.layer` | Provides the service over the Capacitor plugin, native in the apps and web in a browser.                       |
-| `DownloadError`            | The error a refused call fails with; `reason` is `Exists`, `NotFound` or `Failed`.                             |
-| `DownloadSupport`          | The Schema of `support`: `Background` with `via`, or `WhileOpen` with a `reason`.                              |
+| Export                        | What it does                                                                                                                  |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `BackgroundDownload`          | The service: start, read, pause, resume, cancel and remove downloads, get a URL for a finished file, and follow every change. |
+| `BackgroundDownload.layer`    | Provides the service over the Capacitor plugin, native in the apps and web in a browser.                                      |
+| `DownloadError`               | The error a refused call fails with; `reason` is `Exists`, `NotFound` or `Failed`.                                            |
+| `DownloadSupport`             | The Schema of `support`: `Background` with `via`, or `WhileOpen` with a `reason`.                                             |
+| `mirrorDownloadsToLiveStatus` | Mirrors active, paused, finished and failed downloads into `@kestack/plugin-live-status`.                                     |
+| `downloadLiveStatusId`        | Builds the `LiveStatus` entry id for a download id.                                                                           |
+| `toLiveStatusInput`           | Turns a `Download` record into a `LiveStatusInput` payload.                                                                   |
 
 ### `@kestack/plugin-background-download/worker`
 

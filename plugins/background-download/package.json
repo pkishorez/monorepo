@@ -73,9 +73,13 @@
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@kestack/opfs-files": "workspace:*"
+  },
   "peerDependencies": {
     "@capacitor/core": "^9.1.0",
     "@kestack/desktop-shell": "workspace:*",
+    "@kestack/plugin-live-status": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "effect": "^4.1.5",
     "electron": ">=45.6.1"
@@ -84,6 +88,7 @@
     "@capacitor/core": "catalog:",
     "@kestack/desktop-shell": "workspace:*",
     "@kestack/monoverse": "workspace:*",
+    "@kestack/plugin-live-status": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@types/node": "catalog:",
     "effect": "catalog:",
@@ -95,6 +100,9 @@
   },
   "peerDependenciesMeta": {
     "@kestack/desktop-shell": {
+      "optional": true
+    },
+    "@kestack/plugin-live-status": {
       "optional": true
     },
     "electron": {

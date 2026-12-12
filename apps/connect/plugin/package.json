@@ -37,6 +37,7 @@
     "@effect/platform-node": "catalog:",
     "@kestack/connect-protocol": "workspace:*",
     "@kestack/kabuki": "workspace:*",
+    "@kestack/opfs-files": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",

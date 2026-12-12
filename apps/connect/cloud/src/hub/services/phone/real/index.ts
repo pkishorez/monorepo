@@ -100,7 +100,7 @@ const phoneLayer = Layer.effect(
     >([]);
     const waiting = yield* SubscriptionRef.make<ReadonlyArray<SharedLink>>([]);
 
-    if (offers.download)
+    if (offers.download) {
       yield* Effect.forkScoped(
         Stream.runForEach(downloads.changes, (changed) =>
           SubscriptionRef.update(allDownloads, (now) => [
@@ -109,6 +109,27 @@ const phoneLayer = Layer.effect(
           ]),
         ),
       );
+      if (typeof document !== 'undefined') {
+        yield* Effect.acquireRelease(
+          Effect.sync(() => {
+            const onVisible = () => {
+              if (document.visibilityState !== 'visible') return;
+              Effect.runFork(
+                Effect.flatMap(downloads.list, (fresh) =>
+                  SubscriptionRef.set(allDownloads, fresh),
+                ).pipe(Effect.ignore),
+              );
+            };
+            document.addEventListener('visibilitychange', onVisible);
+            return onVisible;
+          }),
+          (onVisible) =>
+            Effect.sync(() =>
+              document.removeEventListener('visibilitychange', onVisible),
+            ),
+        );
+      }
+    }
 
     const notify = (title: string, body: string, data: string) =>
       Effect.gen(function* () {
@@ -207,6 +228,7 @@ const phoneLayer = Layer.effect(
               id,
               url: input.url,
               title: input.title,
+              liveStatus: { group: 'downloads' },
               whenDone: {
                 title: 'Ready offline',
                 body: input.title,

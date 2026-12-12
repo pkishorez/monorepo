@@ -36,6 +36,7 @@
     "@kestack/plugin-background-download": "workspace:*",
     "@kestack/plugin-background-sync": "workspace:*",
     "@kestack/plugin-haptics": "workspace:*",
+    "@kestack/plugin-live-status": "workspace:*",
     "@kestack/plugin-location": "workspace:*",
     "@kestack/plugin-notifications": "workspace:*",
     "@kestack/plugin-share": "workspace:*",

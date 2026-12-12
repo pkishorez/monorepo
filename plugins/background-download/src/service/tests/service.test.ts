@@ -13,10 +13,12 @@ import {
   streamed,
 } from '../browser/tests/fakes.ts';
 import { bridge, CHUNK } from '../bridge.ts';
+import { LiveStatus } from '@kestack/plugin-live-status';
 import {
   BackgroundDownload,
   DownloadError,
   DownloadSupport,
+  mirrorDownloadsToLiveStatus,
 } from '../index.ts';
 import { supportOf } from '../support.ts';
 
@@ -41,6 +43,15 @@ const fakePlugin = () => {
         : ({ ...download(request.id), extra: 'dropped' } as Download),
     get: async ({ id }) => ({ download: id === 'a' ? download('a') : null }),
     list: async () => ({ downloads: [download('a'), download('b')] }),
+    pause: async ({ id }) => {
+      if (id !== 'a')
+        throw new PluginError('NotFound', `No download with id "${id}".`);
+    },
+    resume: async ({ id }) => {
+      if (id !== 'a')
+        throw new PluginError('NotFound', `No download with id "${id}".`);
+      return download(id, { state: 'queued' });
+    },
     cancel: async ({ id }) => {
       if (id !== 'a')
         throw new PluginError('NotFound', `No download with id "${id}".`);
@@ -293,6 +304,48 @@ describe('BackgroundDownload.layer in a browser', () => {
     });
     await Effect.runPromise(
       program.pipe(Effect.provide(BackgroundDownload.layer)),
+    );
+  });
+
+  it('mirrors downloads into LiveStatus with grouping and completion', async () => {
+    installBrowser();
+    const body = streamed({ 'content-length': '4' });
+    vi.stubGlobal('fetch', async () => body.response);
+    const program = Effect.gen(function* () {
+      const downloads = yield* BackgroundDownload;
+      const status = yield* LiveStatus;
+      const mirror = yield* Effect.forkChild(
+        mirrorDownloadsToLiveStatus({ group: 'downloads', dismissAfterMs: 0 }),
+      );
+      yield* Effect.sleep('10 millis');
+      yield* downloads.start({
+        id: 'film',
+        url: 'https://files.test/film',
+        title: 'Film',
+      });
+      yield* Effect.promise(() =>
+        eventually(async () => {
+          const list = await Effect.runPromise(status.list);
+          return list.some(
+            (e) => e.id === 'download:film' && e.state === 'active',
+          );
+        }),
+      );
+      body.push('data');
+      body.end();
+      yield* Effect.promise(() =>
+        eventually(async () => {
+          const list = await Effect.runPromise(status.list);
+          return list.every((e) => e.id !== 'download:film');
+        }),
+      );
+      yield* Fiber.interrupt(mirror);
+    });
+    await Effect.runPromise(
+      program.pipe(
+        Effect.provide(BackgroundDownload.layer),
+        Effect.provide(LiveStatus.layer),
+      ),
     );
   });
 });

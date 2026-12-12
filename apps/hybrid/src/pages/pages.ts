@@ -7,6 +7,7 @@ import {
 import { Auth, AuthLive } from './auth.ts';
 import { DeskIslandLive, DeskIslandPage } from './desk-island.ts';
 import { LiveActivityLive, LiveActivityPage } from './live-activity.ts';
+import { LiveStatusLive, LiveStatusPage } from './live-status.ts';
 import { LiveUpdateLive, LiveUpdatePage } from './live-update.ts';
 import { Downloads, DownloadsLive } from './downloads.ts';
 import { HapticsLive, HapticsPage } from './haptics.ts';
@@ -25,6 +26,7 @@ const App = Page.define({
     Overview,
     SelfTest,
     Downloads,
+    LiveStatus: LiveStatusPage,
     Sync,
     Haptics: HapticsPage,
     Location: LocationPage,
@@ -42,6 +44,7 @@ const AppLive = App.build({
     Overview: OverviewLive,
     SelfTest: SelfTestLive,
     Downloads: DownloadsLive,
+    LiveStatus: LiveStatusLive,
     Sync: SyncLive,
     Haptics: HapticsLive,
     Location: LocationLive,
@@ -72,6 +75,7 @@ export const Pages = {
   AppLive,
   OverviewLive,
   DownloadsLive,
+  LiveStatusLive,
   SyncLive,
   AuthLive,
   SelfTestLive,

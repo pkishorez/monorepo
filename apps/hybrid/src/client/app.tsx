@@ -6,6 +6,7 @@ import { accounts } from '@kestack/plugin-auth-session';
 import { BackgroundDownload } from '@kestack/plugin-background-download';
 import { BackgroundSync } from '@kestack/plugin-background-sync';
 import { Haptics } from '@kestack/plugin-haptics';
+import { LiveStatus } from '@kestack/plugin-live-status';
 import { Location } from '@kestack/plugin-location';
 import { Notifications } from '@kestack/plugin-notifications';
 import { Share } from '@kestack/plugin-share';
@@ -23,6 +24,7 @@ const layer = Layer.mergeAll(
   BackgroundDownload.layer,
   BackgroundSync.layer,
   Haptics.layer,
+  LiveStatus.layer,
   Location.layer,
   Notifications.layer,
   Share.layer,

@@ -72,8 +72,45 @@ public class BackgroundDownloadPlugin extends Plugin {
             call.reject("start needs an id and a url.", "Failed");
             return;
         }
+        boolean liveStatus = false;
+        String liveStatusGroup = null;
+        Object rawLiveStatus = call.getData().opt("liveStatus");
+        if (rawLiveStatus instanceof Boolean) {
+            liveStatus = (Boolean) rawLiveStatus;
+        } else if (rawLiveStatus instanceof org.json.JSONObject) {
+            liveStatus = true;
+            liveStatusGroup = ((org.json.JSONObject) rawLiveStatus).optString("group", null);
+        }
         try {
-            Downloads.Record record = downloads.start(id, url, call.getString("title", id), call.getObject("headers"));
+            Downloads.Record record = downloads.start(
+                id,
+                url,
+                call.getString("title", id),
+                call.getObject("headers"),
+                liveStatus,
+                liveStatusGroup
+            );
+            call.resolve(record.toDownload());
+            poll();
+        } catch (Downloads.Failure failure) {
+            call.reject(failure.getMessage(), failure.code);
+        }
+    }
+
+    @PluginMethod
+    public void pause(PluginCall call) {
+        try {
+            downloads.pause(call.getString("id", ""));
+            call.resolve();
+        } catch (Downloads.Failure failure) {
+            call.reject(failure.getMessage(), failure.code);
+        }
+    }
+
+    @PluginMethod
+    public void resume(PluginCall call) {
+        try {
+            Downloads.Record record = downloads.resume(call.getString("id", ""));
             call.resolve(record.toDownload());
             poll();
         } catch (Downloads.Failure failure) {

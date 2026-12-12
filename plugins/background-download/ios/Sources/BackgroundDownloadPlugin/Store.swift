@@ -19,6 +19,10 @@ struct Record: Codable {
 
     /// What to say when it finishes with the app off screen.
     var whenDone: Notice?
+    /// Whether this download mirrors progress into LiveStatus natively.
+    var liveStatus: Bool?
+    /// Optional group key for LiveStatus (e.g. "downloads").
+    var liveStatusGroup: String?
 
     struct Notice: Codable {
         let title: String
@@ -93,6 +97,22 @@ final class Store {
         guard let name = record.fileName else { return nil }
         let url = folder(record.id).appendingPathComponent(name)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    func saveResumeData(_ data: Data, for id: String) {
+        let dir = folder(id)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? data.write(to: dir.appendingPathComponent("resume.bin"), options: .atomic)
+    }
+
+    func loadResumeData(for id: String) -> Data? {
+        let url = folder(id).appendingPathComponent("resume.bin")
+        return try? Data(contentsOf: url)
+    }
+
+    func clearResumeData(for id: String) {
+        let url = folder(id).appendingPathComponent("resume.bin")
+        try? FileManager.default.removeItem(at: url)
     }
 
     /// Moves a finished download's temporary file into place. Must run before the delegate call returns.

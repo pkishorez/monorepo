@@ -1,3 +1,4 @@
+import { holdLock } from '@kestack/opfs-files';
 import { Data, Effect, Option, Schema, Stream, SubscriptionRef } from 'effect';
 import {
   encodedPath,
@@ -101,23 +102,7 @@ const namesIn = async (folder: FileSystemDirectoryHandle) => {
 
 const encoded = (text: string) => new TextEncoder().encode(text);
 
-const taking = new Map<string, Promise<unknown>>();
-
-const locked = <A>(name: string, run: () => Promise<A>): Promise<A> => {
-  const locks = (
-    globalThis.navigator as
-      | {
-          readonly locks?: {
-            request: (name: string, run: () => Promise<A>) => Promise<A>;
-          };
-        }
-      | undefined
-  )?.locks;
-  if (locks !== undefined) return locks.request(name, run);
-  const next = (taking.get(name) ?? Promise.resolve()).then(run, run);
-  taking.set(name, next);
-  return next;
-};
+const locked = holdLock;
 
 const MOVING = 'connect-plugin/moving';
 
@@ -540,7 +525,14 @@ export const keeperAt = (place: Place): Keeper => {
         swept,
         Effect.tryPromise({
           try: async () => {
-            const { writer } = await folderOrFail();
+            const { folder, writer } = await folderOrFail();
+            const existing = await keepingIn(folder, key);
+            if (existing !== null && existing.path === path) {
+              const resumed: KeepingRecord = { ...existing, title };
+              await writeKeeping(writer, resumed);
+              run(resumed);
+              return;
+            }
             await dropFiles(key);
             const record: KeepingRecord = {
               key,

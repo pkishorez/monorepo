@@ -8,12 +8,14 @@ import android.net.Uri;
 import android.webkit.URLUtil;
 import com.getcapacitor.JSObject;
 import java.io.File;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -59,6 +61,9 @@ final class Downloads {
         long systemId;
         String path;
         long createdAt;
+        String headersJson;
+        boolean liveStatus;
+        String liveStatusGroup;
 
         boolean isFinished() {
             return "done".equals(state) || "failed".equals(state) || "cancelled".equals(state);
@@ -89,6 +94,9 @@ final class Downloads {
             json.put("systemId", systemId);
             json.put("path", path == null ? JSONObject.NULL : path);
             json.put("createdAt", createdAt);
+            json.put("headersJson", headersJson == null ? JSONObject.NULL : headersJson);
+            json.put("liveStatus", liveStatus);
+            json.put("liveStatusGroup", liveStatusGroup == null ? JSONObject.NULL : liveStatusGroup);
             return json.toString();
         }
 
@@ -105,6 +113,9 @@ final class Downloads {
             record.systemId = json.optLong("systemId", -1);
             record.path = json.isNull("path") ? null : json.optString("path", null);
             record.createdAt = json.optLong("createdAt", 0);
+            record.headersJson = json.isNull("headersJson") ? null : json.optString("headersJson", null);
+            record.liveStatus = json.optBoolean("liveStatus", false);
+            record.liveStatusGroup = json.isNull("liveStatusGroup") ? null : json.optString("liveStatusGroup", null);
             return record;
         }
     }
@@ -131,24 +142,49 @@ final class Downloads {
         this.listener = listener;
     }
 
-    synchronized Record start(String id, String url, String title, JSObject headers) throws Failure {
+    synchronized Record start(
+        String id,
+        String url,
+        String title,
+        JSObject headers,
+        boolean liveStatus,
+        String liveStatusGroup
+    ) throws Failure {
         if (records.contains(id)) {
             throw new Failure("Exists", "A download with id \"" + id + "\" already exists. Remove it first.");
         }
         Uri uri = Uri.parse(url);
-        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
         if (!scheme.equals("http") && !scheme.equals("https")) {
             throw new Failure("Failed", "Not an absolute http(s) URL: " + url);
         }
+        Record record = new Record();
+        record.id = id;
+        record.url = url;
+        record.title = title;
+        record.state = "queued";
+        record.received = 0;
+        record.createdAt = System.currentTimeMillis();
+        record.headersJson = headers == null ? null : headers.toString();
+        record.liveStatus = liveStatus;
+        record.liveStatusGroup = liveStatusGroup;
+        enqueueRecord(record, headers);
+        save(record);
+        tell(record);
+        publishLiveStatus(record);
+        return record;
+    }
+
+    private void enqueueRecord(Record record, JSObject headers) throws Failure {
         if (manager == null) throw new Failure("Unsupported", "This device has no download manager.");
         File root = context.getExternalFilesDir("downloads");
         if (root == null) throw new Failure("Unsupported", "This device has no storage for downloads right now.");
 
-        String folder = safe(id);
+        String folder = safe(record.id);
         deleteTree(new File(root, folder));
-        String name = shortened(URLUtil.guessFileName(url, null, null).replace('/', '_'));
+        String name = shortened(URLUtil.guessFileName(record.url, null, null).replace('/', '_'));
 
-        DownloadManager.Request request = new DownloadManager.Request(uri);
+        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(record.url));
         if (headers != null) {
             Iterator<String> names = headers.keys();
             while (names.hasNext()) {
@@ -157,26 +193,20 @@ final class Downloads {
                 if (value != null) request.addRequestHeader(header, value);
             }
         }
-        request.setTitle(title);
-        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+        request.setTitle(record.title);
+        request.setNotificationVisibility(
+            record.liveStatus && hasLiveStatus()
+                ? DownloadManager.Request.VISIBILITY_HIDDEN
+                : DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+        );
         request.setDestinationInExternalFilesDir(context, "downloads", folder + "/" + name);
 
-        Record record = new Record();
-        record.id = id;
-        record.url = url;
-        record.title = title;
-        record.state = "queued";
-        record.received = 0;
-        record.createdAt = System.currentTimeMillis();
         record.path = new File(new File(root, folder), name).getAbsolutePath();
         try {
             record.systemId = manager.enqueue(request);
         } catch (RuntimeException e) {
             throw new Failure("Failed", "The download manager refused the download: " + e.getMessage());
         }
-        save(record);
-        tell(record);
-        return record;
     }
 
     /** Android refuses a name over 255 bytes, and a signed link is often longer. */
@@ -192,7 +222,7 @@ final class Downloads {
 
     synchronized Record find(String id) {
         Record record = load(id);
-        if (record != null && !record.isFinished()) refresh(record);
+        if (record != null && !record.isFinished() && !"paused".equals(record.state)) refresh(record);
         return record;
     }
 
@@ -201,11 +231,49 @@ final class Downloads {
         for (Map.Entry<String, ?> entry : records.getAll().entrySet()) {
             Record record = parse(entry.getValue());
             if (record == null) continue;
-            if (!record.isFinished()) refresh(record);
+            if (!record.isFinished() && !"paused".equals(record.state)) refresh(record);
             all.add(record);
         }
         all.sort((a, b) -> Long.compare(b.createdAt, a.createdAt));
         return all;
+    }
+
+    synchronized void pause(String id) throws Failure {
+        Record record = find(id);
+        if (record == null) throw Failure.notFound(id);
+        if (record.isFinished() || "paused".equals(record.state)) return;
+        record.state = "paused";
+        record.error = null;
+        if (manager != null && record.systemId >= 0) {
+            manager.remove(record.systemId);
+            record.systemId = -1;
+        }
+        save(record);
+        tell(record);
+        publishLiveStatus(record);
+    }
+
+    synchronized Record resume(String id) throws Failure {
+        Record record = load(id);
+        if (record == null) throw Failure.notFound(id);
+        if ("done".equals(record.state) || "running".equals(record.state)) return record;
+        if (manager != null && record.systemId >= 0) {
+            manager.remove(record.systemId);
+            record.systemId = -1;
+        }
+        JSObject headers = null;
+        if (record.headersJson != null) {
+            try {
+                headers = new JSObject(record.headersJson);
+            } catch (JSONException ignored) {}
+        }
+        record.state = "queued";
+        record.error = null;
+        enqueueRecord(record, headers);
+        save(record);
+        tell(record);
+        publishLiveStatus(record);
+        return record;
     }
 
     /** A finished download is left as it is. */
@@ -216,8 +284,9 @@ final class Downloads {
         record.state = "cancelled";
         record.error = null;
         save(record);
-        if (manager != null) manager.remove(record.systemId);
+        if (manager != null && record.systemId >= 0) manager.remove(record.systemId);
         tell(record);
+        endLiveStatus(record);
     }
 
     synchronized void remove(String id) {
@@ -227,6 +296,7 @@ final class Downloads {
         File root = context.getExternalFilesDir("downloads");
         if (root != null) deleteTree(new File(root, safe(id)));
         records.edit().remove(id).commit();
+        endLiveStatus(record);
     }
 
     synchronized File file(String id) throws Failure {
@@ -247,9 +317,9 @@ final class Downloads {
         boolean unfinished = false;
         for (Map.Entry<String, ?> entry : records.getAll().entrySet()) {
             Record record = parse(entry.getValue());
-            if (record == null || record.isFinished()) continue;
+            if (record == null || record.isFinished() || "paused".equals(record.state)) continue;
             refresh(record);
-            if (!record.isFinished()) unfinished = true;
+            if (!record.isFinished() && !"paused".equals(record.state)) unfinished = true;
         }
         return unfinished;
     }
@@ -264,13 +334,14 @@ final class Downloads {
 
     /** Copies the system's view into the record; saves and tells only on a change. */
     private void refresh(Record record) {
+        if (record.systemId < 0) return;
         String before = record.state + "|" + record.received + "|" + record.total + "|" + record.error;
         if (manager == null) {
             fail(record, "This device has no download manager.");
         } else {
             try (Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(record.systemId))) {
                 if (cursor == null || !cursor.moveToFirst()) {
-                    fail(record, "The system download manager lost this download (its downloads were cleared). Start it again.");
+                    fail(record, "The system download manager lost this download (its downloads were cleared). Resume or start it again.");
                 } else {
                     read(record, cursor);
                 }
@@ -282,6 +353,7 @@ final class Downloads {
         if (!after.equals(before)) {
             save(record);
             tell(record);
+            publishLiveStatus(record);
         }
     }
 
@@ -322,6 +394,81 @@ final class Downloads {
             default:
                 break;
         }
+    }
+
+    // Optional native bridge into `@kestack/plugin-live-status` when installed in the app.
+    private boolean hasLiveStatus() {
+        try {
+            Class.forName("app.kestack.capacitor.livestatus.LiveStatusManager");
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
+
+    private void publishLiveStatus(Record record) {
+        if (!record.liveStatus) return;
+        try {
+            Class<?> cls = Class.forName("app.kestack.capacitor.livestatus.LiveStatusManager");
+            Object mgr = cls.getMethod("get", Context.class).invoke(null, context);
+            String statusId = "download:" + record.id;
+            String state = "done".equals(record.state)
+                ? "done"
+                : ("failed".equals(record.state) ? "failed" : ("paused".equals(record.state) ? "paused" : "active"));
+            String subtitle;
+            if ("done".equals(record.state)) {
+                subtitle = "Ready offline · " + formatBytes(record.received);
+            } else if ("failed".equals(record.state)) {
+                subtitle = record.error != null ? record.error : "Download failed";
+            } else if ("paused".equals(record.state)) {
+                subtitle = "Paused · " + formatBytes(record.received);
+            } else if (record.total != null && record.total > 0) {
+                subtitle = formatBytes(record.received) + " / " + formatBytes(record.total);
+            } else {
+                subtitle = record.received > 0 ? formatBytes(record.received) : "Downloading…";
+            }
+
+            JSObject body = new JSObject();
+            body.put("kind", "progress");
+            body.put("current", record.received);
+            body.put("total", record.total == null ? JSONObject.NULL : record.total);
+            body.put("unit", "bytes");
+
+            JSObject entry = new JSObject();
+            entry.put("id", statusId);
+            if (record.liveStatusGroup != null) entry.put("group", record.liveStatusGroup);
+            entry.put("title", record.title);
+            entry.put("subtitle", subtitle);
+            entry.put("icon", "download");
+            entry.put("state", state);
+            entry.put("body", body);
+
+            Method upsert = cls.getMethod("upsert", JSObject.class);
+            upsert.invoke(mgr, entry);
+
+            if ("done".equals(record.state) || "failed".equals(record.state)) {
+                Method end = cls.getMethod("end", String.class, String.class, String.class, String.class, long.class);
+                end.invoke(mgr, statusId, record.title, subtitle, state, 5000L);
+            }
+        } catch (Throwable ignored) {
+            // LiveStatus plugin not installed in this app.
+        }
+    }
+
+    private void endLiveStatus(Record record) {
+        if (!record.liveStatus) return;
+        try {
+            Class<?> cls = Class.forName("app.kestack.capacitor.livestatus.LiveStatusManager");
+            Object mgr = cls.getMethod("get", Context.class).invoke(null, context);
+            Method end = cls.getMethod("end", String.class, String.class, String.class, String.class, long.class);
+            end.invoke(mgr, "download:" + record.id, null, null, null, 0L);
+        } catch (Throwable ignored) {}
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024) + " KB";
+        return String.format(Locale.US, "%.1f MB", bytes / 1024.0 / 1024.0);
     }
 
     private static String describe(int reason) {

@@ -1,7 +1,16 @@
 import type { Download } from '../../../contract/index.ts';
 import { finished } from '../../../shared/index.ts';
 import { type Message, openChannel } from './channel.ts';
-import { dropFile, readFile, saveFile } from './files.ts';
+import {
+  dropFile,
+  opfsFileSize,
+  opfsStore,
+  readBlob,
+  readFile,
+  resetOpfsFile,
+  saveFile,
+  writeChunk,
+} from './files.ts';
 import { add, type Entry, erase, read, readAll, update } from './records.ts';
 
 export type { Entry } from './records.ts';
@@ -10,6 +19,7 @@ export type {
   BackgroundFetchRegistration,
 } from './background-fetch.ts';
 export { PING } from './background-fetch.ts';
+export { setOpfsStoreForTests } from './files.ts';
 
 export const toDownload = (entry: Entry): Download => ({
   id: entry.id,
@@ -33,7 +43,22 @@ export interface Store {
   ) => Promise<Entry | undefined>;
   readonly forget: (id: string) => Promise<void>;
   readonly saveFile: (id: string, response: Response) => Promise<void>;
-  readonly file: (id: string) => Promise<Response | undefined>;
+  readonly file: (
+    id: string,
+    contentType?: string | null,
+  ) => Promise<Response | undefined>;
+  readonly blob: (
+    id: string,
+    contentType?: string | null,
+  ) => Promise<Blob | undefined>;
+  readonly hasOpfs: () => boolean;
+  readonly opfsSize: (id: string) => Promise<number>;
+  readonly writeChunk: (
+    id: string,
+    offset: number,
+    bytes: Uint8Array,
+  ) => Promise<number>;
+  readonly resetOpfs: (id: string) => Promise<void>;
   readonly dropFile: (id: string) => Promise<void>;
   readonly listen: (receive: (message: Message) => void) => () => void;
   readonly close: () => void;
@@ -68,6 +93,11 @@ export const openStore = (
     },
     saveFile,
     file: readFile,
+    blob: readBlob,
+    hasOpfs: () => opfsStore() !== null,
+    opfsSize: opfsFileSize,
+    writeChunk,
+    resetOpfs: resetOpfsFile,
     dropFile,
     listen: channel.listen,
     close: channel.close,

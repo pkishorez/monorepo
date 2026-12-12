@@ -1,7 +1,11 @@
 import { Effect, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Page } from '@kestack/kabuki/routing';
-import { BackgroundDownload } from '@kestack/plugin-background-download';
+import {
+  BackgroundDownload,
+  mirrorDownloadsToLiveStatus,
+} from '@kestack/plugin-background-download';
+import { LiveStatus } from '@kestack/plugin-live-status';
 import { Api } from '../api/index.ts';
 import { about } from './shared/metadata/index.ts';
 import {
@@ -47,9 +51,28 @@ const start = Command.make('start', {
         id: yield* freshId(`${size}mb`),
         url: api.file(size * MB, kbps === 0 ? null : kbps),
         title: `${size} MB${kbps === 0 ? '' : ` at ${kbps / 1000} Mbit/s`}`,
+        liveStatus: { group: 'downloads' },
       });
       return { _tag: 'Changed' as const, download };
     }).pipe(Effect.catch((error) => Effect.succeed(refusal(error)))),
+});
+
+const pause = Command.make('pause', {
+  args: Schema.Struct({ id: Schema.String }),
+  run: ({ id }) =>
+    BackgroundDownload.use((service) => service.pause(id)).pipe(
+      Effect.as({ _tag: 'Settled' as const }),
+      Effect.catch((error) => Effect.succeed(refusal(error))),
+    ),
+});
+
+const resume = Command.make('resume', {
+  args: Schema.Struct({ id: Schema.String }),
+  run: ({ id }) =>
+    BackgroundDownload.use((service) => service.resume(id)).pipe(
+      Effect.map((download) => ({ _tag: 'Changed' as const, download })),
+      Effect.catch((error) => Effect.succeed(refusal(error))),
+    ),
 });
 
 const cancel = Command.make('cancel', {
@@ -112,7 +135,7 @@ const check = Command.make('check', {
 
 export const Downloads = Page.define({
   path: '/downloads',
-  requires: [BackgroundDownload, Api],
+  requires: [BackgroundDownload, LiveStatus, Api],
   metadata: about(
     '/downloads',
     'Downloads',
@@ -138,6 +161,14 @@ export const Downloads = Page.define({
       'Pick how fast the API Worker sends the next download, in kilobits a second; 0 for as fast as it can',
     ),
     Started: asked({}, 'Start a download of the size and speed picked'),
+    Paused: asked(
+      { id: Schema.String },
+      'Pause a running download while keeping partial bytes on disk',
+    ),
+    Resumed: asked(
+      { id: Schema.String },
+      'Resume a paused or failed download from where it stopped',
+    ),
     Cancelled: asked(
       { id: Schema.String },
       'Cancel a download that has not finished',
@@ -192,6 +223,12 @@ export const DownloadsLive = Downloads.build({
         Effect.gen(function* () {
           const service = yield* BackgroundDownload;
           yield* self.send({ _tag: 'Listed', downloads: yield* service.list });
+          yield* Effect.forkChild(
+            mirrorDownloadsToLiveStatus({
+              group: 'downloads',
+              deepLink: '/downloads',
+            }),
+          );
           yield* Stream.runForEach(service.changes, (download) =>
             self.send({ _tag: 'Changed', download }),
           );
@@ -206,6 +243,8 @@ export const DownloadsLive = Downloads.build({
       model: { refused: null },
       command: start({ size: model.size, kbps: model.kbps }),
     }),
+    Paused: ({ id }) => ({ command: pause({ id }) }),
+    Resumed: ({ id }) => ({ command: resume({ id }) }),
     Cancelled: ({ id }) => ({ command: cancel({ id }) }),
     Removed: ({ id }) => ({ command: remove({ id }) }),
     Checked: ({ id }, { model }) => {

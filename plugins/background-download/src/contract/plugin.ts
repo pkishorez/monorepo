@@ -32,6 +32,7 @@ export interface StartRequest {
     readonly body: string;
     readonly data?: string;
   };
+  readonly liveStatus?: boolean | { readonly group?: string };
 }
 
 export interface Source {
@@ -57,6 +58,8 @@ export interface BackgroundDownloadPlugin {
   start(request: StartRequest): Promise<Download>;
   get(options: { id: string }): Promise<{ download: Download | null }>;
   list(): Promise<{ downloads: Download[] }>;
+  pause(options: { id: string }): Promise<void>;
+  resume(options: { id: string }): Promise<Download>;
   cancel(options: { id: string }): Promise<void>;
   remove(options: { id: string }): Promise<void>;
   src(options: { id: string }): Promise<Source>;

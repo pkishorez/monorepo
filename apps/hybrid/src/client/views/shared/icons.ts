@@ -1,4 +1,5 @@
 import {
+  ActivityIcon,
   AppWindowIcon,
   BellIcon,
   BellRingIcon,
@@ -19,6 +20,7 @@ export const ICONS: Record<Place, LucideIcon> = {
   Overview: LayoutGridIcon,
   SelfTest: ListChecksIcon,
   Downloads: DownloadIcon,
+  LiveStatus: ActivityIcon,
   Sync: RefreshCwIcon,
   Haptics: VibrateIcon,
   Location: MapPinIcon,

@@ -58,7 +58,10 @@ export class BackgroundDownloadWeb
     this.store.listen((message) => {
       if (message.type === 'change') {
         this.tell(message.download);
-        if (message.download.state === 'cancelled')
+        if (
+          message.download.state === 'cancelled' ||
+          message.download.state === 'paused'
+        )
           this.stop(message.download.id);
       } else {
         this.stop(message.id);
@@ -95,29 +98,38 @@ export class BackgroundDownloadWeb
     if (manager === undefined) {
       this.inPage(entry);
     } else {
-      try {
-        watch(
-          this.store,
-          await startBackground(this.store, manager, entry),
-          manager,
-        );
-      } catch {
-        const inPage = await this.store.change(entry.id, (current) => ({
-          ...current,
-          mode: 'foreground',
-        }));
-        this.inPage(inPage ?? { ...entry, mode: 'foreground' });
-      }
+      await this.launchBackground(entry, manager);
     }
     return toDownload((await this.store.get(entry.id)) ?? entry);
   }
 
+  private async launchBackground(
+    entry: Entry,
+    manager: BackgroundFetchManager,
+  ): Promise<void> {
+    try {
+      watch(
+        this.store,
+        await startBackground(this.store, manager, entry),
+        manager,
+      );
+    } catch {
+      const inPage = await this.store.change(entry.id, (current) => ({
+        ...current,
+        mode: 'foreground',
+      }));
+      this.inPage(inPage ?? { ...entry, mode: 'foreground' });
+    }
+  }
+
   private inPage(entry: Entry): void {
+    this.stop(entry.id);
     const controller = new AbortController();
     this.running.set(entry.id, controller);
-    void runForeground(this.store, entry, controller.signal).finally(() =>
-      this.running.delete(entry.id),
-    );
+    void runForeground(this.store, entry, controller.signal).finally(() => {
+      if (this.running.get(entry.id) === controller)
+        this.running.delete(entry.id);
+    });
   }
 
   async get({ id }: { id: string }): Promise<{ download: Download | null }> {
@@ -129,6 +141,54 @@ export class BackgroundDownloadWeb
   async list(): Promise<{ downloads: Download[] }> {
     await this.ready;
     return { downloads: (await this.store.all()).map(toDownload) };
+  }
+
+  async pause({ id }: { id: string }): Promise<void> {
+    await this.ready;
+    const entry = await this.store.get(id);
+    if (entry === undefined) {
+      throw new PluginError('NotFound', `No download with id "${id}".`);
+    }
+    if (finishedEntry(entry) || entry.state === 'paused') return;
+    this.stop(id);
+    if (entry.mode === 'background') {
+      await abortBackground((await browserManager())?.manager, id);
+    }
+    const received = this.store.hasOpfs()
+      ? Math.max(entry.received, await this.store.opfsSize(id))
+      : entry.received;
+    await this.store.change(id, (current) =>
+      finishedEntry(current)
+        ? undefined
+        : { ...current, state: 'paused', received, error: null },
+    );
+  }
+
+  async resume({ id }: { id: string }): Promise<Download> {
+    await this.ready;
+    const entry = await this.store.get(id);
+    if (entry === undefined) {
+      throw new PluginError('NotFound', `No download with id "${id}".`);
+    }
+    if (entry.state === 'done' || entry.state === 'running') {
+      return toDownload(entry);
+    }
+    const hasPartial =
+      this.store.hasOpfs() && (await this.store.opfsSize(id)) > 0;
+    const manager = hasPartial ? undefined : await this.background();
+    const updated = await this.store.change(id, (current) => ({
+      ...current,
+      state: 'queued',
+      error: null,
+      mode: manager === undefined ? 'foreground' : 'background',
+    }));
+    const next = updated ?? { ...entry, state: 'queued' as const, error: null };
+    if (manager === undefined) {
+      this.inPage({ ...next, mode: 'foreground' });
+    } else {
+      await this.launchBackground(next, manager);
+    }
+    return toDownload((await this.store.get(id)) ?? next);
   }
 
   async cancel({ id }: { id: string }): Promise<void> {
@@ -147,6 +207,7 @@ export class BackgroundDownloadWeb
     if (entry.mode === 'background') {
       await abortBackground((await browserManager())?.manager, id);
     }
+    await this.store.dropFile(id).catch(() => {});
   }
 
   async remove({ id }: { id: string }): Promise<void> {
@@ -161,9 +222,9 @@ export class BackgroundDownloadWeb
   }
 
   async src({ id }: { id: string }): Promise<Source> {
-    const response = await this.file(id);
+    const blob = await this.blob(id);
     this.revoke(id);
-    const url = URL.createObjectURL(await response.blob());
+    const url = URL.createObjectURL(blob);
     this.urls.set(id, url);
     return { url };
   }
@@ -180,13 +241,13 @@ export class BackgroundDownloadWeb
         'read needs a whole offset of 0 or more and a length of 1 or more.',
       );
     }
-    const file = await (await this.file(id)).blob();
+    const file = await this.blob(id);
     const end = Math.min(offset + length, file.size);
     const bytes = new Uint8Array(await file.slice(offset, end).arrayBuffer());
     return { data: toBase64(bytes), eof: end >= file.size };
   }
 
-  private async file(id: string): Promise<Response> {
+  private async blob(id: string): Promise<Blob> {
     await this.ready;
     const entry = await this.store.get(id);
     if (entry === undefined) {
@@ -198,14 +259,14 @@ export class BackgroundDownloadWeb
         `Download "${id}" is ${entry.state}; it has no file yet.`,
       );
     }
-    const response = await this.store.file(id);
-    if (response === undefined) {
+    const blob = await this.store.blob(id, entry.contentType);
+    if (blob === undefined) {
       throw new PluginError(
         'NotFound',
         `The file of download "${id}" is gone (the browser may have cleared storage).`,
       );
     }
-    return response;
+    return blob;
   }
 
   private tell(download: Download) {
