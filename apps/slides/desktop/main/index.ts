@@ -34,8 +34,6 @@ const CANVAS = '#1b1c20';
 app.setName('ke slides');
 app.setPath('userData', join(app.getPath('appData'), 'Slides'));
 
-// Opened from the Dock or Finder, the app doesn't see the shell's environment. Ask the
-// login shell once for XDG_DATA_HOME, so the Decks folder is the same however it starts.
 if (
   app.isPackaged &&
   !process.env['XDG_DATA_HOME'] &&
@@ -55,9 +53,7 @@ if (
       .split('\n')
       .pop();
     if (found?.startsWith('/')) process.env['XDG_DATA_HOME'] = found;
-  } catch {
-    // No answer: the default folder, ~/.local/share/kestack/slides, is used.
-  }
+  } catch {}
 }
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -69,7 +65,6 @@ const windows: {
   stage?: BrowserWindow | undefined;
 } = {};
 const firstSize = { width: 1280, height: 720 };
-// Chosen in the Control, and kept for the next Stage.
 let stageOnTop = false;
 let stageHidden = false;
 let stageMenu: StageMenu = {
@@ -79,8 +74,6 @@ let stageMenu: StageMenu = {
   choices: [],
 };
 
-// The Stage's right-click menu is the one way to steer it from itself.
-// Each pick goes to the Control, which owns the Show's choices.
 const pickFromStage = (pick: StagePick) =>
   windows.control?.webContents.send(CHANNEL.stagePick, pick);
 
@@ -139,7 +132,6 @@ const make = (
   created.once('ready-to-show', () =>
     quiet ? created.showInactive() : created.show(),
   );
-  // The page's <title> would rename the window; window managers match the Stage by its own title.
   created.on('page-title-updated', (event) => event.preventDefault());
   created.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) void shell.openExternal(url);
@@ -217,7 +209,6 @@ const openStage = (deck: string | null) => {
       backgroundColor: '#000000',
       roundedCorners: true,
     },
-    // The Stage only shows; it opens behind nothing and takes no focus, so the Control keeps the keys.
     { quiet: true },
   );
   windows.stage = stage;
@@ -237,7 +228,6 @@ const openStage = (deck: string | null) => {
   watchFocus();
 };
 
-// Above every window, on every Space and over full-screen apps, while pinned.
 const pin = (stage: BrowserWindow) => {
   stage.setAlwaysOnTop(stageOnTop, 'floating');
   stage.setVisibleOnAllWorkspaces(stageOnTop, {
@@ -246,9 +236,6 @@ const pin = (stage: BrowserWindow) => {
   });
 };
 
-// Only the size changes, and the top-left corner stays where it is, even when that
-// takes the Stage past the edge of the screen. A window manager such as OmniWM parks a
-// window on another workspace by moving it off screen; moving the Stage would undo that.
 const fitStage = (size: { width: number; height: number }) => {
   const stage = windows.stage;
   if (!stage || stage.isDestroyed()) return;
@@ -277,7 +264,6 @@ const ownIds = () =>
 
 const windowNumber = (id: string) => Number(id.split(':')[1]);
 
-// get-windows sometimes comes back empty; keep the last app name each window had.
 const knownApps = new Map<number, string>();
 
 const listSources = async (): Promise<ReadonlyArray<BridgeSource>> => {
@@ -422,8 +408,6 @@ const answer = () => {
   ipcMain.handle(CHANNEL.copy, (_, text: string) => clipboard.writeText(text));
 };
 
-// Where agents' `deck` tool lives: this checkout when run from the repo; when packaged,
-// the checkout it was packaged from (`pnpm package` writes it), if it is still there.
 const repo = () => {
   if (!app.isPackaged) return appDir;
   try {
@@ -436,7 +420,6 @@ const repo = () => {
   }
 };
 
-// Packaged, the pages are built into .desktop/ui; from the repo, Vite serves them and reloads on save.
 const startServer = async () => {
   if (app.isPackaged) {
     const served = await serveUi(join(here, 'ui'));
@@ -492,7 +475,6 @@ void app.whenReady().then(async () => {
     },
   );
   answer();
-  // For poking at the windows from an inspector: electron --inspect .desktop/main.mjs with SLIDES_DEBUG=1.
   if (process.env['SLIDES_DEBUG'])
     Object.assign(globalThis, {
       slides: { windows, fitStage, screen, BrowserWindow },

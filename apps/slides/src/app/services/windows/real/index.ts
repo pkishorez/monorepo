@@ -1,8 +1,7 @@
 import { Effect, Layer, Queue, Stream } from 'effect';
-import type { SlidesBridge } from '../../../../../desktop/bridge.ts';
 import { Windows } from '../contract/index.ts';
 
-export const windowsLayer = (bridge: SlidesBridge) =>
+export const windowsLayer = (bridge: NonNullable<Window['slides']>) =>
   Layer.succeed(Windows)({
     openControl: (deck) => Effect.promise(() => bridge.openControl(deck)),
     openStage: (deck) => Effect.promise(() => bridge.openStage(deck)),

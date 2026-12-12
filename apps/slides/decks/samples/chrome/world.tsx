@@ -22,7 +22,6 @@ export const shapes = {
   code: forms.text('</>', { font: '700 260px "Syne"', width: 7.5, depth: 0.8 }),
   helix: forms.helix({ radius: 2.6, height: 9, turns: 2.5, strands: 3 }),
   apps: forms.points((index, _, random) => {
-    // Three floating windows side by side: the live apps.
     const pane = index % 3;
     const edge = random() < 0.5;
     let x = (random() - 0.5) * 3.2;
@@ -52,7 +51,6 @@ interface BlobShot {
   readonly wobble?: number;
 }
 
-/** The liquid chrome drop. A shot's `blob` moves it, sizes it and sets how much it ripples. */
 function Drop() {
   const shot = useShot();
   const mode = useMode();

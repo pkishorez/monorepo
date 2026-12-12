@@ -41,7 +41,6 @@ export type StagePick =
   | { readonly show: string | null };
 
 export interface SlidesBridge {
-  /** Where the Deck Server serves the Decks, and the folder they live in. */
   readonly deckOrigin: string;
   readonly decksDir: string;
   readonly sources: () => Promise<ReadonlyArray<BridgeSource>>;
@@ -52,15 +51,11 @@ export interface SlidesBridge {
   readonly openStage: (deck: string | null) => Promise<void>;
   readonly closeStage: () => Promise<void>;
   readonly fitStage: (size: { width: number; height: number }) => Promise<void>;
-  /** Put the Stage's top-left corner at this point on the screen. */
   readonly moveStage: (point: { x: number; y: number }) => void;
   readonly openLibrary: () => Promise<void>;
-  /** Keep the Stage above every other window, or not. */
   readonly pinStage: (onTop: boolean) => Promise<void>;
-  /** Hide the Stage, or show it again without taking focus. */
   readonly showStage: (visible: boolean) => Promise<void>;
   readonly onStageOpen: (listener: (open: boolean) => void) => () => void;
-  /** What the Stage's right-click menu offers, kept current by the Control. */
   readonly describeStage: (menu: StageMenu) => Promise<void>;
   readonly onStagePick: (listener: (pick: StagePick) => void) => () => void;
   readonly reveal: (path: string) => Promise<void>;
@@ -87,5 +82,4 @@ export const CHANNEL = {
   copy: 'slides:copy',
 } as const;
 
-/** The command-line switch main hands each window, so the preload can tell the page where the Decks are. */
 export const DECKS_SWITCH = '--slides-decks=';

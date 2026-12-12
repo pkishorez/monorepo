@@ -1,7 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect } from 'react';
 import { Glow, GridLines, Noise, motion, spring, useTheme } from '@slides/kit';
 
-/** The deck's palette, beside the theme: phosphor green does the work, blue is the second voice. */
 export const C = {
   green: '#5df2a4',
   blue: '#5ab8ff',
@@ -16,11 +15,6 @@ export const C = {
 const FONTS =
   'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=JetBrains+Mono:wght@300..800&display=swap';
 
-/**
- * The kit's `fonts` asks Google for ital,wght@0,300..900;1,300..900, which Google refuses (400)
- * for families without italics or that range, such as Space Grotesk and JetBrains Mono.
- * So the deck loads its own fonts here, once.
- */
 function Fonts() {
   useEffect(() => {
     if (document.querySelector('link[data-actors-fonts]')) return;
@@ -33,7 +27,6 @@ function Fonts() {
   return null;
 }
 
-/** The terminal room every slide sits in: a faint grid, one glow, grain. */
 export function Backdrop({
   x = '82%',
   y = '8%',
@@ -60,7 +53,6 @@ export function Backdrop({
   );
 }
 
-/** A mono label with a prompt, the eyebrow of this deck. */
 export function Prompt({
   children,
   color = C.green,
@@ -101,10 +93,6 @@ const calm = {
   color: '#e6f2ea',
 };
 
-/**
- * One box of a diagram, placed by its centre on the 1920 × 1080 canvas.
- * Give it a `morph` id and the same box on the next slide glides into place.
- */
 export function Node({
   morph,
   x,
@@ -128,7 +116,6 @@ export function Node({
   readonly label?: ReactNode;
   readonly kind?: string;
   readonly active?: boolean;
-  /** true fades it far back; a number is the opacity to fade to. */
   readonly dim?: boolean | number;
   readonly size?: number;
   readonly delay?: number;
@@ -192,7 +179,6 @@ export function Node({
   );
 }
 
-/** A line between two boxes that draws itself in. */
 export function Wire({
   d,
   shown = true,
@@ -239,7 +225,6 @@ export function Wire({
   );
 }
 
-/** The full-canvas SVG the wires live in, with its arrowheads. */
 export function Wires({ children }: { readonly children: ReactNode }) {
   return (
     <svg
@@ -282,7 +267,6 @@ export function Wires({ children }: { readonly children: ReactNode }) {
   );
 }
 
-/** A Message on the move: a pill that rides along an SVG path. */
 export function Pill({
   path,
   children,

@@ -3,7 +3,6 @@ import { Enter, Reveal, useTheme } from '@slides/kit';
 
 export const display = '"Syne", ui-sans-serif, system-ui, sans-serif';
 
-/** Liquid chrome lettering: a cold mirror gradient with a dark horizon line through the middle. */
 export const chrome: CSSProperties = {
   backgroundImage:
     'linear-gradient(180deg, #ffffff 0%, #c9ccd6 38%, #4a4d58 50%, #1c1d24 52%, #8e93a3 70%, #f4f5f9 100%)',
@@ -12,7 +11,6 @@ export const chrome: CSSProperties = {
   color: 'transparent',
 };
 
-/** An oil-slick gradient for the one accent word. */
 export const slick: CSSProperties = {
   backgroundImage:
     'linear-gradient(100deg, #9be7ff 0%, #c6a8ff 35%, #ffb3e1 65%, #ffe3a3 100%)',
@@ -21,7 +19,6 @@ export const slick: CSSProperties = {
   color: 'transparent',
 };
 
-/** Small caps label at the top-left, the product name at the top-right. */
 export function Mast({ label }: { readonly label: string }) {
   const theme = useTheme();
   const style = {
@@ -53,7 +50,6 @@ export function Mast({ label }: { readonly label: string }) {
   );
 }
 
-/** A launch headline: big chrome type with an optional line under it. */
 export function Launch({
   label,
   title,
@@ -84,7 +80,7 @@ export function Launch({
           alignItems: align === 'left' ? 'flex-start' : 'flex-end',
         }}
       >
-        {/* Gradient-clipped text cannot hold transformed children, so the headline enters as one piece. */}
+        {}
         <Enter effect="blur" distance={24}>
           <h1
             style={{
@@ -112,7 +108,6 @@ export function Launch({
   );
 }
 
-/** A supporting line on a step. */
 export function Point({
   at,
   children,

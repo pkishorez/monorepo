@@ -32,7 +32,6 @@ export const shapes = {
 const ink = '#111111';
 export const red = '#ff3b1f';
 
-/** Twelve slabs standing on the floor, one per rule; a shot's `slabs` sets their heights (0–1). */
 function Slabs() {
   const shot = useShot();
   const mode = useMode();
@@ -48,7 +47,6 @@ function Slabs() {
     const dt = Math.min(delta, 1 / 20);
     state.forEach((slab, index) => {
       const want = 0.08 + (goal.current[index] ?? 0.1) * 5;
-      // Each slab lags its left neighbour a little, so a change sweeps across like a wave.
       slab.now = smoothDamp(
         slab.now,
         want,

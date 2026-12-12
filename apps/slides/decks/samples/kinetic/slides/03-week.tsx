@@ -22,7 +22,6 @@ import {
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 const HOURS = [9, 10, 11, 12, 13, 14, 15, 16];
 
-// Which hour of which day is a status meeting, and which is lost to switching back in.
 const MEETINGS = [
   '0-0',
   '0-2',

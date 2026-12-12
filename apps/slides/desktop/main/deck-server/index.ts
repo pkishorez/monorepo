@@ -1,6 +1,3 @@
-// The Deck Server the app runs: plain files from each Deck's dist/, the list of Decks,
-// and a stream that says when the list changes. It never compiles anything: a Deck
-// plays only once `deck build` has written it (see decks/tool/).
 import { watch, type FSWatcher } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import {
@@ -106,10 +103,6 @@ const listen = (server: Server, port: number) =>
     });
   });
 
-/**
- * Serves the built Decks in `root` on localhost. `tools` is the repo's apps/slides,
- * written into the Decks folder for agents; null when the app has no repo beside it.
- */
 export const startDeckServer = async ({
   port = 4720,
   root = decksDir(),
@@ -123,7 +116,6 @@ export const startDeckServer = async ({
   const listeners = new Set<ServerResponse>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const changed = (_: string, file: string | null) => {
-    // The Vite cache and the build's scratch files sit under .slides; they never change the list.
     if (file?.startsWith(`.slides${sep}`) || file === '.slides') return;
     clearTimeout(timer);
     timer = setTimeout(() => {
@@ -134,9 +126,7 @@ export const startDeckServer = async ({
   let watcher: FSWatcher | undefined;
   try {
     watcher = watch(root, { recursive: true }, changed);
-  } catch {
-    // No watching: the list stays as it was when the app opened.
-  }
+  } catch {}
   const server = createServer((request, response) => {
     const { pathname } = new URL(request.url ?? '/', 'http://deck');
     if (pathname === '/__slides/decks')
@@ -173,10 +163,6 @@ export const startDeckServer = async ({
   };
 };
 
-/**
- * Starts the Deck Server beside `vite dev` for the browser build. The desktop app
- * starts its own (SLIDES_DECK_SERVER=outside) and tells the page through the bridge.
- */
 export const deckServer = (tools: string): Plugin => {
   let started: DeckServer | undefined;
   const blank = { define: { __DECK_ORIGIN__: '""', __DECKS_DIR__: '""' } };

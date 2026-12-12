@@ -18,7 +18,6 @@ import {
   type Form,
 } from '@slides/kit';
 
-/** Many slow currents side by side: one request's path through the dark. */
 const current = (): Form =>
   forms.points((index, _, random) => {
     const lane = index % 9;
@@ -37,7 +36,6 @@ const current = (): Form =>
     ];
   }, 21);
 
-/** A jellyfish: a soft bell with arms trailing below it. */
 const jelly = (): Form =>
   forms.points((index, _, random) => {
     if (index % 3 !== 0) {
@@ -64,7 +62,6 @@ const jelly = (): Form =>
     ];
   }, 22);
 
-/** A school wheeling in a ring: metrics, many points moving as one. */
 const school = (): Form =>
   forms.points((_, __, random) => {
     const angle = random() * Math.PI * 2;
@@ -81,7 +78,6 @@ const school = (): Form =>
     ];
   }, 23);
 
-/** The same school, with one knot of particles pulled off on its own: the anomaly. */
 const anomaly = (): Form => {
   const base = school();
   return async (count) => {
@@ -115,14 +111,14 @@ export const shapes = {
   }),
 };
 
-const depthsVertex = /* glsl */ `
+const depthsVertex = `
 varying vec3 vWorld;
 void main() {
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-const depthsFragment = /* glsl */ `
+const depthsFragment = `
 uniform float uDepth;
 uniform float uTime;
 varying vec3 vWorld;
@@ -139,7 +135,6 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/** The water itself: a gradient sky above, black below, getting darker as the deck sinks. */
 function Depths({ slides }: { readonly slides: number }) {
   const world = useWorld();
   const uniforms = useMemo(
@@ -164,7 +159,7 @@ function Depths({ slides }: { readonly slides: number }) {
   );
 }
 
-const snowVertex = /* glsl */ `
+const snowVertex = `
 uniform float uRise;
 uniform float uTime;
 uniform float uScale;
@@ -181,7 +176,7 @@ void main() {
   vSeed = aSeed;
 }`;
 
-const snowFragment = /* glsl */ `
+const snowFragment = `
 varying float vSeed;
 void main() {
   float r = length(gl_PointCoord - 0.5);
@@ -191,7 +186,6 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/** Drifting specks around the camera: they stream upward on every slide change, so we feel ourselves sink. */
 function Snow({ count = 5000 }: { readonly count?: number }) {
   const world = useWorld();
   const [geometry, uniforms] = useMemo(() => {
@@ -235,7 +229,6 @@ function Snow({ count = 5000 }: { readonly count?: number }) {
 
 const depths = [0, 200, 1000, 1800, 2600, 3400, 4100, 4600];
 
-/** A depth gauge on the right edge. It lives in the world, not a slide, so it glides instead of redrawing. */
 function Gauge() {
   const theme = useTheme();
   const mode = useMode();

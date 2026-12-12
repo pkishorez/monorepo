@@ -6,18 +6,13 @@ import { useMode, useShot, useTheme } from './context.ts';
 import { timing } from './motion.tsx';
 import { pointerPoint, smoothDamp, usePointer } from './world.tsx';
 
-// ─── Forms ───────────────────────────────────────────────────────────────────
-
-/** A particle shape: one point per particle, and an optional tone (0–1) that picks its colour. */
 export interface FormData {
   readonly positions: Float32Array;
   readonly tones?: Float32Array;
 }
 
-/** Builds a shape for `count` particles. May be async (text waits for its font). */
 export type Form = (count: number) => FormData | Promise<FormData>;
 
-/** A small seeded random, so a form looks the same on the Stage and in its Library still. */
 export const seeded = (seed = 1) => {
   let state = seed >>> 0;
   return () => {
@@ -31,7 +26,6 @@ export const seeded = (seed = 1) => {
 
 type Point = readonly [number, number, number, number?];
 
-/** Any shape: a function from particle index (and a seeded random) to `[x, y, z, tone?]`. */
 const points =
   (
     place: (index: number, count: number, random: () => number) => Point,
@@ -64,7 +58,6 @@ const inBall = (random: () => number) => {
 
 const waitForFont = async (font: string) => {
   if (typeof document === 'undefined') return;
-  // The player adds Google Fonts stylesheets as the deck mounts: wait for them to arrive first.
   const started = performance.now();
   while (performance.now() - started < 3000) {
     const pending = Array.from(
@@ -76,17 +69,12 @@ const waitForFont = async (font: string) => {
   try {
     await document.fonts.load(font);
     await document.fonts.ready;
-  } catch {
-    // A missing font falls back to the system one; the shape still reads.
-  }
+  } catch {}
 };
 
-/** Ready-made particle forms. Each takes options and returns a `Form` for `ParticleMorph`'s `forms`. */
 export const forms = {
-  /** Any shape from a function of the particle index: `(index, count, random) => [x, y, z, tone?]`. */
   points,
 
-  /** Another form, moved by `offset` and scaled by `scale`: to lift text off a floor, or set two forms apart. */
   moved:
     (form: Form, offset: readonly [number, number, number], scale = 1): Form =>
     async (count) => {
@@ -97,11 +85,9 @@ export const forms = {
       return data.tones ? { positions, tones: data.tones } : { positions };
     },
 
-  /** A loose cloud of dust, denser in the middle. */
   cloud: ({ radius = 8, squash = 1, seed = 1 } = {}): Form =>
     points((_, __, random) => {
       const [x, y, z] = inBall(random);
-      // Soft-edged: most dust near the middle, a thin haze reaching past `radius`.
       const reach = Math.min(
         radius * 1.6,
         Math.abs(gauss(random)) * radius * 0.55,
@@ -109,7 +95,6 @@ export const forms = {
       return [x * reach, y * reach * squash, z * reach, reach / radius];
     }, seed),
 
-  /** A sphere shell (`shell` > 0 thickens it). Tone runs pole to pole. */
   sphere: ({ radius = 2, shell = 0.04, seed = 2 } = {}): Form =>
     points((index, count, random) => {
       const golden = Math.PI * (3 - Math.sqrt(5));
@@ -125,7 +110,6 @@ export const forms = {
       ];
     }, seed),
 
-  /** A spiral galaxy in the x–z plane. Tone runs core to rim. */
   galaxy: ({
     radius = 5,
     arms = 3,
@@ -145,7 +129,6 @@ export const forms = {
       ];
     }, seed),
 
-  /** A flat ring (a planet ring, a donut chart). Tone runs around it. */
   ring: ({
     radius = 3,
     width = 0.5,
@@ -165,7 +148,6 @@ export const forms = {
       ];
     }, seed),
 
-  /** A double helix along y. Tone tells the two strands apart. */
   helix: ({
     radius = 1.2,
     height = 7,
@@ -188,7 +170,6 @@ export const forms = {
       ];
     }, seed),
 
-  /** A floor of dots in the x–z plane at height `y`, optionally rolling in waves. Tone runs from the centre out. */
   grid: ({
     width = 16,
     depth = 16,
@@ -202,7 +183,6 @@ export const forms = {
       let u = (index % side) / (side - 1);
       let v = Math.floor(index / side) / (side - 1);
       if (lines) {
-        // Snap one axis to grid lines, so the dots draw a wireframe.
         const cells = 16;
         if (index % 2 === 0) u = Math.round(u * cells) / cells;
         else v = Math.round(v * cells) / cells;
@@ -221,7 +201,6 @@ export const forms = {
       ];
     }, seed),
 
-  /** A box surface, or its whole volume. Tone runs bottom to top. */
   box: ({
     size = [3, 3, 3] as readonly [number, number, number],
     solid = false,
@@ -237,10 +216,6 @@ export const forms = {
       return [p[0]! * w, p[1]! * h, p[2]! * d, p[1]! + 0.5];
     }, seed),
 
-  /**
-   * Words drawn in particles, `width` world units wide, facing +z, `depth` thick. `font` is a CSS font
-   * (the family must be in the deck's `fonts`). Lines split on `\n`. Tone runs left to right.
-   */
   text:
     (
       text: string,
@@ -268,7 +243,6 @@ export const forms = {
       const wide = Math.max(
         ...lines.map((line) => context.measureText(line).width),
       );
-      // Italic overhang reaches past the measured width: leave room either side.
       canvas.width = Math.ceil(wide + size * 0.8);
       canvas.height = Math.ceil(size * lineHeight * lines.length + size * 0.4);
       context.font = font;
@@ -311,7 +285,6 @@ export const forms = {
       return { positions, tones };
     },
 
-  /** A bar chart standing on y = 0 along x: one column per value (0–1 of `height`). Tone runs with height. */
   bars: (
     values: ReadonlyArray<number>,
     {
@@ -331,7 +304,6 @@ export const forms = {
     const total = values.reduce((sum, value) => sum + Math.max(0.02, value), 0);
     const slot = width / values.length;
     return points((_, __, random) => {
-      // Pick a column in proportion to its height, so taller bars are as dense as short ones.
       let pick = random() * total;
       let column = 0;
       while (
@@ -353,9 +325,7 @@ export const forms = {
   },
 } as const;
 
-// ─── Shader ──────────────────────────────────────────────────────────────────
-
-const noise = /* glsl */ `
+const noise = `
 vec4 permute(vec4 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
 vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
 float snoise(vec3 v) {
@@ -398,7 +368,7 @@ float snoise(vec3 v) {
   return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
 }`;
 
-const vertex = /* glsl */ `
+const vertex = `
 uniform float uMix;
 uniform float uSpread;
 uniform float uTime;
@@ -437,7 +407,7 @@ void main() {
   vDepth = -mv.z;
 }`;
 
-const fragment = /* glsl */ `
+const fragment = `
 uniform vec3 uColorA;
 uniform vec3 uColorB;
 uniform vec3 uTorch;
@@ -463,17 +433,9 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-// ─── ParticleMorph ───────────────────────────────────────────────────────────
-
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-/**
- * Up to 50k particles that morph from one form to the next as the deck moves: each shot's `form` names
- * a key of `forms`, and the particles fly there on a staggered ease-in-out, swirling on the way.
- * Shot `palette`, `swirl` and `spin` ease between slides too. Near the pointer the particles part and
- * light up, like a torch passing through dust.
- */
 export function ParticleMorph({
   forms: shapes,
   form,
@@ -494,28 +456,19 @@ export function ParticleMorph({
   rotation,
 }: {
   readonly forms: Readonly<Record<string, Form>>;
-  /** Override the shot's form. */
   readonly form?: string;
-  /** Number of particles, capped at 50k. */
   readonly count?: number;
   readonly size?: number;
-  /** Defaults for when a shot does not say: the shot's `palette`, `swirl` and `spin` win. */
   readonly palette?: readonly [string, string];
   readonly swirl?: number;
   readonly spin?: number;
-  /** Seconds a morph takes, end to end. */
   readonly duration?: number;
-  /** 0 moves every particle together; 1 sends them one after another. */
   readonly spread?: number;
-  /** How far the pointer's light reaches, in world units. */
   readonly reach?: number;
-  /** How hard the pointer pushes particles aside (negative pulls them in). */
   readonly push?: number;
-  /** Colour the pointer lights particles with; the shot's `light` or the accent otherwise. */
   readonly torch?: string;
   readonly gain?: number;
   readonly opacity?: number;
-  /** `additive` glows on dark; `normal` draws solid dots, for light backgrounds. */
   readonly blending?: 'additive' | 'normal';
   readonly position?: readonly [number, number, number];
   readonly rotation?: readonly [number, number, number];
@@ -610,7 +563,6 @@ export function ParticleMorph({
     [geometry],
   );
 
-  // Morph to the wanted form once it is built.
   useEffect(() => {
     let cancelled = false;
     const build = async () => {
@@ -630,7 +582,6 @@ export function ParticleMorph({
       ) as THREE.BufferAttribute;
       const seeds = geometry.getAttribute('aSeed') as THREE.BufferAttribute;
       const snap = live.first || mode === 'thumb';
-      // Start each particle from where it is right now, so a morph cut short carries on smoothly.
       for (let index = 0; index < total; index += 1) {
         const local = Math.min(
           1,
@@ -671,7 +622,6 @@ export function ParticleMorph({
     };
   }, [wanted, geometry, total]);
 
-  // Build the other forms in the background, so the next morph starts on the key press.
   useEffect(() => {
     if (mode === 'thumb') return;
     const timer = setTimeout(async () => {
@@ -738,7 +688,6 @@ export function ParticleMorph({
       if (goal.goalSpin !== 0 && !still)
         object.rotation.y += live.spinSpeed.now * dt;
       else {
-        // Spin stopped: settle back to face the camera, the short way round.
         const turn = Math.PI * 2;
         const rest = Math.round(object.rotation.y / turn) * turn;
         object.rotation.y = smoothDamp(

@@ -7,38 +7,21 @@ import {
 } from 'motion/react';
 import { useSlide } from './context.ts';
 
-/** Custom curves: strong ease-outs for anything arriving or leaving, ease-in-out for things already on screen. Never ease-in on an entrance. */
 export const ease = {
-  /** ease-out-quint: reveals, enters, exits. */
   out: [0.23, 1, 0.32, 1] as const,
-  /** ease-out-expo: page-level arrivals; a fast start that reads as instant response to the key press. */
   expo: [0.16, 1, 0.3, 1] as const,
-  /** ease-in-out-quart: something already on screen moving to a new place. */
   inOut: [0.77, 0, 0.175, 1] as const,
-  /** iOS drawer curve. */
   drawer: [0.32, 0.72, 0, 1] as const,
 };
 
-/**
- * Durations in seconds. Exits run about 30% faster than enters; reveals stay short so a presenter's
- * press feels answered at once. Page-level motion and the World's flights are the only long ones.
- */
 export const timing = {
-  /** A step reveal arriving. */
   reveal: 0.36,
-  /** A reveal going away (stepping back). */
   hide: 0.24,
-  /** Things that play as a slide arrives (Enter, SplitText). */
   enter: 0.5,
-  /** Gap between staggered items. */
   stagger: 0.045,
-  /** A slide arriving. */
   page: 0.55,
-  /** A slide leaving. */
   pageExit: 0.36,
-  /** The World camera's smooth-damp time: most of a flight lands in about twice this. */
   flight: 0.6,
-  /** A particle morph from one form to the next. */
   morph: 1.6,
 };
 
@@ -96,7 +79,6 @@ export function Morph({
   keepShape = false,
 }: Common & {
   readonly id: string;
-  /** Glide to the new place without stretching to the new box: for text whose two boxes differ in shape. */
   readonly keepShape?: boolean;
 }) {
   return (

@@ -1,5 +1,3 @@
-// `deck`: the agents' command for Decks. Run it as ./deck in the Decks folder, or
-// `pnpm deck` in apps/slides. See `deck help`.
 import { isAbsolute, resolve } from 'node:path';
 import { decksDir, listDecks } from '../../desktop/main/deck-server/folders.ts';
 import { buildDeck, deckIds, devDecks, newDeck } from './index.ts';

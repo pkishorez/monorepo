@@ -18,7 +18,6 @@ interface Graph {
   readonly edges: ReadonlyArray<readonly [number, number]>;
 }
 
-/** The app's tree in space: a root, three Actors, and their Children on a lower ring. */
 const buildGraph = (): Graph => {
   const nodes: THREE.Vector3[] = [new THREE.Vector3(0, 1.75, 0)];
   const edges: Array<readonly [number, number]> = [];

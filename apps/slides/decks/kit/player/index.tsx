@@ -66,10 +66,6 @@ const clampPlace = (
 
 type Timing = MotionTransition;
 
-/**
- * Each transition's arrive and leave, with the timing inside each variant: leaving runs about 30% faster
- * than arriving, both on strong ease-outs, so a press feels answered at once.
- */
 const variantsOf = (transition: Transition, still: boolean) => {
   const page = (big = false, delay = 0): Timing => ({
     duration: big ? 0.7 : timing.page,
@@ -166,7 +162,6 @@ const variantsOf = (transition: Transition, still: boolean) => {
         }),
       };
     case 'flow':
-      // For decks with a World: the camera leads, the words follow a beat later, as if flown past.
       return {
         enter: (direction: number) => ({
           opacity: 0,
@@ -276,8 +271,6 @@ const stepped = (
   return { slide, step };
 };
 
-// A family is a plain name ("Fraunces") or a full Google Fonts spec ("Fraunces:opsz,wght@9..144,100..900").
-// Plain names try the widest variable range first and fall back, since Google refuses ranges a family lacks.
 const loadFont = (family: string) => {
   const name = family.split(':')[0]!.trim().replace(/ /g, '+');
   const tries = family.includes(':')
@@ -357,7 +350,6 @@ function Player({
     const pressed = (event: KeyboardEvent) => {
       if (!KEYS.has(event.key)) return;
       event.preventDefault();
-      // Inside the app the Stage decides where to go; opened on its own, the deck steps itself.
       if (window.parent !== window)
         return tell({ type: 'key', key: event.key });
       setPlace((was) => {

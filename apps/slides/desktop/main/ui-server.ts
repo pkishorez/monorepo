@@ -26,11 +26,6 @@ const listen = (server: Server, port: number) =>
     });
   });
 
-/**
- * Serves the built Library, Control and Stage from `folder` on localhost.
- * Every path that isn't a file gets index.html, so the app's routes load.
- * Tries `port` first so the origin, and what the page keeps in localStorage, stays the same.
- */
 export const serveUi = async (folder: string, port = 4710) => {
   const root = normalize(folder + sep);
   const server = createServer((request, response) => {

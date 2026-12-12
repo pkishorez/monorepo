@@ -1,8 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { Scene, THREE, useFrame } from '@slides/kit';
 
-// A gas giant drawn by a fragment shader: warped bands, storms, a lit side and a rim.
-const surfaceVertex = /* glsl */ `
+const surfaceVertex = `
 varying vec3 vNormal;
 varying vec3 vPos;
 void main() {
@@ -11,7 +10,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-const surfaceFragment = /* glsl */ `
+const surfaceFragment = `
 uniform float uTime;
 uniform vec3 uDeep;
 uniform vec3 uBand;
@@ -55,14 +54,14 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-const haloVertex = /* glsl */ `
+const haloVertex = `
 varying vec3 vNormal;
 void main() {
   vNormal = normalize(normalMatrix * normal);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-const haloFragment = /* glsl */ `
+const haloFragment = `
 uniform vec3 uGlow;
 varying vec3 vNormal;
 void main() {
@@ -71,7 +70,7 @@ void main() {
   gl_FragColor = vec4(uGlow * glow, glow);
 }`;
 
-const ringVertex = /* glsl */ `
+const ringVertex = `
 varying vec2 vUv;
 varying vec3 vPos;
 void main() {
@@ -79,7 +78,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-const ringFragment = /* glsl */ `
+const ringFragment = `
 uniform vec3 uGlow;
 uniform vec3 uFlare;
 uniform float uInner;
@@ -181,7 +180,6 @@ function Giant({ tilt = 0.42 }: { readonly tilt?: number }) {
   );
 }
 
-/** The deck's planet: a shader gas giant with a ring and two moons, in its own canvas. */
 export function Planet() {
   return (
     <Scene camera={[0, 0.4, 8.4]} fov={40}>

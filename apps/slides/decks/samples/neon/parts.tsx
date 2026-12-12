@@ -5,7 +5,6 @@ export const display = '"Orbitron", ui-sans-serif, sans-serif';
 export const pink = '#ff2fb4';
 export const cyan = '#35e9ff';
 
-/** The HUD: a channel name top-left, the track counter top-right. */
 export function Hud({ channel }: { readonly channel: string }) {
   const theme = useTheme();
   const { index } = useSlide();
@@ -30,7 +29,6 @@ export function Hud({ channel }: { readonly channel: string }) {
   );
 }
 
-/** A headline in the sky, above the floor where the data stands. */
 export function Headline({
   kicker,
   title,
@@ -73,7 +71,6 @@ export function Headline({
   );
 }
 
-/** A readout line that lights up on a step. */
 export function Readout({
   at,
   children,

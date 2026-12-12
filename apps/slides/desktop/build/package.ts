@@ -1,8 +1,3 @@
-// Builds ke slides.app: `pnpm package`, or `pnpm package --install` to copy it into /Applications.
-//
-// The app plays only built Decks and never compiles one, so it carries no Vite, React or
-// three.js at runtime: its own bundled code, get-windows, and the sample Decks, built here.
-// It records this checkout, so the Decks folder's ./deck shortcut runs the toolchain from it.
 import { execFileSync } from 'node:child_process';
 import { cpSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -110,10 +105,6 @@ const [made] = await packager({
 });
 const app = join(made!, 'ke slides.app');
 
-// macOS keeps Screen Recording for a signed app by its bundle id and certificate. An ad-hoc
-// signature is only a hash of the code, so every rebuild would have to be allowed again.
-// SLIDES_SIGN_IDENTITY picks a certificate; otherwise the first Developer ID or Apple
-// Development one in the Keychain is used, and ad-hoc only when there is none.
 const identity = () => {
   const own = process.env['SLIDES_SIGN_IDENTITY'];
   if (own) return { id: own, name: own };

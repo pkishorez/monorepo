@@ -8,7 +8,6 @@ import {
   type Form,
 } from '@slides/kit';
 
-/** A branching tree growing up from the floor: the DOM, as a living thing. */
 const tree = (): Form => {
   const random = seeded(11);
   const segments: Array<{
@@ -66,7 +65,6 @@ const tree = (): Form => {
   }, 12);
 };
 
-/** Four stacked layers, each with a few denser boxes on it: what the compositor holds. */
 const layers = (): Form =>
   forms.points((index, _, random) => {
     const layer = index % 4;

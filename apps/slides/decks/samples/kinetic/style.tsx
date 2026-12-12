@@ -1,9 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Marquee } from '@slides/kit';
 
-// The kit asks Google Fonts for `ital,wght@…300..900` only, so Fraunces would
-// arrive without its optical-size axis and look heavy at display sizes. Load it
-// here with every axis instead.
 if (
   typeof document !== 'undefined' &&
   document.getElementById('kinetic-fraunces') === null
@@ -44,7 +41,6 @@ export const mono: CSSProperties = {
   textTransform: 'uppercase',
 };
 
-/** The magazine running head: masthead, section, page number. */
 export function Folio({
   section,
   page,
@@ -111,7 +107,6 @@ export function Footnote({
   );
 }
 
-/** An ink band of words that runs across the page, tilted a little. */
 export function Band({
   words,
   top,
