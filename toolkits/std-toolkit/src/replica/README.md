@@ -114,10 +114,9 @@ const PageLive = Page.build({
 });
 
 // The app's Layer: import { IdbStore } from '@kestack/std-toolkit/replica/idb'
-const layer = Replicas.layer(
-  [Pocket],
-  IdbStore.make({ name: 'kabuki-start' }),
-).pipe(Layer.provide(ApiLive));
+const layer = Replicas.layer([Pocket], IdbStore.make({ name: 'wallet' })).pipe(
+  Layer.provide(ApiLive),
+);
 ```
 
 - `data.entries` is `Pending` while it has no rows and a scope it opened has never synced here; `Success` with the rows in the query's order, `stale` until each scope answered since this tab opened it, and `fetching` while such a scope is fetched, so not while the Gate is closed; `Failure` with the rows while a Strategy fails or the Store could not read a scope, which the next read of it clears. Draw a skeleton only for `Pending`.
