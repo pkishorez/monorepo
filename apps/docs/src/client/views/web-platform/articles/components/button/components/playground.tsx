@@ -43,7 +43,7 @@ function Choice<T extends string>({
   );
 }
 
-const ICON_ONLY: ReadonlyArray<ButtonSize> = ['icon', 'icon-sm'];
+const ICON_ONLY: ReadonlyArray<ButtonSize> = ['icon', 'icon-sm', 'icon-xs'];
 
 const codeOf = (
   variant: ButtonVariant,

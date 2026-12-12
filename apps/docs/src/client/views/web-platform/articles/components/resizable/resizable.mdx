@@ -1,0 +1,45 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Panes } from './components/panes.tsx';
+
+<ThemeSwitch />
+
+Resizable puts panes side by side, or one over another, with a hairline
+between them that a person drags to give one more room.
+
+<Panes />
+
+## Using it
+
+```tsx
+import {
+  Resizable,
+  ResizableHandle,
+  ResizablePanel,
+} from '@kestack/web-platform/ui/components/resizable';
+
+<Resizable orientation="horizontal">
+  <ResizablePanel id="list" defaultSize={288} minSize={200}>
+    <FileList />
+  </ResizablePanel>
+  <ResizableHandle />
+  <ResizablePanel id="file" minSize={320}>
+    <File />
+  </ResizablePanel>
+</Resizable>;
+```
+
+A size is in pixels, or a percentage as a string, such as `"35%"`. Give
+`defaultLayout` and `onLayoutChanged` to keep the split a person chose.
+
+## Under a thumb and a mouse
+
+The hairline is 1px, and its target is 44px wide on touch and 8px under
+a mouse. It takes a faint wash under the pointer and the ring's color
+while it is dragged or focused. Once focused, the arrow keys move it.
+
+## When to use it
+
+Resizable is for a dense desktop tool, where two panes share a wide
+window and what fits each changes from one task to the next, as a file
+list beside a file does in DevTools. On a phone, show one pane at a
+time in a Stack instead: a split narrower than a phone helps nobody.

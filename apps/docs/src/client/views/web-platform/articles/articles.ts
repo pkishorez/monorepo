@@ -59,6 +59,9 @@ import kbd, { headings as kbdHeadings } from './components/kbd/kbd.mdx';
 import avatar, {
   headings as avatarHeadings,
 } from './components/avatar/avatar.mdx';
+import resizable, {
+  headings as resizableHeadings,
+} from './components/resizable/resizable.mdx';
 import accountSwitcher, {
   headings as accountSwitcherHeadings,
 } from './blocks/account-switcher/account-switcher.mdx';
@@ -163,6 +166,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   badge: page(badge, badgeHeadings),
   kbd: page(kbd, kbdHeadings),
   avatar: page(avatar, avatarHeadings),
+  resizable: page(resizable, resizableHeadings),
   'account-switcher': page(accountSwitcher, accountSwitcherHeadings),
   gallery: page(gallery, galleryHeadings),
   list: page(list, listHeadings),

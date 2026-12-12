@@ -236,6 +236,11 @@ const TABLE = [
             summary: 'A person as a circle: their picture, or their initial.',
           },
           {
+            slug: 'resizable',
+            title: 'Resizable',
+            summary: 'Panes a person drags apart, for a dense desktop tool.',
+          },
+          {
             slug: 'kbd',
             title: 'Kbd',
             summary: 'A key or a shortcut, shown as a key cap.',

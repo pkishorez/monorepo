@@ -14,6 +14,7 @@ const HEIGHT: Record<ButtonSize, string> = {
   xs: 'control-xs',
   icon: 'control',
   'icon-sm': 'control-sm',
+  'icon-xs': 'control-xs',
   title: 'title',
 };
 
@@ -27,7 +28,7 @@ const heightOf = (size: ButtonSize): string => {
 };
 
 const sample = (size: ButtonSize) => {
-  if (size === 'icon' || size === 'icon-sm')
+  if (size === 'icon' || size === 'icon-sm' || size === 'icon-xs')
     return (
       <Button variant="secondary" size={size} aria-label="Add">
         <PlusIcon />
