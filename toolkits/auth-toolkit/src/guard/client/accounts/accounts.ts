@@ -42,14 +42,35 @@ export type AccountsState = Data.TaggedEnum<{
 
 export const AccountsState = /*#__PURE__*/ Data.taggedEnum<AccountsState>();
 
+/** The system's sign-in sheet (ASWebAuthenticationSession, Custom Tabs),
+ * for a native app whose web view Google refuses to sign in. The app adapts
+ * its native plugin to this; the toolkit needs no native code. */
+export interface SignInSheet {
+  /** The scheme the app is opened with when sign-in ends, such as
+   * `app.example.notes`; the Auth Worker must list it in `nativeSchemes`. */
+  readonly scheme: string;
+  /** Whether a sheet can be opened here: false in a plain browser, where
+   * sign-in goes on as it would without one. */
+  readonly available: Effect.Effect<boolean>;
+  /** Opens `url` in the sheet and succeeds with the URL it ended on, which
+   * starts with `<scheme>://`. Fails `'Cancelled'` when the person closes
+   * it, `'Failed'` for anything else. */
+  readonly open: (
+    url: string,
+    scheme: string,
+  ) => Effect.Effect<string, 'Cancelled' | 'Failed'>;
+}
+
 /** How to sign one more Account in. A Browser uses `provider` and
  * `returnTo` (a sign-in sheet needs no `returnTo`); a Device uses `account`
- * and `open`. Each ignores the rest. */
+ * and `open` for a Device Login, and `provider` with a sign-in sheet. Each
+ * ignores the rest. */
 export interface SignInOptions {
-  /** Browser: signs in with this identity provider at once, from the
-   * app's own screen, without the Login Screen: the page leaves for it,
-   * and it comes back to `returnTo`. A sign-in it fails lands on the Login
-   * Screen, saying why. Under the Sign-in fake, the same as without it. */
+  /** Browser, or a Device with a sign-in sheet: signs in with this identity
+   * provider at once, from the app's own screen, without the Login Screen:
+   * the page leaves for it, and it comes back to `returnTo`. A sign-in it
+   * fails lands on the Login Screen, saying why. Under the Sign-in fake, the
+   * same as without it. */
   readonly provider?: 'google';
   /** Browser: where the sign-in comes back to; unless given, the
    * `browser` Layer's own `returnTo`, else the current page. */
@@ -80,7 +101,8 @@ export class Accounts
        * (`provider`), so it never completes, unless it has a sign-in sheet
        * (a native app's), where it completes in place once the person
        * signs in there, or fails `SignInCancelled` when they close it; a
-       * Device completes once its Device Login is approved. */
+       * Device completes once its Device Login is approved, or, with a
+       * sign-in sheet, once the person signs in there. */
       readonly signIn: (
         options?: SignInOptions,
       ) => Effect.Effect<void, AccountsError>;

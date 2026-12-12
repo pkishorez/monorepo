@@ -18,6 +18,8 @@ export default {
       // The Hybrid and Connect apps sign their web views in through the
       // system's sheet.
       nativeSchemes: ['app.kishore.hybrid', 'app.kishore.connect'],
+      // Connect serves its own pages in its app: a Device, by its token.
+      deviceOrigins: ['capacitor://localhost', 'https://localhost'],
       brand: {
         name: 'kishore-app',
         logo: 'https://kishore.app/web-app-manifest-192x192.png',

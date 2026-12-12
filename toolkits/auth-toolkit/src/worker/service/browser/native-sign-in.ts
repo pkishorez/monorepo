@@ -31,6 +31,9 @@ const CODE = 'native-sign-in-code:';
 const CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
 /** RFC 7636: 43 to 128 unreserved characters. */
 const VERIFIER = /^[A-Za-z0-9._~-]{43,128}$/;
+/** How a Device names itself, `app/version (platform)`, as the Home Page
+ * shows it. */
+const DEVICE_NAME = /^[^\s/()]{1,64}\/[^\s()]{1,64}(?: \([^()]{1,64}\))?$/;
 
 const base64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes))
@@ -106,7 +109,10 @@ export const nativeSignInPlugin = (): BetterAuthPlugin => ({
       '/native/redeem',
       { method: 'POST', metadata: { SERVER_ONLY: true } },
       async (ctx) => {
-        const { code, verifier } = (ctx.body ?? {}) as Record<string, unknown>;
+        const { code, verifier, as, name } = (ctx.body ?? {}) as Record<
+          string,
+          unknown
+        >;
         if (typeof code !== 'string' || typeof verifier !== 'string') {
           throw new APIError('BAD_REQUEST', INVALID_CODE);
         }
@@ -124,6 +130,17 @@ export const nativeSignInPlugin = (): BetterAuthPlugin => ({
         }
         const user = await internalAdapter.findUserById(minted.userId);
         if (!user) throw new APIError('BAD_REQUEST', INVALID_CODE);
+        // A Device: a Sign-in of its own, handed back as a token, no cookie.
+        if (as === 'device') {
+          const session = await internalAdapter.createSession(
+            user.id,
+            false,
+            typeof name === 'string' && DEVICE_NAME.test(name)
+              ? { userAgent: name }
+              : {},
+          );
+          return ctx.json({ token: session.token });
+        }
         // A Sign-in of its own: signing out here leaves the sheet's.
         const session = await internalAdapter.createSession(user.id);
         await setSessionCookie(ctx, { session, user });
@@ -155,12 +172,26 @@ export interface NativeAuthApi {
     }) => Promise<{ headers: Headers; response: { url?: string } }>;
     redeemNativeCode: (input: {
       headers: Headers;
-      body: { code: string; verifier: string };
+      body: {
+        code: string;
+        verifier: string;
+        as?: 'device' | undefined;
+        name?: string | undefined;
+      };
       returnHeaders: true;
-    }) => Promise<{ headers: Headers; response: { active: string } }>;
+    }) => Promise<{
+      headers: Headers;
+      response: { active: string } | { token: string };
+    }>;
   };
   $context: Promise<{ internalAdapter: InternalAdapter }>;
 }
+
+const withoutCookies = (headers: Headers) => {
+  const without = new Headers(headers);
+  without.delete('cookie');
+  return without;
+};
 
 const redirect = (to: string, cookies: string[] = []) => {
   const headers = new Headers({ location: to, 'cache-control': 'no-store' });
@@ -262,23 +293,32 @@ export const nativeSignIn = (auth: NativeAuthApi, resolved: Resolved) => {
   };
 
   const redeem = async (request: Request) => {
-    if (!resolved.isTrustedOrigin(request.headers.get('origin'))) {
-      return json({ error: 'forbidden', message: 'Untrusted origin.' }, 403);
-    }
     const body = (await request.json().catch(() => null)) as {
       code?: unknown;
       verifier?: unknown;
+      as?: unknown;
+      name?: unknown;
     } | null;
+    const asDevice = body?.as === 'device';
+    if (!asDevice && !resolved.isTrustedOrigin(request.headers.get('origin'))) {
+      return json({ error: 'forbidden', message: 'Untrusted origin.' }, 403);
+    }
     try {
       const { headers, response } = await auth.api.redeemNativeCode({
-        headers: request.headers,
+        headers: asDevice ? withoutCookies(request.headers) : request.headers,
         body: {
           code: String(body?.code ?? ''),
           verifier: String(body?.verifier ?? ''),
+          ...(asDevice
+            ? {
+                as: 'device' as const,
+                name: typeof body?.name === 'string' ? body.name : undefined,
+              }
+            : {}),
         },
         returnHeaders: true,
       });
-      return json(response, 200, headers.getSetCookie());
+      return json(response, 200, asDevice ? [] : headers.getSetCookie());
     } catch (error) {
       if (!isAPIError(error)) throw error;
       return json(

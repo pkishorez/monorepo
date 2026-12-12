@@ -25,6 +25,8 @@ const Token = Schema.Struct({
   error: Schema.optionalKey(Schema.String),
 });
 
+const Redeemed = Schema.Struct({ token: Schema.String });
+
 const Session = Schema.NullOr(
   Schema.Struct({
     user: Schema.Struct({
@@ -115,6 +117,12 @@ export const deviceLogin = (
         ),
       );
 
+  /** Redeems a sign-in sheet's code for a new Sign-in token of this Device. */
+  const redeem = (code: string, verifier: string, name: string) =>
+    worker
+      .post('/native/redeem', { code, verifier, as: 'device', name }, Redeemed)
+      .pipe(Effect.map(({ token }) => token));
+
   /** The Account a Sign-in token names; null once its Sign-in is gone. */
   const whoIs = (token: string) =>
     worker.get('/get-session', Session, { bearer: token }).pipe(
@@ -139,5 +147,5 @@ export const deviceLogin = (
         .pipe(Effect.timeout(ANSWER)),
     );
 
-  return { requestCode, awaitToken, whoIs, revoke };
+  return { requestCode, awaitToken, redeem, whoIs, revoke };
 };
