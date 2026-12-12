@@ -24,7 +24,7 @@ export const findingWorkers: WorkersOf<typeof PluginTabShape, 'Finding'> = {
 
 export const loadingWorkers: WorkersOf<typeof PluginTabShape, 'Loading'> = {
   patience: {
-    while: (tab) => !tab.state.heard && isOpen(tab),
+    while: isOpen,
     run: (self) =>
       self
         .send({ _tag: 'PageFailed', why: 'Its page did not answer in time.' })

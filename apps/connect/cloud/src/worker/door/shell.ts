@@ -28,6 +28,8 @@ const CACHE = 'connect-plugin-page';
 
 const CACHE_BEFORE = 'connect-plugin-ui';
 
+const CODE_CACHE_BEFORE = 'connect-plugin-code';
+
 const CONNECT_PREFIX = '/connect/';
 
 export const ASSETS_PREFIX = '/ui/assets/';
@@ -217,7 +219,7 @@ export const shellHtml = (plugin: string, hub: string) => {
 <link rel="manifest" href="${MANIFEST_PATH}" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="${APPLE_ICON_PATH}">
 <link rel="icon" href="/ui/assets/icon.svg" type="image/svg+xml">
-<style>html,body,#root{height:100%;margin:0}${MESSAGE_STYLES}</style>
+<style>html,body,#root{height:100%;margin:0}html[data-framed]{--safe-top:0px;--safe-right:0px;--safe-bottom:0px;--safe-left:0px}${MESSAGE_STYLES}</style>
 <script type="module">${boot(hub)}</script>
 </head>
 <body><div id="root"></div><main id="message" role="status" hidden><h1></h1><p></p><button type="button" hidden>Try again</button></main></body>
@@ -260,7 +262,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(Promise.all([warm(), self.skipWaiting()]));
 });
 self.addEventListener('activate', (event) => {
-  event.waitUntil(Promise.all([self.clients.claim(), caches.delete('${CACHE_BEFORE}')]));
+  event.waitUntil(Promise.all([self.clients.claim(), caches.delete('${CACHE_BEFORE}'), caches.delete('${CODE_CACHE_BEFORE}')]));
 });
 const keptOver = (response, navigate) =>
   response.status >= 500 || (!navigate && response.status === 401);

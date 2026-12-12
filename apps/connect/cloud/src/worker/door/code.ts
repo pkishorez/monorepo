@@ -3,7 +3,7 @@ import {
   UI_VERSION_HEADER,
 } from '@kestack/connect-protocol/forward';
 
-const CACHE = 'connect-plugin-code';
+const CACHE = 'connect-plugin-code-v2';
 
 const ENTRY = '/code';
 
