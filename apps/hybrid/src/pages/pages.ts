@@ -3,7 +3,7 @@ import { Page, Router } from '@kestack/kabuki/routing';
 import {
   AccountSwitcherLive,
   CurrentAccount,
-} from '@kestack/web-platform/recipes/account-switcher';
+} from '@kestack/web-platform/ui/blocks/account-switcher';
 import { Auth, AuthLive } from './auth.ts';
 import { DeskIslandLive, DeskIslandPage } from './desk-island.ts';
 import { LiveActivityLive, LiveActivityPage } from './live-activity.ts';

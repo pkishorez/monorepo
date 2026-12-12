@@ -1,6 +1,6 @@
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/routing';
-import { AccountSwitcherRail } from '@kestack/web-platform/recipes/account-switcher';
+import { AccountSwitcherRail } from '@kestack/web-platform/ui/blocks/account-switcher';
 import { Pages, router } from '../../pages/index.ts';
 import { Screen, Shell } from './shared/index.ts';
 import { AuthView } from './auth.tsx';

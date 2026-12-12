@@ -1,4 +1,4 @@
-import { AccountMenu as Menu } from '@kestack/web-platform/recipes/account-switcher';
+import { AccountMenu as Menu } from '@kestack/web-platform/ui/blocks/account-switcher';
 
 const MAX_ACCOUNTS = 5;
 

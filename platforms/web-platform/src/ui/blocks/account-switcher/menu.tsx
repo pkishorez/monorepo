@@ -1,20 +1,19 @@
-import { cn } from 'cn';
 import { LogOut, UserPlus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
-
-import { Avatar, AvatarFallback, AvatarImage } from '#components/avatar';
-import { Button } from '#components/button';
+import { Avatar } from '../../components/avatar/index.ts';
+import { Button } from '../../components/button/index.ts';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '#components/dropdown-menu';
-import { Spinner } from '#components/spinner';
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from '../../components/menu/index.ts';
+import { Spinner } from '../../components/spinner/index.ts';
+import { cn } from '../../foundations/index.ts';
 
 /*
  * What the Account Switcher draws, from plain data: the slot in the header,
@@ -24,10 +23,10 @@ import { Spinner } from '#components/spinner';
  * then the other Accounts to switch to; then adding one, and signing out of
  * them all.
  *
- * A Base UI Menu: arrow keys, Home/End and typing a name move through the
- * items; Escape closes and focus goes back to the avatar. An action stays
- * open on its item, busy, until it is done. An Account Switch shows only
- * once it has been under way a moment: a quick one shows nothing.
+ * The new UI's Menu: arrow keys, Home/End and typing a name move through
+ * the items; Escape closes and focus goes back to the avatar. An action
+ * stays open on its item, busy, until it is done. An Account Switch shows
+ * only once it has been under way a moment: a quick one shows nothing.
  */
 
 export interface Account {
@@ -54,7 +53,7 @@ export function Slot({
     <div
       className={cn(
         'flex h-11 shrink-0 items-center justify-end [clip-path:inset(-6px)] transition-[width] duration-200 ease-out motion-reduce:transition-none',
-        wide ? 'w-18' : 'w-11',
+        wide ? 'w-20' : 'w-11',
         className,
       )}
       {...props}
@@ -64,33 +63,32 @@ export function Slot({
 
 export function SignInButton({ onClick }: { readonly onClick: () => void }) {
   return (
-    <Button
-      size="sm"
-      className="relative w-18 shrink-0 animate-in fade-in duration-200 before:absolute before:inset-x-0 before:-inset-y-1.5 motion-reduce:animate-none"
-      onClick={onClick}
-    >
+    <Button size="sm" className="w-20" onClick={onClick}>
       Sign in
     </Button>
   );
 }
 
 /** An Account's picture, or its first letter when it has none. */
-export function Face({ account }: { readonly account: Account }) {
+export function Face({
+  account,
+  size = 'default',
+}: {
+  readonly account: Account;
+  readonly size?: 'default' | 'lg';
+}) {
   return (
-    <Avatar aria-hidden="true">
-      {account.image ? (
-        <AvatarImage src={account.image} alt="" referrerPolicy="no-referrer" />
-      ) : null}
-      <AvatarFallback className="font-medium">
-        {(account.name.trim() || account.email).charAt(0).toUpperCase()}
-      </AvatarFallback>
-    </Avatar>
+    <Avatar
+      name={account.name || account.email}
+      src={account.image}
+      size={size}
+    />
   );
 }
 
 /** The 44px target the avatar sits in, pressed or not. */
-const target =
-  'relative grid size-11 place-items-center rounded-full outline-none transition-[scale] duration-150 ease-out focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100';
+const TARGET =
+  'relative grid size-11 shrink-0 place-items-center rounded-full outline-none transition-[scale] duration-150 ease-out touch-manipulation [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:active:scale-97';
 
 /** The Account last seen here, shown while the Auth Worker confirms it. */
 export function Remembered({ account }: { readonly account: Account }) {
@@ -108,15 +106,15 @@ export function Remembered({ account }: { readonly account: Account }) {
 /** Name and email, each on one line, cut with … and whole in a title. */
 export function Who({ account }: { readonly account: Account }) {
   return (
-    <span className="min-w-0 flex-1">
+    <span className="min-w-0 flex-1 text-start">
       <span
-        className="block truncate font-medium"
+        className="block truncate text-label"
         title={account.name || account.email}
       >
         {account.name || account.email}
       </span>
       <span
-        className="block truncate text-sm text-muted-foreground"
+        className="block truncate text-caption text-muted-foreground"
         title={account.email}
       >
         {account.email}
@@ -125,25 +123,10 @@ export function Who({ account }: { readonly account: Account }) {
   );
 }
 
-// Items sit 6px inside the 12px-round popup, so they round at 6px.
-const item =
-  'min-h-11 gap-3 rounded-md px-2.5 py-1.5 text-[15px] transition-colors duration-150 focus:bg-muted data-disabled:pointer-events-auto data-disabled:opacity-100 data-disabled:text-muted-foreground/60 motion-reduce:transition-none';
+/** Until a switch shows, a disabled item looks as it did, and does nothing. */
+const STILL = 'data-disabled:opacity-100';
 
-const caption = 'px-2.5 pt-2 pb-1';
-
-export function AccountMenu({
-  opens = 'below',
-  active,
-  accounts,
-  maxAccounts,
-  busy,
-  switching,
-  failed,
-  onSwitch,
-  onAdd,
-  onSignOut,
-  onSignOutAll,
-}: {
+export interface AccountMenuProps {
   /** Where the menu opens: `below` the avatar, end-aligned, as in a header; or `beside` it, bottom-aligned, as at the foot of a rail. */
   readonly opens?: 'below' | 'beside';
   readonly active: Account;
@@ -159,12 +142,25 @@ export function AccountMenu({
   readonly onAdd: () => void;
   readonly onSignOut: () => void;
   readonly onSignOutAll: () => void;
-}) {
+}
+
+export function AccountMenu({
+  opens = 'below',
+  active,
+  accounts,
+  maxAccounts,
+  busy,
+  switching,
+  failed,
+  onSwitch,
+  onAdd,
+  onSignOut,
+  onSignOutAll,
+}: AccountMenuProps) {
   const [open, setOpen] = useState(false);
   const full = accounts.length >= maxAccounts;
   const others = accounts.filter((account) => account.id !== active.id);
   const working = busy !== null || switching !== null;
-  // Until a switch shows, the items look as they did, and do nothing.
   const disabled = working && switching?.shown !== false;
   const signingOut = busy === active.id && switching === null;
 
@@ -176,35 +172,31 @@ export function AccountMenu({
   }, [working, failed]);
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger
+    <Menu open={open} onOpenChange={setOpen}>
+      <MenuTrigger
         aria-label={`Accounts. Signed in as ${active.email}`}
-        className={target}
+        className={TARGET}
       >
         <Face account={active} />
-      </DropdownMenuTrigger>
-      {/* Switching Accounts is all there is to do while it is open: the rest dims. */}
-      <DropdownMenuContent
-        backdrop
+      </MenuTrigger>
+      <MenuContent
         side={opens === 'below' ? 'bottom' : 'right'}
         align="end"
         sideOffset={6}
-        className="w-[min(340px,calc(100vw-24px))] rounded-xl p-0"
+        className="w-[min(340px,calc(100vw-24px))] p-0"
       >
-        <DropdownMenuGroup className="rounded-t-xl border-b border-border bg-muted px-1.5 pt-1.5 pb-2">
-          <DropdownMenuLabel className={caption}>
-            Signed in as
-          </DropdownMenuLabel>
-          <div className="flex items-center gap-3 py-1 pr-1 pl-2.5">
+        <MenuGroup className="border-b border-border bg-muted/60 px-1 pt-1 pb-2">
+          <MenuGroupLabel>Signed in as</MenuGroupLabel>
+          <div className="flex items-center gap-3 py-1 ps-3 pe-1 pointer-fine:ps-2">
             <Face account={active} />
             <Who account={active} />
-            <DropdownMenuItem
-              closeOnClick={false}
+            <MenuItem
+              closeOnSelect={false}
               disabled={disabled}
               aria-busy={signingOut ? true : undefined}
               aria-label={`Sign out of ${active.email}`}
-              onClick={() => onSignOut()}
-              className="relative h-8 shrink-0 rounded-lg px-2.5 font-medium text-muted-foreground transition-[background-color,color,box-shadow] duration-150 before:absolute before:inset-x-0 before:-inset-y-1.5 focus:bg-popover focus:text-foreground focus:shadow-xs data-disabled:pointer-events-auto data-disabled:opacity-100 data-disabled:text-muted-foreground/60 motion-reduce:transition-none"
+              onSelect={() => onSignOut()}
+              className={cn('shrink-0 text-muted-foreground', STILL)}
             >
               {signingOut ? (
                 <>
@@ -214,32 +206,30 @@ export function AccountMenu({
               ) : (
                 'Sign out'
               )}
-            </DropdownMenuItem>
+            </MenuItem>
           </div>
-        </DropdownMenuGroup>
-        <div className="p-1.5">
+        </MenuGroup>
+        <div className="p-1">
           {others.length > 0 ? (
             <>
-              <DropdownMenuGroup>
-                <DropdownMenuLabel className={caption}>
-                  Switch account
-                </DropdownMenuLabel>
+              <MenuGroup>
+                <MenuGroupLabel>Switch account</MenuGroupLabel>
                 {others.map((account) => {
                   const spinning =
                     switching?.shown === true && switching.id === account.id;
                   return (
-                    <DropdownMenuItem
+                    <MenuItem
                       key={account.id}
                       label={account.name || account.email}
                       aria-label={`Switch to ${account.email}`}
-                      closeOnClick={false}
+                      closeOnSelect={false}
                       disabled={disabled}
                       aria-busy={spinning ? true : undefined}
-                      onClick={() => onSwitch(account.id)}
+                      onSelect={() => onSwitch(account.id)}
                       className={cn(
-                        item,
-                        spinning &&
-                          'bg-muted text-foreground data-disabled:text-foreground',
+                        'gap-3 py-1.5 pointer-fine:gap-3',
+                        STILL,
+                        spinning && 'bg-foreground/5',
                       )}
                     >
                       <Face account={account} />
@@ -247,57 +237,54 @@ export function AccountMenu({
                       {spinning ? (
                         <Spinner className="text-muted-foreground" />
                       ) : null}
-                    </DropdownMenuItem>
+                    </MenuItem>
                   );
                 })}
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator className="-mx-1.5 my-1.5" />
+              </MenuGroup>
+              <MenuSeparator />
             </>
           ) : null}
           {full ? (
-            <p className="flex min-h-11 items-center gap-3 px-2.5 py-1.5 text-sm text-muted-foreground">
+            <p className="flex min-h-item items-center gap-3 px-3 py-1.5 text-caption text-muted-foreground pointer-fine:px-2">
               <UserPlus aria-hidden="true" className="size-4 shrink-0" />
               This browser holds {maxAccounts} accounts, the most it can. Sign
               out of one to add another.
             </p>
           ) : (
-            <DropdownMenuItem
+            <MenuItem
               disabled={disabled}
-              onClick={() => onAdd()}
-              className={item}
+              onSelect={() => onAdd()}
+              className={STILL}
             >
               <UserPlus aria-hidden="true" className="text-muted-foreground" />
               Add another account
-            </DropdownMenuItem>
+            </MenuItem>
           )}
           {others.length > 0 ? (
-            <DropdownMenuItem
-              variant="destructive"
-              closeOnClick={false}
+            <MenuItem
+              destructive
+              closeOnSelect={false}
               disabled={disabled}
               aria-busy={busy === 'all' ? true : undefined}
-              onClick={() => onSignOutAll()}
-              className={cn(
-                item,
-                'data-[variant=destructive]:data-disabled:text-muted-foreground/60 data-[variant=destructive]:data-disabled:*:[svg]:text-muted-foreground/60',
-              )}
+              onSelect={() => onSignOutAll()}
+              className={STILL}
             >
               {busy === 'all' ? <Spinner /> : <LogOut aria-hidden="true" />}
               {busy === 'all'
                 ? 'Signing out of all accounts…'
                 : 'Sign out of all accounts'}
-            </DropdownMenuItem>
+            </MenuItem>
           ) : null}
           {failed !== null ? (
             <p
               role="alert"
-              className="px-2.5 pt-1 pb-1.5 text-sm text-pretty text-destructive"
+              className="px-3 pt-1 pb-1.5 text-caption text-pretty text-destructive pointer-fine:px-2"
             >
               {failed}
             </p>
           ) : null}
         </div>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </MenuContent>
+    </Menu>
   );
 }

@@ -60,7 +60,7 @@ class Link extends Context.Service<
     readonly shown: SubscriptionRef.SubscriptionRef<Current>;
     readonly asked: Queue.Queue<Request>;
   }
->()('@kestack/web-platform/recipes/account-switcher/Link') {}
+>()('@kestack/web-platform/ui/blocks/account-switcher/Link') {}
 
 /**
  * Who is signed in to the app, for any page under the root: `state` is the

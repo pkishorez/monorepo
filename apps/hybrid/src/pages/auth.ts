@@ -1,7 +1,7 @@
 import { Effect, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Page } from '@kestack/kabuki/routing';
-import { CurrentAccount } from '@kestack/web-platform/recipes/account-switcher';
+import { CurrentAccount } from '@kestack/web-platform/ui/blocks/account-switcher';
 import { whoamiUrl } from '../api/index.ts';
 import { about } from './shared/metadata/index.ts';
 

@@ -1,8 +1,7 @@
-import { cn } from 'cn';
 import { Check, LogOut, UserPlus } from 'lucide-react';
-
-import { Spinner } from '#components/spinner';
-import { type Account, Face, Who } from './menu.tsx';
+import { Spinner } from '../../components/spinner/index.ts';
+import { cn } from '../../foundations/index.ts';
+import { type AccountMenuProps, Face, Who } from './menu.tsx';
 
 /*
  * The Account menu as a list, for a sheet a finger opens, such as a
@@ -13,7 +12,7 @@ import { type Account, Face, Who } from './menu.tsx';
  */
 
 const row =
-  'flex min-h-14 w-full items-center gap-3 px-1 text-left text-[15px] transition-[background-color,transform] duration-150 active:scale-[0.99] active:bg-muted/60 disabled:pointer-events-none disabled:text-muted-foreground/60 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'flex min-h-14 w-full items-center gap-3 px-1 text-start text-control outline-none transition-colors duration-150 ease-out touch-manipulation [-webkit-tap-highlight-color:transparent] hover:bg-foreground/5 active:bg-foreground/5 disabled:pointer-events-none disabled:text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
 
 export function AccountList({
   active,
@@ -26,32 +25,18 @@ export function AccountList({
   onAdd,
   onSignOut,
   onSignOutAll,
-}: {
-  readonly active: Account;
-  readonly accounts: ReadonlyArray<Account>;
-  readonly maxAccounts: number;
-  /** The action under way: an Account's id, or `all`. */
-  readonly busy: string | null;
-  /** The Account Switch under way, and whether it has been long enough to show. */
-  readonly switching: { readonly id: string; readonly shown: boolean } | null;
-  /** Why the last action failed. */
-  readonly failed: string | null;
-  readonly onSwitch: (id: string) => void;
-  readonly onAdd: () => void;
-  readonly onSignOut: () => void;
-  readonly onSignOutAll: () => void;
-}) {
+}: Omit<AccountMenuProps, 'opens'>) {
   const full = accounts.length >= maxAccounts;
   const others = accounts.filter((account) => account.id !== active.id);
   const working = busy !== null || switching !== null;
   const disabled = working && switching?.shown !== false;
   const signingOut = busy === active.id && switching === null;
   return (
-    <div className="flex flex-col gap-1 px-4 pt-1 pb-4 [&_[data-slot=avatar]]:size-10">
-      <h2 className="px-1 pb-2 text-[17px] font-semibold">Accounts</h2>
-      <div className="flex flex-col divide-y divide-border/70 border-y border-border/70">
+    <div className="flex flex-col gap-1 px-4 pt-1 pb-4">
+      <h2 className="px-1 pb-2 text-bar">Accounts</h2>
+      <div className="flex flex-col divide-y divide-border border-y border-border">
         <div className="flex min-h-16 items-center gap-3 px-1">
-          <Face account={active} />
+          <Face account={active} size="lg" />
           <Who account={active} />
           <Check aria-label="Signed in" className="size-4 shrink-0" />
         </div>
@@ -68,14 +53,14 @@ export function AccountList({
               onClick={() => onSwitch(account.id)}
               className={cn(row, 'min-h-16')}
             >
-              <Face account={account} />
+              <Face account={account} size="lg" />
               <Who account={account} />
               {spinning ? <Spinner className="text-muted-foreground" /> : null}
             </button>
           );
         })}
         {full ? (
-          <p className="flex min-h-14 items-center gap-3 px-1 text-sm text-pretty text-muted-foreground">
+          <p className="flex min-h-14 items-center gap-3 px-1 text-caption text-pretty text-muted-foreground">
             <UserPlus aria-hidden="true" className="size-4 shrink-0" />
             This browser holds {maxAccounts} accounts, the most it can. Sign out
             of one to add another.
@@ -139,7 +124,7 @@ export function AccountList({
       {failed !== null ? (
         <p
           role="alert"
-          className="px-1 pt-2 text-sm text-pretty text-destructive"
+          className="px-1 pt-2 text-caption text-pretty text-destructive"
         >
           {failed}
         </p>

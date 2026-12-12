@@ -29,13 +29,13 @@ Four parts, the first three each built only from the ones before it:
    [composition.md](composition.md), which the docs site shows as its
    Composition page.
 
-Twenty-five components so far: Button, Menu, Context menu and Command; Copy button;
+Twenty-six components so far: Button, Menu, Context menu and Command; Copy button;
 Tabs; Field, Input and Select; Checkbox, Radio group and Switch; Segmented
 control; Popover, Dialog and Drawer; Tooltip and Collapsible; Toast and
-Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Fourteen blocks:
-the Sidebar, the Header, the Page and the Tab Bar; the Gallery and the List; Code and Markdown;
-Chat and the Prompt editor; Status dot, Freshness and Stale banner; the
-Thumb Picker.
+Spinner; Skeleton and Empty; Avatar, Badge, Kbd and Scroll area. Sixteen blocks:
+the Sidebar, the Header, the Page and the Tab Bar; the Gallery, the List and the
+Swipe row; Code and Markdown; Chat and the Prompt editor; Status dot, Freshness
+and Stale banner; the Thumb Picker; the Account Switcher.
 
 ## Using it
 

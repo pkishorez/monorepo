@@ -2,7 +2,7 @@
   "name": "@kestack/web-platform",
   "version": "0.0.6",
   "private": false,
-  "description": "The way to build a kestack app on Kabuki Start in one go: its UI, its PWA, Recipes for whole features, and the app's Document and deploy.",
+  "description": "The way to build a kestack app on Kabuki Start in one go: its UI, its PWA, and the app's Document and deploy.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -133,11 +133,6 @@
       "@kestack/source": "./src/pwa/fake/index.ts",
       "types": "./dist/pwa/fake/index.d.ts",
       "default": "./dist/pwa/fake/index.js"
-    },
-    "./recipes/*": {
-      "@kestack/source": "./src/recipes/*/index.ts",
-      "types": "./dist/recipes/*/index.d.ts",
-      "default": "./dist/recipes/*/index.js"
     },
     "./app/document": {
       "@kestack/source": "./src/app/document/index.ts",
