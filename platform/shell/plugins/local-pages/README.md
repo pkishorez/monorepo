@@ -114,3 +114,12 @@ const start = Effect.gen(function* () {
   again, as Capacitor does with its own server path; the bootstrap reads
   `list` first, so it serves the Hub it has without the network.
 - `resetHub` goes back to the built-in page.
+
+### The launch screen
+
+`LocalPagesViewController` on iOS, and the plugin on Android, keep the
+app's launch screen over the web view from the start, so the pages the app
+passes through while it opens never flash. Call `shown` once the page has
+drawn what the user came for, or has something to say, such as a sign-in or
+an error: the launch screen fades away. It also fades by itself after 3
+seconds. On Android it is the app's `@drawable/splash`.

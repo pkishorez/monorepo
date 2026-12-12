@@ -38,6 +38,9 @@ const fakePlugin = (
     resetHub: async () => {
       calls.push(['resetHub', undefined]);
     },
+    shown: async () => {
+      calls.push(['shown', undefined]);
+    },
     ...overrides,
   };
   return { plugin, calls };
@@ -89,6 +92,7 @@ describe('LocalPages', () => {
           removed: yield* pages.remove('todos'),
           hub: yield* pages.useHub('hub'),
           reset: yield* pages.resetHub,
+          shown: yield* pages.shown,
         };
       }),
     );
@@ -99,13 +103,30 @@ describe('LocalPages', () => {
       removed: undefined,
       hub: undefined,
       reset: undefined,
+      shown: undefined,
     });
     expect(calls).toEqual([
       ['install', request],
       ['remove', { name: 'todos' }],
       ['useHub', { name: 'hub' }],
       ['resetHub', undefined],
+      ['shown', undefined],
     ]);
+  });
+
+  it('takes the launch screen away, and asks nothing of an app too old to have one', async () => {
+    const { plugin } = fakePlugin({
+      shown: () =>
+        Promise.reject(
+          Object.assign(new Error('no'), { code: 'UNIMPLEMENTED' }),
+        ),
+    });
+    expect(
+      await run(
+        plugin,
+        Effect.flatMap(local, (pages) => pages.shown),
+      ),
+    ).toBeUndefined();
   });
 
   it('maps rejection codes to reasons', async () => {

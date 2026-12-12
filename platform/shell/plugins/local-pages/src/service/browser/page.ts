@@ -42,4 +42,8 @@ export class LocalPagesWeb extends WebPlugin implements LocalPagesPlugin {
   async resetHub(): Promise<void> {
     return refuse();
   }
+
+  async shown(): Promise<void> {
+    return refuse();
+  }
 }

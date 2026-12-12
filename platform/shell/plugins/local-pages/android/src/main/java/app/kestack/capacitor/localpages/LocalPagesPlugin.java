@@ -2,6 +2,11 @@ package app.kestack.capacitor.localpages;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -32,8 +37,12 @@ public class LocalPagesPlugin extends Plugin {
     private static final String CAPACITOR_PATH = com.getcapacitor.plugin.WebView.CAP_SERVER_PATH;
     private static final String BUILT_IN = "public";
 
+    /** The longest the launch screen stays over the page, when the page never says it has drawn. */
+    private static final long LAUNCH_COVER_AT_MOST_MS = 3000;
+
     private final ExecutorService installs = Executors.newCachedThreadPool();
     private Store store;
+    private View launchCover;
 
     /**
      * Runs while Capacitor makes the bridge, before the first page loads: the
@@ -53,6 +62,47 @@ public class LocalPagesPlugin extends Plugin {
             store.serveHub(dir);
         }
         store.pruneAll();
+        coverWithLaunchScreen();
+    }
+
+    /**
+     * Keeps the app's launch screen, {@code @drawable/splash}, over the web view
+     * until the page calls {@code shown}, so the pages passed on the way never
+     * flash. It lifts by itself after {@link #LAUNCH_COVER_AT_MOST_MS}.
+     */
+    private void coverWithLaunchScreen() {
+        Activity activity = getActivity();
+        int splash = activity.getResources().getIdentifier("splash", "drawable", activity.getPackageName());
+        if (splash == 0) return;
+        activity.runOnUiThread(() -> {
+            ViewGroup root = activity.findViewById(android.R.id.content);
+            if (root == null) return;
+            ImageView cover = new ImageView(activity);
+            cover.setImageResource(splash);
+            cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            cover.setClickable(true);
+            root.addView(cover, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            launchCover = cover;
+            new Handler(Looper.getMainLooper()).postDelayed(this::liftLaunchCover, LAUNCH_COVER_AT_MOST_MS);
+        });
+    }
+
+    private void liftLaunchCover() {
+        View cover = launchCover;
+        if (cover == null) return;
+        launchCover = null;
+        cover.animate().alpha(0f).setDuration(200).withEndAction(() -> {
+            ViewGroup parent = (ViewGroup) cover.getParent();
+            if (parent != null) parent.removeView(cover);
+        });
+    }
+
+    @PluginMethod
+    public void shown(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            liftLaunchCover();
+            call.resolve();
+        });
     }
 
     @PluginMethod

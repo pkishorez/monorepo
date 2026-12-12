@@ -30,6 +30,7 @@ export interface Local {
   readonly urlFor: (name: string) => Effect.Effect<string, LocalPagesError>;
   readonly useHub: (name: string) => Effect.Effect<void, LocalPagesError>;
   readonly resetHub: Effect.Effect<void, LocalPagesError>;
+  readonly shown: Effect.Effect<void>;
 }
 
 export type NoLocalPages = Unavailable<

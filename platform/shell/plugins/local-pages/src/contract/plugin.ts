@@ -53,6 +53,7 @@ export interface LocalPagesPlugin {
   urlFor(options: { name: string }): Promise<{ url: string }>;
   useHub(options: { name: string }): Promise<void>;
   resetHub(): Promise<void>;
+  shown(): Promise<void>;
 }
 
 export const PLUGIN_NAME = 'LocalPages';

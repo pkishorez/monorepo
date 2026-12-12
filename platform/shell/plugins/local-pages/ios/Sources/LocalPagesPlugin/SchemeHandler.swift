@@ -1,5 +1,6 @@
 import Capacitor
 import Foundation
+import UIKit
 import UniformTypeIdentifiers
 import WebKit
 
@@ -104,10 +105,49 @@ public enum LocalPages {
 
 /// Capacitor's own view controller, with the `kestack-page` scheme handler added.
 /// Main.storyboard names it in place of `CAPBridgeViewController`.
+///
+/// It also keeps the app's launch screen over the web view until the page says
+/// it has drawn what the user came for (`LocalPages.shown()`), so the pages it
+/// passes through on the way, the app's first page, the Hub starting and a
+/// frame loading, never flash. It lifts by itself after `launchCoverAtMost`.
 open class LocalPagesViewController: CAPBridgeViewController {
+    open var launchCoverAtMost: TimeInterval { 3 }
+
+    private var launchCover: UIView?
+
     override open func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
         let configuration = super.webViewConfiguration(for: instanceConfiguration)
         LocalPages.register(on: configuration)
         return configuration
+    }
+
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        guard let cover = Self.launchScreen() else { return }
+        cover.frame = view.bounds
+        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(cover)
+        launchCover = cover
+        DispatchQueue.main.asyncAfter(deadline: .now() + launchCoverAtMost) { [weak self] in
+            self?.liftLaunchCover()
+        }
+    }
+
+    /// Fades the launch screen away. Safe to call more than once.
+    public func liftLaunchCover() {
+        guard let cover = launchCover else { return }
+        launchCover = nil
+        UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut], animations: {
+            cover.alpha = 0
+        }, completion: { _ in
+            cover.removeFromSuperview()
+        })
+    }
+
+    private static func launchScreen() -> UIView? {
+        guard let name = Bundle.main.object(forInfoDictionaryKey: "UILaunchStoryboardName") as? String,
+              Bundle.main.path(forResource: name, ofType: "storyboardc") != nil
+        else { return nil }
+        return UIStoryboard(name: name, bundle: .main).instantiateInitialViewController()?.view
     }
 }

@@ -16,7 +16,8 @@ public class LocalPagesPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "urlFor", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "useHub", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "resetHub", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "resetHub", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "shown", returnType: CAPPluginReturnPromise)
     ]
 
     /// Where the Hub's name is kept between launches.
@@ -136,6 +137,13 @@ public class LocalPagesPlugin: CAPPlugin, CAPBridgedPlugin {
         store.serveHub(nil)
         if let builtIn { serve(builtIn) }
         call.resolve()
+    }
+
+    @objc func shown(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            (self.bridge?.viewController as? LocalPagesViewController)?.liftLaunchCover()
+            call.resolve()
+        }
     }
 
     /// Points Capacitor's own server at `dir` and reloads the app's page from it.

@@ -50,6 +50,7 @@ const local = (plugin: LocalPagesPlugin, on: Platform): Local => ({
     ),
   useHub: (name) => call('useHub', () => plugin.useHub({ name })),
   resetHub: call('resetHub', () => plugin.resetHub()),
+  shown: Effect.ignore(Effect.tryPromise(() => plugin.shown())),
 });
 
 const NOT_HERE: Support = { available: false };

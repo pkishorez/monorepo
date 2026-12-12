@@ -111,15 +111,6 @@
       const HUB = 'connect';
       const $ = (id) => document.getElementById(id);
 
-      const show = ({ title, detail = '', failed, busy }) => {
-        $('title').textContent = title;
-        $('detail').textContent = detail;
-        $('failed').textContent = failed ?? '';
-        $('failed').hidden = failed === undefined;
-        $('retry').hidden = failed === undefined;
-        $('busy').hidden = !busy;
-      };
-
       const call = (method, options = {}) => {
         const native = window.Capacitor;
         if (native?.nativePromise === undefined)
@@ -127,6 +118,18 @@
             new Error('This page runs only inside the Connect app.'),
           );
         return native.nativePromise('LocalPages', method, options);
+      };
+
+      // The launch screen stays over this page while it only opens the Hub,
+      // and goes once it has something to say.
+      const show = ({ title, detail = '', failed, busy, says = !busy }) => {
+        $('title').textContent = title;
+        $('detail').textContent = detail;
+        $('failed').textContent = failed ?? '';
+        $('failed').hidden = failed === undefined;
+        $('retry').hidden = failed === undefined;
+        $('busy').hidden = !busy;
+        if (says) call('shown').catch(() => undefined);
       };
 
       const site = () =>
@@ -158,6 +161,7 @@
             title: 'Setting up Connect',
             detail: 'Downloading it to this phone, once.',
             busy: true,
+            says: true,
           });
           const url = await site();
           await call('install', {
