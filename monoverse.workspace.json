@@ -1,7 +1,6 @@
 {
   "$schema": "./devtools/monoverse/workspace.schema.json",
   "commentsNotCleanedYet": [
-    "@kestack/auth-toolkit",
     "@kestack/kabuki",
     "@kestack/std-toolkit",
     "@kestack/use-gesture",
