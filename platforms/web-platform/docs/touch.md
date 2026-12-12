@@ -29,11 +29,9 @@ glossary's: see [CONTEXT.md](../CONTEXT.md) and, for Code, `apps/code/CONTEXT.md
 - A component may opt in to focusing a field as it opens. It then appears at
   once, with no animation, and focuses after it is on screen. iOS moves a
   layer that is still animating when a field inside it takes focus.
-- iOS raises its keyboard only for focus given in a tap, and such a layer is
-  on screen only after it. So the tap that opens it calls `raiseKeyboard`
-  (`recipes/touch-layers`): a stand-in field out of sight takes focus in the
-  tap, and the layer's field takes it from there once on screen, the keyboard
-  staying up.
+- iOS raises its keyboard only for focus given in a tap, and a layer is on
+  screen only after the tap that opens it. So on touch a layer never focuses
+  its field as it opens: the user taps the field.
 - While a field has focus, nothing animates: open, close and resize jump.
 
 ## A drawer or a dialog

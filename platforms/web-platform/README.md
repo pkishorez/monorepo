@@ -12,7 +12,7 @@ It has five modules, each depending only on the ones before it:
 - `theme`: the theme a page shows, kept in one cookie for the whole site and followed by every page and frame on it. `theme` is `createTheme` for a React app; `theme/script` is the script alone, for any page.
 - `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/input` (device, gestures), `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
 - `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras. `pwa/fake` is the New build fake, for fake mode.
-- `recipes/*`: whole features built from `ui-deprecated`: the Account Switcher, Local sign-in, Kabuki's Devtools, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
+- `recipes/*`: whole features built from `ui-deprecated`: the Account Switcher, Kabuki's Devtools and swipe rows.
 - `app`: putting it together: `app/vite` is the one Vite plugin an app lists, `app/document` the Document it passes to `Start.app`, and `app/alchemy` how it is deployed on its Stages.
 
 An app's screen is composed from the blocks rather than given by one: a Sidebar, a Header, a Page and a Tab Bar, put where the app wants them. [examples/shells](./examples/shells) has whole layouts built that way, each a Cosmos fixture (`pnpm dev`) that says when to use it and how to adapt it: sidebar and header, tabs on a phone and a rail on a desktop, header only, and a sidebar with tabs. They are not exported; copy one and change it.
@@ -459,12 +459,6 @@ The Account Switcher of a Kabuki app: a Child of the root page, its View in the 
 | `AccountSwitcherList` | The Account menu as a list for a sheet, such as a Drawer, from the same Instance: the Active Account, the others to switch to, adding one and signing out. Nothing unless signed in.                                    |
 | `CurrentAccount`      | The Capability the root page Provides with `CurrentAccount.layer`, naming `CurrentAccount.capabilities` beside it: who is signed in and the switch on screen as a stream, and Requests to sign in, switch and sign out. |
 
-### `@kestack/web-platform/recipes/local-sign-in`
-
-| Export        | What it does                                                                                  |
-| ------------- | --------------------------------------------------------------------------------------------- |
-| `LocalSignIn` | Asks who to sign in as on the Local Backend, with one-tap presets and an email and name form. |
-
 ### `@kestack/web-platform/recipes/devtools`
 
 The Dock devtools sit in beside a page, and the Dialog that opens them over a page the Dock cannot lay out. Kabuki's Inspector is in [`@kestack/devtools-kabuki/app`](../../devtools/devtools-kabuki/README.md).
@@ -479,27 +473,6 @@ The Dock devtools sit in beside a page, and the Dialog that opens them over a pa
 | Export     | What it does                                                                                                                                                                 |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SwipeRow` | A row one finger swipes aside, left or right, showing what it does behind it; past 40% of its width or on a flick it slides out and closes its gap. A mouse never swipes it. |
-
-### `@kestack/web-platform/recipes/image-viewer`
-
-| Export        | What it does                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ImageViewer` | Shows an image whole over the page, framed on a blurred backdrop, to zoom into: pinch, double tap, the wheel, buttons or `+`, `-`, `0` zoom it, a drag moves it, and a swipe up or down, Escape or a tap on the backdrop close it at once. Given `images` and `onShow`, it says which it shows, "2 of 5", and moves between them by a swipe sideways, its arrows or the arrow keys. Its buttons fade once it is left alone. |
-| `ImageButton` | A thumbnail, or anything given, that opens `ImageViewer` on its image when pressed.                                                                                                                                                                                                                                                                                                                                         |
-
-### `@kestack/web-platform/recipes/touch-layers`
-
-| Export               | What it does                                                                                                                                                                                                                                                                                                                              |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Drawer`             | A layer rising from the bottom, closed by a swipe down or a tap outside, kept above the on-screen keyboard with its head in sight and its focused field scrolled into view.                                                                                                                                                               |
-| `TopDialog`          | A layer under the status bar with a list to search, in what the keyboard leaves seen, never in motion.                                                                                                                                                                                                                                    |
-| `LayerHeader`        | The head of a Drawer or Top Dialog: its title, a way back when given one, and in a Top Dialog a way to close it.                                                                                                                                                                                                                          |
-| `raiseKeyboard`      | Raises the on-screen keyboard in the tap that opens a layer whose field takes focus once it is drawn.                                                                                                                                                                                                                                     |
-| `useVisibleViewport` | The CSS variables a layer fixed to the page sits by: `--visible-top`, `--visible-height`, `--visible-bottom` (what the keyboard hides of the page's foot) and `--visible-safe-bottom`, read on the browser's own viewport and focus events; keeps a focused field in the layer in sight as it takes focus and as the keyboard takes room. |
-| `useKeyboardOver`    | What the keyboard hides of a box in the page's flow, how tall a layer at its foot may be, and whether the keyboard is up; keeps a focused field in the layer in sight.                                                                                                                                                                    |
-| `visibleOf`          | What can be seen and how much the keyboard hides, from the layout viewport's height and `visualViewport`: the measure `useVisibleViewport` uses.                                                                                                                                                                                          |
-| `overBox`            | How much of a box the keyboard hides, and the room above it: the measure `useKeyboardOver` uses.                                                                                                                                                                                                                                          |
-| `SWIPE_DISMISS`      | How far, 80px, or how fast, 500px/s, a swipe down closes a Drawer: for a sheet of an app's own to dismiss alike.                                                                                                                                                                                                                          |
 
 ### `@kestack/web-platform/app/vite`
 
