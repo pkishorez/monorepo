@@ -276,7 +276,7 @@ function AddFilterPicker({
           </Button>
         }
       />
-      <PopoverContent align="start" className="p-0">
+      <PopoverContent align="start">
         <PopoverTitle className="sr-only">Add a filter</PopoverTitle>
         <Command query={query} onQueryChange={setQuery}>
           {stage.kind === 'value' && (
@@ -400,7 +400,7 @@ export function GroupByControl({
             </Button>
           }
         />
-        <PopoverContent align="start" className="p-0">
+        <PopoverContent align="start">
           <PopoverTitle className="sr-only">Group traces</PopoverTitle>
           <Command>
             <CommandInput

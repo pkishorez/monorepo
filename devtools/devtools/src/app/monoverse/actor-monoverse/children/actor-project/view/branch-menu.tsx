@@ -79,7 +79,7 @@ export function BranchMenu({
         </span>
         <ChevronDownIcon className="size-3.5 opacity-70" />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
+      <PopoverContent align="end" className="w-80">
         <Command loop defaultValue={shown ?? null}>
           <CommandInput
             placeholder="Find a branch…"

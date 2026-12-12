@@ -106,7 +106,7 @@ export function PackageMenu({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger {...trigger} />
-      <PopoverContent align="start" className="w-80 p-0">
+      <PopoverContent align="start" className="w-80">
         {list}
       </PopoverContent>
     </Popover>
