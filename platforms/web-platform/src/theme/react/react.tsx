@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import { THEME_ATTRIBUTE } from '../../ui/foundations/shared/index.ts';
 import {
-  THEMES,
   THEME_DEFINITIONS,
   schemeOf,
 } from '../../ui/foundations/tokens/index.ts';
 import type { Theme } from '../../ui/foundations/tokens/index.ts';
+import { isTheme } from '../model/index.ts';
 import { themeScript } from '../script/script.ts';
 import { NAMES } from '../script/runtime.ts';
 
@@ -29,9 +29,6 @@ export interface ThemeState {
   /** Shows `theme`, keeps it, and tells every other tab, app and frame. */
   readonly setTheme: (theme: Theme) => void;
 }
-
-const isTheme = (value: unknown): value is Theme =>
-  THEMES.includes(value as Theme);
 
 const subscribe = (listener: () => void): (() => void) => {
   const observer = new MutationObserver(listener);

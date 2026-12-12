@@ -43,12 +43,9 @@ An app's stylesheet imports `@kestack/web-platform/ui-deprecated/theme/global.cs
 
 ### `@kestack/web-platform/ui-deprecated/theme`
 
-| Export             | What it does                                                                                                            |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `createTheme`      | Makes the app's Theme: `useTheme`, the head `Script` that sets it before paint, and the `StatusBar` strip.              |
-| `FontPreload`      | Preloads Inter's Latin file from the head, the same file `font-inter.css` uses, so the first paint is already in Inter. |
-| `themeFromCookies` | Reads the Theme from a `Cookie` header string; dark when it is missing or unknown.                                      |
-| `THEME_COOKIE`     | The cookie's name, `kui-theme`.                                                                                         |
+| Export        | What it does                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createTheme` | The deprecated UI's Theme, light or dark, kept in `theme`'s cookie: `useTheme`, the head `Script` that sets it before paint, and the `StatusBar` strip. |
 
 ### `@kestack/web-platform/ui-deprecated/theme/*.css`
 
@@ -220,9 +217,12 @@ Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-plat
 
 The theme a React app shows. Its head `Script` carries the runtime from `theme/script`; `useTheme` reads what the runtime put on `<html>` and asks it to switch.
 
-| Export        | What it does                                                                                                                                  |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `createTheme` | Makes the app's theme from its `defaultTheme`: the `Script` for the Document's head, and `useTheme` for its `theme`, `scheme` and `setTheme`. |
+| Export             | What it does                                                                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createTheme`      | Makes the app's theme from its `defaultTheme`: the `Script` for the Document's head, and `useTheme` for its `theme`, `scheme` and `setTheme`. |
+| `FontPreload`      | Preloads Inter's Latin file from the head, the same file `ui/fonts.css` uses, so the first paint is already in Inter.                         |
+| `themeFromCookies` | Reads the theme from a `Cookie` header string, else the fallback it is given, dark by default.                                                |
+| `THEME_COOKIE`     | The cookie's name, `kui-theme`.                                                                                                               |
 
 ### `@kestack/web-platform/theme/script`
 

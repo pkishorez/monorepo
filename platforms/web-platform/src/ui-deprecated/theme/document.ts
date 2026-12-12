@@ -1,4 +1,4 @@
-import { THEME_COLORS, type Theme } from './model.ts';
+import { THEME_COLORS, THEME_COOKIE, type Theme } from './model.ts';
 
 const freezeTransitions = (): (() => void) => {
   const style = document.createElement('style');
@@ -34,4 +34,4 @@ export const applyThemeToDocument = (theme: Theme, freeze = false): void => {
 };
 
 export const bootstrapSource = (initialTheme: Theme): string =>
-  `(function(){try{var n='kui-theme',m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)')),t=m?decodeURIComponent(m[1]):'${initialTheme}';if(t!=='light'&&t!=='dark')t='dark';var c=t==='dark'?'${THEME_COLORS.dark}':'${THEME_COLORS.light}',r=document.documentElement;r.classList.toggle('dark',t==='dark');r.setAttribute('data-theme',t);r.style.colorScheme=t;r.style.backgroundColor=c;document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){e.setAttribute('content',c)})}catch(e){}})()`;
+  `(function(){try{var n='${THEME_COOKIE}',m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)')),t=m?decodeURIComponent(m[1]):'${initialTheme}';if(t!=='light'&&t!=='dark')t='dark';var c=t==='dark'?'${THEME_COLORS.dark}':'${THEME_COLORS.light}',r=document.documentElement;r.classList.toggle('dark',t==='dark');r.setAttribute('data-theme',t);r.style.colorScheme=t;r.style.backgroundColor=c;document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){e.setAttribute('content',c)})}catch(e){}})()`;

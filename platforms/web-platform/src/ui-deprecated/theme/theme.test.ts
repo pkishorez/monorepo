@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { themeFromCookies } from './cookie.ts';
 import { applyThemeToDocument } from './document.ts';
 import { setThemeValue } from './store.ts';
 
@@ -13,19 +12,6 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.unstubAllGlobals());
-
-describe('theme cookies', () => {
-  it('defaults missing and invalid values to dark', () => {
-    expect(themeFromCookies(undefined)).toBe('dark');
-    expect(themeFromCookies('kui-theme=system')).toBe('dark');
-  });
-
-  it('finds a valid theme among other cookies', () => {
-    expect(themeFromCookies('session=abc; kui-theme=light; flag=1')).toBe(
-      'light',
-    );
-  });
-});
 
 describe('theme document integration', () => {
   it('updates the class, color scheme and live status-bar color together', () => {

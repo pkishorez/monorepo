@@ -3,7 +3,7 @@ import { Start } from '@kestack/kabuki/start';
 import type { DocumentProps } from '@kestack/kabuki/start/types';
 import { Pwa, PwaHead, type PwaPrompts } from '../../pwa/page/index.ts';
 import { DEVICE_SCRIPT } from '../../ui/foundations/device/index.ts';
-import { FontPreload } from '../../ui-deprecated/theme/index.ts';
+import { FontPreload } from '../../theme/font/index.ts';
 
 // Drawn under the notch and home bar, which the App Shell pads for; the
 // on-screen keyboard shrinks the page rather than covering it; and never

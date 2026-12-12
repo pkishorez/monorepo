@@ -1,4 +1,5 @@
 import type { Theme } from '../../ui/foundations/tokens/index.ts';
+import { THEME_COOKIE } from '../model/model.ts';
 
 /*
  * The one piece of code that keeps a page's theme. It runs from the
@@ -40,7 +41,7 @@ import type { Theme } from '../../ui/foundations/tokens/index.ts';
 /** The names the runtime and the React side agree on. */
 export const NAMES = {
   /** The cookie the pick is kept in. */
-  cookie: 'kui-theme',
+  cookie: THEME_COOKIE,
   /** The window event that asks the runtime to switch, with the theme as its detail. */
   switch: 'ui-theme:switch',
   /** The window event that stops an earlier runtime on the same page. */
