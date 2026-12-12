@@ -9,7 +9,7 @@ DevTools is now one Kabuki app made of three Tools: Lotel, Monoverse and Kabuki.
 - Read traces, logs and Kabuki Sessions through the MCP tools at `/mcp`. The `devtools` command now only serves.
 - Stop using the `list-traces`, `get-trace`, `kabuki` and `skills` commands, the `--url` option and `DEVTOOLS_URL`. They are gone, as is the shipped `devtools` skill.
 - Call each Tool's RPC at its own path: `/rpc/lotel` and `/rpc/monoverse`. `/rpc` and `/story-evidence` no longer answer.
-- Set source roots with `sourceRoots` in a Package's `monoverse.json`. `laymos.config.json` is no longer read.
+- Name the folders to check as `areas` in a Package's `monoverse.json`. `laymos.config.json` is no longer read.
 - Monoverse no longer opens Packages in Laymos and shows no Stories.
 - Pick the branch in the Monoverse view. Projects no longer have labels or a Worktree choice when picked.
 - Save your Lotel filters again. They are kept under new keys, so filters saved before are lost once.
@@ -35,10 +35,12 @@ DevTools is now one Kabuki app made of three Tools: Lotel, Monoverse and Kabuki.
 - That view has a resizable divider. Arrow keys and swipes move between files.
 - A Package with a `monoverse.json` is checked on the server by `@kestack/monoverse`, the same engine as `monoverse lint`. It runs on any branch, in a worker thread.
 - Each Violation carries the CLI's message, line and column. Counts show on every file, folder and Package.
-- An import that a door or an exception lets through is shown as an Exception.
+- Modules of a Package that import each other in a cycle are a Violation, with the cycle's path.
+- An import that a door or an exception lets through is shown as an Exception, with the reason its `monoverse.json` gives.
+- A Package's Warnings, such as too many doors and exceptions, are listed with the selection.
 - The view settings choose which Connections are drawn: Violations, Exceptions and Allowed.
 - The tree marks leaves: folders that import nothing outside themselves, with a leaf score.
-- The tree marks doors and how many folders use each.
+- The tree marks doors, folders and files, and how many folders use each.
 - The tree shows how many outside folders a folder reaches.
 - Double-clicking a folder, or Show alone, shows it alone with a trail back up. The outside folders it connects to are dimmed, or hidden by a setting.
 - From 1200px wide, two side panels hold the project, selection, Packages, Branch, Compare to, Changes and the view settings.

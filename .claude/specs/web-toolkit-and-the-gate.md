@@ -21,7 +21,7 @@ kestack needs one opinionated Web Toolkit an app is built from, with a Gate both
 
 ## Requirements
 
-1. web-toolkit's layers, bottom to top: `theme`, `feedback`, `input`, `components`, `form`, `recipes`, `client`, `pwa`; `server` beside them. Each layer is one subpath, checked by Laymos.
+1. web-toolkit's layers, bottom to top: `theme`, `feedback`, `input`, `components`, `form`, `recipes`, `client`, `pwa`; `server` beside them. Each layer is one subpath, checked by Monoverse.
 2. `theme` depends on nothing; the Theme's TanStack Start server function belongs to `client`.
 3. `feedback` is sound, mirroring expo-toolkit's haptics layer.
 4. `input` holds touch-versus-keyboard detection with its pre-paint script and CSS variants (`touch:`, `keyboard:`), the web part of `@kestack/use-gesture`, and `@kestack/use-keys`.
@@ -55,7 +55,7 @@ kestack needs one opinionated Web Toolkit an app is built from, with a Gate both
 31. The Frame knows nothing of sign-in; the app fills its slots (the User Switcher's place in the Sidebar) and wraps them in `<SignedIn>`.
 32. The PublicApi (no Authz, over the Backend Lifetime's connection) and UserApi (Authz, over the Session Lifetime's) split is the documented convention; one group with Authz stays valid.
 33. auth-toolkit's sign-in-service screens (consent, grants, scopes, session list, and the rest of `blocks/auth` except Local Sign-In and the Account Switcher) move into auth-toolkit, next to its sign-in app.
-34. The devtools-only blocks (laymos, otel-trace-viewer with its trace model and presentation, monoverse, flow-swimlane, devtools-panel) move to a private `@devtools/ui` at `devtools/ui`, a devDependency of `@kestack/devtools`, bundled at build time and built on web-toolkit.
+34. The devtools-only blocks (otel-trace-viewer with its trace model and presentation, monoverse, flow-swimlane, devtools-panel) move to a private `@devtools/ui` at `devtools/ui`, a devDependency of `@kestack/devtools`, bundled at build time and built on web-toolkit.
 35. expo-toolkit renames `patterns` to `recipes`; it gives the Gate its platform pieces and React wiring as web-toolkit does.
 36. Ledger's reusable web code moves in the same change: device detection to `input`; thumb picker, key bar, swipe row, user switcher and Sidebar keys to `recipes`; sound to `feedback`; the `/rpc` handler and Worker entry to `server`; splash and head setup to `pwa`/`client`.
 37. Every app switches over in one change; `@kestack/ui-toolkit` and `@kestack/pwa-toolkit` are deleted, not deprecated.
@@ -66,7 +66,7 @@ kestack needs one opinionated Web Toolkit an app is built from, with a Gate both
 
 **Responsibility.** The one Toolkit for web apps: UI, input, forms, Recipes, the optional PWA, and the opinionated client and server setup that connects auth-, rpc- and std-toolkit for the web.
 
-**Change.** Created from ui-toolkit (less the devtools-only and sign-in-service blocks), pwa-toolkit, use-gesture's web part, use-keys, and Ledger's reusable web code. Built to `dist/`. Laymos layers and layer graph as in Requirements 1–11.
+**Change.** Created from ui-toolkit (less the devtools-only and sign-in-service blocks), pwa-toolkit, use-gesture's web part, use-keys, and Ledger's reusable web code. Built to `dist/`. Monoverse areas and their imports as in Requirements 1–11.
 
 **Public behavior.** One subpath per layer. A new app: defines its API and handlers, its Session Lifetime, calls the `client` setup with them, uses its root document, composes `<SignedIn>`/`<SignedOut>` and the Frame, serves through `server`, and optionally adds `pwa`.
 
@@ -84,7 +84,7 @@ kestack needs one opinionated Web Toolkit an app is built from, with a Gate both
 
 **Dependencies.** auth-toolkit (Gate, auth clients, Authz), rpc-toolkit (transports), std-toolkit (db, sync, browser platform), TanStack Start, `@kestack/use-gesture` core.
 
-**Testing.** Layer graph passes Laymos; an app without `pwa` emits no service worker or manifest; `<SignedIn>` subtree remounts on an Account Switch and nothing outside it does; `useSession()` throws outside `<SignedIn>`; Recipes render signed out; Sheet picks dialog or drawer by device; the server routes `/rpc` and pages.
+**Testing.** Layer graph passes Monoverse; an app without `pwa` emits no service worker or manifest; `<SignedIn>` subtree remounts on an Account Switch and nothing outside it does; `useSession()` throws outside `<SignedIn>`; Recipes render signed out; Sheet picks dialog or drawer by device; the server routes `/rpc` and pages.
 
 ### Gate (auth-toolkit, new `./gate`)
 

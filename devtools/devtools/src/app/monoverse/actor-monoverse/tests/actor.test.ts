@@ -82,7 +82,13 @@ const monorepo: Workspace = {
       path: 'apps/web',
       private: true,
       dependencies: [{ name: '@me/core', kinds: ['runtime'] }],
-      check: { _tag: 'Checked', violations: [], excepted: [], doors: [] },
+      check: {
+        _tag: 'Checked',
+        violations: [],
+        warnings: [],
+        excepted: [],
+        doors: [],
+      },
     },
   ],
   cycles: [],
@@ -112,10 +118,11 @@ const contents = (path: string): PackageContents => {
   return {
     path,
     files: [at('src/index.ts'), at('src/app/actor.ts'), at('README.md')],
-    sourceRoots: [at('src')],
+    areas: [at('src')],
     imports: [[at('src/app/actor.ts'), at('src/index.ts')]],
     check: {
       _tag: 'Checked',
+      warnings: [],
       excepted: [],
       doors: [],
       violations: [

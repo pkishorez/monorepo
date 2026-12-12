@@ -61,7 +61,7 @@ export function readPackage(root: string, branch: string | null, path: string) {
         message: 'No package.json in this folder.',
       });
     }
-    const sourceRoots = yield* sourceRootsOf(snapshot, files, base);
+    const areas = yield* areasOf(snapshot, files, base);
     const answer = yield* engineOnDisk(snapshot, base, {
       files: all,
       packages: files.includes(joinPath(base, configFile)) ? [base] : [],
@@ -72,7 +72,7 @@ export function readPackage(root: string, branch: string | null, path: string) {
     const imports = fileGraph(files, (file) => found.get(file) ?? []);
     const check: Check =
       report === undefined ? { _tag: 'Unchecked' } : checkOf(report.result);
-    return { path: base, files, sourceRoots, imports, check };
+    return { path: base, files, areas, imports, check };
   });
 }
 
@@ -125,6 +125,12 @@ function checkOf(result: PackageResult): Check {
             message,
           }),
         ),
+        warnings: result.warnings.map(({ file, line, column, message }) => ({
+          from: file,
+          line,
+          column,
+          message,
+        })),
         excepted: result.excepted.map(
           ({ file, line, column, to, by, message }) => ({
             from: file,
@@ -140,7 +146,7 @@ function checkOf(result: PackageResult): Check {
   }
 }
 
-function sourceRootsOf(
+function areasOf(
   snapshot: Snapshot,
   files: ReadonlyArray<string>,
   base: string,
@@ -153,7 +159,7 @@ function sourceRootsOf(
         : undefined;
       const read = text === undefined ? undefined : parseConfig(text);
       if (read === undefined || !read.ok) return [base];
-      return read.config.sourceRoots.map((root) => joinPath(base, root));
+      return read.config.areas.map(({ folder }) => joinPath(base, folder));
     },
     catch: (cause) =>
       new WorkspaceReadError({

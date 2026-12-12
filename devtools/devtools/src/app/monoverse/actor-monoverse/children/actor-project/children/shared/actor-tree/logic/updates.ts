@@ -78,7 +78,7 @@ export const updates: UpdatesOf<typeof TreeShape> = {
       _tag: 'Viewed',
       path,
       files,
-      sourceRoots: props.sourceRoots,
+      areas: props.areas,
     },
   }),
 };

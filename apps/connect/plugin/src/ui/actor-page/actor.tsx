@@ -1,0 +1,114 @@
+import { Effect, Stream } from 'effect';
+import { Actor } from '@kestack/kabuki';
+import { View } from '@kestack/kabuki/react';
+import type { ViewOf } from '@kestack/kabuki/react/types';
+import type { AnyActor, Instance } from '@kestack/kabuki/types';
+import { Computers, Picked } from '../shared/index.js';
+import { Saved } from '../shared/index.js';
+import { About, AboutView } from './children/actor-about/index.js';
+import {
+  givenOf,
+  initOf,
+  PageShape,
+  type Place,
+  placesOf,
+  releaseOf,
+  savedArgsOf,
+  servedOf,
+  type Shows,
+  updatingNamesOf,
+  updates,
+  workers,
+} from './logic/index.js';
+import { Body } from './view/index.js';
+
+interface Given {
+  readonly one: {
+    readonly computer: Place;
+    readonly computers: ReadonlyArray<Place>;
+  };
+  readonly all: { readonly computers: ReadonlyArray<Place> };
+}
+
+export type AppOf<A extends AnyActor, S extends Shows> = [
+  Instance<A>['props'],
+] extends [void]
+  ? ViewOf<A>
+  : Given[S] extends Instance<A>['props']
+    ? ViewOf<A>
+    : never;
+
+const makePage = (options: {
+  readonly title: string;
+  readonly shows: Shows;
+  readonly App: ViewOf<AnyActor>;
+}) => {
+  const { App } = options;
+  const Page = PageShape.build({
+    init: initOf(options),
+    on: updates,
+    workers,
+    data: {
+      computers: Computers.follow(() => ({})),
+      picked: Picked.follow(() => ({})),
+      saved: {
+        args: savedArgsOf,
+        read: ({ args, set }) =>
+          Effect.flatMap(Saved, ({ among }) =>
+            Stream.runForEach(among(args.computers), set),
+          ),
+      },
+    },
+    children: {
+      about: Actor.child(About, {
+        while: ({ model }) => model.drawer.tab === 'about',
+        props: (data) => ({
+          title: data.model.title,
+          device: data.model.device,
+          names: placesOf(data).map(({ id, name }) => ({ id, name })),
+          served: servedOf(data),
+          release: releaseOf(data),
+          updating: updatingNamesOf(data),
+        }),
+      }),
+    },
+    states: {
+      Shown: {
+        children: {
+          app: Actor.child(App.actor, {
+            props: givenOf,
+            emits: {
+              ComputerPicked: ({
+                computer,
+              }: {
+                readonly computer: string;
+              }) => ({
+                _tag: 'Picked' as const,
+                computer,
+              }),
+            },
+          } as never),
+        },
+      },
+    },
+  });
+  return View.make(Page, (self) => (
+    <Body
+      {...self}
+      about={
+        self.children.about === undefined ? null : (
+          <AboutView instance={self.children.about} />
+        )
+      }
+      app={
+        self._tag === 'Shown' ? (
+          <App instance={self.children.app as never} />
+        ) : null
+      }
+    />
+  ));
+};
+
+export type PageView = ReturnType<typeof makePage>;
+
+export const pageOf: typeof makePage = makePage;

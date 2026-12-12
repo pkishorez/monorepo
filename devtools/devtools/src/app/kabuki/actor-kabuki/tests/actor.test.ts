@@ -1,5 +1,5 @@
-import { Effect, Layer, Queue, Schema } from 'effect';
-import type { Scope } from 'effect';
+import { Effect, Queue, Schema } from 'effect';
+import type { Scope, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Actor, Runtime } from '@kestack/kabuki';
 import type { Instance } from '@kestack/kabuki/types';

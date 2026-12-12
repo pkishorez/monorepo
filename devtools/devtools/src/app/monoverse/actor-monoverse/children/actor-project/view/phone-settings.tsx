@@ -1,4 +1,4 @@
-import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import {
   GitBranchIcon,
   GitCompareArrowsIcon,
@@ -24,11 +24,12 @@ export function PhoneGitSettings(props: GitControlsProps) {
   const changesProblem = changes ? props.changesProblem : null;
   return (
     <SettingsSheet
+      typed
       title="Settings"
       {...(changesProblem !== null
         ? { icon: <TriangleAlertIcon className="size-4 text-destructive" /> }
         : on && props.reading
-          ? { icon: <Spinner className="size-4" /> }
+          ? { icon: <Spinner /> }
           : {})}
     >
       <SettingRow label="Branch">

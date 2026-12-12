@@ -7,22 +7,10 @@ import {
   SegmentedControlItem,
 } from '@kestack/web-platform/ui/components/segmented-control';
 import { BellIcon, XIcon } from 'lucide-react';
-import { DELAYS, Pages } from '../../shared/pages/index.ts';
-import { DOCS } from '../docs/index.ts';
+import { DELAYS, NOTIFICATION_TARGETS, Pages } from '../../pages/index.ts';
+import { DOCS } from './shared/docs/index.ts';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import {
-  CARD,
-  Card,
-  Empty,
-  Feature,
-  Hint,
-  Section,
-} from '../components/index.ts';
-
-/*
- * Allow, then a note to send now or in a few seconds, and the ones still
- * waiting for their time, each with a way to cancel it.
- */
+import { CARD, Card, Empty, Feature, Hint, Section } from './shared/index.ts';
 
 const WHEN: Record<(typeof DELAYS)[number], string> = {
   0: 'Now',
@@ -70,6 +58,29 @@ export const NotificationsView = View.make(
                   send({ _tag: 'TitleTyped', title: event.currentTarget.value })
                 }
               />
+            </Field>
+            <Field>
+              <FieldLabel>Opens screen when tapped</FieldLabel>
+              <div className="flex flex-wrap gap-2">
+                {NOTIFICATION_TARGETS.map((target) => {
+                  const selected = model.deepLink === target.path;
+                  return (
+                    <Button
+                      key={target.path}
+                      type="button"
+                      variant={selected ? 'primary' : 'secondary'}
+                      disabled={!sends}
+                      aria-pressed={selected}
+                      onClick={() =>
+                        send({ _tag: 'TargetPicked', deepLink: target.path })
+                      }
+                    >
+                      {target.label}
+                    </Button>
+                  );
+                })}
+              </div>
+              <Hint className="font-mono">{model.deepLink}</Hint>
             </Field>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <SegmentedControl

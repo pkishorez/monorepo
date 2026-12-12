@@ -11,12 +11,10 @@ import {
   type Form,
 } from '@slides/kit';
 
-/** Deploys per month, January to December (an illustrative team). */
 export const months = [
   148, 172, 190, 205, 231, 214, 189, 262, 288, 301, 334, 313,
 ];
 
-/** Lead time falling across the year: a glowing ribbon that drops from left to right. */
 const leadTime = (): Form =>
   forms.points((_, __, random) => {
     const along = random();
@@ -24,7 +22,6 @@ const leadTime = (): Form =>
     const fall =
       4.2 * Math.exp(-along * 3.2) + 0.25 + Math.sin(along * 22) * 0.12;
     const width = (random() - 0.5) * 0.12;
-    // Most particles on the line, a few dropping to the floor as a curtain under it.
     const curtain = random() < 0.35;
     const y = curtain ? random() * fall : fall + width;
     return [
@@ -35,7 +32,6 @@ const leadTime = (): Form =>
     ];
   }, 41);
 
-/** A donut chart lying in space: four teams, a gap between each. */
 export const teams = [0.38, 0.27, 0.21, 0.14];
 const donut = (): Form =>
   forms.points((_, __, random) => {
@@ -100,14 +96,14 @@ export const shapes = {
   ),
 };
 
-const floorVertex = /* glsl */ `
+const floorVertex = `
 varying vec3 vWorld;
 void main() {
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }`;
 
-const floorFragment = /* glsl */ `
+const floorFragment = `
 uniform float uTravel;
 uniform vec3 uPointer;
 uniform vec3 uLine;
@@ -132,7 +128,6 @@ void main() {
 const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const caster = new THREE.Raycaster();
 
-/** The endless neon floor. It scrolls toward us as the deck moves on, and the pointer is a torch on it. */
 function Floor() {
   const world = useWorld();
   const pointer = usePointer(0.3);
@@ -167,7 +162,7 @@ function Floor() {
   );
 }
 
-const sunFragment = /* glsl */ `
+const sunFragment = `
 varying vec2 vUv;
 void main() {
   vec2 p = vUv - 0.5;
@@ -183,15 +178,12 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/** A striped sun low on the horizon. */
 function Sun() {
   return (
     <mesh position={[0, 7, -125]}>
       <planeGeometry args={[46, 46]} />
       <shaderMaterial
-        vertexShader={
-          /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
-        }
+        vertexShader={`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`}
         fragmentShader={sunFragment}
         transparent
         depthWrite={false}

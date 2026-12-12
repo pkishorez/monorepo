@@ -1,7 +1,7 @@
 # Writing the docs
 
 How the site is organized, and how to write one page of it. Read this before
-adding or changing any page under `src/client/docs`.
+adding or changing any page under `src/client/views/<package>/articles`.
 
 ## The shape of the site
 
@@ -23,7 +23,7 @@ ke stack                    the home page: one line, then a chapter per package
 ```
 
 - **Package.** A package of the stack with docs to read: kabuki and
-  std-toolkit. It is listed in `src/shared/content/packages.ts` with one
+  std-toolkit. It is listed in `src/pages/shared/content/packages.ts` with one
   word for what it is (`kind`), a one-sentence `pitch` and its table of
   contents. It gets a chapter on the home page, a landing page and a
   sidebar; the sidebar, search, pager and page view are shared, and read
@@ -54,10 +54,10 @@ The table of contents is TypeScript; the words are MDX. kabuki's is shown;
 std-toolkit's is the same under `std-toolkit`.
 
 ```
-src/shared/content/kabuki.ts           the table of contents: sections, pages, titles, summaries
-src/client/docs/
-  kabuki/
-    kabuki.ts                          every written page, by slug
+src/pages/shared/content/kabuki.ts     the table of contents: sections, pages, titles, summaries
+src/client/views/
+  kabuki/articles/
+    articles.ts                        every written page, by slug
     get-started/                       one folder per section: get-started, core, react, routing, start, demos
       quick-start/                     one folder per page, named by its slug
         quick-start.mdx                the page's words
@@ -72,23 +72,23 @@ src/client/docs/
   folder for everything only it uses. Nothing in `components/` is imported by
   another page. A demo the pages of one Part share lives in a folder named
   for it under that Part, beside its pages, as routing's `shop/` does. A
-  component pages of different Parts need moves to `src/client/components`,
-  unless only one package uses it: then it lives in that package's folder,
+  component pages of different Parts need moves to `src/client/views/shared`,
+  unless only one package uses it: then it lives in that package's `articles`,
   as std-toolkit's `live-table/` does.
 - The title and the one-line summary are in the table of contents, not in the
   MDX. The page draws them above its words, and the server uses them for the
   page's metadata.
 - Only written pages are in the table of contents: no placeholders, no
-  "soon". Every page in it is registered in `kabuki.ts`, or it does not
+  "soon". Every page in it is registered in `articles.ts`, or it does not
   compile.
 
 ## Adding a page
 
 1. Add it to its section and group in the package's table,
-   `src/shared/content/<package>.ts`: `slug`, `title`, `summary`.
-2. Make its folder, `src/client/docs/<package>/<section>/<slug>/`, with
-   `<slug>.mdx`.
-3. Register it in `src/client/docs/<package>/<package>.ts`.
+   `src/pages/shared/content/<package>.ts`: `slug`, `title`, `summary`.
+2. Make its folder,
+   `src/client/views/<package>/articles/<section>/<slug>/`, with `<slug>.mdx`.
+3. Register it in `src/client/views/<package>/articles/articles.ts`.
 
 ## An std-toolkit page
 
@@ -143,14 +143,14 @@ Write it the way you would explain it to a friend:
   ask. Never dry.
 - Sentences of about 15 words or fewer. One idea per paragraph.
 - A term of kabuki's language is **bold** the first time a page uses it,
-  in the words of `packages/kabuki/CONTEXT.md`.
+  in the words of `foundation/kabuki/CONTEXT.md`.
 - Everything in kabuki is declarative: say what is written down, not what
   to call.
 
 ## Pictures
 
-A picture is a small animated drawing, built from `src/client/components`'
-picture parts: `useSteps` to loop through still steps, `Box`, `Pill`,
+A picture is a small animated drawing, built from the picture parts in
+`src/client/views/shared/examples`: `useSteps` to loop through still steps, `Box`, `Pill`,
 `Message`, `Roll`, `Flash` and `Cursor`. It lives in its page's
 `components/` folder. One thing moves at a time; each step is a cause and
 what it changes. With reduced motion it holds one step that tells the
@@ -221,6 +221,11 @@ With reduced motion it starts paused at step 1.
   - `<Callout title="…">` is a note beside the text. Use one per page, for
     Remember.
 
+## Comments
+
+A file a page shows with `file=` may hold comments, for the reader. Every other
+file has none: say it with a name, or in [story.md](./story.md).
+
 ## Live demos
 
 A demo is the page's own kabuki app, in its `components/` folder:
@@ -239,6 +244,6 @@ A demo is the page's own kabuki app, in its `components/` folder:
 ## Checks
 
 ```bash
-pnpm --filter docs lint   # types, including the registry of written pages, and the layer rules
+pnpm --filter docs lint   # types, including the registry of written pages, and which part may import which
 pnpm --filter docs test   # every link from a page to the site names a page
 ```

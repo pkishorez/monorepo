@@ -1,0 +1,205 @@
+# Security: why each rule is as it is
+
+The rules that keep a sign-in safe, each with its reason and the file that
+holds it. The [story](./story.md) says how the parts fit together, the
+[decisions](./adr/) say what was weighed, and
+[Auth Worker configuration](./auth-worker-configuration.md) lists every
+endpoint and option.
+
+## No page ever holds a token
+
+A bad script in a page can take whatever the page can read. So a page reads
+no token: its credential is a cookie only the browser handles
+([ADR 0019](./adr/0019-browser-callers-are-same-site-and-never-hold-tokens.md)).
+
+better-auth hands a token back in several places: `session.token` in
+`get-session`, `list-sessions` and `list-device-sessions`, `token` after a
+sign-in, and the bearer plugin's `set-auth-token` header.
+`service/browser/no-tokens.ts` takes it out of every response that leaves the
+worker. Three sets of addresses are left alone, as they issue a credential on
+purpose to a program that is not a page:
+
+- `/device/token`: a device's own token, after Device Login.
+- `/oauth2/`: the tokens of another company's app.
+- `/dash/`: better-auth's hosted dashboard.
+
+What the pages read inside the worker (`BrowserReads` in
+`service/browser/browser-api.ts`) and what their Loaders answer never carries
+one either: an Account is its User, and a sign-in is named by its id.
+
+## Who may call which endpoint
+
+`service/browser/callers.ts` decides this before anything else runs
+([ADR 0018](./adr/0018-three-caller-kinds-four-doors.md)).
+
+- **Only the Auth Worker's own pages may approve or revoke.** Every site under
+  the Shared Cookie Domain is trusted to list, switch and sign out Accounts.
+  Not more: another site's script could otherwise start a Device Login and
+  approve it itself, for an Account of this browser. better-auth's own
+  `/device/approve`, `/device/deny` and `/oauth2/consent` are on the list too,
+  since the pages reach them only through `/device/answer` and
+  `/consent/answer`.
+- **A browser may not call a device's endpoints.** `/device/code` and
+  `/device/token` are for programs. Page code that could call them would get a
+  token. A browser is known by its `Origin` or `Sec-Fetch-Site` header, which
+  a program does not send.
+- **A change must come from a trusted origin.** Every `POST` of the worker's
+  own endpoints needs one under the Shared Cookie Domain. `http` counts only
+  when the worker itself runs on `http`, on a developer's computer.
+
+## Acting as the right Account
+
+Several Accounts share one browser, and any tab may switch.
+
+- **The Home Page's removals name the Account they are for.** When another tab
+  has switched since the lists were drawn, the worker answers
+  `account_changed` and changes nothing.
+- **Approving as another Account switches nothing.** The worker finds that
+  Account's session in this browser's own cookies and acts with it on the
+  server. Neither the token nor the switch reaches the page.
+- **A device's code is looked up without claiming it.** better-auth's own
+  `GET /device` gives a code to whoever is active, so the worker reads the
+  record itself and claims it only on the answer, for the Account picked. A
+  code that another Account of this same browser claimed is handed to the
+  picked one. A code anyone else claimed stays theirs.
+- **Consent goes through the whole handler**, not an in-process call: the
+  provider's authorize step needs a real request. Only the signed parameters
+  of the page's query are sent on.
+
+## A native app signing in
+
+Google refuses to sign in inside a web view, so a native app opens the
+system's sign-in sheet, whose cookies are not the web view's. The sheet ends on
+a one-time code that the page trades for a cookie of its own. The whole flow
+is in
+[ADR 0025](./adr/0025-a-native-app-signs-its-web-view-in-through-the-system-sheet-and-a-pkce-bound-code.md).
+In `service/browser/native-sign-in.ts` and `client/browser/cookie-source.ts`:
+
+- **Only the page that asked can use the code.** The page makes a secret
+  (the PKCE verifier) and sends only its SHA-256 hash, the challenge. The
+  secret never leaves the page, so a code caught on the way is useless.
+- **The sheet always signs someone in afresh.** A code is made only for a
+  sign-in newer than the sheet's start. An app that claims the same scheme
+  cannot open the sheet and silently take whoever is signed in there.
+- **A start lasts ten minutes and a code three.** Each is used once, and one
+  wrong try spends the code.
+- **The database holds only the code's hash**, so a copy of the table redeems
+  nothing.
+- **An unlisted scheme gets the Error Page.** The sheet is never sent to a
+  scheme the deployment does not list, and a listed one is never a web one
+  ([RFC 8252 §7.1](https://www.rfc-editor.org/rfc/rfc8252#section-7.1)).
+- **Redeeming makes a new sign-in**, so signing out of the app leaves the
+  sheet's alone, and the other Accounts here stay.
+- **The plugin's redeem endpoint can only be called on the server.** It needs
+  better-auth's own context to set the cookie beside the others;
+  `/native/redeem` is the one way to it.
+- **A Device redeems from anywhere, and gets no cookie.** A native app that
+  serves its own pages is a Device
+  ([ADR 0026](./adr/0026-a-native-app-that-serves-its-own-pages-is-a-device.md)).
+  With `as: "device"` the redeem needs no trusted origin, because the
+  verifier is the proof, and it ignores any cookie sent with it: it answers
+  only the new Sign-in's token.
+- **A Device's page origins get CORS on three endpoints only**:
+  `/get-session`, `/sign-out` and `/native/redeem`, never with credentials.
+  The cookie never reaches such a page, and nothing that reads or changes
+  the cookie's Accounts answers it.
+
+## Where a page may send you
+
+A `return_to` is followed only to a path on the Auth Worker, or to an app
+under the Shared Cookie Domain (`worker/pages/api/addresses.ts`). A browser
+drops tabs and newlines inside an address and reads `\` as `/`, so
+`/<tab>/evil.example` would leave the site. An address that carries any of
+them is refused, not cleaned.
+
+The brand's accent is written into a page's CSS, so `frame.tsx` drops every
+character that could end the rule.
+
+## Other companies' apps
+
+- **They register themselves**
+  ([ADR 0009](./adr/0009-mcp-clients-register-themselves.md)). better-auth
+  files one as `web` unless told, and `web` forbids the plain `http` address on
+  the same computer that tools such as the MCP Inspector come back to.
+  `client-registration.ts` files an app with only such addresses as a native
+  one.
+- **Reading an app's own description never follows a redirect.** The plugin
+  asks for `redirect: 'error'`, which Cloudflare refuses. With `'manual'` the
+  redirect comes back as the answer, and the plugin refuses anything but a 200
+  (`client-metadata-fetch.ts`).
+- **Removing access also ends its tokens.** better-auth deletes only the
+  Grant, so `grant-revocation.ts` removes the tokens too, and the worker's own
+  revoke does the same. The Grant is gone by the time the second step runs, so
+  the first step remembers it. An Access Token already given out still works
+  until it expires, an hour at most.
+
+## The app's server
+
+In `app/server`, which asks the Auth Worker who each caller is:
+
+1. **Nobody** is refused first, with a 401.
+2. **The wrong Account** next, with a 409: the cookie's Active Account is not
+   the one the page named in `expect-user`. Nothing runs as the wrong person.
+   A caller with a token names its Account by the token, so for it the header
+   is ignored.
+3. **The app's own rule** last, with a 403.
+
+Other things it keeps to:
+
+- **A token is never followed by the cookie.** A call with a token that names
+  nobody is nobody, even when a good cookie came along.
+- **Only the credential and the `x-forwarded-*` headers go to the Auth
+  Worker.** The rest of the request is the app's own business.
+- **No answer is not "nobody".** better-fetch returns an error instead of
+  throwing it, so an error there counts as the Auth Worker being away: a 503,
+  not a sign-out ([ADR 0002](./adr/0002-http-verification-failures-use-503.md)).
+- **An Access Token is checked here, without asking**
+  ([ADR 0007](./adr/0007-access-tokens-are-verified-locally-against-jwks.md)).
+  A token that is not valid for this server names nobody. Only keys that can't
+  be fetched count as the Auth Worker being away. better-auth and its
+  core package each ship their own `APIError` class, so `access-token.ts` knows
+  it by name, not by class.
+  `accessTokenIdentity` only reads claims: the caller checks them first.
+- **Calls that came in one request share one check per credential.** What they
+  share is kept with that request and goes with it. A web socket shares
+  nothing: its request lasts as long as the socket, and so would the answer.
+- **Refreshed cookies go back on the response**, one per name
+  ([ADR 0004](./adr/0004-refreshed-cookie-relay-is-keyed-by-name.md)).
+
+## A device's token
+
+In `app/client/device`:
+
+- **A token that is not kept is not left signed in.** However keeping it ends,
+  in failure, in an Auth Worker that moved, or in a person stopping the
+  program, the token is revoked. Writing it down can't be interrupted, so a
+  token that was kept is never revoked by mistake.
+- **A sign-in belongs to the Auth Worker it began at.** When the address
+  changes meanwhile, the sign-in is dropped and nothing is kept. This is
+  looked at again after each wait.
+- **Signing in again replaces the old token**, which is revoked.
+- **Signing out forgets the token even when the Auth Worker is away.** It is
+  asked to revoke it for five seconds at most.
+
+## The fake
+
+Anyone may sign in as anyone in the fake, so it is kept away from real people
+in three ways (`app/fake`):
+
+- **Only `kestack.test` addresses.** A `.test` domain has no real mailbox and
+  no Google account. A fake token is believed only for one, and its User is
+  made again from the address, so a token naming a real person's id names
+  nobody.
+- **A production build that carries it fails.** Every fake's warning holds the
+  word `kestack-fake`, and the Web Platform's `noFake` looks for it.
+- **No real door brings it in.** `authz/tests/tree-shaking.test.ts` bundles
+  each door and looks.
+
+## What the Auth Worker remembers, and for how long
+
+- The Cookie Cache vouches for a sign-in for five minutes without a look at
+  the database, so one ended elsewhere may last that long.
+- Changing the worker's `secret` signs everyone out.
+- The worker limits no one's rate. Put that in front of it.
+- The JWT plugin's own `/token` address is closed, so a sign-in cannot make
+  itself an Access Token.

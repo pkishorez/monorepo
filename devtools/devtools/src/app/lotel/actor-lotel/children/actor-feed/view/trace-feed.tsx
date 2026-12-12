@@ -1,5 +1,5 @@
 import { AlertTriangleIcon } from 'lucide-react';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import type { OtelSpan } from '../../../../services/telemetry/contract/index.js';
 import type { TraceGroup } from '../../../logic/shared/index.js';
 import { groupTracesBy } from '../logic/shared/index.js';

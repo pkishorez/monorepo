@@ -1,0 +1,66 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Kinds } from './components/kinds.tsx';
+
+<ThemeSwitch />
+
+A toast is a short message about something that just happened, like a
+saved change. It goes away on its own, and can offer one action, like
+Undo.
+
+## Using it
+
+Mount a `Toaster` once, near the app's root, then call `toast` from
+anywhere:
+
+```tsx
+import { Toaster, toast } from '@kestack/web-platform/ui/components/toast';
+
+<Toaster />;
+
+toast.success('Changes saved');
+toast('Message archived', {
+  action: { label: 'Undo', onAction: restore },
+});
+toast.error('Couldn’t save changes', {
+  description: 'Check your connection and try again.',
+});
+toast.promise(upload, {
+  loading: 'Uploading photos…',
+  success: 'Photos uploaded',
+  error: 'Upload failed',
+});
+```
+
+`Toaster` draws each toast the same way: an icon for its type, its title
+and description, its action, and its `cancel` button or, without one, a
+close button screen readers call "Close". Pass `closeLabel` to say it in the page's language. To draw a
+toast differently, build your own region from `ToastRegion`, `Toast`,
+`ToastTitle`, `ToastDescription`, `ToastAction` and `ToastClose`.
+
+## Try it
+
+<Kinds />
+
+On a phone a toast rises at the bottom of the screen, above the home bar
+and the keyboard, within reach of a thumb. Where there is room it sits at
+the bottom right. It enters in 200ms and leaves in 150ms; swipe it down
+or to the right to dismiss it. Where someone has asked for less motion,
+it only fades.
+
+Toasts stack, newest in front. Hover or focus the stack to spread it out;
+its timers pause while you do, and while the page is hidden. F6 moves
+focus to the newest toast, and Escape dismisses it. Screen readers hear
+each toast once, and an error at once.
+
+## When to use it
+
+Use a toast to confirm what someone just did, or to say it failed when
+they can carry on anyway. Keep it to a few words. Don't use one for
+something they must read or decide: that belongs on the page, or in a
+dialog. A toast's action is a shortcut, like Undo; it must never be the
+only way to do something, as the toast goes away.
+
+## Composing it
+
+When to use it, and how it is read out, is on the
+[Composition](/web-platform/composition) page, under Feedback.

@@ -1,20 +1,9 @@
 {
   "$schema": "../../devtools/monoverse/schema.json",
-  "sourceRoots": ["src"],
   "ignore": ["**/tests/**", "**/*.test.ts", "**/*.test.tsx"],
-  "preset": "kabuki",
-  "exceptions": [
-    {
-      "from": "src/app/services/*/real/",
-      "to": "desktop/bridge.ts",
-      "reason": "The Electron preload hands the page this bridge; main, preload and the real services share its one type, and main and preload live outside src."
+  "areas": {
+    "src": {
+      "preset": "kabuki"
     }
-  ],
-  "restrictions": [
-    {
-      "from": "src/**/logic/**",
-      "to": "react",
-      "reason": "logic/ is pure and imports no React; components go in view/."
-    }
-  ]
+  }
 }

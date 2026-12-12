@@ -1,0 +1,22 @@
+{
+  "$schema": "../monoverse/schema.json",
+  "ignore": ["**/tests/**", "**/*.test.ts", "**/*.test.tsx"],
+  "areas": {
+    "src": {
+      "preset": "kabuki",
+      "restrictions": [
+        {
+          "from": "src/{server,services}/**",
+          "to": "react",
+          "reason": "A Kabuki Session's calls and the DevTools Server's routes run outside React, on a server too; only a View draws."
+        }
+      ],
+      "doors": [
+        {
+          "path": "src/shared",
+          "reason": "The Dock and the Inspector's diff viewer both change their layout on a phone, so both read the one hook that tells."
+        }
+      ]
+    }
+  }
+}

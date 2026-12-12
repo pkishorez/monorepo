@@ -93,7 +93,7 @@ _Avoid_: Dev server, daemon.
 **Kabuki Session**:
 One running Kabuki app connected to a DevTools Server under a unique name,
 kept in memory while its socket is open. Defined in the
-[DevTools Kabuki context](../devtools-kabuki/CONTEXT.md).
+[DevTools Kabuki context](../kabuki/CONTEXT.md).
 _Avoid_: session (on its own), tab, connection.
 
 **Trace Summary**:

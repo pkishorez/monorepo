@@ -1,0 +1,32 @@
+import { Effect, Fiber, Option } from 'effect';
+import { KeepAlive } from '../../global-scope/index.js';
+
+export const networkFirst = <R>(options: {
+  readonly network: Effect.Effect<Response, Error, R>;
+  readonly fallback: Effect.Effect<Option.Option<Response>, never, R>;
+  readonly timeoutMs: number | undefined;
+}): Effect.Effect<Response, Error, R | KeepAlive> =>
+  Effect.gen(function* () {
+    const { network, fallback, timeoutMs } = options;
+    const orFail = (error: Error) =>
+      Effect.flatMap(
+        fallback,
+        Option.match({
+          onNone: () => Effect.fail(error),
+          onSome: Effect.succeed,
+        }),
+      );
+    if (timeoutMs === undefined) {
+      return yield* Effect.catch(network, orFail);
+    }
+    const fiber = yield* Effect.forkDetach(network);
+    const first = yield* Fiber.join(fiber).pipe(
+      Effect.timeoutOption(timeoutMs),
+      Effect.catch((error) => Effect.map(orFail(error), Option.some)),
+    );
+    if (Option.isSome(first)) return first.value;
+    (yield* KeepAlive)(fiber);
+    const cached = yield* fallback;
+    if (Option.isSome(cached)) return cached.value;
+    return yield* Fiber.join(fiber);
+  });

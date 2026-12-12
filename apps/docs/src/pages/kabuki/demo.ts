@@ -1,0 +1,46 @@
+import { Page } from '@kestack/kabuki/routing';
+import { about } from '../shared/content/index.ts';
+
+export const Demo = Page.define({
+  path: '/demos/opening-an-app',
+  metadata: about(
+    '/kabuki/demos/opening-an-app',
+    'Opening an app · kabuki',
+    'An app opening, drawn as the tree of kabuki Actors it is: States, Children, Workers, Commands and Capabilities, with Time Travel.',
+  ),
+});
+
+export const DemoLive = Demo.build();
+
+export const TodosDemo = Page.define({
+  path: '/demos/todos',
+  metadata: about(
+    '/kabuki/demos/todos',
+    'To-dos · kabuki',
+    'A to-do list drawn as the kabuki Actors it is: a filter held as a State, a to-do per Actor, with Time Travel.',
+  ),
+});
+
+export const TodosDemoLive = TodosDemo.build();
+
+export const StageDemo = Page.define({
+  path: '/demos/stage',
+  metadata: about(
+    '/kabuki/demos/stage',
+    'Stage · kabuki',
+    'A kabuki demo staged to be watched: the app over its tree of Actors, and its History.',
+  ),
+});
+
+export const StageDemoLive = StageDemo.build();
+
+export const SnakeRecord = Page.define({
+  path: '/demos/snake/record',
+  metadata: about(
+    '/kabuki/demos/snake/record',
+    'Snake, to record · kabuki',
+    'The Snake demo staged as a square video: the game, its tree of Actors, and its Timeline.',
+  ),
+});
+
+export const SnakeRecordLive = SnakeRecord.build();

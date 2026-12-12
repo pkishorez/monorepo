@@ -1,0 +1,47 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Rows } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A swipe row is a row a finger swipes aside to do its one action. It shows
+what it does behind it as it goes, and past 40% of its width, or on a
+quick flick, it slides out and closes its gap.
+
+## Using it
+
+```tsx
+import { SwipeRow } from '@kestack/web-platform/ui/blocks/swipe-row';
+
+<SwipeRow onSwipe={() => remove(item.id)}>
+  <Row item={item} />
+</SwipeRow>;
+
+<SwipeRow
+  direction="right"
+  tone="quiet"
+  label="Done"
+  onSwipe={() => finish(item.id)}
+>
+  <Row item={item} />
+</SwipeRow>;
+```
+
+`onSwipe` runs once the row has slid out and its gap has closed: take it
+out of the list there. To bring a row back, draw it with a new `key`.
+`direction` is the way the finger goes, left by default. `label` is what
+shows behind it, a trash can and "Delete" by default, and `tone="quiet"`
+draws it in muted colors. `enabled={false}` turns the swipe off.
+
+## Try it
+
+On a phone, swipe a row to the right to mark it done. Each row also has
+a button that does the same.
+
+<Rows />
+
+## When to use it
+
+A swipe is the fast way, never the only way: the same action is always a
+button in sight, or in the row's context menu. A mouse never swipes a
+row. Swipe right is Done, and swipe left puts a finished row back or
+deletes it.

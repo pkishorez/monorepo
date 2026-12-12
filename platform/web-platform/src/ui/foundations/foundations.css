@@ -1,0 +1,24 @@
+/*
+ * Every foundation's stylesheet, for a Tailwind build that already has
+ * `@import 'tailwindcss'`: an app imports `styles.css`, which adds
+ * Tailwind and the fonts. With the generated ones come the device's
+ * variants (`keyboard:`, `touch:`, focus shown only to keys and a mouse,
+ * `focus-ring`) and the page's base. It also points Tailwind at the
+ * components, the surfaces they share, the blocks and the PWA's prompts,
+ * which sit in a package Tailwind doesn't scan on its own, so the classes
+ * they draw with are made.
+ */
+@import './tokens/tokens.css';
+@import './type/type.css';
+@import './density/density.css';
+@import './motion/motion.css';
+@import './layers/layers.css';
+@import './depth/depth.css';
+@import './focus/focus.css';
+@import './device/device.css';
+@import './page/page.css';
+@source '../components';
+@source '../components/shared';
+@source '../blocks';
+@source '../../app/pwa';
+@source '../../app';

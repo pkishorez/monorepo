@@ -1,8 +1,0 @@
-/*
- * The new UI's two families, Inter and JetBrains Mono, for a page whose
- * Tailwind is imported elsewhere: `styles.css` imports this, and a page
- * still beside the deprecated UI imports it with `foundations.css`. Inter's
- * fallback, sized to match it, is in the foundations' type.
- */
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/jetbrains-mono';

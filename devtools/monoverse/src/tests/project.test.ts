@@ -78,15 +78,15 @@ describe('checkProject', () => {
     ).toEqual([
       {
         kind: 'unused-exception',
-        line: 11,
+        line: 12,
         message:
           "The exception from 'src/nowhere' to 'src/feature/part.ts' lets no import through. Remove it, or fix its globs.",
       },
       {
         kind: 'stale-restriction',
-        line: 28,
+        line: 29,
         message:
-          'The restriction from \'src/gone\' covers no file this package checks. Remove it, or fix its "from".',
+          'The restriction from \'src/gone\' covers no file this area checks. Remove it, or fix its "from".',
       },
     ]);
   });
@@ -161,7 +161,8 @@ describe('checkProject', () => {
     expect(reportOf('invalid')?.result).toEqual({
       _tag: 'Invalid',
       file: 'invalid/monoverse.json',
-      message: 'monoverse.json needs exactly one of "preset" and "rules".',
+      message:
+        'monoverse.json "areas.src" needs exactly one of "preset" and "rules".',
     });
   });
 
@@ -353,16 +354,17 @@ describe('what a file’s text is read as', () => {
   it('tells an unused entry at its own line, past braces in globs and the key as a value', () => {
     const config = [
       '{',
-      '  "sourceRoots": ["src"],',
       '  "ignore": ["exceptions", "src/{x,y}/**"],',
+      '  "areas": { "lib": { "preset": "default" }, "src": {',
       '  "preset": "default",',
+      '  "doors": [{ "path": "src/z", "reason": "r" }],',
       '  "exceptions": [',
       '    { "from": "src/{a,b}/**", "to": "src/{c,d}", "reason": "{ not one" },',
       '    {',
       '      "from": "src/e", "to": "src/f", "reason": "two"',
       '    }',
       '  ]',
-      '}',
+      '} } }',
     ].join('\n');
     const [report] = checkProject(
       virtual({ 'p/monoverse.json': config, 'p/src/a.ts': '' }),
@@ -371,8 +373,9 @@ describe('what a file’s text is read as', () => {
     const told =
       report?.result._tag === 'Checked' ? report.result.violations : [];
     expect(told.map((v) => [v.kind, v.line, v.column])).toEqual([
-      ['unused-exception', 6, 5],
+      ['unused-door', 5, 13],
       ['unused-exception', 7, 5],
+      ['unused-exception', 8, 5],
     ]);
   });
 });

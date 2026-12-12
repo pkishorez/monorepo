@@ -1,4 +1,4 @@
-import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import {
   GitBranchIcon,
   GitCompareArrowsIcon,
@@ -60,10 +60,7 @@ export function GitPanel(props: GitControlsProps) {
               className="size-3.5 shrink-0 text-destructive"
             />
           ) : on && props.reading ? (
-            <Spinner
-              aria-label="Reading the changes"
-              className="size-3 shrink-0"
-            />
+            <Spinner label="Reading the changes" className="shrink-0" />
           ) : null}
         </div>
       </PanelSection>

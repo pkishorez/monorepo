@@ -1,0 +1,80 @@
+# @kestack/connect-app
+
+Connect's iOS and Android apps: native shells that download the Hub and every app's pages and serve them from the phone, made from one shell.config.ts
+
+## Big picture
+
+Connect is one website, the Hub, with each app in a frame on its own site
+([ADR 0048](../docs/adr/0048-pages-reload-into-a-new-version-and-each-app-installs-on-its-own.md)).
+This package holds its iOS and Android apps. On a phone a framed page loses
+its storage and the service workers run out, so the apps do not load the
+live Hub. They start from [`web/`](web/index.html), a page of their own:
+it installs the Hub's bundle from `<url>/connect/hub-bundle.json` with
+[`@kestack/plugin-local-pages`](../../../platform/shell/plugins/local-pages/README.md)
+and serves it as the app's pages (`capacitor://localhost` on iOS,
+`https://localhost` on Android). From then on the app starts in that Hub,
+with no network, and the Hub installs each app's pages the same way and
+updates itself. The bootstrap says "Setting up Connect" while it
+downloads, and why it failed with Retry when it cannot.
+
+They are made like Hybrid's, with
+[`@kestack/mobile-shell`](../../../platform/shell/mobile/README.md), from the one
+[`shell.config.ts`](shell.config.ts) here. Its `mobile.pages` names `web/`,
+which gives the shells no `server.url` and no App-Bound Domains, both of
+which stop WebKit loading the custom scheme local pages live on. What only
+Xcode or Gradle can hold goes in `ios/` and `android/`, and anything a
+person sees goes in the Hub. On iOS the web view is made by
+`LocalPagesViewController`, in `CapacitorView.swift`, so the scheme is
+there before Capacitor makes it.
+
+The Hub reads that config too, through `@kestack/connect-app/shell`.
+Google refuses to sign in inside a web view, so inside an app the Hub signs
+in through the system's sheet
+([`@kestack/plugin-auth-session`](../../../platform/shell/plugins/auth-session/README.md)),
+which comes back on the scheme `app.kishore.connect`. The Auth Worker lists
+that scheme. An app older than the config's `minBuild` says to update.
+
+The page may go only to Capacitor's own origin, the local pages it frames,
+the Connect site and `auth.kishore.app` (`mobile.allowNavigation`); a link
+anywhere else opens outside the app. The sign-in sheet is the system's, not
+the web view's. The web view does not bounce past its edges, since the Hub
+lays itself out at the screen's height.
+
+The apps give the Hub the phone: background downloads, taps, notifications
+and links other apps share
+([ADR 0052](../docs/adr/0052-an-app-reaches-the-phone-through-the-hub.md)).
+iOS has a share extension, `ConnectShare`, which saves a shared link in the
+App Group `group.app.kishore.connect` and opens Connect on its scheme;
+Android takes a `SEND` of text on its main activity. The link waits there
+until an app takes it, so sharing works when Connect was closed. Downloads
+run in the background session `AppDelegate` hands to
+[`@kestack/plugin-background-download`](../../../platform/shell/plugins/background-download/README.md).
+The extension was added once with
+[`@kestack/plugin-share-target`](../../../platform/shell/plugins/share-target/README.md)'s
+`scripts/add-share-extension.rb`.
+
+## Usage
+
+### Put the app on a phone
+
+```sh
+pnpm -F @kestack/connect-app mobile          # installs the Hub from connect.kishore.app
+SHELL_URL=https://pr165-connect.kishore.app pnpm -F @kestack/connect-app mobile
+pnpm -F @kestack/connect-app ios:device      # signed with the team in the Xcode project
+xcrun devicectl device install app --device <udid> \
+  apps/connect/app/ios/build-device/Build/Products/Debug-iphoneos/App.app
+pnpm -F @kestack/connect-app ios:sim         # or a simulator, unsigned
+export ANDROID_HOME=~/Library/Android/sdk
+pnpm -F @kestack/connect-app android:apk
+adb install -r apps/connect/app/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+- `mobile` writes `capacitor.config.json`, copies `web/` with a
+  `shell.json` naming the site, stamps `build` on both projects, checks
+  them and runs `cap sync`. Run it after changing the config, `web/` or a
+  plugin.
+- The bootstrap installs the Hub from `SHELL_URL` when set, such as a PR's
+  preview. A phone that already has a Hub keeps it: delete the app to
+  switch stages.
+- A native change ships in a new build: raise `build`, and raise
+  `minBuild` once that build is out.

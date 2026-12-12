@@ -1,0 +1,231 @@
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { builtinModules } from 'node:module';
+import { join, resolve } from 'node:path';
+import type { Options as PackagerOptions } from '@electron/packager';
+import { build } from 'vite';
+import type { Plugin } from 'vite';
+import { pluginHalves } from '@kestack/web-platform/plugins/node';
+import type { ShellConfig } from '@kestack/web-platform/shell/config';
+
+export const OUT_DIR = '.shell/desktop';
+
+const MAIN_ID = 'virtual:kestack-desktop/main';
+
+export const mainSource = (
+  configFile: string,
+  url: string,
+  halves: ReadonlyArray<string>,
+) => {
+  const imports = halves.map(
+    (specifier, at) =>
+      `import plugin${at} from ${JSON.stringify(specifier)};\n`,
+  );
+  const names = halves.map((_, at) => `plugin${at}`).join(', ');
+  return `import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { start } from '@kestack/desktop-shell/main';
+import shell from ${JSON.stringify(configFile)};
+${imports.join('')}
+start({
+  shell,
+  url: ${JSON.stringify(url)},
+  plugins: [${names}],
+  preload: join(fileURLToPath(new URL('.', import.meta.url)), 'preload.cjs'),
+});
+`;
+};
+
+const virtualMain = (source: string): Plugin => ({
+  name: 'kestack-desktop:main',
+  resolveId: (id) => (id === MAIN_ID ? `\0${MAIN_ID}` : undefined),
+  load: (id) => (id === `\0${MAIN_ID}` ? source : undefined),
+});
+
+const external = ['electron', /^electron\//, ...builtinModules, /^node:/];
+
+const bundle = (input: {
+  readonly root: string;
+  readonly outDir: string;
+  readonly entry: string;
+  readonly file: string;
+  readonly format: 'es' | 'cjs';
+  readonly conditions: ReadonlyArray<string>;
+  readonly plugins: ReadonlyArray<Plugin>;
+}) =>
+  build({
+    configFile: false,
+    root: input.root,
+    logLevel: 'warn',
+    publicDir: false,
+    plugins: [...input.plugins],
+    resolve: { conditions: [...input.conditions] },
+    ssr: {
+      target: 'node',
+      noExternal: true,
+      resolve: {
+        conditions: [...input.conditions],
+        externalConditions: [...input.conditions],
+      },
+    },
+    build: {
+      ssr: true,
+      outDir: input.outDir,
+      emptyOutDir: false,
+      copyPublicDir: false,
+      minify: false,
+      sourcemap: true,
+      reportCompressedSize: false,
+      rolldownOptions: {
+        input: input.entry,
+        external,
+        output: {
+          format: input.format,
+          entryFileNames: input.file,
+          codeSplitting: false,
+        },
+      },
+    },
+  });
+
+export interface BundleOptions {
+  readonly root: string;
+  readonly shell: ShellConfig;
+  readonly url: string;
+  readonly fromSource: boolean;
+}
+
+export const bundleDesktop = async ({
+  root,
+  shell,
+  url,
+  fromSource,
+}: BundleOptions) => {
+  const outDir = join(root, OUT_DIR);
+  mkdirSync(outDir, { recursive: true });
+  const conditions = [
+    ...(fromSource ? ['@kestack/source'] : []),
+    'node',
+    'import',
+    'module',
+    'default',
+  ];
+  const halves = pluginHalves(root, 'desktop');
+  await bundle({
+    root,
+    outDir,
+    entry: MAIN_ID,
+    file: 'main.mjs',
+    format: 'es',
+    conditions,
+    plugins: [
+      virtualMain(mainSource(join(root, 'shell.config.ts'), url, halves)),
+    ],
+  });
+  await bundle({
+    root,
+    outDir,
+    entry: '@kestack/desktop-shell/preload',
+    file: 'preload.cjs',
+    format: 'cjs',
+    conditions,
+    plugins: [],
+  });
+  writeFileSync(
+    join(outDir, 'package.json'),
+    `${JSON.stringify(
+      {
+        name: shell.id,
+        productName: shell.name,
+        version: `1.0.${shell.build}`,
+        main: 'main.mjs',
+        private: true,
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  return { outDir, halves };
+};
+
+export interface PackageConfigInput {
+  readonly root: string;
+  readonly shell: ShellConfig;
+  readonly outDir: string;
+  readonly out: string;
+  readonly electronVersion: string;
+  readonly platform?: PackagerOptions['platform'];
+  readonly arch?: PackagerOptions['arch'];
+  readonly sign?: boolean;
+  readonly env?: Readonly<Record<string, string | undefined>>;
+}
+
+export const packagerOptions = ({
+  root,
+  shell,
+  outDir,
+  out,
+  electronVersion,
+  platform,
+  arch,
+  sign = false,
+  env = process.env,
+}: PackageConfigInput): PackagerOptions => {
+  const icon = shell.icon === undefined ? undefined : resolve(root, shell.icon);
+  if (icon !== undefined && !existsSync(icon))
+    throw new Error(
+      `shell.config.ts: icon "${shell.icon}" not found at ${icon}.`,
+    );
+
+  const identity = env['APPLE_IDENTITY'];
+  const shouldSign = sign || (identity !== undefined && identity !== '');
+  const appleId = env['APPLE_ID'];
+  const appleIdPassword = env['APPLE_APP_SPECIFIC_PASSWORD'];
+  const teamId = env['APPLE_TEAM_ID'];
+  const shouldNotarize =
+    appleId !== undefined &&
+    appleId !== '' &&
+    appleIdPassword !== undefined &&
+    appleIdPassword !== '' &&
+    teamId !== undefined &&
+    teamId !== '';
+
+  if (shouldNotarize && !shouldSign)
+    throw new Error(
+      'Notarizing requires macOS code signing: pass --sign or set APPLE_IDENTITY.',
+    );
+
+  return {
+    dir: outDir,
+    out,
+    name: shell.name,
+    appBundleId: shell.id,
+    appVersion: `1.0.${shell.build}`,
+    buildVersion: String(shell.build),
+    electronVersion,
+    protocols: [{ name: shell.name, schemes: [shell.id] }],
+    overwrite: true,
+    asar: true,
+    quiet: true,
+    ...(icon !== undefined ? { icon } : {}),
+    ...(shell.desktop?.category !== undefined
+      ? { appCategoryType: shell.desktop.category }
+      : {}),
+    ...(platform !== undefined ? { platform } : {}),
+    ...(arch !== undefined ? { arch } : {}),
+    ...(shouldSign
+      ? {
+          osxSign:
+            identity !== undefined && identity !== '' ? { identity } : true,
+        }
+      : {}),
+    ...(shouldNotarize
+      ? {
+          osxNotarize: {
+            appleId,
+            appleIdPassword,
+            teamId,
+          },
+        }
+      : {}),
+  };
+};

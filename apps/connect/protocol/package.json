@@ -1,0 +1,76 @@
+{
+  "name": "@kestack/connect-protocol",
+  "version": "0.0.0",
+  "description": "What Connect's CLI and Cloud say to each other: the Heartbeat, the signed forward and who may call it, and the shape of a built Plugin and where it is published",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/protocol"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./heartbeat": {
+      "@kestack/source": "./src/heartbeat/index.ts",
+      "types": "./dist/heartbeat/index.d.ts",
+      "default": "./dist/heartbeat/index.js"
+    },
+    "./forward": {
+      "@kestack/source": "./src/forward/index.ts",
+      "types": "./dist/forward/index.d.ts",
+      "default": "./dist/forward/index.js"
+    },
+    "./frame": {
+      "@kestack/source": "./src/frame/index.ts",
+      "types": "./dist/frame/index.d.ts",
+      "default": "./dist/frame/index.js"
+    },
+    "./live": {
+      "@kestack/source": "./src/live/index.ts",
+      "types": "./dist/live/index.d.ts",
+      "default": "./dist/live/index.js"
+    },
+    "./package": {
+      "@kestack/source": "./src/package/index.ts",
+      "types": "./dist/package/index.d.ts",
+      "default": "./dist/package/index.js"
+    },
+    "./hub": {
+      "@kestack/source": "./src/hub/index.ts",
+      "types": "./dist/hub/index.d.ts",
+      "default": "./dist/hub/index.js"
+    },
+    "./releases": {
+      "@kestack/source": "./src/releases/index.ts",
+      "types": "./dist/releases/index.d.ts",
+      "default": "./dist/releases/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.types.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "dist/",
+    "README.md",
+    "LICENSE"
+  ]
+}

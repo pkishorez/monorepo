@@ -2,19 +2,14 @@
   "name": "@kestack/connect-cloud",
   "version": "0.0.0",
   "private": true,
-  "description": "Cloud on one Cloudflare Worker: the Hub, where a User reaches their Computers and their Plugins, and the Cloud API, where each Computer sends its Heartbeat and the Hub lists Computers and turns their Plugins on and off, stops and starts them",
+  "description": "Cloud on one Cloudflare Worker: the Hub, the Hub's API and the Heartbeat on connect.<zone>, and every Plugin's door on <plugin>-plugin.<zone>, which forwards each call, signed, through the Tunnel of the User's Computer",
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./app": {
-      "@kestack/source": "./src/server/rpc/app/contract/index.ts",
-      "types": "./dist/server/rpc/app/contract/index.d.ts",
-      "default": "./dist/server/rpc/app/contract/index.js"
-    },
     "./server": {
-      "@kestack/source": "./src/server/index.ts",
-      "types": "./dist/server/index.d.ts",
-      "default": "./dist/server/index.js"
+      "@kestack/source": "./src/worker/index.ts",
+      "types": "./dist/worker/index.d.ts",
+      "default": "./dist/worker/index.js"
     },
     "./client": {
       "@kestack/source": "./src/client/index.ts",
@@ -28,17 +23,25 @@
     "dev": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' VITE_MODE=fake portless run --force vp dev",
     "dev:real": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force alchemy dev",
     "fmt": "vp fmt",
-    "lint": "vp check && tsc --noEmit && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "@kestack/ai-toolkit": "workspace:*",
     "@kestack/auth-toolkit": "workspace:*",
-    "@kestack/connect": "workspace:*",
+    "@kestack/connect-app": "workspace:*",
     "@kestack/connect-plugin": "workspace:*",
-    "@kestack/connect-plugin-todos": "workspace:*",
+    "@kestack/connect-protocol": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
+    "@kestack/plugin-auth-session": "workspace:*",
+    "@kestack/plugin-background-download": "workspace:*",
+    "@kestack/plugin-haptics": "workspace:*",
+    "@kestack/plugin-live-status": "workspace:*",
+    "@kestack/plugin-local-pages": "workspace:*",
+    "@kestack/plugin-notifications": "workspace:*",
+    "@kestack/plugin-share-target": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",

@@ -15,9 +15,9 @@ settle, stop and report it instead of guessing.
 - The old app, for reference only (read, never copy wholesale): a snapshot
   of `main` at `/tmp/main-snapshot` — `apps/code` (UI; start with its
   `docs/kabuki-tree.md` and `CONTEXT.md`), `apps/connect/src/plugins/code`
-  (its server), `toolkits/ai-toolkit` (old projection). If the snapshot is
+  (its server), `foundation/toolkits/ai-toolkit` (old projection). If the snapshot is
   missing, recreate it: `mkdir -p /tmp/main-snapshot && git archive main
-  apps/code apps/connect toolkits/ai-toolkit platforms/web-platform | tar -x
+  apps/code apps/connect foundation/toolkits/ai-toolkit platform/web-platform | tar -x
   -C /tmp/main-snapshot`.
 - The model for a Plugin: `apps/connect/plugins/bot` (Contract, Server,
   Fake, UI, Release Log) and the kit in `apps/connect/cli/src/plugin/`.
@@ -27,7 +27,7 @@ settle, stop and report it instead of guessing.
 - Every changeset bumps `patch`. Never name `code` (`apps/code`) in one.
   `@kestack/connect-plugin-code` is a different package and is fine.
 - READMEs follow `docs/readme-conventions.md`.
-- The Web Platform's new UI rules: `platforms/web-platform/src/ui/README.md`
+- The Web Platform's new UI rules: `platform/web-platform/src/ui/README.md`
   and `composition.md`. Every piece has one purpose, is documented and
   shown on the docs site like its neighbours, and nothing Code-specific
   goes into the web-platform.
@@ -55,7 +55,7 @@ changed in one tap.
 - The UI draws **Messages**, a **Projection** of Raw Records made on read,
   one page at a time, by the projector of the harness that wrote them.
   Never stored.
-- Projectors live in `toolkits/ai-toolkit` behind one abstraction every
+- Projectors live in `foundation/toolkits/ai-toolkit` behind one abstraction every
   harness fills in (Claude, Codex, Antigravity). Storing and paging Raw
   Records is the Plugin's.
 - Code writes its own records too (turn started/ended, errors, Asides) in
@@ -64,7 +64,7 @@ changed in one tap.
 
 ### Harnesses
 
-- Claude Code, Codex and Antigravity, all through `toolkits/ai-toolkit`
+- Claude Code, Codex and Antigravity, all through `foundation/toolkits/ai-toolkit`
   (`src/harness/{claude,codex,antigravity}`), which already does create,
   send (queue/steer), fork, respond, cancel, watch and models.
 - Setup is per Computer, kept in that Instance's data. **None is enabled
@@ -197,7 +197,7 @@ names/types the next steps use, known gaps), committing, and reporting.
    collapsible, segmented-control, copy-button (wrapping `@ui-sdk/react`
    where it has one). A Lezer highlighter. Blocks: `code` (highlighted
    source and a diff view — what a tool call shows) and `markdown`, moved
-   out of `ui-deprecated/components/viewers/markdown-viewer` keeping the
+   out of the deprecated UI's markdown viewer, keeping the
    user's styling and visual hierarchy exactly (the "calm Markdown" work),
    code via the `code` block, images opening in the Gallery, inline video,
    per-block parsing kept. Bot switches to the new Markdown. Docs-site
@@ -213,7 +213,7 @@ names/types the next steps use, known gaps), committing, and reporting.
    at the caret and insert atomic chips, paste and drop of text and files,
    an attachments callback. Knows nothing of skills or harnesses.
    — After step 3 the orchestrator checks tests, typecheck and lint.
-4. **Projectors** (`toolkits/ai-toolkit`). One projector abstraction and
+4. **Projectors** (`foundation/toolkits/ai-toolkit`). One projector abstraction and
    the Message types (text, reasoning, tool calls with a kind and their
    results, sub-agents, questions/approvals, usage and turn ends);
    projectors for Claude, Codex and Antigravity, tested on the toolkit's
@@ -255,10 +255,10 @@ names/types the next steps use, known gaps), committing, and reporting.
 
 - Components (`@kestack/web-platform/ui/components/<name>`): `tooltip` (Tooltip, TooltipTrigger, TooltipContent, TooltipShortcut), `collapsible` (Collapsible, CollapsibleTrigger — a quiet line with a chevron, `chevron={false}` — CollapsiblePanel, `keepMounted`), `segmented-control` (SegmentedControl `size="default"|"sm"`, SegmentedControlItem; draws its own pill), `copy-button` (CopyButton `text: string | () => string`, `label`, optional words as children; Button props pass through).
 - Block `ui/blocks/code`: `<Code language streaming copy>{source}</Code>`; `<Diff before after | patch language streaming />`; data: `diffLines`, `hunksOf` (3 lines around), `parsePatch`, `countOf`, types `DiffLine {kind, text, before?, after?}`, `DiffHunk`; `languageOf(name | ext | filename)`.
-- Lezer highlighter in `blocks/code/highlight/` (`@codemirror/language-data` + `@lezer/highlight`): parsers load lazily, code highlights only once near the screen (IntersectionObserver, 400px) and not while `streaming`; >100k chars stays plain.
+- Lezer highlighter in `blocks/code/shared/` (`@codemirror/language-data` + `@lezer/highlight`): parsers load lazily, code highlights only once near the screen (IntersectionObserver, 400px) and not while `streaming`; >100k chars stays plain.
 - Block `ui/blocks/markdown`: `<Markdown streaming block from onLinkClick className>`; `blocksOf`/`listsApart` kept; calm styling unchanged; code via Code (last block plain while streaming); images open in a Gallery per Markdown; an image whose URL ends .mp4/.webm/.mov/.m4v/.ogv is an inline `<video>`.
-- Deprecated `ui-deprecated/viewers/markdown-viewer` deleted (Bot was its only user). Bot uses `Markdown` (streaming on its last run) and CopyButton; video's CommandBlock and connect-cloud's own CopyButton replaced by CopyButton.
-- Docs pages: copy-button, segmented-control, tooltip, collapsible, markdown, code (apps/docs/src/client/docs/web-platform/...).
+- The deprecated UI's markdown viewer deleted (Bot was its only user). Bot uses `Markdown` (streaming on its last run) and CopyButton; video's CommandBlock and connect-cloud's own CopyButton replaced by CopyButton.
+- Docs pages: copy-button, segmented-control, tooltip, collapsible, markdown, code (apps/docs/src/client/views/web-platform/articles/...).
 - Decisions: code colors are GitHub's via `light-dark()` CSS vars on the code box (no new tokens, no `dark:`); Markdown's prose palette now reads `var(--foreground)` etc. so a `data-ui-theme` region draws right; `ui/styles.css` adds `@plugin '@tailwindcss/typography'`; the mono test exempts `blocks/code/`.
 - Gaps: Diff is unified only, no expanding of left-out lines; one Gallery per Markdown (a transcript-wide gallery is step 2/10's call); CopyButton has no Tooltip.
 
@@ -286,7 +286,7 @@ names/types the next steps use, known gaps), committing, and reporting.
 
 ### 4. Projectors — done
 
-- Door `@kestack/ai-toolkit/projection` (`toolkits/ai-toolkit/src/projection`, README there): `claude`, `codex`, `antigravity` (each a `Projector`: `project`, `answer`, `requestId`, `isDelta`), `join`, `MessageSchema`, `ReplySchema`; types `Message`, `Part`, `Tool`, `ToolKind`, `Result`, `Question`, `Item`, `Choice`, `Reply`, `Entry`, `Context`, `Usage`, `FileEdit`, `Todo`, `Image`.
+- Door `@kestack/ai-toolkit/projection` (`foundation/toolkits/ai-toolkit/src/projection`, README there): `claude`, `codex`, `antigravity` (each a `Projector`: `project`, `answer`, `requestId`, `isDelta`), `join`, `MessageSchema`, `ReplySchema`; types `Message`, `Part`, `Tool`, `ToolKind`, `Result`, `Question`, `Item`, `Choice`, `Reply`, `Entry`, `Context`, `Usage`, `FileEdit`, `Todo`, `Image`.
 - Input: the harness's own `Out` elements as stored. `project(entries, { session, limit? })`, entries `{ id, at, record }` oldest first, `session` = the native id of the Session the records came from. One record → at most one Message, `id` = record id. No other carried state.
 - Message `{ id, at, agent: string | null, role, parts }`. Parts: `prompt` (steers only, `steered`; the main prompt echo is not projected — Code shows its own turn-started record), `text`/`reasoning`/`chunk` (`stream`), `tool` (kinds read, edit {files: before/after or patch}, command, search, web, agent, todo, question, mcp, other), `result` (`call`, may carry `agent`/`files` that complete the call), `question` (`request`, `call`, `kind: approval|question`, `items` with choices, `multiple`, `other`, `secret`), `plan`, `context` {used, size} for the ring, `end` {status, error, usage}, `error`, `notice`.
 - Linking is by ids, matched when drawing: result→call; sub-agent Messages carry `agent` = the call's `agent` (Claude: the call id; Codex: the spawned thread, on the spawn's result). A call is older than all that points to it, so newest-first paging never leaves a dangling link visible.

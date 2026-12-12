@@ -7,20 +7,17 @@ import {
 import { Context, Effect, Layer, Schema } from 'effect';
 import { PLUGIN_NAME, type DeskIslandPlugin, type Timer } from './plugin.ts';
 
-/** The island could not be shown or taken away. */
 export class DeskIslandError extends Schema.TaggedError<DeskIslandError>()(
   'DeskIslandError',
   { message: Schema.String },
 ) {}
 
-/** In the desktop app: the island can show a timer. */
 export interface Ready {
   readonly _tag: 'Ready';
   readonly start: (timer: Timer) => Effect.Effect<void, DeskIslandError>;
   readonly end: Effect.Effect<void, DeskIslandError>;
 }
 
-/** What the island can do where the page runs: only the desktop app has one. */
 export type DeskIslandSupport = Ready | Unavailable<'DesktopAppOnly'>;
 
 const attempt = (run: () => Promise<void>) =>
@@ -32,7 +29,6 @@ const attempt = (run: () => Promise<void>) =>
       }),
   });
 
-/** The support union, from whether the shell runs the plugin, and the plugin to call when it does. */
 export const supportOf = (
   native: boolean,
   plugin: () => DeskIslandPlugin,
@@ -54,7 +50,6 @@ const plugin = () =>
       ),
   });
 
-/** A timer in a pill at the top of the screen, over every app: the desktop app's own. */
 export class DeskIsland extends Context.Service<
   DeskIsland,
   { readonly support: Effect.Effect<DeskIslandSupport> }

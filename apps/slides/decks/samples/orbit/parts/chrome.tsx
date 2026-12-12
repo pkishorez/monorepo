@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Morph, useSlide, useTheme } from '@slides/kit';
 
-/** The small "Orbit" mark in the top-left corner. Same Morph id as the cover title, so the title shrinks into it. */
 export function Brand() {
   const theme = useTheme();
   return (
@@ -28,7 +27,6 @@ export function Brand() {
   );
 }
 
-/** A planet-and-ring glyph drawn in SVG. */
 export function Ring({ size }: { readonly size: number }) {
   const theme = useTheme();
   return (
@@ -48,7 +46,6 @@ export function Ring({ size }: { readonly size: number }) {
   );
 }
 
-/** Slide counter in the top-right corner, styled like a mission clock. */
 export function Mark({ children }: { readonly children?: ReactNode }) {
   const theme = useTheme();
   const { index } = useSlide();
@@ -71,7 +68,6 @@ export function Mark({ children }: { readonly children?: ReactNode }) {
   );
 }
 
-/** A soft dark wash so text stays readable over 3D. */
 export function Scrim({
   from = 'left',
   strength = 0.85,

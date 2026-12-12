@@ -1,16 +1,15 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/routing';
 import { View } from '@kestack/kabuki/react';
-import { Toaster } from '@kestack/web-platform/ui-deprecated/components/toast';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { createTheme } from '@kestack/web-platform/theme';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { Toaster } from '@kestack/web-platform/ui/components/toast';
 import { ArrowRightIcon, MoonIcon, SunIcon } from 'lucide-react';
 import { DevToolsLive } from './actor.js';
 import { KabukiPageView } from './kabuki/page.js';
 import { LotelPageView } from './lotel/page.js';
 import { MonoversePageView, MonoverseReloadView } from './monoverse/page.js';
 
-type Theme = 'dark' | 'light';
 type Tool = 'Lotel' | 'Monoverse' | 'Kabuki';
 
 const TOOLS: ReadonlyArray<{
@@ -24,7 +23,7 @@ const TOOLS: ReadonlyArray<{
   {
     tool: 'Monoverse',
     description:
-      'Packages, their dependencies, and changes across a monorepo or a single package, with Laymos for each.',
+      'Packages, their dependencies, and changes across a monorepo or a single package.',
   },
   {
     tool: 'Kabuki',
@@ -33,15 +32,7 @@ const TOOLS: ReadonlyArray<{
   },
 ];
 
-const THEME_KEY = 'devtools:theme';
-
-export const readTheme = (): Theme =>
-  globalThis.localStorage?.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
-
-export function applyTheme(theme: Theme) {
-  document.documentElement.classList.toggle('dark', theme === 'dark');
-  globalThis.localStorage?.setItem(THEME_KEY, theme);
-}
+const theme = createTheme({ defaultTheme: 'dark' });
 
 export const DevToolsView = View.make(DevToolsLive, ({ props, children }) => {
   const at = props.route.page?._tag;
@@ -80,12 +71,8 @@ function Shell({
   reload: ReactNode;
   children: ReactNode;
 }) {
-  const [theme, setTheme] = useState<Theme>(readTheme);
-  const toggle = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    setTheme(next);
-  };
+  const { scheme, setTheme } = theme.useTheme();
+  const toggle = () => setTheme(scheme === 'dark' ? 'light' : 'dark');
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
@@ -105,7 +92,7 @@ function Shell({
         </div>
         <div className="flex items-center gap-1">
           {reload}
-          <ThemeButton theme={theme} onToggle={toggle} />
+          <ThemeButton scheme={scheme} size="icon-sm" onToggle={toggle} />
         </div>
       </header>
       <main className="min-h-0 flex-1 overflow-hidden">{children}</main>
@@ -117,11 +104,7 @@ function Shell({
           <MobileToolLink key={one} tool={one} active={one === tool} />
         ))}
         <div className="flex size-11 shrink-0 [&>button]:size-11">{reload}</div>
-        <ThemeButton
-          theme={theme}
-          className="size-11 shrink-0"
-          onToggle={toggle}
-        />
+        <ThemeButton scheme={scheme} size="icon" onToggle={toggle} />
       </nav>
       <Toaster />
     </div>
@@ -129,28 +112,24 @@ function Shell({
 }
 
 function ThemeButton({
-  theme,
+  scheme,
+  size,
   onToggle,
-  className,
 }: {
-  theme: Theme;
+  scheme: 'dark' | 'light';
+  size: 'icon' | 'icon-sm';
   onToggle: () => void;
-  className?: string;
 }) {
   return (
     <Button
-      className={`justify-self-end text-muted-foreground/70 hover:text-foreground ${className ?? ''}`}
-      size="icon-sm"
-      variant="ghost"
-      aria-label={`Use ${theme === 'dark' ? 'light' : 'dark'} theme`}
-      title={`Use ${theme === 'dark' ? 'light' : 'dark'} theme`}
+      className="justify-self-end"
+      size={size}
+      variant="quiet"
+      aria-label={`Use ${scheme === 'dark' ? 'light' : 'dark'} theme`}
+      title={`Use ${scheme === 'dark' ? 'light' : 'dark'} theme`}
       onClick={onToggle}
     >
-      {theme === 'dark' ? (
-        <SunIcon className="size-3.5" />
-      ) : (
-        <MoonIcon className="size-3.5" />
-      )}
+      {scheme === 'dark' ? <SunIcon /> : <MoonIcon />}
     </Button>
   );
 }

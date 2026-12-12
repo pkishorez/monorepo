@@ -15,7 +15,8 @@
   },
   "scripts": {
     "fmt": "vp fmt",
-    "lint": "vp check && tsc --noEmit",
+    "lint": "vp check && pnpm lint:tsc && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
   },
   "devDependencies": {
     "@kestack/desktop-shell": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
     "electron": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

@@ -1,5 +1,7 @@
 # A Plugin is a Contract, a Kabuki server and a Kabuki tree
 
+> **Status:** replaced by [ADR 0042](./0042-a-plugin-is-tables-actions-and-a-ui.md).
+
 Every Plugin has one shape, so every Plugin reads the same and the kit has
 one thing to support:
 

@@ -179,7 +179,6 @@ export function Particles({
       tint[index * 3 + 2] = mixed.b;
     }
     return [where, tint];
-    // Keyed by the colour values, so an inline array doesn't rebuild the galaxy every render.
   }, [
     count,
     radius,

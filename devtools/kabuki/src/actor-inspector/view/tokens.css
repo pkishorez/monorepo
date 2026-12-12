@@ -1,0 +1,38 @@
+:root {
+  --edge: color-mix(in oklab, var(--foreground) 10%, transparent);
+  --chart-6: oklch(0.586 0.2 277.117);
+  --chart-7: oklch(0.723 0.15 50.08);
+  --chart-8: oklch(0.52 0.13 200.723);
+  --chart-9: oklch(0.645 0.2 330.44);
+  --positive: oklch(0.55 0.18 145);
+  --running: oklch(0.55 0.15 255);
+  --added: oklch(0.55 0.14 150);
+  --changed: oklch(0.58 0.14 60);
+  --removed: oklch(0.55 0.17 25);
+
+  @variant dark {
+    --edge: oklch(1 0 0 / 16%);
+    --chart-6: oklch(0.637 0.2 277.117);
+    --chart-7: oklch(0.773 0.15 50.08);
+    --chart-8: oklch(0.57 0.13 200.723);
+    --chart-9: oklch(0.695 0.2 330.44);
+    --positive: oklch(0.65 0.17 145);
+    --running: oklch(0.76 0.12 250);
+    --added: oklch(0.77 0.14 150);
+    --changed: oklch(0.8 0.13 75);
+    --removed: oklch(0.73 0.15 22);
+  }
+}
+
+@theme inline {
+  --color-edge: var(--edge);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-9: var(--chart-9);
+  --color-positive: var(--positive);
+  --color-running: var(--running);
+  --color-added: var(--added);
+  --color-changed: var(--changed);
+  --color-removed: var(--removed);
+}

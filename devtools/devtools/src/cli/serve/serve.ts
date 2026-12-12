@@ -6,15 +6,6 @@ import envPaths from 'env-paths';
 import { Effect, Layer } from 'effect';
 import { HttpRouter } from 'effect/http';
 import { NodeHttpServer, NodeServices } from '@effect/platform-node';
-import {
-  kabukiEndpoints,
-  kabukiServer,
-} from '../../app/kabuki/server/index.js';
-import { lotelEndpoints, lotelServer } from '../../app/lotel/server/index.js';
-import {
-  monoverseEndpoints,
-  monoverseServer,
-} from '../../app/monoverse/server/index.js';
 import { makeBrowserApplicationLive } from './browser-application.js';
 import { MCP_PATH, makeMcpLive } from './mcp.js';
 import { makeRequestAccessLive } from './request-access.js';
@@ -30,7 +21,18 @@ const UI_ROOT_BESIDE_BUNDLED_CLI = fileURLToPath(
   new URL('../ui/', import.meta.url),
 );
 
-type Options = {
+export interface Tools<E, R> {
+  readonly server: (place: ToolPlace) => Layer.Layer<never, E, R>;
+  readonly endpoints: Readonly<Record<string, string>>;
+}
+
+export interface ToolPlace {
+  readonly db: string;
+  readonly origins: ReadonlyArray<string>;
+}
+
+type Options<E, R> = {
+  readonly tools: Tools<E, R>;
   readonly port: number;
   readonly db: string;
   readonly version: string;
@@ -39,7 +41,7 @@ type Options = {
   readonly createServer?: () => Server;
 };
 
-export function makeDevtoolsServer(options: Options) {
+export function makeDevtoolsServer<E, R>(options: Options<E, R>) {
   const uiRoot = options.uiRoot ?? UI_ROOT_BESIDE_BUNDLED_CLI;
   const ownOrigins = [
     `http://${HOST}:${options.port}`,
@@ -54,16 +56,12 @@ export function makeDevtoolsServer(options: Options) {
 
       return HttpRouter.serve(
         Layer.mergeAll(
-          lotelServer({ db: options.db }),
-          monoverseServer({ db: options.db }),
-          kabukiServer({ origins: ownOrigins }),
+          options.tools.server({ db: options.db, origins: ownOrigins }),
           makeBrowserApplicationLive({
             uiRoot,
             version: options.version,
             endpoints: {
-              ...lotelEndpoints,
-              ...monoverseEndpoints,
-              ...kabukiEndpoints,
+              ...options.tools.endpoints,
               [MCP_PATH]:
                 'MCP over Streamable HTTP: Lotel and Kabuki tools for AI agents.',
             },

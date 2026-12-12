@@ -1,0 +1,211 @@
+{
+  "name": "@kestack/web-platform",
+  "version": "0.0.6",
+  "private": false,
+  "description": "The way to build a kestack app on Kabuki Start in one go: its UI, its PWA, and the app's Document and deploy.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "platform/web-platform"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    "./theme": {
+      "@kestack/source": "./src/ui/foundations/theme/index.ts",
+      "types": "./dist/ui/foundations/theme/index.d.ts",
+      "default": "./dist/ui/foundations/theme/index.js"
+    },
+    "./theme/script": {
+      "@kestack/source": "./src/ui/foundations/theme/script.ts",
+      "types": "./dist/ui/foundations/theme/script.d.ts",
+      "default": "./dist/ui/foundations/theme/script.js"
+    },
+    "./ui/foundations": {
+      "@kestack/source": "./src/ui/foundations/index.ts",
+      "types": "./dist/ui/foundations/index.d.ts",
+      "default": "./dist/ui/foundations/index.js"
+    },
+    "./ui/foundations.css": "./src/ui/foundations/foundations.css",
+    "./ui/fonts.css": "./src/ui/fonts.css",
+    "./ui/styles.css": "./src/ui/styles.css",
+    "./ui/composition.md": "./src/ui/composition.md",
+    "./ui/components/*": {
+      "@kestack/source": "./src/ui/components/*/index.ts",
+      "types": "./dist/ui/components/*/index.d.ts",
+      "default": "./dist/ui/components/*/index.js"
+    },
+    "./ui/components/shared": null,
+    "./ui/blocks/*": {
+      "@kestack/source": "./src/ui/blocks/*/index.ts",
+      "types": "./dist/ui/blocks/*/index.d.ts",
+      "default": "./dist/ui/blocks/*/index.js"
+    },
+    "./plugins": {
+      "@kestack/source": "./src/native/plugins/index.ts",
+      "types": "./dist/native/plugins/index.d.ts",
+      "default": "./dist/native/plugins/index.js"
+    },
+    "./plugins/node": {
+      "@kestack/source": "./src/native/plugins/node/index.ts",
+      "types": "./dist/native/plugins/node/index.d.ts",
+      "default": "./dist/native/plugins/node/index.js"
+    },
+    "./shell": {
+      "@kestack/source": "./src/native/shell/index.ts",
+      "types": "./dist/native/shell/index.d.ts",
+      "default": "./dist/native/shell/index.js"
+    },
+    "./shell/config": {
+      "@kestack/source": "./src/native/shell/config.ts",
+      "types": "./dist/native/shell/config.d.ts",
+      "default": "./dist/native/shell/config.js"
+    },
+    "./pwa": {
+      "@kestack/source": "./src/app/pwa/page/index.ts",
+      "types": "./dist/app/pwa/page/index.d.ts",
+      "default": "./dist/app/pwa/page/index.js"
+    },
+    "./pwa/splash": {
+      "@kestack/source": "./src/app/pwa/page/head/splash/index.ts",
+      "types": "./dist/app/pwa/page/head/splash/index.d.ts",
+      "default": "./dist/app/pwa/page/head/splash/index.js"
+    },
+    "./pwa/vite": {
+      "@kestack/source": "./src/app/pwa/vite/index.ts",
+      "types": "./dist/app/pwa/vite/index.d.ts",
+      "default": "./dist/app/pwa/vite/index.js"
+    },
+    "./pwa/worker": {
+      "@kestack/source": "./src/app/pwa/worker/index.ts",
+      "types": "./dist/app/pwa/worker/index.d.ts",
+      "default": "./dist/app/pwa/worker/index.js"
+    },
+    "./pwa/fake": {
+      "@kestack/source": "./src/app/pwa/page/status/fake/index.ts",
+      "types": "./dist/app/pwa/page/status/fake/index.d.ts",
+      "default": "./dist/app/pwa/page/status/fake/index.js"
+    },
+    "./app/document": {
+      "@kestack/source": "./src/app/document/index.ts",
+      "types": "./dist/app/document/index.d.ts",
+      "default": "./dist/app/document/index.js"
+    },
+    "./app/vite": {
+      "@kestack/source": "./src/app/build/vite/index.ts",
+      "types": "./dist/app/build/vite/index.d.ts",
+      "default": "./dist/app/build/vite/index.js"
+    },
+    "./app/alchemy": {
+      "@kestack/source": "./src/app/build/alchemy/index.ts",
+      "types": "./dist/app/build/alchemy/index.d.ts",
+      "default": "./dist/app/build/alchemy/index.js"
+    }
+  },
+  "scripts": {
+    "generate": "node scripts/generate-css.ts",
+    "build": "pnpm generate && vp pack",
+    "dev": "cosmos",
+    "fmt": "vp fmt",
+    "lint": "vp check && pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@capacitor/core": "catalog:",
+    "@codemirror/commands": "catalog:",
+    "@codemirror/language": "catalog:",
+    "@codemirror/language-data": "catalog:",
+    "@codemirror/state": "catalog:",
+    "@codemirror/view": "catalog:",
+    "@fontsource-variable/inter": "catalog:",
+    "@fontsource-variable/jetbrains-mono": "catalog:",
+    "@lezer/highlight": "catalog:",
+    "@tailwindcss/typography": "catalog:",
+    "@ui-sdk/core": "catalog:",
+    "@ui-sdk/react": "catalog:",
+    "cn": "catalog:",
+    "lucide-react": "catalog:",
+    "motion": "catalog:",
+    "react-markdown": "catalog:",
+    "react-resizable-panels": "catalog:",
+    "remark-gfm": "catalog:",
+    "tailwindcss": "catalog:"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@kestack/use-gesture": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@typescript/native": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "alchemy": "catalog:",
+    "effect": "catalog:",
+    "react": "catalog:",
+    "react-cosmos": "catalog:",
+    "react-cosmos-plugin-vite": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:typescript6",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/use-gesture": "workspace:*",
+    "effect": "^4.1.5",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "vite": "^8.0.0",
+    "@tailwindcss/vite": "4.3.3",
+    "@vitejs/plugin-react": "6.1.2",
+    "alchemy": "2.0.0-beta.87"
+  },
+  "peerDependenciesMeta": {
+    "@alchemy.run/cloudflare": {
+      "optional": true
+    },
+    "effect": {
+      "optional": true
+    },
+    "@kestack/kabuki": {
+      "optional": true
+    },
+    "@kestack/std-toolkit": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    },
+    "@tailwindcss/vite": {
+      "optional": true
+    },
+    "@vitejs/plugin-react": {
+      "optional": true
+    },
+    "alchemy": {
+      "optional": true
+    }
+  }
+}

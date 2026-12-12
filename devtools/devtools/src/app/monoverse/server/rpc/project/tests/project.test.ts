@@ -47,7 +47,7 @@ describe('a Project opened at a branch', () => {
           'packages/core/src/index.ts',
           'packages/core/src/util.ts',
         ],
-        sourceRoots: ['packages/core'],
+        areas: ['packages/core'],
         imports: [
           ['packages/core/src/feature.ts', 'packages/core/src/util.ts'],
           ['packages/core/src/index.ts', 'packages/core/src/feature.ts'],

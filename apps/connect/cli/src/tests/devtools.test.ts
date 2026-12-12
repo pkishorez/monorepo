@@ -12,10 +12,9 @@ import {
 } from '@kestack/devtools-kabuki/devtools';
 import type { Node } from '@kestack/devtools-kabuki/devtools';
 import { describe, expect, it } from 'vitest';
-import { Connect } from '../actor-connect/index.js';
+import { Cli } from '../actor-cli/index.js';
 import { attach, headless } from '../devtools/index.js';
 import { devInput, makeWorld } from '../fakes.js';
-import { hashOf } from '../services/cloud/fake/index.js';
 
 const SESSION = 'ke-connect-fakes';
 
@@ -69,8 +68,8 @@ const tree = (node: Node): Record<string, string> =>
     ]),
   );
 
-const short = (plugin: string, version: number, restarts = 0) =>
-  `${plugin}@${hashOf(plugin, version)}#${restarts}`;
+const short = (plugin: string, patch: number, restarts = 0) =>
+  `${plugin}@0.0.${patch}#${restarts}`;
 
 const connected = (origin: string) =>
   Effect.gen(function* () {
@@ -129,7 +128,16 @@ const drive = Effect.gen(function* () {
   return { session, until, run, fakeState, asking };
 });
 
-describe('Connect in DevTools, on its Fakes', () => {
+const signedIn = (plugins: Record<string, string>) => ({
+  Cli: 'SignedIn',
+  Tunnel: 'Active',
+  Plugins: 'Single',
+  ...Object.fromEntries(
+    Object.entries(plugins).map(([key, state]) => [`Plugin ${key}`, state]),
+  ),
+});
+
+describe('the Cli in DevTools, on its Fakes', () => {
   it('shows the Kabuki tree and moves through every scenario by the Fakes alone', async () => {
     const port = await freePort();
     const origin = `http://127.0.0.1:${port}`;
@@ -139,9 +147,13 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* devtoolsAt(port);
           const world = makeWorld();
           const context = yield* Layer.build(world.layer);
-          const app = yield* headless(Connect, {
+          const app = yield* headless(Cli, {
             name: 'ke-connect',
-            input: devInput({ heartbeatEvery: 30, tunnel: { reachEvery: 30 } }),
+            input: devInput({
+              heartbeatEvery: 30,
+              releasesEvery: 30,
+              tunnel: { reachEvery: 30 },
+            }),
             layer: Layer.succeedContext(context),
           });
           yield* attach(app, {
@@ -160,9 +172,9 @@ describe('Connect in DevTools, on its Fakes', () => {
           const { session, until, run, fakeState, asking } = yield* drive.pipe(
             Effect.provideContext(yield* Layer.build(remote(origin, SESSION))),
           );
-          const connect = yield* session.look({ address: 'Connect' });
-          expect(connect.actor).toBe('Connect');
-          expect(connect.states).toEqual(
+          const cli = yield* session.look({ address: 'Cli' });
+          expect(cli.actor).toBe('Cli');
+          expect(cli.states).toEqual(
             expect.arrayContaining(['SigningIn', 'SignedIn', 'Stopped']),
           );
           expect(
@@ -171,104 +183,69 @@ describe('Connect in DevTools, on its Fakes', () => {
             ),
           ).toEqual([
             'signIn',
-            'cloud',
+            'heartbeat',
             'cloudflared',
-            'plugins',
-            'versions',
+            'runner',
+            'releases',
             'server',
             'control',
             'computer',
             'store',
           ]);
 
-          yield* until({ Connect: 'SigningIn' });
+          yield* until({ Cli: 'SigningIn' });
           yield* asking();
           yield* run('signIn', 'Refuse');
-          yield* until({ Connect: 'Stopped' });
-          expect(
-            (yield* session.look({ address: 'Connect' })).data,
-          ).toMatchObject({
+          yield* until({ Cli: 'Stopped' });
+          expect((yield* session.look({ address: 'Cli' })).data).toMatchObject({
             why: { _tag: 'Failed', reason: 'The device code was refused' },
           });
 
           yield* session.fork({ from: 'start' });
-          yield* until({ Connect: 'SigningIn' });
+          yield* until({ Cli: 'SigningIn' });
           yield* asking();
           yield* run('signIn', 'Approve', { email: 'ada@kestack.test' });
-          yield* until({
-            Connect: 'SignedIn',
-            Tunnel: 'Active',
-            Plugins: 'Single',
-            [`Plugin ${short('echo', 1)}`]: 'Ready',
-          });
-          expect((yield* fakeState('cloud'))?.['last']).toMatchObject({
+          yield* until(signedIn({ [short('echo', 1)]: 'Ready' }));
+          expect((yield* fakeState('heartbeat'))?.['last']).toMatchObject({
             url: 'https://fake-1.trycloudflare.com',
             answer: 'Answered',
           });
 
-          yield* run('cloud', 'TurnOn', { plugin: 'notes', runner: 'process' });
-          yield* until({
-            Connect: 'SignedIn',
-            Tunnel: 'Active',
-            Plugins: 'Single',
-            [`Plugin ${short('echo', 1)}`]: 'Ready',
-            [`Plugin ${short('notes', 1)}`]: 'Ready',
-          });
-
-          yield* run('cloud', 'TurnOff', { plugin: 'echo' });
-          yield* run('cloud', 'AddVersion', { plugin: 'notes' });
-          yield* until({
-            Connect: 'SignedIn',
-            Tunnel: 'Active',
-            Plugins: 'Single',
-            [`Plugin ${short('notes', 2)}`]: 'Ready',
-          });
-
-          yield* run('plugins', 'FailStarts', { plugin: 'notes' });
-          yield* run('plugins', 'Crash', { plugin: 'notes' });
-          yield* until({
-            Connect: 'SignedIn',
-            Tunnel: 'Active',
-            Plugins: 'Single',
-            [`Plugin ${short('notes', 2)}`]: 'Failed',
-          });
-          yield* run('plugins', 'FixStarts', { plugin: 'notes' });
-          yield* Effect.sleep('100 millis');
-          yield* until({
-            Connect: 'SignedIn',
-            Tunnel: 'Active',
-            Plugins: 'Single',
-            [`Plugin ${short('notes', 2)}`]: 'Failed',
-          });
-          yield* run('computer', 'Restart', { plugin: 'notes' });
-          yield* until({
-            Connect: 'SignedIn',
-            Tunnel: 'Active',
-            Plugins: 'Single',
-            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
-          });
-
-          yield* run('cloud', 'TurnOn', {
-            plugin: '../escape',
+          yield* run('heartbeat', 'TurnOn', {
+            plugin: 'notes',
             runner: 'process',
           });
+          yield* until(
+            signedIn({
+              [short('echo', 1)]: 'Ready',
+              [short('notes', 1)]: 'Ready',
+            }),
+          );
+
+          yield* run('heartbeat', 'TurnOff', { plugin: 'echo' });
+          yield* run('releases', 'Publish', { plugin: 'notes' });
+          yield* until(signedIn({ [short('notes', 2)]: 'Ready' }));
+
+          yield* run('releases', 'PublishBreaking', { plugin: 'notes' });
+          yield* Effect.sleep('300 millis');
+          yield* until(signedIn({ [short('notes', 2)]: 'Ready' }));
+
+          yield* run('store', 'ForceUpdate', { plugin: 'notes' });
+          yield* until(signedIn({ [short('notes', 3)]: 'Ready' }));
+          expect((yield* fakeState('store'))?.['forced']).toEqual([]);
+
+          yield* run('runner', 'FailStarts', { plugin: 'notes' });
+          yield* run('runner', 'Crash', { plugin: 'notes' });
+          yield* until(signedIn({ [short('notes', 3)]: 'Failed' }));
+          yield* run('runner', 'FixStarts', { plugin: 'notes' });
           yield* Effect.sleep('100 millis');
-          yield* until({
-            Connect: 'SignedIn',
-            Tunnel: 'Active',
-            Plugins: 'Single',
-            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
-          });
-          yield* run('cloud', 'TurnOff', { plugin: '../escape' });
+          yield* until(signedIn({ [short('notes', 3)]: 'Failed' }));
+          yield* run('computer', 'Restart', { plugin: 'notes' });
+          yield* until(signedIn({ [short('notes', 3, 1)]: 'Ready' }));
 
           yield* run('cloudflared', 'DropTunnel');
           yield* Effect.sleep('100 millis');
-          yield* until({
-            Connect: 'SignedIn',
-            Tunnel: 'Active',
-            Plugins: 'Single',
-            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
-          });
+          yield* until(signedIn({ [short('notes', 3, 1)]: 'Ready' }));
           expect((yield* fakeState('cloudflared'))?.['url']).toBe(
             'https://fake-2.trycloudflare.com',
           );
@@ -276,64 +253,42 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* run('cloudflared', 'CutReach');
           yield* Effect.sleep('300 millis');
           yield* run('cloudflared', 'RestoreReach');
-          yield* until({
-            Connect: 'SignedIn',
-            Tunnel: 'Active',
-            Plugins: 'Single',
-            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
-          });
+          yield* until(signedIn({ [short('notes', 3, 1)]: 'Ready' }));
           expect(
             Number((yield* fakeState('cloudflared'))?.['opened']),
           ).toBeGreaterThanOrEqual(3);
 
-          yield* run('cloud', 'GoOffline');
+          yield* run('heartbeat', 'GoOffline');
           yield* Effect.sleep('100 millis');
-          expect((yield* fakeState('cloud'))?.['last']).toMatchObject({
+          expect((yield* fakeState('heartbeat'))?.['last']).toMatchObject({
             answer: 'Unsent',
           });
-          yield* until({
-            Connect: 'SignedIn',
-            Tunnel: 'Active',
-            Plugins: 'Single',
-            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
-          });
-          yield* run('cloud', 'ComeOnline');
+          yield* until(signedIn({ [short('notes', 3, 1)]: 'Ready' }));
+          yield* run('heartbeat', 'ComeOnline');
 
-          yield* run('cloud', 'ExpireSignIn');
-          yield* until({ Connect: 'SigningIn' });
+          yield* run('heartbeat', 'ExpireSignIn');
+          yield* until({ Cli: 'SigningIn' });
           yield* asking();
           yield* run('signIn', 'Approve', { email: 'ada@kestack.test' });
-          yield* until({
-            Connect: 'SignedIn',
-            Tunnel: 'Active',
-            Plugins: 'Single',
-            [`Plugin ${short('notes', 2)}`]: 'Ready',
-          });
+          yield* until(signedIn({ [short('notes', 3)]: 'Ready' }));
 
-          const signedIn = (yield* session
-            .history({})
-            .pipe(Stream.runHead)).pipe((told) =>
-            told._tag === 'Some' ? told.value.now.head : null,
+          const back = (yield* session.history({}).pipe(Stream.runHead)).pipe(
+            (told) => (told._tag === 'Some' ? told.value.now.head : null),
           );
 
           yield* run('control', 'Stop');
-          yield* until({ Connect: 'Stopped' });
-          expect(
-            (yield* session.look({ address: 'Connect' })).data,
-          ).toMatchObject({ why: { _tag: 'Requested' } });
-
-          yield* session.fork({ from: signedIn! });
-          yield* until({
-            Connect: 'SignedIn',
-            Tunnel: 'Active',
-            Plugins: 'Single',
-            [`Plugin ${short('notes', 2)}`]: 'Ready',
+          yield* until({ Cli: 'Stopped' });
+          expect((yield* session.look({ address: 'Cli' })).data).toMatchObject({
+            why: { _tag: 'Requested' },
           });
-          yield* run('cloud', 'RemoveConnection');
-          yield* until({ Connect: 'Stopped' });
-          expect(
-            (yield* session.look({ address: 'Connect' })).data,
-          ).toMatchObject({ why: { _tag: 'Removed' } });
+
+          yield* session.fork({ from: back! });
+          yield* until(signedIn({ [short('notes', 3)]: 'Ready' }));
+          yield* run('heartbeat', 'RemoveConnection');
+          yield* until({ Cli: 'Stopped' });
+          expect((yield* session.look({ address: 'Cli' })).data).toMatchObject({
+            why: { _tag: 'Removed' },
+          });
         }),
       ),
     );

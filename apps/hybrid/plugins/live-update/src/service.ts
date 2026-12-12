@@ -12,31 +12,26 @@ import {
   type Timer,
 } from './plugin.ts';
 
-/** The Live Update could not be started or ended. */
 export class LiveUpdateError extends Schema.TaggedError<LiveUpdateError>()(
   'LiveUpdateError',
   { message: Schema.String },
 ) {}
 
-/** In the Android app, allowed to notify: the timer can show. */
 export interface Ready {
   readonly _tag: 'Ready';
   readonly start: (timer: Timer) => Effect.Effect<void, LiveUpdateError>;
   readonly end: Effect.Effect<void, LiveUpdateError>;
 }
 
-/** In the Android app, not asked yet: `request` shows Android's prompt, and answers the support after it. */
 export interface NeedsPermission {
   readonly _tag: 'NeedsPermission';
   readonly request: Effect.Effect<LiveUpdateSupport>;
 }
 
-/** In the Android app, but the person turned Hybrid's notifications off. */
 export interface Denied {
   readonly _tag: 'Denied';
 }
 
-/** What a Live Update can do where the page runs: only the Android app has one. */
 export type LiveUpdateSupport =
   | Ready
   | NeedsPermission
@@ -72,7 +67,6 @@ const answered = (
   };
 };
 
-/** The support union, from whether the app carries the plugin, and the plugin to ask when it does. */
 export const supportOf = (
   native: boolean,
   plugin: () => LiveUpdatePlugin,
@@ -91,7 +85,6 @@ const plugin = () =>
       Promise.reject(new Error('Live Updates run only in the Android app.')),
   });
 
-/** A timer as an ongoing notification Android counts down: the Android app's own. */
 export class LiveUpdate extends Context.Service<
   LiveUpdate,
   { readonly support: Effect.Effect<LiveUpdateSupport> }

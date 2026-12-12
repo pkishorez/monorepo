@@ -1,18 +1,20 @@
+# What CI's lint checks, for what is staged and what it reaches. The push hook
+# and CI run it for everything.
 vp staged
 
-# Types cross file boundaries, so check every workspace rather than the staged
-# files alone: a tsconfig or dependency change breaks types with no .ts staged.
-pnpm -r --if-present lint:tsc
+# Types cross file boundaries, so check every workspace changed and every one
+# depending on it. A change to what they all share checks them all.
+if git diff --cached --name-only | grep -qE '^(tsconfig[^/]*\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$'; then
+  pnpm -r --if-present lint:tsc
+else
+  pnpm -r --filter '...[HEAD]' --if-present lint:tsc
+fi
 
 # Dependency policy is repo-wide, so only pay for it when a manifest moves.
 if git diff --cached --name-only | grep -qE '(^|/)package\.json$|^pnpm-workspace\.yaml$'; then
   syncpack lint
 fi
 
-# Architecture is checked per Laymos Project, every Project a staged file
-# sits in, whether or not its package's lint script runs Laymos.
-node .github/scripts/laymos-lint.mjs --staged
-
-# Imports are checked per package with a monoverse.json, every package a
-# staged file sits in, from source so the hook never waits on a build.
+# Imports and documentation comments are checked in every package a staged
+# file sits in, from source so the hook never waits on a build.
 node devtools/monoverse/src/cli/main.ts lint --staged

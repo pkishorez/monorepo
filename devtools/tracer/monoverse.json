@@ -1,0 +1,15 @@
+{
+  "$schema": "../monoverse/schema.json",
+  "ignore": ["**/*.test.ts"],
+  "areas": {
+    "src": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/sequence",
+          "reason": "recorder and telemetry number what they record with the one counter it keeps, so events stay in order across both."
+        }
+      ]
+    }
+  }
+}

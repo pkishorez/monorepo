@@ -40,3 +40,4 @@ Auth now has two modes only, real and fake. Test Users are gone, replaced by one
 - When no Account is active, no other Account becomes active on its own. The User picks one, and `switchTo` makes it active.
 - Each fake Control describes what it does in its payload's `description`, so DevTools shows it.
 - Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo. Nothing changes for code that does not ask for it.
+- `auth.rpc`, `auth.http` and `verify` take `service`, a Cloudflare service binding to the Auth Worker, and check Sign-ins over it.

@@ -1,17 +1,8 @@
 @source './**/*.ts';
 @source './**/*.tsx';
-@source '../../node_modules/@kestack/web-platform/src/ui/blocks/markdown';
-@source '../../node_modules/@kestack/web-platform/src/ui/blocks/code';
 
-@import '@kestack/web-platform/ui-deprecated/theme/global.css';
-@import '@kestack/web-platform/ui-deprecated/theme/typography.css';
-@import '@kestack/web-platform/ui-deprecated/theme/font-inter.css';
+@import '@kestack/web-platform/ui/styles.css';
 @import '@kestack/devtools-kabuki/inspector/sources.css';
-
-[data-theme],
-:root {
-  --radius: 0.375rem;
-}
 
 ::view-transition-old(root),
 ::view-transition-new(root) {

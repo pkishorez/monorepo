@@ -1,5 +1,5 @@
-import { Kbd } from '@kestack/web-platform/ui-deprecated/components/kbd';
-import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
+import { Kbd } from '@kestack/web-platform/ui/components/kbd';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import type { ReactNode } from 'react';
 import { isMac } from './keys.js';
 
@@ -23,7 +23,7 @@ export function Footer({
         role="status"
         className="flex h-9 shrink-0 items-center gap-2 border-t border-border/60 px-3 text-xs text-muted-foreground"
       >
-        <Spinner className="size-3.5" />
+        <Spinner aria-hidden />
         <span className="truncate">
           Adding <span className="font-mono">{adding}</span>…
         </span>
@@ -64,9 +64,7 @@ function Hint({
     <span className="flex items-center gap-1.5">
       <span className="flex gap-0.5">
         {keys.map((key) => (
-          <Kbd key={key} className="h-[18px] min-w-[18px] text-[10.5px]">
-            {key}
-          </Kbd>
+          <Kbd key={key}>{key}</Kbd>
         ))}
       </span>
       {children}

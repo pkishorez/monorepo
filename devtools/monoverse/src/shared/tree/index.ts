@@ -30,7 +30,7 @@ export const isInside = (path: string, dir: string): boolean => {
   return path.startsWith(dir.endsWith('/') ? dir : `${dir}/`);
 };
 
-const isAtOrInside = (path: string, dir: string): boolean =>
+export const isAtOrInside = (path: string, dir: string): boolean =>
   path === dir || isInside(path, dir);
 
 export const listTree = (files: Iterable<string>): Tree => {

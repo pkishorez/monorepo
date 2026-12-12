@@ -1,0 +1,336 @@
+# @kestack/web-platform
+
+The way to build a kestack app on Kabuki Start in one go: its UI, its PWA, and the app's Document and deploy.
+
+## Big picture
+
+Every kestack web app used to wire the same things by hand: the Document, the Theme, the PWA, the screens and the deploy. This Package holds them for apps on Kabuki Start, so a new app writes only its pages. Kabuki Start serves the app and knows none of this; the Web Platform is where the choices are made ([ADR 0010](../../docs/adr/0010-kabuki-start-serves-the-web-platform-decides.md)). It replaces `@kestack/ui-toolkit` and `@kestack/pwa-toolkit`.
+
+It has three parts, told in [docs/story.md](./docs/story.md): `ui`, how every screen looks, from foundations to components to blocks ([src/ui/README.md](./src/ui/README.md)); `app`, the page around the UI, the PWA and the build; and `native`, what the device does that a page cannot. How a screen is put together is [src/ui/composition.md](./src/ui/composition.md); every look decision is [src/ui/foundations/decisions.md](./src/ui/foundations/decisions.md); touch, focus and the keyboard are [docs/touch.md](./docs/touch.md). The rest of [docs/](./docs/) has one page per module, from [app.md](./docs/app.md) and [pwa.md](./docs/pwa.md) to each block that needs more than its docs page.
+
+An app's screen is composed from the blocks rather than given by one: a Sidebar, a Header, a Page and a Tab Bar, put where the app wants them. [examples/shells](./examples/shells) has whole layouts built that way, each a Cosmos fixture (`pnpm dev`) that says when to use it and how to adapt it. They are not exported; copy one and change it.
+
+Why the Web Platform may break while the Toolkits keep what persists is [ADR 0006](../../docs/adr/0006-platforms-may-break-toolkits-keep-what-persists.md). It ships built `dist/` (from `vp pack`). Terms are in [CONTEXT.md](./CONTEXT.md); the PWA's decisions are in [docs/adr/](./docs/adr/).
+
+## Install
+
+```sh
+pnpm add @kestack/web-platform @kestack/auth-toolkit react react-dom @kestack/use-gesture
+pnpm add -D @tailwindcss/vite @vitejs/plugin-react
+```
+
+An app's stylesheet imports `@kestack/web-platform/ui/styles.css`, which also points Tailwind at the Package's own classes. `app/vite` bundles the Package for the server too; an app that lists `start()` and `pwa()` itself adds `@kestack/web-platform` to `ssr.noExternal`.
+
+- `@kestack/auth-toolkit`: `./ui/blocks/account-switcher` follows its `Accounts`, by the sign-in service's cookie, or over its Sign-in fake.
+- `react`, `react-dom`: every component, block and the Document render with React 19.
+- `@kestack/use-gesture`: the touch gestures the Swipe Row, Sidebar, Tab Bar, Gallery and Thumb Picker blocks are built on.
+- `effect` (optional): the PWA subpaths are built on it.
+- `vite` (optional): needed by `./pwa/vite` and `./app/vite`.
+- `@tailwindcss/vite`, `@vitejs/plugin-react` (optional): the Tailwind and React plugins `./app/vite` adds.
+- `alchemy` and `@alchemy.run/cloudflare` (optional): the Cloudflare Website and state `./app/alchemy` deploys with.
+- `@kestack/kabuki` (optional): the Start parts `./app/document`'s Document draws, the Start app `./pwa/vite` builds beside, the Actor and View `./ui/blocks/account-switcher` is, and `./pwa/fake`'s Fake, made with its `Fake.make`.
+- `@kestack/std-toolkit` (optional): `OnOutdated`, which `./pwa/fake` serves.
+
+## Exports
+
+### `@kestack/web-platform/theme`
+
+The theme a React app shows. Its head `Script` carries the runtime from `theme/script`; `useTheme` reads what the runtime put on `<html>` and asks it to switch.
+
+| Export             | What it does                                                                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createTheme`      | Makes the app's theme from its `defaultTheme`: the `Script` for the Document's head, and `useTheme` for its `theme`, `scheme` and `setTheme`. |
+| `FontPreload`      | Preloads Inter's Latin file from the head, the same file `ui/fonts.css` uses, so the first paint is already in Inter.                         |
+| `themeFromCookies` | Reads the theme from a `Cookie` header string, else the fallback it is given, dark by default.                                                |
+| `THEME_COOKIE`     | The cookie's name, `kui-theme`.                                                                                                               |
+
+### `@kestack/web-platform/theme/script`
+
+The theme for any page, with no React, such as an HTML page a Worker writes.
+
+| Export        | What it does                                                                                                                                                                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `themeScript` | The script for a `<script>` in the head: it puts the kept theme on `<html>` before the body paints, then follows every pick made on the site and, in a frame, the theme its parent shows, and passes each change on to the page's own frames. |
+
+### `@kestack/web-platform/ui/foundations`
+
+The UI's foundations; its guide is [src/ui/README.md](./src/ui/README.md) and every decision behind it is in [src/ui/foundations/decisions.md](./src/ui/foundations/decisions.md). This TypeScript is the source of the foundations' CSS, which `pnpm generate` writes and `pnpm build` regenerates.
+
+| Export              | What it does                                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `TOKEN_GROUPS`      | Every color and the corner size under shadcn's names, grouped, each with its name, what it is and where it is used.                 |
+| `TOKENS`            | Every token's name in one list, fills and the text on them, in the order the groups give them.                                      |
+| `THEME_DEFINITIONS` | Every theme: its name, light or dark, what it looks like, and a value for every token.                                              |
+| `THEMES`            | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                                              |
+| `THEME_ATTRIBUTE`   | `data-ui-theme`, which applies a theme to an element and everything inside it.                                                      |
+| `schemeOf`          | Whether a theme is light or dark.                                                                                                   |
+| `cn`                | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                               |
+| `DEVICE_SCRIPT`     | Inline script that marks `<html>` with `data-keyboard`, `data-touch` and `data-input` before the first paint; the Document adds it. |
+| `TEXT_ROLES`        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.                    |
+| `FONT_FAMILIES`     | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                                      |
+| `INTER_FALLBACK`    | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.                              |
+| `SIZES`             | The sizes that follow the pointer, `control` to `row-2`: each one's touch and mouse height, for `h-*`, `size-*` and `min-h-*`.      |
+| `CONTROL_TEXT`      | `text-control`: 16px on touch, so iOS doesn't zoom into a field, and 14px under a mouse.                                            |
+| `EASINGS`           | The three curves, `out`, `in-out` and `in`, for Tailwind's `ease-*` classes: each curve, and where it is used.                      |
+| `DURATIONS`         | The four durations, 150, 200, 250 and 350ms, each with what it is for and where it is used.                                         |
+| `SPRING`            | The one spring, for Motion, for anything that follows a finger.                                                                     |
+| `exitOf`            | How long an exit takes after a given entrance: the step below it.                                                                   |
+| `LAYERS`            | The four depths, `page`, `sticky`, `overlay` and `lifted`: each one's z-index, its `z-*` class, and what goes there.                |
+| `STACK`             | The one order inside a component, `z-stack`: a pile whose front is on top, each part placed by its `--stack-index`.                 |
+| `renderTokensCss`   | The whole of `tokens.css`, rendered from the token list and the themes.                                                             |
+| `renderTypeCss`     | The whole of `type.css`, rendered from the text roles and the families.                                                             |
+| `renderDensityCss`  | The whole of `density.css`, rendered from the sizes and the control text: touch values, then mouse values.                          |
+| `renderMotionCss`   | The whole of `motion.css`, rendered from the curves.                                                                                |
+| `renderLayersCss`   | The whole of `layers.css`, rendered from the layers: one `z-*` utility each.                                                        |
+
+### `@kestack/web-platform/ui/foundations.css`
+
+| Export            | What it does                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `foundations.css` | Every foundation's CSS: colors and themes, type, motion, the device's variants and the page's base; for a page that brings its own Tailwind. |
+
+### `@kestack/web-platform/ui/fonts.css`
+
+| Export      | What it does                                                                         |
+| ----------- | ------------------------------------------------------------------------------------ |
+| `fonts.css` | The two families, Inter and JetBrains Mono, for a page that brings its own Tailwind. |
+
+### `@kestack/web-platform/ui/styles.css`
+
+| Export       | What it does                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `styles.css` | The one stylesheet an app on the new UI imports: the fonts, Tailwind and its typography plugin, then the foundations. |
+
+### `@kestack/web-platform/ui/composition.md`
+
+| Export           | What it does                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| `composition.md` | How the new UI's components combine into a screen; the docs site shows it as its Composition page. |
+
+### `@kestack/web-platform/ui/components/*`
+
+One path per component of the new UI, each built on UI SDK and documented on the docs site; the guide is [src/ui/README.md](./src/ui/README.md). Each row is one path, `ui/components/<name>`; every part takes `className`, added last.
+
+| Export                                                                                                                                                                                                                                                          | What it does                                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `button`: `Button`, `ButtonTitle`, `BUTTON_VARIANTS`, `BUTTON_SIZES`, `BUTTON_FLUSH`                                                                                                                                                                            | Runs an action, and shows a spinner while its click's Promise runs.                                                                               |
+| `menu`: `Menu`, `MenuTrigger`, `MenuContent`, `MenuItem`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuRadioItem`, `MenuGroup`, `MenuGroupLabel`, `MenuSeparator`, `MenuSub`, `MenuSubTrigger`, `MenuSubContent`                                                  | A list of actions behind a button, opening beside it.                                                                                             |
+| `context-menu`: `ContextMenu`                                                                                                                                                                                                                                   | Wraps one thing and opens its actions on a right-click or a long press, which it shows as it is held; a `MenuTrigger` inside opens the same menu. |
+| `command`: `Command`, `CommandDialog`, `CommandInput`, `CommandEmpty`, `CommandList`, `CommandGroup`, `CommandGroupLabel`, `CommandItem`, `CommandItemIcon`, `CommandItemText`, `CommandShortcut`, `CommandSeparator`, `CommandPage`, `createCommandController` | A search over a list of commands; in a `CommandDialog`, a command palette.                                                                        |
+| `tabs`: `Tabs`, `TabsList`, `TabsTab`, `TabsPanels`, `TabsPanel`, `createTabsController`                                                                                                                                                                        | Sections of one place; on a phone, the panels swipe. `fill` keeps the tabs in place, each panel scrolling on its own.                             |
+| `field`: `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldSet`, `FieldLegend`, `FieldGroup`, `Label`                                                                                                                                              | A control's label, hint and error, wired to it.                                                                                                   |
+| `input`: `Input`, `InputGroup`, `InputClear`, `Textarea`, `createInputController`                                                                                                                                                                               | Text typed in one line or several.                                                                                                                |
+| `select`: `Select`, `SelectLabel`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectGroup`, `SelectGroupLabel`, `SelectSeparator`                                                                                                          | One value picked from a list that opens beside the box.                                                                                           |
+| `checkbox`: `Checkbox`, `CheckboxGroup`, `createCheckboxController`, `createCheckboxGroupController`                                                                                                                                                            | Chosen or not, saved with a form; a group can have a "select all".                                                                                |
+| `radio-group`: `RadioGroup`, `Radio`, `createRadioGroupController`                                                                                                                                                                                              | One of a few options, all in view.                                                                                                                |
+| `switch`: `Switch`, `createSwitchController`                                                                                                                                                                                                                    | A setting on or off, applied at once.                                                                                                             |
+| `popover`: `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverTitle`, `PopoverDescription`, `PopoverClose`                                                                                                                                                  | A small panel about one control, beside it; dims the page while open.                                                                             |
+| `dialog`: `Dialog`, `DialogTrigger`, `DialogContent`, `DialogTitle`, `DialogDescription`, `DialogActions`, `DialogBar`, `DialogClose`                                                                                                                           | A side task over the page; `phone="drawer"` makes it a drawer on a phone, `phone="top"` hangs it from the top, clear of the keyboard.             |
+| `drawer`: `Drawer`, `DrawerTrigger`, `DrawerContent`, `DrawerTitle`, `DrawerDescription`, `DrawerActions`, `DrawerClose`                                                                                                                                        | A sheet from the bottom that a swipe down closes.                                                                                                 |
+| `toast`: `Toaster`, `toast`, `createToaster`, `ToastRegion`, `Toast`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose`                                                                                                                             | Short messages about what just happened; mount one `Toaster`.                                                                                     |
+| `spinner`: `Spinner`, `SPINNER_SIZES`                                                                                                                                                                                                                           | Work under way, for an unknown time.                                                                                                              |
+| `iframe`: `IFrame`, `KestackLoading`, `FADE_MS`, `FALLBACK_AFTER_MS`, `FALLBACK_LEAST_MS`                                                                                                                                                                       | Another page in a box, shown once it has loaded, with a fallback at its center until then.                                                        |
+| `skeleton`: `Skeleton`                                                                                                                                                                                                                                          | The shape of content while it loads.                                                                                                              |
+| `empty`: `Empty`, `EmptyIcon`, `EmptyTitle`, `EmptyDescription`, `EmptyActions`                                                                                                                                                                                 | What a place shows when it has nothing yet.                                                                                                       |
+| `avatar`: `Avatar`, `AVATAR_SIZES`, `initialOf`                                                                                                                                                                                                                 | A person as a circle: their picture, or the first letter of their name while there is none.                                                       |
+| `badge`: `Badge`, `BADGE_VARIANTS`                                                                                                                                                                                                                              | A short label on something, such as "Beta" or "Failed".                                                                                           |
+| `kbd`: `Kbd`                                                                                                                                                                                                                                                    | A key or a shortcut as a key cap, written as this platform writes it.                                                                             |
+| `scroll-area`: `ScrollArea`, `createScrollAreaController`                                                                                                                                                                                                       | A region that scrolls inside itself, with a thin scrollbar of our own.                                                                            |
+| `tooltip`: `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipShortcut`, `createTooltipController`                                                                                                                                                          | A few words that name a control or add a hint, on pointing at it or focus.                                                                        |
+| `collapsible`: `Collapsible`, `CollapsibleTrigger`, `CollapsiblePanel`, `createCollapsibleController`                                                                                                                                                           | A quiet line that shows and hides what is under it.                                                                                               |
+| `segmented-control`: `SegmentedControl`, `SegmentedControlItem`, `createSegmentedControlController`                                                                                                                                                             | One of a few options in a row, the checked one on a pill that slides to it.                                                                       |
+| `copy-button`: `CopyButton`, `TOLD_MS`                                                                                                                                                                                                                          | A Button that copies text, and says for a moment whether it worked.                                                                               |
+| `resizable`: `Resizable`, `ResizablePanel`, `ResizableHandle`                                                                                                                                                                                                   | Panes side by side or stacked, with a hairline between them that a drag moves.                                                                    |
+
+### `@kestack/web-platform/ui/blocks/*`
+
+One path per block of the new UI: a whole interaction built from its components, documented on the docs site; the guide is [src/ui/README.md](./src/ui/README.md). Each row is one path, `ui/blocks/<name>`.
+
+| Export                                                                                                                                                                                         | What it does                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gallery`: `Gallery`, `GalleryItem`                                                                                                                                                            | Anything on the page, opened over it to zoom, pan, turn and swipe through, flying out of its place and back.                                                                                                                                                                                                                        |
+| `sidebar`: `Sidebar`, `SidebarTrigger`, `SidebarClose`, `SidebarHeader`, `SidebarPanel`, `SidebarDrawer`, `SidebarContent`, `SidebarSection`, `SidebarGroup`, `SidebarLink`, `useSidebarState` | A column beside the page on a wide screen, and on a phone a drawer a swipe pulls out under the finger, opening one of five ways: over the page, pushing it, or under it as the page slides, shrinks or swings off it.                                                                                                               |
+| `header`: `Header`, `HeaderTitle`, `HeaderActions`                                                                                                                                             | A screen's header: one 52px row of what the app puts in it, a hairline once something scrolls under it.                                                                                                                                                                                                                             |
+| `page`: `Page`, `Dock`, `useShortcut`                                                                                                                                                          | One screen: its header, the one element that scrolls, and a dock for its one action, at the foot on a phone and in the header from `md`.                                                                                                                                                                                            |
+| `tab-bar`: `TabBar`, `TabBarGroup`, `TabBarItem`                                                                                                                                               | Tabs for a thumb: capsules with a pill under the current tab that a drag carries, and tabs on their own as circles; each a button or a router's link.                                                                                                                                                                               |
+| `list`: `List`, `ListSection`, `ListItem`, `ListDot`, `ListCheck`, `ListText`, `ListTitle`, `ListCaption`, `ListChevron`, `ROW_DATA`, `rowClass`                                               | Rows edge to edge with hairlines inset to the text, sized by the pointer, and keys that run through a screen's sections.                                                                                                                                                                                                            |
+| `status-dot`: `StatusDot`                                                                                                                                                                      | A dot for a live state: `ready`, `busy` (breathing), `failed`, or `idle` as a hollow ring; dimmed while `stale`.                                                                                                                                                                                                                    |
+| `page-message`: `PageMessage`                                                                                                                                                                  | What a whole page says when it has nothing to show: an icon, a title, a sentence, and one action or progress, each at a fixed place.                                                                                                                                                                                                |
+| `stale-banner`: `StaleBanner`                                                                                                                                                                  | One sentence that what shows is a saved copy, or that a refresh failed, with an optional action.                                                                                                                                                                                                                                    |
+| `freshness`: `Freshness`, `freshness`                                                                                                                                                          | How long ago a time was, as a phone says it: `just now`, `4 min ago`, `yesterday`; it keeps itself current.                                                                                                                                                                                                                         |
+| `account-switcher`: `AccountSwitcherLive`, `AccountSwitcherView`, `AccountSwitcherRail`, `AccountSwitcherList`, `CurrentAccount`, `AccountMenu`                                                | The Account Switcher of a Kabuki app: `AccountSwitcherLive`, a Child of the root page given `maxAccounts`, follows auth-toolkit's `Accounts`; its Views are the header's slot, a rail's foot and a list for a Drawer; `CurrentAccount` is what the root page Provides every page; `AccountMenu` is the menu alone, from plain data. |
+| `swipe-row`: `SwipeRow`                                                                                                                                                                        | A row one finger swipes aside, left or right, showing what it does behind it; past 40% of its width or on a flick it slides out and closes its gap. A mouse never swipes it.                                                                                                                                                        |
+| `thumb-picker`: `ThumbPicker`                                                                                                                                                                  | Two fingers walk a tree of places: the left thumb held still, another finger swipes; up and down move, right opens, left goes back, lifting goes.                                                                                                                                                                                   |
+| `code`: `Code`, `Diff`, `diffLines`, `hunksOf`, `parsePatch`, `countOf`, `languageOf`                                                                                                          | Source highlighted by Lezer once on screen and finished, with a copy button; a change to a file as a diff, from the text before and after or a patch.                                                                                                                                                                               |
+| `markdown`: `Markdown`, `blocksOf`, `listsApart`                                                                                                                                               | Calm prose from Markdown, parsed a block at a time; code through `Code`, pictures in the Gallery, videos in place.                                                                                                                                                                                                                  |
+| `chat`: `Transcript`, `Message`, `MessageActions`, `Writing`, `Composer`, `ComposerTextarea`                                                                                                   | A conversation: thousands of messages drawn a few at a time, opening at the end, paging older ones in above and never scrolling by itself; a message’s frame; and the composer with an editor, attachments, chips and Send or Stop.                                                                                                 |
+| `prompt-editor`: `PromptEditor`, `PromptAttach`                                                                                                                                                | Where a prompt is written, in the Composer: plain text in CodeMirror, fetched once the page is up; a character such as `/` opens a picker at the caret whose pick goes in as a chip; files pasted, dropped or attached are handed on.                                                                                               |
+
+### `@kestack/web-platform/plugins`
+
+What a plugin package builds on; see [docs/plugins.md](../../docs/plugins.md).
+
+| Export                    | What it does                                                                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform`                | Where the page runs: `{ shell, os }`, such as `{ shell: 'desktop', os: 'linux' }`, read before any script.                                                |
+| `Platform`, `Shell`, `Os` | Schemas of that answer and its parts: shells `web`, `ios`, `android`, `desktop`; OSes `macos`, `windows`, `linux`, `ios`, `android`, `chromeos`, `other`. |
+| `Unavailable`             | The variant of a plugin's support union where it cannot work: `{ _tag: 'Unavailable', reason, platform }`.                                                |
+| `unavailable`             | Makes an `Unavailable` for a reason, on the platform the page runs on unless given one.                                                                   |
+| `plugin`                  | A plugin's plugin for there: Capacitor's native one, the desktop shell's, or the web one, made once.                                                      |
+| `desktopBridge`           | The desktop shell's `kestackShell` bridge, when the page runs inside it.                                                                                  |
+| `DesktopPluginError`      | The Error a desktop plugin's refusal becomes, keeping its `code`.                                                                                         |
+
+### `@kestack/web-platform/plugins/node`
+
+| Export           | What it does                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `pluginHalves`   | The `worker` or `desktop` half of every plugin an app depends on (directly or transitively), as specifiers. |
+| `pluginPackages` | Metadata for every plugin package in an app's dependency tree, including native mobile requirements.        |
+
+### `@kestack/web-platform/shell`
+
+| Export           | What it does                                                                  |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `ShellUpdate`    | A line asking to update the app, shown only in a shell older than `minBuild`. |
+| `installedBuild` | The installed shell's build, or none in a browser.                            |
+| `shellBehind`    | Whether the shell around the page is older than a given build.                |
+
+### `@kestack/web-platform/shell/config`
+
+| Export        | What it does                                                                       |
+| ------------- | ---------------------------------------------------------------------------------- |
+| `defineShell` | Checks and hands back an app's shells: id, name, live URL, `build` and `minBuild`. |
+
+### `@kestack/web-platform/pwa`
+
+The PWA on the page.
+
+| Export                  | What it does                                                                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `PwaHead`               | The PWA's head tags for a Kabuki Start Document's `head`: the manifest link, the Apple icon and title, the Splash and the Build ID. |
+| `Pwa`                   | Around the app in the Document: registers the worker, shows the Update Prompt while a new version waits, and offers install once.   |
+| `PwaProvider`           | Registers the worker after mount and gives `usePwa` its Status; `Pwa` renders it.                                                   |
+| `pwaHead`               | Head tags: manifest link, Apple icon, and meta tags for the Build ID, build time and commit.                                        |
+| `pwaName`               | The app's name, as `pwa({ name })` gave it to the manifest.                                                                         |
+| `pwaIncluded`           | Whether this build is a PWA: `false` when it was built with `noPwa()`.                                                              |
+| `usePwa`                | The Status with `checkForUpdate` and `applyUpdate` (`Unsupported` before mount), and the page's `version`.                          |
+| `updateToNewest`        | Once per page load, from anywhere: checks for a newer build and applies it once downloaded, so every page reloads into it.          |
+| `clearRuntimeCache`     | Deletes every Runtime Cache; works outside `PwaProvider`, for example in sign-out.                                                  |
+| `UpdatePrompt`          | Persistent toast while an update is ready; accepting it reloads every page into it.                                                 |
+| `splashHead`            | The iOS startup image tags, one per screen iOS matches.                                                                             |
+| `splashScreens`         | Each splash image's size, its `/splash/<w>x<h>.png` path, and the screen it is for, for an app to draw them.                        |
+| `useInstall`            | Install state with `prompt` and `dismiss` (remembered 30 days); call it in the root to catch the browser's offer.                   |
+| `InstallPrompt`         | A Drawer from the bottom on small screens, a corner card on larger ones, manual steps on iOS Safari.                                |
+| `Install`               | The Effect service behind `useInstall`, with its `layer`.                                                                           |
+| `InstallState`          | Tagged enum `Unsupported`, `Available`, `ManualIos`, `Installed`, `Dismissed`.                                                      |
+| `IosSteps`              | The Share, then Add to Home Screen steps `InstallPrompt` shows on iOS Safari, for an app's own install screen.                      |
+| `isIosSafari`           | Whether a `navigator` is Safari on iOS or iPadOS, where install has no API and only those steps work.                               |
+| `useOnline`             | Whether the browser is online; `true` before mount.                                                                                 |
+| `OfflineIndicator`      | "You're offline" pill in a live region, stacked above sheets.                                                                       |
+| `Online`                | The Effect service behind `useOnline`, with its `layer`.                                                                            |
+| `useDisplayMode`        | The display mode, such as `browser` or `standalone`; `browser` before mount.                                                        |
+| `DisplayMode`           | The Effect service behind `useDisplayMode`, with its `layer`.                                                                       |
+| `useStoragePersistence` | Persisted flag with `persist` and `estimate`; `null` while unknown.                                                                 |
+| `StoragePersistence`    | The Effect service behind `useStoragePersistence`, with its `layer`.                                                                |
+
+### `@kestack/web-platform/pwa/splash`
+
+`splashHead` and `splashScreens` alone, without the page's React and worker, for a script that draws the Splash images.
+
+### `@kestack/web-platform/pwa/vite`
+
+| Export  | What it does                                                                                                                                                                                          |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pwa`   | Vite plugins that emit the manifest from the app's `name`, pick the Precache, compute the Build ID, build the worker (or the Kill Switch) with its `plugins`, and add `no-cache` rules to `_headers`. |
+| `noPwa` | The Vite plugin for an app that is no PWA: `PwaHead` and `Pwa` draw nothing of their own, and there is no worker or manifest.                                                                         |
+
+### `@kestack/web-platform/pwa/worker`
+
+| Export             | What it does                                                                                                                                                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runServiceWorker` | Starts the worker, then each of its `plugins` in order; an app's own `src/sw.ts` calls it once, at the top, as the built-in entry does. A plugin that throws while it starts is logged, and the PWA and the other plugins keep working. |
+
+### `@kestack/web-platform/pwa/fake`
+
+The New build fake, for an app's fake mode, where no service worker runs: the builds a deploy puts out, as the page's PWA sees them. It carries `kestack-fake`, so a production build that brings it in fails.
+
+| Export     | What it does                                                                                                                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `newBuild` | The Fake, for `FakeWorld.make` (`@kestack/kabuki/fake`): its state says whether a newer build is out, none at first; its control `PutOutNewerBuild` puts one out. Its Layer gives std-toolkit's `OnOutdated`: asked once per page load, it waits for a newer build, says so on the page, and reloads into it. |
+
+### `@kestack/web-platform/app/vite`
+
+| Export | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app`  | Every Vite plugin a kestack app needs: Tailwind, React, Kabuki Start and the PWA (`pwa: false` for none), with the Web Platform bundled for the server. Under `vite dev` it pipes a Kabuki Session's socket at `/__devtools/kabuki/connect` to the DevTools Server (`devtools`, `http://127.0.0.1:14400` by default, `false` for none), nothing else of DevTools, and it fails any build that carries a fake (`kestack-fake`), a lazy chunk too. |
+
+### `@kestack/web-platform/app/document`
+
+| Export     | What it does                                                                                                                                                                                          |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document` | The Document for `Start.app({ document })`: Start's head and scripts, Inter preloaded, the Theme and the device marked before the first paint, the PWA when the build has it, and the app's own head. |
+
+### `@kestack/web-platform/app/alchemy`
+
+| Export              | What it does                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Site`              | A Kabuki Start app as a Cloudflare Website: on its domain on a deployed Stage, on Portless's port under `alchemy dev`.         |
+| `State`             | Where alchemy keeps a Stack's state: Cloudflare's state store for a deployed Stage, `.alchemy/state` on disk for anyone's own. |
+| `where`             | Where the Stage being run serves the site and its API Workers, once it is checked it may be run.                               |
+| `isDeployedStage`   | Whether a Stage reaches the world: `prod`, `demo` or a pull request's `prN`.                                                   |
+| `assertStageIsSafe` | Refuses a deployed Stage unless `ALLOW_DEPLOY=true`.                                                                           |
+| `portlessPort`      | The `PORT` `portless run` gives `pnpm dev`; throws when there is none.                                                         |
+| `backend`           | A backend Worker's `build`: anywhere but `alchemy dev`, failing if it carries a fake (`kestack-fake`).                         |
+
+## Usage
+
+### A kestack app
+
+An app writes its Vite config, its `src/app.tsx` and its `alchemy.run.ts`; the Web Platform gives the rest, and the app is a PWA. Lifted from `apps/code`.
+
+```tsx
+// vite.config.ts
+plugins: [app({ name: 'Code', platform: cloudflare(), app: 'src/app' })],
+
+// src/app.tsx
+export default Start.app({
+  router,
+  view: Shell.view,
+  document: document({ theme: Theme, head: <link rel="icon" href="/favicon.svg" /> }),
+  layer,
+});
+
+// alchemy.run.ts
+export default Stack('Code', { providers, state: State }, Site({ host: 'code', zone: 'kishore.app' }));
+```
+
+- Start builds the client and the Worker; `pwa()` then writes `sw.js`, `manifest.webmanifest` and a `_headers` block with `Cache-Control: no-cache` for both into the client's folder. The worker entry is the app's `src/sw.ts` if it has one, or a built-in one.
+- `name` is all the manifest needs: its colors are the default Theme's, and its icons are `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and `apple-touch-icon.png` in `public/`; the build warns about any that is missing. `pwa: { manifest }` overrides any field. The Install Prompt is titled with the name, and iOS labels the home-screen icon with `short_name`, else `name`.
+- `pwa: { splash: true }` lists the iOS startup images, `/splash/<w>x<h>.png` for each of `splashScreens`, which the app draws into `public/`. It turns on `apple-mobile-web-app-capable`, which iOS shows them only with; the Status Bar Surface keeps the status bar on the Theme.
+- The worker saves the build's assets and Kabuki Start's App Shell, and answers every page navigation with the App Shell, without the network ([ADR 0013](../../docs/adr/0013-the-service-worker-answers-every-page-with-the-app-shell.md)). The app starts in it at the page's URL and each page asks the server for its data, so the app always opens, while server data needs a connection. A static page's data is the exception: it is the same for everyone, so the worker keeps each Static Data file of Kabuki Start's once it has been fetched, and the app starts its static places from them, so a static page opens whole, and offline once it has been seen ([ADR 0014](../../docs/adr/0014-the-service-worker-keeps-the-static-data.md)). A Render Mode otherwise only says what answers when no worker does. The App Shell must carry the server build Start's Pages name: a copy an older deploy drew, as iOS Safari can answer even a `reload` fetch with, is asked for once more past every cache, then fails install, as a network or server failure while asking for Start's Pages does, so the browser tries again. An app that says it is not on Start has no App Shell, and every page is the network's.
+- `pwa: { plugins: ['@acme/downloads/worker'] }` adds to the worker: the built-in entry imports each specifier's default export, a `WorkerPlugin` with a `name` and a `start(global)` that adds its own listeners, and passes them all to `runServiceWorker({ plugins })` ([ADR 0008](./docs/adr/0008-service-worker-plugins-are-module-specifiers.md)). They resolve from the app's root, as the page reads its packages: from `src` under `vite dev`. An app with its own `src/sw.ts` passes its plugins there, and setting `plugins` beside it fails the build. The worker never answers another origin's requests unless a `strategies` rule names that origin, so a large or ranged download elsewhere goes straight to the network.
+- In `vite dev` the worker is off unless `pwa: { dev: true }`. `pwa: { enabled: false }` builds the Kill Switch, and `pwa: false` makes the app no PWA at all. Paths under `neverCache` (default `/api/auth/`), non-GET requests and `navigation.denylist` never reach the caches, and a navigation to a path with a file extension or under `/_kabuki/` goes to the network; an app with other server-only URLs lists them in `navigation.denylist`.
+- While an update waits, every page is still this build's App Shell, so all stay on one Build ID until the user accepts.
+- `Site` takes what the app adds, such as `env`, from a function given where the Stage serves; app-specific Workers stay in the app.
+
+### What the Document puts before the first paint
+
+`document({ theme })` draws Start's head and scripts with the Web Platform's look, and `around` wraps every page, as `apps/hybrid` wraps it in Kabuki's devtools. `prompts: { update: 'reload', install: 'off' }` reloads into a new version as soon as it is ready and never offers install, as `apps/docs` does. It takes an update once per build in a tab: a page that comes back still on the build it updated from, because the new worker never took over, keeps running instead of reloading again, and says so in the console.
+
+```css
+/* src/styles.css */
+@import '@kestack/web-platform/ui/styles.css';
+```
+
+- Text never moves when Inter arrives. `FontPreload` asks for Inter's Latin
+  file before the first paint, and it is the very file `ui/fonts.css`
+  declares, since the app's bundler gives one file one URL. If the file is
+  late, text is set in `Inter Fallback`, Arial sized to Inter's metrics, which
+  the Theme's sans family names next, so the swap changes the letters' shapes
+  but moves nothing.
+- The Theme's script sets light or dark on `<html>` before the body paints,
+  and the device script sets `data-keyboard` and `data-touch` for the
+  `keyboard:` and `touch:` variants.
+- `head` adds the app's own tags, such as icons, after the Web Platform's
+  and the PWA's. The same rule holds for any other web font: preload the file the first
+  paint needs, and give it a fallback whose metrics match.

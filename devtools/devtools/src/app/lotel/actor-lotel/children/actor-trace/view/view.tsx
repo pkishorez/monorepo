@@ -6,8 +6,8 @@ import {
   XIcon,
 } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   groupByTrace,
   type TraceGroup,
@@ -135,7 +135,6 @@ function CloseButton({ onClose }: { onClose: () => void }) {
     <Button
       variant="ghost"
       size="icon-sm"
-      className="size-10 sm:size-8"
       aria-label="Back to traces"
       onClick={onClose}
     >

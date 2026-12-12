@@ -1,8 +1,7 @@
 import { Effect, Layer, Queue, Stream } from 'effect';
-import type { SlidesBridge } from '../../../../../desktop/bridge.ts';
 import { Sources } from '../contract/index.ts';
 
-export const sourcesLayer = (bridge: SlidesBridge) =>
+export const sourcesLayer = (bridge: NonNullable<Window['slides']>) =>
   Layer.succeed(Sources)({
     list: Effect.promise(() => bridge.sources()),
     permission: Effect.promise(() => bridge.permission()),

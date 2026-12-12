@@ -7,25 +7,21 @@ import {
 import { Context, Effect, Layer, Schema } from 'effect';
 import { PLUGIN_NAME, type LiveActivityPlugin, type Timer } from './plugin.ts';
 
-/** The Live Activity could not be started or ended. */
 export class LiveActivityError extends Schema.TaggedError<LiveActivityError>()(
   'LiveActivityError',
   { message: Schema.String },
 ) {}
 
-/** In the iOS app, with Live Activities on: the timer can show. */
 export interface Ready {
   readonly _tag: 'Ready';
   readonly start: (timer: Timer) => Effect.Effect<void, LiveActivityError>;
   readonly end: Effect.Effect<void, LiveActivityError>;
 }
 
-/** In the iOS app, but the person turned Live Activities off for Hybrid, in Settings. */
 export interface TurnedOff {
   readonly _tag: 'TurnedOff';
 }
 
-/** What a Live Activity can do where the page runs: only the iOS app, from iOS 16.2, has one. */
 export type LiveActivitySupport =
   | Ready
   | TurnedOff
@@ -40,7 +36,6 @@ const attempt = <A>(run: () => Promise<A>) =>
       }),
   });
 
-/** The support union, from whether the app carries the plugin, and the plugin to ask when it does. */
 export const supportOf = (
   native: boolean,
   plugin: () => LiveActivityPlugin,
@@ -67,7 +62,6 @@ const plugin = () =>
       Promise.reject(new Error('Live Activities run only in the iOS app.')),
   });
 
-/** A timer in the Dynamic Island and on the Lock Screen: the iOS app's own. */
 export class LiveActivity extends Context.Service<
   LiveActivity,
   { readonly support: Effect.Effect<LiveActivitySupport> }

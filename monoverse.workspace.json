@@ -1,0 +1,10 @@
+{
+  "$schema": "./devtools/monoverse/workspace.schema.json",
+  "commentsNotCleanedYet": [],
+  "ignore": [
+    "**/*.gen.ts",
+    "**/__tests__/fixtures",
+    "**/test/fixtures",
+    "**/tests/fixtures"
+  ]
+}

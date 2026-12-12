@@ -1,5 +1,5 @@
-import { Context, Data, type Effect, type Scope } from 'effect';
-import type { PluginUses } from '@kestack/connect-plugin';
+import { Context, Data, type Effect, type Scope, type Stream } from 'effect';
+import type { LivePlugins } from '@kestack/connect-protocol/live';
 
 export class PortFailed extends Data.TaggedError('PortFailed')<{
   readonly message: string;
@@ -12,21 +12,20 @@ export class Server extends Context.Service<
       options: ServerOptions,
     ) => Effect.Effect<number, PortFailed, Scope.Scope>;
   }
->()('Connect/service/Server') {}
+>()('Cli/service/Server') {}
 
-export type Route =
-  | { readonly port: number; readonly token: string }
-  | 'starting';
-export interface Caller {
-  readonly uses: PluginUses;
+export interface Route {
+  readonly folder: string;
+  readonly process: { readonly port: number; readonly token: string } | null;
 }
 
 export interface ServerOptions {
   readonly port: number;
-  readonly origins: ReadonlyArray<string>;
   readonly keys: () => ReadonlyArray<string>;
   readonly computer: () => string;
-  readonly self: () => string;
-  readonly route: (plugin: string, hash: string | null) => Route | null;
-  readonly caller: (plugin: string) => Caller;
+  readonly route: (plugin: string) => Route | null;
+  readonly restart: (plugin: string) => Effect.Effect<void>;
+  readonly live: (plugin: string) => Stream.Stream<LivePlugins>;
+  readonly report: Effect.Effect<void>;
+  readonly now?: () => number;
 }

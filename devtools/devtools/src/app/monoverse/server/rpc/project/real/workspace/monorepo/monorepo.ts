@@ -5,7 +5,7 @@ import { Effect } from 'effect';
 import type { Snapshot } from '../../../../../services/snapshots/contract/index.js';
 import { readText } from '../../read-text.js';
 import type { PackageManifest } from '../package-graph/package-graph.js';
-import { ManifestError } from '../package/errors.js';
+import type { ManifestError } from '../package/errors.js';
 import { readPackageManifest } from '../package/package.js';
 import { MonorepoReadError } from './errors.js';
 import { readWorkspaceGlobs } from './workspace-globs.js';

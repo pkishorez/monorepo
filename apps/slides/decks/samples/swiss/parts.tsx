@@ -5,7 +5,6 @@ export const grotesk =
   '"Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif';
 export const red = '#ff3b1f';
 
-/** The running head: title on the left, folio on the right, a hairline under both. */
 export function Folio() {
   const theme = useTheme();
   const { index } = useSlide();
@@ -36,7 +35,6 @@ export function Folio() {
   );
 }
 
-/** A rule: its number in red, the rule itself set big and tight, and the why underneath. */
 export function Rule({
   number,
   title,
@@ -105,7 +103,6 @@ export function Rule({
   );
 }
 
-/** A note under a rule, on a step. */
 export function Why({
   at,
   children,

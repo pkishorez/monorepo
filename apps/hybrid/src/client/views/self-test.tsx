@@ -8,15 +8,8 @@ import {
   CircleXIcon,
   PlayIcon,
 } from 'lucide-react';
-import { CASE_NAMES, Pages } from '../../shared/pages/index.ts';
-import { Card, Hint, Screen } from '../components/index.ts';
-
-/*
- * The suite, one row per case with its outcome, and the run's id and
- * whether its report reached the API Worker. The root carries
- * `data-self-test` (idle, running, passed, failed), for a script driving
- * an emulator to read.
- */
+import { CASE_NAMES, Pages } from '../../pages/index.ts';
+import { Card, Hint, Screen } from './shared/index.ts';
 
 type Self = ViewProps<typeof Pages.SelfTestLive>;
 type Outcome = Self['model']['outcomes'][number];

@@ -1,0 +1,59 @@
+import { cn } from '../../foundations/index.ts';
+import {
+  ACTIONS,
+  DIM,
+  DIM_FADE,
+  SHEET,
+  SHEET_BODY,
+  SHEET_GRIP,
+} from '../shared/index.ts';
+
+const PARTS =
+  '[&>[data-slot=dialog-actions]]:mt-2 [&>[data-slot=dialog-description]]:-mt-2 [&>[data-slot=drawer-description]]:-mt-2';
+
+export const LAYER_CLASS = 'contents';
+
+export const BACKDROP_CLASS = cn(
+  'fixed inset-0 touch-none',
+  DIM,
+  DIM_FADE,
+  'duration-250 ease-out',
+  'data-starting-style:opacity-0 data-starting-style:backdrop-blur-[0px] data-ending-style:opacity-0 data-ending-style:backdrop-blur-[0px] data-ending-style:duration-200',
+);
+
+export const SHEET_BACKDROP_CLASS = cn('fixed inset-0', DIM);
+
+export const CONTENT_CLASS = cn(
+  'fixed inset-x-0 top-0 bottom-(--keyboard-inset,0px) m-auto flex h-fit max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)] w-[calc(100vw-2rem)] max-w-md flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none',
+  '[--surface:var(--popover)] [--surface-gutter:1.5rem] [--surface-pad:1rem] [--surface-top:-0.5rem]',
+  'transition-[opacity,scale] duration-250 ease-out',
+  'data-starting-style:scale-96 data-starting-style:opacity-0',
+  'data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-200',
+  'motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100',
+  PARTS,
+);
+
+export const TOP_CLASS = cn(
+  CONTENT_CLASS,
+  'max-sm:pointer-coarse:top-[max(1rem,var(--safe-top,env(safe-area-inset-top)))] max-sm:pointer-coarse:bottom-auto max-sm:pointer-coarse:my-0',
+  'max-sm:pointer-coarse:max-h-[calc(100dvh-max(1rem,var(--safe-top,env(safe-area-inset-top)))-max(1rem,var(--safe-bottom,env(safe-area-inset-bottom))))]',
+  'max-sm:pointer-coarse:data-typing:max-h-[calc(56svh-max(1rem,var(--safe-top,env(safe-area-inset-top))))]',
+);
+
+export const SHEET_CLASS = SHEET;
+
+export const SHEET_BODY_CLASS = cn(SHEET_BODY, PARTS);
+
+export const GRIP_CLASS = SHEET_GRIP;
+
+export const ABOVE_CLASS =
+  'absolute -inset-x-[100vw] bottom-full h-dvh cursor-default';
+
+export const TITLE_CLASS = 'text-lede';
+
+export const DESCRIPTION_CLASS = 'text-body text-muted-foreground';
+
+export const BAR_CLASS =
+  'sticky -top-6 z-sticky -mx-6 -mt-6 flex items-center justify-between gap-3 bg-popover px-6 pt-6 pb-2';
+
+export const ACTIONS_CLASS = ACTIONS;

@@ -6,226 +6,263 @@ color on screen is state**. Green is running, amber is getting there, red
 is failed, a hollow ring is stopped or unknown. Everything else is ink on
 paper.
 
-Words are [../CONTEXT.md](../CONTEXT.md)'s: Hub, Cloud, Computer, Plugin,
-Collection, Official, Yours, Runner, Status, Plugin UI. The decisions behind
-the model are ADRs
-[0036](../docs/adr/0036-connect-speaks-in-fewer-words.md) to
-[0039](../docs/adr/0039-a-plugin-ui-is-on-its-own-subdomain.md). The
-web-platform rules in `platforms/web-platform/src/ui/composition.md` apply
-everywhere; where this file is stricter, this file wins for the Hub.
+Words are [CONTEXT.md](CONTEXT.md)'s and [../CONTEXT.md](../CONTEXT.md)'s.
+On screen a Plugin is an **app**. The web-platform rules in
+`platform/web-platform/src/ui/composition.md` apply everywhere; where this
+file is stricter, this file wins for the Hub.
 
-## 1. The rules
+## 1. Rules
 
-1. **Build from web-platform components and blocks.** A button is
-   `Button`, a question is `Dialog` (a drawer on a phone), a row is
-   `ListItem`. A styled `<button>` or a hand-written gesture means a
-   component is missing: add it to web-platform, don't draw around it.
-2. **Color means state, and nothing else.** No accent color, no tinted
-   cards, no colored icons. Status tokens (§2.2) go on dots, failures and
-   the stale banner only.
+1. **Build from web-platform.** A button is `Button`, a question is a
+   sheet, a row is `ListItem`, the frame is `TabBar`, `Page` and `Header`,
+   an app's page is `IFrame`. A hand-drawn control means a component is
+   missing: add it to web-platform.
+2. **Color means state, and nothing else.** No accent, no tinted cards, no
+   colored icons. Status tokens go on dots, failures and the stale banner.
 3. **The last answer stays.** When Cloud stops answering, the Hub keeps
-   showing what it last heard, under a `StaleBanner` that says so, and keeps
-   asking.
-4. **A change shows itself until it lands.** A Plugin being turned on,
-   stopped, started or turned off reads "Turning on…", "Stopping…" and so on
-   in its row; a Computer being removed or one of Yours being deleted dims.
-   A change that fails says why in its row, with Retry and Dismiss. Nothing
-   is queued, nothing is silently dropped.
-5. **Thumb first, then the pointer.** 44px targets, 16px input text,
-   `env(safe-area-inset-*)` on every edge, `100dvh` never `100vh`, hover
-   only through Tailwind's `hover:`.
-6. **Mono is for code, and only code.** `font-mono` is for what a person
-   copies into a terminal or reads as program output: the connect command
-   and Version hashes. Everything else is Inter.
-7. **Turning off and deleting keep data, and say so.** Every such dialog
-   says the Plugin's data stays on each Computer.
-8. **Say a thing once.** A fact already on screen is not said again. Where
-   a state isn't the subject of the screen, the normal one is quiet and only
-   what differs gets words.
+   what it last heard under a `StaleBanner`, and keeps asking. Offline, it
+   shows the Listing it kept under "This browser is offline.". An app on an
+   offline Computer shows "Last known: …" with a stale dot, never plain
+   green.
+4. **A change shows itself until it lands.** "Stopping…", "Adding…",
+   "Removing…" in its row; a Computer or app being removed dims. A refused
+   change says why beside it, with Retry and Dismiss. Nothing is queued.
+5. **Thumb first.** 44px targets, 16px input text, `env(safe-area-inset-*)`
+   on every edge, `dvh` never `vh`, hover only through `hover:`.
+6. **Mono is for what you copy**: the connect command and the command
+   that adds an app of your own.
+7. **Removing keeps data, and says so.** Every such sheet says the app's
+   data stays on each Computer.
+8. **Say a thing once.** The normal state is quiet; only what differs gets
+   words.
 
 ## 2. Tokens
 
-### 2.1 Which layer
+Components use semantic tokens through Tailwind (`bg-background`,
+`text-muted-foreground`, `bg-status-ready`), never a raw color and never
+`dark:`. The raw values live in `src/styles.css`, light and dark:
 
-Components use semantic tokens through Tailwind utilities (`bg-background`,
-`text-muted-foreground`, `bg-status-ready`). Never a raw `oklch()`/hex in a
-component, never `dark:` in a component: the theme flips the variables. The
-only raw values live in `apps/connect/cloud/src/styles.css`.
+| Token               | Use                                       |
+| ------------------- | ----------------------------------------- |
+| `status-ready`      | Dot: Ready, Computer online               |
+| `status-busy`       | Dot: Starting, a change on its way        |
+| `status-failed`     | Dot: Failed                               |
+| `status-idle`       | Hollow ring: Stopped, offline, unknown    |
+| `failed-foreground` | Every failure word                        |
+| `failed-surface`    | A failure block, ringed `failed-border`   |
+| `stale-surface`     | The stale banner, text `stale-foreground` |
 
-### 2.2 Color
+Type is web-platform's roles: `text-caption` for status lines and hints,
+`text-label` for buttons, `text-body` for prose and inputs, `text-bar` for
+Computer and app names, `text-title` for the first-Computer screen only.
+`tabular-nums` on every time and hash. A caption joins at most three facts
+with `·`. The Page gutter is 16px, lists are inset with dividers that start
+where the text does.
 
-**Neutrals** are web-platform's `light` and `dark` themes as they are.
+## 3. The frame
 
-**The Hub's own**, in `styles.css` as `:root { … @variant dark { … } }`,
-exposed with `@theme inline` so `bg-status-ready`, `text-failed-foreground`
-and the rest exist:
+The Hub is a `TabShell`: **Computers**, then one tab per app that is on
+somewhere, then **Settings** at the end. Below 48rem it is web-platform's
+bottom `TabBar`, which scrolls sideways when the apps outgrow it; from
+48rem it is a rail at the side. An app's tab shows its glyph, with a red or
+grey dot when it failed or is only on an offline Computer. Each panel stays
+mounted once opened, at its real size, so an app keeps its place. The Hub
+remembers each Account's last tab in its Listing, so it outlives a reload
+and goes when the account signs out.
 
-| Token               | Light                     | Dark                      | Use                                    |
-| ------------------- | ------------------------- | ------------------------- | -------------------------------------- |
-| `status-ready`      | `oklch(0.6 0.15 150)`     | `oklch(0.74 0.15 150)`    | Dot: Ready, Computer online            |
-| `status-busy`       | `oklch(0.65 0.13 70)`     | `oklch(0.8 0.13 75)`      | Dot: Starting, a change on its way     |
-| `status-failed`     | `oklch(0.577 0.245 27.3)` | `oklch(0.704 0.191 22.2)` | Dot: Failed                            |
-| `status-idle`       | `oklch(0.708 0 0)`        | `oklch(0.556 0 0)`        | Hollow ring: Stopped, offline, unknown |
-| `failed-foreground` | `oklch(0.52 0.2 27)`      | `oklch(0.76 0.12 22)`     | Every failure word                     |
-| `failed-surface`    | `oklch(0.975 0.015 27)`   | `oklch(0.21 0.035 25)`    | A failure block                        |
-| `failed-border`     | `oklch(0.9 0.05 27)`      | `oklch(0.33 0.07 25)`     | Its 1px ring                           |
-| `stale-surface`     | `oklch(0.97 0.012 85)`    | `oklch(0.21 0.02 80)`     | The stale banner                       |
-| `stale-foreground`  | `oklch(0.45 0.05 75)`     | `oklch(0.82 0.06 80)`     | Its text and icon                      |
-
-`destructive` as text fails 4.5:1 on the failed tint; that is why
-`failed-foreground` exists.
-
-```
-What color is this?
- ├── Something failed (a Plugin, a change)?
- │    ├── a dot → status-failed
- │    ├── words → text-failed-foreground
- │    └── a block of it → bg-failed-surface + ring failed-border
- ├── Is it a live status dot?
- │    ├── Ready / online → status-ready
- │    ├── Starting / a change on its way → status-busy
- │    └── Stopped / offline / unknown → ring status-idle, no fill
- ├── Is it the last answer while Cloud isn't answering? → stale-surface, stale-foreground
- └── Anything else → a neutral
-```
-
-A Plugin's dot on an offline Computer is its last known tone, drawn
-`stale`: never plain green, because nobody knows.
-
-### 2.3 Type
-
-Inter for words, JetBrains Mono for code, both from
-`@kestack/web-platform/ui/fonts.css`, with web-platform's roles:
-`text-caption` (status lines, hints), `text-label` (buttons), `text-body`
-(prose, inputs), `text-lede` (the sign-in line), `text-bar` (Computer
-names, section headers like Yours), `text-screen` (one large title on a
-full-screen message) and `text-title` (the first-Computer screen only).
-`tabular-nums` on every time, count and hash. A caption joins at most three
-facts with `·`.
-
-### 2.4 Space
-
-The Page gutter is 16px, 32px from a 48rem-wide Page, read from the Page's
-container. Lists are inset cards (`INSET_LIST_CLASS`), rows two lines with
-a glyph tile or a dot at the start, dividers inset to where the text
-starts. A Computer's section is 24px below the one before.
-
-## 3. Components
-
-| Need                     | From                                                                                                                     |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Buttons                  | `@kestack/web-platform/ui/components/button`                                                                             |
-| Questions and sheets     | `…/components/dialog` with `phone="drawer"`                                                                              |
-| Fields                   | `…/components/field`, `…/components/input`, `…/components/radio-group`                                                   |
-| Row and Computer actions | `…/components/menu` behind a `⋯` ghost icon button                                                                       |
-| Settings' two tabs       | `…/components/tabs`, `variant="pill"`                                                                                    |
-| Lists and rows           | `List`, `ListSection`, `ListItem`, `ListText`, `ListTitle`, `ListCaption`, `ListDot`, `rowClass` from `…/ui/blocks/list` |
-| Status                   | `StatusDot` from `…/ui/blocks/status-dot`                                                                                |
-| Last answer kept         | `StaleBanner` from `…/ui/blocks/stale-banner`                                                                            |
-| Relative times           | `Freshness` from `…/ui/blocks/freshness`                                                                                 |
-| Frame                    | `Page`, `Header`, `TabBar` blocks, composed in the Hub's `TabShell`                                                      |
-
-The Hub's own, in `actor-account/view/shared/`: `Glyph` and `GlyphTile` (a
-Plugin's icon, `muted` when it is not on), the inset list classes, and
-`ConnectCommand` (the command to copy that sets up a Computer).
-
-## 4. The frame
-
-The Hub is a `TabShell`: one tab per Plugin in use, then **Settings** at the
-end.
-
-- Below 48rem the tabs are web-platform's bottom `TabBar`; from 48rem they
-  are a column at the side, with the theme and Account menus at its foot.
-  On a phone those menus sit in Settings' header instead.
-- A Plugin's tab shows its glyph. Its badge is a `busy` or `failed` dot
-  when it is starting or has failed somewhere; Settings' badge is the
-  Computers' worst state.
-- Each tab's panel stays mounted when hidden (`hidden`, `inert`), so a
-  Plugin UI keeps its place when the User comes back to it.
-
-## 5. Screens
+## 4. Screens
 
 ### Checking and signing in
 
-While a first visit waits to hear who is signed in, the logo, busy; offline,
-"You’re offline" under it, and the Hub asks again. Signed out: the logo,
-"Your computers, wherever you are." (`text-lede`), why a sign-in failed if
-it did, a card per Account still signed in on this browser, then Google's
-button, "Sign in with Google" when there are cards and "Continue with
-Google" when there are none. Nothing switches Account on its own.
+While a first visit waits to hear who is signed in: the logo, busy;
+offline, "You’re offline" under it. Signed out: the logo, "Your computers,
+wherever you are.", why a sign-in failed if it did, a card per Account
+still signed in here, then Google's button. Opened from an app's door with
+`?back=`, the Hub returns there after signing in, only to a door of its own
+zone and stage.
 
-### Opening an Account
+### Loading and unreachable
 
-- **Loading**: "Finding your Computers…" with a spinner.
-- **Onboarding**, no Computer yet: "Connect your first Computer"
-  (`text-title`), "Run this in a terminal on the computer you want to reach
-  from anywhere. When it asks, sign in as <email>.", the connect command,
-  and "Waiting for your Computer…" beside a busy dot.
-- **Unreachable**, Cloud never answered: "Cloud isn’t answering", why, and
-  that Connect keeps trying.
+"Finding your Computers…" with a spinner. If Cloud never answered: "Cloud
+isn’t answering", why, and that Connect keeps trying.
 
-### A Plugin's tab
+### Computers
 
-The Plugin UI fills the panel, in an iframe from its own subdomain, faded in
-once it loads, with "Opening <Plugin>…" until then. When the Hub has no
-address for Plugin UIs it says so: "<Plugin>’s page can’t be reached from
-here".
+Every Computer on one screen, or one picked from the list under the title.
 
-When the Plugin isn't running anywhere it can be used, the panel says why
-instead, over its glyph: "<Plugin> is getting ready", "ran into a problem",
-"is on a Computer that’s offline" or "isn’t running", with one line on when
-the page opens. Under it, a row per Computer it is on: a dot, the
-Computer's name, its Status line (with "Offline ·" before it when the
-Computer is), and a `secondary` "Start" when it is stopped on an online
-Computer. Last, a ghost "Open Computers".
+**The title** is the Plugin kit's, built from web-platform: top left, one
+button with a chevron and one fixed 20px line under it, in caption. On a
+screen wide enough for the rail it starts where the content does.
 
-### Settings → Computers
+| Showing                      | Title               | Line                      | Top right    |
+| ---------------------------- | ------------------- | ------------------------- | ------------ |
+| Every Computer, of 2 or more | "Computers"         | "2 of 3 online"           | nothing      |
+| One Computer                 | its name, cut short | its dot and its caption   | its `⋯` menu |
+| No Computer yet              | "Computers", plain  | empty, at the same height | nothing      |
 
-Header "Settings" with a `+` ghost button, "Connect another Computer",
-which opens the connect command in a dialog. Then, if Cloud isn't answering,
-the stale banner. Then a section per Computer:
+An Account with one Computer always shows that one. With two or more it
+shows them all until one is picked, and again when the picked one is
+removed, here or from another browser.
 
-- **Its header**: its name (`text-bar`) and one caption with a dot:
-  "Online", "Online · Needs an update", "Offline · seen <time>" or
-  "Removing…". A `⋯` menu: **Rename…** (a dialog; empty brings back the name
-  the Computer gives itself) and **Remove from Connect…** (a dialog: Cloud
-  forgets it; running the connect command on it brings it back).
-- **The Plugins on it**: a row each, glyph, title, and its Status as a dot
-  and line, "· Docker" after it under the Docker Runner. A `⋯` menu:
-  **Stop** or **Start**, **Change Runner…** (Process: "Runs straight on the
-  Computer." or Docker: "Runs in a container, kept apart."), and **Turn
-  off…** (a dialog: it stops there, and what it keeps there stays).
-- **Official** and **Yours**: the Plugins of the Collection not on this
-  Computer, glyph muted, title and what it is about, and a `secondary`
-  "Turn on", which turns it on under Process.
+**The list** opens from the title: under it on a wider screen, a drawer
+from the bottom on a phone (640px and a coarse pointer, as the kit's). It
+scrolls past 28rem, with its last row held in sight.
 
-A failed change shows under its row, or under the Computer's header, with
-why, Retry and Dismiss.
+- "All Computers", with "2 of 3 online" under it, only with two or more.
+- A row per Computer: its dot, its name, its caption. One being removed
+  dims.
+- A check on the row that shows. A tap picks it and closes the list.
+- Under a hairline, "Connect another Computer", which closes the list and
+  opens the connect command in a sheet. Nothing else connects one.
 
-Last, **Yours** for the whole Account: "Plugins you uploaded. Only you see
-them.", a row per Plugin with a `⋯` **Delete…**: "Cloud forgets it and it
-stops on every Computer. Its data stays on each Computer, so uploading it
-again picks up where it left off."
+| The Computer       | Dot    | Caption                            |
+| ------------------ | ------ | ---------------------------------- |
+| Online             | green  | "Online · Mac · 2 apps"            |
+| Online, nothing on | green  | "Online · Mac · No apps yet"       |
+| Offline            | hollow | "Offline · seen 3 min ago · Linux" |
+| Its CLI is too old | red    | "Needs an update · Mac"            |
+| Being removed      | amber  | "Removing…"                        |
 
-### Settings → Hub
+**A Computer's `⋯` menu**: **Rename…** (a dialog; empty brings back the
+name the Computer gives itself) and **Remove from Connect…** (confirm:
+Cloud forgets it, its apps and data stay on it). A refusal says why under
+the Computer's name, with Retry and Dismiss.
 
-The Hub's own build: the Version running here, the one live on Cloud, and
-whether an update is waiting ("Up to date", "Update available" with a
-Reload button, "Downloading the update…", "Couldn’t check for updates");
-each time can be pressed to show the exact moment. Then **Plugins**: each
-Plugin in use with its title, the line its Version Log gives it, its hash
-and the Minimum CLI it needs, and a note that a Plugin UI loads its latest
-Version each time it opens.
+**No Computer yet**: "Connect your first Computer", one line that says to
+run the command in a terminal, that it needs Node, and the email to sign in
+as, then `npx @kestack/connect@latest` to copy and "Waiting for your
+Computer…". The first Computer to arrive shows by itself.
 
-## 6. Copy
+**Every Computer**: the stale banner if Cloud stopped answering, then a
+section per Computer in one scroll, 28px apart. A section being removed
+dims. In each, in this order:
 
-Sentence case, curly quotes, `…` not `...`, names of things exactly as
-CONTEXT.md capitalizes them (Computer, Plugin, Runner, Cloud). Never
-"Oops", "Something went wrong", "Error:", exclamation marks, emoji.
+- Its head: its name in `text-bar`, its dot and caption under it without
+  the count of apps, which are right below, and its `⋯` menu at the end, in
+  line with its apps' own.
+- The failure block when it needs an update, as below.
+- A row per app, as capable as on the Computer alone.
+- One quiet last row, "Add an app", which picks this Computer, where the
+  apps to add are. It shows only while Cloud offers an app that is not on
+  this Computer. The apps to add are never listed here: they would repeat
+  under every Computer.
+- With nothing on it: "No apps yet", with **Add an app** at the end of the
+  line.
 
-## 7. Platform baseline
+**One Computer**: the stale banner, then, in this order:
 
-`viewport-fit=cover`, `theme-color` per scheme, `color-scheme: light
-dark`, no tap highlight, `overscroll-behavior: contain` on every scroller,
-`antialiased` once on `body`. The shell is `h-dvh`. Test on a real iPhone,
-installed and in Safari, and a real Android before calling a gesture done.
+- **When it needs an update**, one failure block: "This Computer’s Connect
+  is too old to use. Run this on it:" and the connect command to copy. Its
+  apps show what was last known, with no Stop or Start.
+- **Apps on this Computer**: a row per app that is on here, with its glyph,
+  title, a dot and one status line, **Stop** or **Start** while the
+  Computer is online, and a `⋯` with **Remove from this Computer…** (confirm:
+  it stops here, its data stays on this Computer). The line says "Ready",
+  the app's own line, "Stopped", "Downloading…" while the Computer prepares
+  it, "Updating…" while it is Ready on an older Version than Cloud offers
+  and no update is held, "Last known: …" on an offline Computer, and "Starts
+  when this Computer is back" for an app added while it was offline.
+  "· Docker" follows under Docker, "· Local" for an app of the User's own.
+  An app that failed reads "Not working", with its whole reason under the
+  row and **Reload** beside Stop. A held update reads "Update held: <why>"
+  under the row.
+- **Add an app**: the official apps Cloud offers that are not on this
+  Computer, each with its title, its one line about it and **Add**. Its row
+  says "Adding…" until Cloud has taken it, then the app is among the
+  Computer's apps above. A refusal says why under the row, with Retry and
+  Dismiss. With nothing on the Computer yet this list comes first, titled
+  "Add your first app". With nothing on it and nothing to add: "No apps to
+  add yet."
+- One caption at the end: "Your own app: `ke-connect add ./local-<name>`".
+
+### An app's tab
+
+The app's page fills the panel in an `IFrame` of `<app>-plugin.<zone>`,
+`<app>-plugin-<stage>.<zone>` on a PR or demo stage. One that draws within
+100 ms, as a page kept on this device does, just fades in. Otherwise the
+logo, busy, is at its center until the page says it has drawn, for 300 ms at
+least, with "Opening <App>…" under it after two seconds; then one fades out
+as the other fades in. With no door at all it says the page can’t be reached
+from here, and a page that can’t start says "<App> didn’t open", with **Try
+again** (ADR 0054).
+
+Once drawn, the page stays while the app restarts, fails or is stopped. The
+Hub adds nothing to it: the line under the app's own title says what is
+wrong (ADR 0057).
+
+When every Computer that runs it is offline, or this device is, the page
+still opens: it shows what it kept on this device, such as Library's offline
+copies, from its own cache. An app not yet open here that runs nowhere it can
+be used has no page. The panel is one `PageMessage`, placed where the app's
+own would be, so going from one to the other moves nothing: "Getting <App>
+ready…" with a spinner, "<App> isn’t working" with the Computer, its whole
+reason and **Reload**, or "<App> is stopped" with **Open Computers**.
+
+### Settings
+
+Header "Settings" and pill tabs **Apps**, **Account**, **Device**.
+
+- **Apps**: a card per app on the account's list. Under its title,
+  "Official" for an official app, and its folder for an app of the User's
+  own. Then a switch per Computer, and a `⋯` with **Remove…** (confirm). A
+  new account has none, and says "No apps yet. Add one from Computers."
+- **Account**: the Accounts on this browser to switch to, add one,
+  **Sign out** and **Sign out of every Account**.
+- **Device**: "Appearance", the theme. The build this page runs and where
+  a newer one is: downloading, reloading into it (by itself, with no
+  button), or waiting for the next start. "Storage", the browser's estimate
+  at the section's end, then a row per thing Connect keeps here with its
+  size: who is signed in and the app pages opened, and each account's
+  Computers and apps. Whether the browser keeps it for good, with **Keep
+  it** (or **Ask again**) to ask. "Apps on this device", a row per app that
+  opens its About tab in a new tab. **Clear Connect's data on this
+  device…** (confirm, then it reloads), which says each app clears its own.
+
+### A Plugin's page
+
+The kit draws it, the same for every app (ADR 0057). Top left, one button:
+the app's title with a chevron, and one fixed 20px line under it, in caption.
+The line names the Computer, or "3 Computers" in an app that shows them
+together. When something is wrong it has a dot and says what: "Studio is
+away", "Not working on Studio", "1 of 3 Computers online", "This phone is
+offline". Connecting stays silent for two seconds. While nothing is wrong and
+a Computer it shows still runs an older Version of an official app than the
+newest release, it has the busy dot and says "Updating…", or "Updating on
+Studio…" and "Updating on 2 Computers…" in an app that shows them together.
+The line cross-fades in 150ms and nothing else moves. The top right is the
+app's own.
+
+The title opens a drawer, from the bottom on a phone and under the title on
+a wider screen, with two tabs at one height:
+
+- **Computers**: a row per Computer with its dot and status, the whole reason
+  and **Reload** where it isn't working. In an app of one Computer, a tap
+  picks it.
+- **About**: the Version of the page, "Up to date", "Updating to <v>…" or
+  "Offline". For an official app the Version is the release's 12 characters
+  in mono, with the release note under it on one line, then "Up to date ·
+  Built 2 hours ago". The time counts while the drawer is open, and a tap
+  switches it to the exact date and time, and back. The note and the time
+  show only while the page runs the newest release. What this device keeps,
+  in all, per Computer of the account and
+  for other accounts. "The browser may clear it", with **Keep it**, while the
+  browser has not promised to. **Clear saved data…** asks once, in place,
+  with **Cancel** and a destructive **Clear**.
+
+With a saved copy, the content stays and is read-only; a text field says
+"Read-only for now". With nothing to show, one `PageMessage` has at most one
+button. A change the Computer did not take says so on its own item, "Not
+saved · Try again", never in a banner.
+
+## 5. Copy
+
+Sentence case, curly quotes, `…` not `...`, names as CONTEXT.md capitalizes
+them (Computer, Cloud), and "app" for a Plugin. Never "Oops", "Something
+went wrong", "Error:", exclamation marks or emoji.
+
+## 6. Platform
+
+`viewport-fit=cover`, `theme-color` per scheme, `color-scheme: light dark`,
+no tap highlight, `overscroll-behavior: contain` on every scroller,
+`antialiased` once on `body`, an `h-dvh` shell. Check gestures on a real
+iPhone, installed and in Safari, and a real Android.

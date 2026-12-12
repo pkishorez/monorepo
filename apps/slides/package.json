@@ -8,7 +8,8 @@
     "dev": "tsx desktop/build/bundle.ts && electron .desktop/main.mjs",
     "dev:fake": "vp dev --port 4710",
     "build": "tsx desktop/build/bundle.ts && vp build --outDir .desktop/ui",
-    "lint": "vp check src desktop decks package.json tsconfig.json monoverse.json vite.config.ts vitest.config.ts && tsc --noEmit && monoverse lint",
+    "lint": "vp check src desktop decks package.json tsconfig.json monoverse.json vite.config.ts vitest.config.ts && pnpm lint:tsc && monoverse lint",
+    "lint:tsc": "tsc --noEmit",
     "test": "vitest run",
     "package": "tsx desktop/build/package.ts",
     "deck": "tsx decks/tool/cli.ts"

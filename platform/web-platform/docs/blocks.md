@@ -1,0 +1,123 @@
+# Blocks
+
+How the smaller blocks behave, and why. The larger ones have pages of their
+own: [chat.md](./chat.md), [code.md](./code.md),
+[markdown.md](./markdown.md), [sidebar.md](./sidebar.md) and
+[swipe-row.md](./swipe-row.md).
+
+## Page and Header
+
+- A `Page` is one screen: its `Header`, the one element that scrolls, and an
+  optional dock at its foot. It fills the box it is in, so it sits beside a
+  sidebar, above a tab bar or alone the same way.
+- Its content sizes from the page, not the viewport: it is the `page`
+  container. Write `@md/page:`, never `md:`, to change its layout.
+- A `Header` is one row, 52px at every pointer, holding what the app puts in
+  it, in order: a `SidebarTrigger` or a back button, a `HeaderTitle`, then
+  `HeaderActions`. It is a plain element in the flow, above what scrolls, and
+  starts below the notch.
+- The header's hairline shows once anything has scrolled under it.
+- The page's scroller never hands a scroll on to what is around it.
+- A dock's key presses its button, but not while focus is in a field, and
+  not while a dialog, an alert dialog or a menu is open: a key pressed under
+  one is its own.
+
+## Tab Bar
+
+- A bar of tabs for a phone's thumb: capsules of tabs with a pill under the
+  current one, and tabs on their own as circles, such as Settings at the end.
+- It is a row in the flow, not fixed. The app puts it last in a column that
+  fills the screen, and it sits at the foot.
+- It holds no state. The app marks the tab it is on `current`, and each tab
+  is a button, or a router's link through `render`.
+- A finger that moves 6px along a capsule drags its pill. Letting go presses
+  the tab under it, so a link is followed as a tap would.
+- A tab never flashes blue under a thumb.
+- The pill is drawn before the tabs, so they paint over it, and it follows a
+  drag without lag.
+- A badge on a tab's icon is ringed in the bar's color, so it reads over the
+  icon.
+
+## Theme Picker
+
+- A button that opens the themes, each a row with a small window of the app
+  in that theme, its name, and whether it is light or dark. So what a theme
+  looks like is plain before it is picked.
+- A pick shows at once and shuts the panel. It holds no theme itself: give it
+  the one shown and what to do with a pick, such as an app's
+  `useTheme().setTheme`.
+- Each small window's edge is a hairline inside it, black on a light theme
+  and white on a dark one, so it shows on any panel.
+
+## Freshness
+
+- How long ago something was, said the way a phone says it: `just now` under
+  a minute, then `4 min ago`, `3 h ago`, `yesterday`, the weekday within a
+  week, then the day and month.
+- A no-break space joins each number to its unit, so the two never wrap
+  apart.
+- On screen it is said again every 30 seconds, in tabular figures so it never
+  jumps as it counts. It is a `<time>`, so the moment itself is there for
+  whatever reads the page.
+
+## Page Message
+
+- What a whole page says when it has nothing to show: what is happening, what
+  to do, and at most one thing to press. `Empty` is for a place in a page;
+  this is the page.
+- Its parts sit at fixed places under its top edge whatever it says: the
+  icon, the headline, room for two lines of sentence, then room for one
+  action. A page that goes from connecting to away to not working only
+  changes its words.
+- The words cross-fade in 150ms, and nothing fades the first time.
+- It is a status region, so a screen reader says each new message, and it
+  never takes the keyboard.
+
+## Stale Banner
+
+- One sentence over a screen that shows a last copy: offline, or a refresh
+  that failed. A failed one may carry one action, such as Retry.
+- It is a status region, so a screen reader says it when it appears, and it
+  never takes the keyboard.
+- Its colors are the app's: a stale banner reads `--stale-surface` and
+  `--stale-foreground`, a failed one `--failed-surface`,
+  `--failed-foreground` and `--failed-border`, each falling back to a
+  neutral.
+- The sentence is set in the label role at its regular weight, the icon a
+  16px glyph on its first line, so a sentence that wraps keeps the icon by
+  its start.
+- A failed banner keeps its words in full ink and puts the color on the icon
+  and the ring alone: a paragraph of red reads as alarm, not as one refresh
+  that failed.
+- Its action is a small pill raised off the banner by a ring, its touch
+  target 44px reaching over the banner's padding.
+
+## Status Dot
+
+- A live state as a dot: filled for ready, busy and failed, a hollow ring for
+  stopped or unknown.
+- A busy dot breathes, the only loop it has, and holds still under reduced
+  motion or when stale.
+- It is hidden from screen readers: the words beside it carry the meaning,
+  never the color alone.
+- Each tone reads a variable the app sets, `--status-ready`, `--status-busy`,
+  `--status-failed` and `--status-idle`, and falls back to a neutral, so a dot
+  is never a color the app didn't choose.
+
+## List
+
+- A list runs out past the content's gutter to the screen's edges, so a
+  row's press fills the width; `--gutter` brings its text back to the
+  content's edge.
+- A row is the app's own `button` or link, drawn with `rowClass` and marked
+  with `ROW_DATA`, so a navigable list can move between rows.
+- On touch, a row's press shows late, so a scroll doesn't light every row it
+  crosses.
+- From `lg` a row's wash is inset: the row stands 8px in from each side with
+  rounded corners, and its padding gives the 8px back, so its text stays on
+  the gutter and nothing moves when a row becomes current. The hairline above
+  it stops 8px short of the right edge to match.
+- A row's padding is what its text leaves of its height. One line of 16px
+  text on a 24px line plus 2 × 10px is 44px under a thumb; 14px on 20px plus
+  2 × 8px is 36px under a mouse. Two lines: 24 + 18 + 2 × 7 = 56px, and
+  20 + 18 + 2 × 5 = 48px.

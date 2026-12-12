@@ -1,0 +1,59 @@
+{
+  "name": "@kestack/mobile-shell",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The iOS and Android shells of a kestack app: Capacitor's config, the shell's own offline page and its build number, made from the app's one shell.config.ts.",
+  "keywords": [
+    "capacitor",
+    "ios",
+    "android",
+    "pwa",
+    "shell"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "platform/shell/mobile"
+  },
+  "type": "module",
+  "bin": {
+    "kestack-mobile": "bin/kestack-mobile.mjs"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "README.md",
+    "SKILL.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/cli/capacitor/index.ts",
+      "types": "./dist/cli/capacitor/index.d.ts",
+      "default": "./dist/cli/capacitor/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "tsx": "catalog:"
+  },
+  "peerDependencies": {
+    "@capacitor/cli": "^9.1.0",
+    "@kestack/web-platform": "workspace:*"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

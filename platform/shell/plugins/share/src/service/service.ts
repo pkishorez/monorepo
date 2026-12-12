@@ -1,0 +1,84 @@
+import {
+  hasNativeVersion,
+  platform as here,
+  plugin as pluginFor,
+  type Platform,
+} from '@kestack/web-platform/plugins';
+import { Context, Effect, Layer } from 'effect';
+import { PLUGIN_NAME, type SharePlugin } from '../contract/index.ts';
+import { cancelled, ShareError } from './error.ts';
+import type { Content, ShareSupport } from './support.ts';
+
+const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+const failure = (error: unknown) =>
+  new ShareError({
+    reason: cancelled(error) ? 'Cancelled' : 'Failed',
+    message: messageOf(error),
+  });
+
+const VIA = {
+  ios: 'iOS',
+  android: 'Android',
+  desktop: 'macOS',
+  web: 'WebShare',
+} as const;
+
+export const pasted = ({ title, text, url }: Content): string =>
+  url ?? [title, text].filter((each) => each !== undefined).join('\n');
+
+export interface Here {
+  readonly on: Platform;
+  readonly native: boolean;
+  readonly webShare: boolean;
+  readonly copy: (text: string) => Promise<void>;
+}
+
+export const supportOf = (
+  plugin: SharePlugin,
+  { on, native, webShare, copy }: Here,
+): ShareSupport =>
+  native || (webShare && on.shell === 'web')
+    ? {
+        _tag: 'ShareSheet',
+        via: native ? VIA[on.shell] : 'WebShare',
+        share: (content) =>
+          Effect.tryPromise({
+            try: () => plugin.share(content),
+            catch: failure,
+          }).pipe(Effect.asVoid),
+      }
+    : {
+        _tag: 'CopyOnly',
+        copy: (content) =>
+          Effect.tryPromise({
+            try: () => copy(pasted(content)),
+            catch: failure,
+          }),
+      };
+
+const plugin = (): SharePlugin =>
+  pluginFor<SharePlugin>(PLUGIN_NAME, {
+    web: () => import('./browser/index.ts').then((page) => new page.ShareWeb()),
+  });
+
+export class Share extends Context.Service<
+  Share,
+  {
+    readonly support: Effect.Effect<ShareSupport>;
+  }
+>()('@kestack/plugin-share/Share') {
+  static readonly layer: Layer.Layer<Share> = Layer.sync(Share, () => ({
+    support: Effect.sync(() =>
+      supportOf(plugin(), {
+        on: here(),
+        native: hasNativeVersion(PLUGIN_NAME),
+        webShare:
+          typeof navigator !== 'undefined' &&
+          typeof navigator.share === 'function',
+        copy: (text) => navigator.clipboard.writeText(text),
+      }),
+    ),
+  }));
+}

@@ -12,7 +12,6 @@ import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// The folder holding the app's package.json: two up from this file in the repo, one up from the bundle.
 const findApp = (from: string): string =>
   existsSync(join(from, 'package.json')) || dirname(from) === from
     ? from
@@ -35,7 +34,6 @@ export interface DeckEntry {
   readonly description: string;
   readonly path: string;
   readonly changedAt: number;
-  /** When `deck build` last wrote dist/, or null before the first build. */
   readonly builtAt: number | null;
 }
 
@@ -103,7 +101,6 @@ export const listDecks = (root: string): ReadonlyArray<DeckEntry> => {
 const agentGuide = () =>
   readFileSync(join(appDir, 'decks', 'tool', 'SKILL.md'), 'utf8');
 
-// The toolchain lives in the repo (`tools`), never in the app: the editor config points there.
 const editorConfig = (tools: string) =>
   `${JSON.stringify(
     {
@@ -117,7 +114,6 @@ const editorConfig = (tools: string) =>
         noEmit: true,
         allowImportingTsExtensions: true,
         lib: ['ESNext', 'DOM', 'DOM.Iterable'],
-        // No baseUrl (newer TypeScript refuses it): absolute paths, so React, three and their types come from the repo.
         paths: {
           '@slides/kit': [join(tools, 'decks', 'kit', 'index.ts')],
           '*': [
@@ -140,11 +136,6 @@ const shortcut = (tools: string) =>
 exec "${join(tools, 'node_modules', '.bin', 'tsx')}" "${join(tools, 'decks', 'tool', 'cli.ts')}" --root "$(cd "$(dirname "$0")" && pwd)" "$@"
 `;
 
-/**
- * Seeds an empty Decks folder with the built sample Decks and writes what agents read.
- * `tools` is the repo's apps/slides, where `deck dev` and `deck build` run; without it
- * (a copied app with no repo) the folder gets no `./deck` shortcut.
- */
 export const prepareDecks = (root: string, tools: string | null) => {
   mkdirSync(root, { recursive: true });
   if (listDecks(root).length === 0) {

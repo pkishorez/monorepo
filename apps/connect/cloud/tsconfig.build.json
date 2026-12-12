@@ -21,12 +21,8 @@
     "src/worker.ts",
     "src/start.tsx",
     "src/fake.ts",
-    "src/actor-device/**",
     "src/real.ts",
-    "src/services/**",
-    "src/server/page/**",
-    "src/plugin-page/**",
-    "src/page.tsx",
+    "src/hub/**",
     "src/*.d.ts"
   ]
 }

@@ -2,26 +2,15 @@ import { BrowserWindow, screen } from 'electron';
 import { desktopPlugin } from '@kestack/desktop-shell';
 import { PLUGIN_NAME, type DeskIslandPlugin, type Timer } from './plugin.ts';
 
-/*
- * The island: a small window of its own, frameless and see-through, at
- * the top middle of the screen the pointer is on, over every app and on
- * every desktop. It never takes focus, so it never pulls the person out
- * of what they are doing. It counts down by itself, so it keeps going
- * while Hybrid is in the background, and with its window closed: the app
- * runs on while the island is up. A click brings Hybrid back. It goes
- * away a few seconds after the timer ends, or when the page ends it.
- */
-
 const WIDTH = 280;
 const HEIGHT = 40;
 const TOP = 10;
 const LINGER_MS = 5_000;
-const OPENED = 'open';
+const CLICKED_TITLE = 'open';
 
 const escape = (text: string) =>
   text.replace(/[&<>"']/g, (each) => `&#${each.codePointAt(0)!.toString()};`);
 
-/** The island's page: the title, and the time left, which it counts down itself. A click retitles the page, which the main process hears. */
 export const islandPage = ({ title, endsAt }: Timer) => `<!doctype html>
 <meta charset="utf-8">
 <style>
@@ -48,67 +37,75 @@ export const islandPage = ({ title, endsAt }: Timer) => `<!doctype html>
     setTimeout(tick, 250);
   };
   tick();
-  document.querySelector('button').addEventListener('click', () => { document.title = '${OPENED}:' + Date.now(); });
+  document.querySelector('button').addEventListener('click', () => { document.title = '${CLICKED_TITLE}:' + Date.now(); });
 </script>`;
 
-export default desktopPlugin<DeskIslandPlugin>(PLUGIN_NAME, ({ focus }) => {
-  let island: BrowserWindow | undefined;
-  let goes: ReturnType<typeof setTimeout> | undefined;
+export default desktopPlugin<DeskIslandPlugin>(
+  PLUGIN_NAME,
+  ({ focus, onQuit }) => {
+    let island: BrowserWindow | undefined;
+    let goes: ReturnType<typeof setTimeout> | undefined;
 
-  const end = () => {
-    clearTimeout(goes);
-    if (island !== undefined && !island.isDestroyed()) island.close();
-    island = undefined;
-  };
+    const end = () => {
+      clearTimeout(goes);
+      if (island !== undefined && !island.isDestroyed()) island.close();
+      island = undefined;
+    };
 
-  const start = (timer: Timer) => {
-    end();
-    const { workArea } = screen.getDisplayNearestPoint(
-      screen.getCursorScreenPoint(),
-    );
-    const shown = new BrowserWindow({
-      width: WIDTH,
-      height: HEIGHT,
-      x: Math.round(workArea.x + (workArea.width - WIDTH) / 2),
-      y: workArea.y + TOP,
-      frame: false,
-      transparent: true,
-      backgroundColor: '#00000000',
-      hasShadow: false,
-      resizable: false,
-      movable: false,
-      minimizable: false,
-      maximizable: false,
-      fullscreenable: false,
-      focusable: false,
-      skipTaskbar: true,
-      alwaysOnTop: true,
-      show: false,
-      webPreferences: {
-        sandbox: true,
-        contextIsolation: true,
-        nodeIntegration: false,
-      },
-    });
-    shown.setAlwaysOnTop(true, 'screen-saver');
-    shown.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-    shown.once('ready-to-show', () => shown.showInactive());
-    shown.on('page-title-updated', (event, title) => {
-      event.preventDefault();
-      if (title.startsWith(`${OPENED}:`)) focus();
-    });
-    shown.on('closed', () => {
-      if (island === shown) island = undefined;
-    });
-    island = shown;
-    goes = setTimeout(end, Math.max(0, timer.endsAt - Date.now()) + LINGER_MS);
-    return shown.loadURL(
-      `data:text/html;charset=utf-8,${encodeURIComponent(islandPage(timer))}`,
-    );
-  };
+    onQuit(end);
 
-  return {
-    start: (timer: Timer) => start(timer),
-    end: () => Promise.resolve(end()),
-  };
-});
+    const start = (timer: Timer) => {
+      end();
+      const { workArea } = screen.getDisplayNearestPoint(
+        screen.getCursorScreenPoint(),
+      );
+      const shown = new BrowserWindow({
+        width: WIDTH,
+        height: HEIGHT,
+        x: Math.round(workArea.x + (workArea.width - WIDTH) / 2),
+        y: workArea.y + TOP,
+        frame: false,
+        transparent: true,
+        backgroundColor: '#00000000',
+        hasShadow: false,
+        resizable: false,
+        movable: false,
+        minimizable: false,
+        maximizable: false,
+        fullscreenable: false,
+        focusable: false,
+        skipTaskbar: true,
+        alwaysOnTop: true,
+        show: false,
+        webPreferences: {
+          sandbox: true,
+          contextIsolation: true,
+          nodeIntegration: false,
+        },
+      });
+      shown.setAlwaysOnTop(true, 'screen-saver');
+      shown.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+      shown.once('ready-to-show', () => shown.showInactive());
+      shown.on('page-title-updated', (event, title) => {
+        event.preventDefault();
+        if (title.startsWith(`${CLICKED_TITLE}:`)) focus();
+      });
+      shown.on('closed', () => {
+        if (island === shown) island = undefined;
+      });
+      island = shown;
+      goes = setTimeout(
+        end,
+        Math.max(0, timer.endsAt - Date.now()) + LINGER_MS,
+      );
+      return shown.loadURL(
+        `data:text/html;charset=utf-8,${encodeURIComponent(islandPage(timer))}`,
+      );
+    };
+
+    return {
+      start: (timer: Timer) => start(timer),
+      end: () => Promise.resolve(end()),
+    };
+  },
+);

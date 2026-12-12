@@ -1,0 +1,62 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "ignore": ["**/tests/**"],
+  "areas": {
+    "src": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/query",
+          "reason": "A page's Loader is a Query, so routing is built on it, and an app may fetch with Queries and have no routes."
+        },
+        {
+          "path": "src/react",
+          "reason": "The Router draws itself as a View and Start draws the app, and an app may be drawn with neither."
+        }
+      ]
+    },
+    "src/core": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/core",
+          "reason": "Every other layer is built on Actors and the Snapshots, Runtimes and Histories they make, and core knows none of them."
+        },
+        {
+          "path": "src/core/actor",
+          "reason": "A Snapshot is of Actors, the Runtime runs them and the History plays them again, so all three read what an Actor is."
+        },
+        {
+          "path": "src/core/snapshot",
+          "reason": "The Runtime keeps the Snapshot alive and the History goes back to an earlier one, and neither is part of the other."
+        }
+      ]
+    },
+    "src/routing": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/routing",
+          "reason": "Start serves the app by its routes, and an app may have routes and no server."
+        },
+        {
+          "path": "src/routing/page",
+          "reason": "The Router moves between pages and loads what they need, and a page is written without knowing the Router."
+        }
+      ]
+    },
+    "src/start": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/start/app",
+          "reason": "The server draws what Start.app made and the browser carries on from it, so both read the same app, Document and protocol."
+        },
+        {
+          "path": "src/start/platform",
+          "reason": "The Vite plugin builds for a platform and the server runs on it, so both read what a platform says."
+        }
+      ]
+    }
+  }
+}

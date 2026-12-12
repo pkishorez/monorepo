@@ -1,9 +1,9 @@
 import { Effect, Layer, Option, Schema } from 'effect';
+import type { Watched } from '../../../../logic/shared/index.ts';
 import {
   FIRST_STAGE_SIZE,
   Frame,
   StageSize,
-  Watched,
 } from '../../../../logic/shared/index.ts';
 import { Memory } from '../contract/index.ts';
 

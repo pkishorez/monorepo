@@ -4,7 +4,7 @@ import {
   uncommittedBase,
   type Branches,
 } from '../../../../../../server/rpc/git/contract/index.js';
-import type { ProjectShape } from '../index.js';
+import type { ProjectShape } from '../shape/index.js';
 
 type Data = InstanceOf<typeof ProjectShape>;
 

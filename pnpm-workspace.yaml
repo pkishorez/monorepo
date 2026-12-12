@@ -4,11 +4,12 @@ packages:
   - apps/connect/plugins/*
   - apps/hybrid/plugins/*
   - devtools/*
-  - packages/*
-  - toolkits/*
-  - platforms/*
-  - plugins/*
-  - shells/*
+  - foundation/*
+  - foundation/toolkits/*
+  - foundation/web/*
+  - platform/*
+  - platform/shell/*
+  - platform/shell/plugins/*
 
 # Hold new releases for 24 hours (in minutes) so compromised versions have time to be reported.
 minimumReleaseAge: 1440
@@ -125,21 +126,19 @@ catalog:
   '@opentelemetry/semantic-conventions': 1.43.0
   '@oxlint/plugins': 1.94.0
   '@react-three/fiber': 9.8.2
-  '@shadcn/react': 0.3.1
   '@shikijs/langs': 4.5.0
   '@shikijs/rehype': 4.5.0
   '@shikijs/themes': 4.5.0
+  '@sqlite.org/sqlite-wasm': 3.54.1-build1
   '@standard-schema/spec': 1.1.0
   '@tailwindcss/typography': 0.5.20
   '@tailwindcss/vite': 4.3.3
-  # The one @tanstack/react-db brings: std-toolkit's Replica uses it without React.
+  # std-toolkit's Replica reads through it. Before upgrading, run
+  # foundation/toolkits/std-toolkit/src/replica/__tests__/tanstack-rollback.test.ts and the
+  # other Replica tests (caught-up, never-synced). DB 0.8.1–0.8.7 failed the
+  # rollback test; from 0.15 a live query subscribes its sources only on
+  # preload, which std-toolkit's Read relies on.
   '@tanstack/db': 1.0.0-rc.1.6
-  # Brings @tanstack/db 1.0.0-rc.1.6 (verified 2026-11-30). Before upgrading, run
-  # toolkits/std-toolkit/src/sync/__tests__/tanstack-rollback.test.ts, the
-  # std-toolkit Replica tests (caught-up, never-synced) and pnpm stories.
-  # DB 0.8.1–0.8.7 failed the rollback test; from 0.15 a live query subscribes
-  # its sources only on preload, which std-toolkit's Query relies on.
-  '@tanstack/react-db': 1.0.0-rc.1.6
   '@tanstack/react-query': 5.104.5
   '@tanstack/react-router': 1.170.46
   '@tanstack/react-virtual': 3.14.27
@@ -161,21 +160,16 @@ catalog:
   aws4fetch: 1.0.20
   better-auth: 1.7.12
   better-sqlite3: 13.0.3
-  class-variance-authority: 0.7.1
-  clsx: 2.1.1
-  cmdk: 1.1.1
   cn: 0.5.2
   del-cli: 8.0.1
   drizzle-kit: 1.0.0-rc.5
   electron: 45.6.1
   drizzle-orm: 1.0.0-rc.5
   effect: 4.1.5
-  embla-carousel-react: 8.6.0
   env-paths: 4.0.0
   fake-indexeddb: 6.2.6
   get-windows: 10.0.0
   idb: 8.0.4
-  input-otp: 1.5.0
   jsdom: 30.1.3
   lenis: 1.3.27
   lucide-react: 1.61.0
@@ -185,25 +179,19 @@ catalog:
   oxc-resolver: 11.24.2
   oxlint: 1.94.0
   pkg-pr-new: 0.0.95
-  playwright-core: 1.64.1
   react: 19.3.1
   react-cosmos: 7.4.1
   react-cosmos-plugin-vite: 7.4.0
-  react-day-picker: 10.0.2
   react-dom: 19.3.1
   react-markdown: 10.1.0
   react-resizable-panels: 4.14.8
-  recharts: 3.10.1
   remark-gfm: 4.0.1
-  shadcn: 4.22.1
   sharp: 0.35.5
   shiki: 4.5.0
   syncpack: 15.3.3
   three: 0.187.0
-  tailwind-merge: 3.7.0
   tailwindcss: 4.3.3
   tsx: 4.23.15
-  tw-animate-css: 1.4.0
   type-fest: 5.10.0
   typescript: 7.0.2
   ulidx: 2.4.1
@@ -211,8 +199,6 @@ catalog:
   vite-plus: 1.8.0
   vitest: 5.1.1
   yaml: 2.9.1
-  yoctocolors: 2.2.0
-  zustand: 5.0.16
 
 catalogs:
   typescript6:

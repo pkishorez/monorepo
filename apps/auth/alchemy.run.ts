@@ -10,14 +10,6 @@ import { makeRandom, RandomProvider } from 'alchemy/Random';
 import { Config, Effect, Layer } from 'effect';
 import { d1Database } from '@kestack/auth-toolkit/worker/alchemy';
 
-/*
- * Moved from pkishorez/mine's packages/auth. The Stack `KishoreAuth`, the
- * Stage `prod` and the resource ids `Worker`, `authv2` and `AuthSecret` are
- * what Alchemy's state in Cloudflare knows them by: renaming one makes a new
- * one, and a new `authv2` or `AuthSecret` signs every User out.
- */
-
-/** Every stage's Worker settings but how it is bundled. */
 const settings = Effect.gen(function* () {
   const stage = yield* Stage;
   const isLocal = stage === 'local';
@@ -42,7 +34,6 @@ const settings = Effect.gen(function* () {
     );
   }
 
-  // Retained so a future rename or destroy never deletes user data.
   const db = yield* d1Database('authv2').pipe(RemovalPolicy.retain(!isLocal));
 
   const authSecret = yield* makeRandom('AuthSecret');
@@ -58,7 +49,6 @@ const settings = Effect.gen(function* () {
     env: {
       DB: db,
       AUTH_URL: `https://${domain}`,
-      // Every origin under this domain is trusted; no other origin is.
       COOKIE_DOMAIN: isLocal
         ? '.kishore.computer'
         : yield* Config.String('COOKIE_DOMAIN'),
@@ -74,12 +64,6 @@ const settings = Effect.gen(function* () {
 
 const main = './src/worker.ts';
 
-/*
- * Under `alchemy dev` Vite runs the Worker and serves the pages from
- * auth-toolkit's source (vite.config.ts), so nothing is built first. A
- * deploy bundles the Worker with auth-toolkit's built `worker` door, which
- * carries the pages and their assets.
- */
 export const AuthWorker = Effect.gen(function* () {
   const stage = yield* Stage;
   return stage === 'local'
@@ -99,8 +83,6 @@ export default Stack(
   'KishoreAuth',
   {
     providers: Layer.merge(Cloudflare.providers(), RandomProvider()),
-    // `alchemy dev` keeps its state in .alchemy on this machine, so it needs
-    // no Cloudflare account; deploys keep theirs in Cloudflare.
     state: Layer.unwrap(
       AlchemyContext.use(({ dev }) =>
         Effect.succeed(dev ? localState() : Cloudflare.state()),

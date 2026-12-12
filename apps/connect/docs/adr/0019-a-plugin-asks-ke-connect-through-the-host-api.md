@@ -1,5 +1,7 @@
 # A Plugin asks `ke-connect` through the Host API
 
+> **Status:** partly replaced by [ADR 0041](./0041-three-boxes-three-lines-always-through-the-worker.md) and [ADR 0042](./0042-a-plugin-is-tables-actions-and-a-ui.md). A Plugin sets its Status through `Plugin.status`; the Directory, the Key and calls to other Plugins are gone.
+
 A Plugin Server learns anything outside itself only by asking `ke-connect`,
 through the Host API: an Effect RPC `ke-connect` serves to each Plugin on a
 socket of that Plugin's own, named in `KE_HOST_SOCKET`. It answers `Self`,

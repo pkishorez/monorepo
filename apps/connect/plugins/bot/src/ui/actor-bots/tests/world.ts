@@ -1,0 +1,191 @@
+import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
+import { fakeConnect, Plugin } from '@kestack/connect-plugin/ui';
+import { Fake } from '@kestack/kabuki/fake';
+import { BotPlugin } from '../../../plugin.ts';
+import { botServer } from '../../../server/serve.ts';
+import {
+  fakeHarness,
+  STATUS,
+} from '../../../server/services/harness/fake/index.ts';
+import { counted } from '../../../server/services/ids/fake/index.ts';
+import {
+  CLOUD,
+  Cloud,
+  type CloudStore,
+  fakeUpstream,
+  storeOf,
+} from '../../../server/services/upstream/fake/index.ts';
+import { BotReplica } from '../index.ts';
+
+const Claude = Schema.Literals(['ready', 'missing', 'signedOut']);
+
+const World = Schema.Struct({
+  ...fakeConnect.fields,
+  claude: Schema.Record(Schema.String, Claude),
+  held: Schema.Boolean,
+  cloud: Cloud,
+});
+
+type World = typeof World.Type;
+
+const PROBLEM: Readonly<Record<typeof Claude.Type, string | null>> = {
+  ready: null,
+  missing: 'Install Claude Code from claude.com/claude-code, then sign in.',
+  signedOut: 'Open Terminal and run claude to sign in.',
+};
+
+const ruled = (
+  state: SubscriptionRef.SubscriptionRef<World>,
+  computer: string,
+) =>
+  Effect.map(SubscriptionRef.get(state), (now) => {
+    const claude = now.claude[computer] ?? 'ready';
+    return {
+      ...STATUS,
+      state: claude,
+      account: claude === 'ready' ? STATUS.account : null,
+      problem: PROBLEM[claude],
+    };
+  });
+
+const cloudOf = (state: SubscriptionRef.SubscriptionRef<World>) =>
+  storeOf(
+    state,
+    (world) => world.cloud,
+    (world, cloud) => ({ ...world, cloud }),
+  );
+
+const TIDY = {
+  id: null,
+  name: 'Tidy videos',
+  instructions:
+    'Each morning, remove the videos I’ve already watched, and tell me what you removed.',
+  model: 'sonnet',
+  apps: [{ plugin: 'video', computers: ['mini'], ask: true }],
+  web: { search: false, fetch: false },
+  schedule: { days: [0, 1, 2, 3, 4, 5, 6], time: '09:00' },
+};
+
+const DIGEST = {
+  id: null,
+  name: 'Morning digest',
+  instructions:
+    'List my videos and to-dos, and write me a short summary of the day ahead.',
+  model: 'haiku',
+  apps: [
+    { plugin: 'video', computers: ['mini'], ask: true },
+    { plugin: 'todos', computers: ['mini'], ask: true },
+  ],
+  web: { search: true, fetch: false },
+  schedule: { days: [1, 2, 3, 4, 5], time: '08:00' },
+};
+
+const seeded = (
+  client: Effect.Success<ReturnType<typeof serverOn>>['client'],
+) =>
+  Effect.gen(function* () {
+    const digest = yield* client.save_bot(DIGEST);
+    yield* client.run_bot({
+      bot: digest.id,
+      message: 'List my videos and to-dos.',
+    });
+    const tidy = yield* client.save_bot(TIDY);
+    yield* client.run_bot({
+      bot: tidy.id,
+      message: 'Remove the video “Cats being cats”.',
+    });
+  });
+
+const serverOn = (
+  state: SubscriptionRef.SubscriptionRef<World>,
+  cloud: CloudStore,
+  computer: string,
+) =>
+  ServerPlugin.test(
+    BotPlugin,
+    botServer(
+      Layer.mergeAll(
+        counted,
+        fakeHarness(
+          ruled(state, computer),
+          SubscriptionRef.changes(state).pipe(Stream.map(({ held }) => held)),
+        ),
+        fakeUpstream(cloud),
+      ),
+    ),
+    { computer },
+  ).pipe(Effect.orDie);
+
+const serve = (
+  state: SubscriptionRef.SubscriptionRef<World>,
+  cloud: CloudStore,
+  computer: string,
+) =>
+  Effect.gen(function* () {
+    const server = yield* serverOn(state, cloud, computer);
+    if (computer === 'mini') yield* Effect.orDie(seeded(server.client));
+    return server.protocol;
+  });
+
+const Named = Schema.Struct({ computer: Schema.String });
+
+export const connect = Fake.make({
+  name: 'connect',
+  state: World,
+  initial: {
+    ...fakeConnect.initial,
+    computers: [
+      { id: 'mini', name: 'Mac mini', online: true },
+      { id: 'air', name: 'MacBook Air', online: true },
+    ],
+    claude: { mini: 'ready', air: 'ready' },
+    held: false,
+    cloud: CLOUD,
+  },
+  controls: {
+    ...fakeConnect.controls(World),
+    ClaudeSignsOut: Fake.control(
+      World,
+      Named.annotate({
+        description:
+          'Claude Code on one Computer is signed out, so its bots can’t run.',
+      }),
+      ({ computer }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          claude: { ...now.claude, [computer]: 'signedOut' as const },
+        })),
+    ),
+    ClaudeSlowsDown: Fake.control(
+      World,
+      Schema.Struct({ slow: Schema.Boolean }).annotate({
+        description:
+          'Claude takes its time to finish each run while slow is true, so a run stays Running.',
+      }),
+      ({ slow }, state) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, held: slow })),
+    ),
+    CloudGoesAway: Fake.control(
+      World,
+      Schema.Struct({}).annotate({
+        description:
+          'Connect’s Cloud can’t be reached, so bots can’t list or use apps.',
+      }),
+      (_, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          cloud: { ...now.cloud, away: true },
+        })),
+    ),
+  },
+  layer: (state) =>
+    Layer.unwrap(
+      Effect.map(
+        fakeConnect.serving(state, (computer) =>
+          serve(state, cloudOf(state), computer),
+        ),
+        (given) => Plugin.layer({ replicas: [BotReplica], ...given }),
+      ),
+    ),
+});

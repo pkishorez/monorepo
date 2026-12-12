@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "declarationMap": true,
+    "noEmit": false,
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "allowImportingTsExtensions": false,
+    "customConditions": [],
+    "module": "nodenext",
+    "moduleResolution": "nodenext"
+  },
+  "include": ["src/**/*"],
+  "exclude": [
+    "src/**/tests/**",
+    "src/worker/pages",
+    "src/worker/views",
+    "src/worker/*.ts",
+    "src/worker/*.tsx"
+  ]
+}

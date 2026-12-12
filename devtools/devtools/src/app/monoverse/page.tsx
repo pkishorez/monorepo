@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Page, Router } from '@kestack/kabuki/routing';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { RefreshCwIcon } from 'lucide-react';
 import {
   Monoverse,
@@ -93,9 +93,8 @@ export const MonoversePageView = View.make(
 
 export const MonoverseReloadView = View.make(MonoversePageLive, ({ send }) => (
   <Button
-    className="text-muted-foreground/70 hover:text-foreground"
     size="icon-sm"
-    variant="ghost"
+    variant="quiet"
     aria-label="Reload this project"
     title="Reload this project"
     onClick={() => send({ _tag: 'Reloaded' })}

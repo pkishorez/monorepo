@@ -7,9 +7,7 @@ export default Stack(
   'Hybrid',
   {
     providers: Cloudflare.providers(),
-    // Local on disk for a personal stage; Cloudflare's for prod, demo and PRs.
     state: State,
   },
-  // The site; the API Worker it is handed the URL of comes with it.
   Website,
 );

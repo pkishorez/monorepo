@@ -7,6 +7,22 @@ app_dir=$1
 workflow=$2
 base=${3:-}
 
+# On main, what changed since this workflow last succeeded, not only since the
+# push before: a commit whose checks failed deployed nothing, and the one that
+# mends them deploys both. GH_TOKEN reads the workflow's runs.
+if [ "${GITHUB_EVENT_NAME:-}" = push ]; then
+  succeeded=$(gh run list --workflow "$(basename "$workflow")" --branch main \
+    --event push --status success --limit 20 --json headSha \
+    --jq '.[].headSha') || succeeded=
+  for sha in $succeeded; do
+    if [ "$sha" != "$(git rev-parse HEAD)" ] &&
+      git merge-base --is-ancestor "$sha" HEAD 2>/dev/null; then
+      base=$sha
+      break
+    fi
+  done
+fi
+
 affected() {
   echo "$1"
   echo "affected=$1" >> "${GITHUB_OUTPUT:-/dev/null}"

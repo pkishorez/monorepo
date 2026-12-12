@@ -1,26 +1,22 @@
 import { useState } from 'react';
 import {
   Command,
+  CommandDialog,
   CommandEmpty,
   CommandGroup,
+  CommandGroupLabel,
   CommandInput,
   CommandItem,
   CommandList,
-} from '@kestack/web-platform/ui-deprecated/components/command';
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/drawer';
+  CommandSeparator,
+} from '@kestack/web-platform/ui/components/command';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/popover';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
-import { BoxIcon, LayersIcon } from 'lucide-react';
+} from '@kestack/web-platform/ui/components/popover';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import { BoxIcon, CheckIcon, LayersIcon } from 'lucide-react';
 
 import type { Check } from '../logic/shared/index.js';
 import { CrumbLabel, crumbTrigger } from './crumb.js';
@@ -94,22 +90,23 @@ export function PackageMenu({
 
   if (phone)
     return (
-      <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerTrigger {...trigger} />
-        <DrawerContent initialFocus={(how) => how !== 'touch'}>
-          <DrawerHeader className="pb-1">
-            <DrawerTitle>Packages</DrawerTitle>
-          </DrawerHeader>
-          <div className="flex min-h-0 flex-col px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {list}
-          </div>
-        </DrawerContent>
-      </Drawer>
+      <>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+          {...trigger}
+        />
+        <CommandDialog open={open} onOpenChange={setOpen} title="Packages">
+          {list}
+        </CommandDialog>
+      </>
     );
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger {...trigger} />
-      <PopoverContent align="start" className="w-80 gap-0 p-0">
+      <PopoverContent align="start" className="w-80">
         {list}
       </PopoverContent>
     </Popover>
@@ -154,97 +151,92 @@ function PackageList({
       <CommandItem
         key={one.path}
         value={one.path}
+        label={one.path}
         keywords={[one.name]}
-        data-checked={one.path === current}
         onSelect={() => onChoose(one.path)}
-        className={cn(
-          'gap-2 py-1.5 max-sm:min-h-11',
-          quiet && 'opacity-50 data-selected:opacity-100',
-        )}
       >
-        <BoxIcon
+        <span
           className={cn(
-            'size-4',
-            change === undefined
-              ? 'text-muted-foreground'
-              : tone[change.status],
+            'flex min-w-0 flex-1 items-center gap-2 py-1',
+            quiet && 'opacity-50 in-data-highlighted:opacity-100',
           )}
-        />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate">
-            {one.name}
-            {one.version === undefined ? null : (
-              <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">
-                {one.version}
-              </span>
+        >
+          <BoxIcon
+            className={cn(
+              'size-4',
+              change === undefined
+                ? 'text-muted-foreground'
+                : tone[change.status],
             )}
+          />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate">
+              {one.name}
+              {one.version === undefined ? null : (
+                <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">
+                  {one.version}
+                </span>
+              )}
+            </span>
+            <span className="truncate font-mono text-[11px] text-muted-foreground">
+              {one.path}
+            </span>
           </span>
-          <span className="truncate font-mono text-[11px] text-muted-foreground">
-            {one.path}
-          </span>
+          <CheckMark check={one.check} />
+          {change === undefined ? null : (
+            <span
+              title={`${change.count} ${change.count === 1 ? 'file' : 'files'} changed`}
+              className={cn(
+                'shrink-0 text-xs tabular-nums',
+                tone[change.status],
+              )}
+            >
+              {change.count}
+            </span>
+          )}
         </span>
-        <CheckMark check={one.check} />
-        {change === undefined ? null : (
-          <span
-            title={`${change.count} ${change.count === 1 ? 'file' : 'files'} changed`}
-            className={cn('shrink-0 text-xs tabular-nums', tone[change.status])}
-          >
-            {change.count}
-          </span>
-        )}
+        <Checked on={one.path === current} />
       </CommandItem>
     );
   };
-  const heading =
-    'text-[11px] font-medium text-muted-foreground px-2 pt-2 pb-1 select-none';
   return (
-    <Command
-      loop
-      className="rounded-md! bg-transparent"
-      defaultValue={current ?? all}
-    >
+    <Command loop defaultValue={current ?? all}>
       <CommandInput placeholder="Find a package…" aria-label="Find a package" />
-      <CommandList className="max-h-80 scroll-pt-12 p-1 max-sm:max-h-[60dvh] max-sm:scroll-pt-14">
-        <CommandGroup
-          value="all"
-          className="sticky -top-1 z-10 -mx-1 -mt-1 overflow-visible border-b border-border/60 bg-popover p-1"
-        >
+      <CommandEmpty>No package matches.</CommandEmpty>
+      <CommandList>
+        <CommandGroup>
           <CommandItem
             value={all}
-            keywords={['all packages', 'monorepo']}
-            data-checked={current === null}
+            label="All packages"
+            keywords={['monorepo']}
             onSelect={() => onChoose(null)}
-            className="gap-2 py-1.5 max-sm:min-h-11"
           >
-            <LayersIcon className="size-4 text-muted-foreground" />
+            <LayersIcon className="text-muted-foreground" />
             <span className="flex-1">All packages</span>
             <span className="text-xs text-muted-foreground tabular-nums">
               {packages.length}
             </span>
+            <Checked on={current === null} />
           </CommandItem>
         </CommandGroup>
-        <CommandEmpty className="py-6 text-xs text-muted-foreground">
-          No package matches.
-        </CommandEmpty>
+        <CommandSeparator />
         {changes === null ? (
-          <CommandGroup value="packages" className="p-0 pt-1">
-            {rest.map((one) => item(one, false))}
-          </CommandGroup>
+          <CommandGroup>{rest.map((one) => item(one, false))}</CommandGroup>
         ) : (
           <>
-            <CommandGroup value="changed" className="p-0 pt-1">
-              <div aria-hidden className={heading}>
-                {changed.length === 0
-                  ? 'No package changed'
-                  : `Changed · ${changed.length}`}
-              </div>
-              {changed.map((one) => item(one, false))}
-            </CommandGroup>
+            {changed.length === 0 ? null : (
+              <CommandGroup>
+                <CommandGroupLabel>
+                  Changed · {changed.length}
+                </CommandGroupLabel>
+                {changed.map((one) => item(one, false))}
+              </CommandGroup>
+            )}
             {rest.length === 0 ? null : (
-              <CommandGroup value="unchanged" className="p-0 pt-1">
-                <div aria-hidden className={heading}>
-                  Unchanged
-                </div>
+              <CommandGroup>
+                <CommandGroupLabel>
+                  {changed.length === 0 ? 'No package changed' : 'Unchanged'}
+                </CommandGroupLabel>
                 {rest.map((one) => item(one, changes.unchanged === 'dim'))}
               </CommandGroup>
             )}
@@ -253,4 +245,8 @@ function PackageList({
       </CommandList>
     </Command>
   );
+}
+
+function Checked({ on }: { on: boolean }) {
+  return <CheckIcon aria-hidden className={on ? undefined : 'invisible'} />;
 }

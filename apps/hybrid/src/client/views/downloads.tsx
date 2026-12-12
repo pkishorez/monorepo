@@ -10,20 +10,16 @@ import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import {
   DownloadIcon,
   ExternalLinkIcon,
+  PauseIcon,
+  PlayIcon,
   ShieldCheckIcon,
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
-import { Pages, SIZES, SPEEDS } from '../../shared/pages/index.ts';
-import { DOCS } from '../docs/index.ts';
+import { Pages, SIZES, SPEEDS } from '../../pages/index.ts';
+import { DOCS } from './shared/docs/index.ts';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { CARD, Empty, Feature, Hint, Section } from '../components/index.ts';
-
-/*
- * The size and speed of the next download, its Start button, then every
- * download the service knows, newest first: its progress, and what can
- * be done with it now.
- */
+import { CARD, Empty, Feature, Hint, Section } from './shared/index.ts';
 
 type Self = ViewProps<typeof Pages.DownloadsLive>;
 type Download = Self['model']['downloads'][number];
@@ -85,6 +81,24 @@ function Row({
         <span className="ml-auto truncate font-mono">{id}</span>
       </Hint>
       <div className="-mx-1 flex flex-wrap items-center gap-1">
+        {(state === 'queued' || state === 'running') && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => send({ _tag: 'Paused', id })}
+          >
+            <PauseIcon aria-hidden /> Pause
+          </Button>
+        )}
+        {(state === 'paused' || state === 'failed') && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => send({ _tag: 'Resumed', id })}
+          >
+            <PlayIcon aria-hidden /> Resume
+          </Button>
+        )}
         {open && (
           <Button
             variant="ghost"

@@ -10,7 +10,8 @@ import type {
   Findings,
   SelectionFindings,
   TreePackage,
-} from '../index.js';
+  Warned,
+} from '../shape/index.js';
 
 function addUp(counts: Map<string, number>, path: string, count: number) {
   for (const at of [path, ...ancestorsOf(path)])
@@ -19,6 +20,9 @@ function addUp(counts: Map<string, number>, path: string, count: number) {
 
 const violationsOf = (check: TreePackage['check']) =>
   check._tag === 'Checked' ? check.violations : [];
+
+const warningsOf = (check: TreePackage['check']) =>
+  check._tag === 'Checked' ? check.warnings : [];
 
 const exceptedOf = (check: TreePackage['check']) =>
   check._tag === 'Checked' ? check.excepted : [];
@@ -67,6 +71,7 @@ export function findingsWithin(
   selected: string,
   base: string,
   broken: ReadonlyArray<BrokenLink>,
+  warned: ReadonlyArray<Warned>,
   excepted: ReadonlyArray<ExceptedLink>,
   packages: ReadonlyArray<TreePackage>,
 ): SelectionFindings {
@@ -75,7 +80,11 @@ export function findingsWithin(
       .filter(({ from }) => isWithin(from, selected))
       .map((link) => ({ message: link.message, where: whereOf(base, link) }));
   if (packages.length === 0)
-    return { violations: listed(broken), excepted: listed(excepted) };
+    return {
+      violations: listed(broken),
+      warnings: listed(warned),
+      excepted: listed(excepted),
+    };
   const cycle = broken
     .filter(
       ({ from, to }) =>
@@ -101,6 +110,9 @@ export function findingsWithin(
         violationsOf(check).map((link) => named(name, path, link)),
       ),
     ],
+    warnings: held.flatMap(({ path, name, check }) =>
+      warningsOf(check).map((link) => named(name, path, link)),
+    ),
     excepted: held.flatMap(({ path, name, check }) =>
       exceptedOf(check).map((link) => named(name, path, link)),
     ),

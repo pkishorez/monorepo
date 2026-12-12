@@ -8,9 +8,8 @@ import {
   type PointerEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
@@ -103,6 +102,7 @@ const outlineColours = {
   uses: 'var(--outline-uses)',
   usedBy: 'var(--outline-used-by)',
   broken: 'var(--outline-broken)',
+  warned: 'var(--color-muted-foreground)',
   excepted: 'var(--outline-excepted)',
 };
 
@@ -356,10 +356,7 @@ export function Outline({
         ref={scroller}
         role="tree"
         aria-label="Folder tree"
-        className={cn(
-          'absolute inset-0 overflow-auto overscroll-contain select-none',
-          scrollbarStyles,
-        )}
+        className="absolute inset-0 overflow-auto overscroll-contain select-none"
         style={{
           scrollPaddingTop: topBarHeight,
           scrollPaddingBottom: inset.bottom,
@@ -405,9 +402,8 @@ export function Outline({
                 />
               )}
               <Button
-                variant="ghost"
+                variant="quiet"
                 size="xs"
-                className="gap-1.5 px-1.5 font-normal text-muted-foreground"
                 aria-pressed={folding.all}
                 aria-label={folding.all ? 'Collapse all' : 'Expand all'}
                 onClick={actions.toggleAll}
@@ -434,9 +430,8 @@ export function Outline({
               </Button>
               {slots.docked ? null : (
                 <Button
-                  variant="ghost"
+                  variant="quiet"
                   size="icon-xs"
-                  className="text-muted-foreground max-sm:size-9"
                   aria-label="Reset to the default view"
                   title="Reset to the default view"
                   disabled={atHome}
@@ -522,13 +517,13 @@ export function Outline({
         ? null
         : createPortal(
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               className="mx-1"
               disabled={atHome}
               onClick={reset}
             >
-              <RotateCcwIcon data-icon="inline-start" />
+              <RotateCcwIcon />
               Reset to default view
             </Button>,
             slots.folders,

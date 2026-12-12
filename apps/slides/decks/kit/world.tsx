@@ -18,13 +18,6 @@ import { useMode, useShot, useSlide, useTheme } from './context.ts';
 import type { Vec3 } from './deck.ts';
 import { timing } from './motion.tsx';
 
-// ─── Smooth damping ──────────────────────────────────────────────────────────
-
-/**
- * A critically damped spring toward a moving target (Unity's SmoothDamp). It starts soft, lands on a long
- * ease-out, and keeps its velocity when the target changes mid-flight, so a presenter pressing fast never
- * sees a jump. `time` is roughly how long it takes to get most of the way there.
- */
 export const smoothDamp = (
   current: number,
   target: number,
@@ -45,7 +38,6 @@ export const smoothDamp = (
   return target + (change + temp) * decay;
 };
 
-/** `smoothDamp` for a vector, in place. */
 export const smoothDampVector = (
   current: THREE.Vector3,
   target: THREE.Vector3,
@@ -65,10 +57,7 @@ export const smoothDampVector = (
   return current;
 };
 
-/** Frame time, capped so a hidden tab coming back does not leap. */
 const stepOf = (delta: number) => Math.min(delta, 1 / 20);
-
-// ─── Pointer ─────────────────────────────────────────────────────────────────
 
 const raw = { x: 0, y: 0, at: Number.NEGATIVE_INFINITY, listening: false };
 
@@ -89,21 +78,14 @@ const listen = () => {
   });
 };
 
-/** How long after the last move the pointer is still "there", before the light drifts on its own. */
 const IDLE_AFTER = 3500;
 
-/** The slow path the light wanders when nobody moves the mouse, as on the shared Stage. */
 const idlePath = (time: number, out: THREE.Vector2) =>
   out.set(
     Math.sin(time * 0.21) * 0.55 + Math.sin(time * 0.57 + 1.3) * 0.15,
     Math.sin(time * 0.29 + 0.8) * 0.32 + Math.cos(time * 0.43) * 0.1,
   );
 
-/**
- * The pointer in normalised device coordinates (-1..1), smooth-damped, read inside `useFrame`.
- * With no pointer (or none for a few seconds) it drifts on a slow idle path; under reduced motion that
- * path holds still.
- */
 export function usePointer(smoothing = 0.35) {
   const mode = useMode();
   const still = useReducedMotion() ?? false;
@@ -127,7 +109,6 @@ export function usePointer(smoothing = 0.35) {
       state.ready = true;
       return;
     }
-    // The idle path is slow already; a live pointer gets the requested smoothing.
     const time = live ? smoothing : smoothing * 2;
     const dt = stepOf(delta);
     state.current.set(
@@ -141,7 +122,6 @@ export function usePointer(smoothing = 0.35) {
 const ray = new THREE.Vector3();
 const forward = new THREE.Vector3();
 
-/** Where the pointer meets the plane the camera is looking at (or `distance` in front of the camera). */
 export const pointerPoint = (
   camera: THREE.Camera,
   ndc: THREE.Vector2,
@@ -153,22 +133,17 @@ export const pointerPoint = (
     distance ??
     (target ? camera.position.distanceTo(target) : camera.position.length());
   ray.set(ndc.x, ndc.y, 0.5).unproject(camera).sub(camera.position).normalize();
-  // Stretch the ray so it lands on the focus plane rather than a sphere around the camera.
   camera.getWorldDirection(forward);
   const along = Math.max(0.2, ray.dot(forward));
   return out.copy(camera.position).addScaledVector(ray, reach / along);
 };
 
-// ─── World ───────────────────────────────────────────────────────────────────
-
 interface WorldState {
-  /** The deck's place as one smooth number: slide index plus how far through its steps. */
   story: number;
 }
 
 const WorldContext = createContext<WorldState | null>(null);
 
-/** Inside a `World`: the smoothly flown story position, to drive your own pieces from `useFrame`. */
 export const useWorld = () =>
   useContext(WorldContext) ?? ({ story: 0 } as WorldState);
 
@@ -242,7 +217,6 @@ function Rig({
       ? storyRef.current
       : smoothDamp(state.story, storyRef.current, rig.story, time, dt);
 
-    // A little parallax from the pointer (or its idle drift) keeps a still shot breathing.
     camera.position.copy(rig.position);
     camera.lookAt(rig.target);
     rig.right.set(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -263,11 +237,6 @@ function Rig({
   return null;
 }
 
-/**
- * A 3D world mounted once behind every slide (give it to `defineDeck({ world })`). Each slide's `shot`
- * says where the camera is and what the particles become; the World flies there instead of cutting.
- * Paints the theme background (or `background`), so the canvas is opaque.
- */
 export function World({
   background,
   parallax = 0.04,
@@ -275,7 +244,6 @@ export function World({
   children,
 }: {
   readonly background?: string;
-  /** How far the camera leans toward the pointer, as a share of its distance to the target. */
   readonly parallax?: number;
   readonly dpr?: number | [number, number];
   readonly children?: ReactNode;
@@ -307,13 +275,6 @@ export function World({
   );
 }
 
-// ─── Light ───────────────────────────────────────────────────────────────────
-
-/**
- * A light that follows the pointer like a torch, smoothly damped; with no pointer it drifts on a slow
- * idle path. Lights meshes in a `World` or `Scene`; `ParticleMorph` reads the same pointer for its glow.
- * `orb` also draws the light as a small bright ball, which `Bloom` turns into a flare.
- */
 export function PointerLight({
   color,
   intensity = 40,
@@ -327,7 +288,6 @@ export function PointerLight({
   readonly intensity?: number;
   readonly distance?: number;
   readonly decay?: number;
-  /** How far in front of the focus plane, toward the camera, the light sits. */
   readonly lift?: number;
   readonly orb?: boolean;
   readonly smoothing?: number;
@@ -378,12 +338,6 @@ export function PointerLight({
   );
 }
 
-// ─── Bloom ───────────────────────────────────────────────────────────────────
-
-/**
- * A glow pass (three's UnrealBloom) over everything in its canvas: bright pixels bleed light. Put it inside
- * a `World` or `Scene`. A shot's `glow` overrides `strength`, and it eases between slides.
- */
 export function Bloom({
   strength = 0.9,
   radius = 0.55,
@@ -391,7 +345,6 @@ export function Bloom({
 }: {
   readonly strength?: number;
   readonly radius?: number;
-  /** Brightness (0–1) below which nothing glows. */
   readonly threshold?: number;
 }) {
   const { gl, scene, camera, size, viewport } = useThree();
@@ -411,7 +364,6 @@ export function Bloom({
     chain.addPass(pass);
     chain.addPass(new OutputPass());
     return [chain, pass] as const;
-    // Rebuilt only for a new renderer, scene or camera; size and settings are set below.
   }, [gl, scene, camera]);
   useEffect(() => {
     composer.setPixelRatio(viewport.dpr);
@@ -435,9 +387,6 @@ export function Bloom({
   return null;
 }
 
-// ─── Studio ──────────────────────────────────────────────────────────────────
-
-/** A black room with a few long light bars: the high-contrast reflections that make chrome read as chrome. */
 const stripRoom = () => {
   const room = new THREE.Scene();
   room.background = new THREE.Color('#000000');
@@ -468,11 +417,6 @@ const stripRoom = () => {
   return room;
 };
 
-/**
- * Reflections for every metal and glossy material in its canvas, so chrome has something to mirror. `room` is a
- * soft photo studio (three's RoomEnvironment); `strips` is a black room with long light bars, for liquid chrome.
- * Draws nothing itself.
- */
 export function Studio({
   look = 'room',
   intensity = 1,

@@ -3,9 +3,9 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/popover';
-import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+} from '@kestack/web-platform/ui/components/popover';
+import { Switch } from '@kestack/web-platform/ui/components/switch';
+import { cn } from '@kestack/web-platform/ui/foundations';
 
 import {
   Segments,
@@ -49,7 +49,7 @@ const unchangedChoices: ReadonlyArray<{
   { value: 'hide', label: 'Hide' },
 ];
 
-const ignoredHint = "A Package's files outside its source roots";
+const ignoredHint = "A Package's files in none of its areas";
 const outsideHint =
   'With one folder shown, the folders outside it that it connects to';
 
@@ -237,8 +237,10 @@ export function TreeSettings({
       >
         {icon ?? <SettingsIcon />}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64 gap-0 p-1">
-        <TreeSettingsRows sheet={false} {...props} />
+      <PopoverContent align="end" className="w-64">
+        <div className="-mx-2 flex flex-col">
+          <TreeSettingsRows sheet={false} {...props} />
+        </div>
       </PopoverContent>
     </Popover>
   );
@@ -270,7 +272,7 @@ function SwitchRow({
           <span className="text-xs text-muted-foreground">{hint}</span>
         )}
       </span>
-      <Switch id={id} size="sm" checked={checked} onCheckedChange={onChange} />
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
     </label>
   );
 }

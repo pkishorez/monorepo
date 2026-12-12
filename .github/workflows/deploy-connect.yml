@@ -1,8 +1,10 @@
 name: 🚀 deploy:connect
 
-# Connect as one: Connect Cloud (the App and the Cloud API), its database,
-# and its Cloud registry, every official Plugin's latest Package in its R2
-# bucket, from apps/connect/cloud.
+# Connect as one Worker, from apps/connect/cloud: the Hub and its API on
+# connect.<zone>, every Plugin's door on *-plugin.<zone> (on a PR,
+# *-plugin-pr<N>.<zone>), and its database. Connect's own Plugins ship with
+# this deploy, in the release list its Cloud serves, and no Computer gets one
+# until its User adds it there.
 #
 # A pull request gets its own, at pr<N>-connect.kishore.app, signed in
 # through the production Auth Worker; `pnpm dev:pr` runs that branch's
@@ -26,9 +28,11 @@ on:
         required: true
         type: string
 
+# A newer push to a pull request cancels the deploy of the one before and
+# starts its own. Production deploys are never cancelled.
 concurrency:
   group: connect-${{ inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod' }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -37,6 +41,9 @@ jobs:
   detect:
     if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !startsWith(github.head_ref, 'changeset-release/')
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     outputs:
       affected: ${{ steps.affected.outputs.affected }}
     steps:
@@ -59,6 +66,7 @@ jobs:
       - name: Check connect affected
         id: affected
         env:
+          GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -67,14 +75,29 @@ jobs:
             .github/scripts/affected.sh apps/connect/dev .github/workflows/deploy-connect.yml "$BASE"
           fi
 
-  deploy:
+  # Production deploys only once the checks passed for this commit, and only
+  # while the repository variable CONNECT_PROD_DEPLOYS is `on`. A preview
+  # does not wait: lint and tests run in their own workflow, and a preview is
+  # there to be tried while they do.
+  checks:
     needs: detect
-    # Production deploys only while the repository variable
-    # CONNECT_PROD_DEPLOYS is `on`; previews always do.
     if: >-
       needs.detect.outputs.affected == 'true' &&
-      ((inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod') != 'prod' ||
-      vars.CONNECT_PROD_DEPLOYS == 'on')
+      (inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod') == 'prod' &&
+      vars.CONNECT_PROD_DEPLOYS == 'on'
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/checks-passed.yml
+
+  deploy:
+    needs: [detect, checks]
+    if: >-
+      !cancelled() && needs.detect.outputs.affected == 'true' &&
+      (needs.checks.result == 'success' ||
+      (needs.checks.result == 'skipped' &&
+      (inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod') != 'prod'))
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -86,7 +109,8 @@ jobs:
       # request on, so `pnpm dev:pr` can tell the preview runs what it runs.
       CONNECT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     permissions:
-      contents: read
+      # Production publishes each app as a GitHub Release.
+      contents: write
       issues: write
       pull-requests: write
     steps:
@@ -100,6 +124,14 @@ jobs:
             echo "::error::prod deploys only from main, not '${{ github.ref }}'." >&2
             exit 1
           fi
+
+      # Before the deploy, so a pull request closed while it runs is still
+      # cleaned up.
+      - name: Mark PR as having a preview
+        if: startsWith(env.STAGE, 'pr') && env.STAGE != 'prod'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/issues/${STAGE#pr}/labels" -f 'labels[]=preview:connect' --silent
 
       - name: Checkout
         uses: actions/checkout@v7
@@ -128,11 +160,36 @@ jobs:
       - name: Build workspace dependencies
         run: pnpm --filter 'connect-dev^...' run build
 
-      # Builds each official Plugin's Package, which the deploy publishes to
-      # the Cloud registry, and fails when one is not the latest Release in
-      # its Release Log.
-      - name: Build and check the Plugins
-        run: pnpm -F connect-dev check:plugins
+      # The Worker's routes on *-plugin.kishore.app need the zone's id.
+      - name: Find the kishore.app zone
+        run: |
+          id=$(curl --silent --fail -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/zones?name=kishore.app" | jq -r '.result[0].id')
+          [ -n "$id" ] && [ "$id" != null ] || { echo "::error::No kishore.app zone for this token" >&2; exit 1; }
+          echo "CONNECT_ZONE_ID=$id" >> "$GITHUB_ENV"
+
+      # Connect's own apps ship with the deploy: each is built, named by the
+      # hash of what it built to, and listed in the release list this Cloud
+      # serves. A preview keeps the archives itself, as static files under
+      # /releases; production publishes them as GitHub Releases, and refuses
+      # to deploy an app whose releases.json does not end at what it builds to.
+      - name: Release Connect's apps for a preview
+        if: env.STAGE != 'prod'
+        run: |
+          node apps/connect/cli/bin/ke-connect.mjs releases apps/connect/plugins \
+            --out apps/connect/cloud/public/releases --base-url /releases
+          echo "CONNECT_RELEASES=public/releases/releases.json" >> "$GITHUB_ENV"
+
+      - name: Release Connect's apps
+        if: env.STAGE == 'prod'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          out="$RUNNER_TEMP/connect-releases"
+          node apps/connect/cli/bin/ke-connect.mjs releases apps/connect/plugins \
+            --out "$out" --github "${{ github.repository }}" --require-logged
+          .github/scripts/connect-app-releases.sh "$out"
+          echo "CONNECT_RELEASES=$out/releases.json" >> "$GITHUB_ENV"
 
       - name: Bootstrap Alchemy state store
         run: pnpm -C apps/connect/cloud exec alchemy state bootstrap --backend cloudflare
@@ -157,13 +214,12 @@ jobs:
           exit 1
 
       - name: Tell the pull request
-        if: startsWith(env.STAGE, 'pr')
+        if: startsWith(env.STAGE, 'pr') && env.STAGE != 'prod'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
           pr=${STAGE#pr}
-          gh api -X POST "repos/$REPO/issues/$pr/labels" -f 'labels[]=preview:connect' --silent
           marker='<!-- connect-preview -->'
           body=$(cat <<EOF
           $marker
@@ -195,54 +251,8 @@ jobs:
         if: always()
         run: pnpm -C apps/connect/cloud exec alchemy state list --recursive || true
 
-  # One Worker on *-plugin.kishore.app for every stage: it forwards each
-  # Plugin page to the Connect its host names, prN-connect for prN-…, so
-  # every stage serves its own pages. It never changes per stage.
-  pages:
-    needs: detect
-    if: needs.detect.outputs.affected == 'true'
-    runs-on: ubuntu-latest
-    concurrency:
-      group: connect-pages
-      cancel-in-progress: false
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      ALLOW_DEPLOY: 'true'
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24.18.0
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter connect-dev... --filter public-monorepo
-
-      - name: Build workspace dependencies
-        run: pnpm --filter 'connect-dev^...' run build
-
-      - name: Find the kishore.app zone
-        run: |
-          id=$(curl --silent --fail -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/zones?name=kishore.app" | jq -r '.result[0].id')
-          [ -n "$id" ] && [ "$id" != null ] || { echo "::error::No kishore.app zone for this token" >&2; exit 1; }
-          echo "CONNECT_ZONE_ID=$id" >> "$GITHUB_ENV"
-
-      - name: Bootstrap Alchemy state store
-        run: pnpm -C apps/connect/cloud exec alchemy state bootstrap --backend cloudflare
-
-      - name: Deploy the Plugin pages Worker
-        run: pnpm -C apps/connect/cloud exec alchemy deploy pages.run.ts --stage shared --adopt --yes
-
   summary:
-    needs: [detect, deploy]
+    needs: [detect, checks, deploy]
     if: always() && !startsWith(github.head_ref, 'changeset-release/')
     runs-on: ubuntu-latest
     steps:
@@ -250,6 +260,7 @@ jobs:
         env:
           STAGE: ${{ inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod' }}
           AFFECTED: ${{ needs.detect.outputs.affected }}
+          CHECKS: ${{ needs.checks.result }}
           RESULT: ${{ needs.deploy.result }}
         run: |
           if [ "$STAGE" = "prod" ]; then
@@ -260,7 +271,7 @@ jobs:
           case "$RESULT" in
             success) status="✅ deployed" ;;
             failure) status="❌ failed" ;;
-            skipped) if [ "$AFFECTED" = false ]; then status="⏭️ unchanged, skipped"; else status="⏭️ not eligible"; fi ;;
+            skipped) if [ "$AFFECTED" = false ]; then status="⏭️ unchanged, skipped"; elif [ "$CHECKS" = failure ]; then status="❌ the checks did not pass"; else status="⏭️ not eligible"; fi ;;
             *) status="$RESULT" ;;
           esac
           {

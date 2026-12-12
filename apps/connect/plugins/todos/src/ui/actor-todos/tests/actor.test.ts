@@ -1,146 +1,179 @@
-import { Effect } from 'effect';
+import { Effect, Layer, type Scope, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
-import type { AnyPluginServer } from '@kestack/connect-plugin';
-import type { UiComputer } from '@kestack/connect-plugin/ui';
-import { inTab } from '@kestack/connect-plugin/tab';
-import {
-  type Handle,
-  handle,
-  mount,
-  run,
-} from '@kestack/connect-plugin/testing';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
+import { type Computer, Plugin, Transports } from '@kestack/connect-plugin/ui';
+import { Runtime } from '@kestack/kabuki';
+import type { LiveInstance } from '@kestack/kabuki/types';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
-import todosServer from '../../../server/index.ts';
-import { Todos, TodosShape } from '../index.ts';
+import { TodosPlugin } from '../../../plugin.ts';
+import server from '../../../server.ts';
+import page from '../../index.tsx';
+import { type Todos, TodosReplica } from '../index.ts';
 
-const computer = (id: string, name: string, reachable = true): UiComputer => ({
-  id,
-  name,
-  status: { _tag: 'Ready' },
-  reachable,
-});
+const ADA: ReadonlyArray<Computer> = [
+  { id: 'ada', name: 'Ada-MacBook', online: true },
+];
 
-const ada = (reachable = true) => computer('ada', 'Ada-MacBook', reachable);
-const studio = (reachable = true) => computer('studio', 'Studio', reachable);
+type Answer = 'answers' | 'waits' | 'fails';
 
-const shownOf = (list: any) =>
-  [list.data.live.value, list.data.away.value].flatMap((result: any) =>
-    result._tag === 'Pending' ? [] : (result.value ?? []),
-  );
-
-const titlesOf = (list: any) =>
-  shownOf(list)
-    .map((row: any) => `${row.title} @ ${row.place}`)
-    .sort();
-
-const open = Effect.gen(function* () {
-  const protocols = new Map<string, unknown>();
-  for (const id of ['ada', 'studio'])
-    protocols.set(
-      id,
-      yield* inTab(todosServer as unknown as AnyPluginServer, {
-        database: `todos-ui-${id}`,
-        table: (source) => Memory.bind(source).layer,
-      }).pipe(Effect.orDie),
-    );
-  const mounted = yield* mount(
-    { name: 'todos', page: TodosShape, live: Todos },
-    {
-      computers: [ada(), studio()],
-      protocol: (computer) => protocols.get(computer) as never,
-      layer: MemoryStore.make(),
-    },
-  );
-  mounted.go();
-  const list = yield* handle(() => mounted.page()?.children.list);
-  yield* list.until(({ props }: any) => props.computers !== null);
-  return { ...mounted, list };
-});
-
-const add = (list: Handle, place: string, title: string) =>
+const opened = (options: {
+  readonly answer?: () => Answer;
+  readonly store?: ReturnType<typeof MemoryStore.make>;
+  readonly offline?: boolean;
+}) =>
   Effect.gen(function* () {
-    list.send({ _tag: 'Picked', place });
-    list.send({ _tag: 'Drafted', title });
-    list.send({ _tag: 'AddAsked' });
-    yield* list.until(
-      (now: any) =>
-        !now.model.adding && titlesOf(now).includes(`${title} @ ${place}`),
-    );
+    const ada = yield* ServerPlugin.test(TodosPlugin, server, {
+      computer: 'ada',
+    });
+    const protocol = () => {
+      const answer = options.answer?.() ?? 'answers';
+      return answer === 'answers'
+        ? ada.protocol
+        : answer === 'waits'
+          ? Layer.effectContext(Effect.never)
+          : (Layer.effectContext(
+              Effect.fail('ada stopped answering'),
+            ) as never);
+    };
+    const transport = options.offline
+      ? Transports.fake({ session: Stream.never, protocol })
+      : Transports.fake({ computers: ADA, protocol });
+    const app = yield* Runtime.scoped(page.Page.actor, {
+      layer: Plugin.layer({
+        transport,
+        replicas: [TodosReplica],
+        ...(options.store === undefined ? {} : { store: options.store }),
+      }),
+    });
+    return { app, ada };
   });
 
-describe('todos', () => {
-  it(
-    'adds each to-do to the Computer picked, and shows only its to-dos',
-    () =>
-      run(
-        Effect.gen(function* () {
-          const { list } = yield* open;
-          yield* add(list, 'ada', 'Renew the passport');
-          yield* add(list, 'studio', 'Restart the render queue');
-          const both = yield* list.until(
-            (now: any) => titlesOf(now).length === 2,
-          );
-          expect(titlesOf(both)).toEqual([
-            'Renew the passport @ ada',
-            'Restart the render queue @ studio',
-          ]);
-          expect(both.model.draft).toBe('');
-          expect(both.model.picked).toBe('studio');
-        }),
-      ),
-    20_000,
+type App = Effect.Success<ReturnType<typeof opened>>['app'];
+
+const seen = (app: App) => {
+  const { root } = app;
+  return root._tag === 'Shown'
+    ? (root.children as unknown as { readonly app: LiveInstance<typeof Todos> })
+        .app
+    : null;
+};
+
+const until = (app: App, holds: (now: LiveInstance<typeof Todos>) => boolean) =>
+  Effect.gen(function* () {
+    for (let tries = 0; tries < 300; tries++) {
+      const now = seen(app);
+      if (now !== null && holds(now)) return;
+      yield* Effect.sleep('10 millis');
+    }
+    throw new Error('it never held');
+  });
+
+const rowsOf = (app: App) => {
+  const result = seen(app)?.data?.todos?.value;
+  return result === undefined || result._tag === 'Pending'
+    ? []
+    : (result.value ?? []);
+};
+
+const ready = (app: App) =>
+  until(
+    app,
+    (now) =>
+      now.props?.computer.reachable &&
+      now.data?.todos?.value._tag === 'Success',
   );
 
-  it(
-    'keeps an away Computer’s to-dos, read-only, and refuses to add to it',
-    () =>
-      run(
-        Effect.gen(function* () {
-          const mounted = yield* open;
-          const { list } = mounted;
-          yield* add(list, 'studio', 'Clear old exports');
-          yield* mounted.setComputers([ada(), studio(false)]);
-          yield* list.until(
-            (now: any) =>
-              now.props.computers.computers[1].reachable === false &&
-              titlesOf(now).includes('Clear old exports @ studio'),
-          );
-          const row = shownOf(list).find(
-            (each: any) => each.place === 'studio',
-          );
-          list.send({ _tag: 'Removed', id: row.id });
-          const refused = yield* list.until(
-            (now: any) => now.model.returned === 1,
-          );
-          expect(titlesOf(refused)).toContain('Clear old exports @ studio');
+const titles = (app: App) => rowsOf(app).map(({ title }) => title);
 
-          list.send({ _tag: 'Drafted', title: 'Back up photos' });
-          list.send({ _tag: 'AddAsked' });
-          const kept = yield* list.until(
-            (now: any) => now.model.draft === 'Back up photos',
-          );
-          expect(kept.model.adding).toBe(false);
+const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
+  Effect.runPromise(Effect.scoped(effect));
 
-          yield* add(list, 'ada', 'Back up photos');
-        }),
-      ),
-    20_000,
-  );
+const added = (app: App, title: string) => {
+  seen(app)?.send({ _tag: 'Drafted', title });
+  seen(app)?.send({ _tag: 'AddAsked' });
+};
 
-  it('refuses to add while this device is offline', () =>
-    run(
+describe('Todos', () => {
+  it('shows an added to-do at once, before its Computer answers', () =>
+    live(
       Effect.gen(function* () {
-        const mounted = yield* open;
-        const { list } = mounted;
-        yield* mounted.setComputers([ada(), studio()], { online: false });
-        yield* list.until((now: any) => now.props.computers.online === false);
-        list.send({ _tag: 'Drafted', title: 'Later' });
-        list.send({ _tag: 'AddAsked' });
-        const after = yield* list.until(
-          (now: any) => now.model.draft === 'Later',
+        let answer: Answer = 'answers';
+        const { app } = yield* opened({ answer: () => answer });
+        yield* ready(app);
+        answer = 'waits';
+        added(app, 'Buy milk');
+        yield* until(app, () => titles(app).includes('Buy milk'));
+        expect(rowsOf(app)[0]?._meta).toBeUndefined();
+      }),
+    ));
+
+  it('keeps the to-do once its Computer answers', () =>
+    live(
+      Effect.gen(function* () {
+        const { app, ada } = yield* opened({});
+        yield* ready(app);
+        added(app, 'Buy milk');
+        yield* until(app, () =>
+          rowsOf(app).some(
+            ({ title, _meta }) => title === 'Buy milk' && _meta !== undefined,
+          ),
         );
-        expect(after.model.adding).toBe(false);
+        expect(titles(app)).toEqual(['Buy milk']);
+        const { todos } = yield* ada.client.list_todos();
+        expect(todos.map(({ title }) => title)).toEqual(['Buy milk']);
+      }),
+    ));
+
+  it('sets an added to-do apart, to try again, when its Computer fails', () =>
+    live(
+      Effect.gen(function* () {
+        let answer: Answer = 'answers';
+        const { app } = yield* opened({ answer: () => answer });
+        yield* ready(app);
+        answer = 'fails';
+        added(app, 'Buy milk');
+        yield* until(
+          app,
+          (now) =>
+            now.model.unsaved.length === 1 && !titles(app).includes('Buy milk'),
+        );
+      }),
+    ));
+
+  it('marks a to-do done at once, and keeps one its Computer failed to remove', () =>
+    live(
+      Effect.gen(function* () {
+        let answer: Answer = 'answers';
+        const { app, ada } = yield* opened({ answer: () => answer });
+        const milk = yield* ada.client.add_todo({ title: 'Buy milk' });
+        yield* until(app, () => titles(app).includes('Buy milk'));
+        answer = 'waits';
+        seen(app)?.send({ _tag: 'Marked', id: milk.id, done: true });
+        yield* until(app, () => rowsOf(app)[0]?.done === true);
+        answer = 'fails';
+        seen(app)?.send({ _tag: 'Removed', id: milk.id });
+        yield* until(app, (now) => now.model.unsaved.length === 1);
+        expect(titles(app)).toEqual(['Buy milk']);
+      }),
+    ));
+
+  it('shows the to-dos it kept when opened again offline', () =>
+    live(
+      Effect.gen(function* () {
+        const store = MemoryStore.make();
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const { app, ada } = yield* opened({ store });
+            yield* ada.client.add_todo({ title: 'Buy milk' });
+            yield* until(app, () => titles(app).includes('Buy milk'));
+          }),
+        );
+        const { app } = yield* opened({ store, offline: true });
+        yield* until(
+          app,
+          (now) =>
+            !now.props?.computer.reachable && titles(app).includes('Buy milk'),
+        );
       }),
     ));
 });

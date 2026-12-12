@@ -1,0 +1,42 @@
+{
+  "name": "@kestack/connect-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Connect's iOS and Android apps: native shells that download the Hub and every app's pages and serve them from the phone, made from one shell.config.ts",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./shell": "./shell.config.ts"
+  },
+  "scripts": {
+    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "mobile": "kestack-mobile sync",
+    "android:apk": "cd android && ./gradlew assembleDebug",
+    "ios:sim": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
+    "ios:device": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/build-device -allowProvisioningUpdates build"
+  },
+  "dependencies": {
+    "@capacitor/app": "catalog:",
+    "@capacitor/core": "catalog:",
+    "@capacitor/haptics": "catalog:",
+    "@capacitor/local-notifications": "catalog:",
+    "@kestack/plugin-auth-session": "workspace:*",
+    "@kestack/plugin-background-download": "workspace:*",
+    "@kestack/plugin-haptics": "workspace:*",
+    "@kestack/plugin-live-status": "workspace:*",
+    "@kestack/plugin-local-pages": "workspace:*",
+    "@kestack/plugin-notifications": "workspace:*",
+    "@kestack/plugin-share-target": "workspace:*",
+    "@kestack/web-platform": "workspace:*"
+  },
+  "devDependencies": {
+    "@capacitor/android": "catalog:",
+    "@capacitor/cli": "catalog:",
+    "@capacitor/ios": "catalog:",
+    "@kestack/mobile-shell": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

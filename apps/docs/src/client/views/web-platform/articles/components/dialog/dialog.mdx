@@ -1,0 +1,94 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A dialog is a side task over the page, to finish or to leave: edit a
+profile, share a link, fill in a few details. The page waits behind it.
+For something small about one control use a
+[Popover](/web-platform/popover). On a phone a dialog with
+fields sits at the top, clear of the keyboard, and one with none can show
+as a [Drawer](/web-platform/drawer), a sheet from the bottom.
+
+## Using it
+
+```tsx
+import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Dialog,
+  DialogActions,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '@kestack/web-platform/ui/components/dialog';
+
+<Dialog phone="top">
+  <DialogTrigger render={<Button variant="secondary" />}>
+    Edit profile
+  </DialogTrigger>
+  <DialogContent>
+    <DialogTitle>Edit profile</DialogTitle>
+    <DialogDescription>
+      Your name is shown to the people you share with.
+    </DialogDescription>
+    {fields}
+    <DialogActions>
+      <DialogClose render={<Button variant="secondary" />}>Cancel</DialogClose>
+      <DialogClose render={<Button />} action={save}>
+        Save changes
+      </DialogClose>
+    </DialogActions>
+  </DialogContent>
+</Dialog>;
+```
+
+The trigger and the close buttons draw nothing of their own: render each
+as a Button. A `DialogClose` with an `action` runs it before the dialog
+closes; return its Promise, and the dialog stays open, the button
+pending, until it settles.
+
+<Examples />
+
+Dialog is built on UI SDK's Dialog, which handles the behavior: the page
+inert and still behind it, focus kept inside and given back, Escape, and
+a press outside. Pass `dismissible={false}` while it holds unsaved work,
+and ask in `onDismissAttempt`.
+
+## On a phone
+
+A dialog has one more choice: its shape on a phone, a touch screen no
+wider than 640px. On anything larger it is always a box in the middle of
+the screen. The parts inside are the same either way, so a dialog is
+written once.
+
+- `phone="top"` is for a dialog with a field. The box hangs from the top
+  and is as tall as what it holds. When a field is tapped it keeps to the
+  top half of the screen, with that field at its top, and the rest scrolls
+  there: the keyboard covers nothing and the page never moves. Put the
+  title and the main button in a `DialogBar` in place of `DialogActions`;
+  it holds at the top, so the button stays in sight.
+- `phone="drawer"` is for a dialog with nothing to type in. It shows as a
+  [Drawer](/web-platform/drawer), a sheet rising from the bottom, within
+  thumb reach, that a swipe down closes.
+- Without it the dialog stays in the middle. On a phone, prefer one of the
+  two above.
+
+Never put a field in a drawer: it sits where the keyboard rises.
+
+A drawer's shape is picked as it opens and kept until it has closed, so
+turning the phone never swaps it for another.
+
+## Touch and mouse
+
+The box sits 16px from the screen's edges and is no wider than 448px.
+It is never taller than the screen above the keyboard: what it holds
+beyond that scrolls inside it. `DialogActions` stacks its buttons full
+width on a narrow screen, the primary one last and nearest the thumb,
+and puts them in a row at the end where there is room.
+
+## Composing it
+
+When to reach for a popover, a dialog or a drawer is on the
+[Composition](/web-platform/composition) page, under Over the page.

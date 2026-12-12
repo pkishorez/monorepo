@@ -1,0 +1,30 @@
+import type { ComponentProps } from 'react';
+import { badgeClass } from './styles.ts';
+import type { BadgeVariant } from './styles.ts';
+
+export type BadgeProps = Omit<ComponentProps<'span'>, 'className'> & {
+  /** How much it stands out: `secondary`, the default, is quiet. */
+  readonly variant?: BadgeVariant;
+  /** Added last, so it wins over the badge's own classes. */
+  readonly className?: string;
+};
+
+/**
+ * A short label on something, such as "Beta" or "Failed", in a pill.
+ *
+ * It is read, never pressed. A badge that should do something is a Button.
+ */
+export function Badge({
+  variant = 'secondary',
+  className,
+  ...props
+}: BadgeProps) {
+  return (
+    <span
+      data-slot="badge"
+      data-variant={variant}
+      {...props}
+      className={badgeClass(variant, className)}
+    />
+  );
+}

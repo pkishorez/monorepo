@@ -16,7 +16,7 @@ export class Downloads extends Context.Service<
       readonly keep?: ReadonlyArray<string>;
     }) => Effect.Effect<ReadonlyArray<string>, CacheError>;
   }
->()('Connect/service/Downloads') {}
+>()('Cli/service/Downloads') {}
 
 export interface Made<E> {
   readonly file: string;

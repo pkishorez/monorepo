@@ -1,0 +1,184 @@
+import { FlowPicture } from './components/flow-picture.tsx';
+import { WindowPicture } from './components/window-picture.tsx';
+import { program } from './run/board.ts';
+
+You've seen the idea by hand: a copy on the device that asks for what changed
+after its cursor. A **Replica** does that work for you, and gives your
+screens the copy as something they can query.
+
+It's made for a [kabuki](/kabuki) app: an Actor reads it through its
+[`data`](/kabuki/outside-data), the way it reads anything it doesn't own.
+
+<Picture caption="A fetch fills the Store, and the screen's Read shows it. An edit shows at once, goes to the Backend, and the Backend's answer replaces it.">
+  <FlowPicture />
+</Picture>
+
+## Say what to copy
+
+`Replica.make` names the copy and lists its **Collections**: one for each kind
+of thing, with the same schema your table uses, and a `sync` that says how it
+reads the Backend. It runs nothing yet.
+
+```ts
+import { Schema } from 'effect';
+import { oldToNew, Replica } from '@kestack/std-toolkit/replica';
+
+const Board = Replica.make('board', {
+  key: Schema.String,
+  gate: ({ key }) => signedIn(key),
+  gcTime: '5 seconds',
+  collections: {
+    boards: {
+      schema: BoardInfo,
+      sync: oldToNew({
+        fetch: ({ key, after }) => api.boards(key, after),
+        pollEvery: '5 seconds',
+      }),
+    },
+    tasks: {
+      schema: Task,
+      by: 'boardId',
+      sync: (boardId: string) =>
+        oldToNew({
+          fetch: ({ key, after }) => api.tasks(key, boardId, after),
+          pollEvery: '5 seconds',
+        }),
+    },
+  },
+});
+```
+
+- The **Key** tells one copy from another: here, whose boards they are. Each
+  Key gets its own database on the device, and `Board.at('ann')` gives Ann's.
+  Leave it out and there is one copy, at `Board.at()`.
+- The **Gate** says whether a copy may fetch now. While it's shut, the copy
+  stays readable and nothing is fetched.
+- The **GC Time** is how long a copy stays open once nothing reads it.
+
+`oldToNew` is a **Strategy**. This one asks for everything changed after the
+newest task it has, then asks again every five seconds.
+[Strategies](/std-toolkit/strategies) shows the others.
+
+## Only the board on screen
+
+`tasks` has `by: 'boardId'`, so it loads in **Windows**, one per board, only
+while something reads that board.
+
+<Picture caption="A Read of the work board opens its Window, and the stored tasks show at once, stale. This tab holds the Window's Web Lock, so it fetches, and every tab hears what it stores. Once no one reads it, the Window stays for its GC Time, then its rows leave memory. The Store keeps them.">
+  <WindowPicture />
+</Picture>
+
+## Bind it
+
+A Replica is a Capability. `Replicas.layer` binds it to a **Store**, the place
+on the device where copies are kept, for as long as your app's Layer lives:
+
+```ts
+import { Layer } from 'effect';
+import { Replicas } from '@kestack/std-toolkit/replica';
+import { IdbStore } from '@kestack/std-toolkit/replica/idb';
+
+const layer = Replicas.layer([Board], IdbStore.make({ name: 'my-app' })).pipe(
+  Layer.provide(ApiLive),
+);
+```
+
+What the Gate and the Strategies need, here `ApiLive`, is given to this
+layer, not beside it.
+
+## Read it
+
+A **Read** is a named question to the copy, written as a TanStack DB query:
+
+```ts
+import { eq } from '@tanstack/db';
+
+const BoardTasks = Replica.read('BoardTasks', {
+  uses: [Board],
+  args: Schema.Struct({ user: Schema.String, boardId: Schema.String }),
+  query:
+    ({ user, boardId }) =>
+    (q) =>
+      q
+        .from({ task: Board.at(user).tasks })
+        .where(({ task }) => eq(task.boardId, boardId))
+        .orderBy(({ task }) => task.title),
+});
+```
+
+Its `where` says what loads. An `eq` on `by` opens one Window, an `inArray`
+one per value.
+
+An Actor reads it through its `data`: `result` goes in the Shape, `follow` in
+the Build, with the args worked out from what the Actor holds.
+
+```ts
+const Page = Actor.define('Page', {
+  requires: [Board],
+  model: { user: Schema.String, boardId: Schema.String },
+  data: { tasks: BoardTasks.result },
+});
+
+const PageLive = Page.build({
+  init: () => ({ model: { user: 'ann', boardId: 'work' } }),
+  data: {
+    tasks: BoardTasks.follow(({ model }) => ({
+      user: model.user,
+      boardId: model.boardId,
+    })),
+  },
+});
+```
+
+`data.tasks` holds a kabuki `QueryResult` of the rows:
+
+- **Pending**: there are no rows, and the Backend has never answered for
+  this board on this device. Draw a skeleton only for this.
+- **Success**: the rows. `stale` is true until the Backend has answered since
+  this tab opened the board.
+- **Failure**: the rows, and why the last fetch didn't work.
+
+## Write to it
+
+A **Mutation** changes the screen at once, calls the Backend, and keeps what
+the Backend answered:
+
+```ts
+const renameTask = Replica.mutation('RenameTask', {
+  uses: [Board],
+  optimistic: ({ user, taskId, title }: Rename) =>
+    Board.at(user).tasks.update(taskId, (task) => {
+      task.title = title;
+    }),
+  run: (rename) => api.renameTask(rename),
+});
+```
+
+`run` answers the Entities the Backend saved, in the encoded form it sends
+them. They go into the Store and show before the optimistic change is
+dropped, so nothing flickers. If anything fails, the change is undone. The
+screen never shows as saved what wasn't.
+
+`renameTask(args)` is an Effect: run it from a Command.
+
+## See it run
+
+Here is all of it at once, with a table in memory as the Backend. Press Run,
+and watch the same list of titles change.
+
+<Run program={program} caption="The page opens with nothing, then the first fetch lands. A new task shows before the Backend answers. The task with no title shows too, until the Backend refuses it and it goes.">
+
+```ts file=./run/board.ts
+
+```
+
+</Run>
+
+<Callout title="Remember">
+  A Replica shows the device's copy of what the Backend confirmed, plus your
+  edits on top until the Backend confirms them too. Read it through an Actor's
+  `data`; write to it with a Mutation.
+</Callout>
+
+How often should it ask, and in what order? Next,
+[Strategies](/std-toolkit/strategies).

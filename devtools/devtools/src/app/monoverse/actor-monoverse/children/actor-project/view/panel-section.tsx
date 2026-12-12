@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 
 export function PanelSection({
   title,

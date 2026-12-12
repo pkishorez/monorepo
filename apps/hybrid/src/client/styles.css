@@ -1,12 +1,4 @@
-/*
- * The site is drawn in the new UI, as the docs are: its fonts and its
- * foundations, with the theme on `<html>`. The deprecated UI's stylesheet
- * comes first, for Tailwind and for the Kabuki inspector and the devtools
- * dock, which are still drawn in it.
- */
-@import '@kestack/web-platform/ui-deprecated/theme/global.css';
-@import '@kestack/web-platform/ui/fonts.css';
-@import '@kestack/web-platform/ui/foundations.css';
+@import '@kestack/web-platform/ui/styles.css';
 @import '@kestack/devtools-kabuki/inspector/sources.css';
 
 @layer base {
@@ -15,24 +7,19 @@
   }
 }
 
-/* What a StatusDot says, in this app's colors. */
 :root {
   --status-ready: oklch(0.6 0.15 150);
   --status-busy: oklch(0.65 0.13 70);
   --status-failed: var(--destructive);
   --status-idle: oklch(0.708 0 0);
+
+  @variant dark {
+    --status-ready: oklch(0.74 0.15 150);
+    --status-busy: oklch(0.8 0.13 75);
+    --status-idle: oklch(0.556 0 0);
+  }
 }
 
-:root:where(.dark, [data-theme='dark']) {
-  --status-ready: oklch(0.74 0.15 150);
-  --status-busy: oklch(0.8 0.13 75);
-  --status-idle: oklch(0.556 0 0);
-}
-
-/*
- * A raised card: a hairline ring and a soft drop in a light theme; in a
- * dark one, where no shadow shows, the ring alone, in white.
- */
 @utility shadow-card {
   box-shadow:
     0 0 0 1px light-dark(oklch(0 0 0 / 0.07), oklch(1 0 0 / 0.08)),

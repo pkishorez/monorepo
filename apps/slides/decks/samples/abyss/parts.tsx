@@ -3,7 +3,6 @@ import { Reveal, SplitText, useTheme } from '@slides/kit';
 
 export const display = '"Fraunces", Georgia, serif';
 
-/** A soft dark pool at the bottom-left, where the words sit. */
 export function Pool() {
   return (
     <div
@@ -18,7 +17,6 @@ export function Pool() {
   );
 }
 
-/** The words of a slide, low on the left like a caption under water. */
 export function Caption({
   label,
   title,
@@ -82,7 +80,6 @@ export function Caption({
   );
 }
 
-/** A line that surfaces on a step. */
 export function Surface({
   at,
   children,

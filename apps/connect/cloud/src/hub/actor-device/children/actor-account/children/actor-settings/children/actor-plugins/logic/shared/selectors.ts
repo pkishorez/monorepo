@@ -1,0 +1,82 @@
+import type { InstanceOf } from '@kestack/kabuki/types';
+import {
+  attemptOf,
+  type Change,
+  failureOf,
+  pendingOf,
+  type Runner,
+  titleOf,
+} from '../../../../../../logic/shared/index.ts';
+import type { PluginsShape } from './shape.ts';
+
+type Self = Pick<InstanceOf<typeof PluginsShape>, 'model' | 'props'>;
+
+export interface Failed {
+  readonly id: string;
+  readonly change: Change;
+  readonly attempt: string;
+  readonly reason: string;
+}
+
+export interface Place {
+  readonly computer: string;
+  readonly name: string;
+  readonly on: boolean;
+  readonly runner: Runner;
+  readonly busy: boolean;
+  readonly failure: Failed | null;
+}
+
+export interface PluginRow {
+  readonly plugin: string;
+  readonly title: string;
+  readonly origin: string;
+  readonly removing: boolean;
+  readonly failure: Failed | null;
+  readonly places: ReadonlyArray<Place>;
+}
+
+const failedOf = (write: ReturnType<typeof failureOf>): Failed | null =>
+  write === null || write.failed === null
+    ? null
+    : {
+        id: write.id,
+        change: write.change,
+        attempt: attemptOf(write.change),
+        reason: write.failed,
+      };
+
+export const pluginRowsOf = ({
+  model,
+  props,
+}: Self): ReadonlyArray<PluginRow> =>
+  props.plugins.map((plugin) => {
+    const removal = `#remove/${plugin.name}`;
+    return {
+      plugin: plugin.name,
+      title: titleOf(props.computers, plugin.name),
+      origin: plugin.kind === 'official' ? 'Official' : plugin.source,
+      removing: pendingOf(model.writes, removal) !== null,
+      failure: failedOf(failureOf(model.writes, removal)),
+      places: props.computers.map((computer) => {
+        const id = `${computer.id}/${plugin.name}`;
+        const listed = computer.plugins.find(
+          (each) => each.plugin === plugin.name,
+        );
+        const pending = pendingOf(model.writes, id);
+        return {
+          computer: computer.id,
+          name: computer.name,
+          on:
+            pending?._tag === 'TurnOn'
+              ? true
+              : pending?._tag === 'TurnOff'
+                ? false
+                : (listed?.on ?? false),
+          runner: listed?.runner ?? 'process',
+          busy: pending !== null,
+          failure: failedOf(failureOf(model.writes, id)),
+        };
+      }),
+    };
+  });

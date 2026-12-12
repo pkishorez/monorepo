@@ -17,14 +17,15 @@ Single Package as its folder tree, with the imports between folders and the
 one rule they must keep; Kabuki lists the running Kabuki apps connected as
 Kabuki Sessions and opens the Inspector on one, its ten calls answered by
 that app's tab, through
-[@kestack/devtools-kabuki](../devtools-kabuki/README.md). Each Tool's folder
+[@kestack/devtools-kabuki](../kabuki/README.md). Each Tool's folder
 holds its whole slice: its RPC contract, its server half and its Actors.
 Applications send telemetry with
-[@kestack/effect-tracer](../effect-tracer/README.md). An AI agent reaches
+[@kestack/effect-tracer](../tracer/README.md). An AI agent reaches
 Lotel and Kabuki through the same server, as MCP tools at `/mcp`
 ([ADR 0014](./docs/adr/0014-devtools-serves-mcp-on-its-own-server.md)).
 
-Terms are defined in [CONTEXT.md](./CONTEXT.md) and, per Tool, in
+How the parts fit together, and where a change goes, is in
+[docs/story.md](./docs/story.md). Terms are defined in [CONTEXT.md](./CONTEXT.md) and, per Tool, in
 [docs/lotel.md](./docs/lotel.md) and [docs/monoverse.md](./docs/monoverse.md).
 Decisions are in [docs/adr/](./docs/adr/); how the app is put together is
 [ADR 0013](./docs/adr/0013-the-app-is-one-kabuki-tree-of-composable-tools.md).
@@ -99,7 +100,7 @@ How it works:
   any origin. `/kabuki/sessions` and `/kabuki/session/:name` list them and
   pass one's ten calls to its tab, and answer only a request with no
   `Origin` or DevTools' own
-  ([@kestack/devtools-kabuki](../devtools-kabuki/README.md)).
+  ([@kestack/devtools-kabuki](../kabuki/README.md)).
 - `/mcp` is one MCP server over Streamable HTTP, for an AI agent; see
   below.
 
@@ -116,8 +117,8 @@ repo view     the real folders; each Package a row of two lines, its
               dims; a Package cycle is red. A Package with a
               monoverse.json shows its Violation count, or a quiet shield
               when it has none. Double-click it to go in.
-package view  the Package's git-known files; outside its Source roots dimmed,
-              or left out.
+package view  the Package's git-known files; those in no area of its
+              monoverse.json dimmed, or left out.
               Select a folder: its links to its siblings and to folders
               beside its ancestors. With a monoverse.json, an import its
               rules forbid is a Violation, in red, counted on each file
@@ -184,12 +185,13 @@ How it works:
 - A Package with a `monoverse.json` beside its `package.json` is checked
   on the server by [@kestack/monoverse](../monoverse/README.md), the engine
   `monoverse lint` runs, in a worker thread so the server keeps answering,
-  and the counts are the CLI's: its `sourceRoots`
-  and `ignore` say which files are checked, and each Violation carries
-  the CLI's own message and place. An unused exception or a stale
-  restriction is counted on the `monoverse.json`. Without one, or with one
-  that cannot be read, the whole Package is its Source root and nothing is
-  checked.
+  and the counts are the CLI's: its `areas` and `ignore` say which files
+  are checked, by which rules, and each Violation carries the CLI's own
+  message and place. A door no import needs, an unused exception or a stale
+  restriction is counted on the `monoverse.json`. Modules that import each
+  other in a cycle are a Violation where the cycle closes. A Warning is
+  listed with the selection and counts nowhere. Without a `monoverse.json`,
+  or with one that cannot be read, nothing is checked and no file is dimmed.
 - Every branch is checked the same way, on disk: from the worktree that
   has it, or from a copy of its whole commit, symbolic links included,
   written once under the OS temp folder

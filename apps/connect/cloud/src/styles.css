@@ -1,6 +1,4 @@
-@import '@kestack/web-platform/ui-deprecated/theme/global.css';
-@import '@kestack/web-platform/ui/fonts.css';
-@import '@kestack/web-platform/ui/foundations.css';
+@import '@kestack/web-platform/ui/styles.css';
 @import '@kestack/devtools-kabuki/inspector/sources.css';
 
 :root {
@@ -68,6 +66,14 @@
 }
 
 @layer base {
+  :root {
+    --hairline: 1px;
+  }
+  @media (min-resolution: 2dppx) {
+    :root {
+      --hairline: 0.5px;
+    }
+  }
   html {
     color-scheme: light dark;
     overscroll-behavior: none;

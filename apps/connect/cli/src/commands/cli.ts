@@ -1,18 +1,30 @@
-import { Config, Console, Effect, type Option } from 'effect';
-import { Argument, Command, Flag, Prompt } from 'effect/cli';
+import { Config, Effect } from 'effect';
+import { Argument, Command, Flag } from 'effect/cli';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
+import { build } from './develop/build.js';
+import { check } from './develop/check.js';
+import { release } from './develop/release.js';
+import { releases } from './develop/releases.js';
+import { add } from './plugins/add.js';
+import { plugins } from './plugins/plugins.js';
+import { remove } from './plugins/remove.js';
+import { update } from './plugins/update.js';
+import { forget } from './run/forget.js';
+import { list } from './run/list.js';
+import { serve } from './run/serve.js';
+import { stop } from './run/stop.js';
+import { HEARTBEAT_EVERY } from '@kestack/connect-protocol/heartbeat';
+import { DEFAULT_NAME, type Wiring } from './shared.js';
 
-export const OUTDATED_EXIT = 75;
-
-const DEFAULT_NAME = 'main';
 const DEFAULT_CLOUD = 'https://connect.kishore.app';
-const DEFAULT_HEARTBEAT = 15;
+const DEFAULT_HEARTBEAT = HEARTBEAT_EVERY / 1000;
 
-const name = Argument.String('name').pipe(
-  Argument.withDescription(
-    `The Connection's name on this computer; ${DEFAULT_NAME} unless given`,
+const name = Flag.String('name').pipe(
+  Flag.withAlias('n'),
+  Flag.withDescription(
+    `The Computer's name on this machine; ${DEFAULT_NAME} unless given`,
   ),
-  Argument.withDefault(DEFAULT_NAME),
+  Flag.withDefault(DEFAULT_NAME),
 );
 
 const port = Flag.Int('port').pipe(
@@ -29,57 +41,104 @@ const cloud = Flag.String('cloud').pipe(
   Flag.withDefault(DEFAULT_CLOUD),
 );
 
-const origin = Flag.String('origin').pipe(
-  Flag.withDescription(
-    'Another origin a browser page may call from, such as https://*.example.ts.net:*; repeatable',
-  ),
-  Flag.atLeast(0),
-);
-
 const heartbeat = Flag.Int('heartbeat').pipe(
   Flag.withDescription(
-    `Seconds between Heartbeats; ${DEFAULT_HEARTBEAT} unless given`,
+    `Seconds between Heartbeats when nothing changes; ${DEFAULT_HEARTBEAT} unless given`,
   ),
   Flag.withDefault(DEFAULT_HEARTBEAT),
 );
 
 const devtools = Flag.String('devtools').pipe(
   Flag.withDescription(
-    'A DevTools Server to show this Connection in, such as http://127.0.0.1:14400; KE_DEVTOOLS, else none',
+    'A DevTools Server to show this Computer in, such as http://127.0.0.1:14400; KE_DEVTOOLS, else none',
   ),
   Flag.withFallbackConfig(Config.String('KE_DEVTOOLS')),
   Flag.optional,
 );
 
-const deleteData = Flag.Boolean('delete-data').pipe(
-  Flag.withDescription("Also delete every Plugin's data; kept unless given"),
+const yes = Flag.Boolean('yes').pipe(
+  Flag.withAlias('y'),
+  Flag.withDescription('Go ahead without asking first'),
   Flag.withDefault(false),
 );
 
-const signedInAs = Flag.String('name').pipe(
+const deleteData = Flag.Boolean('delete-data').pipe(
   Flag.withDescription(
-    `The Computer whose Sign-in to use; ${DEFAULT_NAME} unless given. Signs in if it has none`,
+    "Also delete this Computer's data of the Plugin, after asking; kept unless given",
   ),
-  Flag.withDefault(DEFAULT_NAME),
+  Flag.withDefault(false),
 );
 
 const force = Flag.Boolean('force').pipe(
   Flag.withDescription(
-    'Upload a Version even though its tables cannot read what an earlier one stored: every Computer sets its database aside and starts its tables afresh',
+    'Take the newest Release even though its tables cannot read the data kept here, setting that data aside',
   ),
   Flag.withDefault(false),
 );
 
-const yes = Flag.Boolean('yes').pipe(
-  Flag.withAlias('y'),
-  Flag.withDescription('Delete without asking first'),
+const tgz = Flag.Boolean('tgz').pipe(
+  Flag.withDescription(
+    "Also pack the Package into dist/<plugin>-<version>.tgz, the asset of its Release, versioned by the folder's package.json",
+  ),
   Flag.withDefault(false),
 );
 
-const confirmed = (plugin: string) =>
-  Prompt.Confirm({
-    message: `Delete ${plugin}? It stops on every Computer; its data stays on each`,
-  });
+const message = Flag.String('message').pipe(
+  Flag.withAlias('m'),
+  Flag.withDescription(
+    'What changed since the last release, in a line; needed unless nothing changed',
+  ),
+  Flag.optional,
+);
+
+const checkOnly = Flag.Boolean('check').pipe(
+  Flag.withDescription(
+    'Only say whether the Plugin as it builds now is its newest release; writes nothing',
+  ),
+  Flag.withDefault(false),
+);
+
+const out = Flag.String('out').pipe(
+  Flag.withDescription(
+    'The folder the assets and releases.json are written to',
+  ),
+);
+
+const baseUrl = Flag.String('base-url').pipe(
+  Flag.withDescription(
+    'Where the assets will be served from, such as /releases or https://example.com/releases',
+  ),
+  Flag.optional,
+);
+
+const github = Flag.String('github').pipe(
+  Flag.withDescription(
+    'The <owner>/<repo> whose GitHub releases will hold the assets, each tagged <plugin>@<version>',
+  ),
+  Flag.optional,
+);
+
+const requireLogged = Flag.Boolean('require-logged').pipe(
+  Flag.withDescription(
+    'Fail, writing nothing, when a Plugin builds to something its releases.json does not end at',
+  ),
+  Flag.withDefault(false),
+);
+
+const pluginsFolder = Argument.String('plugins-folder').pipe(
+  Argument.withDescription(
+    'A folder of Plugins: each sub-folder with a package.json is built',
+  ),
+);
+
+const plugin = Argument.String('plugin').pipe(
+  Argument.withDescription('The Plugin, by its name, such as todos'),
+);
+
+const folder = Argument.String('folder').pipe(
+  Argument.withDescription("The Plugin's folder; this one unless given"),
+  Argument.withDefault('.'),
+);
 
 const reasonOf = (error: unknown): string => {
   if (!(error instanceof Error)) return String(error);
@@ -98,108 +157,126 @@ const exitWith = (error: unknown) =>
     process.exitCode = exitCodeOf(error);
   });
 
-const root = (commands: Commands) =>
-  Command.make('ke-connect').pipe(
+const runCommands = (wiring: Wiring) => [
+  Command.make('stop', { name }, (flags) =>
+    stop(flags.name).pipe(Effect.catch(exitWith)),
+  ).pipe(Command.withDescription('Stop a running Computer')),
+  Command.make('list', {}, () => list().pipe(Effect.catch(exitWith))).pipe(
     Command.withDescription(
-      'Connects this computer to the cloud, so its User reaches it from anywhere',
+      'Every Computer on this machine: whether it runs, its address and its last start',
+    ),
+  ),
+  Command.make('forget', { name }, (flags) =>
+    forget(wiring)(flags.name).pipe(Effect.catch(exitWith)),
+  ).pipe(
+    Command.withDescription(
+      "Stop a Computer, remove it from Cloud, sign it out and delete its files; its Plugins' data is kept",
+    ),
+  ),
+];
+
+const pluginCommands = (wiring: Wiring) => [
+  Command.make(
+    'add',
+    {
+      source: Argument.String('source').pipe(
+        Argument.withDescription(
+          'github.com/<owner>/<repo>#<plugin>, or the folder of an app of your own, named local-<name>',
+        ),
+      ),
+      name,
+      cloud,
+    },
+    ({ source, ...flags }) =>
+      add(wiring)(source, flags).pipe(Effect.catch(exitWith)),
+  ).pipe(
+    Command.withDescription(
+      'Add a Plugin to your list: from GitHub, every Computer of yours runs it; from a folder named local-<name>, only this one',
+    ),
+  ),
+  Command.make(
+    'remove',
+    { plugin, deleteData, yes, name, cloud },
+    ({ plugin: removed, ...flags }) =>
+      remove(wiring)(removed, flags).pipe(Effect.catch(exitWith)),
+  ).pipe(
+    Command.withDescription(
+      'Remove a Plugin from your list: every Computer stops it and keeps its data, unless --delete-data',
+    ),
+  ),
+  Command.make('plugins', { name, cloud }, (flags) =>
+    plugins(wiring)(flags).pipe(Effect.catch(exitWith)),
+  ).pipe(
+    Command.withDescription(
+      'Your Plugin list, and how each one runs on this Computer',
+    ),
+  ),
+  Command.make(
+    'update',
+    { plugin, force, yes, name },
+    ({ plugin: updated, ...flags }) =>
+      update(wiring)(updated, flags).pipe(Effect.catch(exitWith)),
+  ).pipe(
+    Command.withDescription(
+      "With --force, take a Plugin's newest Release even though it cannot read the data kept here, setting that data aside",
+    ),
+  ),
+];
+
+const developCommands = (wiring: Wiring) => [
+  Command.make('build', { folder, tgz }, ({ folder: built, ...flags }) =>
+    build(wiring)(built, flags).pipe(Effect.catch(exitWith)),
+  ).pipe(
+    Command.withDescription(
+      "Build a Plugin's folder into its Package, in dist/package/",
+    ),
+  ),
+  Command.make(
+    'release',
+    { folder, message, check: checkOnly },
+    ({ folder: released, ...flags }) =>
+      release(wiring)(released, flags).pipe(Effect.catch(exitWith)),
+  ).pipe(
+    Command.withDescription(
+      "Log a Plugin as it builds now as its newest release, in its folder's releases.json, with a note of what changed",
+    ),
+  ),
+  Command.make(
+    'releases',
+    { folder: pluginsFolder, out, baseUrl, github, requireLogged },
+    ({ folder: built, ...flags }) =>
+      releases(wiring)(built, flags).pipe(Effect.catch(exitWith)),
+  ).pipe(
+    Command.withDescription(
+      'Build every Plugin in a folder and write the asset of each, and the list of them, for a Cloud to serve',
+    ),
+  ),
+  Command.make('check', { folder }, (given) =>
+    check(wiring)(given.folder).pipe(Effect.catch(exitWith)),
+  ).pipe(
+    Command.withDescription(
+      'Check a Plugin before a Release: its types, its tests, a build, and its tables against the version before',
+    ),
+  ),
+];
+
+const root = (wiring: Wiring) =>
+  Command.make(
+    'ke-connect',
+    { name, port, cloud, heartbeat, devtools },
+    (flags) => serve(wiring)(flags).pipe(Effect.catch(exitWith)),
+  ).pipe(
+    Command.withDescription(
+      'Run this machine as a Computer: signed in, reachable through its tunnel, sending its Heartbeat and running your Plugins',
     ),
     Command.withSubcommands([
-      Command.make(
-        'serve',
-        { name, port, cloud, origin, heartbeat, devtools },
-        ({ origin: origins, ...flags }) =>
-          commands.serve({ ...flags, origins }).pipe(Effect.catch(exitWith)),
-      ).pipe(
-        Command.withDescription(
-          'Run a Connection: signed in, reachable through its tunnel, reporting its Heartbeat and running its Plugins',
-        ),
-      ),
-      Command.make('list', {}, () =>
-        commands.list().pipe(Effect.catch(exitWith)),
-      ).pipe(
-        Command.withDescription(
-          'Every Connection on this computer: whether it runs, its address and its last start',
-        ),
-      ),
-      Command.make('stop', { name }, ({ name: stopped }) =>
-        commands.stop(stopped).pipe(Effect.catch(exitWith)),
-      ).pipe(Command.withDescription('Stop a running Connection')),
-      Command.make(
-        'remove',
-        { name: Argument.String('name'), deleteData },
-        ({ name: removed, deleteData: everything }) =>
-          commands.remove(removed, everything).pipe(Effect.catch(exitWith)),
-      ).pipe(
-        Command.withDescription(
-          "Stop a Connection, remove it from Cloud, sign it out and delete its files, keeping its Plugins' data",
-        ),
-      ),
-      Command.make(
-        'upload',
-        { folder: Argument.String('folder'), force, name: signedInAs, cloud },
-        ({ folder, force: forced, ...account }) =>
-          commands.upload(folder, forced, account).pipe(Effect.catch(exitWith)),
-      ).pipe(
-        Command.withDescription(
-          'Upload a Plugin built with `connect-plugin build` as a new Version of one of Yours',
-        ),
-      ),
-      Command.make('yours', { name: signedInAs, cloud }, (account) =>
-        commands.yours(account).pipe(Effect.catch(exitWith)),
-      ).pipe(Command.withDescription('List the Plugins you uploaded')),
-      Command.make(
-        'delete',
-        { plugin: Argument.String('plugin'), yes, name: signedInAs, cloud },
-        ({ plugin, yes: sure, ...account }) =>
-          (sure ? Effect.succeed(true) : confirmed(plugin)).pipe(
-            Effect.flatMap((go) =>
-              go ? commands.delete(plugin, account) : Console.log('Kept it'),
-            ),
-            Effect.catch(exitWith),
-          ),
-      ).pipe(
-        Command.withDescription(
-          'Delete one of Yours from your Collection: it stops on every Computer, and its data stays on each',
-        ),
-      ),
+      { group: 'This Computer', commands: runCommands(wiring) },
+      { group: 'Your Plugins', commands: pluginCommands(wiring) },
+      { group: 'Making a Plugin', commands: developCommands(wiring) },
     ]),
   );
 
-export const run = (commands: Commands, version: string) => {
-  const args = process.argv.slice(2);
-  return Command.runWith(root(commands), { version })(
-    args.length === 0 ? ['--help'] : args,
+export const run = (wiring: Wiring) =>
+  Command.runWith(root(wiring), { version: wiring.version })(
+    process.argv.slice(2),
   ).pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain);
-};
-
-export interface ServeFlags {
-  readonly name: string;
-  readonly port: number;
-  readonly cloud: string;
-  readonly origins: ReadonlyArray<string>;
-  readonly heartbeat: number;
-  readonly devtools: Option.Option<string>;
-}
-export interface Commands {
-  readonly serve: (flags: ServeFlags) => Effect.Effect<void, unknown>;
-  readonly list: () => Effect.Effect<void, unknown>;
-  readonly stop: (name: string) => Effect.Effect<void, unknown>;
-  readonly remove: (
-    name: string,
-    deleteData: boolean,
-  ) => Effect.Effect<void, unknown>;
-  readonly upload: (
-    folder: string,
-    force: boolean,
-    account: AccountFlags,
-  ) => Effect.Effect<void, unknown>;
-  readonly yours: (account: AccountFlags) => Effect.Effect<void, unknown>;
-  readonly delete: (
-    plugin: string,
-    account: AccountFlags,
-  ) => Effect.Effect<void, unknown>;
-}
-export interface AccountFlags {
-  readonly name: string;
-  readonly cloud: string;
-}

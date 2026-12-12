@@ -28,6 +28,9 @@ jobs:
   detect:
     if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !startsWith(github.head_ref, 'changeset-release/')
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     outputs:
       affected: ${{ steps.affected.outputs.affected }}
     steps:
@@ -47,6 +50,7 @@ jobs:
       - name: Check hybrid affected
         id: affected
         env:
+          GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -55,9 +59,19 @@ jobs:
             .github/scripts/affected.sh apps/hybrid .github/workflows/deploy-hybrid.yml "$BASE"
           fi
 
-  deploy:
+  # Nothing deploys unless the checks passed for this commit. Skipped, as when
+  # nothing it deploys changed, it skips the deploy too.
+  checks:
     needs: detect
     if: needs.detect.outputs.affected == 'true'
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/checks-passed.yml
+
+  deploy:
+    needs: [detect, checks]
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -79,6 +93,16 @@ jobs:
             echo "::error::Unexpected ref '${{ github.ref }}' — pushes deploy only from main." >&2
             exit 1
           fi
+
+      # Before the deploy, so a pull request closed while it runs is still
+      # cleaned up.
+      - name: Mark PR as having a preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$STAGE" in
+            pr[0-9]*) gh api -X POST "repos/${{ github.repository }}/issues/${STAGE#pr}/labels" -f 'labels[]=preview:hybrid' --silent ;;
+          esac
 
       - name: Checkout
         uses: actions/checkout@v7
@@ -105,20 +129,12 @@ jobs:
       - name: Deploy hybrid
         run: pnpm -C apps/hybrid exec alchemy deploy --stage "$STAGE" --yes
 
-      - name: Mark PR as having a preview
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          case "$STAGE" in
-            pr[0-9]*) gh api -X POST "repos/${{ github.repository }}/issues/${STAGE#pr}/labels" -f 'labels[]=preview:hybrid' --silent ;;
-          esac
-
       - name: State tree
         if: always()
         run: pnpm -C apps/hybrid exec alchemy state list --recursive || true
 
   summary:
-    needs: [detect, deploy]
+    needs: [detect, checks, deploy]
     if: always() && !startsWith(github.head_ref, 'changeset-release/')
     runs-on: ubuntu-latest
     steps:
@@ -126,6 +142,7 @@ jobs:
         env:
           STAGE: ${{ inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod' }}
           AFFECTED: ${{ needs.detect.outputs.affected }}
+          CHECKS: ${{ needs.checks.result }}
           RESULT: ${{ needs.deploy.result }}
         run: |
           if [ "$STAGE" = "prod" ]; then
@@ -136,7 +153,7 @@ jobs:
           case "$RESULT" in
             success) status="✅ deployed" ;;
             failure) status="❌ failed" ;;
-            skipped) if [ "$AFFECTED" = false ]; then status="⏭️ unchanged, skipped"; else status="⏭️ not eligible"; fi ;;
+            skipped) if [ "$AFFECTED" = false ]; then status="⏭️ unchanged, skipped"; elif [ "$CHECKS" = failure ]; then status="❌ the checks did not pass"; else status="⏭️ not eligible"; fi ;;
             *) status="$RESULT" ;;
           esac
           {

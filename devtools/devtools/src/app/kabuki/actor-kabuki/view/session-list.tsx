@@ -2,10 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
-  NativeSelect,
-  NativeSelectOption,
-} from '@kestack/web-platform/ui-deprecated/components/native-select';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@kestack/web-platform/ui/components/select';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { grouped } from '@kestack/devtools-kabuki/devtools';
 import type { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
 import type { Link } from '../logic/shared/index.js';
@@ -263,37 +268,55 @@ function GoneRow({ name }: { readonly name: string }) {
 
 export function SessionSelect({ sessions, picked, link, onPick }: ListProps) {
   const live = picked !== null && sessions.some((one) => one.name === picked);
+  const groups = grouped(sessions).map(({ app, environments }) => ({
+    app,
+    items: environments.flatMap(({ environment, sessions }) =>
+      sessions.map((session) => ({
+        value: session.name,
+        label: `${session.name} · ${environment}`,
+      })),
+    ),
+  }));
+  const gone =
+    picked !== null && !live
+      ? [{ value: picked, label: `${picked} (not connected)` }]
+      : [];
   return (
     <div className="flex shrink-0 items-center gap-3 border-b border-border/50 px-3 py-2 md:hidden">
-      <NativeSelect
-        size="sm"
-        className="min-w-0 flex-1"
-        aria-label="Kabuki Session"
-        value={picked ?? ''}
-        onChange={(event) => onPick(event.target.value)}
-      >
-        <NativeSelectOption value="" disabled>
-          {sessions.length === 0
+      <Select
+        modal={false}
+        items={[...gone, ...groups.flatMap((group) => group.items)]}
+        placeholder={
+          sessions.length === 0
             ? 'No Kabuki Sessions'
-            : 'Choose a Kabuki Session'}
-        </NativeSelectOption>
-        {picked !== null && !live && (
-          <NativeSelectOption value={picked}>
-            {picked} (not connected)
-          </NativeSelectOption>
-        )}
-        {grouped(sessions).map(({ app, environments }) => (
-          <optgroup key={app} label={app}>
-            {environments.flatMap(({ environment, sessions }) =>
-              sessions.map((session) => (
-                <NativeSelectOption key={session.name} value={session.name}>
-                  {session.name} · {environment}
-                </NativeSelectOption>
-              )),
-            )}
-          </optgroup>
-        ))}
-      </NativeSelect>
+            : 'Choose a Kabuki Session'
+        }
+        value={picked}
+        onValueChange={(next) => {
+          if (next !== null) onPick(next);
+        }}
+      >
+        <SelectTrigger aria-label="Kabuki Session" className="min-w-0 flex-1">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {gone.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+          {groups.map(({ app, items }) => (
+            <SelectGroup key={app}>
+              <SelectGroupLabel>{app}</SelectGroupLabel>
+              {items.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
+        </SelectContent>
+      </Select>
       <LinkStatus link={link} />
     </div>
   );

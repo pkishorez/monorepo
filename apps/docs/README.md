@@ -4,8 +4,7 @@ The docs for every ke stack package, a kabuki start app published at docs.kishor
 
 ## Big picture
 
-A kabuki start app, built the way
-[`apps/kabuki-start`](../kabuki-start/README.md) is: every page is an Actor,
+A kabuki start app: every page is an Actor,
 drawn by one Cloudflare Worker and hydrated in the browser. The home page
 tells the stack as one scroll story over a WebGL particle field that takes a
 shape for each stop: the monorepo, kabuki, std-toolkit, then what is
@@ -13,13 +12,15 @@ coming, the shapes alternating sides, with a comet that follows the scroll
 and a rail that counts the stops. Each package with docs, kabuki and
 std-toolkit, has a landing page told the same way, and its docs under
 `/<package>/<slug>`, with one shared sidebar, "On this page" and pager.
-The site's words are in [CONTEXT.md](./CONTEXT.md).
+The site's words are in [CONTEXT.md](./CONTEXT.md). How the app is built, part
+by part, is in [docs/story.md](./docs/story.md), and how the particle field
+works is in [docs/field.md](./docs/field.md).
 
-The table of contents is TypeScript, in `src/shared/content`: the packages,
-and each one's sections and pages. Only written pages are in it. A page's slug
+The table of contents is TypeScript, in `src/pages/shared/content`: the
+packages, and each one's sections and pages. Only written pages are in it. A page's slug
 is its URL and is checked by the router, so a URL not in the table of
-contents is a 404. A page's words are MDX, in `src/client/docs`, with its
-pictures and its live app beside it. kabuki's pages are grouped by its four
+contents is a 404. A page's words are MDX, in its package's `articles` folder
+under `src/client/views`, with its pictures and its live app beside it. kabuki's pages are grouped by its four
 Parts, core, react, routing and start, and every example on them is one of
 three: a `Picture`, a `Live` app with the devtools a click away, or code that
 `Run`s into a console. std-toolkit's are grouped by its five Parts,
@@ -28,7 +29,7 @@ a `LiveTable`, a real table on the Memory adapter that keeps nothing.
 How to write one is in [docs/authoring.md](./docs/authoring.md). The
 full-screen demo, Opening an app, is at `/kabuki/demos/opening-an-app`, and
 the sidebar opens it in a new tab; its drawing words are in
-[`src/client/demos/opening-an-app/CONTEXT.md`](./src/client/demos/opening-an-app/CONTEXT.md).
+[`src/client/views/kabuki/demos/opening-an-app/CONTEXT.md`](./src/client/views/kabuki/demos/opening-an-app/CONTEXT.md).
 
 MDX is compiled at build time by `@mdx-js/rollup`, with Shiki colouring the
 code and `mdx/remark-docs.ts` giving headings their ids and including demo
@@ -42,17 +43,19 @@ infrastructure is declared with Alchemy in `alchemy.run.ts` and `src/infra`.
 ```
 mdx/            the build step every page's MDX goes through
 src/
-  shared/       both sides
-    content/      the packages, each one's table of contents, and each page's Metadata
-    pages/        the page definitions; routes.ts reads them into the router
+  pages/        the page definitions; routes.ts reads them into the router
+    shared/content/   the packages, each one's table of contents, and each page's Metadata
   client/       the Views: drawn by the server, then run by the browser
     app.tsx       the root page's View, in the layout and the Web Platform's Document
-    docs/         every page: its MDX, its pictures and its live app
-    pages/        one View per page: home, each package's landing, a docs page, the demo
-    components/   the header, sidebar, theme, how MDX is drawn; examples/ holds Picture, Live, Run and Files
-    field/        the particle field behind the home and landing pages, and the Stops its stories are told in
-    demos/        the full-screen demo
+    views/
+      home/         the home page
+      kabuki/       a package: its landing/, its articles/ and its demos/
+      std-toolkit/  the same, and so are web-platform/ and dune/
+      field/        the particle field behind the home and landing pages, and the Stops its stories are told in
+      shared/       the header, sidebar, theme, how MDX is drawn; examples/ holds Picture, Live, Run and Files
+  server/       every page there is, so a build draws them all
   infra/        the Worker and its domain, declared with Alchemy
+docs/           the app's story, how the field works, and how to write a page
 ```
 
 ### Add a docs page
@@ -75,7 +78,7 @@ Vite.
 
 ```bash
 pnpm --filter docs dev     # dev server
-pnpm --filter docs lint    # tsc --noEmit + laymos lint
+pnpm --filter docs lint    # vp check, tsc and monoverse lint
 pnpm --filter docs test    # the demo's stories, and every link between pages
 ```
 

@@ -1,12 +1,13 @@
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/routing';
-import { AccountSwitcherRail } from '@kestack/web-platform/recipes/account-switcher';
-import { Pages, router } from '../../shared/pages/index.ts';
-import { Screen, Shell } from '../components/index.ts';
+import { AccountSwitcherRail } from '@kestack/web-platform/ui/blocks/account-switcher';
+import { Pages, router } from '../../pages/index.ts';
+import { Screen, Shell } from './shared/index.ts';
 import { AuthView } from './auth.tsx';
 import { DeskIslandView } from './desk-island.tsx';
 import { DownloadsView } from './downloads.tsx';
 import { LiveActivityView } from './live-activity.tsx';
+import { LiveStatusView } from './live-status.tsx';
 import { LiveUpdateView } from './live-update.tsx';
 import { HapticsView } from './haptics.tsx';
 import { LocationView } from './location.tsx';
@@ -15,12 +16,6 @@ import { OverviewView } from './overview.tsx';
 import { SelfTestView } from './self-test.tsx';
 import { ShareView } from './share.tsx';
 import { SyncView } from './sync.tsx';
-
-/*
- * The root page's View: the shell, with the Account Switcher at the
- * sidebar's foot, and the one page the URL names. A URL that names no page
- * draws not found, and the server answers 404.
- */
 
 export const AppView = View.make(Pages.AppLive, ({ root, props, children }) => (
   <div {...root} className="contents">
@@ -46,6 +41,9 @@ export const AppView = View.make(Pages.AppLive, ({ root, props, children }) => (
         (children.SelfTest && <SelfTestView instance={children.SelfTest} />) ??
         (children.Downloads && (
           <DownloadsView instance={children.Downloads} />
+        )) ??
+        (children.LiveStatus && (
+          <LiveStatusView instance={children.LiveStatus} />
         )) ??
         (children.Sync && <SyncView instance={children.Sync} />) ??
         (children.Haptics && <HapticsView instance={children.Haptics} />) ??

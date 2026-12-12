@@ -59,11 +59,12 @@ export const treeProps = (
       to,
       message: `In a Package cycle: ${from} depends on ${to}, which leads back to it.`,
     })),
+    warned: [],
     excepted: [],
     doors: [],
     shown: props.shown,
     outside: props.outside,
-    sourceRoots: null,
+    areas: null,
     changes: shownChangesOf(data),
     unchanged: props.unchanged,
     ignored: props.ignored,
@@ -148,7 +149,7 @@ export const viewerInput = (data: Data) => {
       changed: (changes ?? []).filter((change) =>
         isWithin(change.path, open.path),
       ),
-      sourceRoots: open.sourceRoots,
+      areas: open.areas,
     };
   const path = open?.path ?? '';
   return {

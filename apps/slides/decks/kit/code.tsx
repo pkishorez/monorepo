@@ -1,11 +1,10 @@
 import { type CSSProperties, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
+import type { createHighlighter } from 'shiki';
 import { useSlide, useTheme } from './context.ts';
 import { ease } from './motion.tsx';
 
-type Highlighter = Awaited<
-  ReturnType<typeof import('shiki').createHighlighter>
->;
+type Highlighter = Awaited<ReturnType<typeof createHighlighter>>;
 
 let highlighter: Promise<Highlighter> | undefined;
 

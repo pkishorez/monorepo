@@ -56,7 +56,7 @@ export const PackageShape = Actor.define('Package', {
     Viewed: {
       path: Schema.String,
       files: Schema.Array(Schema.String),
-      sourceRoots: Schema.NullOr(Schema.Array(Schema.String)),
+      areas: Schema.NullOr(Schema.Array(Schema.String)),
     },
   }),
   emits: {
@@ -65,7 +65,7 @@ export const PackageShape = Actor.define('Package', {
     Viewed: {
       path: Schema.String,
       files: Schema.Array(Schema.String),
-      sourceRoots: Schema.NullOr(Schema.Array(Schema.String)),
+      areas: Schema.NullOr(Schema.Array(Schema.String)),
     },
   },
 });

@@ -1,6 +1,23 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "sourceRoots": ["src"],
   "ignore": ["**/tests/**", "**/*.test.ts"],
-  "preset": "default"
+  "areas": {
+    "src": {
+      "rules": {
+        "imports": {
+          "doors": [
+            "shared",
+            "logic/shared",
+            "view/shared",
+            "services/*/contract"
+          ],
+          "trees": ["stories"]
+        },
+        "contracts": {
+          "folders": ["services/*/contract"],
+          "required": ["services/*/contract"]
+        }
+      }
+    }
+  }
 }

@@ -14,12 +14,12 @@ describe('folders', () => {
     ]);
   });
 
-  test('a path outside every Source root is ignored; the folders holding one are not', () => {
-    const roots = ['pkg/src/app'];
-    expect(isIgnored('pkg/src/app/x.ts', roots)).toBe(false);
-    expect(isIgnored('pkg/src', roots)).toBe(false);
-    expect(isIgnored('pkg/src/other.ts', roots)).toBe(true);
-    expect(isIgnored('pkg/README.md', roots)).toBe(true);
+  test('a path outside every Area is ignored; the folders holding one are not', () => {
+    const areas = ['pkg/src/app'];
+    expect(isIgnored('pkg/src/app/x.ts', areas)).toBe(false);
+    expect(isIgnored('pkg/src', areas)).toBe(false);
+    expect(isIgnored('pkg/src/other.ts', areas)).toBe(true);
+    expect(isIgnored('pkg/README.md', areas)).toBe(true);
     expect(isIgnored('pkg/README.md', null)).toBe(false);
   });
 });

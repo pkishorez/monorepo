@@ -7,15 +7,6 @@
     "$schema": {
       "type": "string"
     },
-    "sourceRoots": {
-      "description": "The folders the rules check, relative to the package. \".\" is the whole package. No absolute path, and no \"..\".",
-      "type": "array",
-      "items": {
-        "type": "string",
-        "pattern": "^(?!/)(?!(.*/)?\\.\\.(/|$))"
-      },
-      "minItems": 1
-    },
     "ignore": {
       "description": "Globs, relative to the package, of files the rules skip: tests, fixtures. A folder covers everything inside it.",
       "type": "array",
@@ -23,132 +14,168 @@
         "type": "string"
       }
     },
-    "preset": {
-      "description": "Ready-made rules. default: code is shared only through shared/ folders. kabuki: a Kabuki app's doors and contracts, and stories/ as a tree: it imports its Actor's index file and the stories/ below it.",
-      "enum": ["default", "kabuki"]
-    },
-    "rules": {
-      "description": "The package's own rules, instead of a preset. A rule left out is off.",
+    "areas": {
+      "description": "The folders the rules check, relative to the package, each with its own rules. A file follows the area with the longest folder that holds it, and a file in none is not checked. \".\" is the whole package.",
       "type": "object",
-      "properties": {
-        "imports": {
-          "description": "A file imports its own module, the index file of any module below it, or, beside or above it, a door's index file.",
-          "type": "object",
-          "properties": {
-            "doors": {
-              "description": "Door folders, as paths from the folder that owns them. A * matches one folder name: services/*/contract.",
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^(?!\\.?/?$)(?!/)(?!(.*/)?\\.\\.(/|$))"
-              }
-            },
-            "trees": {
-              "description": "Folders that form their own tree beside the modules. Such a folder may also import the index file of the folder holding it, and the index file of each folder of the same name below that one: stories lets actor-x/stories/ import actor-x/index.ts and actor-x/children/actor-y/stories/index.ts.",
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^(?!\\.?/?$)(?!/)(?!(.*/)?\\.\\.(/|$))"
-              }
-            }
-          },
-          "required": ["doors"],
-          "additionalProperties": false
-        },
-        "contracts": {
-          "description": "A contract folder exports only Context.Service and error classes as values, and the required ones exist.",
-          "type": "object",
-          "properties": {
-            "folders": {
-              "description": "Contract folders, as paths from the folder that owns them: services/*/contract.",
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^(?!\\.?/?$)(?!/)(?!(.*/)?\\.\\.(/|$))"
-              }
-            },
-            "required": {
-              "description": "Of those, the ones that must exist.",
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^(?!\\.?/?$)(?!/)(?!(.*/)?\\.\\.(/|$))"
-              }
-            }
-          },
-          "required": ["folders"],
-          "additionalProperties": false
-        }
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^(?!\\s*$)(?!/)(?!(.*/)?\\.\\.(/|$))"
       },
-      "additionalProperties": false
-    },
-    "exceptions": {
-      "description": "Imports the imports rule lets through. An exception that lets nothing through is an error.",
-      "type": "array",
-      "items": {
+      "additionalProperties": {
         "type": "object",
+        "description": "The rules of the files in this folder. Nothing is taken from an area around it. More than three doors and exceptions named in one area is a warning.",
         "properties": {
-          "from": {
-            "description": "A glob, relative to the package, of the importing files. A folder covers everything inside it.",
-            "type": "string",
-            "pattern": "^(?!\\s*$)(?!/)(?!(.*/)?\\.\\.(/|$))"
+          "preset": {
+            "description": "Ready-made rules. default: code is shared only through shared/ and contract/ folders, and a contract/ exports only Context.Service, error classes and plain fixed strings as values. kabuki: a Kabuki app's doors and contracts, stories/ as a tree (it imports its Actor's index file and the stories/ below it), and no react in logic/.",
+            "enum": ["default", "kabuki"]
           },
-          "to": {
-            "description": "A glob, relative to the package, of the files imported.",
-            "type": "string",
-            "pattern": "^(?!\\s*$)(?!/)(?!(.*/)?\\.\\.(/|$))"
+          "rules": {
+            "description": "The area's own rules, instead of a preset. A rule left out is off.",
+            "type": "object",
+            "properties": {
+              "imports": {
+                "description": "A file imports its own module, the index file of any module below it, or, beside or above it, a door's index file.",
+                "type": "object",
+                "properties": {
+                  "doors": {
+                    "description": "Door folders, as paths from the folder that owns them. A * matches one folder name: services/*/contract.",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^(?!\\.?/?$)(?!/)(?!(.*/)?\\.\\.(/|$))"
+                    }
+                  },
+                  "trees": {
+                    "description": "Folders that form their own tree beside the modules. Such a folder may also import the index file of the folder holding it, and the index file of each folder of the same name below that one: stories lets actor-x/stories/ import actor-x/index.ts and actor-x/children/actor-y/stories/index.ts.",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^(?!\\.?/?$)(?!/)(?!(.*/)?\\.\\.(/|$))"
+                    }
+                  }
+                },
+                "required": ["doors"],
+                "additionalProperties": false
+              },
+              "contracts": {
+                "description": "A contract folder exports only Context.Service, error classes and plain fixed strings as values, and the required ones exist.",
+                "type": "object",
+                "properties": {
+                  "folders": {
+                    "description": "Contract folders, as paths from the folder that owns them: services/*/contract.",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^(?!\\.?/?$)(?!/)(?!(.*/)?\\.\\.(/|$))"
+                    }
+                  },
+                  "required": {
+                    "description": "Of those, the ones that must exist.",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^(?!\\.?/?$)(?!/)(?!(.*/)?\\.\\.(/|$))"
+                    }
+                  }
+                },
+                "required": ["folders"],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
           },
-          "reason": {
-            "description": "Why. Shown with the import.",
-            "type": "string",
-            "pattern": "\\S"
+          "doors": {
+            "description": "Modules and source files in this area opened as doors on top of the imports rule, each to every file below the folder that holds it. A door no import needs is an error.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "description": "A module folder, which opens its index file, or a source file, relative to the package: \"src/core\", \"src/plugin.ts\".",
+                  "type": "string",
+                  "pattern": "^(?!\\.?/*$)(?!/)(?!(.*/)?\\.\\.(/|$))[^*]+$"
+                },
+                "reason": {
+                  "description": "Why. Shown with each import that comes in through it.",
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "required": ["path", "reason"],
+              "additionalProperties": false
+            }
+          },
+          "exceptions": {
+            "description": "Imports the imports rule refuses, let through. An exception that lets nothing through is an error.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "description": "A glob, relative to the package, of the importing files, inside this area. A folder covers everything inside it.",
+                  "type": "string",
+                  "pattern": "^(?!\\s*$)(?!/)(?!(.*/)?\\.\\.(/|$))"
+                },
+                "to": {
+                  "description": "A glob, relative to the package, of the files imported.",
+                  "type": "string",
+                  "pattern": "^(?!\\s*$)(?!/)(?!(.*/)?\\.\\.(/|$))"
+                },
+                "reason": {
+                  "description": "Why. Shown with the import.",
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "required": ["from", "to", "reason"],
+              "additionalProperties": false
+            }
+          },
+          "restrictions": {
+            "description": "Imports refused on top of the rules; no exception lifts one. A restriction whose \"from\" covers no checked file is an error.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "description": "A glob, relative to the package, of the importing files, inside this area. A folder covers everything inside it.",
+                  "type": "string",
+                  "pattern": "^(?!\\s*$)(?!/)(?!(.*/)?\\.\\.(/|$))"
+                },
+                "to": {
+                  "description": "What they may not import: a glob of files, relative to the package, or a package name, which covers its subpaths: \"react\", \"@effect/*\".",
+                  "type": "string",
+                  "pattern": "^(?!\\s*$)(?!/)(?!(.*/)?\\.\\.(/|$))"
+                },
+                "reason": {
+                  "description": "Why. Shown with the import.",
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "required": ["from", "to", "reason"],
+              "additionalProperties": false
+            }
           }
         },
-        "required": ["from", "to", "reason"],
-        "additionalProperties": false
-      }
-    },
-    "restrictions": {
-      "description": "Imports refused on top of the rules; no exception lifts one. A restriction whose \"from\" covers no checked file is an error.",
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "from": {
-            "description": "A glob, relative to the package, of the importing files. A folder covers everything inside it.",
-            "type": "string",
-            "pattern": "^(?!\\s*$)(?!/)(?!(.*/)?\\.\\.(/|$))"
+        "oneOf": [
+          {
+            "required": ["preset"],
+            "not": {
+              "required": ["rules"]
+            }
           },
-          "to": {
-            "description": "What they may not import: a glob of files, relative to the package, or a package name, which covers its subpaths: \"react\", \"@effect/*\".",
-            "type": "string",
-            "pattern": "^(?!\\s*$)(?!/)(?!(.*/)?\\.\\.(/|$))"
-          },
-          "reason": {
-            "description": "Why. Shown with the import.",
-            "type": "string",
-            "pattern": "\\S"
+          {
+            "required": ["rules"],
+            "not": {
+              "required": ["preset"]
+            }
           }
-        },
-        "required": ["from", "to", "reason"],
+        ],
         "additionalProperties": false
       }
     }
   },
-  "required": ["sourceRoots"],
-  "oneOf": [
-    {
-      "required": ["preset"],
-      "not": {
-        "required": ["rules"]
-      }
-    },
-    {
-      "required": ["rules"],
-      "not": {
-        "required": ["preset"]
-      }
-    }
-  ],
+  "required": ["areas"],
   "additionalProperties": false
 }

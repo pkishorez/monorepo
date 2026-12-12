@@ -3,14 +3,9 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import { Field, FieldLabel } from '@kestack/web-platform/ui/components/field';
 import { Input, Textarea } from '@kestack/web-platform/ui/components/input';
 import { CopyIcon, Share2Icon } from 'lucide-react';
-import { Pages } from '../../shared/pages/index.ts';
-import { DOCS } from '../docs/index.ts';
-import { Card, Feature, Hint } from '../components/index.ts';
-
-/*
- * The words and link to share, and one button: the system's share sheet,
- * or a copy where there is none. Then how it went.
- */
+import { Pages } from '../../pages/index.ts';
+import { DOCS } from './shared/docs/index.ts';
+import { Card, Feature, Hint } from './shared/index.ts';
 
 const OUTCOME = {
   Shared: 'Shared.',

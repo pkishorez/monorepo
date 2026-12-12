@@ -11,7 +11,7 @@ make a new folder or file name.
 
 Vocabulary (Actor, Shape, Model, State, Message, Command, Worker, Operation,
 Child, Capability, Input, Props, Emit) is in
-[packages/kabuki/README.md](../../../packages/kabuki/README.md).
+[foundation/kabuki/README.md](../../../foundation/kabuki/README.md).
 
 ## Every folder is private
 
@@ -51,7 +51,7 @@ A door is open to everything inside the folder that holds it:
 `actor-tree/logic/shared/` is open to all of `actor-tree/`, its `view/`
 and its Children alike. `monoverse lint` from
 [@kestack/monoverse](../../../devtools/monoverse/README.md) checks all of
-this in every package whose `monoverse.json` sets `"preset": "kabuki"`;
+this in every area whose `monoverse.json` sets `"preset": "kabuki"`;
 the files its `ignore` names, such as tests, are skipped.
 
 ## The app
@@ -92,7 +92,7 @@ A Story is one moment of the app in fake mode: what happens, as `send`s
 to Actors and Controls run on Fakes, and what must then be true. Stories
 form a tree that follows the Actor tree; DevTools, its MCP tools and a
 test play any of them. How they are written and played is in
-[docs/stories.md](../../../packages/kabuki/docs/stories.md).
+[docs/stories.md](../../../foundation/kabuki/docs/stories.md).
 
 - Each Actor has its Stories in `stories/index.ts`: one for every State it
   can be in and every way things can go wrong, reached from its parent's.
@@ -249,7 +249,10 @@ A file keeps its own private helpers. Never split one out only to make a
 file smaller, and never make a file for one line: a pass-through one-liner
 is written where it is used. A file that grows too big becomes a folder of
 the same name: its `index.ts` exports exactly what the file did, and its
-inside is free-form. Example: `updates.ts` → `updates/index.ts`.
+inside is free-form. Example: `updates.ts` → `updates/index.ts`. When
+`logic/shared/selectors.ts` becomes a folder, `shape.ts` beside it becomes
+`shape/index.ts`: the selectors are then a child of `logic/shared/`, and a
+child imports `../shape/index.ts`, never its parent's `../index.ts`.
 
 ### Types
 
@@ -306,9 +309,8 @@ Anything that branches on data or computes belongs in `logic/`.
 
 ## Rules
 
-`monoverse lint` checks rules 2 and 3, and the first half of 4 where the
-package's `monoverse.json` restricts `logic/` from `react`, as DevTools'
-does. `vp lint` checks rule 8 with `monoverse/no-comments`. The rest are for
+`monoverse lint` checks rules 2 and 3, and the first half of 4: the preset
+refuses `react` in `logic/`. `vp lint` checks rule 8 with `monoverse/no-comments`. The rest are for
 review.
 
 1. **Closed folders.** Each folder holds only its listed names. Only the

@@ -1,0 +1,112 @@
+{
+  "name": "@kestack/plugin-background-download",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Large downloads that finish while the app sleeps: one Effect service over Background Fetch in a PWA, URLSession on iOS, DownloadManager on Android and the main process on desktop.",
+  "keywords": [
+    "capacitor",
+    "capacitor-plugin",
+    "effect",
+    "pwa",
+    "service-worker",
+    "download",
+    "background-fetch"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "platform/shell/plugins/background-download"
+  },
+  "type": "module",
+  "files": [
+    "README.md",
+    "LICENSE",
+    "docs/",
+    "dist/",
+    "ios/Sources/",
+    "android/src/main/",
+    "android/build.gradle",
+    "android/proguard-rules.pro",
+    "Package.swift"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  },
+  "kestack": {
+    "plugin": {
+      "worker": "./worker",
+      "desktop": "./desktop",
+      "android": {
+        "permissions": [
+          "android.permission.POST_NOTIFICATIONS"
+        ]
+      }
+    }
+  },
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/service/index.ts",
+      "types": "./dist/service/index.d.ts",
+      "default": "./dist/service/index.js"
+    },
+    "./worker": {
+      "@kestack/source": "./src/service/browser/background/index.ts",
+      "types": "./dist/service/browser/background/index.d.ts",
+      "default": "./dist/service/browser/background/index.js"
+    },
+    "./desktop": {
+      "@kestack/source": "./src/desktop/index.ts",
+      "types": "./dist/desktop/index.d.ts",
+      "default": "./dist/desktop/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && pnpm lint:tsc && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kestack/opfs-files": "workspace:*"
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^9.1.0",
+    "@kestack/desktop-shell": "workspace:*",
+    "@kestack/plugin-live-status": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "^4.1.5",
+    "electron": ">=45.6.1"
+  },
+  "devDependencies": {
+    "@capacitor/core": "catalog:",
+    "@kestack/desktop-shell": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/plugin-live-status": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "electron": "catalog:",
+    "fake-indexeddb": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@kestack/desktop-shell": {
+      "optional": true
+    },
+    "@kestack/plugin-live-status": {
+      "optional": true
+    },
+    "electron": {
+      "optional": true
+    }
+  }
+}

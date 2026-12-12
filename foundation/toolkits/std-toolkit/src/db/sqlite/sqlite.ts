@@ -1,0 +1,172 @@
+import { Effect } from 'effect';
+import { contractLayer, OperationFailure } from '../std-table/index.js';
+import type { TableDefinition } from '../std-table/index.js';
+import {
+  assertEntitiesComplete,
+  type StdTableMeta,
+} from '../std-table/index.js';
+import {
+  TableSnapshot,
+  type TableSource as SnapshotSource,
+} from '../../snapshot/index.js';
+import {
+  captureTable,
+  type SetupRefused,
+  type TableMode,
+} from '../std-table/index.js';
+import type { SQLiteDriver } from './shared/database/index.js';
+import { makeTableContract } from './shared/table/index.js';
+import { setUpSQLiteTable } from './setup/index.js';
+
+export interface SQLiteConfig {
+  readonly database: SQLiteDriver;
+  /**
+   * The physical table's name.
+   *
+   * Defaults to the logical name.
+   */
+  readonly tableName?: string;
+  /** Required: whether this physical table's data must survive every schema change. */
+  readonly mode: TableMode;
+  /**
+   * When the table is set up: `separately` (the default) by running `setup`
+   * before the table is used; `onFirstUse` by the layer itself, before its
+   * first read or write, as an IndexedDB store is prepared the first time it
+   * opens.
+   *
+   * A failed setup is tried again by the next use.
+   */
+  readonly setup?: 'separately' | 'onFirstUse';
+}
+
+type TableSource<Name extends string> = Pick<
+  TableDefinition<Name>,
+  'logicalName' | 'primary' | 'localSecondaryIndexes' | 'globalSecondaryIndexes'
+>;
+
+type TopologySource = Pick<
+  TableDefinition,
+  'primary' | 'localSecondaryIndexes' | 'globalSecondaryIndexes'
+>;
+
+export interface SQLiteBinding<Name extends string> {
+  readonly tableName: string;
+  /**
+   * Reads and writes the table.
+   *
+   * Providing it never reads or changes the schema, and set up `onFirstUse`
+   * its first use sets the table up.
+   */
+  readonly layer: ReturnType<typeof contractLayer<Name>>;
+  /**
+   * Prepares the table, checked against the snapshot it keeps.
+   *
+   * A persistent table is never wiped, and a refusal changes nothing; a
+   * disposable one is made anew when its rows cannot take the change. Run it
+   * before the table is used: as a process starts, at deploy for D1
+   * (`D1.table` does), or in a Durable Object's constructor inside
+   * `ctx.blockConcurrencyWhile`.
+   */
+  readonly setup: Effect.Effect<void, OperationFailure | SetupRefused>;
+}
+
+export const sqliteLayer = <Name extends string>(
+  table: TableSource<Name>,
+  database: SQLiteDriver,
+  tableName: string,
+) =>
+  contractLayer(
+    table.logicalName,
+    makeTableContract(database, table, tableName),
+  );
+
+const setUpFirst = (
+  database: SQLiteDriver,
+  setup: Effect.Effect<void, unknown>,
+): SQLiteDriver => {
+  let ready: Promise<void> | undefined;
+  const prepared = Effect.promise(
+    () =>
+      (ready ??= Effect.runPromise(setup).catch((cause: unknown) => {
+        ready = undefined;
+        throw cause;
+      })),
+  );
+  return {
+    run: (sql, parameters) =>
+      Effect.andThen(prepared, database.run(sql, parameters)),
+    all: (sql, parameters) =>
+      Effect.andThen(prepared, database.all(sql, parameters)),
+    transaction: (statements) =>
+      Effect.andThen(prepared, database.transaction(statements)),
+  };
+};
+
+/**
+ * Binds a StdTable to one table in a SQLite database.
+ *
+ * Nothing connects until it is used.
+ */
+const bind = <Name extends string>(
+  table: {
+    readonly meta: Pick<
+      StdTableMeta<Name>,
+      | 'logicalName'
+      | 'primary'
+      | 'localSecondaryIndexes'
+      | 'globalSecondaryIndexes'
+      | 'entities'
+    >;
+  },
+  config: SQLiteConfig,
+): SQLiteBinding<Name> => {
+  const meta = table.meta;
+  const tableName = config.tableName ?? meta.logicalName;
+  const setup = Effect.suspend(() => {
+    assertEntitiesComplete(table);
+    return setUpSQLiteTable(
+      config.database,
+      meta,
+      tableName,
+      captureTable(table as unknown as SnapshotSource),
+      config.mode,
+    );
+  });
+  return {
+    tableName,
+    layer: sqliteLayer(
+      meta,
+      config.setup === 'onFirstUse'
+        ? setUpFirst(config.database, setup)
+        : config.database,
+      tableName,
+    ),
+    setup,
+  };
+};
+
+/**
+ * `setup` from a serialized table snapshot, for a deploy target that carries
+ * the snapshot instead of the table.
+ */
+const setUpFromSnapshot = (
+  topology: TopologySource,
+  snapshot: unknown,
+  config: SQLiteConfig & { readonly tableName: string },
+): Effect.Effect<void, OperationFailure | SetupRefused> =>
+  TableSnapshot.parse(snapshot).pipe(
+    Effect.mapError((cause) => new OperationFailure({ cause })),
+    Effect.flatMap((parsed) =>
+      setUpSQLiteTable(
+        config.database,
+        topology,
+        config.tableName,
+        parsed,
+        config.mode,
+      ),
+    ),
+  );
+
+export const SQLite = { bind, setUpFromSnapshot } as const;
+
+export type { SQLiteDriver } from './shared/database/index.js';

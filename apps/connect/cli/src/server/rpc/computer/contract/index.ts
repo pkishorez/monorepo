@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import { PluginName, Statuses } from '@kestack/connect-plugin';
+import { PluginName } from '@kestack/connect-protocol/package';
+import { Statuses } from '@kestack/connect-protocol/heartbeat';
 
 export class NoSuchPlugin extends Schema.TaggedError<NoSuchPlugin>()(
   'NoSuchPlugin',

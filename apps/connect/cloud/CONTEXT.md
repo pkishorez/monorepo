@@ -1,51 +1,67 @@
 # Cloud
 
-The Cloud API and its data: where every Computer reports itself, and what decides which Plugins each one runs. The Hub's words are in [../CONTEXT.md](../CONTEXT.md).
+One Worker, `src/worker/`: the You line (`api/`, the Hub's calls), the Heartbeat (`api/`), every Plugin door (`door/`), and their data in D1 (`db/`). Only it knows each Computer's Tunnel. MCP lives in `door/mcp/`, a child of the door, because it is the door's way to Computers too: the door hands it the forward, and the Worker routes `connect.<zone>/mcp` to it. The Hub, `src/hub/`, is Cloud's screens: Computers, a tab per Plugin and Settings, laid out in [DESIGN.md](DESIGN.md). Its other words are in [../CONTEXT.md](../CONTEXT.md).
 
 ## Language
+
+**App**:
+What the Hub's screens call a Plugin, for the User. Code, the CLI and these docs say Plugin.
+_Avoid_: Plugin (on screen), extension
+
+**Back**:
+The `?back=<url>` a signed-out Plugin door sends the User to the Hub with. Once signed in, the Hub goes there only when it is a Plugin door of the Hub's own zone and stage, same scheme and port, with no user or password; anything else is ignored, never followed.
+_Avoid_: redirect, return URL, next
 
 **Computer**:
 One running CLI, signed in as one User; two on one machine are two Computers. Its id belongs to the first User who reports it; another User reporting the same id is refused `ConnectionTaken`.
 _Avoid_: Connection, machine, server, host, device, instance
 
 **Heartbeat**:
-The part of the Cloud API only the CLI calls, at `/rpc/heartbeat`. It carries the Computer's id, name, version, address, key and each Plugin's Status, kept with the Computer, or asks to Remove it. No browser calls it, so a call that names an Origin is refused 403. Every call carries the CLI's version in the `ke-connect-version` header. It is answered with the Plugins the Computer runs, each with its Runner, whether it runs, and its Version with the Minimum CLI it needs, and with every one of the User's Computers that is not Removed, this one too: its Display Name or else its name, address, key, Last Seen, whether it is Reachable, and its Plugins with what their Version Log says each is about, whether it has an MCP, and its Status. The CLI builds the Directory from it.
+The part of Cloud only the CLI calls, at `/rpc/heartbeat`. It carries the Computer's id, name, kind (`mac`, `linux` or `windows`, none from an older CLI), version, Tunnel URL, Key, and for each Plugin its Status, Version, title, `reach` and the newer Version it did not take and why, all kept with the Computer (`connections` v10), or asks to Remove it. A call that names an Origin is refused 403, and one without the CLI's version in `ke-connect-version` is answered 426. Its answer (v6) is the Plugins the Computer runs: each with its Source, whether it is official, on and runs, its Runner, and a Credential.
 _Avoid_: Report, poll, ping, health check
 
-**Cloud API**:
-Everything Cloud answers under `/rpc`: the Heartbeat; the Upload API at `/rpc/upload`, which only the CLI calls, like the Heartbeat with no Origin and its version header, to Upload one of Yours, list Yours and delete one; the Hub's calls at `/rpc/app`, which turn Plugins on and off, stop and start them, rename and remove Computers, list the Collection and delete one of Yours; and a Plugin UI's one call at `/rpc/reach`. That call, signed in as the Hub is, answers where the Plugin's Version is and every Computer it may reach, each with a Plugin key, the HMAC of the Plugin id under the Computer's Key, and the Plugins it may reach there. Its caller is the Plugin UI's origin, `[<stage>-]<plugin>-plugin.<zone>` for an Official Plugin and `[<stage>-]<plugin>--<owner tag>-plugin.<zone>` for one of Yours, which must be of this Connect's own stage and zone, or it is refused. A tagged origin is answered only for the User whose Owner tag it carries; anyone else is refused `NotAPage`. A Plugin UI's origin, tagged or not, may never make the Hub's calls.
-_Avoid_: Reach API, App API, backend
+**Live line**:
+A Computer's `/plugins/<plugin>/live`, forwarded and left open: `/c/<computer>/live` on a Plugin door, and `/rpc/live/<computer>` for the Hub, from its own origin only, which tells of every Plugin. A CLI too old for it is answered 409 `ComputerTooOld` (ADR 0058).
+_Avoid_: event stream, socket
 
-**Collection**:
-What one User's Computers may run: every Official Plugin, and Yours. Cloud works it out for each call: the Official Plugins by name, then each of Yours at its latest Version, on by default, by its Plugin id, `<name>--<owner tag>`. One of Yours and an Official Plugin of the same name are two Plugins, each with its own data.
-_Avoid_: Catalog, Library, registry, store
+**Nudge**:
+The signed `POST /plugins/connect/report` Cloud sends the Computers a change in the Plugin list or a run is for, so each sends a Heartbeat now. Waits at most two seconds and fails silently.
+_Avoid_: push, ping
+
+**Plugin door**:
+`<plugin>-plugin.<zone>`, or `<plugin>-plugin-<stage>.<zone>` on a PR or demo stage, served by the same Worker; a stage has one route, `*-plugin-<stage>.<zone>/*`, for every Plugin. It serves the Plugin's shell and service worker, its UI forwarded from the online Computer with the newest Version, `/computers` (each Computer the Plugin is on: `{ id, name, online, kind }`, kept as it is for published Plugin bundles), `/connect/computers` (`{ account, computers, ui }`, the Active Account's id beside the same list and the Version the door serves the UI of now, which each UI file also names in `x-connect-version`), the Tidy page at `/connect/tidy` (no Principal, no data, framed only by its Hub), the App manifest at `/connect/manifest.webmanifest` and the icons Cloud draws for it under `/connect/` (no Principal needed), and `/c/<computer>/<rest>`: from the Plugin's own origin only, signed in, to a Computer of yours with the Plugin on, signed with the Computer Key and streamed to `/plugins/<plugin>/<rest>` on its Tunnel. Cookies are never forwarded.
+_Avoid_: page server, Reach, proxy
+
+**MCP**:
+Streamable HTTP, POST only, at `connect.<zone>/mcp`: every Plugin's tools, named `<plugin>__<tool>`. The caller sends `Authorization: Bearer` with a Credential, which is that Plugin, or the Bot when it is the official `bot` and the Computer that signed it reports its `reach` as `all`; it asks `mayCall` with door `mcp` and shows only the Plugins the caller may call, never Bot itself. A request with an Origin is refused 403 `BrowserRefused`, and it sends no CORS headers. Every tool gets a `computer` argument, the id of one of the User's Computers the Plugin is on, required with more than one, and a `computers` tool lists them. Without `computer` a call goes to the only online one. The Worker strips `computer` and forwards the call to `/plugins/<plugin>/mcp` as one sessionless POST, MCP `2026-07-28`, each request carrying its own metadata, and streams the answer through untouched. It rewrites only `tools/list`, read from JSON or server-sent events. An unknown or offline Computer is a tool error. The Worker answers `initialize` itself (tools only, no list changes),; `tools/list` asks every Plugin with an online Computer at once, waiting five seconds for each. Nothing is kept between requests. The client never gets a session id (ADRs 0045, 0051).
+_Avoid_: MCP proxy, Reach
+
+**Plugin list**:
+Each User's Plugins, one D1 row per name: its Source, whether it is official, and the Computers it is turned off on. Only the Plugins the User installed or added are on it, so a new User's list is empty (ADR 0046). An address is refused the name of an app on the Release list and any `local-` name; a folder is taken only under a `local-` name. A row off on every Computer the User has is removed.
+_Avoid_: Collection, Yours, Catalog
 
 **Official**:
-Every Plugin Connect itself offers, each with its latest Version and whether it is on by default, and its title, what it uses and its files. The deploy builds it from each Plugin's Version Log, `versions.json`, read through the `VersionLog` Schema, into the Worker's `CATALOG`; Cloud imports no Plugin's code to learn what it is.
+Whether a Plugin was installed from the Release list: its Source is `Official`. Cloud works it out from the Source each time, `isOfficial`, and never reads the stored field. Only the official `bot` may be the Bot (ADR 0051).
+
+**Release list**:
+The official apps one stage of Cloud was deployed with: for each its name, title, about, note, build time and where it comes from, an archive (its URL and hash) or, on a dev machine, a folder. The build reads it from the file `CONNECT_RELEASES` names; `vite dev` without one lists each folder of `plugins/`. `Releases` shows it to the Hub, `Install` puts one app on one Computer, and each Heartbeat answer names the real place of an `Official` Source. An archive may be the Worker's own file under `/releases/`, which the Hub neither lists in its bundle nor caches.
+_Avoid_: catalog, store, registry
 _Avoid_: Catalog, manifest, built-in
 
-**Yours**:
-The Plugins one User Uploaded, kept per User and name in the `ownPlugins` table, with their latest and previous Version: its hash, title, about, MCP, Minimum CLI, what it uses, its files, its table snapshots, whether it is fresh, and when it was Uploaded; and every table snapshot any Version stored since the last fresh one, kept even when the Plugin is deleted. An Upload is refused `UploadRefused` with why when its files are not a Plugin or weigh more than 10 MB, its name cannot name a Plugin UI or is longer than 51 characters, it takes an Official Plugin's name, or its tables break what an earlier Version stored. Cloud diffs each table in its `tables.json` against each stored snapshot of that table with std-toolkit's snapshot diff; a breaking or unverifiable change refuses it, naming the table, the entity and the change, unless the Upload is forced. A forced Version that breaks is kept fresh, and its snapshots start the list afresh. A Version with no `tables.json` has no tables to check. Deleting one stops it on every Computer and removes its files; its record stays, marked deleted, and its data stays on each Computer. Uploading it again brings it back.
-_Avoid_: custom, private, user, third-party Plugins
-
-**Owner tag**:
-The first 10 hex digits of the sha256 of a User's id, `ownerTag` from `@kestack/connect-plugin/page`. It names where Yours are kept and served, and the host of a Plugin UI of Yours, without saying who the User is.
-_Avoid_: user id, namespace
+**Credential**:
+What the Heartbeat hands a Computer for each Plugin it runs: the User, Computer, Plugin and time, signed with the Computer Key, good for ten minutes and refreshed by every Heartbeat.
+_Avoid_: token, plugin key
 
 **On**:
-A Plugin a Computer runs, with its Runner, Process or Docker, and whether it runs or is stopped, at its Version in the Collection. A Plugin runs at most once on a Computer. Every Plugin of the Collection on by default, each of Yours too, is on every Computer unless its User turned it off there; the User turns the rest on and off in the Hub. A Plugin no longer in the Collection is ignored.
+A Plugin on the Plugin list that a Computer runs, with its Runner, Process or Docker, and whether it runs or is stopped. It is on every Computer unless it is off there: a Computer starts with every Plugin of the list off, an installed app is on only where it was installed, and so is an app a Computer added for itself.
 _Avoid_: Instance, Enabled Plugin, installed, active, wanted
 
 **Version**:
-One build of a Plugin, named by the sha256 of its `plugin.json`, with the URL it is read from, Cloud's own origin for an Official Plugin and `<origin>/own/<owner tag>` for one of Yours, the Minimum CLI it needs, and whether it is fresh: forced past the table check, so each Computer sets the Plugin's database aside before it first runs it.
+One build of a Plugin, named by its Release's version, or `local-<hash>` when a Computer built it from a folder. The Computer reports which it runs; the door serves the UI of the newest one online.
 _Avoid_: Release, Package, build, deploy
 
-**Versions bucket**:
-Every Official Plugin's Versions, kept in R2 as `packages/<sha256>/<file>`, and served to anyone at `/registry/packages/<sha256>/<file>`, never changed. The deploy publishes each Plugin's latest Version and keeps only its latest and previous. Yours are kept in the same bucket as `own/<owner tag>/<sha256>/<file>`, served at `/own/<owner tag>/registry/packages/<sha256>/<file>`, which the deploy never prunes. Anyone who knows a Version's hash can read its files, as with an Official one.
-_Avoid_: Packages, artifact, bundle, CDN
-
 **Minimum CLI**:
-The oldest CLI Cloud answers. A Heartbeat below it, or naming no version, is answered 426 and one line of plain text, before it is read. The Hub sees such a Computer as outdated. Apart from a Version's own Minimum CLI, which keeps only that Plugin from running.
+The oldest CLI Cloud answers. A Heartbeat below it, or naming no version, is answered 426 and one line of plain text, before it is read. The Hub sees such a Computer as outdated.
 _Avoid_: Minimum Connect, required version, compatibility range
 
 **Removed**:
@@ -61,5 +77,24 @@ When a Computer last sent a Heartbeat, by Cloud's clock.
 _Avoid_: last active, updated at, online
 
 **Reachable**:
-A Computer with an address, Last Seen within the last 45 seconds by Cloud's clock: the same rule the Hub uses to show a Computer online, `isOnline` and `ONLINE_WITHIN` from `@kestack/connect/heartbeat`.
+A Computer with an address, Last Seen within the last 11 minutes by Cloud's clock: the rule `isOnline` from `@kestack/connect-protocol/heartbeat`. One that lost power may be reachable and not answer; a page knows better from its Live line.
 _Avoid_: online, up, alive
+
+**Listing**:
+What the Hub keeps of one account in this browser, a Replica under `connect:replica`: its Computers, each with the apps on it and the Version each runs, its Plugin list with where each Plugin is from, and the tab it last left open. It is fetched only for the Active Account while it is verified and the browser is online; otherwise the Hub shows the last one kept, under the stale banner. The Device deletes an account's Listing once that account is no longer signed in here.
+_Avoid_: cache, snapshot
+
+**Known door**:
+A Plugin door an account opened from this Hub, kept in `connect:doors` with the Plans it is still owed. The Hub sends a door a Plan only from a fresh Listing, never offline, and names in it only the accounts that opened that door. A door told to keep no account is forgotten.
+_Avoid_: visited plugin, door list
+
+**Installed page**:
+On the phone, a Plugin UI the Hub had the phone app download before it frames
+it, one per Plugin: its Version and when it was installed. A Plugin tab shows
+"Downloading" until it is there, and installs the next Version by itself when
+a Computer takes one. At most three Plugin frames stay mounted.
+_Avoid_: cached page, offline copy
+
+**Kept on this device**:
+What the Hub keeps in this browser, measured for Settings' Device tab: `connect:device` (who is signed in, and the last), `connect:doors` (the Known doors) and each account's Listing, beside the browser's estimate and whether it keeps them for good. Clearing it deletes every Listing and reloads; `connect:device` and `connect:doors` stay, so a later sign-out still tidies each app. Each app's own data is cleared from its own About.
+_Avoid_: cache size, quota

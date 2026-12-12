@@ -1,0 +1,30 @@
+import { Schema } from 'effect';
+import { Rpc, RpcGroup } from 'effect/rpc';
+import { Detail, StatusKind } from '../shared/index.js';
+
+export const HOST_PATH = '/rpc';
+
+export const HostStatus = Schema.Union([
+  Schema.TaggedStruct('Line', { text: Detail, kind: StatusKind }),
+  Schema.TaggedStruct('Ready', {}),
+  Schema.TaggedStruct('Failed', { why: Detail }),
+  Schema.TaggedStruct('Starting', { line: Detail }),
+]);
+export type HostStatus = typeof HostStatus.Type;
+
+export class UnknownToken extends Schema.TaggedError<UnknownToken>()(
+  'UnknownToken',
+  {},
+) {}
+
+export const HostApi = RpcGroup.make(
+  Rpc.make('SetStatus', {
+    payload: { status: HostStatus },
+    success: Schema.Void,
+    error: UnknownToken,
+  }),
+  Rpc.make('Credential', {
+    success: Schema.String,
+    error: UnknownToken,
+  }),
+);

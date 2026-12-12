@@ -1,0 +1,101 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Playground } from './components/playground.tsx';
+import { InPlace, Sizes } from './components/sizes.tsx';
+import { States } from './components/states.tsx';
+import { Variants } from './components/variants.tsx';
+
+<ThemeSwitch />
+
+A button runs an action. Its variant says how much that action weighs,
+and it shows when the action is working, so it can't run twice.
+
+## Using it
+
+```tsx
+import { Button } from '@kestack/web-platform/ui/components/button';
+
+<Button onClick={save}>Save changes</Button>;
+```
+
+Return the Promise from `onClick`, and the button shows it is pending
+until it settles, ignoring presses meanwhile. Pass `className` only to
+place it: a margin, a width in a layout.
+
+## Try it
+
+<Playground />
+
+## Variants
+
+Six variants, from the action a region exists for to the ones that
+stay out of the way until wanted.
+
+<Variants />
+
+## States
+
+Button is built on UI SDK's Button, which handles the behavior: pending,
+disabled, links and what screen readers hear. This page shows how each
+state looks.
+
+<States />
+
+## Sizes
+
+Six sizes, from the button a form ends with to a title in a bar.
+
+<Sizes />
+
+## Touch and mouse
+
+A button is sized for a thumb first: 44px tall, the smallest target a
+finger hits reliably. Under a mouse or a trackpad it takes shadcn's
+sizes: 36px, with shadcn's 10px padding and 6px between its icon and
+its label. The switch follows the device's pointer, not the screen's
+width, so an iPad stays touch-sized and a narrow desktop window stays
+dense. It changes the moment a tablet gets a trackpad. The heights are
+the [Density](/web-platform/density) utilities, `h-control` and its kin,
+so nothing writes `pointer-fine:` for a height.
+
+| Size      | Under a thumb   | Under a mouse | For                                |
+| --------- | --------------- | ------------- | ---------------------------------- |
+| `default` | 44px            | 36px          | A button with a label              |
+| `sm`      | 40px, target 44 | 32px          | Labels where several sit close     |
+| `xs`      | 28px, target 44 | 28px          | Inline beside text                 |
+| `icon`    | 44px square     | 36px square   | An icon and nothing else           |
+| `icon-sm` | 40px, target 44 | 32px square   | An icon in a row of several        |
+| `icon-xs` | 28px, target 44 | 28px square   | An icon inline, or in a dense tool |
+| `title`   | 44px            | 44px          | A picker in a bar: a `ButtonTitle` |
+
+A small button draws an invisible band up and down that makes its
+target 44px on touch, and drops it under a mouse, so buttons side by
+side never steal each other's presses.
+
+Hover colors show only where something can hover, so a tap on a phone
+never leaves a button stuck in its hover color. Pressing scales the
+button to 97% everywhere: on touch, it is the only feedback there is.
+
+## In place
+
+- **`quiet`** is for small actions under content, Copy or Retry under a
+  message: muted until the pointer is on it, then the text color on a
+  faint wash.
+- **`surface`** replaces `secondary` on a muted surface, where
+  secondary's fill vanishes.
+- **`flush="start"`** (or `end`) pulls a ghost or quiet button out by its
+  own padding, so its label or icon sits on the content's edge, as the
+  text around it does. Never a negative margin of your own.
+
+<InPlace />
+
+## Not restyled
+
+Pass `className` to place a button: a margin, its place in a flex row or
+a grid, a width in a layout. Never its size, padding, type, color or
+radius: those are its variant, its size and `flush`. If a button you
+need isn't here, it is added to web-platform as a variant or a size.
+
+## Composing it
+
+How buttons sit together, which comes last, and what their labels say is
+on the [Composition](/web-platform/composition) page, under Button.

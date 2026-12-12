@@ -6,16 +6,16 @@ One app on the web and in three shells (Android, iOS and desktop) on the same li
 
 Hybrid is the proving ground for plugins and shells
 ([docs/plugins.md](../../docs/plugins.md)):
-[`@kestack/plugin-background-download`](../../plugins/background-download),
-[`@kestack/plugin-background-sync`](../../plugins/background-sync)
-and [`@kestack/plugin-auth-session`](../../plugins/auth-session).
+[`@kestack/plugin-background-download`](../../platform/shell/plugins/background-download),
+[`@kestack/plugin-background-sync`](../../platform/shell/plugins/background-sync)
+and [`@kestack/plugin-auth-session`](../../platform/shell/plugins/auth-session).
 Each is one Effect service, and the platform picks the code that does the
 work: Background Fetch and Background Sync in the service worker of a PWA,
 `DownloadManager` and WorkManager on Android, background `URLSession`s on
 iOS, the Electron main process on desktop. The pages never ask which; they
 call `BackgroundDownload` and `BackgroundSync` and read their `changes`.
 
-It is a Kabuki Start app shaped like [`kabuki-start`](../kabuki-start),
+It is a Kabuki Start app on the Web Platform,
 signed in through the Auth Worker with the Account Switcher in its header.
 Five pages, in a sidebar laid out like the docs'.
 **Overview** (`/`) shows where the app runs (`web`, `ios`, `android` or
@@ -48,8 +48,8 @@ a D1 database for what it received:
 | `GET /whoami`                       | A small page naming who the Auth Worker's cookie belongs to, for the Auth page's iframe.                                |
 
 The shells are described once, in `shell.config.ts`: the Android and iOS
-apps in `android/` and `ios/` ([`@kestack/mobile-shell`](../../shells/mobile))
-and the desktop app ([`@kestack/desktop-shell`](../../shells/desktop)). Each
+apps in `android/` and `ios/` ([`@kestack/mobile-shell`](../../platform/shell/mobile))
+and the desktop app ([`@kestack/desktop-shell`](../../platform/shell/desktop)). Each
 loads the live site, as a browser does
 ([ADR 0019](../../docs/adr/0019-a-native-app-loads-the-live-site.md)): the
 same origin, so the same cookies and the same service worker, which keeps
@@ -60,18 +60,22 @@ page a session of its own (auth-session's `accounts({ url, shell })`). When
 the site needs a newer app build than the one installed (`minBuild`), every
 page says to update it (web-platform's `ShellUpdate`).
 
+How the code is split, which folder may use which, what the code cannot say,
+and where a change goes, is in [docs/story.md](./docs/story.md).
+
 ## Usage
 
 ### Find your way around
 
 ```
 src/
-  shared/pages/        both sides: one file per page (self-test/ a folder: the page and its suite); records/ the Schemas the pages keep of each service; pages.ts the root page and the router
+  pages/               what each page does, and its URL: one file per page (self-test/ a folder: the page and its suite); pages.ts the root page and the router
+    shared/            metadata/ each page's title and description; records/ the Schemas the pages keep of each service
   client/
-    app.tsx            Start.app: the router, the root View, the Document with devtools around it, and the browser's Layer (the API client, the two background services, the Accounts)
+    app.tsx            Start.app: the router, the root View, the Document with devtools around it, and the browser's Layer (the API client, the plugins' services, the Accounts)
     views/             one View per page; views.tsx draws the root page
-    components/        the layout with its sidebar, Account Switcher and update notice, page intro, devtools, theme
-  apis/api/            the API Worker: worker.server.ts and its files/, outbox/, reports/ and whoami/; api.ts is the browser's client
+      shared/          the layout with its sidebar, Account Switcher and update notice, cards, devtools, theme; docs/ the help text of each feature
+  api/                 the API Worker: worker.server.ts and its files/, outbox/, reports/ and whoami/; api.ts is the browser's client
   infra/               the site, the API Worker, its D1 database and their domains, declared with Alchemy
 shell.config.ts        the shells: id, name, live URL, build and minBuild
 android/, ios/         the Capacitor projects; `pnpm mobile` keeps them in step with shell.config.ts
@@ -84,7 +88,7 @@ plugins in `package.json` are all it takes.
 
 ```bash
 pnpm --filter hybrid dev     # alchemy dev through Portless
-pnpm --filter hybrid lint    # tsc --noEmit + laymos lint
+pnpm --filter hybrid lint    # vp check, tsc and monoverse lint
 pnpm --filter hybrid test    # the API Worker's files answered in-process
 pnpm --filter hybrid build   # client and Worker -> dist/client, dist/ssr
 ```

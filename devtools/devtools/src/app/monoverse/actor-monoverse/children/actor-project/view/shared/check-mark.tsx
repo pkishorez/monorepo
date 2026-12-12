@@ -20,7 +20,10 @@ export function CheckMark({ check }: { check: Check | undefined }) {
   }
   const count = check.violations.length;
   if (count === 0) {
-    const label = 'Checked by its monoverse.json: no Violations';
+    const warned = check.warnings.length;
+    const label = `Checked by its monoverse.json: no Violations${
+      warned === 0 ? '' : `, ${warned} ${warned === 1 ? 'Warning' : 'Warnings'}`
+    }`;
     return (
       <span role="img" aria-label={label} title={label} className="flex">
         <ShieldCheckIcon

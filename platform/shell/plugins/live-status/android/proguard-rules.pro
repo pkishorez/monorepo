@@ -1,0 +1,1 @@
+-keep class app.kestack.capacitor.livestatus.** { *; }

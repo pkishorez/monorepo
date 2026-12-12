@@ -1,0 +1,18 @@
+import { renderToString } from 'react-dom/server';
+import { expect, it } from 'vitest';
+import { GestureProvider, GestureZone } from '@kestack/use-gesture';
+import { SwipeRow } from '../index.ts';
+
+it('draws on the server', () => {
+  const html = renderToString(
+    <GestureProvider>
+      <GestureZone>
+        <SwipeRow direction="right" label="Settle" onSwipe={() => {}}>
+          A session
+        </SwipeRow>
+      </GestureZone>
+    </GestureProvider>,
+  );
+  expect(html).toContain('A session');
+  expect(html).toContain('Settle');
+});

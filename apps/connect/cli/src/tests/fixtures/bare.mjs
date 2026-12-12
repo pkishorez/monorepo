@@ -29,6 +29,8 @@ const server = createServer((request, response) => {
       path: request.url,
       data: readdirSync(env('PLUGIN_DATA')),
       uid: process.getuid?.() ?? null,
+      computer: env('PLUGIN_COMPUTER'),
+      credential: env('CONNECT_CREDENTIAL'),
     }),
   );
 }).listen(Number(listen.slice(at + 1)), listen.slice(0, at));

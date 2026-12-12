@@ -9,7 +9,7 @@ export class ConnectionOwnedByAnother extends Data.TaggedError(
   'ConnectionOwnedByAnother',
 )<{ readonly owner: string; readonly user: string }> {
   override get message() {
-    return `This Connection is ${this.owner}'s, not ${this.user}'s. Run \`ke-connect remove <name>\` first, or serve another name.`;
+    return `This Connection is ${this.owner}'s, not ${this.user}'s. Run \`ke-connect forget --name <name>\` first, or run another name.`;
   }
 }
 
@@ -17,7 +17,7 @@ export class ConnectionOfAnotherCloud extends Data.TaggedError(
   'ConnectionOfAnotherCloud',
 )<{ readonly cloud: string; readonly asked: string }> {
   override get message() {
-    return `This Connection is one of ${this.cloud}, not ${this.asked}. Serve it with --cloud ${this.cloud}, or serve another name.`;
+    return `This Connection is one of ${this.cloud}, not ${this.asked}. Run it with --cloud ${this.cloud}, or run another name.`;
   }
 }
 
@@ -41,9 +41,12 @@ export class Store extends Context.Service<
     readonly keepAuthWorker: (
       worker: AuthWorker,
     ) => Effect.Effect<void, StoreFailed>;
+    readonly forced: Effect.Effect<ReadonlyArray<string>, StoreFailed>;
+    readonly force: (plugin: string) => Effect.Effect<void, StoreFailed>;
+    readonly unforce: (plugin: string) => Effect.Effect<void, StoreFailed>;
     readonly signInTable: SignInTable;
   }
->()('Connect/service/Store') {}
+>()('Cli/service/Store') {}
 
 export interface Owner {
   readonly id: string;

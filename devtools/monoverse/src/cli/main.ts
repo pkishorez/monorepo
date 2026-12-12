@@ -1,22 +1,30 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, realpathSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join, posix, relative, sep } from 'node:path';
 import {
+  type CommentReport,
   type PackageReport,
   type Violation,
   configFile,
   isSource,
   joinPath,
   openProject,
+  parentOf,
 } from '../index.ts';
-import { workspaceOf } from './workspace.ts';
+import {
+  type Settings,
+  notCleanedKey,
+  readSettings,
+  workspaceFile,
+  workspaceOf,
+} from './workspace.ts';
 
 const usage = `Usage: monoverse lint [--staged]
 
-Checks each package's imports against its monoverse.json.
+Checks each package's imports against its monoverse.json, and that the
+documentation comments of a published package are on what it exports.
 Inside a package, checks that package; at the repository root, every
-package with a monoverse.json. --staged checks only the packages that
-hold a staged file.`;
+package. --staged checks only the packages that hold a staged file.`;
 
 const main = (args: readonly string[]): number => {
   if (args.includes('--help') || args.includes('-h')) {
@@ -56,72 +64,140 @@ const main = (args: readonly string[]): number => {
     files,
     ...(staged ? { read: (file: string) => index?.get(file) } : {}),
   });
+  const isWorkspace = workspaceOf(root);
+  const every = files
+    .filter((file) => posix.basename(file) === 'package.json')
+    .map(parentOf)
+    .filter((pkg) => pkg === '' || isWorkspace(pkg))
+    .sort();
   const here = posixPath(relative(root, cwd));
   const inside = project.packageOf(here.startsWith('..') ? '' : here);
-
-  let scope: readonly string[];
-  if (inside !== '') {
-    if (!project.packages.includes(inside)) {
-      console.log(
-        `monoverse: ${inside} has no monoverse.json, so nothing is checked.`,
-      );
-      return 0;
-    }
-    scope = [inside];
-  } else {
-    const isWorkspace = workspaceOf(root);
-    scope = project.packages.filter((pkg) => pkg === '' || isWorkspace(pkg));
-  }
-  if (staged) {
-    const touched = new Set(
-      lines(
-        run(root, ['diff', '--cached', '--name-only', '--no-renames', '-z']),
-      ).map((file) => project.packageOf(file)),
-    );
-    scope = scope.filter((pkg) => touched.has(pkg));
-  }
-  if (scope.length === 0) {
-    console.log(
-      staged
-        ? 'monoverse: no staged file is in a package with a monoverse.json.'
-        : 'monoverse: no package here has a monoverse.json.',
-    );
-    return 0;
-  }
+  let scope = inside === '' ? every : [inside];
+  const path = (file: string) => posixPath(relative(cwd, join(root, file)));
 
   if (staged) {
+    const changed = lines(
+      run(root, ['diff', '--cached', '--name-only', '--no-renames', '-z']),
+    );
+    const touched = new Set(changed.map((file) => project.packageOf(file)));
+    if (!changed.includes(workspaceFile))
+      scope = scope.filter((pkg) => touched.has(pkg));
     const chosen = new Set(scope);
     index = stagedTexts(
       root,
       files.filter(
         (file) =>
-          (isSource(file) || posix.basename(file) === configFile) &&
-          chosen.has(project.packageOf(file)),
+          file === workspaceFile ||
+          ((isSource(file) ||
+            [configFile, 'package.json'].includes(posix.basename(file))) &&
+            chosen.has(project.packageOf(file))),
       ),
     );
   }
+  if (scope.length === 0) {
+    console.log('monoverse: no staged file is in a package.');
+    return 0;
+  }
+
+  const settingsText = files.includes(workspaceFile)
+    ? staged
+      ? index?.get(workspaceFile)
+      : readFileSync(join(root, workspaceFile), 'utf8')
+    : undefined;
+  const settings = readSettings(settingsText);
+  const comments = project.comments({
+    packages: scope,
+    ignore: settings.ignore,
+  });
   const reports = project.check({ packages: scope });
-  const path = (file: string) => posixPath(relative(cwd, join(root, file)));
+
+  const told = new Map<string, string[]>();
+  const tellOf = (pkg: string, found: readonly string[]) => {
+    if (found.length > 0) told.set(pkg, [...(told.get(pkg) ?? []), ...found]);
+  };
+  for (const report of reports) tellOf(report.path, tell(report, path));
+  for (const report of comments)
+    if (!settings.notCleaned.includes(report.name))
+      tellOf(
+        report.path,
+        report.unreachable.map(
+          (u) => `${path(u.file)}:${u.line}:${u.column}  ${u.message}`,
+        ),
+      );
+  tellOf(
+    '',
+    settingsProblems(settings, comments, scope.length === every.length).map(
+      ({ name, message }) =>
+        `${path(workspaceFile)}:${lineOf(settingsText ?? '', name)}:1  ${message}`,
+    ),
+  );
+
   let problems = 0;
-  let failed = 0;
-  for (const report of reports) {
-    const told = tell(report, path);
-    if (told.length === 0) continue;
-    problems += told.length;
-    failed += 1;
-    console.log(`${report.path === '' ? '.' : report.path}`);
-    for (const line of told) console.log(`  ${line}`);
+  let warnings = 0;
+  const warned = new Map(
+    reports.map((report) => [report.path, warn(report, path)]),
+  );
+  for (const pkg of ['', ...scope.filter((at) => at !== '')]) {
+    const found = [...(told.get(pkg) ?? []), ...(warned.get(pkg) ?? [])];
+    if (found.length === 0) continue;
+    problems += told.get(pkg)?.length ?? 0;
+    warnings += warned.get(pkg)?.length ?? 0;
+    console.log(`${pkg === '' ? '.' : pkg}`);
+    for (const line of found) console.log(`  ${line}`);
     console.log('');
   }
-  const packages = `${reports.length} ${reports.length === 1 ? 'package' : 'packages'}`;
+  const held = comments.filter(
+    ({ name, refused }) => refused > 0 && settings.notCleaned.includes(name),
+  );
+  if (held.length > 0)
+    console.log(
+      `monoverse: ${held.reduce((sum, { refused }) => sum + refused, 0)} comments are left in ${held.length} ${held.length === 1 ? 'package' : 'packages'} "${notCleanedKey}" names.`,
+    );
+  if (inside !== '' && reports[0]?.result._tag === 'Unchecked')
+    console.log(
+      `monoverse: ${inside} has no monoverse.json, so its imports are not checked.`,
+    );
+  const packages = `${scope.length} ${scope.length === 1 ? 'package' : 'packages'}`;
+  const aside =
+    warnings === 0
+      ? ''
+      : `, and ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`;
   if (problems === 0) {
-    console.log(`monoverse: checked ${packages}, no problems.`);
+    console.log(`monoverse: checked ${packages}, no problems${aside}.`);
     return 0;
   }
   console.log(
-    `monoverse: ${problems} ${problems === 1 ? 'problem' : 'problems'} in ${failed} of ${packages}.`,
+    `monoverse: ${problems} ${problems === 1 ? 'problem' : 'problems'} in ${told.size} of ${packages}${aside}.`,
   );
   return 1;
+};
+
+const settingsProblems = (
+  { notCleaned, problems }: Settings,
+  comments: readonly CommentReport[],
+  whole: boolean,
+): ReadonlyArray<{ readonly name?: string; readonly message: string }> => [
+  ...problems.map((message) => ({ message })),
+  ...notCleaned.flatMap((name, i) => {
+    const say = (message: string) => [{ name, message }];
+    if (notCleaned.indexOf(name) !== i)
+      return say(`"${notCleanedKey}" names ${name} twice.`);
+    const report = comments.find((each) => each.name === name);
+    if (report === undefined)
+      return whole
+        ? say(`"${notCleanedKey}" names ${name}, and no package has that name.`)
+        : [];
+    return report.refused + report.unreachable.length === 0
+      ? say(
+          `${name} holds no comment the rules refuse any more. Remove it from "${notCleanedKey}", so none comes back.`,
+        )
+      : [];
+  }),
+];
+
+const lineOf = (text: string, name: string | undefined): number => {
+  const at = name === undefined ? -1 : text.indexOf(JSON.stringify(name));
+  return at === -1 ? 1 : text.slice(0, at).split('\n').length;
 };
 
 const tell = (
@@ -139,6 +215,16 @@ const tell = (
       );
   }
 };
+
+const warn = (
+  { result }: PackageReport,
+  path: (file: string) => string,
+): readonly string[] =>
+  result._tag === 'Checked'
+    ? result.warnings.map(
+        (w) => `${path(w.file)}:${w.line}:${w.column}  warning: ${w.message}`,
+      )
+    : [];
 
 const envWithoutHookGitDir = (({ GIT_DIR, ...rest }) =>
   rest.GIT_WORK_TREE === undefined ? rest : { GIT_DIR, ...rest })(process.env);

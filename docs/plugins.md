@@ -3,11 +3,11 @@
 A kestack app is one website at one URL. It works fully in a browser, and
 offline through its service worker. A **shell** is a native window that
 loads that same URL: iOS and Android through Capacitor
-([`@kestack/mobile-shell`](../shells/mobile)), the desktop through Electron
-([`@kestack/desktop-shell`](../shells/desktop)). A **plugin** is an
+([`@kestack/mobile-shell`](../platform/shell/mobile)), the desktop through Electron
+([`@kestack/desktop-shell`](../platform/shell/desktop)). A **plugin** is an
 Effect service, such as `BackgroundDownload` or `AuthSession`, that works
 everywhere and that a shell can do better. Why it is built this way is
-[ADR 0018](./adr/0018-a-device-plugin-is-one-effect-service-the-platform-picks-the-code.md)
+[ADR 0018](./adr/0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md)
 and [ADR 0019](./adr/0019-a-native-app-loads-the-live-site.md).
 
 ## What an app writes
@@ -41,7 +41,9 @@ layer: Layer.mergeAll(
 ```
 
 ```sh
-pnpm kestack-mobile sync     # iOS and Android, after `cap add ios` / `cap add android`
+pnpm kestack-mobile init     # first time: cap add ios/android, patch native files, sync
+pnpm kestack-mobile patch    # idempotently add sign-in scheme, App-Bound Domains & permissions
+pnpm kestack-mobile sync     # validate deps & native files, stamp build, run cap sync
 pnpm kestack-desktop dev     # the desktop app, run with Electron
 pnpm kestack-desktop package # the desktop app a person installs
 ```
@@ -57,10 +59,10 @@ App code ── yield* BackgroundDownload ──► Effect Service (src/service)
                                    the platform picks the version
      ┌──────────────────────┬─────────────────┴──────┬────────────────────────┐
  browser / PWA          Android app               iOS app               desktop app
- src/web/page        android/ (Java)        ios/Sources (Swift)     src/desktop (TS)
+ service/browser     android/ (Java)        ios/Sources (Swift)     src/desktop (TS)
    │ shared store    through Capacitor's    through Capacitor's     Electron main process,
    ▼ (IndexedDB)       bridge                 bridge                through kestackShell
- src/web/worker
+ browser/background
  (service worker)
 ```
 
@@ -77,19 +79,21 @@ App code ── yield* BackgroundDownload ──► Effect Service (src/service)
 ## The shape of a package
 
 ```text
-plugins/<plugin>/
+platform/shell/plugins/<plugin>/
 ├── src/
-│   ├── plugin/     the contract: method names, JSON shapes, the plugin name
-│   ├── service/    the Effect Service, its errors, and the bridge over any plugin   → "."
-│   ├── web/
-│   │   ├── page/   the web version a browser runs
-│   │   ├── worker/ the service-worker half (default export), when it has one         → "./worker"
-│   │   └── <store> what page and worker share: IndexedDB, Cache Storage, a BroadcastChannel
-│   └── desktop/    the desktop version, run in Electron's main process, when it has one → "./desktop"
+│   ├── contract/           what every version must be able to do: types, errors, the plugin's name
+│   ├── service/            the Effect Service an app calls; picks the version                   → "."
+│   │   └── browser/        how to do it in a browser, loaded only there
+│   │       ├── background/ runs after the page is closed, in the service worker, when it has one → "./worker"
+│   │       └── <store>/    what the page and background share: IndexedDB, Cache Storage, a BroadcastChannel
+│   ├── desktop/            the desktop version, in Electron's main process, when it has one     → "./desktop"
+│   └── shared/             pure functions several parts use, when there are any
 ├── ios/Sources/<Name>Plugin/   Swift: CAPPlugin + CAPBridgedPlugin
 ├── android/                    Java under app.kestack.capacitor.<plugin>
 ├── Package.swift               SPM, so `cap sync` adds it to the iOS app
-└── docs/platforms.md           what each platform guarantees, and where it stops
+├── monoverse.json              the rules below, checked by `monoverse lint`
+├── docs/platforms.md           what each platform guarantees, and where it stops
+└── docs/story.md               what each part does, its doors, and where a change goes
 ```
 
 `package.json` names the halves so nobody else has to:
@@ -99,10 +103,19 @@ plugins/<plugin>/
 "kestack": { "plugin": { "worker": "./worker", "desktop": "./desktop" } }
 ```
 
-- `src/service`, `src/web` and `src/desktop` each use `src/plugin`; nothing
-  else crosses.
-- `src/web/worker` must not import `@capacitor/core` or touch `window`: it
-  runs in the service worker.
+Which part may use which, checked by [Monoverse](../devtools/monoverse):
+
+- A part uses the parts below it, and `contract/` and `shared/`, which are
+  open to every part. `service/` and `desktop/` never use each other.
+- `contract/` holds types, error classes and the plugin's name, and no
+  function. A function only one part uses lives in that part; one several
+  use goes in `shared/`.
+- `service/` loads `browser/` with `import()`, so a page downloads it
+  only where it runs.
+- `browser/background/` and the page share the `<store>/`, so it is a door,
+  named in `monoverse.json` with its reason: the only one a plugin needs.
+- `browser/background/` must not import `@capacitor/core` or touch
+  `window`: it runs in the service worker.
 - `src/desktop` default-exports `desktopPlugin(name, (context) => methods)`
   from `@kestack/desktop-shell`, with `{ os: ['macos'] }` when it runs on
   some operating systems only. It is Node and Electron, never in the
@@ -115,7 +128,7 @@ plugins/<plugin>/
 ## The Service's contract
 
 Every Service has `support`: what it can do where the page runs, as a
-tagged union of its own ([ADR 0020](./adr/0020-a-plugin-says-what-it-can-do-here-as-its-own-tagged-union.md)).
+tagged union of its own ([ADR 0020](./adr/0020-a-capability-says-what-it-can-do-here-as-its-own-tagged-union.md)).
 
 ```ts
 // Every method works everywhere; the union says how well.
@@ -183,12 +196,12 @@ platform lacks: that is `support`'s to say.
 
 ## Adding a plugin
 
-1. Copy the shape above into `plugins/<plugin>` and add the
+1. Copy the shape above into `platform/shell/plugins/<plugin>` and add the
    package to a changeset (`patch`).
-2. Write `src/plugin` first: the JSON every version agrees on.
+2. Write `src/contract` first: the JSON every version agrees on.
 3. Write the Service over `plugin()`, and its tests against a fake plugin.
-4. Write the web version with fakes for the browser APIs (see the
-   background packages' `tests/fakes.ts`), then the worker half if it
+4. Write `src/service/browser` with fakes for the browser APIs (see the
+   background packages' `tests/fakes.ts`), then its `background/` if it
    needs one.
 5. Write the versions a shell does better: Swift and Java for iOS and
    Android, `src/desktop` for the desktop. A desktop-only plugin (a
@@ -227,7 +240,7 @@ apps/hybrid/plugins/
   as the one a Live Activity is drawn by, needs a target of its own in
   the Xcode project; `live-activity` adds it once with its
   `scripts/add-widget-target.rb`, and its code stays in the plugin.
-- A plugin a second app needs moves to `plugins/` at the root, as it is.
+- A plugin a second app needs moves to `platform/shell/plugins/`, as it is.
 
 ## Testing on devices
 

@@ -5,14 +5,14 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@kestack/web-platform/ui-deprecated/components/command';
+} from '@kestack/web-platform/ui/components/command';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/popover';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
-import { ChevronDownIcon } from 'lucide-react';
+} from '@kestack/web-platform/ui/components/popover';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 
 import { shortenHome } from '../../../../server/rpc/contract/index.js';
 import {
@@ -20,7 +20,6 @@ import {
   type Branch,
 } from '../../../../server/rpc/git/contract/index.js';
 
-const searchFrom = 8;
 const uncommittedLabel = 'Uncommitted';
 
 export function BranchMenu({
@@ -60,7 +59,7 @@ export function BranchMenu({
         title={shown === null ? label : `${label}: ${shown}`}
         className={cn(
           'inline-flex h-8 max-w-56 max-sm:max-w-32 min-w-0 items-center gap-1.5 rounded-md px-2 text-sm text-foreground/90 transition-colors duration-150 outline-none select-none',
-          'hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring/50 data-[popup-open]:bg-muted/70',
+          'hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-muted/70',
           'disabled:pointer-events-none disabled:opacity-50',
           className,
           '[&_svg]:shrink-0 [&_svg]:text-muted-foreground',
@@ -80,28 +79,19 @@ export function BranchMenu({
         </span>
         <ChevronDownIcon className="size-3.5 opacity-70" />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 gap-0 p-0">
-        <Command
-          loop
-          className="rounded-md! bg-transparent"
-          defaultValue={shown ?? undefined}
-        >
-          {branches.length > searchFrom ? (
-            <CommandInput
-              placeholder="Find a branch…"
-              aria-label="Find a branch"
-            />
-          ) : null}
-          <CommandList className="max-h-80 p-1">
-            <CommandEmpty className="py-6 text-xs text-muted-foreground">
-              No branch matches.
-            </CommandEmpty>
+      <PopoverContent align="end" className="w-80">
+        <Command loop defaultValue={shown ?? null}>
+          <CommandInput
+            placeholder="Find a branch…"
+            aria-label="Find a branch"
+          />
+          <CommandEmpty>No branch matches.</CommandEmpty>
+          <CommandList>
             {uncommitted ? (
               <CommandItem
                 value={uncommittedLabel}
-                data-checked={chosen === uncommittedBase}
+                label={uncommittedLabel}
                 onSelect={() => choose(uncommittedBase)}
-                className="gap-2 py-1.5"
               >
                 <span
                   title="Only the changes not committed yet"
@@ -109,15 +99,15 @@ export function BranchMenu({
                 >
                   {uncommittedLabel}
                 </span>
+                <Checked on={chosen === uncommittedBase} />
               </CommandItem>
             ) : null}
             {branches.map((branch) => (
               <CommandItem
                 key={branch.name}
                 value={branch.name}
-                data-checked={branch.name === chosen}
+                label={branch.name}
                 onSelect={() => choose(branch.name)}
-                className="gap-2 py-1.5"
               >
                 <span
                   title={branch.name}
@@ -126,6 +116,7 @@ export function BranchMenu({
                   {branch.name}
                 </span>
                 <BranchMarks branch={branch} current={current} />
+                <Checked on={branch.name === chosen} />
               </CommandItem>
             ))}
           </CommandList>
@@ -162,4 +153,8 @@ function Mark({ title, children }: { title: string; children: ReactNode }) {
       {children}
     </span>
   );
+}
+
+function Checked({ on }: { on: boolean }) {
+  return <CheckIcon aria-hidden className={on ? undefined : 'invisible'} />;
 }

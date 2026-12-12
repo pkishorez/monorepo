@@ -1,0 +1,39 @@
+import { Actor } from '@kestack/kabuki';
+import { View } from '@kestack/kabuki/react';
+import { Plugins, PluginsView } from './children/actor-plugins/index.ts';
+import {
+  ThisDevice,
+  ThisDeviceView,
+} from './children/actor-this-device/index.ts';
+import { init, SettingsShape, updates } from './logic/index.ts';
+import { Body } from './view/index.ts';
+
+export const Settings = SettingsShape.build({
+  init,
+  on: updates,
+  children: {
+    plugins: Actor.child(Plugins, {
+      input: ({ model }) => ({ account: model.account }),
+      props: ({ props }) => ({
+        computers: props.computers,
+        plugins: props.plugins,
+      }),
+    }),
+    thisDevice: Actor.child(ThisDevice, {
+      props: ({ props }) => ({
+        active: props.active,
+        others: props.others,
+        computers: props.computers,
+        plugins: props.plugins,
+      }),
+    }),
+  },
+});
+
+export const SettingsView = View.make(Settings, (self) => (
+  <Body
+    {...self}
+    plugins={<PluginsView instance={self.children.plugins} />}
+    thisDevice={<ThisDeviceView instance={self.children.thisDevice} />}
+  />
+));

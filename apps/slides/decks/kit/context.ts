@@ -30,5 +30,4 @@ export const useStep = () => useContext(SlideContext).step;
 
 export const ShotContext = createContext<Shot>({});
 
-/** The World's current shot: every slide's shots up to here, merged. Re-renders when it changes. */
 export const useShot = () => useContext(ShotContext);

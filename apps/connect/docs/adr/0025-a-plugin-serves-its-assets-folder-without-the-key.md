@@ -1,5 +1,7 @@
 # A Plugin serves its assets folder without the Key
 
+> **Status:** replaced by [ADR 0041](./0041-three-boxes-three-lines-always-through-the-worker.md). A Plugin's Files are served at `/c/<computer>/files/…` behind the cookie.
+
 Every Instance has an `assets` folder inside its data folder, and whatever
 it puts there is served on its Computer's tunnel at
 

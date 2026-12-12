@@ -1,0 +1,39 @@
+import type { SingletonEntity } from '../../../core/index.js';
+import type { SnapshotValue } from '../shared/definition/index.js';
+import type { TableEffect } from '../shared/entity/index.js';
+import { StdTable } from '../table/index.js';
+
+const table = StdTable.make(
+  StdTable.define('stored-snapshot').primary('pk', 'sk').build(),
+  {},
+);
+const { snapshot, entity, version } = table.meta.storedSnapshot;
+
+const record: TableEffect<
+  SingletonEntity<SnapshotValue>,
+  'stored-snapshot'
+> = snapshot.get();
+entity.get({ name: 'Note' });
+version.get({ id: 'Note@v1' });
+entity.query('primary', { pk: {}, '>=': null });
+version.query('primary', { pk: {}, beginsWith: { id: 'Note@' } });
+// @ts-expect-error An entity item is keyed by its name.
+entity.get({ id: 'Note' });
+
+type Equals<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false;
+const snapshotReads: Equals<keyof typeof snapshot, 'meta' | 'get'> = true;
+const entityReads: Equals<keyof typeof entity, 'meta' | 'get' | 'query'> = true;
+const versionReads: Equals<keyof typeof version, 'meta' | 'get' | 'query'> =
+  true;
+
+const other = StdTable.make(
+  StdTable.define('stored-snapshot').primary('pk', 'sk').build(),
+  {},
+);
+// @ts-expect-error `storedSnapshot` is read-only.
+table.meta.storedSnapshot = other.meta.storedSnapshot;
+
+void [record, snapshotReads, entityReads, versionReads];

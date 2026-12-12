@@ -13,6 +13,7 @@ import {
   type Findings,
   type LinkKinds,
   type SelectionFindings,
+  type Warned,
   type TreePackage,
 } from '../../logic/shared/index.js';
 
@@ -63,12 +64,17 @@ export function useFindings(
   return useMemo(() => findingsOf(broken, packages), [broken, packages]);
 }
 
-const nothing: SelectionFindings = { violations: [], excepted: [] };
+const nothing: SelectionFindings = {
+  violations: [],
+  warnings: [],
+  excepted: [],
+};
 
 export function useSelectionFindings(
   selected: string | null,
   base: string,
   broken: ReadonlyArray<BrokenLink>,
+  warned: ReadonlyArray<Warned>,
   excepted: ReadonlyArray<ExceptedLink>,
   packages: ReadonlyArray<TreePackage>,
 ): SelectionFindings {
@@ -76,7 +82,7 @@ export function useSelectionFindings(
     () =>
       selected === null
         ? nothing
-        : findingsWithin(selected, base, broken, excepted, packages),
-    [selected, base, broken, excepted, packages],
+        : findingsWithin(selected, base, broken, warned, excepted, packages),
+    [selected, base, broken, warned, excepted, packages],
   );
 }

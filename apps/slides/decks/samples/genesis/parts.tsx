@@ -3,7 +3,6 @@ import { Counter, Reveal, SplitText, useSlide, useTheme } from '@slides/kit';
 
 export const serif = '"Instrument Serif", Georgia, serif';
 
-/** Where each slide sits on the 16.6 ms clock. */
 const clock = [0, 0.2, 1.8, 3.9, 6.2, 9.4, 13.1, 16.6, 16.6];
 
 const chapters = [
@@ -18,7 +17,6 @@ const chapters = [
   'Epilogue',
 ];
 
-/** The top bar: the chapter on the left, the frame clock on the right. Same on every slide, so it never moves. */
 export function Chrome({ name }: { readonly name: string }) {
   const theme = useTheme();
   const { index } = useSlide();
@@ -53,7 +51,6 @@ export function Chrome({ name }: { readonly name: string }) {
   );
 }
 
-/** A dark wash from the left so type reads over the particles. */
 export function Shade({
   side = 'left',
 }: {
@@ -74,7 +71,6 @@ export function Shade({
   );
 }
 
-/** The headline: a big serif line that rises in word by word. */
 export function Line({
   children,
   size = 112,
@@ -101,7 +97,6 @@ export function Line({
   );
 }
 
-/** Body copy that appears on a step. */
 export function Beat({
   at,
   children,
@@ -128,7 +123,6 @@ export function Beat({
   );
 }
 
-/** The text column on the left of a slide. */
 export function Column({
   children,
   bottom = false,

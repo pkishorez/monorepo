@@ -1,13 +1,9 @@
 import { View } from '@kestack/kabuki/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { FEELS, Pages } from '../../shared/pages/index.ts';
-import { DOCS } from '../docs/index.ts';
-import { Card, Feature, Hint, Section } from '../components/index.ts';
-
-/*
- * A button for each kind of feedback, grouped as the service groups them,
- * and what was felt last.
- */
+import { Pages } from '../../pages/index.ts';
+import type { FEELS } from '../../pages/index.ts';
+import { DOCS } from './shared/docs/index.ts';
+import { Card, Feature, Hint, Section } from './shared/index.ts';
 
 const GROUPS = [
   { title: 'Impact', feels: ['light', 'medium', 'heavy'] },

@@ -1,0 +1,54 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "ignore": ["**/tests/**", "**/*.test.ts", "**/*.test.tsx"],
+  "areas": {
+    "src/ui": {
+      "rules": {
+        "imports": {
+          "doors": ["ui/foundations", "ui/components/*", "blocks/*"]
+        }
+      },
+      "restrictions": [
+        {
+          "from": "src/ui/foundations/",
+          "to": "src/ui/components/",
+          "reason": "Foundations sit below components and never import them."
+        },
+        {
+          "from": "src/ui/foundations/",
+          "to": "src/ui/blocks/",
+          "reason": "Foundations sit below blocks and never import them."
+        },
+        {
+          "from": "src/ui/components/",
+          "to": "src/ui/blocks/",
+          "reason": "Components sit below blocks and never import them."
+        },
+        {
+          "from": "src/ui/",
+          "to": "src/app/",
+          "reason": "The UI is what an app is drawn with; it never reaches for the app around it."
+        },
+        {
+          "from": "src/ui/",
+          "to": "src/native/",
+          "reason": "The UI draws the same on every device; only the app and native code ask the device."
+        }
+      ]
+    },
+    "src": {
+      "rules": {
+        "imports": {
+          "doors": ["native/*", "app/*/*"]
+        }
+      },
+      "restrictions": [
+        {
+          "from": "src/native/",
+          "to": "src/app/",
+          "reason": "Native code answers the app and never imports it."
+        }
+      ]
+    }
+  }
+}

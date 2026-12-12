@@ -1,7 +1,7 @@
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 
 import type { OtelEvent } from '../../../../../services/telemetry/contract/index.js';
-import { JsonTree } from '@kestack/web-platform/ui-deprecated/viewers/json';
+import { JsonTree } from '@kestack/devtools-kabuki/viewers/json';
 
 const EPOCH_MS_THRESHOLD = 946684800000;
 

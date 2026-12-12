@@ -1,0 +1,61 @@
+import { useMemo, useRef } from 'react';
+import { View } from '@kestack/kabuki/react';
+import type { PageData } from '../pages/api/index.ts';
+import { AppLive } from '../pages/index.ts';
+import { ConsentView } from './approving/consent.tsx';
+import { DeviceView } from './approving/device.tsx';
+import { ErrorView } from './error.tsx';
+import { HomeView } from './home.tsx';
+import { LoginView } from './login.tsx';
+import { NotFound } from './not-found.tsx';
+import { RootContext, type Root } from './shared/root.ts';
+
+export const AppView = View.make(
+  AppLive,
+  ({ model, props, children, send }) => {
+    const { Home, Login, Device, Consent, Error } = children;
+    const last = useRef<PageData | null>(null);
+    const switchingTo = model.switching?.userId ?? null;
+    const shown = model.switching?.shownAt != null;
+    const root = useMemo(
+      (): Root => ({
+        busy: model.busy,
+        switching: switchingTo === null ? null : { userId: switchingTo, shown },
+        last,
+        switchTo: ({ id, email }) =>
+          send({ _tag: 'SwitchChosen', userId: id, email }),
+        signOut: ({ id, email }) =>
+          send({ _tag: 'SignOutChosen', userId: id, email }),
+        signOutAll: () => send({ _tag: 'SignOutAllChosen' }),
+      }),
+      [model.busy, switchingTo, shown, send],
+    );
+    const notFound = props.route.notFound;
+    return (
+      <RootContext.Provider value={root}>
+        {notFound !== null ? (
+          <NotFound path={notFound} />
+        ) : (
+          ((Home && <HomeView instance={Home} />) ??
+          (Login && <LoginView instance={Login} />) ??
+          (Device && <DeviceView instance={Device} />) ??
+          (Consent && <ConsentView instance={Consent} />) ??
+          (Error && <ErrorView instance={Error} />))
+        )}
+        <div
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-2 px-4 pb-[max(24px,env(safe-area-inset-bottom))]"
+        >
+          {model.toasts.map((toast) => (
+            <p
+              key={toast.id}
+              className="max-w-sm rounded-xl bg-fg px-4 py-2.5 text-center text-sm font-medium text-page shadow-[0_8px_24px_-8px_rgb(0_0_0/0.35)] motion-safe:animate-toast-in"
+            >
+              {toast.text}
+            </p>
+          ))}
+        </div>
+      </RootContext.Provider>
+    );
+  },
+);

@@ -1,10 +1,10 @@
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/popover';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+} from '@kestack/web-platform/ui/components/popover';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   DoorOpenIcon,
   FileIcon,
@@ -27,6 +27,7 @@ export interface SelectionColours {
   readonly uses: string;
   readonly usedBy: string;
   readonly broken: string;
+  readonly warned: string;
   readonly excepted: string;
 }
 
@@ -117,6 +118,15 @@ export function SelectionBar({
           colour={colours.broken}
         />
       ) : null}
+      {findings.warnings.length > 0 ? (
+        <FindingList
+          findings={findings.warnings}
+          word={findings.warnings.length === 1 ? 'warning' : 'warnings'}
+          what="show what it warns of"
+          icon={TriangleAlertIcon}
+          colour={colours.warned}
+        />
+      ) : null}
       {findings.excepted.length > 0 ? (
         <FindingList
           findings={findings.excepted}
@@ -158,10 +168,10 @@ export function SelectionBar({
               {onFocus === undefined ? null : (
                 <Button
                   size="icon-sm"
-                  variant="ghost"
+                  variant="quiet"
                   aria-label={focusLabel}
                   title={focusLabel}
-                  className="shrink-0 text-muted-foreground"
+                  className="shrink-0"
                   onClick={onFocus}
                 >
                   <FocusIcon aria-hidden className="size-3.5" />
@@ -169,10 +179,10 @@ export function SelectionBar({
               )}
               <Button
                 size="icon-sm"
-                variant="ghost"
+                variant="quiet"
                 aria-label="Clear selection"
                 title="Clear selection"
-                className="shrink-0 text-muted-foreground"
+                className="shrink-0"
                 onClick={onClear}
               >
                 <XIcon aria-hidden className="size-3.5" />
@@ -191,7 +201,7 @@ export function SelectionBar({
         >
           <Button
             size="sm"
-            variant={root ? 'outline' : 'default'}
+            variant={root ? 'secondary' : 'primary'}
             onClick={onActivate}
           >
             {root
@@ -203,7 +213,7 @@ export function SelectionBar({
                 : 'Open'}
           </Button>
           {onChanges === undefined ? null : (
-            <Button size="sm" variant="outline" onClick={onChanges}>
+            <Button size="sm" variant="secondary" onClick={onChanges}>
               View changes
             </Button>
           )}
@@ -242,20 +252,11 @@ export function SelectionBar({
         )}
       </div>
       {onChanges === undefined ? null : (
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-9 shrink-0 px-3.5 max-sm:h-10 max-sm:px-3"
-          onClick={onChanges}
-        >
+        <Button variant="secondary" className="shrink-0" onClick={onChanges}>
           <Short wide="View changes" narrow="Changes" />
         </Button>
       )}
-      <Button
-        size="sm"
-        className="h-9 shrink-0 px-3.5 max-sm:h-10 max-sm:px-3"
-        onClick={onActivate}
-      >
+      <Button className="shrink-0" onClick={onActivate}>
         {onChanges === undefined ? (
           action
         ) : (
@@ -265,10 +266,10 @@ export function SelectionBar({
       {onFocus === undefined ? null : (
         <Button
           size="icon"
-          variant="ghost"
+          variant="quiet"
           aria-label={focusLabel}
           title={focusLabel}
-          className="size-9 shrink-0 text-muted-foreground max-sm:size-10"
+          className="shrink-0"
           onClick={onFocus}
         >
           <FocusIcon aria-hidden className="size-4" />
@@ -277,9 +278,9 @@ export function SelectionBar({
       {root ? null : (
         <Button
           size="icon"
-          variant="ghost"
+          variant="quiet"
           aria-label="Clear selection"
-          className="size-9 shrink-0 text-muted-foreground max-sm:size-10"
+          className="shrink-0"
           onClick={onClear}
         >
           <XIcon aria-hidden className="size-4" />
@@ -319,13 +320,13 @@ function FindingList({
       <PopoverContent
         side="top"
         align="start"
-        className="max-h-80 w-[min(28rem,calc(100vw-2rem))] gap-0 overflow-y-auto p-1"
+        className="max-h-80 w-[min(28rem,calc(100vw-2rem))]"
       >
-        <ul className="flex flex-col">
+        <ul className="flex flex-col gap-3">
           {findings.map(({ message, where }, index) => (
             <li
               key={`${index}\0${where}`}
-              className="flex flex-col gap-1 rounded-md px-2.5 py-2 text-xs"
+              className="flex flex-col gap-1 text-xs"
             >
               <span className="leading-snug text-foreground">{message}</span>
               <span className="font-mono text-[11px] [overflow-wrap:anywhere] text-muted-foreground">

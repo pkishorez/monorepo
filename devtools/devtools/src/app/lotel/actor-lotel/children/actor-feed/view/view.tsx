@@ -1,7 +1,5 @@
 import { useCallback, useMemo } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import {
   discoverAttributeKeys,
   discoverAttributeValues,
@@ -69,7 +67,7 @@ export function Body({
         groupBy={model.groupBy}
         onGroupByChange={(groupBy) => send({ _tag: 'Grouped', groupBy })}
       />
-      <div className={cn('min-h-0 flex-1 overflow-auto', scrollbarStyles)}>
+      <div className="min-h-0 flex-1 overflow-auto">
         <TraceFeed
           traces={listing.traces}
           allSpans={spans}

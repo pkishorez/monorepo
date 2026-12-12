@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../../devtools/monoverse/schema.json",
+  "ignore": ["**/tests/**", "**/*.test.ts"],
+  "areas": {
+    "src": {
+      "preset": "kabuki",
+      "doors": [
+        {
+          "path": "src/plugin.ts",
+          "reason": "The ui/ calls the Plugin this defines and the server/ serves it, so both name it."
+        },
+        {
+          "path": "src/actions.ts",
+          "reason": "The shapes of each action, and the limits on a name, are what the ui/ and the server/ agree on."
+        },
+        {
+          "path": "src/tables.ts",
+          "reason": "The server/ keeps its rows in these tables, and the ui/ edits a bot in the same shapes: its apps, schedule and web access."
+        }
+      ]
+    }
+  }
+}

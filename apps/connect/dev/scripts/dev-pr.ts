@@ -180,7 +180,6 @@ const fromPreview: NodeJS.ProcessEnv = {
   NODE_OPTIONS: '--conditions=@kestack/source --import=tsx',
   KE_CONNECT_DEV_HOME: join(DEV, home),
 };
-delete fromPreview['KE_PLUGIN_SOURCES'];
 delete fromPreview['KE_CONNECT_CLOUD'];
 
 const child = spawn(
@@ -191,7 +190,7 @@ const child = spawn(
     'exec',
     'tsx',
     'src/dev-real.ts',
-    'serve',
+    '--name',
     name,
     '--cloud',
     cloud,

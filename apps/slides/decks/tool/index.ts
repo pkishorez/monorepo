@@ -1,6 +1,3 @@
-// The toolchain agents use to make Decks: a dev server with hot reload for checking a
-// Deck in a browser, and a build that writes the finished Deck the Slides app plays.
-// It runs from the repo only; the app itself never compiles a Deck.
 import {
   cpSync,
   existsSync,
@@ -28,7 +25,6 @@ const isBare = (id: string) =>
   !id.startsWith('\0') &&
   !id.includes(':');
 
-// The Decks folder has no node_modules: bare imports from a Deck resolve from this app.
 const fromTheApp = (root: string): Plugin => ({
   name: 'slides:from-the-app',
   enforce: 'pre',
@@ -100,7 +96,6 @@ const shared = (root: string): InlineConfig => ({
   resolve: { dedupe: ['react', 'react-dom', 'three', 'motion'] },
 });
 
-/** Writes `<root>/<id>/dist`: the Deck as plain files, ready for the Slides app. */
 export const buildDeck = async (root: string, id: string) => {
   own(root);
   find(root, id);
@@ -129,7 +124,6 @@ export const buildDeck = async (root: string, id: string) => {
   return join(root, id, 'dist');
 };
 
-/** A Vite dev server with hot reload over every Deck, for checking one in a browser. */
 export const devDecks = async (root: string, port = 4711) => {
   own(root);
   const css = styles(root, [root]);
@@ -200,7 +194,6 @@ const slugOf = (name: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 48) || 'deck';
 
-/** Copies the starter into a new Deck folder named after `name`, and returns its id. */
 export const newDeck = (root: string, name: string) => {
   own(root);
   const base = slugOf(name);

@@ -38,7 +38,7 @@ in-process Transport for a socket) is a driver, not a Fake.
 ## The shape of a Fake
 
 A Fake is `Fake.make` from
-[`@kestack/kabuki/fake`](../packages/kabuki/README.md), in plain Effect: no
+[`@kestack/kabuki/fake`](../foundation/kabuki/README.md), in plain Effect: no
 Actor, no DevTools, no RPC.
 
 ```ts
@@ -89,7 +89,7 @@ databases) is kept in IndexedDB as in real mode.
 ## Driving it from DevTools
 
 The page shows no controls of its own. Give the FakeWorld to
-[`@kestack/devtools-kabuki`](../devtools/devtools-kabuki/README.md)
+[`@kestack/devtools-kabuki`](../devtools/kabuki/README.md)
 (`KabukiDevtools` and `connect`, each with `world`), and the Inspector
 drives it, beside the app or in DevTools:
 
@@ -108,7 +108,7 @@ drives it, beside the app or in DevTools:
 
 Every fake module carries the mark `kestack-fake` in its code (a log line
 its Layer writes). The Web Platform's `noFake`
-(`platforms/web-platform/src/app/no-fake/`) fails a production build any of
+(`platform/web-platform/src/app/build/no-fake/`) fails a production build any of
 whose chunks carries the mark, a lazy one too. It cannot be turned off, so
 an app imports its fake wiring only behind `import.meta.env.DEV` and its
 fake mode flag, and a production build drops it.

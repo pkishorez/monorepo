@@ -1,4 +1,4 @@
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { FolderOpenIcon, RotateCwIcon } from 'lucide-react';
 
 import { Problem } from './shared/index.js';
@@ -22,7 +22,7 @@ export function CannotOpen({
       problem={problem}
       path={root}
     >
-      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+      <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
         <RotateCwIcon />
         Try again
       </Button>

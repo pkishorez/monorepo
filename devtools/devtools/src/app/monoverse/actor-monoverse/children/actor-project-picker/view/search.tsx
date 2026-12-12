@@ -1,4 +1,4 @@
-import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { SearchIcon, XIcon } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { keepFocus } from './trail.js';
@@ -60,9 +60,9 @@ export function Search({
         data-lpignore="true"
         className="size-full bg-transparent pr-11 pl-10 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/80 pointer-coarse:text-base"
       />
-      <div className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center">
+      <div className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center text-muted-foreground">
         {loading ? (
-          <Spinner className="size-3.5 text-muted-foreground" />
+          <Spinner />
         ) : (
           query !== '' && (
             <button

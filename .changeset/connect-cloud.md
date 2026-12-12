@@ -2,85 +2,63 @@
 '@kestack/connect-cloud': patch
 ---
 
-Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer sends its Heartbeat, every Official Plugin's Versions, and the Hub, Connect's web UI. The Hub is being rebuilt: for now it signs you in, connects your Computers and turns their Plugins on and off.
+Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heartbeat every Computer sends, every Plugin's door and the MCP Bot uses, and it is the only one that knows how to reach a Computer.
 
 **Breaking**
 
-- The Hub, once the Connect App, is being rebuilt from its root, one Actor at a time. For now it is only the Device.
-- The Device checks who is signed in on this browser and signs in with Google.
-- It shows each Account still signed in on this browser as a card, and says why a sign-in failed.
-- Once signed in, it shows your Computers. With none yet, it shows the command that connects one, and waits for it.
-- A theme menu and an account menu sit in the Computers bar on a phone and at the foot of the rail on a wider screen: switch accounts, add one, sign out of one or all, and pick a theme, which closes the menu.
-- A tab bar runs along the foot of a phone, and becomes a rail on a wider screen. Each Plugin in use has its own tab. An official Plugin on several Computers is one tab. The Computers tab, a settings icon, stays at the right end, and each new Plugin's tab is added after the last from the left. With one Plugin, its capsule fills with the current tab, as the Computers circle does, instead of ringing it. The Hub remembers each Account's last tab on this browser.
-- A Plugin's tab shows its page in a frame from the Plugin's own address, at full height. On an iPhone Home Screen app, page titles are no longer blurred under the status bar, and a Plugin's page leaves no gap above the tab bar: the page's shell marks it `data-framed`, and its `--safe-*` variables are 0 there.
-- The Computers tab lists each Computer: online or last seen, and every Plugin it can run, each on with its Status or off. A Plugin runs at most once on a Computer. From it you turn a Plugin on or off, stop, start or restart it, pick its Runner, rename the Computer or remove it. A change shows at once, and if Cloud refuses it, it is taken back with the reason. Each list of Plugins is a plain list inside the screen's 16px margin, with hairlines that stop at the margin and no card around it. A Plugin you turn on slides into its list, and the one it leaves slides out.
-- The official Plugins of before are gone. Todos is the only Official Plugin for now.
-- The settings tab, a settings icon at the right end of the tab bar, now has two tabs at its top: Computers and Hub. The Hub remembers which of the two each Account last chose. A tab remembered as App opens the first Plugin instead.
-- The tab bar and the settings page are web-platform's `TabBar`, `Page` and `Header` blocks.
-- Swipe left or right anywhere on the settings tab's content to move between Computers and Hub. The content follows your finger, and scrolling up and down still works.
-- The Hub tab shows the build of Connect this page runs, by its short commit, and when it was deployed: tap the row for the exact time. When Cloud serves a newer build, it shows that one too.
-- The Hub tab says whether Connect is up to date. When a newer build is waiting, it says so, with a Reload button.
-- The Hub tab lists each Plugin in use with its Version: its short hash, its line and the Minimum CLI it needs. It says that a Plugin UI loads its latest Version each time it opens, while the frame around it ships with Connect.
-- You will be asked for your Account once more after this release. The Account last signed in now lives in IndexedDB `connect:device`.
-- Every database the Hub keeps is listed in one place. An Account's databases are deleted once it is no longer signed in on this browser.
-- The old `connect` database is deleted the first time the Hub opens.
-- The Cloud API now answers under `/rpc`: the Heartbeat at `/rpc/heartbeat` and the Hub's calls at `/rpc/app`. This puts the Hub on the Worker's own origin.
-- Update the CLI. An older one calls the old `/heartbeat` and reaches nothing.
-- The Heartbeat is now v6. It carries one Status per Plugin; an older one's Statuses keep only each Plugin's `default`. Its Local Plugins are dropped.
-- The Heartbeat's answer is now v4. It lists the Plugins the Computer runs, each with its Runner, whether it runs, and its Version with the Minimum CLI it needs.
-- A Version is served by Cloud as `plugin.json` and the files it names, not single files under `/releases/`.
-- Cloud serves `/registry/packages/<hash>/<file>` from the R2 bucket `connect-packages-<stage>` (`PLUGIN_PACKAGES`), which keeps its name.
-- The Minimum CLI is 0.0.7, the first CLI that reads Versions this way. It is read from `minCli` in the connect package's `package.json`, and the Worker's env is `MIN_CLI`.
+- One Worker serves the Hub on `connect.<zone>` and every Plugin's door on `<plugin>-plugin.<zone>`, branching on the host; the wildcard DNS record is in the main stack. A PR or demo stage puts its stage after `-plugin`, `<plugin>-plugin-<stage>.<zone>`, so one route, `*-plugin-<stage>.<zone>/*`, serves every Plugin added there. Cloud keeps no Plugin files.
+- The Cloud API answers under `/rpc`: the Heartbeat at `/rpc/heartbeat` and the Hub's calls at `/rpc/app`, which refuses a Plugin door's origin with 403, so a Plugin UI cannot act as you through your cookie. Update the CLI: Cloud answers only CLI 0.0.7 or newer, read from `minCli` in the CLI's `package.json` into the Worker's `MIN_CLI`.
+- `./app` is removed; `./server` is `src/worker`, exporting `serveOver`, `serve` and `cloudTable`, stored as `connections`. `./client` exports `CloudClient`. Cloud no longer imports the CLI: what they share is in `@kestack/connect-protocol`.
+- You will be asked for your Account once more. The Account last signed in lives in IndexedDB `connect:device`, and the old `connect` database is deleted.
 
-**Minor**
+**The Worker**
 
-- Cloud keeps, per Computer, the Plugins it runs, each with its Runner and whether it runs, and the Plugins its User turned off. A Computer stored before keeps only each Plugin's `default` Instance, and the defaults its User deleted are turned off (`connections` v8).
-- Every Plugin of the Collection that is on by default is on every Computer, unless its User turned it off there.
-- The Hub's calls turn a Plugin on, with a Runner, and off, stop and start it, and list a Computer's Plugins: `TurnOn`, `TurnOff`, `Stop`, `Start` and `Plugins`. They also list the `Collection`.
-- Each User has a Collection: the Official Plugins, and Yours, the ones they Uploaded. Yours are private, kept per User in the new `ownPlugins` table with their latest and previous Version, and their files in the same bucket under `own/<owner tag>/`.
-- The Upload API at `/rpc/upload`, which only the CLI calls, with no Origin and its version header, holds `Upload`, `Yours` and `Delete`. Its contract is the CLI's `@kestack/connect/upload`.
-- `Upload` takes a built Plugin's files and `force`, and keeps it as the newest Version of one of Yours: `{ name, id, hash, owner, fresh }`. It is refused `UploadRefused` with why when the files are not a Plugin or weigh more than 10 MB, the name can't name a Plugin UI or is longer than 51 characters, it is an Official Plugin's, or its `tables.json` breaks a table an earlier Version stored, naming the table, entity and change.
-- Cloud diffs each table against every snapshot any Version of that Plugin stored, kept even after it is deleted, with std-toolkit's snapshot diff. A forced Upload that breaks is kept `fresh`, its snapshots starting the list afresh, and the Heartbeat says so in its Version. A Version with no `tables.json` has no tables to check.
-- `Yours` lists them, each with its id, title, about, hash, owner tag, whether it is fresh and when it was Uploaded. `Delete` deletes one by name or id: it stops on every Computer and its files go, but its data stays on each Computer. The Hub deletes one with the `./app` `Delete`, refused `PluginNotFound` when it isn't Yours.
-- Each of Yours is on by default on every Computer, at its latest Version, by its Plugin id, `<name>--<owner tag>`, and turned off per Computer like an Official Plugin. An Official Plugin of the same name is a second Plugin with its own data. The CLI reads its files at `/own/<owner tag>/registry/packages/<hash>/<file>`.
-- A Plugin UI of Yours is at `[<stage>-]<plugin>--<owner tag>-plugin.<zone>`. The page server serves it, `/rpc/reach` answers it only for its owner, and it may not make the Hub's calls.
-- The Hub's Computers tab lists the Collection in two groups, Official and Yours, to turn on per Computer, and Yours on their own with Delete, after a confirm. One of Yours in use gets a tab like an Official Plugin.
-- In fake mode, the `computers` fake's `GiveYours` control Uploads a Plugin of your own, and Stories list, turn off and delete it.
-- These calls refuse an unknown Plugin with `PluginNotFound`, and a Plugin that is off with `PluginOff`. Turning on a Plugin already on changes its Runner.
-- The Catalog is read from each Plugin's Version Log, `versions.json`. Each entry has its `minCli`, `about` and `mcp`.
-- Each `Collection` entry gives its `title`, what it `uses` and its `owner` tag, none for an Official Plugin.
-- The Heartbeat's answer lists every Computer of the User with its Plugins. For each Plugin it gives what it is about, whether it has an MCP, and its Status. The CLI builds the Directory from this.
-- `./app` is the contract of the Hub's calls, with `APP_PATH`. `Connection` is v7, with `plugins`, and `CollectionPlugin`, stored as `CatalogPlugin`, is v5, with `minCli` and `owner`. The stored `OwnPlugin` is v2, with each Version's `fresh` and every table snapshot seen.
-- `./server` exports `serveOver`, `serve` and its table `cloudTable`, stored as `connections`.
-- `./client` exports `CloudClient`.
-- `/rpc/version` returns the commit the Worker runs and `deployedAt`, when it was deployed.
-- The Hub's own build carries the deployed commit, from `CONNECT_COMMIT`, so it matches `/rpc/version`.
-- The `Collection` call gives each Plugin's Version `line`.
-- In fake mode, a `versions` fake holds the build the page runs and the one Cloud serves. Its controls put out a newer build, finish downloading it, finish a reload, and make the version check slow or unreachable.
-- The `Collection` call gives each Official Plugin's `title` and what it `uses`, read from its Version at deploy.
-- The Cloud API at `/rpc/reach` answers a Plugin UI, from its own origin `[<stage>-]<plugin>-plugin.<zone>`, signed in. A host with anything but an owner tag in it is no Plugin UI. It gives where the Plugin's Version is and each Computer it may reach, with a plugin key and the Plugins it uses there.
-- A page of another stage or zone, or any other origin, is refused 403 before the call is read. A call with no page origin is refused `NotAPage`.
-- Requests to a Plugin UI's host, or under `/plugin-page/` with `ke-connect-page`, are handed to the page server.
-- The page server answers each Plugin UI on its own origin: the shell at any route, the page's script, styles and shared chunks under `/assets/` (kept a year), `/sw.js`, `/manifest.webmanifest` and `/icon.svg`. The shell is the Plugin's title, Connect's theme and the page runtime; a frame from anywhere but Connect is refused.
-- The shell says what's wrong when it can't show a Plugin: opening, signed out, offline, no Computer runs it yet, its Computer can't be reached, or it failed. It lends the Plugin Connect's React, Effect, Kabuki, gesture and Web Platform modules, and its toasts and confirm dialog.
-- The service worker keeps the shell and its files, so a page added to the Home Screen opens offline.
-- The same Worker serves the Hub, a Kabuki Start app on the Web Platform.
-- The deploy publishes every Official Plugin's latest Version to R2.
-- The deploy deletes every Version that is not a Plugin's latest or previous.
-- `pnpm dev` runs the Hub in fake mode.
-- `pnpm dev:real` runs the Worker under `alchemy dev`.
-- In fake mode, every moment of the Device is a Story. There are five starting points: first visit, sign-in service slow, offline, already signed in, and already signed in with the sign-in service slow.
-- The last three start with data another Account left behind. They check that this data is kept until the signed-in Accounts are confirmed, then deleted.
-- DevTools plays a Story with a click, an agent with `kabuki_play`, and `pnpm test` plays them all.
-- The `accounts` fake has new controls: another tab signs in, a sign-in ends, the tab is shown again, and the sign-in service is slow or unreachable.
-- The `accounts` fake remembers nothing while a Story plays.
-- A new `databases` fake shows the databases kept. Its LeaveData control leaves an Account's data behind.
-- Each pull request gets its own Connect.
-- Production Connect deploys only while the repository variable `CONNECT_PROD_DEPLOYS` is `on`, and only once the CLI it expects is on npm as latest, and installs and runs.
+- The Heartbeat (report v8, answer v6) carries the Computer's kind, its Tunnel URL and Computer Key, and each Plugin's Status, Version, title, `reach` and any update not taken, kept with the Computer (`connections` v10). Its answer is the Plugins the Computer runs, each with its Source, whether it is on and runs, its Runner and a Credential signed with the Computer Key for ten minutes.
+- Each User has a Plugin list, one D1 row per name: its Source, whether it is official (only Connect's own `bot`, worked out from its Source), and the Computers it is off on. A new account starts with no apps: a Plugin is on the list only once you add it, Todos too, as `github.com/pkishorez/monorepo#todos`. The Hub's calls are `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop` and `Start`, refusing an unknown Plugin with `PluginNotFound` and one that is off with `PluginOff`.
+- A Plugin door serves its shell and service worker, its `ui.mjs`, `ui.css` and assets from the online Computer with the newest Version, `GET /computers`, `GET /connect/computers` (`{ account, computers, ui }`: the account signed in, the same Computers, each with the Version it runs, and the Version it serves the UI of), the Tidy page at `/connect/tidy` (no sign-in needed, framed only by its Hub, it hands the Hub's Plan to the Plugin's own `tidy`), and `/c/<computer>/<rest>`: only for you, signed in, from the Plugin's own origin, to a Computer of yours the Plugin is on. It signs the forward with the Computer Key and streams it to `/plugins/<plugin>/<rest>` on its Tunnel; no cookie goes either way. Errors are 401, 403, 404, 502 or 503 with a JSON `_tag`. Signed out, it sends you to the Hub, which brings you back only to a door of its own zone and stage. Its service worker keeps the shell and UI files from the moment it installs, serves them when the network fails or the door answers 5xx, so a Plugin opens offline from its last copy instead of a 503, and the kept UI files on 401; any navigation it cannot fetch opens the kept page, and it never keeps `/connect/*`.
+- A Plugin's page reloads itself, inside the Hub or on its own, once its door serves the UI of another Version: `/connect/computers` names it in `ui` and each UI file in `x-connect-version`. It fetches the new UI first, reloads at most once per Version in a tab, and never offline. The shell marks the page's root with what it loaded and how its update stands, for the About screen.
+- Each app installs on its own from its own address: the door serves `/connect/manifest.webmanifest` (standalone at `/`, in the Hub's colours, titled as its Computers title it) and icons it draws from the Plugin's name, as SVG and as 192, 512, maskable 512 and Apple 180 PNGs, all without sign-in. Its page carries the manifest link and the Home Screen tags.
+- `connect.<zone>/mcp` is one MCP over every Plugin, each tool named `<plugin>__<tool>` with a `computer` argument, and a `computers` tool. It takes only a Plugin's Credential: Connect's own `bot` sees every Plugin, any other only itself. MCP tokens, each Plugin's own `/mcp` and `/mcps` are gone, so an agent outside Connect cannot use your apps.
+- `/rpc/version` returns the commit the Worker runs and when it was deployed.
+
+**The Hub**
+
+- One Kabuki tree in `src/hub/`, on the Web Platform's `TabBar`, `Page`, `Header` and `IFrame`. It signs you in with Google, shows each Account still signed in on this browser, and says why a sign-in failed.
+- Tabs along the foot of a phone, a rail on a wider screen: Computers, one tab per app, and Settings. It remembers each Account's last tab across reloads.
+- Computers groups **By app**, the default, or **By Computer**, and remembers the choice for each Account in its Listing, offline too. By app: each app on the list with its glyph, **Open**, which opens the app's own page in a new tab, where it installs on its own, and each Computer it is on with its dot and status, or that no Computer has it on. By Computer: each Computer, online or when last seen, and its kind; under it, each app with its Status, a held update and why, and Stop or Start. Rename or remove a Computer from its menu. With none yet, it shows the command that connects one; with no apps yet, either grouping says to add one with `ke-connect add`.
+- Each app turned on somewhere has a tab: its page in a frame from its door, kept open while you switch tabs, or, when no Computer runs it, where it is and why. A dot shows a failed or offline app.
+- Settings: Apps, each on or off per Computer, add one by its GitHub address, remove one; Account, switch or add Accounts and sign out; Device, the theme, the build and where a newer one is, what Connect keeps on this device (the browser's estimate, then who is signed in, the app pages opened and each account's Listing, with sizes), whether the browser keeps it for good with a button to ask, a row per app that opens its About screen at `<door>/?about`, and "Clear Connect's data on this device", which, after a confirm step, deletes every Listing here and reloads; each app clears its own data from its About screen.
+- A change shows as pending until Cloud answers, and a refusal shows its reason, to retry or dismiss. When Cloud stops answering, the last answer stays under a banner.
+- The Hub keeps each account's Listing, its Computers, their apps, its last tab and how its Computers tab is grouped, in IndexedDB `connect:replica`, so a reload offline shows the last one under "This browser is offline.". It asks Cloud for it as that account only, with `expect-user`, and only while the account is verified and the browser online. Once an account is no longer signed in here, its Listing is deleted.
+- The Hub remembers which Plugin doors each account opened, in `connect:doors`, and tells them what to forget through their Tidy page: the Computers an account keeps a Plugin on, from a fresh Listing only, and the accounts still signed in, naming only those that opened that door. Offline, nothing is deleted and no Plan is sent; owed Plans go once a door answers.
+- The Hub reloads into a new build as soon as its service worker has it, with no prompt or button, at most once per build in a tab: if the new build never takes over, the page keeps running.
+- Inside Connect's iOS and Android apps (`@kestack/connect-app`), the Hub signs in through the system's sheet, which comes back on `app.kishore.connect`, and says when the app is older than its `minBuild`.
+- A Plugin's page follows the Hub's theme, through the `kui-theme` cookie the zone shares, and on an iPhone Home Screen leaves no gap above the tab bar.
 
 **Patch**
 
-- Signing in, leaving for Google and coming back with Back now works again.
-- You can pick an Account while Google is opening.
-- Each attempt to add an Account is tied to that Account.
-- When R2 cannot read a Version's file, the answer is a 503 with the Hub's CORS headers. Before, it was an error the Hub could not read.
+- `pnpm dev` runs the Hub on fakes, every moment of it a Story that DevTools, an agent with `kabuki_play` and `pnpm test` can play; `pnpm dev:real` runs the Worker under `alchemy dev`.
+- Each pull request gets its own Connect. Production deploys only while `CONNECT_PROD_DEPLOYS` is `on`, and only once the CLI it expects is on npm as latest.
+- An app's tab opens its page while its Computers are offline, so it shows what it kept on this device.
+- An app's page that kept a copy of its UI naming no Version, as one kept while its Computer had not said its Version yet, fetches the served one and reloads into it once, instead of running the old copy for good.
+- The Hub ships its icons, the Connect mark on a dark tile, so Android's Chrome offers to install it.
+- The Hub tells each app's frame the room its edges must keep clear of the screen, so an app no longer leaves the home indicator's room above the tab bar.
+- Inside Connect's apps, the Hub answers an app's frame on the Phone line: taps, notifications while Connect is in the background, and downloads the phone keeps even with Connect closed, each kept to that app and Account. Tapping a "Ready offline" notification opens that app.
+- The door signs File links, `POST /connect/link` from an app's own origin, signed in, and serves them at `GET|HEAD /connect/file/<token>` with every check a cookie request gets, Range included.
+- A link another app on the phone shares opens "Open in…" with the apps that take links, last used first, or goes straight to the only one; it waits until an app has it. The report and `connections` (v11) carry `takesLinks`.
+- Choosing a tab ticks and turning an app on or off taps on a phone; a refusal is felt.
+- Every app on your list opens offline on this device, even one you have not opened yet: Connect has each app's code kept in the background, and again when it updates. Settings shows "Opens offline" on each. An app keeps its code itself, whole, at its own address, so a dropped line can't mix two Versions, and the iOS app's limit of three service workers no longer matters (ADR 0055).
+- Settings says "Up to date" after a deploy that changed only Cloud. It compared commits, so it showed "Downloading the newest build…" for good with nothing to download. `/rpc/version` now also gives `build`, the app it serves.
+- With Settings open, a newer build starts downloading as soon as Cloud has it. It waited until the app was next opened, or up to an hour.
+- An app's tab keeps Connect's logo, busy, until the app has drawn, where the loader used to leave a blank page behind. One that draws at once, as a page kept on this device does, just fades in. A page that can't start says so, with "Try again", and tries again by itself once its app runs (ADR 0054).
+- An open app stays open while it restarts, fails or is stopped. It used to close and lose your place. The Hub draws nothing under it: the line under the app's own title says what is wrong.
+- An app that can't open yet says why in one message, with one button, at the place the app's own messages show, so nothing moves as it opens.
+- An app turned on from Settings fills its tab. Its page was measured while out of sight, so it kept the notch's room a second time.
+- Settings: Apps, Account and Device each scroll on their own under tabs that stay put. A short one no longer scrolls into blank space because another is long.
+- Connect asks Cloud far less, so it costs far less to run. An open app or the Hub asks once, then hears each Computer on a line that stays open, at `/c/<computer>/live` and `/rpc/live/<computer>`. A Status or a Computer going away shows as it happens (ADR 0058).
+- A change in the Hub reaches its Computers at once: Cloud asks them to report, at `/plugins/connect/report`.
+- A Computer counts as online for 11 minutes after its last Heartbeat. An app's UI and its tools come from the next Computer when the newest does not answer.
+- `HubApi` has `Listing`, the Computers and the Plugin list in one call.
+- On a deployed stage, Cloud checks sign-ins over a service binding to the Auth Worker.
+- An app's page opened at its own address, outside the Hub, says it is opening, or why it can't open with Try again. It used to stay blank when no Computer was online.
+- On a phone the Hub hides its tab bar while an app says it needs the whole screen, and shows it again when the app is done, reloads, or another tab is picked.

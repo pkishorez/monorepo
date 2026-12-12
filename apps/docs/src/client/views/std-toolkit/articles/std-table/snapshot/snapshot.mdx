@@ -1,0 +1,101 @@
+import { program } from './run/changes.ts';
+import { DiffPicture } from './components/diff-picture.tsx';
+
+Setup refuses a breaking change, but only when it finally meets the data:
+on a server after a deploy, or on a reader's phone. You'd rather find out
+in a test, before anyone merges the change. This page gives you that
+test.
+
+## Why the types can't catch it
+
+Say you shipped Task at v1, and people saved tasks. Now, instead of
+[adding a version](/std-toolkit/adding-a-version), you write `priority`
+straight into v1.
+
+It compiles. Your tests pass. And every task saved at v1 no longer reads,
+because none of them has a priority.
+
+TypeScript only knows today's code. It doesn't know what you shipped.
+
+## A snapshot remembers what you shipped
+
+A **table snapshot** is that missing memory. It's plain JSON describing
+your table: its keys and indexes, the entities it holds, and every
+version of every shape they use.
+
+Compare the snapshot you shipped with the one you're about to ship, and
+every difference gets a verdict. They're the four you met on [Table
+mode](/std-toolkit/table-mode): safe, requires-backfill, breaking and
+unverifiable.
+
+<Picture caption="A new version is safe. An edited version is breaking. A new index needs a backfill. Only the line that changed moves.">
+  <DiffPicture />
+</Picture>
+
+## capture and diff
+
+`TableSnapshot` comes from `@kestack/std-toolkit/snapshot`. Three calls do
+the work:
+
+```ts
+const changes = TableSnapshot.diff(shipped, TableSnapshot.capture(board));
+console.log(TableSnapshot.renderChanges(changes));
+```
+
+`capture` reads a made table, and every entity it holds, into a
+snapshot. The same snapshot is always at hand as `StdTable.snapshot(board)`.
+`diff` compares two snapshots and returns one change per difference, each
+with its verdict in `impact`. `renderChanges` writes them out for a
+person.
+
+## See it run
+
+One table you shipped, and three ways the next release could change it.
+Open the first line to see what a snapshot holds. Then open each change
+to see what the diff found and why.
+
+<Run program={program} caption="Adding v2 is safe. Writing priority into v1 is breaking: v1 changed after rows were saved under it. A new index needs a backfill.">
+
+```ts file=./run/changes.ts
+
+```
+
+</Run>
+
+## The test that ships with your table
+
+You don't call `diff` by hand. You keep the shipped snapshot as a file in
+your repo, and one test compares against it:
+
+```ts
+import { expectTableShippable } from '@kestack/std-toolkit/snapshot/vitest';
+import { it } from 'vitest';
+import { board } from '../src/board.js';
+
+it('keeps the table safe to ship', async () => {
+  await expectTableShippable(board, './fixtures/table.snapshot.json');
+});
+```
+
+It fails, listing every reason, when a change is breaking against the
+file, when a stored version no longer upgrades to the latest, when a
+migration would move a row to another key, or when the file is out of
+date.
+
+`vitest -u` writes the new snapshot, but only for a change that keeps
+stored rows readable. Nothing accepts a breaking change. Undo the edit
+and add a version, or move the data to a new table name.
+
+A test can be skipped, so it isn't the only check. Every table keeps the
+snapshot its rows were saved under, and setup or a deploy compares
+against that. The test is just the earliest, and the cheapest place to
+find out. For a table in a Durable Object or a browser, which no deploy
+sees, it's the only check before your code is live.
+
+<Callout title="Remember">
+  Commit a snapshot and test against it. A breaking change then fails in CI,
+  long before it can strand a single row.
+</Callout>
+
+One last thing a table can do: save several changes as one. Next,
+[Transactions and scan](/std-toolkit/transactions).

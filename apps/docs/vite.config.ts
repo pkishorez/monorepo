@@ -9,15 +9,12 @@ import { remarkDocs } from './mdx/remark-docs.ts';
 
 export default defineConfig({
   server: {
-    // Accept the Host headers the portless proxy and its Tailscale share forward during dev.
     allowedHosts: ['.docs.kishore.computer', '.ts.net'],
   },
   plugins: [
-    // Before React's plugin, so it sees each page as the JSX MDX compiles it to.
     {
       enforce: 'pre',
       ...mdx({
-        // GitHub's Markdown: tables, above all.
         remarkPlugins: [remarkGfm, remarkDocs],
         rehypePlugins: [
           [
@@ -25,10 +22,7 @@ export default defineConfig({
             {
               themes: { light: 'github-light', dark: 'github-dark' },
               defaultColor: 'light',
-              // Left unset, Shiki loads all of its ~200 grammars on the first page.
               langs: ['sh', 'ts', 'tsx'],
-              // A block that includes a file is named after it: a Demo's tab,
-              // and where it sits in a demo page's tree of Files.
               parseMetaString: (meta: string) => {
                 const file = meta.match(/file=(\S+)/)?.[1];
                 return file
@@ -43,8 +37,6 @@ export default defineConfig({
         ],
       }),
     },
-    // Kabuki Start on Cloudflare, and a PWA whose icons are the ones
-    // public/ holds by name.
     app({
       name: 'ke stack',
       platform: cloudflare(),

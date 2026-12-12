@@ -1,0 +1,35 @@
+import { Effect, Schema } from 'effect';
+import { check, promise } from '../../../core/__tests__/promise.ts';
+import { ValueESchema } from '@kestack/std-toolkit/eschema';
+
+const Theme = ValueESchema.make('Theme', Schema.String)
+  .evolve('v2', Schema.Literals(['light', 'dark']), (text) =>
+    text === 'night' ? 'dark' : 'light',
+  )
+  .build();
+
+promise({
+  title:
+    'A versioned value nested in a row upgrades to its latest version on its own',
+  description:
+    'ValueESchema stores `{ _v, _value }`; a v1 envelope reads as the v2 value and writes back as a v2 envelope.',
+  prepare: Effect.gen(function* () {
+    const stored = { _v: 'v1', _value: 'night' };
+    yield* check('the schema is at v2', Theme.latestVersion === 'v2');
+    return { stored };
+  }),
+  act: ({ stored }) =>
+    Effect.gen(function* () {
+      const read = yield* Schema.decodeUnknownEffect(Theme.schema)(stored);
+      const written = yield* Schema.encodeEffect(Theme.schema)(read);
+      return { read, written };
+    }),
+  verify: ({ read, written }) =>
+    Effect.gen(function* () {
+      yield* check("'night' migrates to 'dark'", read === 'dark');
+      yield* check(
+        'it is written back as a v2 envelope',
+        written._v === 'v2' && written._value === 'dark',
+      );
+    }),
+});

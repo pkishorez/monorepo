@@ -1,0 +1,290 @@
+import type { StatusTone } from '@kestack/connect-protocol/heartbeat';
+import type { InstanceOf } from '@kestack/kabuki/types';
+import {
+  attemptOf,
+  type Change,
+  type Computer,
+  type ComputerPlugin,
+  failureOf,
+  pendingOf,
+  type Plugin,
+  shownOf,
+  titleOf,
+  type Write,
+} from '../../../../logic/shared/index.ts';
+import type { ComputersShape, Release } from './shape.ts';
+
+interface Held {
+  readonly data?:
+    | {
+        readonly releases?: { readonly value: ReadonlyArray<Release> | null };
+      }
+    | undefined;
+}
+
+type Self = Pick<InstanceOf<typeof ComputersShape>, 'model' | 'props'> & Held;
+
+export interface Failed {
+  readonly id: string;
+  readonly change: Change;
+  readonly attempt: string;
+  readonly reason: string;
+}
+
+export interface AppRow {
+  readonly plugin: string;
+  readonly title: string;
+  readonly tone: StatusTone;
+  readonly stale: boolean;
+  readonly line: string;
+  readonly why: string | null;
+  readonly running: boolean;
+  readonly busy: boolean;
+  readonly removing: boolean;
+  readonly update: string | null;
+  readonly failure: Failed | null;
+}
+
+export interface AddRow {
+  readonly plugin: string;
+  readonly title: string;
+  readonly about: string;
+  readonly adding: boolean;
+  readonly failure: Failed | null;
+}
+
+export interface ComputerRow {
+  readonly id: string;
+  readonly name: string;
+  readonly reported: string;
+  readonly kind: string | null;
+  readonly online: boolean;
+  readonly lastSeen: number;
+  readonly outdated: boolean;
+  readonly usable: boolean;
+  readonly tone: StatusTone;
+  readonly removing: boolean;
+  readonly renaming: boolean;
+  readonly failure: Failed | null;
+  readonly apps: ReadonlyArray<AppRow>;
+}
+
+export interface Section {
+  readonly computer: ComputerRow;
+  readonly addable: boolean;
+}
+
+type Screen =
+  | { readonly _tag: 'None' }
+  | { readonly _tag: 'All'; readonly sections: ReadonlyArray<Section> }
+  | {
+      readonly _tag: 'One';
+      readonly computer: ComputerRow;
+      readonly adds: ReadonlyArray<AddRow> | null;
+    };
+
+const KIND = { mac: 'Mac', linux: 'Linux', windows: 'Windows' } as const;
+
+const failedOf = (write: Write | null): Failed | null =>
+  write === null || write.failed === null
+    ? null
+    : {
+        id: write.id,
+        change: write.change,
+        attempt:
+          write.change._tag === 'TurnOff'
+            ? 'Couldn’t remove it.'
+            : attemptOf(write.change),
+        reason: write.failed,
+      };
+
+const PENDING_LINE: Partial<Record<Change['_tag'], string>> = {
+  Stop: 'Stopping…',
+  Start: 'Starting…',
+  Reload: 'Reloading…',
+  TurnOff: 'Removing…',
+};
+
+interface Line {
+  readonly tone: StatusTone;
+  readonly stale: boolean;
+  readonly line: string;
+}
+
+const isUpdating = (
+  plugin: ComputerPlugin,
+  listed: Plugin | undefined,
+  release: Release | undefined,
+) =>
+  listed?.kind === 'official' &&
+  plugin.status?._tag === 'Ready' &&
+  plugin.update === null &&
+  plugin.version !== null &&
+  release !== undefined &&
+  release.version !== null &&
+  release.version !== plugin.version;
+
+const lineOf = (
+  computer: Computer,
+  plugin: ComputerPlugin,
+  pending: Change | null,
+  updating: boolean,
+): Line => {
+  const changing = pending === null ? undefined : PENDING_LINE[pending._tag];
+  if (changing !== undefined)
+    return { tone: 'busy', stale: false, line: changing };
+  if (!computer.online && plugin.running && plugin.status === null)
+    return {
+      tone: 'idle',
+      stale: false,
+      line: 'Starts when this Computer is back',
+    };
+  if (!computer.online || !plugin.running)
+    return shownOf(plugin, computer.online);
+  if (plugin.status?._tag === 'Preparing')
+    return { tone: 'busy', stale: false, line: 'Downloading…' };
+  if (updating) return { tone: 'busy', stale: false, line: 'Updating…' };
+  return shownOf(plugin, true);
+};
+
+const factsOf = (line: string, plugin: ComputerPlugin, listed?: Plugin) =>
+  [
+    line,
+    ...(plugin.runner === 'docker' ? ['Docker'] : []),
+    ...(listed?.kind === 'local' ? ['Local'] : []),
+  ].join(' · ');
+
+const appRowsOf = (
+  computer: Computer,
+  { model, props, data }: Self,
+): ReadonlyArray<AppRow> =>
+  computer.plugins
+    .filter(({ on }) => on)
+    .map((plugin) => {
+      const id = `${computer.id}/${plugin.plugin}`;
+      const pending = pendingOf(model.writes, id);
+      const listed = props.plugins.find(({ name }) => name === plugin.plugin);
+      const release = data?.releases?.value?.find(
+        ({ name }) => name === plugin.plugin,
+      );
+      const shown = shownOf(plugin, computer.online);
+      const { tone, stale, line } = lineOf(
+        computer,
+        plugin,
+        pending,
+        isUpdating(plugin, listed, release),
+      );
+      const failure = failureOf(model.writes, id);
+      return {
+        plugin: plugin.plugin,
+        title: titleOf(props.computers, plugin.plugin),
+        tone,
+        stale,
+        line: factsOf(line, plugin, listed),
+        why: pending === null || pending._tag === 'Reload' ? shown.why : null,
+        running:
+          pending?._tag === 'Start'
+            ? true
+            : pending?._tag === 'Stop'
+              ? false
+              : plugin.running,
+        busy: pending !== null,
+        removing: pending?._tag === 'TurnOff',
+        update: plugin.update,
+        failure: failure?.change._tag === 'Install' ? null : failedOf(failure),
+      };
+    });
+
+export const computerRowsOf = (self: Self): ReadonlyArray<ComputerRow> =>
+  self.props.computers.map((computer) => {
+    const { writes } = self.model;
+    const rename = pendingOf(writes, `${computer.id}#rename`);
+    const removing = pendingOf(writes, `${computer.id}#remove`) !== null;
+    return {
+      id: computer.id,
+      name:
+        rename?._tag === 'Rename'
+          ? (rename.displayName ?? computer.reported)
+          : computer.name,
+      reported: computer.reported,
+      kind: computer.kind === null ? null : KIND[computer.kind],
+      online: computer.online,
+      lastSeen: computer.lastSeen,
+      outdated: computer.outdated,
+      usable: computer.online && !computer.outdated,
+      tone: removing
+        ? 'busy'
+        : computer.outdated
+          ? 'failed'
+          : computer.online
+            ? 'ready'
+            : 'idle',
+      removing,
+      renaming: rename !== null,
+      failure: failedOf(
+        failureOf(writes, `${computer.id}#rename`) ??
+          failureOf(writes, `${computer.id}#remove`),
+      ),
+      apps: appRowsOf(computer, self),
+    };
+  });
+
+export const addRowsOf = (
+  { model, props, data }: Self,
+  computer: string,
+): ReadonlyArray<AddRow> | null => {
+  const releases = data?.releases?.value ?? null;
+  const found = props.computers.find(({ id }) => id === computer);
+  if (releases === null || found === undefined) return null;
+  return releases
+    .filter(
+      ({ name }) =>
+        !found.plugins.some((plugin) => plugin.plugin === name && plugin.on),
+    )
+    .map(({ name, title, about }) => {
+      const id = `${computer}/${name}`;
+      const failure = failureOf(model.writes, id);
+      return {
+        plugin: name,
+        title,
+        about,
+        adding: pendingOf(model.writes, id)?._tag === 'Install',
+        failure: failure?.change._tag === 'Install' ? failedOf(failure) : null,
+      };
+    });
+};
+
+export const summaryOf = (
+  computers: ReadonlyArray<ComputerRow>,
+): string | null =>
+  computers.length < 2
+    ? null
+    : `${computers.filter(({ online }) => online).length} of ${computers.length} online`;
+
+export const pickedOf = (self: Self): ComputerRow | null => {
+  const computers = computerRowsOf(self);
+  const [only] = computers;
+  return computers.length === 1 && only !== undefined
+    ? only
+    : (computers.find(({ id }) => id === self.model.picked) ?? null);
+};
+
+export const screenOf = (self: Self): Screen => {
+  const picked = pickedOf(self);
+  if (picked !== null)
+    return {
+      _tag: 'One',
+      computer: picked,
+      adds: addRowsOf(self, picked.id),
+    };
+  const computers = computerRowsOf(self);
+  return computers.length === 0
+    ? { _tag: 'None' }
+    : {
+        _tag: 'All',
+        sections: computers.map((computer) => ({
+          computer,
+          addable: (addRowsOf(self, computer.id)?.length ?? 0) > 0,
+        })),
+      };
+};

@@ -148,7 +148,13 @@ const monorepo: Workspace = {
       path: 'apps/web',
       private: true,
       dependencies: [{ name: '@me/core', kinds: ['runtime'] }],
-      check: { _tag: 'Checked', violations: [], excepted: [], doors: [] },
+      check: {
+        _tag: 'Checked',
+        violations: [],
+        warnings: [],
+        excepted: [],
+        doors: [],
+      },
     },
   ],
   cycles: [],
@@ -178,10 +184,11 @@ const contents = (path: string): PackageContents => {
   return {
     path,
     files: [at('src/index.ts'), at('src/app/actor.ts'), at('README.md')],
-    sourceRoots: [at('src')],
+    areas: [at('src')],
     imports: [[at('src/app/actor.ts'), at('src/index.ts')]],
     check: {
       _tag: 'Checked',
+      warnings: [],
       excepted: [],
       doors: [],
       violations: [
@@ -329,6 +336,7 @@ describe('Project', () => {
               check: {
                 _tag: 'Checked',
                 violations: [],
+                warnings: [],
                 excepted: [],
                 doors: [],
               },
@@ -401,7 +409,7 @@ describe('Project', () => {
         });
         expect(find(app, 'Tree')!.props).toMatchObject({
           base: '',
-          sourceRoots: ['src'],
+          areas: ['src'],
           leavable: false,
         });
       }),
@@ -596,7 +604,7 @@ describe('Project', () => {
           path: 'apps/web/src',
           title: 'apps/web/src',
           files: ['apps/web/src/index.ts', 'apps/web/src/app/actor.ts'],
-          sourceRoots: ['apps/web/src'],
+          areas: ['apps/web/src'],
         });
         expect(find(app, 'FileViewer')!.model).toMatchObject({
           path: 'apps/web/src/app/actor.ts',

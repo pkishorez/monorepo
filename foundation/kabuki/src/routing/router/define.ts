@@ -1,0 +1,124 @@
+import { routesOf, bindPages } from '../page/index.ts';
+import type {
+  ChildrenOf,
+  Metadata,
+  Nested,
+  Redirects,
+  RouteOf,
+  RoutesApi,
+  Tree,
+  RenderMode,
+  AnyPageDefinition,
+  Rootless,
+} from '../page/index.ts';
+import type {
+  Preload,
+  Rooted,
+  ScrollRestorationOptions,
+} from './contract/index.ts';
+
+/** How the Router behaves in the browser: where it is mounted, how long a move waits, links, scroll. */
+export type RouterOptions<C, D> = {
+  /** Paths that are never a place, each with the Route it is replaced by, from the params its path names. */
+  readonly redirect?: Redirects<C, D>;
+  /** The not-found Route's Metadata, over the root page's. */
+  readonly notFound?: Metadata;
+  /** Where the app is mounted, like `/app`: every link and URL is under it. */
+  readonly base?: string;
+  /** How long a move waits for its pages' Queries, in milliseconds, before it lands and its pages show they are loading: 150 unless said. */
+  readonly delay?: number;
+  /** When a `Router.Link` preloads, unless it says: `'intent'` by default. */
+  readonly preload?: Preload;
+  /** How long, in milliseconds, an `'intent'` link waits before it preloads: 50 by default. */
+  readonly preloadDelay?: number;
+  /** How long, in milliseconds, a page's Loader's answer stays fresh in the Query cache, for every dynamic or client page that says none: 0 unless said. */
+  readonly staleTime?: number;
+} & ScrollRestorationOptions<RouteOf<C>>;
+
+export type RouterDefinition<G extends AnyPageDefinition> = Tree<
+  ChildrenOf<G>,
+  RouteOf<ChildrenOf<G>>,
+  {}
+> &
+  RoutesApi<ChildrenOf<G>> &
+  Rooted<G>;
+
+export type AnyRouterDefinition = RoutesApi<any> & Rooted<AnyPageDefinition>;
+
+const rootMetadata = (root: AnyPageDefinition): Metadata | undefined =>
+  typeof root.metadata === 'function'
+    ? root.metadata({}, undefined)
+    : root.metadata;
+
+/**
+ * The router of the app whose root page is `root`, or the page a function
+ * gives, read when the router is first used: a page whose definition and
+ * build share a module may then import the router to move the app, as long
+ * as nothing reads it while the modules load.
+ */
+export const define = <
+  G extends AnyPageDefinition,
+  const D extends Readonly<
+    Record<
+      string,
+      (
+        routes: Tree<ChildrenOf<G>, RouteOf<ChildrenOf<G>>, {}>,
+        params: any,
+      ) => RouteOf<ChildrenOf<G>>
+    >
+  > = {},
+>(
+  root: (G & Rootless<G> & Nested<G>) | (() => G & Rootless<G> & Nested<G>),
+  options: RouterOptions<ChildrenOf<G>, D> & {
+    readonly redirect?: D & Redirects<ChildrenOf<G>, D>;
+  } = {},
+): RouterDefinition<G> => {
+  const make = (page: G): RouterDefinition<G> => {
+    if (page.input !== undefined)
+      throw new Error(
+        '[@kestack/kabuki/routing] the root page has no loader: a Loader needs a place in the URL',
+      );
+    const metadata = rootMetadata(page);
+    const {
+      redirect,
+      notFound,
+      base,
+      delay,
+      preload,
+      preloadDelay,
+      staleTime,
+      ...scroll
+    } = options;
+    const routes = routesOf(page.children as ChildrenOf<G>, {
+      ...(redirect ? { redirect } : {}),
+      ...(notFound ? { notFound } : {}),
+      ...(metadata ? { metadata } : {}),
+      ...(staleTime === undefined ? {} : { staleTime }),
+      ...(page.render === undefined
+        ? {}
+        : { render: page.render as RenderMode }),
+    });
+    bindPages(page.children, routes.every);
+    return Object.assign(routes, {
+      root: page,
+      options: {
+        base: (base ?? '').replace(/\/$/, ''),
+        delay: delay ?? 150,
+        preload: { mode: preload ?? 'intent', delay: preloadDelay ?? 50 },
+        scroll: scroll as ScrollRestorationOptions<never>,
+      },
+    }) as RouterDefinition<G>;
+  };
+  if (typeof root !== 'function') return make(root);
+  let made: RouterDefinition<G> | undefined;
+  const router = () => (made ??= make((root as () => G)()));
+  return new Proxy({} as RouterDefinition<G>, {
+    get: (_, key) => Reflect.get(router(), key),
+    has: (_, key) => Reflect.has(router(), key),
+    ownKeys: () => Reflect.ownKeys(router()),
+    getOwnPropertyDescriptor: (_, key) => {
+      const found = Reflect.getOwnPropertyDescriptor(router(), key);
+      return found && { ...found, configurable: true };
+    },
+  });
+};

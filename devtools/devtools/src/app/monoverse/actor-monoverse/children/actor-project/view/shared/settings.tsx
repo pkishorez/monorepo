@@ -1,18 +1,21 @@
 import { useId, type ReactNode } from 'react';
 import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/drawer';
-import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from '@kestack/web-platform/ui/components/dialog';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@kestack/web-platform/ui/components/segmented-control';
+import { Switch } from '@kestack/web-platform/ui/components/switch';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { SlidersHorizontalIcon } from 'lucide-react';
 
 export const settingsTrigger = cn(
   'flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none',
-  'hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[popup-open]:bg-muted max-sm:size-11',
+  'hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-muted max-sm:size-11',
 );
 
 export function SettingsIcon() {
@@ -22,30 +25,28 @@ export function SettingsIcon() {
 export function SettingsSheet({
   title,
   icon,
+  typed = false,
   children,
 }: {
   title: string;
   icon?: ReactNode;
+  typed?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Drawer>
-      <DrawerTrigger
+    <Dialog phone={typed ? 'top' : 'drawer'}>
+      <DialogTrigger
         aria-label={title}
         title={title}
         className={settingsTrigger}
       >
         {icon ?? <SettingsIcon />}
-      </DrawerTrigger>
-      <DrawerContent>
-        <DrawerHeader className="pb-1">
-          <DrawerTitle>{title}</DrawerTitle>
-        </DrawerHeader>
-        <div className="flex flex-col px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {children}
-        </div>
-      </DrawerContent>
-    </Drawer>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogTitle>{title}</DialogTitle>
+        <div className="-mx-3 flex flex-col">{children}</div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -121,28 +122,19 @@ export function Segments<Value extends string>({
   onChange: (value: Value) => void;
 }) {
   return (
-    <div
-      role="radiogroup"
+    <SegmentedControl<Value>
+      size="sm"
       aria-label={label}
-      className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-md bg-muted/70 p-0.5"
+      value={value}
+      onValueChange={(next) => {
+        if (next !== null) onChange(next);
+      }}
     >
       {choices.map((choice) => (
-        <button
-          key={choice.value}
-          type="button"
-          role="radio"
-          aria-checked={value === choice.value}
-          onClick={() => onChange(choice.value)}
-          className={cn(
-            'h-6 rounded-[5px] px-2 text-xs transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 max-sm:h-9 max-sm:px-3 max-sm:text-[13px]',
-            value === choice.value
-              ? 'bg-background text-foreground shadow-[0_0_0_1px_var(--color-border),0_1px_2px_rgb(0_0_0/0.08)]'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
-        >
+        <SegmentedControlItem key={choice.value} value={choice.value}>
           {choice.label}
-        </button>
+        </SegmentedControlItem>
       ))}
-    </div>
+    </SegmentedControl>
   );
 }

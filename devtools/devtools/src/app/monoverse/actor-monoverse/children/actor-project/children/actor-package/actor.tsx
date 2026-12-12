@@ -25,11 +25,11 @@ export const Package = PackageShape.build({
           emits: {
             Left: () => ({ _tag: 'Left' }),
             Opened: ({ path }) => ({ _tag: 'Opened', path }),
-            Viewed: ({ path, files, sourceRoots }) => ({
+            Viewed: ({ path, files, areas }) => ({
               _tag: 'Viewed',
               path,
               files,
-              sourceRoots,
+              areas,
             }),
           },
         }),

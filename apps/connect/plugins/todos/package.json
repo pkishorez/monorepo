@@ -2,35 +2,27 @@
   "name": "@kestack/connect-plugin-todos",
   "version": "0.0.0",
   "private": true,
-  "description": "The todos Plugin: a short list of to-dos kept on each Computer, with a Plugin API for its screens and a Plugin MCP for agents",
+  "description": "The todos Plugin: a short list of to-dos kept on each Computer, with actions for its screen and for agents",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/plugins/todos"
+  },
   "license": "MIT",
   "type": "module",
-  "exports": {
-    "./api": {
-      "@kestack/source": "./src/contract/index.ts",
-      "default": "./src/contract/index.ts"
-    },
-    "./server": {
-      "@kestack/source": "./src/server/index.ts",
-      "default": "./src/server/index.ts"
-    },
-    "./ui": {
-      "@kestack/source": "./src/ui/page.tsx",
-      "default": "./src/ui/page.tsx"
-    }
-  },
   "scripts": {
-    "build": "connect-plugin build",
-    "dev": "connect-plugin dev",
+    "build": "ke-connect build",
+    "check": "ke-connect check",
     "fmt": "vp fmt",
-    "lint": "vp check && tsc --noEmit && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint": "vp check && pnpm lint:tsc && pnpm lint:release && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:release": "ke-connect release --check",
+    "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "@kestack/connect-plugin": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
-    "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@tanstack/db": "catalog:",
     "effect": "catalog:",
@@ -39,9 +31,8 @@
     "react": "catalog:"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
+    "@kestack/connect": "workspace:*",
     "@kestack/monoverse": "workspace:*",
-    "@kestack/rpc-toolkit": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

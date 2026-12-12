@@ -29,3 +29,6 @@ project(':kestack-plugin-background-download').projectDir = new File('../node_mo
 
 include ':kestack-plugin-background-sync'
 project(':kestack-plugin-background-sync').projectDir = new File('../node_modules/@kestack/plugin-background-sync/android')
+
+include ':kestack-plugin-live-status'
+project(':kestack-plugin-live-status').projectDir = new File('../node_modules/@kestack/plugin-live-status/android')

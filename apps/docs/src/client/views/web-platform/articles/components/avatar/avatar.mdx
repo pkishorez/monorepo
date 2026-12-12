@@ -1,0 +1,31 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Sizes } from './components/sizes.tsx';
+
+<ThemeSwitch />
+
+An avatar shows a person as a circle: their picture, or the first letter
+of their name while there is none.
+
+## Using it
+
+```tsx
+import { Avatar } from '@kestack/web-platform/ui/components/avatar';
+
+<Avatar name="Ada Lovelace" src={user.image} />;
+<Avatar name="Ada Lovelace" size="lg" />;
+```
+
+The letter is drawn under the picture, so a slow picture never leaves the
+circle empty, and a picture that fails to load leaves the letter. The
+avatar is hidden from screen readers: the name beside it, or the button
+around it, says who it is.
+
+## Sizes
+
+<Sizes />
+
+## When to use it
+
+An avatar is read, never pressed. To make one a control, put it in a
+button, which gives it its 44px target, as the
+[Account Switcher](/web-platform/account-switcher) does.

@@ -32,6 +32,17 @@
       "accessPatterns": []
     },
     {
+      "name": "Forced",
+      "kind": "single",
+      "schema": "Forced",
+      "idField": null,
+      "primary": {
+        "pk": [],
+        "sk": []
+      },
+      "accessPatterns": []
+    },
+    {
       "name": "__snapshot",
       "kind": "single",
       "schema": "__snapshot",
@@ -196,6 +207,30 @@
                       "type": "null"
                     }
                   ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "Forced",
+      "kind": "struct",
+      "idField": null,
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "plugins",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
                 }
               }
             ]

@@ -1,0 +1,12 @@
+const FINE = '(hover: hover) and (pointer: fine)';
+const COARSE = '(any-pointer: coarse)';
+
+/**
+ * Marks `<html>` with the device's inputs before the first paint.
+ *
+ * `data-keyboard` and `data-touch` let CSS show the right hints without a
+ * flash; `data-input` keeps the input last used: `touch` (a pen too),
+ * `mouse` or `keys`. CSS draws no focus ring while it is `touch`. Inline it
+ * in the document's head.
+ */
+export const DEVICE_SCRIPT = `(()=>{const h=document.documentElement,f=matchMedia('${FINE}').matches,c=matchMedia('${COARSE}').matches||navigator.maxTouchPoints>0;if(f&&!c)h.dataset.keyboard='';if(c)h.dataset.touch='';if(c)h.dataset.input='touch';addEventListener('pointerdown',e=>{h.dataset.input=e.pointerType==='mouse'?'mouse':'touch';if(e.pointerType==='touch'||e.pointerType==='pen'){h.dataset.touch='';delete h.dataset.keyboard}},true);addEventListener('keydown',e=>{const t=e.target,typed=t instanceof HTMLElement&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));if(!typed||e.metaKey||e.ctrlKey||e.altKey||(e.key.length>1&&!/^(Unidentified|Process|Dead|Backspace|Enter|Shift|CapsLock)$/.test(e.key)))h.dataset.input='keys'},true)})()`;

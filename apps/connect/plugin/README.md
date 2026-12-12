@@ -1,449 +1,343 @@
 # @kestack/connect-plugin
 
-What a Connect Plugin is and the kit to build one: its Contract, the Host API and Tunnel paths it meets, and the helpers that serve it, draw its screens, test it and build it into a Version
+The kit to build a Connect Plugin: its actions and tables, its server and its UI
 
 ## Big picture
 
-Every Plugin, in `apps/connect/plugins/`, is built on this package and on
-nothing of the CLI. It holds three things.
-`src/contract` says what a Plugin is, running nothing: the Plugin Contract,
-its names and Status, the `plugin.json` a Version ships with, the Version
-Log, the Host API and the five variables between the CLI and a Plugin
-Server, the paths on a Computer's Tunnel, and a Plugin UI's address and the
-call it makes to the Cloud API, with the exact list of shared modules Cloud
-lends it. `src/kit` builds on it: `serve` runs a Plugin Server under the
-CLI, `inTab` runs it in a tab for fake mode, `PluginUi` makes its Plugin UI,
-`bootPage` runs that Plugin UI on its own origin, `mount` tests a Plugin UI
-as its page mounts it, and `serving` plays the CLI for a Plugin Server's
-tests. `src/build` is the `connect-plugin` bin: it builds one Plugin's
-folder into a Version.
+Every Plugin, in `apps/connect/plugins/`, is built on this kit and on
+nothing else of Connect. A Plugin is three things: its actions, the calls
+its UI and agents make; its tables, the data it keeps on each Computer; and
+its UI, a Kabuki tree. The kit has one door for each part that runs in a
+different place:
 
-[`@kestack/connect`](../cli/README.md) (the CLI) and
-[`@kestack/connect-cloud`](../cloud/README.md) import the same contracts
-from here, so a Plugin and the programs that run it agree on one copy.
-Dependencies only point down: nothing here imports the CLI. The words
-are in [../CONTEXT.md](../CONTEXT.md); why a Plugin is shaped this way is in
-[../docs/adr/](../docs/adr/), above all 0020 (a server on the address it is
-given), 0024 (the Version Log, then called the Release Log), 0033 (a Plugin ships as one build), 0037 (a Plugin runs once on a Computer) and
-0035 (its two hosts, `ConnectServerHost` and `ConnectUiHost`). What a page
-that is a Kabuki tree gets from its host, and what it does not, is in
-[docs/a-kabuki-page.md](docs/a-kabuki-page.md).
+- `.` declares the Plugin, running nothing, so the server and the UI share
+  one copy of every action.
+- `./server` runs the actions' handlers: under the CLI, on a Computer, and
+  in memory for a test.
+- `./ui` mounts the Plugin's Kabuki tree and calls its Computers.
+
+`./server` and `./ui` never import each other, so a UI bundle carries no
+server code. What the CLI and Cloud share with a Plugin server, the Host
+API, its variables, the Tunnel's paths and `plugin.json`, lives in
+[`@kestack/connect-protocol`](../protocol/README.md). The words are in
+[../CONTEXT.md](../CONTEXT.md); why a Plugin is shaped this way is in
+[../docs/adr/](../docs/adr/), above all 0042 (a Plugin is actions, tables
+and a UI), 0037 (a Plugin runs once on a Computer) and 0033 (a Plugin ships
+as one build). The CLI builds and checks a Plugin: `ke-connect build` and
+`ke-connect check` ([../cli/README.md](../cli/README.md)).
+
+A Plugin's page needs nothing from the kit to stay current or be
+installed: Cloud's shell around it reloads the page once the door serves
+the UI of a newer Version, inside the Hub's frame or opened on its own,
+and the door makes each Plugin an app of its own to install, with a
+manifest and an icon drawn from its name
+([ADR 0048](../docs/adr/0048-pages-reload-into-a-new-version-and-each-app-installs-on-its-own.md)).
+So `mount` must leave nothing behind a reload needs, and a page installed
+on its own signs in and opens offline as it does in the frame.
+
+A Plugin that needs something on the Computer lists `checks` in
+`Plugin.server`: each gives `true` or what to do about it. The CLI runs them
+before the Plugin starts and before it takes an update
+([ADR 0056](../docs/adr/0056-a-plugin-checks-its-computer-before-it-starts.md)).
+
+Every App is drawn inside the same Page, which the kit owns: the title, the
+line under it that names the Computer or says what is wrong, and a drawer
+with every Computer and what this device keeps. When there is nothing to
+show, the Page says why in the App's place. So an App never draws a header, a
+list of Computers or an offline banner
+([ADR 0057](../docs/adr/0057-every-app-gets-one-page-from-the-kit.md)).
+
+What a page keeps on this device lives in SQLite files in OPFS, in one
+pool named `connect-plugin`, because iOS wipes a frame's IndexedDB at
+every launch and keeps OPFS
+([ADR 0050](../docs/adr/0050-apps-keep-their-data-on-this-device-in-sqlite-on-opfs.md)).
+SQLite and its worker are inlined into each Plugin's `ui.mjs`.
+
+`PageShell` keeps clear of the notch and the home indicator with
+`--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`, each
+falling back to `env(safe-area-inset-*)`. In the Hub's frame, iOS gives a
+page the screen's home-indicator room though the Hub's tab bar already
+keeps clear of it, so the page asks the Hub (`FrameInsetsAsked`) and sets
+them from the room the Hub measures at each edge of the frame
+(`FrameInsets`). Everything a page and the Hub say to each other is in
+`@kestack/connect-protocol/frame`, and the kit's side of it in `ui/frame/`.
 
 ## Install
 
 ```sh
-pnpm add -D @kestack/connect-plugin effect react
+pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/db
 ```
 
-- `effect`: every contract is an Effect Schema or RpcGroup, and the kit runs on Effect.
-- `react`: a page is a Kabuki tree drawn with React, and the page runtime is React.
-- `vite`, `@vitejs/plugin-react`, `@tailwindcss/vite`, `tailwindcss`: `connect-plugin build` bundles the Plugin Server and builds the page with them.
-- `tsx`: inside this monorepo the `connect-plugin` bin runs `src/build` from source; installed from npm it runs the built `dist/`.
+- `effect`: actions are Effect Schemas, and handlers are Effects and Streams.
+- `react`: a Plugin's UI is a Kabuki tree drawn with React.
+- `@kestack/std-toolkit` and `@tanstack/db`: a UI reads the Replicas it
+  keeps on the device with `Replica.read`, a TanStack DB query.
+
+`./ui`'s layout pieces draw with `@kestack/web-platform`, `@kestack/use-gesture` and `lucide-react`, which the kit brings.
 
 ## Exports
 
-### `@kestack/connect-plugin`
+### `.`
 
-| Export              | What it does                                                                                                    |
-| ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `Plugin.define`     | Makes a Plugin Contract from its name, title, what it is about, its API, its MCP tools and the Plugins it uses. |
-| `Plugin.server`     | Pairs a Contract with the Effect that builds its handlers, and the Std Tables it opens: the Plugin Server.      |
-| `Plugin.table`      | Opens one of the Plugin's Std Tables from its host; one `Plugin.server` does not declare fails.                 |
-| `Plugin.status`     | Sets the Status's line, any text with a kind (success, warning or danger), at any time.                         |
-| `Plugin.directory`  | Streams the Directory: every Computer of the User and its Plugins.                                              |
-| `Plugin.assets`     | Gives the Asset Ref of a file in the Plugin's assets folder, and lists them all.                                |
-| `Plugin.cannotRun`  | Fails the Plugin Server with the reason its Status shows.                                                       |
-| `Plugin.answer`     | Hands a root Operation's answer or stream to an RPC or tool, a stopped Kabuki tree becoming a defect.           |
-| `Plugin.caller`     | Reads which Plugin's page calls an `http` route, from the `ke-connect-caller` header.                           |
-| `PluginCannotRun`   | The error a Plugin Server fails with when it cannot run.                                                        |
-| `ConnectServerHost` | The Service a host gives a Plugin Server: its tables, Status, Directory and assets.                             |
-| `Directory`         | The Schema of the Directory.                                                                                    |
-| `DirectoryComputer` | The Schema of one Computer in the Directory.                                                                    |
-| `DirectoryPlugin`   | The Schema of one Plugin in the Directory, with the URLs of its API and MCP.                                    |
-| `PluginName`        | A Plugin's name, a lowercase folder name of up to 63 characters.                                                |
-| `PluginHash`        | A sha256 in hex, naming a Version.                                                                              |
-| `PluginStatus`      | Where one Plugin is: Preparing, Starting, Ready, Failed or Stopped, with its line.                              |
-| `StatusKind`        | The kind of a Status's line: success, warning or danger.                                                        |
-| `statusTone`        | The dot one Status is drawn with: ready, busy, failed or idle.                                                  |
-| `statusLine`        | The words one Status is said in: its line, else where it is.                                                    |
-| `Statuses`          | Every Plugin's Status, by Plugin.                                                                               |
-| `statusOf`          | Reads one Plugin's Status from `Statuses`, or `null`.                                                           |
-| `assetsPath`        | The Asset Ref prefix of one Plugin's assets folder.                                                             |
-| `resolveAsset`      | Turns an Asset Ref into a URL on its Computer's tunnel, or `null` while it cannot be reached.                   |
-| `resolveAssets`     | Resolves every Asset Ref in a text.                                                                             |
-| `PluginPackage`     | The Schema of `plugin.json`: name, title, about, MCP, `minCli`, each file's sha256 and its shared modules.      |
-| `PluginPackageJson` | `PluginPackage` read from and written to JSON text.                                                             |
-| `packageHash`       | The sha256 in hex of a `plugin.json`'s bytes, which names the Version.                                          |
-| `PackageFile`       | The Schema of the file names a Version may ship.                                                                |
-| `PACKAGE_FILE`      | `plugin.json`.                                                                                                  |
-| `SERVER_FILE`       | `server.mjs`, the Plugin Server.                                                                                |
-| `UI_FILE`           | `ui.mjs`, the Plugin UI.                                                                                        |
-| `UI_CSS_FILE`       | `ui.css`, the Plugin UI's styles.                                                                               |
-| `PackageFiles`      | The Schema of `plugin.json`'s `files`: each file's sha256.                                                      |
-| `PluginUses`        | The Schema of the Plugins a page may reach: a list of names, or `*`.                                            |
-| `ICON_FILE`         | `icon.svg`, the Plugin's icon, copied from the Plugin's folder.                                                 |
-| `TABLES_FILE`       | `tables.json`, the std-toolkit snapshot of every table the Plugin Server declares.                              |
-| `SHARED_MODULES`    | The exact modules Cloud lends a Plugin UI; `ui.mjs` leaves them out and imports them as `connect-shared:`.      |
-| `SharedModule`      | The Schema of one of them, as `plugin.json`'s `shared` lists them.                                              |
-| `SHARED_SCHEME`     | `connect-shared:`, what `ui.mjs` writes before each shared module it imports.                                   |
-| `sharedSpecifier`   | The specifier `ui.mjs` imports one shared module by.                                                            |
-| `sharedIn`          | Every shared module a `ui.mjs` imports.                                                                         |
-| `linkShared`        | Points each shared import of a `ui.mjs` at the module Cloud gives for it.                                       |
+| Export          | What it does                                                                                                                                                                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Action.make`   | Declares one action: its input, output and error, who calls it (`rpc`, `mcp` or `both`) whether it changes data, and whether to ask first.                                                                                                            |
+| `Action.stream` | Declares a stream the UI follows.                                                                                                                                                                                                                     |
+| `Plugin.define` | Declares a Plugin: its name, title, about, Minimum CLI, tables and actions, with the RpcGroup and Toolkit they make. `takesLinks: true` offers it links shared from other apps on the phone; `runs` says it runs only as a process or only in Docker. |
 
-### `@kestack/connect-plugin/host`
+### `./server`
 
-| Export              | What it does                                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------------ |
-| `HostApi`           | The Host API the CLI serves every Plugin Server: `SetStatus` and the `Directory` stream.         |
-| `HostStatus`        | What a Plugin Server tells: a Line with its kind, Ready, or Failed with why.                     |
-| `UnknownToken`      | The error for a call whose token no running Plugin holds.                                        |
-| `HOST_PATH`         | Where the Host API answers, `/rpc`.                                                              |
-| `Directory`         | The Schema of the Directory.                                                                     |
-| `DirectoryComputer` | The Schema of one Computer in the Directory.                                                     |
-| `DirectoryPlugin`   | The Schema of one Plugin in the Directory.                                                       |
-| `PluginEnv`         | The names of the five variables a Plugin Server is given.                                        |
-| `TOKEN_HEADER`      | The header that carries `CONNECT_TOKEN`, `connect-token`.                                        |
-| `sameSecret`        | Compares a given token with the one held, in constant time.                                      |
-| `RPC_PATH`          | Where a Plugin Server answers its API, `/rpc`.                                                   |
-| `MCP_PATH`          | Where a Plugin Server answers its MCP, `/mcp`.                                                   |
-| `DESCRIBE_FLAG`     | `--describe`, which makes a Plugin Server print its Contract and its tables' snapshots and exit. |
+| Export              | What it does                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Plugin.server`     | Pairs a definition with one typed handler per action, an optional Layer the handlers use, and the `checks` a Computer must pass before it starts. |
+| `Plugin.hasProgram` | A setup check that a program is on the Computer's PATH, or the message to show when it is not.                                                    |
+| `Plugin.test`       | Runs a Plugin server in memory and gives its client, its tools, its MCP as a web handler, its `checks`, and the lines and Files it wrote.         |
+| `Plugin.table`      | Opens one of the Plugin's declared tables, and refuses any other.                                                                                 |
+| `Plugin.files`      | The Plugin's Files in its data folder: write, read, list, remove, the url of each, and, on a Computer, its path on disk.                          |
+| `Plugin.status`     | Sets the line of the Plugin's Status.                                                                                                             |
+| `Plugin.apps`       | Gives the address of the one MCP over every Plugin, with a fresh Credential; only Bot sees other Plugins there.                                   |
+| `Plugin.caller`     | Says who called the action being answered.                                                                                                        |
+| `serve`             | Runs a Plugin server under the CLI; the build's `server.mjs` calls it.                                                                            |
+| `Tables`            | The Service behind `Plugin.table`.                                                                                                                |
+| `Files`             | The Service behind `Plugin.files`.                                                                                                                |
+| `Status`            | The Service behind `Plugin.status`.                                                                                                               |
+| `Apps`              | The Service behind `Plugin.apps`.                                                                                                                 |
+| `AppsAway`          | The error when the one MCP cannot be reached yet, with `why`.                                                                                     |
+| `Caller`            | The Service behind `Plugin.caller`.                                                                                                               |
+| `PluginCannotRun`   | The error a Plugin server fails to start with, its `why` shown as the Plugin's Status.                                                            |
+| `FileFailed`        | The error a File fails with: a path out of `files/`, or a file that is not there.                                                                 |
 
-### `@kestack/connect-plugin/link`
+### `./ui`
 
-| Export            | What it does                                                                     |
-| ----------------- | -------------------------------------------------------------------------------- |
-| `pluginPath`      | The path of one Plugin's API or MCP on a Tunnel, `/plugins/<plugin>/<sha256>/…`. |
-| `pluginOfPath`    | Reads a Plugin path back into its Plugin, sha256 and door, or `null`.            |
-| `assetsPath`      | The Asset Ref prefix of one Plugin's assets folder.                              |
-| `assetsOfPath`    | Reads an Asset Ref back into its Computer, Plugin and file, or `null`.           |
-| `resolveAsset`    | Turns an Asset Ref into a URL on its Computer's tunnel, or `null`.               |
-| `resolveAssets`   | Resolves every Asset Ref in a text.                                              |
-| `ASSETS_PREFIX`   | `/plugin-assets`, where every Asset Ref starts.                                  |
-| `ASSETS_DOOR`     | `/assets`, where a Plugin Server serves its assets folder.                       |
-| `COMPUTER_PATH`   | `/rpc`, where the Computer API answers on a tunnel.                              |
-| `HEALTH`          | `/health`, the tunnel's reachability check.                                      |
-| `PROTOCOL`        | `ke-connect`, the WebSocket subprotocol every socket to a Computer offers.       |
-| `KEY_PREFIX`      | `key.`, the prefix of the subprotocol that carries the Key.                      |
-| `KEY_HEADER`      | `ke-connect-key`, the header that carries the Key over HTTP.                     |
-| `keyProtocols`    | The subprotocols that carry a Key on a WebSocket.                                |
-| `KEY_EXPIRED`     | The close code for a Key no longer held.                                         |
-| `keyExpired`      | Whether a close was for an expired Key.                                          |
-| `PLUGIN_MISMATCH` | The close code for a socket to a Version the Plugin does not run.                |
-| `PluginMismatch`  | The Schema of that close's reason: the Version the Plugin runs.                  |
-| `mismatchReason`  | Writes that close's reason.                                                      |
-| `mismatchOf`      | Reads a close as a mismatch, or `null`.                                          |
-| `DEFAULT_ORIGINS` | The page origins a Computer lets in unless told otherwise.                       |
-| `allowsOrigin`    | Makes a check of an origin against a list of patterns.                           |
-
-### `@kestack/connect-plugin/version-log`
-
-| Export                     | What it does                                                                                   |
-| -------------------------- | ---------------------------------------------------------------------------------------------- |
-| `VersionLog`               | The Schema of a Plugin's `versions.json`: its name and every Version, latest last.             |
-| `VersionLogJson`           | `VersionLog` read from and written to JSON text.                                               |
-| `versionLogFromReleaseLog` | Reads an old `releases.json` as a `VersionLog`, its `minConnect` as `minCli`, every hash kept. |
-| `LoggedVersion`            | The Schema of one Version in the log.                                                          |
-| `SemVer`                   | The Schema of a version such as `0.12.0`.                                                      |
-| `latestOf`                 | The latest Version of a log.                                                                   |
-| `minCliFor`                | The Minimum CLI of a new Version, or why it is refused.                                        |
-| `belowMinimum`             | Whether a version is older than a minimum.                                                     |
-
-### `@kestack/connect-plugin/packages`
-
-| Export            | What it does                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------ |
-| `PACKAGES_PATH`   | `/registry/packages`, where Cloud serves each Version's files.                                   |
-| `filePath`        | A Version file's path, `/registry/packages/<hash>/<file>`.                                       |
-| `fileUrl`         | That path under a base URL.                                                                      |
-| `fileOfPath`      | Reads a path back into its hash and file, or `null`.                                             |
-| `PackageFileName` | The Schema of the files a Version may be asked for: `plugin.json` and the files it names.        |
-| `contentTypeOf`   | The content type a file is served with.                                                          |
-| `fileResponse`    | A file as a `Response`, cached for good, or 404.                                                 |
-| `loadPackage`     | Reads a Version file by file, checking each against `plugin.json` and `plugin.json` by its hash. |
-| `verify`          | Checks bytes against a sha256.                                                                   |
-| `fetchBytes`      | Fetches a file, failing with `FetchFailed`.                                                      |
-
-### `@kestack/connect-plugin/page`
-
-| Export             | What it does                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------- |
-| `pageOfHost`       | Reads a Plugin UI's host, `[<stage>-]<plugin>-plugin.<zone>`, or `null`.                          |
-| `pageHost`         | Writes a page's host back.                                                                        |
-| `connectHost`      | The host of the Connect a page belongs to, `[<stage>-]connect.<zone>`.                            |
-| `placeOfConnect`   | Reads a Connect host into its stage and zone.                                                     |
-| `pageOrigin`       | The origin of a Plugin's page, from its Connect's origin.                                         |
-| `samePlace`        | Whether a page and a Connect are of the same stage and zone.                                      |
-| `isPagePluginName` | Whether a name can be a page host's Plugin.                                                       |
-| `pluginId`         | A Plugin's key on a Computer: its name, or `<name>--<owner tag>` for one of the User's own.       |
-| `pageId`           | The Plugin id of a page read by `pageOfHost`.                                                     |
-| `ofPluginId`       | Reads a Plugin id back into its name and owner tag, or `null`.                                    |
-| `isPluginId`       | Whether a Plugin id is one: what a Plugin key's caller must be.                                   |
-| `pluginKey`        | Signs a plugin key: which page may reach which Computer, until when.                              |
-| `callerOfKey`      | The Plugin a key was signed for.                                                                  |
-| `mayReach`         | Whether a caller may reach a Plugin, given what it uses.                                          |
-| `ReachApi`         | The Cloud API call a Plugin UI makes, signed in: `Reach`.                                         |
-| `Reached`          | Its answer: the Plugin, its title, where its code is, and each Computer with its key and Plugins. |
-| `ReachedComputer`  | One Computer in that answer.                                                                      |
-| `ReachedPlugin`    | One Plugin in that answer.                                                                        |
-| `PageCode`         | Where a page's `ui.mjs` and `ui.css` are, and whether they need the key.                          |
-| `NotAPage`         | The error for a call from no page's origin.                                                       |
-| `REACH_PATH`       | `/rpc/reach`.                                                                                     |
-| `PAGE_PREFIX`      | `/plugin-page`, where a page's own files are asked of its Connect.                                |
-| `PAGE_HEADER`      | `ke-connect-page`, the page host those files are for.                                             |
-
-### `@kestack/connect-plugin/node`
-
-| Export                | What it does                                                                                  |
-| --------------------- | --------------------------------------------------------------------------------------------- |
-| `serve`               | Runs a Plugin Server under the CLI from its five variables, and tells the Host API how it is. |
-| `listen`              | Runs a Plugin Server on a given place, for a test or a host of its own.                       |
-| `placeFromEnv`        | Reads the five variables into a place.                                                        |
-| `NotStartedByConnect` | The error when the variables are missing.                                                     |
-
-### `@kestack/connect-plugin/tab`
-
-| Export  | What it does                                                                      |
-| ------- | --------------------------------------------------------------------------------- |
-| `inTab` | Runs a Plugin Server in the tab over IndexedDB and gives a client protocol to it. |
-
-### `@kestack/connect-plugin/ui`
-
-| Export                   | What it does                                                                                                                                                |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PluginUi.define`        | Makes what a Plugin's `src/ui/page.tsx` exports: its Contract's name and API, and the `Page` of its tree.                                                   |
-| `PluginUi.tree`          | Makes a `Page` that runs a Plugin's own Kabuki tree, its pages routed by the page's URL.                                                                    |
-| `PluginUi.route`         | A Route to one of its pages.                                                                                                                                |
-| `PluginUi.computers`     | Streams every Computer of the Account that runs this Plugin, with its Status.                                                                               |
-| `PluginUi.readComputers` | Reads them once.                                                                                                                                            |
-| `PluginUi.rpc`           | A typed client of the Plugin on one Computer, or `null` while it cannot be reached.                                                                         |
-| `PluginUi.gate`          | Keeps a Replica in step with the Plugin on one Computer.                                                                                                    |
-| `PluginUi.status`        | Opens the Plugin's Status on one Computer in the Hub.                                                                                                       |
-| `PageShell`              | Lays out a Plugin's page as every Plugin's is: the top spacing, a header with its title, subtitle and actions, the content's gutter and a dock at the foot. |
-| `PluginUnreachable`      | The error for a Computer that cannot be reached.                                                                                                            |
-| `PluginComputers`        | The Schema of every Computer that runs the Plugin, with whether the list is live.                                                                           |
-| `UiComputer`             | The Schema of one Computer in that list, with the Plugin's Status there.                                                                                    |
-| `Origins`                | The Schema of each Computer's tunnel origin.                                                                                                                |
-| `PluginStatus`           | Where the Plugin is on one Computer.                                                                                                                        |
-| `StatusKind`             | The kind of a Status's line: success, warning or danger.                                                                                                    |
-| `statusTone`             | The dot one Status is drawn with.                                                                                                                           |
-| `statusLine`             | The words one Status is said in.                                                                                                                            |
-| `ConnectUiHost`          | The Service a page's Kabuki tree has of its host: `toast`, `confirm`, `copy`, `open`, and the Computers that run its Plugin.                                |
-| `resolveAsset`           | Turns an Asset Ref into a URL.                                                                                                                              |
-| `resolveAssets`          | Resolves every Asset Ref in a text.                                                                                                                         |
-
-### `@kestack/connect-plugin/testing`
-
-| Export   | What it does                                               |
-| -------- | ---------------------------------------------------------- |
-| `mount`  | Mounts a Plugin UI as its page does, over given Computers. |
-| `run`    | Runs an Effect in a test against the mounted Plugin UI.    |
-| `found`  | Waits until a read finds something.                        |
-| `handle` | Wraps a read for a test to call.                           |
-
-### `@kestack/connect-plugin/testing/node`
-
-| Export     | What it does                                                                           |
-| ---------- | -------------------------------------------------------------------------------------- |
-| `serving`  | Runs a Plugin Server on a free port against a Host API played by the test, as the CLI. |
-| `clientAt` | A typed client of the served Plugin's API, with its token.                             |
-| `mcpAt`    | Opens an MCP session on the served Plugin and gives a function that calls one method.  |
-| `TOKEN`    | The token `serving` gives the Plugin Server and its clients send.                      |
-
-### `@kestack/connect-plugin/page-runtime`
-
-| Export            | What it does                                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- |
-| `bootPage`        | Runs a Plugin UI on its own origin: asks Reach, loads its code, links its Computers and draws it.              |
-| `devPage`         | Runs a page in fake mode, its Plugin Server in the tab on fake Computers.                                      |
-| `PageApp`         | Draws a page from a `PageSource`, in the host's `Frame`, with its phase.                                       |
-| `DevFrame`        | A plain `Frame` for fake mode.                                                                                 |
-| `devChrome`       | Plain toasts and `window.confirm`, for fake mode.                                                              |
-| `reachLoop`       | Asks Reach every 10 seconds and when told to, keeping the last answer.                                         |
-| `storageMemory`   | Keeps that answer in `localStorage`.                                                                           |
-| `linkOver`        | Links a page to its Plugin on one Computer over the Tunnel with the plugin key, asking Reach again on a close. |
-| `linkUrl`         | The WebSocket URL of the Plugin's API on one Computer.                                                         |
-| `linkKey`         | The plugin key one Computer gave.                                                                              |
-| `asksAgain`       | Whether a closed link means Reach should be asked again.                                                       |
-| `loadCode`        | Fetches `ui.mjs` and `ui.css`, checks their sha256 and links their shared modules.                             |
-| `memoryCodeCache` | Keeps loaded code in memory, for tests.                                                                        |
-| `CodeUnavailable` | The error for code that could not be loaded, and whether its Computer is away.                                 |
-| `lend`            | Lends a page the host's shared modules.                                                                        |
-| `shimOf`          | The module that re-exports one lent module.                                                                    |
-| `phaseOf`         | Where a page is: opening, signed out, offline, no Computer, unreachable, failed or ready.                      |
-| `computerCount`   | How many Computers running the Plugin Reach gave.                                                              |
-| `computersOf`     | Reads Reach's answer as `PluginComputers`.                                                                     |
-| `uiHostOver`      | Builds `ConnectUiHost` over a page's source and its host's chrome.                                             |
-| `pageLayer`       | Everything a page's tree is given.                                                                             |
-| `fakeSource`      | A page's source over fake Computers.                                                                           |
-| `FAKE_COMPUTERS`  | The three fake Computers: Ada-MacBook, Studio, and Basement NAS, away.                                         |
-| `FAKE_HASH`       | The Version hash fake mode reports.                                                                            |
-| `AUTH_PATH`       | `/auth`, where a Connect says where to sign in.                                                                |
-| `signInUrl`       | The sign-in URL that comes back to the page.                                                                   |
-| `refusedOf`       | Reads a refused Reach call.                                                                                    |
-
-### `@kestack/connect-plugin/build`
-
-| Export           | What it does                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------ |
-| `buildPackage`   | Builds one Plugin's folder into a Version in `dist/package/` and writes its `plugin.json`.       |
-| `pluginVite`     | The Vite config a Plugin's page is built with: React, Tailwind and the source condition.         |
-| `SHARED_MODULES` | The modules `ui.mjs` leaves to the page's host.                                                  |
-| `SERVER_ENTRY`   | `src/server/index.ts`, whose default export is the Plugin Server.                                |
-| `UI_ENTRY`       | `src/ui/page.tsx`, whose default export is `PluginUi.define(…)`.                                 |
-| `UI_STYLES`      | `src/ui/styles.css`, the page's own CSS beyond Tailwind's utilities, if it has any.              |
-| `VITE_CONFIG`    | `vite.config.ts`, which the page is built with in place of `pluginVite()` when a Plugin has one. |
-| `PACKAGE_DIR`    | `dist/package`, where the Version is written.                                                    |
-| `VERSIONS_FILE`  | `versions.json`, whose latest Minimum CLI a Version takes unless told another.                   |
-| `ANY_CLI`        | `0.0.0`, the Minimum CLI of a Plugin with neither.                                               |
+| Export            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Plugin.ui`       | Makes the Plugin's UI from its root Kabuki View, what it `shows` and its Replicas: the kit's Page around the App, mounted once per account on that account's Store, with a `tidy` the Tidy page runs.                                                                                                                                                                                                                                                |
+| `Plugin.One`      | The Props of an App that shows one Computer: the `computer` picked, and all `computers`.                                                                                                                                                                                                                                                                                                                                                             |
+| `Plugin.All`      | The Props of an App that shows every Computer together: `computers`.                                                                                                                                                                                                                                                                                                                                                                                 |
+| `Place`           | The Schema of one Computer in those Props: its name, whether it is `reachable`, whether Connect has `confirmed` that since this page opened, and what is wrong there.                                                                                                                                                                                                                                                                                |
+| `Plugin.replica`  | Declares the Plugin's Replica from its whole-list streams: one Instance per Computer, its rows' ESchema derived from each stream's output.                                                                                                                                                                                                                                                                                                           |
+| `Plugin.mutation` | Turns one action into an optimistic write on one Computer's Instance: its answer kept as rows put or removed, rolled back if it fails.                                                                                                                                                                                                                                                                                                               |
+| `Plugin.Connect`  | The kit's own Replica, `connect`: the Computers the last fresh Session listed, and the Computer last picked.                                                                                                                                                                                                                                                                                                                                         |
+| `Plugin.layer`    | The Layer `Plugin.ui` gives an App, in memory, over a given Transport, and a given Store to open it again: for tests and Stories.                                                                                                                                                                                                                                                                                                                    |
+| `Plugin.client`   | Calls the Plugin on one Computer with `.on(computer)`, with each action's own error.                                                                                                                                                                                                                                                                                                                                                                 |
+| `Plugin.appUrl`   | The address of another Plugin's page beside this one, on the same stage, with the given query.                                                                                                                                                                                                                                                                                                                                                       |
+| `Transport`       | The Service the UI reaches Connect through: each fresh Session, the RPC protocol to one Computer, and `reload`, which restarts the Plugin there.                                                                                                                                                                                                                                                                                                     |
+| `Transports.real` | Asks `/connect/computers` on the page's own origin, follows each Computer on `/c/<computer>/live`, and calls `/c/<computer>/rpc`, with its cookie.                                                                                                                                                                                                                                                                                                   |
+| `Transports.over` | The same, with every call made by a door-fetch it is given: `Plugin.ui` gives it its `Host`'s `fetch`, so a page in the phone's Hub calls its door through the Hub (ADR 0060).                                                                                                                                                                                                                                                                       |
+| `Transports.fake` | Runs over the protocols a test or Story gives, and its Computers for one account, or the Sessions it gives.                                                                                                                                                                                                                                                                                                                                          |
+| `Host`            | The Service for what the Hub around the page gives: its state, the Phone line, `page` (the Plugin, stage and zone it is for) and `fetch`, the one way the kit calls its own door, directly or relayed by the Hub.                                                                                                                                                                                                                                    |
+| `fakeHost`        | A `Host` for tests and Stories, with what it was asked; its `fetch` answers 503 unless a test gives one.                                                                                                                                                                                                                                                                                                                                             |
+| `Account`         | The Service holding the account the App is mounted for.                                                                                                                                                                                                                                                                                                                                                                                              |
+| `Files`           | The Service where the App keeps a Computer's Files on this device: its private folder in OPFS. `at(computer)` keeps a file by key (`keep`, `kept`, `get`, `drop`), which the phone downloads inside Connect's apps.                                                                                                                                                                                                                                  |
+| `KeptFile`        | The Schema of one kept file: `Keeping` with its progress, `Kept` with its size, or `Failed` with why.                                                                                                                                                                                                                                                                                                                                                |
+| `KeepFailed`      | The error when a file could not be kept on this device, with `why`.                                                                                                                                                                                                                                                                                                                                                                                  |
+| `Phone`           | The Service for the phone the page runs on inside Connect's apps: `feel` a tap, `notify`, the `links` shared to this app and `took` each. In a browser only `feel` works, on Android inside the Hub.                                                                                                                                                                                                                                                 |
+| `fakePhone`       | A `Phone` for tests and Stories, which records what it felt and notified, and shares a link when asked.                                                                                                                                                                                                                                                                                                                                              |
+| `Computer`        | The Schema of one Computer.                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `Session`         | The Schema of one answer of `/connect/computers`: the Active Account and its Computers.                                                                                                                                                                                                                                                                                                                                                              |
+| `Reach`           | The Schema of whether this page reaches Connect: it answers, this device is offline, or it is silent and why.                                                                                                                                                                                                                                                                                                                                        |
+| `PageShell`       | The layout of an App inside its Page: buttons at the top right (`end`), a page opened from another (`inner`, with its own title, line and way back), a dock at the foot, and the gutter. With `fill` it is as wide as it can be and never scrolls: what it holds does.                                                                                                                                                                               |
+| `PageStack`       | An App’s pages, each over the one before it and moving as one with its title. On a phone a page slides over and a swipe to the right goes back; from 768px it is a large page in the middle, which Escape or a press outside closes. The page below keeps its place. Each is a `PageShell`, with `inner` from the second on. `over` holds the App’s dialogs, drawers and toasts: beside `PageStack` they would be out of reach while a page is open. |
+| `useWholeScreen`  | While it is given `true`, the Hub hides its tabs on a phone, so the App has the whole screen. Opened outside the Hub it does nothing.                                                                                                                                                                                                                                                                                                                |
+| `NotSaved`        | One red line for a change a Computer did not take, with Try again.                                                                                                                                                                                                                                                                                                                                                                                   |
+| `fakeConnect`     | Computers, their Status and this phone's network as a Fake's state and Controls, for an App's Stories.                                                                                                                                                                                                                                                                                                                                               |
 
 ## Usage
 
-### Write a Plugin
+### Declare a Plugin and its server
 
-A Plugin is `src/contract/index.ts`, its Contract, and `src/server/index.ts`, a
-default export of its Server. Trimmed from `apps/connect/cli/src/tests/fixtures/echo.ts`,
-which the CLI's tests run as a real Plugin, under Process and in Docker.
+Each action is declared once, in `actions.ts`, and the server answers every
+one, typed. This is the todos Plugin's.
 
 ```ts
-import { Effect, Schema } from 'effect';
-import { Rpc, RpcGroup } from 'effect/rpc';
-import { Plugin } from '@kestack/connect-plugin';
-
-export const Echo = RpcGroup.make(
-  Rpc.make('remember', {
-    payload: { text: Schema.String },
-    success: Schema.Array(Schema.String),
-  }),
-);
-
-export const EchoPlugin = Plugin.define({
-  name: 'echo',
-  title: 'Echo',
-  about: 'Remembers notes in its data folder.',
-  api: Echo,
+export const setDone = Action.make('set_done', {
+  about: 'Marks a to-do done or not done, and gives it back.',
+  input: { id: Id, done: Schema.Boolean },
+  output: Todo,
+  error: TodoNotFound,
+  changes: true,
 });
 
-export default Plugin.server(
-  EchoPlugin,
-  Effect.gen(function* () {
-    yield* Plugin.status('finding its notes');
-    const table = yield* Plugin.table(notesTable);
-    return {
-      api: {
-        remember: ({ text }) =>
-          rememberIn(text).pipe(Effect.provideContext(table)),
-      },
-    };
-  }),
-  { tables: [notesTable] },
-);
+export const TodosPlugin = Plugin.define({
+  name: 'todos',
+  title: 'Todos',
+  about: 'A short list of to-dos kept on each Computer.',
+  minCli: '0.0.6',
+  tables: [todosTable],
+  actions: [listTodos, addTodo, setDone, removeTodo, clearDone, watch],
+});
+
+export default Plugin.server(TodosPlugin, {
+  layer: opened,
+  handlers: {
+    set_done: ({ id, done }) =>
+      Effect.gen(function* () {
+        yield* known(id);
+        const todo = todoOf(
+          yield* todosTable.entities.todos.getAndUpdate(
+            { list: LIST, id },
+            { done },
+          ),
+        );
+        yield* change((todos) =>
+          todos.map((each) => (each.id === id ? todo : each)),
+        );
+        return todo;
+      }),
+  },
+});
 ```
 
-- `Plugin.server` takes every Std Table its Plugin Server opens in `tables`. The build writes their snapshots into the Version, so Cloud can refuse an Upload that would break the data an earlier Version stored, and `Plugin.table` refuses any table not declared, so none escapes that check.
+- An action with `for: 'mcp'` or `'both'` (the default) must say what it
+  does in `about`; one with `for: 'rpc'` is for the UI alone. A stream is
+  for the UI alone.
+- `changes` marks a tool as not read-only for agents. `confirm: true`, for one
+  that loses something, marks it destructive too, so Bot asks before it.
+- A handler may use the kit's services, every declared table, and what its
+  `layer` gives; anything else is a type error.
 
-- `serve` from `@kestack/connect-plugin/node` reads `PLUGIN_LISTEN`, `PLUGIN_DATA`, `PLUGIN_ASSETS`, `CONNECT_URL` and `CONNECT_TOKEN`, answers the API at `/rpc`, the MCP at `/mcp` and the files in `PLUGIN_DATA/assets` at `/assets` (typed by name, with byte ranges) to calls with its token, and tells the Host API it is ready, or failed and why.
-- `Plugin.status(text, kind)` sets the Status's line at any time: while it starts it shows beside Starting, and once it listens, the kind colours its dot green, amber or red. Becoming Ready clears a success line set while starting; a warning or danger stays. `Plugin.cannotRun` makes it Failed with that reason; `Plugin.table` opens one of its Std Tables in `PLUGIN_DATA/plugin.db`; `Plugin.directory` streams the Directory; `Plugin.assets` gives the ref of a file in its assets folder, `ref('videos/a.mp4')`, and lists them all; `Plugin.answer` maps an RPC or tool onto one root Operation of its Kabuki tree in one line, `Add: (todo) => Plugin.answer(todos.add(todo))`, keeping the Contract's own errors and making the tree's `Stopped`, which no Contract names, a defect. A Plugin hands out refs, never URLs; a Plugin UI turns one into a URL with `resolveAsset(origins, ref)`, `origins` coming with its Computers.
-- A page that is a Kabuki tree, as todos is, reads with `@kestack/connect-plugin/ui`: `PluginUi.computers` and `readComputers` read every Computer of the Account that runs this Plugin, `PluginUi.rpc(contract).at(computer)` is a typed client of the Plugin on one of them or `null`, `PluginUi.gate` keeps a Replica in step with it, `PluginUi.route` builds a Route to its own pages and `PluginUi.status` opens the Plugin's Status on one Computer in the Hub, all of them over this Plugin only. Its Actors reach their host through the `ConnectUiHost` Service, `toast`, `confirm`, `copy` and `open`, as Effects in its Commands and Workers, never through React. `@kestack/connect-plugin/testing` mounts its root page under a router of its own, for a test ([docs/a-kabuki-page.md](docs/a-kabuki-page.md)).
-- `@kestack/connect-plugin/testing/node` plays the CLI for a server's tests: `serving(server, dataFolder)` runs it on a free port against a Host API that records each Status in `told`, and `clientAt(Api, at)` and `mcpAt(at)` call it with `TOKEN`. `@kestack/connect-plugin/host` holds the Host API contract itself.
+### Check the Computer before starting
 
-### Write a Plugin's page
-
-Every page is a Kabuki tree: `src/ui/page.tsx` default-exports
-`PluginUi.define` around `PluginUi.tree`, and its View is a pure render of
-the tree. Its Actors reach their own Plugin API and the page's host only
-through Services, as Effects in their Commands, Workers and data reads.
-Lifted from the notes Plugin's `src/ui/`.
+Library can do little without two programs, so it says how to install each
+one that is missing. The User sees the messages in the Hub and on the app's
+own page.
 
 ```ts
-// src/ui/page.tsx
-export default PluginUi.define(
-  TodosPlugin,
-  PluginUi.tree(TodosPlugin, {
-    page: TodosShape,
-    live: Todos,
-    View: TodosView,
-  }),
-);
+export default Plugin.server(LibraryPlugin, {
+  checks: [
+    Plugin.hasProgram(
+      'yt-dlp',
+      'yt-dlp is not installed. Run: brew install yt-dlp',
+    ),
+    Effect.map(freeSpace, (bytes) =>
+      bytes > 1_000_000_000 ? true : 'Free up 1 GB on this Computer.',
+    ),
+  ],
+  layer,
+  handlers,
+});
+```
 
-// src/ui/actor-todos/actor.tsx: every Computer that runs todos
-export const Todos = TodosShape.build({
-  data: { computers: PluginUi.readComputers(TodosPlugin) },
-  provides: {
-    capabilities: [TodosReplica],
-    layer: () => Replicas.layer([TodosReplica]),
-  },
-  children: {
-    list: Actor.child(TodoList, {
-      props: ({ data }) => ({ computers: data.computers.value }),
+- Every check must pass; all that fail are shown together.
+- They run before the Plugin opens its data, each within 10 seconds, and
+  again every minute while one fails.
+- A check that throws counts as failed, with its error as the message.
+- `Plugin.test` never runs them by itself; it gives them as `checks`.
+
+### Test it, build it and check it
+
+```ts
+const tested = Plugin.test(TodosPlugin, server);
+
+it('adds, marks and removes a to-do', () =>
+  Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { client, tool } = yield* tested;
+        const milk = yield* client.add_todo({ title: 'Buy milk' });
+        expect((yield* client.set_done({ id: milk.id, done: true })).done).toBe(
+          true,
+        );
+        expect(yield* tool('clear_done', {})).toEqual({ cleared: 1 });
+      }),
+    ),
+  ));
+```
+
+- `client` is the client the UI gets from `Plugin.client(…).on(computer)`.
+- `tool` calls an action as an agent does, decoding its parameters.
+- `protocol` serves the same server to `Transports.fake`, so a UI's Stories
+  run on the real server.
+
+```sh
+ke-connect build
+ke-connect check
+```
+
+- It bundles `src/server.ts`, or `src/server/index.ts` for a server that
+  grows past one file, into `server.mjs`. Its default export is
+  `Plugin.server(…)`.
+- It bundles `src/ui/index.tsx` (or `index.ts`), whose default export is
+  `Plugin.ui(…)`, into `ui.mjs` and `ui.css`. `ui.css` carries the theme of
+  `@kestack/web-platform`, light and dark, with Inter, and the classes of
+  the components the UI draws with; `src/ui/styles.css` adds the Plugin's
+  own.
+- It copies `src/assets/icon.svg`, writes each declared table's snapshot to
+  `tables.json`, and writes `plugin.json` naming each file by its sha256.
+- `check` also type-checks the Plugin, runs its tests, and checks the new
+  `tables.json` against the last build, or the newest Release its
+  `package.json` `repository` names.
+
+### Keep a Computer's rows on this device
+
+A Plugin's UI reads its rows from a Replica, so a page opened offline shows
+what this device last saw, and writes through Mutations, so a change shows
+at once. Lifted from [the tests](src/tests/replica.test.ts).
+
+```ts
+const Books = Plugin.replica(BooksPlugin, { books: { from: watchBooks } });
+
+const BooksOn = Replica.read('BooksOn', {
+  uses: [Books],
+  args: Schema.Struct({ computer: Schema.String }),
+  query:
+    ({ computer }) =>
+    (q) =>
+      q.from({ book: Books.at(computer).books }),
+});
+
+const AddBook = Plugin.mutation(Books, addBook, {
+  into: 'books',
+  optimistic: ({ computer, input, pending }) =>
+    Books.at(computer).books.insert({
+      id: pending,
+      title: input.title,
+      read: false,
     }),
-  },
 });
 
-// children/actor-todo-list/logic/commands.ts: one Computer's Plugin
-const clientAt = (computer: string) =>
-  Effect.flatMap(PluginUi.rpc(TodosPlugin), (rpc) => rpc.need(computer));
+const RemoveBook = Plugin.mutation(Books, removeBook, {
+  into: 'books',
+  optimistic: ({ computer, input }) =>
+    Books.at(computer).books.delete(input.id),
+  answer: ({ input }) => ({ removed: [input.id] }),
+});
 
-const Add = Replica.mutation('AddTodo', {
-  uses: [TodosReplica],
-  run: ({ place, title }) =>
-    Effect.gen(function* () {
-      const todos = yield* clientAt(place);
-      const kept = yield* todos.Add({ title });
-      return [yield* wireOf(place, kept)];
-    }).pipe(Effect.scoped),
+export default Plugin.ui(BooksPlugin, BooksView, {
+  shows: 'one',
+  replicas: [Books],
 });
 ```
 
-- A Plugin UI runs on its own origin, `<plugin>-plugin.<zone>`, in the
-  shell Cloud serves there. `bootPage` asks the Cloud API, signed in, for
-  every Computer that runs the Plugin and a plugin key for each, loads
-  `ui.mjs` and `ui.css` by sha256, lends their shared modules, and draws
-  `Page` once the code is in. Until then, and whenever it cannot, the host's
-  `Frame` says why: opening, signed out, offline, no Computer runs it, its
-  Computers cannot be reached, or it failed.
-- A Plugin UI is opened on every Computer of the Account that runs it, and
-  decides itself how to show more than one: `PluginUi.computers`,
-  `rpc(<Contract>).at(computer)`, `gate` and the page's `Store`, on which
-  its root Provides its Replicas
-  ([docs/a-kabuki-page.md](docs/a-kabuki-page.md)).
-- `ConnectUiHost` gives every tree the host's `toast`, `confirm`, `copy`,
-  `open`, and the Computers that run this Plugin: `computers`, `link` to one
-  and `showStatus`. Each link carries the plugin key; one closed with 4401,
-  4409 or 1006 asks Reach again, so a new key or a moved tunnel heals
-  itself, and a new Version reloads the page.
-- `connect-plugin dev` runs the page in fake mode with `devPage`: the real
-  Plugin Server runs in the tab once per fake Computer, one of them away.
-
-### Build a Version
-
-```sh
-pnpm -F @kestack/connect-plugin-notes build   # runs connect-plugin build
-connect-plugin build apps/connect/plugins/todos --min-cli 0.0.6
-```
-
-- From `src/server/index.ts` it bundles `server.mjs`, everything inlined,
-  and asks it `--describe` for the name, title, `about`, `mcp` and `uses` of
-  `plugin.json`, and for the std-toolkit snapshot of each table it declares,
-  which it writes to `tables.json`, hashed like every other file. It copies
-  the Plugin's `icon.svg`, when it has one, beside them.
-- When the Plugin has `src/ui/page.tsx`, it builds `ui.mjs` and `ui.css`:
-  every import in `SHARED_MODULES` is written as `connect-shared:<module>`,
-  for the page's host to point at its own copy, and `ui.css` holds only the
-  Tailwind utilities its sources use. An import of `@kestack/*`, `react*` or
-  `effect*` left out of `SHARED_MODULES` is bundled, with a warning.
-- `plugin.json` gets each file's sha256, the shared modules `ui.mjs`
-  imports, and `minCli` from `--min-cli`, else the latest in
-  `versions.json`, else `0.0.0`.
-- A Plugin's own `vite.config.ts`, `defineConfig(pluginVite())` with more
-  on it, replaces the page's default config.
-
-### Test it
-
-```sh
-pnpm -F @kestack/connect-plugin test
-```
-
-- `src/kit/tests/node.test.ts` runs a sample Plugin Server as the CLI would, against a Host API played by the test.
-- `src/kit/tests/runtime.test.ts` checks the page runtime: Reach asked again on a closed link, link URLs and keys, code checked by sha256, shared modules lent.
-- `src/kit/tests/page.test.tsx` draws a page over a page source: every Computer, Reach's changes, the Plugin's API on one Computer, each phase, and a reload on a new Version.
-- The contracts' tests check the Tunnel paths, the Version Log, `plugin.json` and the token check; `src/packages/tests/` checks Version paths and loading.
+- A Collection follows a stream with no input whose every answer is the
+  whole list of rows with an `id`. Its Instance is `books·<computer>`, in
+  the Store `connect-plugin:account:<account>:replica`, and it fetches only
+  while that Computer is online in a fresh Session.
+- The root Actor has `props: Plugin.One`, requires `[Books]` and reads
+  `BooksOn` through its `data`, at `props.computer.id`. Disable writing while
+  `props.computer.reachable` is false; the Page already says why.
+  `yield* AddBook({ computer, input })` runs from a Command.
+- An App picks a Computer itself by emitting `ComputerPicked { computer }`.
+- `answer` may be left out only when the action's output is a row. Writes
+  need the Computer online; nothing is queued while it is away.
+- Each fresh Session prunes the Instances and Files of Computers it no
+  longer lists. A new account remounts the App on its own Store.
+- Tests give an App `Plugin.layer({ transport: Transports.fake(…), replicas:
+  [Books] })`: the same kit in memory. Give it `store: MemoryStore.make()`
+  twice, the second time over `Transports.fake({ session: Stream.never, … })`,
+  to see what a page opened offline shows.
+- A Plugin's own `layer` may use what the kit gives (`Files`, `Account`,
+  `Transport`, `Phone` and the Replicas), as Library's offline copies use `Files`.
+- `Files.at(computer).keep({ key, title, path })` keeps one of the Plugin's
+  Files on this device. In a browser it streams it into OPFS. Inside
+  Connect's apps the phone downloads it through a signed File link, even
+  with Connect closed, and the page moves it into OPFS in 2 MB pieces,
+  resuming from the last piece after a kill. `kept` shows each file;
+  `get` gives a kept one as a `File` (ADR 0052).
+- `Phone` reaches the phone only through the Hub's frame (the Phone line);
+  outside Connect's apps every call does nothing and `links` stays empty.
+  An app that sets `takesLinks: true` gets each link shared to it on
+  `links`, and calls `took(id)` once it has kept it.
+- `tidy(plan)` keeps what a Plan says (`Accounts { keep }`, `Computers {
+  account, keep }`) on the whole origin. Importing the bundle does nothing,
+  so the Tidy page imports it only to run `tidy`.

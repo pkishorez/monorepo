@@ -1,9 +1,8 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
-import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
-import { DiffViewer } from '@kestack/web-platform/ui-deprecated/viewers/diff-viewer';
-import { SourceViewer } from '@kestack/web-platform/ui-deprecated/viewers/source-viewer';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import { DiffViewer } from '@kestack/devtools-kabuki/viewers/diff-viewer';
+import { SourceViewer } from '@kestack/devtools-kabuki/viewers/source-viewer';
 import { ArrowLeftIcon, XIcon } from 'lucide-react';
 
 import type { FileDiff } from '../../../../../../../../server/rpc/git/contract/index.js';
@@ -56,7 +55,7 @@ export function Body({
           aria-label={
             model.besideFolderList ? 'Back to the list' : 'Close the file'
           }
-          className="size-11 sm:hidden"
+          className="sm:hidden"
           onClick={() => send({ _tag: 'Closed' })}
         >
           <ArrowLeftIcon className="size-4" />
@@ -92,7 +91,7 @@ export function Body({
           </Button>
         )}
       </header>
-      <div className={`min-h-0 flex-1 overflow-auto ${scrollbarStyles}`}>
+      <div className="min-h-0 flex-1 overflow-auto">
         {_tag === 'Loading' ? (
           <p className="p-4 text-sm text-muted-foreground">Loading…</p>
         ) : _tag === 'Failure' ? (

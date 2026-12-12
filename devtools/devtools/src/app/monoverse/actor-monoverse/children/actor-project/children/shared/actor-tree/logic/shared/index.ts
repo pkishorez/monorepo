@@ -1,4 +1,4 @@
-export { TreeShape } from './shape.js';
+export { TreeShape } from './shape/index.js';
 export {
   buildTree,
   connectionsOf,
@@ -31,8 +31,9 @@ export type {
   SelectionFindings,
   Structure,
   TreePackage,
+  Warned,
   TreeProps,
-} from './shape.js';
+} from './shape/index.js';
 export type {
   Connection,
   Crumb,

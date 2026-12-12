@@ -1,0 +1,175 @@
+---
+name: web-platform-guidelines
+description: The shared words for UI in this monorepo (Tabs, Stack, Drawer, Dialog, Context menu and the rest), when each one is right, and how every screen must feel under a thumb and under a mouse. Use before designing, building, restructuring or reviewing any screen on web-platform, when the user names a piece of UI ("put a drawer there", "make it a stack"), and when something "feels off".
+---
+
+# Web platform guidelines
+
+Every app here is used on a phone and on a desktop. Both must feel made for
+it. This file says which piece to reach for and how it must feel. It is
+enough on its own; three files hold the detail, read when you need it:
+
+- [composition.md](../../../platform/web-platform/src/ui/composition.md):
+  how each component is used, spaced and named.
+- [touch.md](../../../platform/web-platform/docs/touch.md): focus, the
+  keyboard and gestures on a touch screen.
+- [foundations/decisions.md](../../../platform/web-platform/src/ui/foundations/decisions.md):
+  color, type, density and motion, and why.
+
+## The words
+
+The user says these words and means exactly these things. Use them back.
+
+| Word             | What it is for                                     | On a phone                                  | On a desktop                                     |
+| ---------------- | -------------------------------------------------- | ------------------------------------------- | ------------------------------------------------ |
+| **Page**         | One place, with its title and its one main action  | Full screen                                 | The middle column, or beside a Sidebar           |
+| **Tabs**         | 2 to 5 views of one place                          | Swipe between them, or tap                  | Click                                            |
+| **Stack**        | Opening one thing from a list, and going back      | A whole page slides in; swipe right is back | A large page over the list; Back, or Esc, leaves |
+| **Sidebar**      | Going between many places                          | A drawer from the left                      | Always beside the page                           |
+| **Drawer**       | A question, or a few choices, answered by tapping  | A sheet from the bottom; swipe down closes  | A small dialog in the middle                     |
+| **Dialog**       | Anything with a field to type in                   | At the top, clear of the keyboard           | In the middle                                    |
+| **Menu**         | A few actions behind a "⋯" button                  | Beside its button                           | Beside its button                                |
+| **Context menu** | The same actions, from the thing itself            | Long press                                  | Right-click                                      |
+| **Popover**      | A little more about one control                    | Beside it                                   | Beside it                                        |
+| **Toast**        | Something happened; perhaps Undo, or one next step | Above the bottom edge                       | Bottom right                                     |
+| **Dock**         | The main action of a page, held in sight           | At the thumb                                | At the foot of the page                          |
+
+In code: `Tabs`, `Drawer`, `Dialog`, `Menu`, `ContextMenu`, `Popover` and
+`Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar` and
+`List` are `ui/blocks/*`; a Connect App's Page is `PageShell`, with its Dock,
+and its Stack is `PageStack`, both from `@kestack/connect-plugin/ui`.
+
+## Which one
+
+Ask in this order and stop at the first yes.
+
+1. Can it happen at once and be undone? **Do it, and say so in a Toast** with
+   Undo. Never ask first.
+2. Is it opening one thing to look at? **Stack.**
+3. Is it another view of the same place? **Tabs.**
+4. Is there anything to type, even after a tap? **Dialog**, `phone="top"`.
+5. Is it one question, or a choice made by tapping? **Drawer.**
+6. Is it a list of actions on one thing? **Context menu**, with its "⋯".
+7. Can it not be undone? **Drawer** that asks, its button repeating the verb:
+   "Delete", never "OK".
+
+Never: a field in a Drawer. A Dialog that opens because something finished.
+A Drawer over a Drawer. A Dialog where a Toast would do.
+
+## Screens we build
+
+Reach for one of these before drawing a new one. Sketch it in these words
+first, and agree on the sketch before any code.
+
+**A list.** Rows open a Stack. The most common action on a row is a button in
+sight and a swipe to the right; the rest are its Context menu. Adding is one
+round "+" at the bottom right.
+
+```
+Library   tabs: Up next | Vault
+  row     tap → stack Item · Done button, swipe right = Done · hold = actions
+  +       → dialog Add
+  Delete  → drawer "Delete this for good?"
+  Done    → toast "Done, in the Vault" · Move to folder · Undo
+```
+
+**A thing.** A page in the Stack: the thing itself first and largest, then
+Tabs for what is known about it, its "⋯" at the top right, its one main
+action in the Dock. Anything seldom used goes behind the "⋯", never in a row
+of buttons under the thing.
+
+**Settings.** A page of sections of rows. A switch applies at once. A choice
+of a few opens a Drawer; a field opens a Dialog.
+
+**Many places.** A Sidebar and its page. On a phone the Sidebar is the first
+page, or a drawer from the left.
+
+## Under a thumb
+
+- **44px, always.** Every target is at least 44px tall. The one action a row
+  or page exists for is a filled button with a word on it, never a bare icon
+  or a thin circle.
+- **Swipes are the fast way, never the only way.** Each has a button, or a
+  place in the menu, that does the same.
+- **One meaning each way.** Swipe right is back, or Done on a row. Swipe left
+  is the next tab, or puts a finished row back. Swipe down closes a Drawer.
+  With a Sidebar, right opens it and left closes it.
+- **Tabs always swipe, and always stay at the top.** Every `Tabs` has its
+  panels in `TabsPanels`, and its `TabsList` right inside it, where it is
+  held at the top while the content scrolls. Tabs that are a whole page or a
+  whole Drawer take `fill`, and each panel scrolls on its own.
+- **The next swipe never waits for the last.** A page let go of is on its
+  way out, and the one under it can be swiped at once.
+- **A gesture follows the finger.** It moves from the first pixel past its
+  start, gives with tension past its end, and settles with a spring from the
+  speed it was let go at. A quick flick counts as much as a long drag. The
+  whole of what moves moves: never a page without its title.
+- **A long press answers while it is held.** Use `ContextMenu`: the thing
+  darkens and sinks for half a second, then its menu opens. Never a hold with
+  nothing to see.
+- **The keyboard rises only when a field is tapped.** Nothing it can cover
+  matters while it is up. Fields are 16px or larger.
+- **Nothing depends on hover.**
+
+## Under a mouse
+
+- Every row has a right-click, every page in a Stack closes with Esc, and
+  everything is reached with Tab.
+- Hover is a faint wash. Nothing grows or moves.
+- What a phone shows as a full page, a desktop shows large, near full height,
+  centred over what it came from. Use the room: a phone's column stretched
+  across a wide window is not a desktop screen.
+
+## How it moves
+
+Motion answers a touch or shows where something came from. If it does
+neither, leave it out.
+
+| What                                             | How                                                                               |
+| ------------------------------------------------ | --------------------------------------------------------------------------------- |
+| A press, a hover                                 | 150ms, `ease-out`; a pressed button is `scale-97`                                 |
+| A menu, a toast, a tooltip                       | 200ms, `ease-out`, from what opened it, `scale-96` to full and never from nothing |
+| A dialog, a drawer                               | 250ms, `ease-out`                                                                 |
+| A page in a Stack                                | 350ms, or a spring with no bounce after a swipe                                   |
+| Something already on screen that moves           | `ease-in-out`                                                                     |
+| Leaving                                          | One step quicker and quieter than it came                                         |
+| Anything from the keyboard, or done all day long | Not at all                                                                        |
+
+- Only position, scale and opacity move, and colors fade. Never a height, a
+  width or a margin, and never `transition-all`.
+- What can be reversed midway is a transition or a spring, never a keyframe.
+- Under reduced motion nothing travels or scales; colors and opacity still
+  fade.
+- A toast waits while it is read: held, hovered, or in a hidden window.
+
+## How it looks
+
+- **One main action in a region.** Everything else is quieter than it.
+- **Less at once.** Show what most people need now and fold the rest. If a
+  page needs explaining, it holds too much.
+- **Say what is happening in one line,** in one place, such as "Trimming
+  40%". Never a row of states.
+- **An empty screen says what goes there** and how to add the first one.
+- **Nothing jumps.** Pictures and lists keep their place while they load;
+  numbers that change are `tabular-nums`; weight never changes on press.
+- **Plain words.** A button is a verb. A problem says what happened and what
+  to do, with a button that does it.
+- **Built from components, in tokens.** Something missing is added to
+  web-platform, with its docs page, and never drawn in an app.
+
+## Before it is done
+
+Look at it at phone size with touch, then at desktop size with a mouse, in a
+light and a dark theme, and answer each:
+
+1. Could someone do the main job with one thumb, without reading anything?
+2. Does every swipe and long press have a button that does the same?
+3. Is every target 44px, and the main action the clearest thing there?
+4. Does anything to type sit at the top, and nothing to type in a Drawer?
+5. Does what can be undone happen at once, with Undo?
+6. Right-click, Esc, Tab: do all three work on a desktop?
+7. Slow it down: does everything come from where it was touched, and leave
+   quicker than it came?
+8. With a very long title, with nothing in it, with a Computer away: does it
+   still hold?
+9. How a gesture feels is judged on a real phone. Say so when you have not.

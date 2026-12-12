@@ -1,6 +1,11 @@
 {
   "$schema": "../../../schema.json",
-  "sourceRoots": ["src"],
-  "ignore": ["**/tests/**"],
-  "preset": "kabuki"
+  "ignore": [
+    "**/tests/**"
+  ],
+  "areas": {
+    "src": {
+      "preset": "kabuki"
+    }
+  }
 }

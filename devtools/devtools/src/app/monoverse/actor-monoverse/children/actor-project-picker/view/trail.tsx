@@ -1,5 +1,5 @@
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { Fragment, type MouseEvent } from 'react';
 import type { Kind } from '../logic/shared/index.js';
@@ -92,11 +92,10 @@ export function Trail({
           <Button
             type="button"
             size="xs"
-            variant={kind === null ? 'outline' : 'default'}
+            variant={kind === null ? 'secondary' : 'primary'}
             disabled={!canOpen}
             onMouseDown={keepFocus}
             onClick={onOpen}
-            className="transition-[color,background-color,transform] duration-150 active:scale-[0.96] pointer-coarse:h-9 pointer-coarse:px-3 pointer-coarse:text-sm"
           >
             Open this folder
           </Button>

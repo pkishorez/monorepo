@@ -2,71 +2,45 @@
 '@kestack/connect-plugin': patch
 ---
 
-`@kestack/connect-plugin` is new. It defines what a Connect Plugin is and gives you the kit to build one. Every Plugin builds on it, and the CLI and Cloud import its contracts.
+`@kestack/connect-plugin` is new: the kit a Connect Plugin is built with. A Plugin is its actions, its tables and a UI, in three doors, `.`, `./server` and `./ui`. `ke-connect build` and `ke-connect check` build and check a Plugin made with it.
 
-**Breaking**
+**`.`**
 
-- Pass `Plugin.table` a made StdTable, following std-toolkit's ADR 0009. Define the table, define its entities, then call `StdTable.make(table, { … })`.
-- Call a table's entities through the made table, for example `notesTable.notes.insert(…)`.
-- The host binds the table: `SQLite.bind` under the CLI, `IDB.bind` in a tab.
-- Rename `PluginHost` to `ConnectServerHost` and `PluginHostService` to `ConnectServerHostService` for a Plugin Server's host (ADR 0035).
-- Rename `Host` to `ConnectUiHost` and `HostService` to `ConnectUiHostService` for a Plugin UI's host.
-- `ConnectUiHost` now holds what a page took from `PluginLinks`, for this Plugin only: `computers`, `link(computer)` and `showStatus(computer)`.
-- A Plugin UI runs on its own origin, `<plugin>-plugin.<zone>`, booted by `bootPage` from the new `./page-runtime`. There is no Sandbox and no component mode: `./sandbox`, `./sandbox/react`, `./sandbox-api`, `HostProvider`, `PluginLinks` and `AccountHost` are gone.
-- `connect-plugin build` no longer writes `ui.html`, and `UI_HTML_FILE` is gone. `ui.mjs` and `ui.css` are the page.
-- `ConnectUiHost` no longer has `state`: a page owns its URL and reads the theme from the shared theme cookie.
-- `PluginUi.tree` takes no `Nested` view: a page has no panel beside it.
-- `PluginUi.tree` and `mount` no longer take `replicas`. The page's root Provides its Replicas as Capabilities.
-- Move a Plugin's Contract from `src/plugin.ts` to `src/contract/index.ts`. Its `./api` door and the two monoverse exceptions point at it.
-- A Plugin runs at most once on a Computer, so nothing names an Instance any more. In `./ui`, `PluginUi.instances` and `readInstances` are `PluginUi.computers` and `readComputers`, over `PluginComputers`, whose `UiComputer` carries the Plugin's Status there; `rpc(contract).at(computer)`, `need(computer)` and `status(contract, computer)` take a Computer's id. `PluginUi.api`, `InstanceApi`, `instanceApi`, `UiInstance`, `FlatInstance`, `flatOf`, `keyOf` and `atOf` are gone. `PluginUnreachable` names its `computer`.
-- `pluginPath(plugin, hash)` is `/plugins/<plugin>/<sha256>/…` and `assetsPath(computer, plugin)` is `/plugin-assets/<computer id>/<plugin>/`. `DirectoryInstance` is `DirectoryPlugin`, `InstanceStatuses` is `Statuses`, one Status per Plugin, and `InstanceName` is gone. `Reached` is v2, with `ReachedPlugin`; `computerTag` is gone. A Plugin UI of the User's own is at `<plugin>--<owner tag>-plugin.<zone>`: `PageAt` has `owner`, `pageOrigin` takes it, and `ownerTag(userId)` gives the tag, the first 10 hex digits of the sha256 of the User's id.
-- `./release-log` is `./version-log`: `VersionLog`, `VersionLogJson`, `LoggedVersion`, `SemVer`, `latestOf`, `minCliFor` and `belowMinimum`, read from `versions.json`. `versionLogFromReleaseLog` reads an old `releases.json`, every hash kept.
-- `plugin.json`'s `minConnect` is `minCli`. `connect-plugin build` takes `--min-cli`, and `./build` exports `VERSIONS_FILE` and `ANY_CLI`.
+- `Action.make(name, { about, input, output, error, for, changes, confirm })` declares one action. `for` is `rpc` (the UI), `mcp` (agents) or `both`, the default; an action agents can call must say what it does in `about`, checked by its type. `changes` marks it as not read-only, and `confirm` as one Bot asks you about first. `Action.stream` declares a stream, for the UI only.
+- `Plugin.define({ name, title, about, minCli, tables, actions, reach })` declares the Plugin, with its RpcGroup, from its `rpc` and `both` actions and every stream, and its Toolkit, from its `mcp` and `both` actions. `minCli` is the oldest CLI it runs on.
 
-**Minor**
+**`./server`**
 
-- The Plugin Contract is `Plugin.define`, with the Plugin's name, title, about, API and MCP tools.
-- The Contract also has `Plugin.server`, `Plugin.table`, `Plugin.status`, `Plugin.directory`, `Plugin.assets`, `Plugin.cannotRun` and `Plugin.answer`.
-- `Plugin.server` takes every Std Table its Plugin Server opens as `{ tables }`. `Plugin.table` refuses a table not declared, `--describe` prints their std-toolkit snapshots, and `connect-plugin build` writes them to `tables.json` (`TABLES_FILE`), listed in `plugin.json` and hashed like every other file.
-- `./page` has `pluginId`, `pageId`, `ofPluginId` and `isPluginId`: a Plugin's id on a Computer is its name, or `<name>--<owner tag>` for one of the User's own. A Plugin UI of the User's own reaches its Plugin by that id.
-- The package defines a Plugin's names and Status, and Asset Refs.
-- It defines a Version: `PluginPackage`, the Schema of `plugin.json`, `packageHash`, and the file names a Version may ship.
-- `SHARED_MODULES` lists the modules Cloud lends a Plugin UI, `@kestack/use-gesture` and web-platform's `header`, `page`, `sidebar` and `tab-bar` blocks among them, so a page's drawer and swipes share the host's gestures.
-- `Plugin.status(text, kind)` sets the Status's line at any time. The kind is success, warning or danger.
-- While the Plugin Server starts, the line shows beside Starting. Once it listens, its kind colours the dot green, amber or red.
-- `statusTone` and `statusLine` say how a Status is drawn and in what words, so every screen agrees.
-- `Plugin.answer` maps an RPC or MCP tool onto one Operation of the server's Kabuki tree in one line, for example `Add: (todo) => Plugin.answer(todos.add(todo))`.
-- `Plugin.answer` works for an Effect or a Stream. It keeps the Contract's own errors, and turns the tree's `Stopped`, which no Contract names, into a defect.
-- `./host` is the Host API, with the five variables a Plugin Server is given.
-- `./link` has the paths and Key rules on a Computer's Tunnel.
-- `./version-log` has the `VersionLog` Schema.
-- `./packages` has the paths Cloud serves each Version's files at, `/registry/packages/<hash>/<file>`, and `loadPackage`, `verify` and `fetchBytes`, which read a Version and check every file by its sha256.
-- `./node` serves a Plugin Server under the CLI.
-- `./tab` runs a Plugin Server in a browser tab for fake mode.
-- `./testing` mounts a Plugin's Kabuki page under its own router for a test, over a fake `ConnectUiHost`. Its `host` option can replace any of the fake's fields.
-- `./testing/node` stands in for the CLI in a server's tests.
-- `serving` runs the server on a free port against a Host API that records each Status.
-- `clientAt` and `mcpAt` call the server with `TOKEN`.
-- `./ui` makes a page. `PluginUi.define` is for `src/ui/page.tsx`, and `PluginUi.tree` is the page's Kabuki tree.
-- `./ui` also has `PluginUi.computers`, `readComputers`, `rpc`, `gate`, `route` and `status`.
-- `./ui` has `PageShell`, the layout every Plugin's page shares: the top spacing under the status bar, a header with a large 28px title or a trigger, a subtitle and actions, the content's 16px gutter (32px on a wide page) and a dock at the foot. The header shows a hairline only once the content scrolls under it, and the dock only while content runs on under it. The content fills the height left, so an empty state can sit in its middle. `connect-plugin build` and `connect-plugin dev` add its styles to the page's own.
-- `PageShell` pads with the `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` variables, falling back to the screen's safe areas. Inside Connect they are 0, since Connect keeps clear of the screen's edges, and its `dock` is drawn by the shell on the same terms.
-- A page's Actors reach their host through `ConnectUiHost`: `toast`, `confirm`, `copy` and `open`.
-- `ConnectUiHost` also gives the Computers that run this Plugin: `computers`, a `link` to one, and `showStatus`.
-- A page cannot reach any other Plugin.
-- The root page Provides its own Replicas, on a `Store` in the page's own IndexedDB.
-- `./page-runtime` runs a Plugin UI: `bootPage` asks the Cloud API, with the sign-in cookie, for every Computer that runs the Plugin and a plugin key for each, then loads `ui.mjs` and `ui.css` by sha256 and links their shared modules.
-- It links to the Plugin on each Computer over its Tunnel with the plugin key, and asks Reach again every 10 seconds, and at once when a link closes with 4401, 4409 or 1006, so a new key, a moved tunnel or a new Version heals itself. A new Version reloads the page.
-- `connect` is not a Plugin name a page can have: it is Connect's own caller name, so no page is served at `connect-plugin.<zone>` and no plugin key named `connect` is accepted.
-- Its last answer and code are kept on the page's origin, so the page opens offline with what its Plugin keeps in the browser.
-- The host draws its own screens for each phase: opening, signed out, no Computer runs the Plugin, its Computers cannot be reached, failed and ready.
-- The page is drawn inside a `GestureProvider`, so `SwipeRow` and the other gesture parts work in it.
-- `connect-plugin dev` opens a Plugin's page in fake mode with `devPage`: its real Plugin Server runs in the tab on three fake Computers, one of them away.
-- `Plugin.server` may return `http` routes, served under `/http` behind the same token as `/rpc`. `Plugin.caller` reads the `ke-connect-caller` header.
-- The `connect-plugin build` bin, and `./build`, build one Plugin's folder into a Version in `dist/package/`.
-- A Version has `server.mjs`. A Plugin with a page also gets `ui.mjs` and `ui.css`, which import the shared modules as `connect-shared:` for the page's host to lend.
-- `plugin.json` carries the Plugin's title and names each file by its sha256.
-- `Plugin.define` takes `uses`, the other Plugins its page may reach, `[]` unless given. `connect-plugin build` writes it into `plugin.json`.
-- `plugin.json` may say which other Plugins its page `uses`, or `'*'` for all. `PluginUses` and `PackageFiles` are its Schemas.
-- `icon.svg` is copied from the Plugin's folder.
-- The Plugin Server's entry is `src/server/index.ts`.
+- `Plugin.server(definition, { layer, handlers })` takes one typed handler for every action; a missing or mistyped one is a type error. A handler may use the kit's services, the declared tables and what its `layer` gives. The layer is built once at start and closed at stop.
+- `Plugin.table` opens a declared table and refuses any other. `Plugin.files` writes, reads, lists and removes the Plugin's Files in its data folder, each with a `/c/<computer>/files/<path>` url. `Plugin.status` sets its Status line. `Plugin.caller` says who called.
+- `Plugin.apps` gives Connect's own `bot` the address of the one MCP over every Plugin, with a fresh Credential.
+- `Plugin.test(definition, server)` runs a Plugin server in memory and gives the client its UI uses, each tool as an agent calls it, its MCP as a web handler, and the lines and Files it wrote.
+- Under the CLI, a Plugin server answers its actions over RPC on `/rpc` and its tools over MCP on `/mcp`, the sessionless MCP `2026-07-28` and the 2025 revisions alike, behind its token. It fails to start with `PluginCannotRun`, its `why` shown as its Status.
+- A Plugin's server is `src/server.ts`, or `src/server/index.ts` once it grows; its UI is `src/ui/index.tsx` and its icon `src/assets/icon.svg`.
+
+**`./ui`**
+
+- `Plugin.ui(definition, View, { shows, replicas, layer })` mounts the Plugin's Kabuki tree once per account, with its own services in `layer`, which may use what the kit gives, such as `Files`. The page bundles its own React. It opens on the account the last fresh `/connect/computers` answered, kept on this device, so a page opened offline shows what it kept; another account remounts the tree on that account's own Store. Importing the bundle does nothing until `mount`.
+- What a page keeps on its origin is one tree, all disposable caches: `connect-plugin:device` (the last account), then per account `connect-plugin:account:<a>:replica` (its Replicas' Store) and per Computer the private folder `connect-plugin/account/<a>/computer/<c>/` (the `Files` it keeps). The old `connect-plugin` database, which mixed every account, is deleted. A browser that cannot keep it keeps it in memory.
+- `Plugin.replica(definition, { rows: { from: watch } })` keeps each Computer's rows on this device, from a stream that answers the whole list, with the rows' schema derived from its output. It fetches only while that Computer is online. `Plugin.mutation(replica, action, { into, optimistic, answer })` makes an action an optimistic write: its answer is kept as rows put or removed, and a failure rolls it back.
+- The kit's own Replica, `connect`, keeps the Computers that run the Plugin and the one last picked, so a page opened offline lists the last Computers.
+- Each fresh answer prunes the Instances and Files of Computers it no longer lists. `tidy(plan)`, which the Tidy page runs, keeps only the accounts (`Accounts { keep }`) or the Computers of an account (`Computers { account, keep }`) a Plan names. Nothing is deleted while offline.
+- `Plugin.client(definition).on(computer)` calls one Computer, with each action's own error.
+- `Plugin.appUrl(name, params)` gives the address of another Plugin's page on the same stage, such as `library-plugin.<zone>/?add=…`, for a link you follow.
+- `Transport` is how the UI reaches Connect: `Transports.real` asks `/connect/computers` and calls `/c/<computer>/rpc` on its own origin with its cookie; `Transports.fake` runs over the protocols, Computers or Sessions a test or Story gives. `Plugin.layer({ transport, replicas, store })` gives an App the kit in memory, for tests and Stories; the same `store` given twice opens it again, as a reload does.
+- Every app gets its page from the kit: its title, one line under it that names the Computer or says what is wrong there, and a drawer with every Computer, its reason and Reload. `Plugin.ui` takes `shows: 'one'` or `'all'`, and the App gets its Computers as `Plugin.One` or `Plugin.All` Props, each with `reachable` and `trouble`.
+- Nothing moves when a Computer or this phone goes offline. A saved copy stays, read-only; with nothing saved, one message says why at a fixed place. `NotSaved` says on an item that its Computer did not take a change, with Try again.
+- `PageShell` lays out an App in its page: `end` for its own buttons, `inner` for a page opened from another, and `dock`. `PageStack` lays an App's pages over each other, so a swipe to the right goes back and the page below keeps its place. `fakeConnect` gives Stories every way Connect and its Computers go wrong.
+- The drawer's second tab is About, with no code in the Plugin: the Version the page runs and whether it is up to date or updating, what this device keeps per Computer and for other accounts, whether the browser may clear it, with a button to ask it not to, and "Clear saved data…", which clears every account's copy here and reloads. `?about` opens it.
+- `Device.usage` measures what the tree keeps: each account's rows and Files per Computer, read without creating a database that is missing.
+- A page that can't learn its account says why: the door's answer, or that the door can't be reached.
+- A page's copies on this device now outlive an iOS relaunch. On iOS, an app's frame loses its IndexedDB at every launch, so the device record and each account's Replicas are now SQLite files in OPFS, in one pool named `connect-plugin`: `connect-plugin:device` and `connect-plugin:account:<a>:replica/…`. On first open, the old IndexedDB databases `connect-plugin` and `connect-plugin:*` are deleted, and their data is fetched again. A browser without OPFS, Workers or Web Locks keeps it all in memory. About counts the bytes of each file and the rows of each Replica. `FilesAt` is now `{ directory }` only. Each Plugin's `ui.mjs` grows by about 2.5MB, since it carries SQLite and its worker.
+- A page in the Hub's frame takes its safe areas from the Hub, so its composer sits right above the Hub's tab bar, without the home indicator's room iOS adds inside a frame.
+- `Plugin.define` takes `takesLinks: true` for a Plugin that takes links shared from other apps on the phone.
+- `Files.at(computer)` keeps a file by key: `keep({ key, title, path })`, `kept`, `get` and `drop`. In a browser it streams into OPFS; inside Connect's apps the phone downloads it and the page moves it into OPFS in 2 MB pieces, resuming after a kill. `FilesAt` keeps `directory`.
+- `Phone` gives `feel`, `notify`, the shared `links` and `took` inside Connect's apps, and does nothing elsewhere; `fakePhone` and `Plugin.layer` give a fake. The drawer snaps, and picking a Computer ticks.
+- Once the Computer has answered a change, a failure to keep the answer on this device is only logged. It used to show the change as failed, though the Computer had made it.
+- A file the phone downloaded is now kept whole. Handing a piece to the writer emptied it, so the page thought the file ended after the first 2 MB and kept nothing.
+- A page follows each Computer on a line that stays open instead of asking `/connect/computers` every 15 seconds. It asks again only when a line shows something new, when you come back to it, and every 5 minutes while it is on screen. `Transports.real` does this; a Plugin changes nothing, and gets it with its next Version.
+- `navigator.vibrate` works in an App inside Connect on iOS, where the browser has none: it taps through the Hub, so swipes and long presses are felt.
+- `useWholeScreen(wanted)` from `/ui` has the Hub hide its tabs on a phone, for as long as it is wanted.

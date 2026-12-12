@@ -1,0 +1,137 @@
+Start's server knows no platform. It is one `fetch`: a request in, a
+response out. Each request comes with the platform's env and, if the
+platform has one, a cache to keep static pages in.
+
+A platform adapter fills those in for one host. You pick it in
+`vite.config.ts`, from `@kestack/kabuki/start/vite` beside the plugin, and
+nothing else in your app changes. Your server build carries only the one you
+name.
+
+## Cloudflare Workers
+
+```ts
+// vite.config.ts
+import { cloudflare, start } from '@kestack/kabuki/start/vite';
+
+export default defineConfig({
+  plugins: [react(), start({ platform: cloudflare() })],
+});
+```
+
+- The server is built as one module, in the form workerd runs.
+- The env is your Worker's bindings, read with
+  `yield* Start.env<WorkerEnv>()`.
+- A static page is a file among your assets, which the build drew. Cloudflare
+  answers it without your Worker, and the Worker reads a static page's data
+  from the same assets when it draws a dynamic page under one.
+
+You deploy it with Alchemy, as in [Your app](/kabuki/your-app). This docs
+site runs this way.
+
+If your Worker must export more than the app, like a Durable Object, point
+its `main` at a module of your own that passes the app's on:
+
+```ts
+// src/worker.ts
+export { default } from 'virtual:kabuki-start/worker';
+export { Room } from './room.ts';
+```
+
+## Any host Nitro serves
+
+[Nitro](https://nitro.build) builds servers for many hosts, each by a
+preset. Start's `nitro` adapter puts your app behind any of them: Node,
+Bun, Vercel, Netlify, AWS Lambda, and the rest.
+
+```ts
+// vite.config.ts
+import { nitro as onNitro, start } from '@kestack/kabuki/start/vite';
+import { nitro } from 'nitro/vite';
+
+export default defineConfig({
+  plugins: [
+    react(),
+    start({ platform: onNitro({ preset: 'vercel' }) }),
+    nitro(),
+  ],
+});
+```
+
+Put Nitro's own plugin beside Start's, with no options. The adapter hands
+it the preset. Nitro then builds the server for that host and serves the
+browser's files.
+
+- The env is the process's env, or the Worker's bindings on a Cloudflare
+  preset.
+- A static page is a file the build drew, which Nitro serves with the
+  browser's files. Off Cloudflare the server can't read those files yet, so
+  it runs a static Loader when it is asked for one.
+
+<Callout title="Which one?">
+  On Cloudflare, use `cloudflare()`: static pages are served from its assets,
+  and it deploys with Alchemy. Anywhere else, use `nitro()` with the host's
+  preset.
+</Callout>
+
+## In front of your app
+
+Something may stand in front of your app, like a service worker. To do its
+job, it needs to know your pages. Start tells it, from your router, so the
+two can never disagree.
+
+`GET /_kabuki/pages` answers the **Pages**: every page, with its path,
+whether the path has params, and how its first drawing is made.
+
+```ts
+{
+  "build": "…",
+  "shell": "/_kabuki/shell",
+  "pages": [
+    { "name": "Blog.Post", "path": "/blog/:slug", "params": true, "render": "static" },
+    …
+  ]
+}
+```
+
+A page's `render` is worked out from the Render Modes of the places on
+its path: `static` if every place the server draws is static, `client` if
+it draws none, and `dynamic` otherwise.
+
+`GET /_kabuki/shell` answers the **App Shell**: your Document with no app
+in it, the same for everyone until the next deploy. The build writes it as
+`_kabuki/shell.html`. It shows what
+`Start.app({ loading })` says until the browser has drawn the app into it, at
+its own URL, every place loading. A service worker can answer any page with
+it. If your root page is `render: 'client'`, the server does too: every URL
+is the App Shell.
+
+## Start serves; the Web Platform decides
+
+Start knows nothing about how your app looks, whether it installs as an
+app, or how it works offline. It serves the app, and offers the Pages and
+the App Shell for whatever is built on top. That keeps it usable with any
+UI and any host.
+
+Those choices are made in the Web Platform, `@kestack/web-platform`. Every
+app on it is a PWA unless it says `pwa: false`, and its service worker keeps
+the app's assets and the App Shell, and answers every page with the App Shell:
+
+- the app opens at once, with or without a network;
+- each page then loads its own data, as a move in the app does, so server
+  data needs a connection;
+- a static page's data is the same for everyone, so the worker keeps it:
+  a static page you've seen opens whole, offline too;
+- a Render Mode otherwise only says what answers when no worker does, as
+  on a first visit or to a crawler.
+
+The reasons are in [ADR 0013](https://github.com/pkishorez/monorepo/blob/main/docs/adr/0013-the-service-worker-answers-every-page-with-the-app-shell.md)
+and [ADR 0014](https://github.com/pkishorez/monorepo/blob/main/docs/adr/0014-the-service-worker-keeps-the-static-data.md).
+
+<Callout title="Remember">
+  Your app doesn't change with the host: the adapter does. Start serves the app
+  and says what its pages are. The rest is up to what you put in front.
+</Callout>
+
+That's all five Parts of kabuki. See them work together in the demos,
+starting with the [Counter](/kabuki/counter), or go back to the
+[Introduction](/kabuki/introduction).

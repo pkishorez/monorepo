@@ -76,19 +76,36 @@ export const layer = (
   Layer.effect(
     Store,
     Effect.map(open(options), ({ table, signInTable }) => {
-      const kept = keConnectTable.connection.get().pipe(
+      const kept = keConnectTable.entities.connection.get().pipe(
         Effect.map(({ value }) => value.connection),
         Effect.provide(table),
         Effect.mapError(failed('The Connection cannot be read')),
       );
       const keep = (value: KeptConnection | null) =>
-        keConnectTable.connection
-          .put({ connection: value })
+        keConnectTable.entities.connection
+          .set({ connection: value })
           .pipe(
             Effect.provide(table),
             Effect.asVoid,
             Effect.mapError(failed('The Connection cannot be kept')),
           );
+      const forced = keConnectTable.entities.forced.get().pipe(
+        Effect.map(({ value }) => value.plugins),
+        Effect.provide(table),
+        Effect.mapError(failed('The forced updates cannot be read')),
+      );
+      const keepForced = (
+        change: (plugins: ReadonlyArray<string>) => ReadonlyArray<string>,
+      ) =>
+        Effect.flatMap(forced, (plugins) =>
+          keConnectTable.entities.forced
+            .set({ plugins: [...change(plugins)] })
+            .pipe(
+              Effect.provide(table),
+              Effect.asVoid,
+              Effect.mapError(failed('The forced updates cannot be kept')),
+            ),
+        );
       return Store.of({
         connection: kept,
         claim: ({ owner, cloud, name, startedAt }) =>
@@ -127,7 +144,7 @@ export const layer = (
           }),
         forget: keep(null),
         authWorker: (cloud) =>
-          keConnectTable.authWorker.get().pipe(
+          keConnectTable.entities.authWorker.get().pipe(
             Effect.map(({ value }) =>
               value.authWorker?.cloud === cloud ? value.authWorker : null,
             ),
@@ -135,13 +152,21 @@ export const layer = (
             Effect.mapError(failed('The Auth Worker cannot be read')),
           ),
         keepAuthWorker: (worker) =>
-          keConnectTable.authWorker
-            .put({ authWorker: worker })
+          keConnectTable.entities.authWorker
+            .set({ authWorker: worker })
             .pipe(
               Effect.provide(table),
               Effect.asVoid,
               Effect.mapError(failed('The Auth Worker cannot be kept')),
             ),
+        forced,
+        force: (plugin) =>
+          keepForced((plugins) => [
+            ...plugins.filter((each) => each !== plugin),
+            plugin,
+          ]),
+        unforce: (plugin) =>
+          keepForced((plugins) => plugins.filter((each) => each !== plugin)),
         signInTable,
       });
     }),
@@ -163,7 +188,7 @@ export const readConnection = (db: string) =>
             database: makeNodeSQLite({ database: file }),
             mode: 'persistent',
           }).layer;
-          return yield* keConnectTable.connection.get().pipe(
+          return yield* keConnectTable.entities.connection.get().pipe(
             Effect.map(({ value }) => value.connection),
             Effect.provide(table),
             Effect.mapError(failed(`${db} cannot be read`)),

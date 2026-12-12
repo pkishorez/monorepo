@@ -1,33 +1,63 @@
 # Connect
 
-Makes each of the User's Computers reachable from anywhere, and runs their Plugins on them.
+Connect puts your computers in your pocket.
 
 ## Big picture
 
-Connect is a folder of packages, not a package itself:
+You see three words. **Computers** are the machines you set up, listed by
+name with whether each is online. **Apps** run on those Computers and keep
+their data there, such as your to-dos, videos and bookmarks; each opens on
+your phone and reaches any of your Computers. **Bot** is coming: one app
+that may use every other app for you.
 
-| Folder                        | Package                     | What it is                                                                                                                                                                                      |
-| ----------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`plugin/`](plugin/README.md) | `@kestack/connect-plugin`   | What a Plugin is and the kit to build one: the Plugin Contract, the Host API, and the helpers that serve a Plugin, draw its Plugin UI, test it and build a Version with `connect-plugin build`. |
-| [`cli/`](cli/README.md)       | `@kestack/connect`          | The CLI, `ke-connect`, on each Computer: it runs the Plugins of the User's Collection that are on for it, and `ke-connect upload` puts a Plugin the User built into their Collection.           |
-| [`cloud/`](cloud/README.md)   | `@kestack/connect-cloud`    | Cloud: the Hub and the Cloud API on one Worker, each User's Collection, and every Plugin UI on its own subdomain.                                                                               |
-| [`plugins/`](plugins/)        | `@kestack/connect-plugin-*` | One package per Official Plugin, each with its Version Log, `versions.json`: [`todos`](plugins/todos/README.md), the one to copy.                                                               |
-| [`dev/`](dev/README.md)       | `connect-dev`               | Where you work on Connect: runs every part at once, adds a Version to an Official Plugin's Version Log, and tests the CLI against a real Cloud.                                                 |
+1. **Install.** On each computer, run `npx @kestack/connect@latest`. It
+   needs Node. It signs you in, opens a tunnel and joins your Computers.
+2. **Open the Hub** at `connect.<zone>`, on any phone or browser. It shows
+   your Computers, a tab per app, and Settings.
+3. **Add your apps.** A new Computer has none. Open it in the Hub and add
+   Todos, Library or Bot: it downloads the app, starts it, and keeps it up
+   to date.
+4. **Hand them to a bot.** Add Bot, and make bots that use your apps, on any
+   of your Computers, when you ask or on a schedule.
+5. **Build your own.** An app is a Plugin: actions, tables and a UI, written
+   with the kit. `ke-connect check` runs its types, tests, a build and a
+   check that its tables still read the data already kept; `ke-connect
+   build` makes its Package. `ke-connect add ./local-notes` runs a local
+   folder on that Computer while you work on it.
 
-A Plugin runs at most once on each Computer, as a process or in Docker, and
-knows only the address it serves on, its data folder, and the Host API it
-tells its Status to; one that works across Computers does so itself
-([ADR 0020](docs/adr/0020-a-plugin-is-a-server-on-the-address-it-is-given.md),
-[0021](docs/adr/0021-a-runner-starts-a-plugin-as-a-process-or-in-docker.md),
-[0037](docs/adr/0037-a-plugin-runs-once-on-a-computer.md)). Every Plugin
-lives in the User's Collection, kept by Cloud: the Official Plugins and the
-ones they Upload, which Cloud refuses when they would break stored data
-([ADR 0038](docs/adr/0038-every-plugin-is-in-the-users-collection.md),
-[0040](docs/adr/0040-a-version-carries-its-tables-and-a-forced-one-starts-afresh.md)). Each
-Plugin UI is on its own subdomain, and the Hub frames it
-([ADR 0039](docs/adr/0039-a-plugin-ui-is-on-its-own-subdomain.md)).
+Everything goes through one Cloudflare Worker: the Browser never learns
+where a Computer is, and a Computer answers only calls the Worker signed.
 
-Connect's words are in [CONTEXT.md](CONTEXT.md), its rules for changing it
-in [AGENTS.md](AGENTS.md), and its decisions in [docs/adr/](docs/adr/). Each
-package keeps its own README and, where it has words of its own, its own
-`CONTEXT.md`.
+## Parts
+
+| Folder                            | Package                     | What it is                                                                                                                   |
+| --------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| [`protocol/`](protocol/README.md) | `@kestack/connect-protocol` | What the CLI and Cloud say to each other: the Heartbeat, the forward, a Package.                                             |
+| [`plugin/`](plugin/README.md)     | `@kestack/connect-plugin`   | The kit a Plugin is written with: define it, serve it, draw its UI.                                                          |
+| [`cli/`](cli/README.md)           | `@kestack/connect`          | `ke-connect`: makes a machine a Computer, runs its Plugins, builds and checks one.                                           |
+| [`cloud/`](cloud/README.md)       | `@kestack/connect-cloud`    | The one Worker: the Hub, the Heartbeat, every Plugin's door and Bot's MCP.                                                   |
+| [`plugins/`](plugins/)            | `@kestack/connect-plugin-*` | Connect's own Plugins: [todos](plugins/todos/README.md), [library](plugins/library/README.md), [bot](plugins/bot/README.md). |
+| [`dev/`](dev/README.md)           | `connect-dev`               | Runs every part at once, and tests them end to end.                                                                          |
+
+## More
+
+- [CONTEXT.md](CONTEXT.md): the words Connect uses.
+- [AGENTS.md](AGENTS.md): the rules for changing it, data safety first.
+- [docs/adr/](docs/adr/): its decisions; start with
+  [0041](docs/adr/0041-three-boxes-three-lines-always-through-the-worker.md)
+  (three boxes, three lines),
+  [0042](docs/adr/0042-a-plugin-is-tables-actions-and-a-ui.md) (a Plugin),
+  [0043](docs/adr/0043-access-you-a-plugin-bot.md) (who may call what),
+  [0044](docs/adr/0044-plugins-are-published-as-github-releases.md)
+  (Releases),
+  [0045](docs/adr/0045-mcp-goes-through-the-worker-with-a-token.md) (MCP),
+  [0051](docs/adr/0051-only-bot-calls-apps-and-asks-first.md) (Bot),
+  [0052](docs/adr/0052-an-app-reaches-the-phone-through-the-hub.md) (the phone),
+  [0054](docs/adr/0054-an-app-page-says-when-it-has-drawn.md) (its frame) and
+  [0062](docs/adr/0062-official-apps-ship-with-the-deploy-in-a-release-list.md)
+  (official apps and the release list).
+- Connect's own Plugins ship with the Connect deploy: each is built, named
+  by its hash, and listed in the release list that Cloud serves. A preview
+  keeps the archives itself; production publishes each as a GitHub Release,
+  `<plugin>@<version>`. A Plugin changes in production only once its
+  `releases.json` says why.

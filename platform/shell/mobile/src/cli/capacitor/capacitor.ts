@@ -1,0 +1,81 @@
+import type { ShellConfig } from '@kestack/web-platform/shell/config';
+
+export const WEB_DIR = '.shell/mobile';
+
+export const ownPages = (shell: ShellConfig): boolean =>
+  shell.mobile?.pages !== undefined;
+
+const allowNavigation = (shell: ShellConfig, url: string) => {
+  const hosts = shell.mobile?.allowNavigation ?? [];
+  if (!ownPages(shell))
+    return hosts.length > 0 ? { allowNavigation: hosts } : {};
+  return { allowNavigation: [new URL(url).hostname, ...hosts] };
+};
+
+export const capacitorConfig = (shell: ShellConfig, url: string) =>
+  ownPages(shell)
+    ? {
+        appId: shell.id,
+        appName: shell.name,
+        webDir: WEB_DIR,
+        server: allowNavigation(shell, url),
+      }
+    : {
+        appId: shell.id,
+        appName: shell.name,
+        webDir: WEB_DIR,
+        server: {
+          url,
+          errorPath: 'offline.html',
+          ...allowNavigation(shell, url),
+        },
+        ios: { limitsNavigationsToAppBoundDomains: true },
+      };
+
+export const shellJson = (shell: ShellConfig, url: string) =>
+  `${JSON.stringify({ id: shell.id, name: shell.name, url, build: shell.build }, null, 2)}\n`;
+
+const escape = (text: string) =>
+  text.replace(
+    /[&<>"']/g,
+    (char) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        char
+      ]!,
+  );
+
+export const offlinePage = (shell: ShellConfig, url: string) => `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>${escape(shell.name)}</title>
+    <style>
+      :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; background: Canvas; color: CanvasText; }
+      main { max-width: 22rem; text-align: center; }
+      h1 { font-size: 1.25rem; margin: 0 0 8px; }
+      p { margin: 0 0 20px; opacity: 0.7; }
+      button { font: inherit; padding: 10px 20px; border-radius: 999px; border: 0; background: CanvasText; color: Canvas; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Connect to the internet</h1>
+      <p>${escape(shell.name)} opens once online the first time. After that it works offline.</p>
+      <button type="button" id="retry">Try again</button>
+    </main>
+    <script>
+      const open = () => window.location.replace(${JSON.stringify(url).replace(/</g, '\\u003c')});
+      document.getElementById('retry').addEventListener('click', open);
+      window.addEventListener('online', open);
+    </script>
+  </body>
+</html>
+`;
+
+export const indexPage = (shell: ShellConfig) => `<!doctype html>
+<meta charset="utf-8" />
+<title>${escape(shell.name)}</title>
+<!-- Never shown: the shells load the live site (server.url). Capacitor needs a web folder with an index.html. -->
+`;

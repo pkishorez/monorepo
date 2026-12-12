@@ -1,0 +1,24 @@
+import { Effect, Exit, Scope } from 'effect';
+import { useEffect, useRef } from 'react';
+
+export function useLazyScope<T>(make: (scope: Scope.Closeable) => T): () => T {
+  const makeRef = useRef(make);
+  makeRef.current = make;
+  const current = useRef<{ scope: Scope.Closeable; value: T } | null>(null);
+  const ensure = () => {
+    if (!current.current) {
+      const scope = Effect.runSync(Scope.make());
+      current.current = { scope, value: makeRef.current(scope) };
+    }
+    return current.current.value;
+  };
+  useEffect(() => {
+    ensure();
+    return () => {
+      const owned = current.current;
+      current.current = null;
+      if (owned) void Effect.runPromise(Scope.close(owned.scope, Exit.void));
+    };
+  }, []);
+  return ensure;
+}
