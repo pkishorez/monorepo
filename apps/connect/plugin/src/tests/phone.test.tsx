@@ -1,7 +1,7 @@
 import { Effect, Layer, Stream, SubscriptionRef } from 'effect';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
-  FrameRpc,
+  HostRpc,
   HostRefused,
   type HostState,
   noPhone,
@@ -24,7 +24,7 @@ const makeHub = (initial: HostState) => {
   const fills: Array<boolean> = [];
   const taken: Array<string> = [];
   let readyCount = 0;
-  const handlers = FrameRpc.toLayer({
+  const handlers = HostRpc.toLayer({
     Watch: () => SubscriptionRef.changes(state),
     Ready: () =>
       Effect.sync(() => {
@@ -36,6 +36,7 @@ const makeHub = (initial: HostState) => {
     Download: () => Effect.fail(new HostRefused({ why: 'none' })),
     ReadDownload: () => Effect.fail(new HostRefused({ why: 'none' })),
     RemoveDownload: () => Effect.void,
+    Fetch: () => Stream.fail(new HostRefused({ why: 'none' })),
     TakeLink: ({ id }) =>
       Effect.andThen(
         Effect.sync(() => void taken.push(id)),
@@ -69,7 +70,7 @@ it('talks to the Hub over one MessagePort for state, ready, fills, haptics and s
   const received = await Effect.scoped(
     Effect.gen(function* () {
       yield* Layer.build(
-        portServer(FrameRpc, channel.port2).pipe(Layer.provide(hub.handlers)),
+        portServer(HostRpc, channel.port2).pipe(Layer.provide(hub.handlers)),
       );
       const host = yield* Host;
       const [first] = yield* host.state.pipe(Stream.take(1), Stream.runCollect);

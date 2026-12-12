@@ -1,16 +1,20 @@
 import { Deferred, Effect, Layer, Stream, SubscriptionRef } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import {
-  FrameRpc,
   HostRefused,
+  HostRpc,
   type HostState,
+  isLocalPage,
   type SharedLink,
 } from '@kestack/connect-protocol/frame';
 import {
   client as portClient,
   type Port,
 } from '@kestack/rpc-toolkit/rpc/message-port';
+import { directFetch } from '../../../shared/index.js';
 import { Host } from '../contract/index.js';
+import { relayFetch } from './relay.js';
+import { pageHere } from './standalone.js';
 
 const refusedOf = (cause: unknown): HostRefused =>
   cause instanceof HostRefused
@@ -40,12 +44,15 @@ const installVibrate = (feel: () => void) => {
   };
 };
 
+const localHere = () =>
+  globalThis.location !== undefined && isLocalPage(globalThis.location.href);
+
 export const framedHost = (port: Port): Layer.Layer<Host> =>
   Layer.effect(
     Host,
     Effect.gen(function* () {
-      const context = yield* Layer.build(portClient(FrameRpc, port));
-      const rpc = yield* RpcClient.make(FrameRpc).pipe(
+      const context = yield* Layer.build(portClient(HostRpc, port));
+      const rpc = yield* RpcClient.make(HostRpc).pipe(
         Effect.provideContext(context),
       );
       const first = yield* Deferred.make<HostState>();
@@ -76,6 +83,19 @@ export const framedHost = (port: Port): Layer.Layer<Host> =>
 
       const offers = Effect.map(firstState, (each) => each.offers);
 
+      const local = localHere();
+
+      const relayed = relayFetch((asked) => rpc.Fetch(asked));
+
+      const relays = Effect.map(
+        firstState,
+        ({ calls }) => local || calls === 'relay',
+      );
+
+      const page = Effect.map(firstState, (each) =>
+        local ? (each.page ?? null) : (each.page ?? pageHere()),
+      );
+
       const feel = (touch: Parameters<typeof rpc.Feel>[0]['touch']) =>
         Effect.flatMap(offers, (now) =>
           now.feel ? Effect.ignore(rpc.Feel({ touch })) : Effect.void,
@@ -92,6 +112,11 @@ export const framedHost = (port: Port): Layer.Layer<Host> =>
 
       return Host.of({
         framed: true,
+        fetch: async (path, init) =>
+          (await Effect.runPromise(relays))
+            ? relayed(path, init)
+            : directFetch(path, init),
+        page,
         state,
         offers,
         ready: Effect.ignore(rpc.Ready()),

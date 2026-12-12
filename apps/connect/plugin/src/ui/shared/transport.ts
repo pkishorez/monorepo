@@ -8,7 +8,7 @@ import {
   Stream,
   SubscriptionRef,
 } from 'effect';
-import { FetchHttpClient } from 'effect/http';
+import { FetchHttpClient, HttpClient } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 import {
   DoorComputer,
@@ -24,6 +24,8 @@ import {
   type Lives,
   sightHere,
 } from '@kestack/connect-protocol/live';
+import type { DoorFetch } from '../services/host/contract/index.js';
+import { directFetch, doorRpcUrl, viaDoor } from './door.js';
 
 export const Computer = DoorComputer;
 export type Computer = typeof Computer.Type;
@@ -63,37 +65,38 @@ const ASK_TWICE = '2 seconds';
 
 const REPORTS_WITHIN = '1 second';
 
-const here = (path: string) =>
-  new URL(path, globalThis.location?.href ?? 'http://localhost/').href;
+const doorClient = (fetch: DoorFetch) =>
+  Layer.effect(
+    HttpClient.HttpClient,
+    Effect.map(HttpClient.HttpClient, (client) =>
+      HttpClient.transform(client, (response) =>
+        Effect.provideService(response, FetchHttpClient.Fetch, viaDoor(fetch)),
+      ),
+    ),
+  ).pipe(Layer.provide(FetchHttpClient.layer));
 
-const sameOrigin = (path: string) =>
-  RpcClient.layerProtocolHttp({ url: here(path) }).pipe(
-    Layer.provide([
-      FetchHttpClient.layer,
-      RpcSerialization.layerNdjson,
-      Layer.succeed(FetchHttpClient.RequestInit, { credentials: 'include' }),
-    ]),
+const onDoor = (fetch: DoorFetch, path: string) =>
+  RpcClient.layerProtocolHttp({ url: doorRpcUrl(path) }).pipe(
+    Layer.provide([doorClient(fetch), RpcSerialization.layerNdjson]),
   );
 
-const askSession = Effect.tryPromise({
-  try: () =>
-    fetch(here(SESSION_PATH), {
-      credentials: 'include',
-      cache: 'no-store',
-    }).then((answer) =>
-      answer.ok
-        ? answer.json()
-        : Promise.reject(new Error(`the door answered ${answer.status}`)),
+const askSession = (fetch: DoorFetch) =>
+  Effect.tryPromise({
+    try: () =>
+      fetch(SESSION_PATH, { cache: 'no-store' }).then((answer) =>
+        answer.ok
+          ? answer.json()
+          : Promise.reject(new Error(`the door answered ${answer.status}`)),
+      ),
+    catch: (cause) => (cause instanceof Error ? cause.message : String(cause)),
+  }).pipe(
+    Effect.flatMap((answer) =>
+      Effect.mapError(
+        Schema.decodeUnknownEffect(Session)(answer),
+        (error) => `its answer did not read: ${error.message.slice(0, 160)}`,
+      ),
     ),
-  catch: (cause) => (cause instanceof Error ? cause.message : String(cause)),
-}).pipe(
-  Effect.flatMap((answer) =>
-    Effect.mapError(
-      Schema.decodeUnknownEffect(Session)(answer),
-      (error) => `its answer did not read: ${error.message.slice(0, 160)}`,
-    ),
-  ),
-);
+  );
 
 const Refusal = Schema.fromJsonString(Schema.Struct({ why: Schema.String }));
 
@@ -103,12 +106,12 @@ const whyOf = (text: string, status: number) =>
     onSome: ({ why }) => why,
   });
 
-const askRestart = (computer: string) =>
+const askRestart = (fetch: DoorFetch, computer: string) =>
   Effect.tryPromise({
     try: async () => {
       const answer = await fetch(
-        here(`/c/${encodeURIComponent(computer)}${RESTART_PATH}`),
-        { method: 'POST', credentials: 'include' },
+        `/c/${encodeURIComponent(computer)}${RESTART_PATH}`,
+        { method: 'POST' },
       );
       return answer.ok ? null : whyOf(await answer.text(), answer.status);
     },
@@ -180,82 +183,86 @@ export const tellServed = (version: string | null) =>
     version ?? '',
   );
 
-const real: Layer.Layer<Transport> = Layer.effect(
-  Transport,
-  Effect.gen(function* () {
-    const offline = yield* SubscriptionRef.make(offlineHere());
-    const keeper = yield* keep<Session>({
-      ask: askSession.pipe(
-        Effect.retry({
-          times: 1,
-          schedule: Schedule.spaced(ASK_TWICE),
-          while: () => !offlineHere(),
-        }),
-        Effect.tap(() => SubscriptionRef.set(offline, false)),
-        Effect.tapError(() =>
-          Effect.suspend(() => SubscriptionRef.set(offline, offlineHere())),
+const over = (fetch: DoorFetch): Layer.Layer<Transport> =>
+  Layer.effect(
+    Transport,
+    Effect.gen(function* () {
+      const offline = yield* SubscriptionRef.make(offlineHere());
+      const keeper = yield* keep<Session>({
+        ask: askSession(fetch).pipe(
+          Effect.retry({
+            times: 1,
+            schedule: Schedule.spaced(ASK_TWICE),
+            while: () => !offlineHere(),
+          }),
+          Effect.tap(() => SubscriptionRef.set(offline, false)),
+          Effect.tapError(() =>
+            Effect.suspend(() => SubscriptionRef.set(offline, offlineHere())),
+          ),
         ),
-      ),
-      computers: ({ computers }) => computers.map(({ id }) => id),
-      isStale,
-      open: (computer) => (signal) =>
-        fetch(here(`/c/${encodeURIComponent(computer)}${LIVE_PATH}`), {
-          method: 'POST',
-          credentials: 'include',
-          cache: 'no-store',
-          signal,
-        }),
-      sight: yield* sightHere,
-    });
-    const sessions = keeper.changes.pipe(
-      Stream.filter(({ answer }) => Option.isSome(answer)),
-      Stream.map(({ answer, lives }) => ({
-        session: Option.getOrThrow(answer),
-        lives,
-      })),
-    );
-    yield* Effect.forkScoped(
-      heardHere(
-        globalThis.window,
-        'offline',
-        SubscriptionRef.set(offline, true),
-      ),
-    );
-    yield* Effect.forkScoped(
-      heardHere(globalThis.window, 'online', keeper.ask),
-    );
-    yield* Effect.forkScoped(
-      sessions.pipe(
-        Stream.map(({ session, lives }) => servedNow(session, lives)),
-        Stream.changes,
-        Stream.runForEach((version) => Effect.sync(() => tellServed(version))),
-      ),
-    );
-    return {
-      session: sessions.pipe(
-        Stream.map(({ session, lives }) => shownSession(session, lives)),
-        Stream.changesWith(same),
-      ),
-      reach: Stream.zipLatestWith(
-        SubscriptionRef.changes(offline),
-        keeper.changes,
-        (isOffline, { failed }): Reach =>
-          isOffline
-            ? OFFLINE
-            : failed === null
-              ? ANSWERS
-              : { _tag: 'Silent', why: failed },
-      ).pipe(Stream.changesWith(same)),
-      protocol: (computer) =>
-        sameOrigin(`/c/${encodeURIComponent(computer)}/rpc`),
-      reload: (computer) =>
-        askRestart(computer).pipe(
-          Effect.andThen(Effect.sleep(REPORTS_WITHIN)),
-          Effect.andThen(keeper.ask),
+        computers: ({ computers }) => computers.map(({ id }) => id),
+        isStale,
+        open: (computer) => (signal) =>
+          fetch(`/c/${encodeURIComponent(computer)}${LIVE_PATH}`, {
+            method: 'POST',
+            cache: 'no-store',
+            signal,
+          }),
+        sight: yield* sightHere,
+      });
+      const sessions = keeper.changes.pipe(
+        Stream.filter(({ answer }) => Option.isSome(answer)),
+        Stream.map(({ answer, lives }) => ({
+          session: Option.getOrThrow(answer),
+          lives,
+        })),
+      );
+      yield* Effect.forkScoped(
+        heardHere(
+          globalThis.window,
+          'offline',
+          SubscriptionRef.set(offline, true),
         ),
-    };
-  }),
-);
+      );
+      yield* Effect.forkScoped(
+        heardHere(globalThis.window, 'online', keeper.ask),
+      );
+      yield* Effect.forkScoped(
+        sessions.pipe(
+          Stream.map(({ session, lives }) => servedNow(session, lives)),
+          Stream.changes,
+          Stream.runForEach((version) =>
+            Effect.sync(() => tellServed(version)),
+          ),
+        ),
+      );
+      return {
+        session: sessions.pipe(
+          Stream.map(({ session, lives }) => shownSession(session, lives)),
+          Stream.changesWith(same),
+        ),
+        reach: Stream.zipLatestWith(
+          SubscriptionRef.changes(offline),
+          keeper.changes,
+          (isOffline, { failed }): Reach =>
+            isOffline
+              ? OFFLINE
+              : failed === null
+                ? ANSWERS
+                : { _tag: 'Silent', why: failed },
+        ).pipe(Stream.changesWith(same)),
+        protocol: (computer) =>
+          onDoor(fetch, `/c/${encodeURIComponent(computer)}/rpc`),
+        reload: (computer) =>
+          askRestart(fetch, computer).pipe(
+            Effect.andThen(Effect.sleep(REPORTS_WITHIN)),
+            Effect.andThen(keeper.ask),
+          ),
+      };
+    }),
+  );
+
+const real = over(directFetch);
 
 type Given<A> =
   | ReadonlyArray<A>
@@ -300,4 +307,4 @@ const fake = (options: FakeOptions): Layer.Layer<Transport> =>
     reload: options.reload ?? (() => Effect.void),
   });
 
-export const Transports = { real, fake } as const;
+export const Transports = { real, over, fake } as const;

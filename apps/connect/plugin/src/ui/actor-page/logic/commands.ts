@@ -1,6 +1,8 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { connectHost, pageOfHost } from '@kestack/connect-protocol/forward';
+import { connectHost } from '@kestack/connect-protocol/forward';
+import { isLocalPage } from '@kestack/connect-protocol/frame';
+import { Host } from '../../services/host/contract/index.js';
 import { pick } from '../../shared/index.js';
 import { Transport } from '../../shared/index.js';
 
@@ -30,9 +32,10 @@ export const reload = Command.make('reload', {
 export const toConnect = Command.make('toConnect', {
   args: Schema.Struct({}),
   run: () =>
-    Effect.sync(() => {
+    Effect.gen(function* () {
       const at = globalThis.location;
-      const page = at === undefined ? null : pageOfHost(at.hostname);
+      if (at === undefined || isLocalPage(at.href)) return;
+      const page = yield* (yield* Host).page;
       if (page === null) return;
       (globalThis.top ?? globalThis).location.href =
         `https://${connectHost(page)}/`;

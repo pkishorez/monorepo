@@ -15,6 +15,10 @@ import {
   signFileLink,
   verifyFileLink,
   type PageAt,
+  BUNDLE_ENTRY,
+  BUNDLE_PATH,
+  type Bundle,
+  type BundleFile,
   SESSION_PATH,
   UI_PATH,
   UI_VERSION_HEADER,
@@ -35,6 +39,13 @@ import {
 import { tooOldToFollow } from './live.js';
 import { tooOldLine } from './restart.js';
 import { iconPng, iconSvg } from './icon.js';
+import {
+  bundleFile,
+  NATIVE_FILES,
+  NATIVE_PAGE,
+  nativeHtml,
+  servedFrom,
+} from './native.js';
 import { type McpStore, mcpOver as mcpWith } from './mcp/index.js';
 import {
   ASSETS_PREFIX,
@@ -301,6 +312,83 @@ export const doorOver = (options: DoorOptions) => {
       return answer;
     });
 
+  const asked = (request: Request, from: string, method = 'GET') =>
+    new Request(new URL(from, request.url), {
+      method,
+      headers: { 'user-agent': request.headers.get('user-agent') ?? '' },
+    });
+
+  const versionOf = (answer: Response) =>
+    answer.headers.get(UI_VERSION_HEADER) || null;
+
+  const updating = () =>
+    problem(503, 'Updating', 'This app is updating. Try again.');
+
+  const nativePage = (request: Request, userId: string, page: PageAt) =>
+    Effect.gen(function* () {
+      const script = yield* uiFile(
+        asked(request, NATIVE_FILES[0]!.from, 'HEAD'),
+        userId,
+        page,
+        NATIVE_FILES[0]!.from,
+      );
+      const version = versionOf(script);
+      if (!script.ok || version === null)
+        return script.ok ? updating() : script;
+      return new Response(nativeHtml(page.plugin, version), {
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-cache',
+          'x-content-type-options': 'nosniff',
+          'content-security-policy': `frame-ancestors 'self' https://${connectHost(page)}`,
+          [UI_VERSION_HEADER]: version,
+        },
+      });
+    });
+
+  const bundleOf = (request: Request, userId: string, page: PageAt) =>
+    Effect.gen(function* () {
+      const answers = yield* Effect.forEach(
+        NATIVE_FILES,
+        ({ path, from }) =>
+          Effect.map(
+            uiFile(asked(request, from), userId, page, from),
+            (answer) => ({ path, answer }),
+          ),
+        { concurrency: 'unbounded' },
+      );
+      const [script, styles, ...assets] = answers;
+      for (const needed of [script!, styles!])
+        if (!needed.answer.ok) return needed.answer;
+      const version = versionOf(script!.answer);
+      if (version === null) return updating();
+      const kept = [
+        script!,
+        styles!,
+        ...assets.filter(({ answer }) => answer.ok),
+      ];
+      if (kept.some(({ answer }) => versionOf(answer) !== version))
+        return updating();
+      const files: Array<BundleFile> = yield* Effect.promise(() =>
+        Promise.all([
+          bundleFile(
+            BUNDLE_ENTRY,
+            new TextEncoder().encode(nativeHtml(page.plugin, version)),
+          ),
+          ...kept.map(async ({ path, answer }) =>
+            bundleFile(path, new Uint8Array(await answer.arrayBuffer())),
+          ),
+        ]),
+      );
+      const bundle: Bundle = {
+        name: page.plugin,
+        version,
+        entry: BUNDLE_ENTRY,
+        files,
+      };
+      return Response.json(bundle, { headers: NO_STORE });
+    });
+
   const placeOf = (userId: string, page: PageAt, id: string) =>
     Effect.gen(function* () {
       const computer = (yield* store.computers(userId)).find(
@@ -425,6 +513,20 @@ export const doorOver = (options: DoorOptions) => {
       return Effect.succeed(
         principal === null ? signInFirst(request, page) : shell(request, page),
       );
+    const native = servedFrom(pathname);
+    if (
+      pathname === BUNDLE_PATH ||
+      pathname === NATIVE_PAGE ||
+      native !== null
+    ) {
+      if (principal === null) return Effect.succeed(signedOut());
+      const userId = principal.user.id;
+      return pathname === BUNDLE_PATH
+        ? bundleOf(request, userId, page)
+        : native === null
+          ? nativePage(request, userId, page)
+          : uiFile(request, userId, page, native);
+    }
     if (
       at === null &&
       pathname !== '/computers' &&

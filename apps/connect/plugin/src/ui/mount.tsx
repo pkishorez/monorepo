@@ -213,7 +213,7 @@ function Accounts({
   readonly Page: PageView;
   readonly title: string;
   readonly device: Device;
-  readonly transport: Layer.Layer<Transport>;
+  readonly transport: (host: HostService) => Layer.Layer<Transport>;
   readonly host: Layer.Layer<Host>;
   readonly replicas: ReadonlyArray<AnyReplica>;
   readonly own: Layer.Layer<any>;
@@ -236,11 +236,12 @@ function Accounts({
     const scope = Effect.runSync(Scope.make());
     const fiber = Effect.runFork(
       Effect.gen(function* () {
-        const [transportContext, hostContext] = yield* Effect.all([
-          Layer.buildWithScope(transport, scope),
-          Layer.buildWithScope(host, scope),
-        ]);
+        const hostContext = yield* Layer.buildWithScope(host, scope);
         const currentHost = Context.get(hostContext, Host);
+        const transportContext = yield* Layer.buildWithScope(
+          transport(currentHost),
+          scope,
+        );
         setGiven(transportContext);
         setHostService(currentHost);
         let first = true;
@@ -332,6 +333,10 @@ function Accounts({
 
 const reloadHere = () => globalThis.location?.reload();
 
+const transportOf =
+  (given: Layer.Layer<Transport> | undefined) => (host: HostService) =>
+    given ?? Transports.over(host.fetch);
+
 type Own<A extends AnyActor, Rs extends ReadonlyArray<AnyReplica>> = Exclude<
   Needs<A>,
   Transport | KitGives<Rs>
@@ -387,7 +392,7 @@ export const ui = <
           Page={Page}
           title={definition.title}
           device={deviceHere()}
-          transport={given.transport ?? Transports.real}
+          transport={transportOf(given.transport)}
           host={host}
           replicas={replicas}
           own={own}

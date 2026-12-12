@@ -18,7 +18,7 @@ import {
   ROOT_FOLDER,
 } from './files.js';
 import type { HostService } from '../../services/host/contract/index.js';
-import type { Usage } from '../../shared/index.js';
+import { directFetch, type Usage } from '../../shared/index.js';
 import { keeperAt, memoryKeeper, writerHere } from './kept/index.js';
 import { poolHere } from './pool.js';
 import { measureTree } from './usage.js';
@@ -101,7 +101,7 @@ const opfsFiles = (
             directory: () => Effect.runPromise(directory),
             writer: writerHere,
             host: () => host,
-            fetch: (input, init) => globalThis.fetch(input, init),
+            fetch: host === null ? directFetch : host.fetch,
             reachable: reachable?.(computer),
           }),
         };

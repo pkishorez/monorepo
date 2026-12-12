@@ -61,11 +61,23 @@ export const SharedLink = Schema.Struct({
 });
 export type SharedLink = typeof SharedLink.Type;
 
+export const HostPage = Schema.Struct({
+  stage: Schema.NullOr(Schema.String),
+  plugin: Schema.String,
+  zone: Schema.String,
+});
+export type HostPage = typeof HostPage.Type;
+
+export const Calls = Schema.Literals(['direct', 'relay']);
+export type Calls = typeof Calls.Type;
+
 export const HostState = Schema.Struct({
   insets: Insets,
   offers: PhoneOffers,
   downloads: Schema.Array(PhoneDownload),
   links: Schema.Array(SharedLink),
+  page: Schema.optionalKey(Schema.NullOr(HostPage)),
+  calls: Schema.optionalKey(Calls),
 });
 export type HostState = typeof HostState.Type;
 
@@ -75,12 +87,51 @@ export const DownloadPiece = Schema.Struct({
 });
 export type DownloadPiece = typeof DownloadPiece.Type;
 
+const DOOR_PATH = /^\/(?:c|connect)\/[^\\]*$/;
+
+export const isDoorPath = (path: string) =>
+  path.length <= 8192 &&
+  DOOR_PATH.test(path) &&
+  !path.includes('//') &&
+  !path
+    .split(/[?#]/, 1)[0]!
+    .split('/')
+    .some((part) => part === '.' || part === '..' || /%2e|%2f|%5c/i.test(part));
+
+export const DoorPath = Schema.String.check(
+  Schema.makeFilter((path: string) => isDoorPath(path), {
+    expected: 'a path on the page’s own door, under /c/ or /connect/',
+  }),
+);
+
+const Header = Schema.Record(Schema.String, Schema.String);
+
+export const FetchAsked = Schema.Struct({
+  method: Schema.String.check(Schema.isPattern(/^[A-Z]{1,16}$/)),
+  path: DoorPath,
+  headers: Header,
+  body: Schema.optionalKey(Schema.Uint8Array),
+});
+export type FetchAsked = typeof FetchAsked.Type;
+
+export const FetchPart = Schema.Union([
+  Schema.TaggedStruct('Head', {
+    status: Schema.Int.check(
+      Schema.isGreaterThanOrEqualTo(200),
+      Schema.isLessThanOrEqualTo(599),
+    ),
+    headers: Header,
+  }),
+  Schema.TaggedStruct('Bytes', { bytes: Schema.Uint8Array }),
+]);
+export type FetchPart = typeof FetchPart.Type;
+
 export class HostRefused extends Schema.TaggedError<HostRefused>()(
   'HostRefused',
   { why: Schema.String },
 ) {}
 
-export const FrameRpc = RpcGroup.make(
+export const HostRpc = RpcGroup.make(
   Rpc.make('Watch', {
     success: HostState,
     stream: true,
@@ -132,5 +183,11 @@ export const FrameRpc = RpcGroup.make(
     payload: { id: Id },
     success: Schema.Void,
     error: HostRefused,
+  }),
+  Rpc.make('Fetch', {
+    payload: FetchAsked,
+    success: FetchPart,
+    error: HostRefused,
+    stream: true,
   }),
 );

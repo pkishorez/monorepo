@@ -10,7 +10,14 @@ import {
   type Touch,
   zeroInsets,
 } from '@kestack/connect-protocol/frame';
-import { Host, type Note } from '../contract/index.js';
+import type { PageAt } from '@kestack/connect-protocol/forward';
+import { type DoorFetch, Host, type Note } from '../contract/index.js';
+
+const noDoor: DoorFetch = async (path) =>
+  Response.json(
+    { why: `The fake host has no door for ${path}.` },
+    { status: 503 },
+  );
 
 export const fakeHost = (
   options: FakeHostOptions = {},
@@ -69,6 +76,8 @@ export const fakeHost = (
       Host,
       Host.of({
         framed: options.framed ?? false,
+        fetch: options.fetch ?? noDoor,
+        page: Effect.succeed(options.page ?? null),
         state: SubscriptionRef.changes(state),
         offers: Effect.succeed(offers),
         ready: Effect.sync(() => {
@@ -134,6 +143,8 @@ export interface FakeHost {
 
 export interface FakeHostOptions {
   readonly framed?: boolean;
+  readonly fetch?: DoorFetch;
+  readonly page?: PageAt | null;
   readonly offers?: Partial<PhoneOffers>;
   readonly insets?: Insets;
   readonly onDownload?: (input: {

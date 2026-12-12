@@ -229,6 +229,12 @@ const hostOf = <W extends Connected>(state: State<W>) =>
     Host,
     Host.of({
       framed: false,
+      fetch: async (path) =>
+        Response.json(
+          { why: `Fake Connect has no door for ${path}.` },
+          { status: 503 },
+        ),
+      page: Effect.succeed(null),
       state: SubscriptionRef.changes(state).pipe(
         Stream.map((now) => ({
           insets: zeroInsets,

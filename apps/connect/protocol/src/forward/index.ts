@@ -35,6 +35,10 @@ export {
 export { allowsOrigin } from './origins.js';
 export {
   ABOUT_QUERY,
+  Bundle,
+  BUNDLE_ENTRY,
+  BUNDLE_PATH,
+  BundleFile,
   DoorComputer,
   DoorSession,
   SESSION_PATH,

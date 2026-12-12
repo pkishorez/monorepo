@@ -5,6 +5,8 @@ import {
   noPhone,
   zeroInsets,
 } from '@kestack/connect-protocol/frame';
+import { pageOfHost } from '@kestack/connect-protocol/forward';
+import { directFetch } from '../../../shared/index.js';
 import { Host } from '../contract/index.js';
 
 const STANDALONE_STATE: HostState = {
@@ -18,11 +20,18 @@ const notFramed = Effect.fail(
   new HostRefused({ why: 'Not running inside Connect' }),
 );
 
+export const pageHere = () => {
+  const host = globalThis.location?.hostname;
+  return host === undefined ? null : pageOfHost(host);
+};
+
 export const standaloneHost = (onReady?: () => void): Layer.Layer<Host> =>
   Layer.succeed(
     Host,
     Host.of({
       framed: false,
+      fetch: directFetch,
+      page: Effect.sync(() => pageHere()),
       state: Stream.make(STANDALONE_STATE),
       offers: Effect.succeed(noPhone),
       ready: Effect.sync(() => onReady?.()),

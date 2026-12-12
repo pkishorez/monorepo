@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   FRAME_CONNECT,
   FRAME_FAILED,
-  FrameRpc,
+  HostRpc,
   HostRefused,
   noPhone,
 } from '@kestack/connect-protocol/frame';
@@ -111,7 +111,7 @@ const quietPhone = Layer.succeed(
 
 const testLayer = framesLayer.pipe(Layer.provide(quietPhone));
 
-it('connects a MessagePort from the app’s own frame and runs FrameRpc over it', async () => {
+it('connects a MessagePort from the app’s own frame and runs HostRpc over it', async () => {
   const page = draw();
   page.sized(700);
   const channel = new MessageChannel();
@@ -126,9 +126,9 @@ it('connects a MessagePort from the app’s own frame and runs FrameRpc over it'
       page.say({ _tag: 'NotAMessage' });
       page.say({ _tag: FRAME_CONNECT }, ORIGIN, [channel.port2]);
       const clientContext = yield* Layer.build(
-        portClient(FrameRpc, channel.port1),
+        portClient(HostRpc, channel.port1),
       );
-      const rpc = yield* RpcClient.make(FrameRpc).pipe(
+      const rpc = yield* RpcClient.make(HostRpc).pipe(
         Effect.provideContext(clientContext),
       );
       const firstState = yield* rpc

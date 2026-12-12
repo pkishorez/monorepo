@@ -10,6 +10,7 @@ export {
   pickedOf,
   sessionHere,
 } from './connect.js';
+export { directFetch, doorRpcUrl, doorUrl, viaDoor } from './door.js';
 export { applyInsets, HostContext, useHost, useWholeScreen } from './host.js';
 export { Saved, savedLayer } from './saved.js';
 export {

@@ -11,7 +11,8 @@ import {
 } from 'effect';
 import {
   FrameBoot,
-  FrameRpc,
+  HostRefused,
+  HostRpc,
   type HostState,
 } from '@kestack/connect-protocol/frame';
 import { server as portServer } from '@kestack/rpc-toolkit/rpc/message-port';
@@ -62,7 +63,7 @@ export const framesLayer = Layer.effect(
         }
         const scope = yield* Scope.make();
         scopes.set(key, scope);
-        const handlers = FrameRpc.toLayer({
+        const handlers = HostRpc.toLayer({
           Watch: () =>
             Stream.zipLatestAll(insetsStream(frame), phone.state(at)).pipe(
               Stream.map(([insets, state]): HostState => ({
@@ -81,9 +82,13 @@ export const framesLayer = Layer.effect(
           ReadDownload: (input) => phone.readDownload(at, input),
           RemoveDownload: ({ id }) => phone.removeDownload(at, id),
           TakeLink: ({ id }) => phone.takeLink(at, id),
+          Fetch: () =>
+            Stream.fail(
+              new HostRefused({ why: 'This Hub does not relay calls.' }),
+            ),
         });
         yield* Layer.buildWithScope(
-          portServer(FrameRpc, port).pipe(Layer.provide(handlers)),
+          portServer(HostRpc, port).pipe(Layer.provide(handlers)),
           scope,
         );
         yield* emit(at, { _tag: 'Connected' });

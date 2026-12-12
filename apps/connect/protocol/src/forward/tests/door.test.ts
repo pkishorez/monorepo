@@ -1,6 +1,13 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { ABOUT_QUERY, DoorSession, SESSION_PATH } from '../index.js';
+import {
+  ABOUT_QUERY,
+  Bundle,
+  BUNDLE_ENTRY,
+  BUNDLE_PATH,
+  DoorSession,
+  SESSION_PATH,
+} from '../index.js';
 
 describe("a Plugin door's own routes", () => {
   it('live under /connect/, apart from the Plugin UI and its Computers', () => {
@@ -28,5 +35,33 @@ describe("a Plugin door's own routes", () => {
     expect(() =>
       Schema.decodeUnknownSync(DoorSession)({ computers: [] }),
     ).toThrow();
+  });
+});
+
+describe('the bundle a door gives the phone', () => {
+  const file = { path: 'ui/assets/icon.svg', sha256: 'a'.repeat(64), size: 3 };
+  const bundle = {
+    name: 'todos',
+    version: 'b'.repeat(64),
+    entry: BUNDLE_ENTRY,
+    files: [file],
+  };
+
+  it('lives beside the page that lists it, with relative paths', () => {
+    expect(BUNDLE_PATH).toBe('/connect/bundle.json');
+    expect(
+      new URL(file.path, `https://todos-plugin.k.app${BUNDLE_PATH}`).pathname,
+    ).toBe('/connect/ui/assets/icon.svg');
+    expect(Schema.decodeUnknownSync(Bundle)(bundle)).toEqual(bundle);
+  });
+
+  it('refuses a path that leaves the bundle', () => {
+    for (const path of ['/index.html', '../ui.mjs', 'ui//x', 'a\\b', ''])
+      expect(() =>
+        Schema.decodeUnknownSync(Bundle)({
+          ...bundle,
+          files: [{ ...file, path }],
+        }),
+      ).toThrow();
   });
 });

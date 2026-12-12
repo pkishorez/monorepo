@@ -344,12 +344,12 @@ an App the same kit in memory, for tests and Stories.
 _Avoid_: page runtime, boot, Directory (in a Plugin UI), tab, version-log
 
 **Frame**:
-The iframe in an app's tab that shows its Plugin UI. The Hub and the page in
-it talk only in the messages of `@kestack/connect-protocol/frame`: the page
-says it is opening, has drawn or failed, or wants the whole screen, the Hub
-gives it its space, and the Phone line. The Hub's side is its `Frames` service, the kit's `ui/frame/`
-(ADR 0054).
-_Avoid_: webview, embed, portal
+The iframe in an app's tab that shows its Plugin UI. The page hands the Hub
+a `MessagePort` (`FrameConnect`) and the two speak **Host RPC** over it,
+`HostRpc` in `@kestack/connect-protocol/frame`: the Hub's state, the page
+drawn, the whole screen, the Phone line, and Relay. The Hub's side is its
+`Frames` service, the kit's is its `Host` service (ADRs 0054, 0060).
+_Avoid_: webview, embed, portal, FrameRpc
 
 **Phone line**:
 The frame of an app and the Hub, by `postMessage`, in the shapes of
@@ -358,6 +358,31 @@ shared links, and the Hub's `Phone` asks the phone. Outside Connect's apps,
 or with an older Hub, the answer is "no phone" (ADR 0052), save that the Hub
 in an Android browser still buzzes for a tap.
 _Avoid_: bridge (for this), native API
+
+**Local page**:
+A Plugin UI the phone serves from files it downloaded, at `kestack-page://<plugin>/`
+on iOS or `https://<plugin>.kestack-page.invalid/` on Android, framed by the
+Hub the phone also serves. Its origin is not its Plugin door, so it reaches
+its door only by Relay, and learns which Plugin and zone it is from the Hub
+(ADR 0060).
+_Avoid_: offline page, native page (that is the file it starts from)
+
+**Relay**:
+A call the kit makes to its own Plugin door, made by the Hub for it with
+Host RPC's `Fetch`: the page names a path on its door (`/c/…`, `/connect/…`),
+the Hub adds the door's origin and its sign-in and streams the answer back.
+Every door call of the kit goes one way, chosen once by its `Host`: direct
+(same origin, with the cookie) or relay. A Local page always relays; a page
+opened on its own is always direct (ADR 0060).
+_Avoid_: proxy, tunnel (that is the Computer's)
+
+**Bundle**:
+The files of one Version of a Plugin UI the phone downloads to serve it as a
+Local page: `/connect/bundle.json` on its door lists the native
+`index.html`, `ui.mjs`, `ui.css` and `ui/assets/*` with each one's sha256
+and size, at paths relative to that list (ADR 0060).
+_Avoid_: package (that is what a Computer installs), App code (that is the
+Browser's cache)
 
 **Kept file**:
 A file `Files.at(computer).keep` copies into the app's OPFS folder for that

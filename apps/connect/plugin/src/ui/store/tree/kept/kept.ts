@@ -10,6 +10,7 @@ import {
   type PhoneDownload,
 } from '@kestack/connect-protocol/frame';
 import type { HostService } from '../../../services/host/contract/index.js';
+import type { DoorFetch } from '../../../services/host/contract/index.js';
 import {
   fileOf,
   KEEPING,
@@ -69,7 +70,7 @@ export interface Place {
   readonly directory: () => Promise<FileSystemDirectoryHandle | null>;
   readonly writer: () => Writer | null;
   readonly host: () => HostService | null;
-  readonly fetch: typeof globalThis.fetch;
+  readonly fetch: DoorFetch;
   readonly reachable?: Stream.Stream<boolean> | undefined;
 }
 

@@ -9,10 +9,13 @@ import type {
   SharedLink,
   Touch,
 } from '@kestack/connect-protocol/frame';
+import type { PageAt } from '@kestack/connect-protocol/forward';
 
 export class Host extends Context.Service<Host, HostService>()(
   '@kestack/connect-plugin/Host',
 ) {}
+
+export type DoorFetch = (path: string, init?: RequestInit) => Promise<Response>;
 
 export interface Note {
   readonly title: string;
@@ -21,6 +24,8 @@ export interface Note {
 
 export interface HostService {
   readonly framed: boolean;
+  readonly fetch: DoorFetch;
+  readonly page: Effect.Effect<PageAt | null>;
   readonly state: Stream.Stream<HostState>;
   readonly offers: Effect.Effect<PhoneOffers>;
   readonly ready: Effect.Effect<void>;
