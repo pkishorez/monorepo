@@ -1,6 +1,6 @@
 {
   "name": "@kestack/devtools",
-  "version": "0.0.17",
+  "version": "0.0.18",
   "private": false,
   "description": "Local DevTools server and app: Lotel for telemetry, Monoverse for monorepo architecture, and Kabuki for live Kabuki apps",
   "keywords": [

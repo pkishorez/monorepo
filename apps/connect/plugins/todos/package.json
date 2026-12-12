@@ -1,6 +1,6 @@
 {
   "name": "@kestack/connect-plugin-todos",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "The todos Plugin: a short list of to-dos kept on each Computer, with a Plugin API for its screens and a Plugin MCP for agents",
   "license": "MIT",

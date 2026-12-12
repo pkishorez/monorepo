@@ -1,5 +1,62 @@
 # @kestack/ai-toolkit
 
+## 0.0.7
+
+### Patch Changes
+
+- [#166](https://github.com/pkishorez/monorepo/pull/166) [`4c3359c`](https://github.com/pkishorez/monorepo/commit/4c3359ce3639c6672e1016711875301fd269555f) Thanks [@kishorenuma](https://github.com/kishorenuma)! - `@kestack/ai-toolkit/agent` gives one interface over Claude Code, Codex, OpenCode and Antigravity: ask a question in a folder and get the answer, with every request held for the person.
+
+  - Every harness is made as a plain value: `makeClaude`, `makeCodex`, `makeOpenCode` and `makeAntigravity`, from `/real` or `/fake`. Each starts nothing until first used and takes `home`, the harness's own config folder. `layer(options)` stays for apps that want the Service tag.
+  - `makeAgent(client)` wraps one of those values: `run`, `send` (queue or steer), `fork`, `respond`, `cancel`, `watch`, `ask`, `status` and `capabilities`. The input is the folder, the prompt, and optionally `setup` (only the given skills and MCP servers, with `defaults: 'none'`), `policy` (`ask`, `edits`, `auto` or `full`, and `plan`), `model`, `stream`, and `native`, the harness's own options, typed for that harness.
+  - `status` says whether the harness is installed and signed in, its version, account, plan and models with their efforts. Anything only one harness knows, such as limits, stays on that harness's Service, the same value the agent drives.
+  - Every agent method fails with `NoSession`, `NoRequest`, `Unsupported` or `Failed`.
+  - A Run is a stream of entries, `{ v: 1, harness, session, at, event }`, to store as they come. Harness records stay unchanged inside `Record` entries.
+  - Streamed text comes as `Text` batches, by default every 200 words or 5 seconds. The batches of a block always add up to its whole text; a mismatch is a `Drift` entry.
+  - Permissions, questions, plans and MCP elicitations wait for `respond` and close as `Answered` or `Expired`; nothing is answered for the person.
+  - `projection.agent.project` turns one stored entry into at most one Message that never changes. Messages gain `answered`, `expired` and `unknown` parts, and a chunk's `offset`.
+  - `/projection` adds `opencode`, and every projector gains `one` and `question`.
+  - Codex gains `about`, OpenCode gains `info` and `integrations`, and Antigravity gains `about` and `usage` (its quota left, from `agy usage --json`).
+
+  **Breaking**
+
+  - Every harness Service: `create` is now `run`, and a session is named `session` instead of `id` in inputs, parameters, `Started` and `Live`.
+  - OpenCode's `run` takes its session options as `options`, and `defaults: 'none'` on `makeOpenCode` replaces building a clean host by hand.
+  - `Claude.respond` takes a `ClaudeAnswer`, and `ClaudeRequest` is a tool request or an MCP elicitation. Claude Code no longer declines MCP elicitations by itself: they are requests. `onElicitation` is no longer a Claude option.
+  - The Claude projector's "always" now keeps a rule for the session only, instead of every suggestion as given.
+
+- [#130](https://github.com/pkishorez/monorepo/pull/130) [`d774a67`](https://github.com/pkishorez/monorepo/commit/d774a67db4c615ce71bee70c6a7d24845f3ec1e1) Thanks [@pkishorez](https://github.com/pkishorez)! - `@kestack/ai-toolkit` now offers Claude Code, Codex, OpenCode, Antigravity and any ACP agent as Effect Services. Each is typed in its own harness's terms, with one live instance per session and a fake for each. Projectors turn their records into Messages. The package keeps nothing on disk and puts no common shape over the harnesses.
+
+  **Breaking**
+
+  - Import `/harness/claude`, `/harness/codex`, `/harness/opencode`, `/harness/antigravity` or `/harness/acp` instead of `/contract`, `/harness`, `/harness/fake`, `/speech` and `/speech/fake`, which are gone. Each harness has a `/real` Layer and a `/fake` Layer that plays back recordings.
+  - Use `/projection` to get Messages.
+  - Stop using `Harnesses`, `HarnessAccount`, `OneShotPrompt`, `Models`, `projectRaw` and the Raw and Message entity schemas. They are removed.
+  - Store harness records yourself if you need them. Each Service streams its harness's own records, and the caller decides what to keep.
+  - Remove any use of Speech to Text. It is gone, with no replacement here.
+  - Drop `@kestack/kabuki` and `@kestack/std-toolkit` if nothing else needs them. They are no longer peers.
+  - Install `effect` `^4.1.5`.
+
+  **Minor**
+
+  - `/projection` gives one `MessageSchema` for every harness.
+  - The projectors `claude`, `codex` and `antigravity` turn a page of a harness's records into Messages. They cover:
+    - text, reasoning and streamed chunks
+    - tool calls, with a kind and the fields their view needs, and their results
+    - a sub-agent's work, under its call
+    - questions and approvals a person can answer
+    - the context used, and the end of each Run
+  - `join` joins streamed text that a page edge cut in two.
+  - A projected Message may hold an `aside` part: the caller's own record of a side question and its answer.
+  - `Claude.about` answers without a session. It gives the account, version, models, commands, skills, agents and limits.
+  - `Claude.limits` answers without a session. It gives each plan window's percent used and reset time, as `/usage` shows.
+  - `Claude.about` and `Claude.limits` each run Claude Code in a throwaway folder. They write nothing to `~/.claude/projects` and spend no tokens.
+  - `Claude.about` gives `account.apiKey`, so Claude Code counts as signed in when it uses an API key.
+
+  **Patch**
+
+  - The Claude Agent SDK is now a regular dependency instead of being bundled inside `dist/vendor`.
+  - Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo. Nothing changes for code that does not ask for it.
+
 ## 0.0.6
 
 ### Patch Changes

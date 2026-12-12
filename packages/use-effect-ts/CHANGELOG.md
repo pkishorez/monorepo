@@ -1,5 +1,20 @@
 # use-effect-ts
 
+## 0.0.13
+
+### Patch Changes
+
+- [#130](https://github.com/pkishorez/monorepo/pull/130) [`d774a67`](https://github.com/pkishorez/monorepo/commit/d774a67db4c615ce71bee70c6a7d24845f3ec1e1) Thanks [@pkishorez](https://github.com/pkishorez)! - `use-effect-ts` moves to Effect 4.1.5. Nothing else in the API changes.
+
+  **Breaking**
+
+  - Install Effect 4.1.5 or newer. The `effect` peer is `^4.1.5`.
+
+  **Patch**
+
+  - Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo. Nothing changes for code that does not ask for it.
+  - The README points at the former `apps/alchemy-console` by its tag, `alchemy-console-old`.
+
 ## 0.0.12
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@kestack/connect-plugin",
-  "version": "0.0.0",
+  "version": "0.0.7",
   "description": "What a Connect Plugin is and the kit to build one: its Contract, the Host API and Tunnel paths it meets, and the helpers that serve it, draw its screens, test it and build it into a Version",
   "repository": {
     "type": "git",

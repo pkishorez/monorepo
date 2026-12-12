@@ -1,5 +1,190 @@
 # @kestack/ui-toolkit
 
+## 0.0.7
+
+### Patch Changes
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`5e4327d`](https://github.com/pkishorez/monorepo/commit/5e4327d23d602474dc689e2200c61ba6d81f1bba) Thanks [@kishorenuma](https://github.com/kishorenuma)! - Each plugin says what it can do where the page runs, as its own tagged union.
+
+  - `platform()` from `@kestack/web-platform/plugins` is now `{ shell, os }`, with `Platform`, `Shell` and `Os` Schemas. `Unavailable` and `unavailable()` give every plugin the same variant for where it cannot work: a reason of its own and the platform.
+  - `desktopPlugin(name, make, { os })` runs a desktop version on those operating systems only; elsewhere the shell never makes it. The page's `kestackShell` says the OS.
+  - `AuthSession.support` is a `Sheet`, which carries `open`, or `Unavailable` for `Browser` or `AppLacksPlugin`. `open` is no longer on the service, and `AuthSessionError` has no `Unsupported` reason.
+  - `BackgroundDownload.support` is `DownloadSupport`: `Background` with `via`, or `WhileOpen` with a `reason`. `DownloadError` has no `Unsupported` reason; a device without storage fails `Failed`.
+  - `BackgroundSync.support` is `SyncSupport`, the same two cases.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`d247923`](https://github.com/pkishorez/monorepo/commit/d24792365389f23988fae1658ea3d719fef87f5c) Thanks [@kishorenuma](https://github.com/kishorenuma)! - In a dark theme, the Sidebar's drawer is a step lighter than the page and the page behind it dims more, so an open drawer reads as in front, as it does in a light theme.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`232dc20`](https://github.com/pkishorez/monorepo/commit/232dc20f92a0dc91ed51c498f241b68f84526790) Thanks [@kishorenuma](https://github.com/kishorenuma)! - The Sidebar's effects are now `overlay`, `push` and `stage`; `reveal`, `scale` and `door` are gone. Under `push` and `stage` the drawer and all around the page are the page's own background, with no shadow or border, so the screen's edges and the system bars never change color, and the page takes a light wash of its ink as it moves aside; under `stage` it also steps back and turns a little away. Switching effects no longer leaves the last one's motion behind.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`b4300b5`](https://github.com/pkishorez/monorepo/commit/b4300b5580fecfbb74f34c11d01f75c22dfa14e9) Thanks [@kishorenuma](https://github.com/kishorenuma)! - A Sidebar's header starts below the status bar and the notch, as a Header does, so an app drawn edge to edge on iOS no longer hides it under the clock.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`9e87206`](https://github.com/pkishorez/monorepo/commit/9e872062be186783f13fcba18800d6e3600814af) Thanks [@kishorenuma](https://github.com/kishorenuma)! - Under `stage`, the page, all the way open, stands inside the safe area, clear of a phone's status bar and home indicator.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`35b3265`](https://github.com/pkishorez/monorepo/commit/35b32658a6d6cdb8bf9855cc639d9c0d69d47c42) Thanks [@kishorenuma](https://github.com/kishorenuma)! - Tabs: a pressed tab's panels and mark move in 200ms, not 250ms.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`7f748ad`](https://github.com/pkishorez/monorepo/commit/7f748ad9376365c22ba5146b2a8c4f11aa45bfa4) Thanks [@kishorenuma](https://github.com/kishorenuma)! - Tabs: a finger's swipe between panels is Tabs' own. The panels follow the finger and, when it lets go, slide on to the nearest panel, or the next one on a flick, in 200ms, as a press does, instead of waiting on the browser's slower snap. A finger can scroll the panel coming in up and down straight away, even while it slides. A trackpad still scrolls them as the browser does.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`7d24537`](https://github.com/pkishorez/monorepo/commit/7d2453794c6156501daca47fa1b794dabb8cea3a) Thanks [@kishorenuma](https://github.com/kishorenuma)! - Tabs: `pill`, now fully round, is the default look; `line` is asked for. A panel takes a touch as soon as it swipes into view, not only once it is selected.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`5648389`](https://github.com/pkishorez/monorepo/commit/564838942759923eb0d3bce3738b5c578ad43dc5) Thanks [@kishorenuma](https://github.com/kishorenuma)! - A Theme Picker block: a button that opens the themes to pick from, each a row painted in its own background, ink and accent, the one shown ringed. A pick shows at once and shuts the panel. `themes` limits what it offers, and the pick is typed to them.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`2b60c11`](https://github.com/pkishorez/monorepo/commit/2b60c11e1a5ee00630532f477b1ae0585922616e) Thanks [@kishorenuma](https://github.com/kishorenuma)! - A touch-only phone or tablet no longer draws focus rings, which flashed around what a finger touched when a popup or drawer moved focus; a keyboard or trackpad still brings them. The Theme Picker shows each theme as a small window of the app in it, the one shown ticked, with no ring.
+
+- [#164](https://github.com/pkishorez/monorepo/pull/164) [`e2b164c`](https://github.com/pkishorez/monorepo/commit/e2b164c318b3134a223a396e786bda14bffdefe2) Thanks [@kishorenuma](https://github.com/kishorenuma)! - web-platform no longer builds on `@kestack/use-keys`, which is retired.
+
+  **Breaking**
+
+  - `./recipes/keyboard` is gone: `KeysStatusBar`, `KeysHelp` and `SurfaceScrim`.
+  - `BindingKeys` and `recorded` are gone from `./ui-deprecated/input`.
+  - `./ui-deprecated/theme/global.css` no longer draws use-keys Surfaces.
+  - Drop `@kestack/use-keys` from your dependencies.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`268ef59`](https://github.com/pkishorez/monorepo/commit/268ef59c3fdaed1a40d73e8f39b05b226392c9ee) Thanks [@kishorenuma](https://github.com/kishorenuma)! - `hasNativeVersion(name)` says whether the shell the page runs in has a native version of a plugin: the desktop shell's plugins, or a Capacitor plugin installed in the iOS or Android app. A plugin uses it to tell "the app lacks the plugin" from "this platform cannot".
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`ca372b0`](https://github.com/pkishorez/monorepo/commit/ca372b0c216e326de8de2e217405bbb81b63875d) Thanks [@kishorenuma](https://github.com/kishorenuma)! - `IFrame` (`ui/components/iframe`) shows another page only once it has loaded, so the browser's white frame never shows, as it does on iOS. While the page loads, the box shows a fallback at its center: kestack's animated mark by default, nothing with `fallback={null}`, or any element. When the page loads, the fallback fades out and the page fades in. `KestackLoading`, the default fallback, is exported for use elsewhere.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`a7b22ee`](https://github.com/pkishorez/monorepo/commit/a7b22eecf0ce3cc4be2677ff71efb8b75f6606de) Thanks [@kishorenuma](https://github.com/kishorenuma)! - Plugins and shells: one web app that also runs inside an iOS, Android or desktop shell.
+
+  - `@kestack/web-platform/plugins` holds what a plugin package builds on. `platform()` says where the page runs: `web`, `ios`, `android` or `desktop`. `plugin(name, { web })` gives a plugin's Effect service the version of its plugin for there: Capacitor's native plugin on iOS and Android, the desktop shell's main process on desktop, and the web version, loaded only where it runs, everywhere else.
+  - `@kestack/web-platform/shell/config` holds `defineShell`, which describes an app's shells once in its `shell.config.ts`: their id, name, live URL, `build` and `minBuild`.
+  - `@kestack/web-platform/shell` holds `ShellUpdate`, a line that asks to update an installed app older than the site's `minBuild`, and `installedBuild` and `shellBehind` beneath it.
+  - The PWA's worker starts the `worker` half of every plugin the app depends on, which each plugin names in its package.json under `kestack.plugin`. `pwa.plugins` is now only for worker plugins that are not plugins.
+
+- [#162](https://github.com/pkishorez/monorepo/pull/162) [`3ea3c49`](https://github.com/pkishorez/monorepo/commit/3ea3c49293c4259f7f3bc1a5838bae77c1741cf3) Thanks [@kishorenuma](https://github.com/kishorenuma)! - Three new blocks to compose an app's screen from, and example layouts built with them.
+
+  **Minor**
+
+  - `ui/blocks/header`: `Header`, `HeaderTitle` and `HeaderActions`. A screen's 52px header row holds whatever the app puts in it, in order, and shows a hairline once something scrolls under it.
+  - `ui/blocks/page`: `Page`, `Dock` and `useShortcut`. `Page` is one screen: the `Header` it is given, the one element that scrolls, and an optional `Dock`. It needs no shell around it.
+  - `ui/blocks/tab-bar`: `TabBar`, `TabBarGroup` and `TabBarItem`. Tabs for a phone: a capsule with a pill under the current tab, which a drag carries, and tabs on their own as circles. The bar holds no state. Each tab is a button, or a router's link through `render`.
+  - `examples/shells` holds whole layouts built from these blocks and the Sidebar, as Cosmos fixtures: sidebar and header, tabs on a phone and a rail on a desktop, header only, and a sidebar with tabs. They are not exported.
+
+- [#162](https://github.com/pkishorez/monorepo/pull/162) [`eb4b4c2`](https://github.com/pkishorez/monorepo/commit/eb4b4c232008ae8c6b4273750190092872b4a6dc) Thanks [@kishorenuma](https://github.com/kishorenuma)! - The Sidebar block can open five ways on a phone, and can stay a drawer at every width.
+
+  **Minor**
+
+  - `Sidebar` takes `effect`: `overlay` (the default and the old behavior), `push`, `reveal`, `scale` or `door`. Every effect but `overlay` moves the page, which goes in the new `SidebarContent`.
+  - `SidebarContent` is the page beside the sidebar. It moves and dims as the drawer opens, shuts the drawer on a tap, and is inert while the drawer is open. From the breakpoint up it is a plain element in the flow.
+  - `breakpoint="none"` keeps the sidebar a drawer at every width.
+  - Every effect follows the swipe, springs from where it is let go and can be caught mid-flight. Only `transform` and `opacity` change while it moves.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`79c91a8`](https://github.com/pkishorez/monorepo/commit/79c91a8942933968a8fa7f9599ecd9b41414716c) Thanks [@kishorenuma](https://github.com/kishorenuma)! - The theme has its own subpaths, and every page and frame on a site follows one pick.
+
+  - `@kestack/web-platform/theme` holds `createTheme` for a React app. `@kestack/web-platform/theme/script` holds `themeScript`, the same theme for any page with no React, such as one a Worker writes.
+  - The head script now keeps the theme for the page's whole life. It reads the pick from the cookie and follows picks made in other tabs and apps on the site. Inside a frame, it follows the parent page's theme from any origin and passes every change on to its own frames.
+  - The pick is always kept in the `kui-theme` cookie, on the site's own domain, which is found automatically. Connect now shares it with the other apps.
+
+  **Breaking**
+
+  - `createTheme` moves from `ui/foundations` to `theme`, and takes only `defaultTheme`. Drop `cookie` and `cookieDomain`.
+  - `schemeOf` stays in `ui/foundations`.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`ec11b6b`](https://github.com/pkishorez/monorepo/commit/ec11b6b796b52cecdb0cad4f59fa215498bace89) Thanks [@kishorenuma](https://github.com/kishorenuma)! - A page's icon follows its theme: a `<link>` with `data-theme-href="/favicon-{theme}.svg"` is pointed at the theme's own file as the page opens and on every switch.
+
+- [#159](https://github.com/pkishorez/monorepo/pull/159) [`df68597`](https://github.com/pkishorez/monorepo/commit/df68597356be71dff36d2da4b429018d577327a4) Thanks [@kishorenuma](https://github.com/kishorenuma)! - The service worker takes plugins: packages that add their own worker listeners beside the PWA's.
+
+  **Minor**
+
+  - `runServiceWorker({ plugins })` starts each `WorkerPlugin` once, after the PWA's own listeners. A plugin that throws is logged, and the rest still start.
+  - `pwa({ plugins })` and `app({ pwa: { plugins } })` take module specifiers. The built-in worker imports each one's default export. An app with its own `src/sw.ts` passes them to `runServiceWorker` instead, and setting both fails the build.
+
+- [#130](https://github.com/pkishorez/monorepo/pull/130) [`d774a67`](https://github.com/pkishorez/monorepo/commit/d774a67db4c615ce71bee70c6a7d24845f3ec1e1) Thanks [@pkishorez](https://github.com/pkishorez)! - A new UI ships under `ui`, with foundations, components and blocks. The old UI moves to `ui-deprecated`. Dev mode no longer fakes sign-in, the service worker opens every page from the App Shell, and the package now needs Effect 4.1.5.
+
+  **Breaking**
+
+  - Import the old UI from `ui-deprecated` instead of `ui`. Its exports are unchanged. For example, `ui/theme` becomes `ui-deprecated/theme`.
+  - The same move applies to `ui/theme/*.css`, `ui/components/*`, `ui/components/hooks/*`, `ui/components/utils`, `ui/components/scroll-styles`, `ui/components/shadow-dom`, `ui/viewers/*` and `ui/input`.
+  - Import `@kestack/web-platform/ui-deprecated/theme/global.css` in your app's stylesheet.
+  - Move every old-UI component import to `ui-deprecated/components/<name>`. Watch out: `ui/components/<name>` still resolves for `badge`, `button`, `checkbox`, `collapsible`, `command`, `dialog`, `drawer`, `empty`, `field`, `input`, `kbd`, `popover`, `radio-group`, `scroll-area`, `select`, `skeleton`, `spinner`, `switch`, `tabs`, `toast` and `tooltip`. It now gives the new UI's component of that name, which has a different API, so an import left on the old path will not fail to resolve.
+  - Use `Markdown` from `ui/blocks/markdown` instead of `MarkdownViewer`. `ui-deprecated/viewers/markdown-viewer` is gone. `Markdown` takes the same props plus `streaming`. `blocksOf` moved there too.
+  - Use `ui/blocks/thumb-picker` instead of `recipes/thumb-picker`. `ThumbPicker` keeps the same props.
+  - Stop using `ui/form`. It is gone, with no replacement.
+  - Use `ui-deprecated/components/toast` instead of `ui/components/sonner`.
+  - Use `ui-deprecated/components/drawer` instead of `ui/components/sheet`.
+  - Use `ui-deprecated/viewers/file-tree` instead of `ui/components/file-tree`.
+  - Import gesture types from `@kestack/use-gesture/types`: `Pointer`, `Pointers` and `Direction`. The gesture hooks now live in `@kestack/use-gesture`. `ui-deprecated/input` still passes through `GestureProvider`, `GestureZone`, `useGesture`, `useSwipe`, `useSidebar` and `usePullToRefresh`, but no longer their types, such as `SwipeOptions` and `GestureState`.
+  - Pass `className="mx-auto"` to `GoogleButton` (`ui-deprecated/components/google-button`) if you need it centered. It is now auth-toolkit's button, re-exported. It takes a `label` and a `theme` of `light`, `dark` or `auto`. It grows with its label and loads Google Sans. A `className` you pass is now added to its own classes instead of replacing them.
+  - Stop relying on fake sign-in in dev. `app()` (`app/vite`) no longer swaps in auth-toolkit's Fake under `vite dev`. `backend()` (`app/alchemy`) no longer fakes auth under `alchemy dev`. `KESTACK_AUTH` is ignored.
+  - Stop relying on `app()` to serve backends at `/rpc-<name>` or to let in Cloudflare tunnel hosts under `vite dev`. It no longer does either.
+  - Keep fakes out of production builds. A build fails if any of its chunks carries a fake.
+  - Remove Worker RPC: `pwa/rpc/worker`, `pwa/rpc/client` and `WorkerHost` are gone.
+  - Call `runServiceWorker()` with no options. It no longer takes any.
+  - Remove `navigation.networkTimeoutMs` from `pwa()`. It is gone.
+  - Expect pages to load their data over the network. The service worker now answers every page with the App Shell, without the network, so an installed app opens at once at any URL. A page's data comes through the Loader RPC and needs a connection.
+  - Stop using `recipes/frame` (`AppShell`, `Frame`, its `Sidebar` and `VimWindow`). It is gone. Compose the frame from the `sidebar`, `header`, `page` and `tab-bar` blocks instead; `examples/shells` shows the usual layouts.
+  - Install `effect` `^4.1.5`, and `alchemy` and `@alchemy.run/cloudflare` `2.0.0-beta.87`.
+
+  **Minor**
+
+  - `ui/foundations` gives the new UI's tokens as data, plus `cn`:
+    - five themes: `light`, `dark`, `paper`, `midnight` and `forest`
+    - text roles and motion
+    - layers (`LAYERS`, `STACK`)
+    - depth (`ELEVATIONS`, `HAIRLINE`)
+    - density that follows the pointer (`SIZES`, `CONTROL_TEXT`)
+  - `createTheme` keeps the theme in a cookie. Its `Script` sets the theme before the first paint, and its `useTheme` switches it.
+  - `schemeOf` tells whether a theme is light or dark. `dark:` follows the theme's scheme.
+  - New stylesheets: `ui/foundations.css`, `ui/styles.css` and `ui/fonts.css`. `ui/composition.md` explains how components combine.
+  - New UI components, each at `ui/components/<name>` and built on UI SDK: `badge`, `button`, `checkbox`, `collapsible`, `command`, `copy-button`, `dialog`, `drawer`, `empty`, `field`, `input`, `kbd`, `menu`, `popover`, `radio-group`, `scroll-area`, `segmented-control`, `select`, `skeleton`, `spinner`, `switch`, `tabs`, `toast` and `tooltip`. They are sized for a thumb and get tighter under a mouse.
+  - Popups that freeze the page (`popover`, `menu`, `select`, `dialog`, `drawer`) share one dimmed backdrop.
+  - `<Dialog phone="drawer">` shows a dialog as a swipeable bottom sheet on a phone.
+  - `tabs` lets you swipe between panels and scrub along the tab row.
+  - New blocks, each at `ui/blocks/<name>`:
+    - `sidebar` and `list`
+    - `chat`: `Transcript`, `Message` and `Composer`
+    - `prompt-editor`
+    - `code`: Lezer highlighting and diffs
+    - `markdown`, `gallery` and `thumb-picker`
+    - `status-dot`, `stale-banner` and `freshness`, which show how fresh saved data is
+  - A `Dialog` shown as a drawer goes down with the keyboard when a field in it loses focus, instead of hanging where the keyboard was until the screen reports the keyboard gone.
+  - The `prompt-editor`'s picker opens above the Composer's box, at the same width. It opens while the caret is in a trigger's word, whether typed or returned to.
+  - The picker's header names the list and counts the matches. It can minimize the list to a bar until it is tapped or the prompt is sent.
+  - The picker lists items that have a `group` under that group, and says so when nothing matches.
+  - ↑ and ↓ move through the picker. On a Mac, Ctrl+N and Ctrl+P do too.
+  - `pwa/fake` gives `newBuild`, a Fake of a deploy that puts out a newer build. Its control `PutOutNewerBuild` describes what it does. Its Layer gives std-toolkit's `OnOutdated`. `@kestack/std-toolkit` is a new optional peer.
+  - `document({ prompts })` and `Pwa`'s `prompts` choose what the PWA asks the user. `update: 'reload'` reloads into a new version without asking. `install: 'off'` never offers install. `PwaPrompts` is their type.
+  - `DocumentOptions.theme` takes any theme that has a `Script`, from either the new UI's `createTheme` or the old one's.
+  - The service worker caches the Static Data under `/_kabuki/data/`, cache-first. A static page opens complete, and works offline once seen.
+  - `DevtoolsDialog` (`recipes/devtools`) opens devtools full screen over a page that the Devtools Dock cannot sit beside.
+  - `AccountSwitcherRail` (`recipes/account-switcher`) puts the Account menu's avatar at the bottom of a rail or a sidebar.
+  - `CurrentAccount.capabilities` lists what its Layer builds, for a page's `provides`.
+  - `recipes/image-viewer`: `ImageViewer` and `ImageButton` show an image over the page to zoom, pan and close. Given a set as `images`, they move through it by swipe, arrows or keys.
+  - `DrawerSwipeArea` (`ui-deprecated/components/drawer`) is an edge strip that pulls a Drawer open under the finger.
+  - `DiffViewer` takes `showToolbar`. With it off, every option comes from `options`.
+  - Every export lists a `@kestack/source` condition that points at the TypeScript source. `app()` uses it under `vite dev`, and `backend()` under `alchemy dev`.
+  - `recipes/account-switcher` exports `AccountMenu`, the menu alone, for an app that keeps its Accounts itself.
+
+  **Patch**
+
+  - The service worker no longer saves a page drawn by an older deploy, even one already in the Precache. The home page no longer loads unstyled after a deploy.
+  - The PWA's caches, meta tags, Vite plugins and messages are named `web-platform` instead of `pwa-toolkit`. A new version deletes the old caches. Users who dismissed the Install Prompt are asked once more.
+  - On a small screen the Install Prompt is a Drawer, so swiping down dismisses it.
+  - A dialog opened inside another dialog now closes on a click outside it.
+  - With Vim Mode on, a Surface lights up at once, and nothing behind a dialog is blurred.
+  - The Devtools Dock keeps the page in its own box and layer, so a page's own `z-index` no longer paints over the devtools.
+  - The old UI's stylesheet declares UI SDK's `ui-sdk` layer first and puts the always-on scrollbar on `<html>`, so sticky headers stick in iOS Safari.
+  - The Account Switcher describes the Messages it sends: `SignIn`, `SwitchTo`, `SignOut` and `SignOutAll`.
+  - The `prompt-editor` applies `autoFocus` under a mouse only, so opening a page with one on a phone no longer opens the keyboard.
+  - The `prompt-editor`'s picker reads the word at the caret from the text itself. It now opens for a `/` that a phone keyboard types while composing.
+  - The picker opens again when the caret returns to a word where it was dismissed.
+  - The picker stays open while the editor has focus, whatever is pressed or scrolled elsewhere. It closes once the editor loses focus.
+  - The picker's minimize and show controls work on a touch screen and keep the caret in the editor.
+  - A name with `:` or `/`, such as `codex:rescue`, stays matched as it is typed.
+  - The picker is drawn inside the Composer's box, just above it, and placed by CSS alone. Before, it was placed from screen measurements and could land behind the keyboard, or above the screen, on a phone with the keyboard up.
+  - The picker moves its own highlight and inserts its own chips.
+  - A skill is picked on a tap, never by a finger lifted after scrolling the list.
+  - The `thumb-picker` shows the list it was opened from behind the open one: to the left, smaller and dimmed, with the row that opened it bright. This replaces the trail of opened lists.
+  - When the `thumb-picker` opens a list, the current list moves back to that place as the new one slides in from the right. Going back sends the open list out to the right as the one behind comes forward.
+  - Optional props that accept `undefined` say so in their type (`?: T | undefined`).
+
+- Updated dependencies [[`2c5882e`](https://github.com/pkishorez/monorepo/commit/2c5882e4ea195c5078a37b23d11893d3389550b9), [`88e5b16`](https://github.com/pkishorez/monorepo/commit/88e5b16685ccb2024675724e013cf73d568569c2), [`d774a67`](https://github.com/pkishorez/monorepo/commit/d774a67db4c615ce71bee70c6a7d24845f3ec1e1), [`d774a67`](https://github.com/pkishorez/monorepo/commit/d774a67db4c615ce71bee70c6a7d24845f3ec1e1), [`d774a67`](https://github.com/pkishorez/monorepo/commit/d774a67db4c615ce71bee70c6a7d24845f3ec1e1), [`d774a67`](https://github.com/pkishorez/monorepo/commit/d774a67db4c615ce71bee70c6a7d24845f3ec1e1), [`d774a67`](https://github.com/pkishorez/monorepo/commit/d774a67db4c615ce71bee70c6a7d24845f3ec1e1), [`e2b164c`](https://github.com/pkishorez/monorepo/commit/e2b164c318b3134a223a396e786bda14bffdefe2), [`d774a67`](https://github.com/pkishorez/monorepo/commit/d774a67db4c615ce71bee70c6a7d24845f3ec1e1)]:
+  - @kestack/auth-toolkit@0.0.7
+  - @kestack/kabuki@0.0.6
+  - laymos@0.0.18
+  - @kestack/std-toolkit@0.0.7
+  - use-effect-ts@0.0.13
+  - @kestack/use-gesture@0.0.3
+
 ## 0.0.6
 
 ### Patch Changes

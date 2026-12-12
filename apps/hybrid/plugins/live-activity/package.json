@@ -1,6 +1,6 @@
 {
   "name": "@hybrid/live-activity",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Hybrid's own iOS-only plugin: a timer in the Dynamic Island and on the Lock Screen, counted down by iOS with the app in the background or closed.",
   "type": "module",
