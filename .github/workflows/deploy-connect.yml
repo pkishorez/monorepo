@@ -28,9 +28,11 @@ on:
         required: true
         type: string
 
+# A newer push to a pull request cancels the deploy of the one before and
+# starts its own. Production deploys are never cancelled.
 concurrency:
   group: connect-${{ inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod' }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
