@@ -119,7 +119,7 @@
     "build": "pnpm generate && vp pack",
     "dev": "cosmos",
     "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc",
+    "lint": "vp check && pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },

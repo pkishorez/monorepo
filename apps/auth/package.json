@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless auth.kishore --force alchemy dev --stage local",
-    "lint": "pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
+    "lint": "vp check && pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
     "lint:tsc": "tsc --noEmit"
   },
   "dependencies": {
