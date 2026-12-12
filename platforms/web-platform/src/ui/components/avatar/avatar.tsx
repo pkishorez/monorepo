@@ -8,7 +8,9 @@ import type { AvatarSize } from './styles.ts';
  * while there is none, or it fails to load. The letter is drawn under the
  * picture, so a slow picture never leaves the circle empty, and it is
  * hidden from screen readers: the name beside it, or the button around
- * it, says who it is.
+ * it, says who it is. A picture drawn on the server can fail before the
+ * page hydrates, so its error is missed: one already done and empty is
+ * dropped as it is put on the page.
  */
 
 export type AvatarProps = Omit<
@@ -46,6 +48,10 @@ export function Avatar({
           src={src}
           alt=""
           referrerPolicy="no-referrer"
+          ref={(image) => {
+            if (image?.complete === true && image.naturalWidth === 0)
+              setFailed(src);
+          }}
           onError={() => setFailed(src)}
           className={IMAGE_CLASS}
         />

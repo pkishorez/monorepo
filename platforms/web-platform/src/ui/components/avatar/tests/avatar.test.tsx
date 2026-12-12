@@ -51,6 +51,27 @@ describe('Avatar', () => {
     expect(avatar.textContent).toBe('A');
   });
 
+  it('drops a picture that failed before the page hydrated', () => {
+    const complete = Object.getOwnPropertyDescriptor(
+      HTMLImageElement.prototype,
+      'complete',
+    );
+    Object.defineProperty(HTMLImageElement.prototype, 'complete', {
+      configurable: true,
+      get: () => true,
+    });
+    try {
+      const avatar = draw({ name: 'Ada', src: 'https://x.test/gone.png' });
+      expect(avatar.querySelector('img')).toBeNull();
+      expect(avatar.textContent).toBe('A');
+    } finally {
+      if (complete === undefined)
+        Reflect.deleteProperty(HTMLImageElement.prototype, 'complete');
+      else
+        Object.defineProperty(HTMLImageElement.prototype, 'complete', complete);
+    }
+  });
+
   it('is 32px by default and 40px large, with the app’s class last', () => {
     expect(draw({ name: 'Ada' }).className).toContain('size-8');
     const large = draw({ name: 'Ada', size: 'lg', className: 'ms-2' });
