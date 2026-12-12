@@ -70,6 +70,7 @@ export interface Place {
   readonly writer: () => Writer | null;
   readonly host: () => HostService | null;
   readonly fetch: typeof globalThis.fetch;
+  readonly reachable?: Stream.Stream<boolean> | undefined;
 }
 
 const whyOf = (cause: unknown) =>
@@ -117,6 +118,8 @@ export const keeperAt = (place: Place): Keeper => {
     SubscriptionRef.make<ReadonlyArray<KeptFile>>([]),
   );
   const running = new Map<string, AbortController>();
+  const waiting = new Map<string, KeepingRecord>();
+  let online = place.reachable === undefined;
   const downloadIdOf = (key: string) => `${place.computer}/${stemOf(key)}`;
   const holding = <A>(key: string, run: () => Promise<A>) =>
     locked(
@@ -442,31 +445,83 @@ export const keeperAt = (place: Place): Keeper => {
       });
   };
 
+  const readyOnPhone = async (key: string) => {
+    const host = place.host();
+    if (host === null || !(await Effect.runPromise(host.offers)).download)
+      return false;
+    const id = downloadIdOf(key);
+    const found = (await downloadsOf(host)).find((each) => each.id === id);
+    return (
+      found !== undefined &&
+      (found.state === 'done' || found.state === 'running')
+    );
+  };
+
+  const resumeOrWait = async (
+    folder: FileSystemDirectoryHandle,
+    record: KeepingRecord,
+  ) => {
+    if (online || (await readyOnPhone(record.key)) || online) {
+      run(record);
+      return;
+    }
+    if ((await keepingIn(folder, record.key)) === null) return;
+    if (online) run(record);
+    else waiting.set(record.key, record);
+  };
+
+  const watching = Effect.runSync(
+    Effect.cached(
+      place.reachable === undefined
+        ? Effect.void
+        : Effect.forkDetach(
+            place.reachable
+              .pipe(
+                Stream.changes,
+                Stream.runForEach((now) =>
+                  Effect.sync(() => {
+                    online = now;
+                    if (!now) return;
+                    const pending = [...waiting.values()];
+                    waiting.clear();
+                    for (const record of pending)
+                      if (!running.has(record.key)) run(record);
+                  }),
+                ),
+              )
+              .pipe(Effect.catchCause(() => Effect.void)),
+          ).pipe(Effect.asVoid),
+    ),
+  );
+
   const scanned = Effect.runSync(
     Effect.cached(
-      Effect.promise(async () => {
-        const folder = await place.directory();
-        if (folder === null) return;
-        const names = await namesIn(folder).catch(() => []);
-        const keeping = names.filter((name) => name.endsWith(KEEPING));
-        const records = names.filter(
-          (name) => name.endsWith(RECORD) && !name.endsWith(KEEPING),
-        );
-        for (const name of records) {
-          const record = readKept((await textIn(folder, name)) ?? '');
-          const kept =
-            record === null ? null : await keptIn(folder, record.key);
-          if (kept === null || files.has(kept.record.key)) continue;
-          const { key, title, size } = kept.record;
-          shown({ _tag: 'Kept', key, title, size });
-        }
-        for (const name of keeping) {
-          const record = readKeeping((await textIn(folder, name)) ?? '');
-          if (record === null || files.has(record.key))
-            await removed(folder, name);
-          else run(record);
-        }
-      }),
+      Effect.andThen(
+        watching,
+        Effect.promise(async () => {
+          const folder = await place.directory();
+          if (folder === null) return;
+          const names = await namesIn(folder).catch(() => []);
+          const keeping = names.filter((name) => name.endsWith(KEEPING));
+          const records = names.filter(
+            (name) => name.endsWith(RECORD) && !name.endsWith(KEEPING),
+          );
+          for (const name of records) {
+            const record = readKept((await textIn(folder, name)) ?? '');
+            const kept =
+              record === null ? null : await keptIn(folder, record.key);
+            if (kept === null || files.has(kept.record.key)) continue;
+            const { key, title, size } = kept.record;
+            shown({ _tag: 'Kept', key, title, size });
+          }
+          for (const name of keeping) {
+            const record = readKeeping((await textIn(folder, name)) ?? '');
+            if (record === null || files.has(record.key))
+              await removed(folder, name);
+            else await resumeOrWait(folder, record);
+          }
+        }),
+      ),
     ),
   );
 
@@ -496,6 +551,7 @@ export const keeperAt = (place: Place): Keeper => {
   const tidied = Effect.tap(scanned, () => Effect.forkDetach(swept));
 
   const cleared = async (key: string) => {
+    waiting.delete(key);
     await holding(key, async () => {
       const folder = await place.directory();
       if (folder === null) return;
@@ -513,6 +569,7 @@ export const keeperAt = (place: Place): Keeper => {
   };
 
   const dropFiles = async (key: string) => {
+    waiting.delete(key);
     running.get(key)?.abort(new Error('Stopped'));
     running.delete(key);
     await cleared(key);
@@ -530,6 +587,7 @@ export const keeperAt = (place: Place): Keeper => {
             if (existing !== null && existing.path === path) {
               const resumed: KeepingRecord = { ...existing, title };
               await writeKeeping(writer, resumed);
+              waiting.delete(key);
               run(resumed);
               return;
             }
@@ -541,6 +599,7 @@ export const keeperAt = (place: Place): Keeper => {
               file: fileOf(key, path),
             };
             await writeKeeping(writer, record);
+            waiting.delete(key);
             run(record);
           },
           catch: (cause) => new KeepFailed({ why: whyOf(cause) }),

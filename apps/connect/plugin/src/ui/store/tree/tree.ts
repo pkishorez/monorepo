@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema } from 'effect';
+import { Context, Effect, Layer, Schema, type Stream } from 'effect';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { SQLite, type SQLiteDriver } from '@kestack/std-toolkit/db/sqlite';
 import {
@@ -46,11 +46,17 @@ export const deviceTable = StdTable.make(table, {
   lastAccount: table.singleEntity(LastAccount).default({ account: null }),
 });
 
+export type ReachableOf = (computer: string) => Stream.Stream<boolean>;
+
 export interface Device {
   readonly lastAccount: Effect.Effect<string | null>;
   readonly remember: (account: string | null) => Effect.Effect<void>;
   readonly store: (account: string) => Layer.Layer<Store>;
-  readonly files: (account: string, host?: HostService | null) => FilesService;
+  readonly files: (
+    account: string,
+    host?: HostService | null,
+    reachable?: ReachableOf,
+  ) => FilesService;
   readonly keepAccounts: (
     keep: ReadonlyArray<string>,
   ) => Effect.Effect<void, unknown>;
@@ -78,6 +84,7 @@ const folderOf = (account: string, computer?: string) =>
 const opfsFiles = (
   account: string,
   host: HostService | null = null,
+  reachable?: ReachableOf,
 ): FilesService => {
   const made = new Map<string, FilesAt>();
   return {
@@ -95,6 +102,7 @@ const opfsFiles = (
             writer: writerHere,
             host: () => host,
             fetch: (input, init) => globalThis.fetch(input, init),
+            reachable: reachable?.(computer),
           }),
         };
         made.set(computer, found);
@@ -179,7 +187,8 @@ export const poolDevice = (pool: SQLitePool): Device => {
         name: tree.account.at(account).nameOf('replica'),
       }),
     ),
-    files: (account, host = null) => opfsFiles(account, host),
+    files: (account, host = null, reachable) =>
+      opfsFiles(account, host, reachable),
     keepAccounts: (keep) =>
       Effect.gen(function* () {
         yield* tree.account.keep(keep);
@@ -211,8 +220,8 @@ export const memoryDevice = (
     lastAccount: Effect.sync(() => last),
     remember: (account) => Effect.sync(() => void (last = account)),
     store: storeOf,
-    files: (account, host = null) =>
-      keeps === 'fake' ? memoryFiles() : opfsFiles(account, host),
+    files: (account, host = null, reachable) =>
+      keeps === 'fake' ? memoryFiles() : opfsFiles(account, host, reachable),
     keepAccounts: (keep) =>
       Effect.gen(function* () {
         for (const account of stores.keys())

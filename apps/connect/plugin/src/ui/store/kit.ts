@@ -1,4 +1,4 @@
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Stream } from 'effect';
 import type { Context } from 'effect';
 import {
   Replicas,
@@ -10,8 +10,7 @@ import { fakeHere } from '../services/here/fake/index.js';
 import { Host } from '../services/host/contract/index.js';
 import { fakeHost } from '../services/host/fake/index.js';
 import { hostLayer } from '../services/host/real/index.js';
-import type { Transport } from '../shared/index.js';
-import { Account, Connect } from '../shared/index.js';
+import { Account, Connect, Transport, usable } from '../shared/index.js';
 import { type Saved, savedLayer } from '../shared/index.js';
 import { Files } from './tree/files.js';
 import { selfPrune } from './tree/tidy.js';
@@ -53,7 +52,21 @@ export const kitLayer = <const Rs extends ReadonlyArray<AnyReplica>>(options: {
   ).pipe(Layer.provide(store));
   const files = Layer.effect(
     Files,
-    Effect.map(Host, (current) => device.files(account, current)),
+    Effect.gen(function* () {
+      const current = yield* Host;
+      const transport = yield* Transport;
+      const reachable = (computer: string) =>
+        Stream.zipLatestWith(
+          transport.reach,
+          transport.session.pipe(
+            Stream.filter((session) => session.account === account),
+          ),
+          (reach, { computers }) =>
+            reach._tag === 'Answers' &&
+            computers.some((each) => each.id === computer && usable(each)),
+        ).pipe(Stream.changes);
+      return device.files(account, current, reachable);
+    }),
   );
   return Layer.mergeAll(
     (savedLayer(replicas) as Layer.Layer<Saved, never, IdsOf<Rs>>).pipe(

@@ -271,7 +271,7 @@ public final class LiveStatusManager {
 
         if canLiveActivity {
             if #available(iOS 16.2, *) {
-                syncSingleLiveActivity(entries: entries, changedId: changedId, previousState: previousState, force: force)
+                syncSingleLiveActivity(entries: entries, force: force)
             }
         } else if let changedId, let entry = entries.first(where: { ($0["id"] as? String) == changedId }) {
             let state = entry["state"] as? String ?? "active"
@@ -282,7 +282,7 @@ public final class LiveStatusManager {
     }
 
     @available(iOS 16.2, *)
-    private func syncSingleLiveActivity(entries: [[String: Any]], changedId: String?, previousState: String?, force: Bool) {
+    private func syncSingleLiveActivity(entries: [[String: Any]], force: Bool) {
         let composed = Self.composeAppState(entries: entries, theme: themeName, appName: Self.hostAppName)
         let now = Date()
 
@@ -315,13 +315,6 @@ public final class LiveStatusManager {
                     content: ActivityContent(state: composed.content, staleDate: composed.staleDate),
                     pushType: nil
                 )
-            }
-        }
-
-        if let changedId, let entry = entries.first(where: { ($0["id"] as? String) == changedId }) {
-            let state = entry["state"] as? String ?? "active"
-            if (state == "done" || state == "failed") && state != previousState {
-                postFallbackNotification(entry: entry)
             }
         }
     }

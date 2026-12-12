@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Stream } from 'effect';
+import { Context, Effect, Layer, Stream, SubscriptionRef } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   HostRefused,
@@ -464,5 +464,58 @@ describe('keeping a file on this device', () => {
     expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
     expect(phone.called).toContain('Download');
     expect(at.files.get('talk.mp4')).toEqual(bytes(5));
+  });
+
+  it('waits to resume a leftover keep until the Computer is reachable, then finishes cleanly', async () => {
+    const at = disk();
+    at.files.set('talk.keeping.json', keeping());
+    const phone = phoneWith([download('c1/talk', 'failed')]);
+    const reachable = Effect.runSync(SubscriptionRef.make(false));
+    let linked = 0;
+    const keeper = keeperAt({
+      computer: 'c1',
+      folder: ['x'],
+      directory: async () => at.folder,
+      writer: () => at.writer,
+      host: () => phone.service,
+      fetch: async () => {
+        linked += 1;
+        return Response.json({ url: 'https://x/t', until: 1 });
+      },
+      reachable: SubscriptionRef.changes(reachable),
+    });
+    const first = await Effect.runPromise(Stream.runHead(keeper.kept));
+    await new Promise((done) => setTimeout(done, 25));
+    expect(first._tag === 'Some' ? first.value : []).toEqual([]);
+    expect(linked).toBe(0);
+    expect(phone.called).toEqual([]);
+    Effect.runSync(SubscriptionRef.set(reachable, true));
+    expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
+    expect(linked).toBe(1);
+    expect(phone.called).toContain('Download');
+  });
+
+  it('still moves an already finished phone download into storage while the Computer is offline', async () => {
+    const at = disk();
+    at.files.set('talk.keeping.json', keeping());
+    const phone = phoneWith([download('c1/talk', 'done')]);
+    const reachable = Effect.runSync(SubscriptionRef.make(false));
+    let linked = 0;
+    const keeper = keeperAt({
+      computer: 'c1',
+      folder: ['x'],
+      directory: async () => at.folder,
+      writer: () => at.writer,
+      host: () => phone.service,
+      fetch: async () => {
+        linked += 1;
+        return Response.json({ url: 'https://x/t', until: 1 });
+      },
+      reachable: SubscriptionRef.changes(reachable),
+    });
+    expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
+    expect(linked).toBe(0);
+    expect(phone.called).toContain('Read');
+    expect(phone.called).not.toContain('Download');
   });
 });
