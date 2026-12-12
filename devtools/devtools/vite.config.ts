@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite-plus';
+import type { Plugin } from 'vite-plus';
 import viteReact from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { themeScript } from '@kestack/web-platform/theme/script';
 
 const packageJson = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
@@ -22,6 +24,17 @@ const packed = (entry: Record<string, string>) => ({
     neverBundle: [/^@kestack\/monoverse/, /^tsx/],
     onlyBundle: false as const,
   },
+});
+
+const theme = (): Plugin => ({
+  name: 'devtools-theme',
+  transformIndexHtml: () => [
+    {
+      tag: 'script',
+      children: themeScript({ defaultTheme: 'dark' }),
+      injectTo: 'head',
+    },
+  ],
 });
 
 export default defineConfig({
@@ -53,7 +66,7 @@ export default defineConfig({
       '@kestack/web-platform > @shikijs/langs/yaml',
     ],
   },
-  plugins: [tailwindcss(), viteReact()],
+  plugins: [theme(), tailwindcss(), viteReact()],
   pack: [
     packed({ 'cli/main': 'src/cli/main.ts' }),
     {

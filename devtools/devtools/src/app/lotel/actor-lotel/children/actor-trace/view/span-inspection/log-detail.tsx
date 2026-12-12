@@ -1,4 +1,4 @@
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 
 import type { OtelEvent } from '../../../../../services/telemetry/contract/index.js';
 import { JsonTree } from '@kestack/devtools-kabuki/viewers/json';

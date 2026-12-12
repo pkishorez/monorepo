@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
 
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { cn } from '@kestack/web-platform/ui/foundations';
 
 import type { TraceGroup, TraceLayout } from '../../../logic/shared/index.js';
 import { collectSpans, formatDuration } from '../logic/shared/index.js';
@@ -153,7 +152,7 @@ export function TraceDock({
           responsiveSidebar && 'max-[900px]:flex-col',
         )}
       >
-        <div className={cn('min-w-0 flex-1 overflow-y-auto', scrollbarStyles)}>
+        <div className="min-w-0 flex-1 overflow-y-auto">
           {view === 'waterfall' ? (
             <Gantt
               trace={trace}
@@ -197,7 +196,7 @@ export function TraceDock({
                   'max-[900px]:max-h-[45%] max-[900px]:w-full! max-[900px]:border-t',
               )}
             >
-              <div className={cn('h-full overflow-y-auto', scrollbarStyles)}>
+              <div className="h-full overflow-y-auto">
                 {selectedLog ? (
                   <LogSpanDetail
                     event={selectedLog.event}

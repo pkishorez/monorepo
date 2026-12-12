@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { FocusIcon, MessageSquareTextIcon } from 'lucide-react';
 
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { Button } from '@kestack/web-platform/ui/components/button';
 
 import type {
   OtelEvent,
@@ -14,7 +13,7 @@ import {
 } from '../../../../logic/shared/index.js';
 import { collectSpans } from '../../logic/shared/index.js';
 import { spanTimelineBounds } from './timeline.js';
-import { useElementWidth } from '@kestack/web-platform/ui-deprecated/components/hooks/use-element-width';
+import { useElementWidth } from './use-element-width';
 import { GanttHeader } from './gantt-header';
 import { GanttLogRow } from './gantt-log-row';
 import { GanttRow } from './gantt-row';
@@ -208,10 +207,6 @@ export function Gantt({
           <Button
             aria-label="Focus selected span path"
             aria-pressed={focusPath}
-            className={cn(
-              'text-muted-foreground',
-              focusPath && 'bg-muted text-foreground',
-            )}
             onClick={() => onFocusPathChange?.(!focusPath)}
             size="icon-xs"
             title={
@@ -220,22 +215,19 @@ export function Gantt({
                 : 'Focus selected path and direct children'
             }
             type="button"
-            variant="ghost"
+            variant={focusPath ? 'secondary' : 'quiet'}
           >
             <FocusIcon />
           </Button>
           <Button
             aria-label={showLogs ? 'Hide logs' : 'Show logs'}
             aria-pressed={showLogs}
-            className={cn(
-              'ml-1 text-muted-foreground',
-              showLogs && 'bg-muted text-foreground',
-            )}
+            className="ml-1"
             onClick={() => setShowLogs((current) => !current)}
             size="icon-xs"
             title={showLogs ? 'Hide logs' : 'Show logs'}
             type="button"
-            variant="ghost"
+            variant={showLogs ? 'secondary' : 'quiet'}
           >
             <MessageSquareTextIcon />
           </Button>

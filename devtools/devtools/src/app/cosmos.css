@@ -1,3 +1,2 @@
-@import '@kestack/web-platform/ui-deprecated/theme/global.css';
-@import '@kestack/web-platform/ui-deprecated/theme/typography.css';
+@import '@kestack/web-platform/ui/styles.css';
 @source '.';

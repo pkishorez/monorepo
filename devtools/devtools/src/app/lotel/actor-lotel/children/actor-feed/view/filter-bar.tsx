@@ -8,7 +8,7 @@ import {
   PlusIcon,
   XIcon,
 } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Command,
   CommandEmpty,
@@ -16,13 +16,14 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@kestack/web-platform/ui-deprecated/components/command';
+} from '@kestack/web-platform/ui/components/command';
 import {
   Popover,
   PopoverContent,
+  PopoverTitle,
   PopoverTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/popover';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+} from '@kestack/web-platform/ui/components/popover';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   formatServiceName,
   GROUP_BY_TRACE_NAME,
@@ -75,12 +76,12 @@ export function FilterControls({
         onAdd={addFilter}
       />
       <Button
-        variant={filters.sinceNow !== null ? 'default' : 'outline'}
+        variant={filters.sinceNow !== null ? 'primary' : 'secondary'}
         size="xs"
-        className="gap-1"
+        aria-pressed={filters.sinceNow !== null}
         onClick={toggleSinceNow}
       >
-        <ClockIcon className="size-3" />
+        <ClockIcon />
         Since now
       </Button>
     </div>
@@ -269,24 +270,24 @@ function AddFilterPicker({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
         render={
-          <Button variant="outline" size="xs" className="gap-1">
-            <PlusIcon className="size-3" />
+          <Button variant="secondary" size="xs">
+            <PlusIcon />
             Filter
           </Button>
         }
       />
-      <PopoverContent align="start" className="w-72 p-0">
-        <Command shouldFilter>
+      <PopoverContent align="start" className="p-0">
+        <PopoverTitle className="sr-only">Add a filter</PopoverTitle>
+        <Command query={query} onQueryChange={setQuery}>
           {stage.kind === 'value' && (
             <div className="flex items-center gap-1 border-b border-border/40 px-2 py-1.5">
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon-xs"
                 onClick={goBack}
                 aria-label="Back"
-                className="size-5"
               >
-                <ChevronLeftIcon className="size-3.5" />
+                <ChevronLeftIcon />
               </Button>
               <span className="font-mono text-xs text-muted-foreground">
                 {stage.key === SERVICE_ATTR_KEY ? 'service' : stage.key}
@@ -295,8 +296,7 @@ function AddFilterPicker({
           )}
           <CommandInput
             ref={inputRef}
-            value={query}
-            onValueChange={setQuery}
+            aria-label={stage.kind === 'key' ? 'Filter by' : 'Search values'}
             placeholder={
               stage.kind === 'key' ? 'Filter by...' : 'Search values...'
             }
@@ -315,13 +315,20 @@ function AddFilterPicker({
               }
             }}
           />
+          <CommandEmpty>
+            {stage.kind === 'key' ? 'No attributes.' : 'No values.'}
+          </CommandEmpty>
           <CommandList>
             {stage.kind === 'key' ? (
               <>
-                <CommandEmpty>No attributes.</CommandEmpty>
                 <CommandGroup>
                   {orderedKeys.map((k) => (
-                    <CommandItem key={k} value={k} onSelect={() => pickKey(k)}>
+                    <CommandItem
+                      key={k}
+                      value={k}
+                      label={k}
+                      onSelect={() => pickKey(k)}
+                    >
                       <span className="font-mono text-xs">
                         {k === SERVICE_ATTR_KEY ? 'service' : k}
                       </span>
@@ -331,12 +338,12 @@ function AddFilterPicker({
               </>
             ) : (
               <>
-                <CommandEmpty>No values.</CommandEmpty>
                 <CommandGroup>
                   {getAttributeValues(stage.key).map((v) => (
                     <CommandItem
                       key={v}
                       value={v}
+                      label={v}
                       onSelect={() => pickValue(v)}
                     >
                       <span className="font-mono text-xs">{v}</span>
@@ -376,56 +383,66 @@ export function GroupByControl({
         <PopoverTrigger
           render={
             <Button
-              variant="outline"
+              variant="secondary"
               size="xs"
               aria-label={
                 value === null
                   ? 'Choose trace grouping'
                   : `Grouped by ${labelFor(value)}`
               }
-              className={cn(
-                'w-full min-w-0 justify-between gap-1.5 px-2',
-                value !== null && 'bg-muted',
-              )}
+              className="w-full min-w-0"
             >
-              <span className="flex min-w-0 items-center gap-1.5">
-                <LayersIcon className="size-3 shrink-0" />
-                <span className="truncate text-xs">
-                  {value === null ? 'Group' : `Group: ${labelFor(value)}`}
-                </span>
+              <LayersIcon />
+              <span className="min-w-0 flex-1 truncate text-left">
+                {value === null ? 'Group' : `Group: ${labelFor(value)}`}
               </span>
-              <ChevronDownIcon className="size-3 shrink-0 opacity-60" />
+              <ChevronDownIcon />
             </Button>
           }
         />
-        <PopoverContent align="start" className="w-64 p-0">
-          <Command shouldFilter>
-            <CommandInput placeholder="Group by..." autoFocus />
+        <PopoverContent align="start" className="p-0">
+          <PopoverTitle className="sr-only">Group traces</PopoverTitle>
+          <Command>
+            <CommandInput
+              aria-label="Group by"
+              placeholder="Group by..."
+              autoFocus
+            />
+            <CommandEmpty>No attributes.</CommandEmpty>
             <CommandList>
-              <CommandEmpty>No attributes.</CommandEmpty>
               <CommandGroup>
-                <CommandItem value="no grouping" onSelect={() => pick(null)}>
+                <CommandItem
+                  value="no grouping"
+                  label="no grouping"
+                  onSelect={() => pick(null)}
+                >
                   <span className="flex-1 text-xs">No grouping</span>
                   {value === null && (
-                    <CheckIcon className="size-3.5 text-muted-foreground" />
+                    <CheckIcon className="text-muted-foreground" />
                   )}
                 </CommandItem>
                 <CommandItem
                   value="trace name"
+                  label="trace name"
                   onSelect={() => pick(GROUP_BY_TRACE_NAME)}
                 >
                   <span className="flex-1 font-mono text-xs">Trace name</span>
                   {value === GROUP_BY_TRACE_NAME && (
-                    <CheckIcon className="size-3.5 text-muted-foreground" />
+                    <CheckIcon className="text-muted-foreground" />
                   )}
                 </CommandItem>
                 {attributeKeys.map((k) => (
-                  <CommandItem key={k} value={k} onSelect={() => pick(k)}>
+                  <CommandItem
+                    key={k}
+                    value={k}
+                    label={k}
+                    onSelect={() => pick(k)}
+                  >
                     <span className="flex-1 truncate font-mono text-xs">
                       {k}
                     </span>
                     {value === k && (
-                      <CheckIcon className="size-3.5 text-muted-foreground" />
+                      <CheckIcon className="text-muted-foreground" />
                     )}
                   </CommandItem>
                 ))}

@@ -2,15 +2,15 @@ import { useMemo, useState } from 'react';
 
 import { ChevronRightIcon, SearchIcon, XIcon } from 'lucide-react';
 
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
-  DialogHeader,
   DialogTitle,
-} from '@kestack/web-platform/ui-deprecated/components/dialog';
-import { Input } from '@kestack/web-platform/ui-deprecated/components/input';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+} from '@kestack/web-platform/ui/components/dialog';
+import { Input, InputGroup } from '@kestack/web-platform/ui/components/input';
+import { cn } from '@kestack/web-platform/ui/foundations';
 
 import {
   detectLogSeverity,
@@ -206,13 +206,10 @@ export function LogSection({ logs, spanStart, spanName }: LogSectionProps) {
         <ChevronRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
       </button>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent
-          showCloseButton={false}
-          className="flex h-[min(760px,90vh)] w-[min(1100px,94vw)] max-w-[1100px] flex-col gap-0 overflow-hidden p-0 sm:max-w-[1100px]"
-        >
-          <DialogHeader className="flex flex-row items-center gap-3 border-b border-border px-5 py-3.5">
-            <DialogTitle className="min-w-0 flex-1 truncate text-sm font-medium">
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen} phone="top">
+        <DialogContent className="h-[min(760px,90vh)] w-[min(1100px,94vw)] max-w-[1100px] gap-0 overflow-hidden p-0">
+          <div className="flex items-center gap-3 border-b border-border px-5 py-3.5">
+            <DialogTitle className="min-w-0 flex-1 truncate">
               Logs{spanName ? ` · ${spanName}` : ''}
             </DialogTitle>
             <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
@@ -220,27 +217,25 @@ export function LogSection({ logs, spanStart, spanName }: LogSectionProps) {
                 ? logs.length
                 : `${filtered.length} / ${logs.length}`}
             </span>
-            <Button
+            <DialogClose
               aria-label="Close logs"
               className="shrink-0"
-              onClick={() => setDialogOpen(false)}
-              size="icon-sm"
-              variant="ghost"
+              render={<Button size="icon-sm" variant="ghost" />}
             >
-              <XIcon className="size-4" />
-            </Button>
-          </DialogHeader>
+              <XIcon />
+            </DialogClose>
+          </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
-            <div className="relative min-w-56 flex-1">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <InputGroup className="min-w-56 flex-1">
+              <SearchIcon aria-hidden="true" />
               <Input
-                className="h-8 pl-8 text-xs"
-                onChange={(event) => setQuery(event.target.value)}
+                aria-label="Search logs"
+                onValueChange={(next) => setQuery(next)}
                 placeholder="Search logs"
                 value={query}
               />
-            </div>
+            </InputGroup>
             <div className="flex items-center gap-1">
               {SEVERITY_FILTERS.map((severity) => {
                 const count = severityCounts[severity];
