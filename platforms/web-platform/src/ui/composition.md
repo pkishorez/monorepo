@@ -246,6 +246,9 @@ Apps compose web-platform's components; they never restyle them.
   few actions behind a button are a Menu; a value to keep is a Select.
 - **A palette opens from anywhere.** Put it in a `CommandDialog`, open it
   with `mod+k`, and show the key on its trigger with a `Kbd`.
+- **A command beside its control sits in a Popover,** as its whole
+  content: the popover drops its padding and the command its own border,
+  so there is one edge, as a `CommandDialog` has.
 - **Running a command closes the palette.** Close it from `onAction`;
   the action runs as it closes.
 - **Commands are named like menu items:** verbs, "New file", or the

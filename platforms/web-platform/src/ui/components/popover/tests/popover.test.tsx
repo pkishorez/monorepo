@@ -10,6 +10,7 @@ import {
   PopoverTrigger,
 } from '../index.ts';
 import type { PopoverProps } from '../index.ts';
+import { CONTENT_CLASS } from '../styles.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -127,5 +128,11 @@ describe('Popover', () => {
     expect(slot('popover-content')?.getAttribute('data-zone-gesture')).toBe(
       'disabled',
     );
+  });
+
+  it('lets a command that is its whole content draw the one edge', () => {
+    const classes = CONTENT_CLASS.split(' ');
+    expect(classes).toContain('has-[>[data-slot=command]]:p-0');
+    expect(classes).toContain('[&>[data-slot=command]]:border-0');
   });
 });
