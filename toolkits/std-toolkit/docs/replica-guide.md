@@ -27,7 +27,7 @@ Some Backends make a write readable a little after its `_u`: a lagging copy, sev
 ## Offline and reloads
 
 - A Read shows what the Store holds before any request, and each Strategy resumes from its saved cursor.
-- A Strategy that fails, or crashes with a defect, tries again, waiting longer each time, from one second up to thirty. The rows stay, and the Read says `Failure` until it works again.
+- A Strategy that fails, or crashes with a defect, tries again, waiting longer each time, from one second up to thirty, and from one second again once a sync goes through. The rows stay, and the Read says `Failure` until it works again.
 - `Replica.mutation` calls the Backend directly. When that fails, its Optimistic Changes are undone. A write is not kept to be sent later.
 - A row saved in an older shape shows in the latest one. An Entity newer than the app knows is left out, its scope stops until a reload, and `OnOutdated` runs so the app can ask for its newest build.
 

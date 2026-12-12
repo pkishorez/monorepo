@@ -5,7 +5,6 @@ import {
   Effect,
   Option,
   Result,
-  Schedule,
   Schema,
   Stream,
 } from 'effect';
@@ -163,6 +162,7 @@ export const syncScope = <K, R>(
   const encodeState = Schema.encodeSync(strategy.state);
   let stopped = false;
   let failing = false;
+  let retries = 0;
 
   let storedU: string | null = null;
   const saved = Effect.tap(options.cursors.get({ collection, scope }), (row) =>
@@ -255,6 +255,7 @@ export const syncScope = <K, R>(
             written = text;
             failing = false;
           }
+          if (!outdated) retries = 0;
           if (outdated) {
             stopped = true;
             yield* Effect.flatMap(Effect.service(OnOutdated), (tell) => tell);
@@ -265,21 +266,31 @@ export const syncScope = <K, R>(
     );
   });
 
-  const kept = run.pipe(
+  const wait = Effect.suspend(() => {
+    const delay = Duration.min(
+      Duration.times(FIRST_RETRY, 2 ** retries),
+      LAST_RETRY,
+    );
+    retries += 1;
+    return Effect.sleep(delay);
+  });
+
+  const attempt: Effect.Effect<void, never, any> = run.pipe(
     Effect.catchDefect((defect) => Effect.fail(defect)),
-    Effect.tapError((cause) =>
-      cause instanceof Outdated ? Effect.void : writeProblem(cause),
+    Effect.catch((cause) =>
+      cause instanceof Outdated
+        ? Effect.void
+        : writeProblem(cause).pipe(
+            Effect.andThen(wait),
+            Effect.andThen(Effect.suspend(() => attempt)),
+          ),
     ),
-    Effect.retry({
-      while: (cause) => !(cause instanceof Outdated),
-      schedule: Schedule.exponential(FIRST_RETRY).pipe(
-        Schedule.modifyDelay(({ output }) =>
-          Effect.succeed(Duration.min(output, LAST_RETRY)),
-        ),
-      ),
-    }),
-    Effect.ignore,
   );
+
+  const kept = Effect.suspend(() => {
+    retries = 0;
+    return attempt;
+  });
 
   const fetch = Effect.suspend(() =>
     stopped

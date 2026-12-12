@@ -213,6 +213,35 @@ describe('sync', () => {
       }),
     ));
 
+  it('waits the first retry again once a sync went through', () =>
+    run(
+      Effect.gen(function* () {
+        const backend = makeBackend();
+        const page = yield* start(makeTab(backend), MemoryStore.make());
+        const wallets = () =>
+          backend.reads.filter((each) => each.entity === 'Wallet').length;
+        backend.fail('The Backend is down');
+        yield* eventually(() =>
+          expect(page.wallets().value).toMatchObject({ _tag: 'Failure' }),
+        );
+        backend.fail(null);
+        yield* eventually(
+          () => expect(page.wallets().value).toMatchObject({ _tag: 'Success' }),
+          5000,
+        );
+        backend.fail('The Backend is down again');
+        yield* eventually(() =>
+          expect(page.wallets().value).toMatchObject({
+            _tag: 'Failure',
+            error: { message: 'The Backend is down again' },
+          }),
+        );
+        const failedAt = wallets();
+        yield* Effect.sleep('1500 millis');
+        expect(wallets()).toBeGreaterThan(failedAt);
+      }),
+    ));
+
   it('fetches only while the Gate is open', () =>
     run(
       Effect.gen(function* () {
