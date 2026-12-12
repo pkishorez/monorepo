@@ -16,6 +16,7 @@ import { GestureZone, useBackSwipe } from '@kestack/use-gesture';
 import {
   animate,
   motion,
+  MotionContext,
   type MotionValue,
   motionValue,
   useMotionValue,
@@ -144,11 +145,12 @@ function Layer({
     onTake: stop,
   });
   const place = useTransform(() => {
+    if (large) return 0;
     const aside = ASIDE * (1 - above.get());
     const own = x.get();
-    return large || (aside === 0 && own === 0)
-      ? 0
-      : `calc(${aside}% + ${own}px)`;
+    if (aside === 0) return own;
+    if (own === 0) return `${aside}%`;
+    return `calc(${aside}% + ${own}px)`;
   });
 
   useLayoutEffect(() => {
@@ -271,6 +273,8 @@ const useGone = (shown: ReadonlyArray<ReactElement>) => {
   };
 };
 
+const OUTSIDE_THE_FRAME = {};
+
 const FIRST = { inner: false, onBack: { current: () => {} } } as const;
 
 export interface PageStackProps {
@@ -311,28 +315,35 @@ export function PageStack({ over, children }: PageStackProps) {
       </GestureZone>
       {layers !== null &&
         createPortal(
-          shown.map((page, index) => (
-            <GestureZone
-              key={page.key}
-              className={`absolute inset-0 isolate ${leaving.includes(page) ? 'pointer-events-none' : ''}`}
-            >
-              <Layer
-                large={large}
-                lowest={index === 0}
-                covered={index < inner.length - 1}
-                leaving={leaving.includes(page)}
-                gone={goneAt(index)}
-                above={goneAt(index + 1)}
-                onLeft={() => left(page)}
+          <MotionContext value={OUTSIDE_THE_FRAME}>
+            {shown.map((page, index) => (
+              <GestureZone
+                key={page.key}
+                className={`absolute inset-0 isolate ${leaving.includes(page) ? 'pointer-events-none' : ''}`}
               >
-                {page}
-              </Layer>
-            </GestureZone>
-          )),
+                <Layer
+                  large={large}
+                  lowest={index === 0}
+                  covered={index < inner.length - 1}
+                  leaving={leaving.includes(page)}
+                  gone={goneAt(index)}
+                  above={goneAt(index + 1)}
+                  onLeft={() => left(page)}
+                >
+                  {page}
+                </Layer>
+              </GestureZone>
+            ))}
+          </MotionContext>,
           layers,
         )}
       {layers !== null &&
-        createPortal(<div className="contents">{over}</div>, layers)}
+        createPortal(
+          <MotionContext value={OUTSIDE_THE_FRAME}>
+            <div className="contents">{over}</div>
+          </MotionContext>,
+          layers,
+        )}
     </>
   );
 }

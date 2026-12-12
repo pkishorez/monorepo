@@ -1,6 +1,6 @@
-import { act, useState } from 'react';
+import { act, useContext, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { useMotionValue } from 'motion/react';
+import { MotionContext, useMotionValue } from 'motion/react';
 import { GestureProvider } from '@kestack/use-gesture';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
@@ -25,6 +25,13 @@ afterEach(() => {
   act(() => root.unmount());
   document.body.replaceChildren();
 });
+
+const parents: Array<unknown> = [];
+
+function MotionParent() {
+  parents.push(useContext(MotionContext).visualElement?.parent);
+  return null;
+}
 
 const onBack = vi.fn();
 const onDeeperBack = vi.fn();
@@ -69,6 +76,7 @@ function App({
                 end={<button type="button">More</button>}
               >
                 Once upon a time
+                <MotionParent />
               </PageShell>
             )}
             {deeper && (
@@ -194,4 +202,11 @@ it('lets two pages leave at once', async () => {
   expect(button('Open')!.closest('[inert]')).toBeNull();
   await gonePast('It was a dark night');
   await gonePast('Once upon a time');
+});
+
+it('keeps a page clear of the slide of the page under it, so its rows never jump', async () => {
+  parents.length = 0;
+  await draw(true);
+  expect(parents.length).toBeGreaterThan(0);
+  expect(parents.every((parent) => parent === undefined)).toBe(true);
 });
