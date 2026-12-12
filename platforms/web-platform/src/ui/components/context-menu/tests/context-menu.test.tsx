@@ -145,7 +145,7 @@ describe('ContextMenu', () => {
     act(() =>
       root.render(
         <GestureProvider>
-          <SwipeRow direction="right" sounds={false} onSwipe={onSwipe}>
+          <SwipeRow direction="right" onSwipe={onSwipe}>
             <ContextMenu label="A note" items={<MenuItem>Rename</MenuItem>}>
               <button type="button">A note</button>
             </ContextMenu>

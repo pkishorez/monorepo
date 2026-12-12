@@ -16,7 +16,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { play } from '../../ui-deprecated/input/sound/index.ts';
 
 /** The share of the row's width past which letting go commits. */
 const COMMIT_AT = 0.4;
@@ -63,8 +62,6 @@ export type SwipeRowProps = {
   readonly tone?: 'destructive' | 'quiet';
   /** Whether one finger swipes it: true by default. */
   readonly enabled?: boolean;
-  /** Whether it clicks as it arms and goes: true by default. */
-  readonly sounds?: boolean;
   /** For the row's shape, such as its corners. */
   readonly className?: string;
   readonly children: ReactNode;
@@ -73,7 +70,7 @@ export type SwipeRowProps = {
 /**
  * A row that one finger swipes aside. It follows the finger and, behind it,
  * shows what letting go does; past 40% of its width, or on a fast flick, it
- * arms, with a click and a buzz, and letting go slides it out, closes the
+ * arms, with a buzz, and letting go slides it out, closes the
  * gap it leaves and then calls `onSwipe`. Coming back short springs it home.
  * Under reduced motion it jumps home, and goes at once.
  * Swipes the other way, and up and down, are left to whatever is around it,
@@ -100,20 +97,15 @@ function Swiped(
     readonly zone: RefObject<HTMLDivElement | null>;
   },
 ) {
-  const {
-    direction = 'left',
-    tone = 'destructive',
-    enabled = true,
-    sounds = true,
-  } = props;
+  const { direction = 'left', tone = 'destructive', enabled = true } = props;
   const sign = direction === 'left' ? -1 : 1;
   const x = useMotionValue(0);
   const reduced = useReducedMotion() === true;
   const [armed, setArmed] = useState(false);
   const [width, setWidth] = useState(400);
   const shown = useTransform(x, [0, sign * 24], [0, 1]);
-  const latest = useRef({ props, sounds, sign });
-  latest.current = { props, sounds, sign };
+  const latest = useRef({ props, sign });
+  latest.current = { props, sign };
 
   // The distance to commit follows the row's width as it changes.
   useLayoutEffect(() => {
@@ -132,8 +124,7 @@ function Swiped(
   // the row fading as it goes, one motion rather than two; under reduced
   // motion it is gone at once.
   const leave = async (velocity: number) => {
-    const { props, sounds, sign } = latest.current;
-    if (sounds) play('success');
+    const { props, sign } = latest.current;
     const element = props.zone.current;
     if (element !== null && !still()) {
       const out = animate(x, sign * element.offsetWidth, {
@@ -166,7 +157,6 @@ function Swiped(
   useMotionValueEvent(swipe.willCommit, 'change', (will) => {
     setArmed(will);
     if (!will) return;
-    if (latest.current.sounds) play('arm');
     navigator.vibrate?.(8);
   });
 

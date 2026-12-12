@@ -89,7 +89,7 @@ afterEach(() => {
 describe('SwipeRow', () => {
   it('goes past 40% of its width the way it is swiped, then calls onSwipe', async () => {
     const onSwipe = vi.fn();
-    render({ direction: 'right', onSwipe, sounds: false, label: 'Settle' });
+    render({ direction: 'right', onSwipe, label: 'Settle' });
     swipe(300, { steps: 20 });
     await settle();
     expect(onSwipe).toHaveBeenCalledTimes(1);
@@ -97,7 +97,7 @@ describe('SwipeRow', () => {
 
   it('springs home when let go short and slow', async () => {
     const onSwipe = vi.fn();
-    render({ direction: 'right', onSwipe, sounds: false });
+    render({ direction: 'right', onSwipe });
     swipe(200, { steps: 40 });
     await settle();
     expect(onSwipe).not.toHaveBeenCalled();
@@ -105,7 +105,7 @@ describe('SwipeRow', () => {
 
   it('jumps home under reduced motion, rather than springing', async () => {
     MotionGlobalConfig.instantAnimations = false;
-    render({ direction: 'right', onSwipe: () => {}, sounds: false });
+    render({ direction: 'right', onSwipe: () => {} });
     const moved = () =>
       (host.querySelector('[data-testid="row"]')!.parentElement as HTMLElement)
         .style.transform;
@@ -133,7 +133,6 @@ describe('SwipeRow', () => {
               <SwipeRow
                 key={key}
                 direction="right"
-                sounds={false}
                 onSwipe={() => {
                   // Its owner keeps it: what it did was refused.
                   key += 1;
@@ -158,7 +157,7 @@ describe('SwipeRow', () => {
 
   it('goes on a fast flick, however short', async () => {
     const onSwipe = vi.fn();
-    render({ direction: 'right', onSwipe, sounds: false });
+    render({ direction: 'right', onSwipe });
     swipe(190, { steps: 5 });
     await settle();
     expect(onSwipe).toHaveBeenCalledTimes(1);
@@ -166,7 +165,7 @@ describe('SwipeRow', () => {
 
   it('leaves a swipe the other way, or down, to what is around it', async () => {
     const onSwipe = vi.fn();
-    render({ direction: 'right', onSwipe, sounds: false });
+    render({ direction: 'right', onSwipe });
     swipe(-200, { steps: 5 });
     swipe(100, { steps: 5, toY: 300 });
     await settle();
@@ -175,7 +174,7 @@ describe('SwipeRow', () => {
 
   it('does nothing while not enabled', async () => {
     const onSwipe = vi.fn();
-    render({ direction: 'right', onSwipe, sounds: false, enabled: false });
+    render({ direction: 'right', onSwipe, enabled: false });
     swipe(350, { steps: 5 });
     await settle();
     expect(onSwipe).not.toHaveBeenCalled();

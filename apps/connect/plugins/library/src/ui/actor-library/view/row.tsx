@@ -66,7 +66,6 @@ function Row({
         key={`${item.next}:${item.unsaved === null}`}
         direction={item.next ? 'right' : 'left'}
         tone="quiet"
-        sounds={false}
         enabled={isWritable(item)}
         label={
           item.next ? (

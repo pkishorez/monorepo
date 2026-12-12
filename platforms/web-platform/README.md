@@ -10,7 +10,7 @@ It has five modules, each depending only on the ones before it:
 
 - `ui`: the new UI, foundations first, then components, then blocks; see [src/ui/README.md](./src/ui/README.md).
 - `theme`: the theme a page shows, kept in one cookie for the whole site and followed by every page and frame on it. `theme` is `createTheme` for a React app; `theme/script` is the script alone, for any page.
-- `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/input` (device, gestures, sounds), `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
+- `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/input` (device, gestures), `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
 - `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras. `pwa/fake` is the New build fake, for fake mode.
 - `recipes/*`: whole features built from `ui-deprecated`: the Account Switcher, Local sign-in, Kabuki's Devtools, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
 - `app`: putting it together: `app/vite` is the one Vite plugin an app lists, `app/document` the Document it passes to `Start.app`, and `app/alchemy` how it is deployed on its Stages.
@@ -218,11 +218,10 @@ Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-plat
 
 ### `@kestack/web-platform/ui-deprecated/input`
 
-How a person drives the app: the device, touch gestures, keys and sounds. The gestures are [@kestack/use-gesture](../../packages/use-gesture)'s, passed through so imports from here keep working; new code imports them from there.
+How a person drives the app: the device and touch gestures. The gestures are [@kestack/use-gesture](../../packages/use-gesture)'s, passed through so imports from here keep working; new code imports them from there.
 
 | Export             | What it does                                                                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `play`             | Plays one short sound made by the browser, such as `tick`, `arm`, `confirm` or `wrong`; the web's twin of haptics.                           |
 | `DEVICE_SCRIPT`    | Inline script that marks `<html>` with `data-keyboard` and `data-touch` before the first paint; `./app/document`'s Document already adds it. |
 | `useDevice`        | Whether this device has a keyboard, a touch screen or both, live; a key pressed outside a text field turns keyboard on.                      |
 | `GestureProvider`  | Follows every touch and pen finger in the Gesture Zones inside it; put one at the app's root.                                                |

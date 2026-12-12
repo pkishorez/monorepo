@@ -140,7 +140,6 @@ export function Row({
       <SwipeRow
         direction="left"
         enabled={removable}
-        sounds={false}
         onSwipe={onRemove}
         className="rounded-2xl"
       >
