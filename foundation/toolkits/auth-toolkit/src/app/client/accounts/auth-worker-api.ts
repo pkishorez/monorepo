@@ -25,6 +25,11 @@ const Refusal = Schema.Struct({
   code: Schema.optionalKey(Schema.String),
 });
 
+const withoutSpanHeadersAcrossOrigins = Effect.provideService(
+  HttpClient.TracerPropagationEnabled,
+  false,
+);
+
 export const authWorkerApi = (url: string, options: Options = {}) =>
   Effect.map(HttpClient.HttpClient, (client) => {
     const init: RequestInit = options.credentials
@@ -63,6 +68,7 @@ export const authWorkerApi = (url: string, options: Options = {}) =>
         )
         .pipe(
           Effect.provideService(FetchHttpClient.RequestInit, init),
+          withoutSpanHeadersAcrossOrigins,
           Effect.catchTag('HttpClientError', () =>
             Effect.fail(
               new AuthWorkerUnavailable({ url, kind: 'unreachable' }),
