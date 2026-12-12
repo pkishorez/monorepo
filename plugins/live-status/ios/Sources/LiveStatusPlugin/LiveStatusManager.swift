@@ -11,8 +11,9 @@ public extension Notification.Name {
 }
 
 /// Manages all LiveStatus entries on iOS inside ONE single Live Activity per app
-/// (`slotId == "app"`), tinted by the user's selected Web Platform theme, with
-/// automatic local-notification fallback on older iOS or when Live Activities are off.
+/// (`slotId == "app"`), anchored by the host app's display name, tinted by the
+/// user's selected Web Platform theme, with stable insertion ordering, short
+/// background-task continuity, and automatic local-notification fallback.
 public final class LiveStatusManager {
     public static let shared = LiveStatusManager()
 
@@ -23,9 +24,23 @@ public final class LiveStatusManager {
 
     private let queue = DispatchQueue(label: "kestack.live-status.state")
     private var entries: [String: [String: Any]] = [:]
+    private var entryOrder: [String: Int] = [:]
+    private var nextOrder: Int = 0
     private var dismissWork: [String: DispatchWorkItem] = [:]
     private var lastActivityUpdate: Date = .distantPast
     private var themeName: String
+    private var backgroundTaskId: UIBackgroundTaskIdentifier = .invalid
+
+    private static var hostAppName: String {
+        let info = Bundle.main.infoDictionary
+        if let display = info?["CFBundleDisplayName"] as? String, !display.isEmpty {
+            return display
+        }
+        if let name = info?["CFBundleName"] as? String, !name.isEmpty {
+            return name
+        }
+        return "App"
+    }
 
     private init() {
         self.themeName = UserDefaults.standard.string(forKey: Self.themeKey) ?? "dark"
@@ -48,6 +63,44 @@ public final class LiveStatusManager {
             let subtitle = note.userInfo?["subtitle"] as? String
             let dismissAfterMs = note.userInfo?["dismissAfterMs"] as? Double ?? 0
             self?.end(id: id, title: title, subtitle: subtitle, state: state, dismissAfterMs: dismissAfterMs) {}
+        }
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.beginBackgroundTaskIfNeeded()
+        }
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.willEnterForegroundNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.endBackgroundTask()
+        }
+    }
+
+    private func beginBackgroundTaskIfNeeded() {
+        queue.async {
+            let hasOpen = self.entries.values.contains { Self.isActive($0) }
+            guard hasOpen else { return }
+            DispatchQueue.main.async {
+                guard self.backgroundTaskId == .invalid else { return }
+                self.backgroundTaskId = UIApplication.shared.beginBackgroundTask(
+                    withName: "kestack.live-status.active"
+                ) { [weak self] in
+                    self?.endBackgroundTask()
+                }
+            }
+        }
+    }
+
+    private func endBackgroundTask() {
+        DispatchQueue.main.async {
+            guard self.backgroundTaskId != .invalid else { return }
+            let id = self.backgroundTaskId
+            self.backgroundTaskId = .invalid
+            UIApplication.shared.endBackgroundTask(id)
         }
     }
 
@@ -76,7 +129,7 @@ public final class LiveStatusManager {
                 if normalized != self.themeName {
                     self.themeName = normalized
                     UserDefaults.standard.set(normalized, forKey: Self.themeKey)
-                    let snapshot = self.sortedEntries()
+                    let snapshot = self.orderedEntries()
                     if !snapshot.isEmpty {
                         self.syncSurfaces(entries: snapshot, changedId: nil, previousState: nil, force: true)
                     }
@@ -88,7 +141,7 @@ public final class LiveStatusManager {
 
     func list(completion: @escaping ([[String: Any]]) -> Void) {
         queue.async {
-            completion(self.sortedEntries())
+            completion(self.orderedEntries())
         }
     }
 
@@ -103,6 +156,11 @@ public final class LiveStatusManager {
 
             let previousState = self.entries[id]?["state"] as? String
             let wasNew = self.entries[id] == nil
+            if self.entryOrder[id] == nil {
+                self.entryOrder[id] = self.nextOrder
+                self.nextOrder += 1
+            }
+
             var entry = raw
             entry["updatedAt"] = (raw["updatedAt"] as? Double) ?? (Date().timeIntervalSince1970 * 1000)
             if entry["icon"] == nil {
@@ -114,7 +172,7 @@ public final class LiveStatusManager {
             if entry["deepLink"] == nil { entry["deepLink"] = NSNull() }
 
             self.entries[id] = entry
-            let snapshot = self.sortedEntries()
+            let snapshot = self.orderedEntries()
             self.onChange?(snapshot)
             let stateChanged = previousState != (entry["state"] as? String)
             self.syncSurfaces(entries: snapshot, changedId: id, previousState: previousState, force: wasNew || stateChanged)
@@ -141,7 +199,7 @@ public final class LiveStatusManager {
                 current["state"] = state ?? "done"
                 current["updatedAt"] = Date().timeIntervalSince1970 * 1000
                 self.entries[id] = current
-                let snapshot = self.sortedEntries()
+                let snapshot = self.orderedEntries()
                 self.onChange?(snapshot)
                 self.syncSurfaces(entries: snapshot, changedId: id, previousState: previousState, force: true)
 
@@ -149,9 +207,11 @@ public final class LiveStatusManager {
                     guard let self else { return }
                     self.dismissWork[id] = nil
                     self.entries.removeValue(forKey: id)
-                    let next = self.sortedEntries()
+                    self.entryOrder.removeValue(forKey: id)
+                    let next = self.orderedEntries()
                     self.onChange?(next)
                     self.syncSurfaces(entries: next, changedId: id, previousState: nil, force: true)
+                    if next.isEmpty { self.endBackgroundTask() }
                 }
                 self.dismissWork[id] = work
                 self.queue.asyncAfter(deadline: .now() + dismissAfterMs / 1000, execute: work)
@@ -160,16 +220,24 @@ public final class LiveStatusManager {
             }
 
             self.entries.removeValue(forKey: id)
-            let snapshot = self.sortedEntries()
+            self.entryOrder.removeValue(forKey: id)
+            let snapshot = self.orderedEntries()
             self.onChange?(snapshot)
             self.syncSurfaces(entries: snapshot, changedId: id, previousState: nil, force: true)
+            if snapshot.isEmpty { self.endBackgroundTask() }
             completion()
         }
     }
 
-    private func sortedEntries() -> [[String: Any]] {
-        entries.values.sorted {
-            (($0["updatedAt"] as? Double) ?? 0) > (($1["updatedAt"] as? Double) ?? 0)
+    /// Stable insertion ordering so rows never jump around as progress ticks.
+    private func orderedEntries() -> [[String: Any]] {
+        entries.values.sorted { lhs, rhs in
+            let lId = lhs["id"] as? String ?? ""
+            let rId = rhs["id"] as? String ?? ""
+            let lOrder = entryOrder[lId] ?? Int.max
+            let rOrder = entryOrder[rId] ?? Int.max
+            if lOrder != rOrder { return lOrder < rOrder }
+            return lId < rId
         }
     }
 
@@ -195,7 +263,7 @@ public final class LiveStatusManager {
 
     @available(iOS 16.2, *)
     private func syncSingleLiveActivity(entries: [[String: Any]], changedId: String?, previousState: String?, force: Bool) {
-        let composed = Self.composeAppState(entries: entries, theme: themeName)
+        let composed = Self.composeAppState(entries: entries, theme: themeName, appName: Self.hostAppName)
         let now = Date()
 
         Task {
@@ -215,7 +283,7 @@ public final class LiveStatusManager {
             }
 
             if let primary {
-                if !force && now.timeIntervalSince(self.lastActivityUpdate) < 0.45 {
+                if !force && now.timeIntervalSince(self.lastActivityUpdate) < 0.35 {
                     return
                 }
                 self.lastActivityUpdate = now
@@ -261,7 +329,7 @@ public final class LiveStatusManager {
         }
     }
 
-    // MARK: Single-Island Composition
+    // MARK: - Option A Editorial Ledger Composition
 
     @available(iOS 16.1, *)
     private struct Composed {
@@ -270,116 +338,91 @@ public final class LiveStatusManager {
     }
 
     @available(iOS 16.1, *)
-    private static func composeAppState(entries: [[String: Any]], theme: String) -> Composed? {
+    private static func composeAppState(entries: [[String: Any]], theme: String, appName: String) -> Composed? {
         guard !entries.isEmpty else { return nil }
 
-        // Scenario 1, 3, 4, 5: Single entry active -> clean single-task card
+        // 1. Single entry active -> clean single-task ledger
         if entries.count == 1 {
-            return singleEntryState(entry: entries[0], theme: theme)
+            return singleEntryState(entry: entries[0], theme: theme, appName: appName)
         }
 
-        // Group entries sharing a non-empty `group` key (e.g. "downloads")
+        // Preserve insertion order when bucketing groups
+        var groupOrder: [String] = []
         var byGroup: [String: [[String: Any]]] = [:]
         var standalone: [[String: Any]] = []
         for entry in entries {
             if let group = entry["group"] as? String, !group.isEmpty {
+                if byGroup[group] == nil { groupOrder.append(group) }
                 byGroup[group, default: []].append(entry)
             } else {
                 standalone.append(entry)
             }
         }
 
-        // Scenario 2: All active entries belong to the SAME group (e.g., 3 Downloads)
-        // Show each individual file row with its own mini progress bar + aggregate %!
-        if standalone.isEmpty && byGroup.count == 1, let (group, members) = byGroup.first {
-            let agg = aggregateProgress(members)
-            let pct = agg.map { "\(Int(($0 * 100).rounded()))%" } ?? "\(members.count)"
-            let activeCount = members.filter { isActive($0) }.count
-            let state = aggregateState(members)
-            let rows: [LiveStatusAttributes.ListRow] = members.prefix(3).map { each in
-                let body = each["body"] as? [String: Any] ?? [:]
-                let ratio = ratioOf(body: body)
-                let st = each["state"] as? String ?? "active"
-                return LiveStatusAttributes.ListRow(
-                    id: each["id"] as? String ?? "",
-                    icon: each["icon"] as? String ?? "download",
-                    label: each["title"] as? String ?? "",
-                    detail: compactToken(state: st, body: body),
-                    progress: ratio,
-                    highlight: st == "active" || st == "failed"
-                )
-            }
-            let title = "\(group.prefix(1).uppercased())\(group.dropFirst()) (\(members.count))"
-            let subtitle = aggregateBytesSubtitle(members) ?? (activeCount > 0 ? "\(activeCount) in progress" : "\(members.count) items")
-            return Composed(
-                content: LiveStatusAttributes.ContentState(
-                    theme: theme,
-                    title: title,
-                    subtitle: subtitle,
-                    icon: members.first?["icon"] as? String ?? "download",
-                    state: state,
-                    kind: "list",
-                    progress: agg,
-                    compactMetric: pct,
-                    expandedMetric: pct,
-                    expandedSuffix: "· \(members.count)",
-                    timerAt: nil,
-                    timerCountsDown: true,
-                    items: rows,
-                    deepLink: members.first?["deepLink"] as? String
-                ),
-                staleDate: nil
-            )
+        // 2. Same-group batch (e.g. 5 files downloading in group "downloads")
+        if standalone.isEmpty && byGroup.count == 1, let group = groupOrder.first, let members = byGroup[group] {
+            return sameGroupState(group: group, members: members, theme: theme, appName: appName)
         }
 
-        // Scenario 6: Mixed Hub (e.g., Downloads + Active Threads + Focus Timer all in ONE island)
-        var hubRows: [LiveStatusAttributes.ListRow] = []
-
-        for (group, members) in byGroup {
+        // 3. Mixed multi-task workload (e.g. files + focus timers + threads)
+        var logicalRows: [LiveStatusAttributes.ListRow] = []
+        for group in groupOrder {
+            guard let members = byGroup[group] else { continue }
             if members.count == 1, let single = members.first {
-                hubRows.append(rowFor(entry: single))
+                logicalRows.append(rowFor(entry: single))
             } else {
                 let agg = aggregateProgress(members)
+                let st = aggregateState(members)
                 let pct = agg.map { "\(Int(($0 * 100).rounded()))%" } ?? "\(members.count)"
-                hubRows.append(
+                let label = "\(group.prefix(1).uppercased())\(group.dropFirst()) (\(members.count))"
+                logicalRows.append(
                     LiveStatusAttributes.ListRow(
                         id: "group:\(group)",
                         icon: members.first?["icon"] as? String ?? "download",
-                        label: "\(group.prefix(1).uppercased())\(group.dropFirst()) (\(members.count))",
-                        detail: pct,
+                        label: label,
+                        detail: st == "failed" ? "Failed" : (st == "paused" ? "Paused" : pct),
                         progress: agg,
-                        highlight: members.contains { isActive($0) }
+                        state: st,
+                        middleTruncate: false
                     )
                 )
             }
         }
         for each in standalone {
-            hubRows.append(rowFor(entry: each))
+            logicalRows.append(rowFor(entry: each))
         }
 
-        // Prioritize progress rows first so compact pill highlights the live download %
-        hubRows.sort { ($0.progress != nil ? 0 : 1) < ($1.progress != nil ? 0 : 1) }
+        let hasProgressBar = logicalRows.contains { $0.progress != nil }
+        let maxVisible = hasProgressBar ? 2 : 3
+        let visibleRows = Array(logicalRows.prefix(maxVisible))
+        let overflowRows = Array(logicalRows.dropFirst(maxVisible))
 
-        let lead = hubRows.first
-        let others = max(0, hubRows.count - 1)
-        let leadMetric = lead?.detail ?? "\(entries.count)"
+        let (footerLeft, footerRight) = summarizeOverflow(overflowRows)
+        let totalCount = entries.count
         let state = aggregateState(entries)
 
         return Composed(
             content: LiveStatusAttributes.ContentState(
                 theme: theme,
-                title: "\(hubRows.count) activities",
+                appName: appName,
+                title: "\(totalCount) live",
                 subtitle: nil,
-                icon: lead?.icon ?? "activity",
+                subtitleTrailing: nil,
+                icon: "activity",
                 state: state,
                 kind: "list",
-                progress: lead?.progress,
-                compactMetric: leadMetric,
-                expandedMetric: leadMetric,
-                expandedSuffix: others > 0 ? "· +\(others)" : "",
+                progress: nil,
+                indeterminate: false,
+                itemCount: totalCount,
+                isMixed: true,
+                compactMetric: "\(totalCount)",
+                expandedMetric: "\(totalCount)",
+                expandedSuffix: "live",
                 timerAt: nil,
                 timerCountsDown: true,
-                items: Array(hubRows.prefix(3)),
+                items: visibleRows,
+                footerLeft: footerLeft,
+                footerRight: footerRight,
                 deepLink: entries.first?["deepLink"] as? String
             ),
             staleDate: nil
@@ -387,7 +430,86 @@ public final class LiveStatusManager {
     }
 
     @available(iOS 16.1, *)
-    private static func singleEntryState(entry: [String: Any], theme: String) -> Composed {
+    private static func sameGroupState(
+        group: String,
+        members: [[String: Any]],
+        theme: String,
+        appName: String
+    ) -> Composed {
+        let agg = aggregateProgress(members)
+        let pct = agg.map { "\(Int(($0 * 100).rounded()))%" } ?? "\(members.count)"
+        let state = aggregateState(members)
+
+        let allRows = members.map { rowFor(entry: $0) }
+        let hasProgressBar = allRows.contains { $0.progress != nil }
+        let maxVisible = hasProgressBar ? 2 : 3
+        let visibleRows = Array(allRows.prefix(maxVisible))
+        let hiddenCount = max(0, members.count - visibleRows.count)
+
+        let failedCount = members.filter { ($0["state"] as? String) == "failed" }.count
+        let pausedCount = members.filter { ($0["state"] as? String) == "paused" }.count
+
+        let footerLeft: String?
+        if failedCount > 0 && pausedCount > 0 {
+            footerLeft = "\(pausedCount) paused · Tap to retry failed"
+        } else if failedCount > 0 {
+            footerLeft = "\(failedCount) failed · Tap to retry"
+        } else if let bytes = aggregateBytesSubtitle(members) {
+            footerLeft = bytes
+        } else if pausedCount > 0 {
+            footerLeft = "\(pausedCount) paused"
+        } else {
+            footerLeft = "\(members.count) \(group)"
+        }
+        let footerRight = hiddenCount > 0 ? "+\(hiddenCount) more" : nil
+
+        let unitLabel = group == "downloads" ? "files" : "items"
+        let expandedMain: String
+        let expandedSub: String
+        if state == "done" {
+            expandedMain = "Done"
+            expandedSub = ""
+        } else if state == "failed" {
+            expandedMain = "Failed"
+            expandedSub = ""
+        } else if state == "paused" {
+            expandedMain = "Paused"
+            expandedSub = ""
+        } else {
+            expandedMain = pct
+            expandedSub = "\(members.count) \(unitLabel)"
+        }
+
+        return Composed(
+            content: LiveStatusAttributes.ContentState(
+                theme: theme,
+                appName: appName,
+                title: "\(group.prefix(1).uppercased())\(group.dropFirst())",
+                subtitle: nil,
+                subtitleTrailing: nil,
+                icon: members.first?["icon"] as? String ?? "download",
+                state: state,
+                kind: "list",
+                progress: agg,
+                indeterminate: agg == nil && state == "active",
+                itemCount: members.count,
+                isMixed: false,
+                compactMetric: state == "done" ? "✓" : (state == "failed" ? "!" : pct),
+                expandedMetric: expandedMain,
+                expandedSuffix: expandedSub,
+                timerAt: nil,
+                timerCountsDown: true,
+                items: visibleRows,
+                footerLeft: footerLeft,
+                footerRight: footerRight,
+                deepLink: members.first?["deepLink"] as? String
+            ),
+            staleDate: nil
+        )
+    }
+
+    @available(iOS 16.1, *)
+    private static func singleEntryState(entry: [String: Any], theme: String, appName: String) -> Composed {
         let title = entry["title"] as? String ?? ""
         let subtitle = entry["subtitle"] as? String
         let icon = entry["icon"] as? String ?? "activity"
@@ -395,6 +517,7 @@ public final class LiveStatusManager {
         let body = entry["body"] as? [String: Any] ?? [:]
         let kind = body["kind"] as? String ?? "status"
         let progress = ratioOf(body: body)
+        let indeterminate = kind == "progress" && progress == nil && state == "active"
 
         var timerAt: Date?
         var timerCountsDown = true
@@ -407,48 +530,102 @@ public final class LiveStatusManager {
         }
 
         var rows: [LiveStatusAttributes.ListRow] = []
+        var footerLeft: String?
+        var footerRight: String?
+
         if kind == "list", let rawItems = body["items"] as? [[String: Any]] {
-            rows = rawItems.prefix(3).map { each in
+            let mapped = rawItems.map { each in
                 LiveStatusAttributes.ListRow(
                     id: each["id"] as? String ?? "",
                     icon: icon,
                     label: each["label"] as? String ?? "",
                     detail: each["detail"] as? String ?? "",
                     progress: each["progress"] as? Double,
-                    highlight: false
+                    state: state,
+                    middleTruncate: icon == "download"
                 )
             }
+            let maxVisible = mapped.contains { $0.progress != nil } ? 2 : 3
+            rows = Array(mapped.prefix(maxVisible))
+            let hidden = max(0, mapped.count - rows.count)
+            if hidden > 0 {
+                footerLeft = subtitle
+                footerRight = "+\(hidden) more"
+            }
         } else if kind == "status", let lines = body["lines"] as? [String], !lines.isEmpty {
-            rows = lines.prefix(3).enumerated().map { idx, line in
-                LiveStatusAttributes.ListRow(
+            let maxVisible = 3
+            rows = lines.prefix(maxVisible).enumerated().map { idx, line in
+                let detail: String
+                if state == "done" {
+                    detail = "Done"
+                } else if state == "failed" {
+                    detail = "Failed"
+                } else if state == "paused" {
+                    detail = "Paused"
+                } else {
+                    detail = idx < 2 ? "Running" : "Queued"
+                }
+                return LiveStatusAttributes.ListRow(
                     id: "line-\(idx)",
                     icon: "activity",
                     label: line,
-                    detail: state == "done" ? "Done" : (state == "failed" ? "Failed" : "Running"),
+                    detail: detail,
                     progress: nil,
-                    highlight: idx == 0
+                    state: idx < 2 ? state : "paused",
+                    middleTruncate: false
                 )
+            }
+            let hidden = max(0, lines.count - rows.count)
+            if hidden > 0 {
+                footerLeft = subtitle
+                footerRight = "+\(hidden) more"
             }
         }
 
         let compact = compactToken(state: state, body: body)
         let (expandedMain, expandedSub) = expandedMetricPair(state: state, body: body)
 
+        var resolvedSubtitle = subtitle
+        var subtitleTrailing: String?
+        if kind == "progress" {
+            if resolvedSubtitle == nil || resolvedSubtitle?.isEmpty == true {
+                if (body["unit"] as? String) == "bytes", let cur = body["current"] as? Double {
+                    if let tot = body["total"] as? Double, tot > 0 {
+                        resolvedSubtitle = "\(formatMB(cur)) of \(formatMB(tot))"
+                    } else {
+                        resolvedSubtitle = "Streaming · size unknown"
+                    }
+                }
+            }
+            if state == "active" && !indeterminate {
+                subtitleTrailing = icon == "download" ? "Downloading" : "Running"
+            } else if state == "paused", let ratio = progress {
+                subtitleTrailing = "\(Int((ratio * 100).rounded()))%"
+            }
+        }
+
         return Composed(
             content: LiveStatusAttributes.ContentState(
                 theme: theme,
+                appName: appName,
                 title: title,
-                subtitle: subtitle,
+                subtitle: resolvedSubtitle,
+                subtitleTrailing: subtitleTrailing,
                 icon: icon,
                 state: state,
                 kind: kind,
                 progress: progress,
+                indeterminate: indeterminate,
+                itemCount: 1,
+                isMixed: false,
                 compactMetric: compact,
                 expandedMetric: expandedMain,
                 expandedSuffix: expandedSub,
                 timerAt: timerAt,
                 timerCountsDown: timerCountsDown,
                 items: rows,
+                footerLeft: footerLeft,
+                footerRight: footerRight,
                 deepLink: entry["deepLink"] as? String
             ),
             staleDate: staleDate
@@ -459,14 +636,48 @@ public final class LiveStatusManager {
     private static func rowFor(entry: [String: Any]) -> LiveStatusAttributes.ListRow {
         let body = entry["body"] as? [String: Any] ?? [:]
         let state = entry["state"] as? String ?? "active"
+        let icon = entry["icon"] as? String ?? "activity"
+        let kind = body["kind"] as? String ?? "status"
+        let detail: String
+        if state == "failed" {
+            detail = "Failed"
+        } else if state == "paused" {
+            detail = "Paused"
+        } else if state == "done" {
+            detail = "Done"
+        } else if kind == "status", let badge = body["badge"] as? String, !badge.isEmpty {
+            detail = badge
+        } else {
+            detail = compactToken(state: state, body: body)
+        }
         return LiveStatusAttributes.ListRow(
             id: entry["id"] as? String ?? "",
-            icon: entry["icon"] as? String ?? "activity",
+            icon: icon,
             label: entry["title"] as? String ?? "",
-            detail: compactToken(state: state, body: body),
+            detail: detail,
             progress: ratioOf(body: body),
-            highlight: state == "active" || state == "failed"
+            state: state,
+            middleTruncate: icon == "download" || looksLikeFilename(entry["title"] as? String ?? "")
         )
+    }
+
+    @available(iOS 16.1, *)
+    private static func summarizeOverflow(_ rows: [LiveStatusAttributes.ListRow]) -> (String?, String?) {
+        guard !rows.isEmpty else { return (nil, nil) }
+        let preview = rows.prefix(2).map { row -> String in
+            let shortLabel = row.label.count > 16 ? String(row.label.prefix(15)) + "…" : row.label
+            return row.detail.isEmpty ? shortLabel : "\(shortLabel) \(row.detail)"
+        }
+        let left = preview.joined(separator: " · ")
+        let remaining = rows.count - preview.count
+        let right = remaining > 0 ? "+\(remaining) more" : nil
+        return (left, right)
+    }
+
+    private static func looksLikeFilename(_ text: String) -> Bool {
+        let parts = text.split(separator: ".")
+        guard parts.count >= 2, let ext = parts.last else { return false }
+        return ext.count >= 2 && ext.count <= 5 && ext.allSatisfy { $0.isLetter || $0.isNumber }
     }
 
     private static func isActive(_ entry: [String: Any]) -> Bool {
@@ -522,6 +733,13 @@ public final class LiveStatusManager {
         return String(format: "%.1f MB", bytes / 1024.0 / 1024.0)
     }
 
+    private static func compactBytesToken(_ bytes: Double) -> String {
+        if bytes < 1024 * 1024 { return "\(max(1, Int(bytes / 1024)))K" }
+        let mb = bytes / 1024.0 / 1024.0
+        if mb < 10 { return String(format: "%.1fM", mb) }
+        return "\(Int(mb.rounded()))M"
+    }
+
     private static func ratioOf(body: [String: Any]) -> Double? {
         guard (body["kind"] as? String) == "progress",
               let current = body["current"] as? Double,
@@ -536,17 +754,24 @@ public final class LiveStatusManager {
     private static func compactToken(state: String, body: [String: Any]) -> String {
         if state == "done" { return "✓" }
         if state == "failed" { return "!" }
-        if state == "paused" { return "❚❚" }
+        if state == "paused" {
+            if let ratio = ratioOf(body: body) {
+                return "\(Int((ratio * 100).rounded()))%"
+            }
+            return "❚❚"
+        }
         let kind = body["kind"] as? String ?? "status"
         switch kind {
         case "progress":
             if let ratio = ratioOf(body: body) {
                 return "\(Int((ratio * 100).rounded()))%"
             }
-            return "…"
+            if (body["unit"] as? String) == "bytes", let cur = body["current"] as? Double, cur > 0 {
+                return compactBytesToken(cur)
+            }
+            return "•••"
         case "status":
             let badge = (body["badge"] as? String) ?? ""
-            // Extract leading number when badge is e.g. "3 active" -> "3"
             let digits = badge.prefix(while: { $0.isNumber })
             if !digits.isEmpty { return String(digits) }
             return String(badge.prefix(4))
@@ -576,7 +801,13 @@ public final class LiveStatusManager {
             if let ratio = ratioOf(body: body) {
                 return ("\(Int((ratio * 100).rounded()))%", "")
             }
-            return ("…", "")
+            if (body["unit"] as? String) == "bytes", let cur = body["current"] as? Double, cur > 0 {
+                if cur < 1024 * 1024 {
+                    return ("\(Int(cur / 1024))", "KB")
+                }
+                return (String(format: "%.1f", cur / 1024.0 / 1024.0), "MB")
+            }
+            return ("Live", "")
         case "status":
             let badge = (body["badge"] as? String) ?? ""
             let parts = badge.split(separator: " ", maxSplits: 1)

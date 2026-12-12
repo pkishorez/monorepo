@@ -1,14 +1,34 @@
-import { Effect, Schema, Stream } from 'effect';
+import { Duration, Effect, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Page } from '@kestack/kabuki/routing';
 import {
   formatBodySummary,
   LiveStatus,
+  progressRatio,
   type LiveStatusEntry,
   type LiveStatusSupport,
 } from '@kestack/plugin-live-status';
+import {
+  ALL_DEMO_IDS,
+  SCENARIOS,
+  scenarioById,
+  type ScenarioId,
+} from './live-status-scenarios.ts';
 import { about } from './shared/metadata/index.ts';
 import { SupportShown } from './shared/records/index.ts';
+
+export const LIVE_STATUS_DELAYS = [2, 0] as const;
+
+const ScenarioIdSchema = Schema.Literals([
+  'long-file',
+  'five-files',
+  'unknown-size',
+  'focus-timer',
+  'active-threads',
+  'timers-and-threads',
+  'mixed-heavy',
+  'pause-and-fail',
+]);
 
 const LiveStatusItem = Schema.Struct({
   id: Schema.String,
@@ -16,17 +36,42 @@ const LiveStatusItem = Schema.Struct({
   title: Schema.String,
   subtitle: Schema.NullOr(Schema.String),
   state: Schema.Literals(['active', 'paused', 'done', 'failed']),
+  kind: Schema.Literals(['progress', 'status', 'timer', 'list']),
+  progress: Schema.NullOr(Schema.Number),
+  indeterminate: Schema.Boolean,
+  timerAt: Schema.NullOr(Schema.Number),
   summary: Schema.String,
 });
 
-const toItem = (entry: LiveStatusEntry) => ({
-  id: entry.id,
-  group: entry.group,
-  title: entry.title,
-  subtitle: entry.subtitle,
-  state: entry.state,
-  summary: formatBodySummary(entry),
+const RunStatus = Schema.Struct({
+  key: Schema.String,
+  scenarioId: ScenarioIdSchema,
+  phase: Schema.Literals(['arming', 'running']),
+  secondsLeft: Schema.Number,
+  totalSeconds: Schema.Number,
 });
+
+const toItem = (entry: LiveStatusEntry) => {
+  const ratio =
+    entry.body.kind === 'progress'
+      ? progressRatio(entry.body.current, entry.body.total)
+      : null;
+  return {
+    id: entry.id,
+    group: entry.group,
+    title: entry.title,
+    subtitle: entry.subtitle,
+    state: entry.state,
+    kind: entry.body.kind,
+    progress: ratio,
+    indeterminate:
+      entry.body.kind === 'progress' &&
+      ratio === null &&
+      entry.state === 'active',
+    timerAt: entry.body.kind === 'timer' ? entry.body.at : null,
+    summary: formatBodySummary(entry),
+  };
+};
 
 const shown = (support: LiveStatusSupport): SupportShown => {
   switch (support._tag) {
@@ -58,83 +103,6 @@ const requestPermission = Command.make('requestPermission', {
     }),
 });
 
-const upsertThreads = Command.make('upsertThreads', {
-  args: Schema.Struct({ count: Schema.Number }),
-  run: ({ count }) =>
-    LiveStatus.use((service) =>
-      service.upsert({
-        id: 'threads:active',
-        title: 'Active threads',
-        subtitle: count === 1 ? '1 thread running' : `${count} threads running`,
-        icon: 'activity',
-        state: 'active',
-        body: {
-          kind: 'status',
-          badge: `${count} active`,
-          lines: ['Background downloads', 'OPFS file store'],
-        },
-        deepLink: '/live-status',
-      }),
-    ).pipe(
-      Effect.as({ _tag: 'Settled' as const }),
-      Effect.catch((error) =>
-        Effect.succeed({ _tag: 'Failed' as const, reason: error.message }),
-      ),
-    ),
-});
-
-const startTimer = Command.make('startTimer', {
-  args: Schema.Struct({ seconds: Schema.Number }),
-  run: ({ seconds }) =>
-    LiveStatus.use((service) =>
-      service.upsert({
-        id: 'focus:timer',
-        title: 'Focus session',
-        subtitle: 'Counting down in Live Status',
-        icon: 'timer',
-        state: 'active',
-        body: {
-          kind: 'timer',
-          mode: 'countdown',
-          at: Date.now() + seconds * 1000,
-        },
-        deepLink: '/live-status',
-      }),
-    ).pipe(
-      Effect.as({ _tag: 'Settled' as const }),
-      Effect.catch((error) =>
-        Effect.succeed({ _tag: 'Failed' as const, reason: error.message }),
-      ),
-    ),
-});
-
-const upsertProgress = Command.make('upsertProgress', {
-  args: Schema.Struct({ percent: Schema.Number }),
-  run: ({ percent }) =>
-    LiveStatus.use((service) =>
-      service.upsert({
-        id: 'job:sync',
-        group: 'jobs',
-        title: 'Syncing media library',
-        subtitle: `${percent}% complete`,
-        icon: 'sync',
-        state: percent >= 100 ? 'done' : 'active',
-        body: {
-          kind: 'progress',
-          current: percent,
-          total: 100,
-          unit: 'percent',
-        },
-        deepLink: '/live-status',
-      }),
-    ).pipe(
-      Effect.as({ _tag: 'Settled' as const }),
-      Effect.catch((error) =>
-        Effect.succeed({ _tag: 'Failed' as const, reason: error.message }),
-      ),
-    ),
-});
-
 const endStatus = Command.make('endStatus', {
   args: Schema.Struct({ id: Schema.String }),
   run: ({ id }) =>
@@ -144,6 +112,22 @@ const endStatus = Command.make('endStatus', {
         Effect.succeed({ _tag: 'Failed' as const, reason: error.message }),
       ),
     ),
+});
+
+const clearAllStatuses = Command.make('clearAllStatuses', {
+  run: () =>
+    LiveStatus.use((service) =>
+      Effect.gen(function* () {
+        const current = yield* service.list;
+        const ids = new Set([
+          ...ALL_DEMO_IDS,
+          ...current.map((entry) => entry.id),
+        ]);
+        for (const id of ids) {
+          yield* service.end({ id }).pipe(Effect.ignore);
+        }
+      }),
+    ).pipe(Effect.as({ _tag: 'Settled' as const })),
 });
 
 export const LiveStatusPage = Page.define({
@@ -157,18 +141,26 @@ export const LiveStatusPage = Page.define({
   model: {
     support: Schema.NullOr(SupportShown),
     entries: Schema.Array(LiveStatusItem),
-    threadCount: Schema.Number,
-    jobPercent: Schema.Number,
+    delaySeconds: Schema.Literals(LIVE_STATUS_DELAYS),
+    run: Schema.NullOr(RunStatus),
+    runSeq: Schema.Number,
     failure: Schema.NullOr(Schema.String),
   },
   message: {
     SupportRead: { support: SupportShown },
     EntriesChanged: { entries: Schema.Array(LiveStatusItem) },
     AllowPressed: {},
-    ThreadsUpdated: {},
-    TimerStarted: {},
-    ProgressStepped: {},
+    DelayPicked: { delaySeconds: Schema.Literals(LIVE_STATUS_DELAYS) },
+    ScenarioStarted: { scenarioId: ScenarioIdSchema },
+    ScenarioStopped: {},
+    RunProgressed: {
+      key: Schema.String,
+      phase: Schema.Literals(['arming', 'running']),
+      secondsLeft: Schema.Number,
+    },
+    RunFinished: { key: Schema.String },
     Ended: { id: Schema.String },
+    ClearedAll: {},
     Settled: {},
     Failed: { reason: Schema.String },
   },
@@ -179,8 +171,9 @@ export const LiveStatusLive = LiveStatusPage.build({
     model: {
       support: null,
       entries: [],
-      threadCount: 1,
-      jobPercent: 25,
+      delaySeconds: 2,
+      run: null,
+      runSeq: 0,
       failure: null,
     },
   }),
@@ -205,6 +198,63 @@ export const LiveStatusLive = LiveStatusPage.build({
           );
         }),
     },
+    scenario: {
+      each: ({ model }) => (model.run === null ? [] : [model.run.key]),
+      run: (self, runKey) =>
+        Effect.gen(function* () {
+          const { model } = yield* self.get;
+          const active = model.run;
+          if (active === null || active.key !== runKey) return;
+          const spec = scenarioById(active.scenarioId);
+          if (spec === undefined) return;
+          const service = yield* LiveStatus;
+
+          for (const id of ALL_DEMO_IDS) {
+            if (!spec.entryIds.includes(id)) {
+              yield* service.end({ id }).pipe(Effect.ignore);
+            }
+          }
+
+          const startedAt = Date.now();
+          const initialFrames = spec.frame(0, spec.durationSeconds, startedAt);
+          for (const entry of initialFrames) {
+            yield* service.upsert(entry).pipe(Effect.ignore);
+          }
+
+          for (let wait = model.delaySeconds; wait > 0; wait--) {
+            yield* self.send({
+              _tag: 'RunProgressed',
+              key: runKey,
+              phase: 'arming',
+              secondsLeft: wait,
+            });
+            yield* Effect.sleep(Duration.seconds(1));
+          }
+
+          const tickStart = Date.now();
+          for (let step = 1; step <= spec.durationSeconds; step++) {
+            yield* self.send({
+              _tag: 'RunProgressed',
+              key: runKey,
+              phase: 'running',
+              secondsLeft: spec.durationSeconds - step + 1,
+            });
+            const entries = spec.frame(step, spec.durationSeconds, tickStart);
+            for (const entry of entries) {
+              yield* service.upsert(entry).pipe(Effect.ignore);
+            }
+            if (step < spec.durationSeconds) {
+              yield* Effect.sleep(Duration.seconds(1));
+            }
+          }
+
+          yield* Effect.sleep(Duration.millis(1800));
+          for (const id of spec.entryIds) {
+            yield* service.end({ id }).pipe(Effect.ignore);
+          }
+          yield* self.send({ _tag: 'RunFinished', key: runKey });
+        }),
+    },
   },
   on: {
     SupportRead: ({ support }) => ({ model: { support } }),
@@ -213,29 +263,54 @@ export const LiveStatusLive = LiveStatusPage.build({
       model: { failure: null },
       command: requestPermission(),
     }),
-    ThreadsUpdated: (_, { model }) => {
-      const next = model.threadCount >= 5 ? 1 : model.threadCount + 1;
+    DelayPicked: ({ delaySeconds }) => ({ model: { delaySeconds } }),
+    ScenarioStarted: ({ scenarioId }, { model }) => {
+      const spec = scenarioById(scenarioId);
+      const nextSeq = model.runSeq + 1;
+      const key = `${scenarioId}:${nextSeq}`;
+      const duration = spec?.durationSeconds ?? 10;
       return {
-        model: { threadCount: next, failure: null },
-        command: upsertThreads({ count: model.threadCount }),
+        model: {
+          runSeq: nextSeq,
+          failure: null,
+          run: {
+            key,
+            scenarioId,
+            phase: model.delaySeconds > 0 ? 'arming' : 'running',
+            secondsLeft: model.delaySeconds > 0 ? model.delaySeconds : duration,
+            totalSeconds: duration,
+          },
+        },
       };
     },
-    TimerStarted: () => ({
-      model: { failure: null },
-      command: startTimer({ seconds: 120 }),
+    ScenarioStopped: () => ({
+      model: { run: null, failure: null },
+      command: clearAllStatuses(),
     }),
-    ProgressStepped: (_, { model }) => {
-      const next = model.jobPercent >= 100 ? 25 : model.jobPercent + 25;
-      return {
-        model: { jobPercent: next, failure: null },
-        command: upsertProgress({ percent: model.jobPercent }),
-      };
-    },
+    RunProgressed: ({ key, phase, secondsLeft }, { model }) =>
+      model.run !== null && model.run.key === key
+        ? {
+            model: {
+              run: { ...model.run, phase, secondsLeft },
+            },
+          }
+        : {},
+    RunFinished: ({ key }, { model }) =>
+      model.run !== null && model.run.key === key
+        ? { model: { run: null } }
+        : {},
     Ended: ({ id }) => ({
       model: { failure: null },
       command: endStatus({ id }),
+    }),
+    ClearedAll: () => ({
+      model: { run: null, failure: null },
+      command: clearAllStatuses(),
     }),
     Settled: () => ({}),
     Failed: ({ reason }) => ({ model: { failure: reason } }),
   },
 });
+
+export { SCENARIOS };
+export type { ScenarioId };

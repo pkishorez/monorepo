@@ -100,8 +100,7 @@ export default desktopPlugin<LiveStatusPlugin>(
     let island: BrowserWindow | undefined;
     let theme: LiveStatusTheme = LIVE_STATUS_THEMES.dark;
 
-    const sorted = (): LiveStatusEntry[] =>
-      [...entries.values()].sort((a, b) => b.updatedAt - a.updatedAt);
+    const sorted = (): LiveStatusEntry[] => [...entries.values()];
 
     const clearTimer = (id: string) => {
       const timer = timers.get(id);

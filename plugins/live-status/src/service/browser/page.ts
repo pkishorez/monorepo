@@ -134,7 +134,7 @@ export class LiveStatusWeb extends WebPlugin implements LiveStatusPlugin {
   }
 
   private sorted(): LiveStatusEntry[] {
-    return [...this.entries.values()].sort((a, b) => b.updatedAt - a.updatedAt);
+    return [...this.entries.values()];
   }
 
   private broadcast() {

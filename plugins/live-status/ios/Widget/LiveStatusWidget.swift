@@ -2,10 +2,11 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-/// Unified LiveStatus widget extension: ONE single Dynamic Island & Lock Screen
-/// surface per app, styled with the user's real Web Platform theme
-/// (light / dark / paper / midnight / forest), smooth rolling numeric transitions,
-/// and strict zero-ellipsis layouts.
+/// Option A — App-Anchored Editorial Ledger:
+/// ONE unified Dynamic Island & Lock Screen surface per app, anchored by the host
+/// app's own name (`Hybrid`, `Connect`, …), single left/right alignment rails,
+/// 0.5pt hairlines instead of nested boxes, deterministic height budget (zero clipping),
+/// segmented activity ring for mixed workloads, and automatic Web Platform theming.
 @main
 struct LiveStatusWidgets: WidgetBundle {
     var body: some Widget {
@@ -19,17 +20,15 @@ private struct Palette {
     let lockBg: Color
     let lockFg: Color
     let lockMuted: Color
-    let lockSurface: Color
+    let lockHairline: Color
     let lockAccent: Color
-    let lockIconBg: Color
     let lockTrack: Color
     let isLightLock: Bool
 
     let islandInk: Color
     let islandMuted: Color
+    let islandHairline: Color
     let islandAccent: Color
-    let islandIconBg: Color
-    let islandRowBg: Color
     let islandTrack: Color
 }
 
@@ -42,6 +41,15 @@ private func hex(_ value: UInt32, alpha: Double = 1) -> Color {
     )
 }
 
+private func semanticColor(for state: String, isLight: Bool, fallback: Color) -> Color {
+    switch state {
+    case "done": return isLight ? hex(0x238636) : hex(0x34D399)
+    case "failed": return isLight ? hex(0xC93B3B) : hex(0xF87171)
+    case "paused": return isLight ? hex(0xA16207) : hex(0xFBBF24)
+    default: return fallback
+    }
+}
+
 private func palette(for theme: String, state: String) -> Palette {
     let base: Palette
     switch theme {
@@ -50,16 +58,14 @@ private func palette(for theme: String, state: String) -> Palette {
             lockBg: hex(0xFFFFFF, alpha: 0.96),
             lockFg: hex(0x1F1F1F),
             lockMuted: hex(0x737373),
-            lockSurface: hex(0xF4F4F4),
+            lockHairline: Color.black.opacity(0.08),
             lockAccent: hex(0x262626),
-            lockIconBg: hex(0xF0F0F0),
             lockTrack: hex(0xE6E6E6),
             isLightLock: true,
             islandInk: hex(0xF5F5F5),
             islandMuted: hex(0xA3A3A3),
+            islandHairline: Color.white.opacity(0.10),
             islandAccent: hex(0xF0F0F0),
-            islandIconBg: Color.white.opacity(0.12),
-            islandRowBg: Color.white.opacity(0.07),
             islandTrack: Color.white.opacity(0.16)
         )
     case "paper":
@@ -67,16 +73,14 @@ private func palette(for theme: String, state: String) -> Palette {
             lockBg: hex(0xFBF9F3, alpha: 0.97),
             lockFg: hex(0x3B332B),
             lockMuted: hex(0x786E63),
-            lockSurface: hex(0xF0EBE0),
+            lockHairline: hex(0x3B332B, alpha: 0.12),
             lockAccent: hex(0x9B6446),
-            lockIconBg: hex(0xECE5D8),
             lockTrack: hex(0xE3DACB),
             isLightLock: true,
             islandInk: hex(0xF5F0E6),
             islandMuted: hex(0xB5AA9B),
+            islandHairline: hex(0xF5F0E6, alpha: 0.11),
             islandAccent: hex(0xD9BFA3),
-            islandIconBg: hex(0xD9BFA3, alpha: 0.16),
-            islandRowBg: hex(0xF5F0E6, alpha: 0.07),
             islandTrack: hex(0xF5F0E6, alpha: 0.15)
         )
     case "midnight":
@@ -84,16 +88,14 @@ private func palette(for theme: String, state: String) -> Palette {
             lockBg: hex(0x181E30, alpha: 0.96),
             lockFg: hex(0xEEF2F9),
             lockMuted: hex(0x929EB8),
-            lockSurface: hex(0x232B42),
+            lockHairline: hex(0xEEF2F9, alpha: 0.10),
             lockAccent: hex(0x5CC8E6),
-            lockIconBg: hex(0x26314D),
             lockTrack: hex(0x2E3A59),
             isLightLock: false,
             islandInk: hex(0xEEF2F9),
             islandMuted: hex(0x929EB8),
+            islandHairline: hex(0xEEF2F9, alpha: 0.10),
             islandAccent: hex(0x7BD4EC),
-            islandIconBg: hex(0x7BD4EC, alpha: 0.16),
-            islandRowBg: hex(0xEEF2F9, alpha: 0.07),
             islandTrack: hex(0xEEF2F9, alpha: 0.15)
         )
     case "forest":
@@ -101,72 +103,47 @@ private func palette(for theme: String, state: String) -> Palette {
             lockBg: hex(0x1C2922, alpha: 0.96),
             lockFg: hex(0xECF2E8),
             lockMuted: hex(0x99AB9B),
-            lockSurface: hex(0x26362E),
+            lockHairline: hex(0xECF2E8, alpha: 0.10),
             lockAccent: hex(0xA8D46E),
-            lockIconBg: hex(0x2A3C33),
             lockTrack: hex(0x33473C),
             isLightLock: false,
             islandInk: hex(0xECF2E8),
             islandMuted: hex(0x99AB9B),
+            islandHairline: hex(0xECF2E8, alpha: 0.10),
             islandAccent: hex(0xB4DB7D),
-            islandIconBg: hex(0xB4DB7D, alpha: 0.16),
-            islandRowBg: hex(0xECF2E8, alpha: 0.07),
             islandTrack: hex(0xECF2E8, alpha: 0.15)
         )
     default: // "dark" — calm neutral near-black & near-white
         base = Palette(
-            lockBg: hex(0x222222, alpha: 0.96),
+            lockBg: hex(0x202022, alpha: 0.96),
             lockFg: hex(0xFAFAFA),
             lockMuted: hex(0xA3A3A3),
-            lockSurface: hex(0x2E2E2E),
+            lockHairline: Color.white.opacity(0.09),
             lockAccent: hex(0xEBEBEB),
-            lockIconBg: hex(0x323232),
             lockTrack: Color.white.opacity(0.15),
             isLightLock: false,
             islandInk: hex(0xFAFAFA),
             islandMuted: hex(0xA3A3A3),
+            islandHairline: Color.white.opacity(0.10),
             islandAccent: hex(0xEBEBEB),
-            islandIconBg: Color.white.opacity(0.12),
-            islandRowBg: Color.white.opacity(0.07),
             islandTrack: Color.white.opacity(0.16)
         )
     }
 
-    // Preserve calm semantic accents only for terminal/paused states.
-    switch state {
-    case "done":
-        let g = base.isLightLock ? hex(0x238636) : hex(0x34D399)
-        return Palette(
-            lockBg: base.lockBg, lockFg: base.lockFg, lockMuted: base.lockMuted,
-            lockSurface: base.lockSurface, lockAccent: g, lockIconBg: g.opacity(0.14),
-            lockTrack: base.lockTrack, isLightLock: base.isLightLock,
-            islandInk: base.islandInk, islandMuted: base.islandMuted,
-            islandAccent: hex(0x34D399), islandIconBg: hex(0x34D399, alpha: 0.16),
-            islandRowBg: base.islandRowBg, islandTrack: base.islandTrack
-        )
-    case "failed":
-        let r = base.isLightLock ? hex(0xC93B3B) : hex(0xF87171)
-        return Palette(
-            lockBg: base.lockBg, lockFg: base.lockFg, lockMuted: base.lockMuted,
-            lockSurface: base.lockSurface, lockAccent: r, lockIconBg: r.opacity(0.14),
-            lockTrack: base.lockTrack, isLightLock: base.isLightLock,
-            islandInk: base.islandInk, islandMuted: base.islandMuted,
-            islandAccent: hex(0xF87171), islandIconBg: hex(0xF87171, alpha: 0.16),
-            islandRowBg: base.islandRowBg, islandTrack: base.islandTrack
-        )
-    case "paused":
-        let a = base.isLightLock ? hex(0xA16207) : hex(0xFBBF24)
-        return Palette(
-            lockBg: base.lockBg, lockFg: base.lockFg, lockMuted: base.lockMuted,
-            lockSurface: base.lockSurface, lockAccent: a, lockIconBg: a.opacity(0.14),
-            lockTrack: base.lockTrack, isLightLock: base.isLightLock,
-            islandInk: base.islandInk, islandMuted: base.islandMuted,
-            islandAccent: hex(0xFBBF24), islandIconBg: hex(0xFBBF24, alpha: 0.16),
-            islandRowBg: base.islandRowBg, islandTrack: base.islandTrack
-        )
-    default:
-        return base
-    }
+    return Palette(
+        lockBg: base.lockBg,
+        lockFg: base.lockFg,
+        lockMuted: base.lockMuted,
+        lockHairline: base.lockHairline,
+        lockAccent: semanticColor(for: state, isLight: base.isLightLock, fallback: base.lockAccent),
+        lockTrack: base.lockTrack,
+        isLightLock: base.isLightLock,
+        islandInk: base.islandInk,
+        islandMuted: base.islandMuted,
+        islandHairline: base.islandHairline,
+        islandAccent: semanticColor(for: state, isLight: false, fallback: base.islandAccent),
+        islandTrack: base.islandTrack
+    )
 }
 
 private func symbolName(for icon: String, state: String) -> String {
@@ -216,7 +193,8 @@ private struct AnimatedSymbol: View {
 }
 
 private struct CapsuleBar: View {
-    let progress: Double
+    let progress: Double?
+    let indeterminate: Bool
     let fill: Color
     let track: Color
     let height: CGFloat
@@ -225,10 +203,23 @@ private struct CapsuleBar: View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(track)
-                Capsule()
-                    .fill(fill)
-                    .frame(width: max(height, geo.size.width * CGFloat(max(0, min(1, progress)))))
-                    .animation(.smooth(duration: 0.35), value: progress)
+                if indeterminate {
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [fill.opacity(0.18), fill, fill.opacity(0.18)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: max(height * 4, geo.size.width * 0.38))
+                        .offset(x: geo.size.width * 0.28)
+                } else if let progress {
+                    Capsule()
+                        .fill(fill)
+                        .frame(width: max(height, geo.size.width * CGFloat(max(0, min(1, progress)))))
+                        .animation(.smooth(duration: 0.35), value: progress)
+                }
             }
         }
         .frame(height: height)
@@ -239,18 +230,63 @@ private struct MiniProgressRing: View {
     let progress: Double
     let tint: Color
     let track: Color
+    var size: CGFloat = 15
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(track, lineWidth: 2.4)
+                .stroke(track, lineWidth: 2.2)
             Circle()
                 .trim(from: 0, to: CGFloat(max(0.05, min(1, progress))))
-                .stroke(tint, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+                .stroke(tint, style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.smooth(duration: 0.35), value: progress)
         }
-        .frame(width: 15, height: 15)
+        .frame(width: size, height: size)
+    }
+}
+
+/// Segmented activity ring for mixed multi-task workloads: one crisp arc per active task (2–6).
+private struct SegmentedActivityRing: View {
+    let count: Int
+    let tint: Color
+    var size: CGFloat = 14
+
+    var body: some View {
+        let segments = max(2, min(6, count))
+        let step = 1.0 / Double(segments)
+        let gap = min(0.085, step * 0.34)
+        ZStack {
+            ForEach(0..<segments, id: \.self) { index in
+                let start = Double(index) * step + gap / 2
+                let end = Double(index + 1) * step - gap / 2
+                let fade = max(0.38, 1.0 - Double(index) * 0.16)
+                Circle()
+                    .trim(from: CGFloat(start), to: CGFloat(max(start + 0.02, end)))
+                    .stroke(tint.opacity(fade), style: StrokeStyle(lineWidth: 2.0, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+@available(iOS 16.1, *)
+private struct LeadingGlyph: View {
+    let state: LiveStatusAttributes.ContentState
+    let tint: Color
+    let track: Color
+    var size: CGFloat = 13
+
+    var body: some View {
+        if state.isMixed && state.itemCount > 1 && state.state == "active" {
+            SegmentedActivityRing(count: state.itemCount, tint: tint, size: size + 1)
+        } else {
+            let symbol = symbolName(for: state.icon, state: state.state)
+            AnimatedSymbol(name: symbol)
+                .font(.system(size: symbol == "circle.fill" ? 8 : size - 1, weight: .bold))
+                .foregroundStyle(tint)
+        }
     }
 }
 
@@ -260,6 +296,7 @@ private struct MetricView: View {
     let stale: Bool
     let compact: Bool
     let color: Color
+    let mutedColor: Color
 
     var body: some View {
         if state.kind == "timer", let date = state.timerAt, state.state == "active" {
@@ -289,46 +326,147 @@ private struct MetricView: View {
                     .foregroundStyle(color)
                 if !state.expandedSuffix.isEmpty {
                     Text(state.expandedSuffix)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(color.opacity(0.72))
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(mutedColor)
                 }
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.88)
             .fixedSize(horizontal: true, vertical: false)
         }
     }
 }
 
+/// Hairline-separated editorial ledger rows — zero nested boxes, single left & right rail.
 @available(iOS 16.1, *)
-private struct HubRowsView: View {
+private struct LedgerRowsView: View {
     let items: [LiveStatusAttributes.ListRow]
+    let footerLeft: String?
+    let footerRight: String?
     let fg: Color
     let muted: Color
+    let hairline: Color
     let accent: Color
-    let rowBg: Color
     let track: Color
+    let isLight: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(items.prefix(3), id: \.id) { item in
+        let hasBar = items.contains { $0.progress != nil }
+        let visible = Array(items.prefix(hasBar ? 2 : 3))
+
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(visible.enumerated()), id: \.element.id) { index, item in
+                let rowTint = semanticColor(for: item.state, isLight: isLight, fallback: accent)
+                let isNormalDetail = item.state == "active" && item.progress == nil && item.detail == "Queued"
+
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(item.label)
-                            .font(.caption.weight(.semibold))
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(fg)
                             .lineLimit(1)
-                        Spacer(minLength: 8)
+                            .truncationMode(item.middleTruncate ? .middle : .tail)
+                        Spacer(minLength: 6)
                         RollingText(text: item.detail, countsDown: false)
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(item.highlight || item.progress != nil ? accent : muted)
+                            .foregroundStyle(isNormalDetail ? muted : rowTint)
                             .fixedSize(horizontal: true, vertical: false)
                     }
                     if let progress = item.progress {
-                        CapsuleBar(progress: progress, fill: accent, track: track, height: 3.5)
+                        CapsuleBar(
+                            progress: progress,
+                            indeterminate: false,
+                            fill: rowTint,
+                            track: track,
+                            height: 3
+                        )
                     }
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(rowBg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .padding(.vertical, hasBar ? 5 : 4.5)
+
+                if index < visible.count - 1 || footerLeft != nil || footerRight != nil {
+                    Rectangle()
+                        .fill(hairline)
+                        .frame(height: 0.5)
+                }
+            }
+
+            if footerLeft != nil || footerRight != nil {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if let left = footerLeft, !left.isEmpty {
+                        Text(left)
+                            .font(.caption2)
+                            .foregroundStyle(muted)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    Spacer(minLength: 6)
+                    if let right = footerRight, !right.isEmpty {
+                        Text(right)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(muted)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                }
+                .padding(.top, 5)
+            }
+        }
+    }
+}
+
+/// Single-task editorial body (no nested cards, middle truncation for filenames).
+@available(iOS 16.1, *)
+private struct SingleTaskBody: View {
+    let state: LiveStatusAttributes.ContentState
+    let fg: Color
+    let muted: Color
+    let accent: Color
+    let track: Color
+
+    var body: some View {
+        let isFileLike = state.icon == "download" || state.title.contains(".")
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(state.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(fg)
+                    .lineLimit(1)
+                    .truncationMode(isFileLike ? .middle : .tail)
+                if state.state == "paused", let pct = state.subtitleTrailing, !pct.isEmpty {
+                    Spacer(minLength: 6)
+                    RollingText(text: pct, countsDown: false)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(accent)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+            }
+
+            if let subtitle = state.subtitle, !subtitle.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(muted)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    if state.state != "paused", let trailing = state.subtitleTrailing, !trailing.isEmpty {
+                        Spacer(minLength: 6)
+                        Text(trailing)
+                            .font(.caption)
+                            .foregroundStyle(muted)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                }
+            }
+
+            if state.kind == "progress" && (state.progress != nil || state.indeterminate || state.state == "done") {
+                CapsuleBar(
+                    progress: state.state == "done" ? 1.0 : state.progress,
+                    indeterminate: state.indeterminate,
+                    fill: accent,
+                    track: track,
+                    height: 4.5
+                )
+                .padding(.top, 2)
             }
         }
     }
@@ -341,50 +479,45 @@ struct LiveStatusActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LiveStatusAttributes.self) { context in
             let p = palette(for: context.state.theme, state: context.state.state)
-            let symbol = symbolName(for: context.state.icon, state: context.state.state)
 
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 11) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(p.lockIconBg)
-                            .frame(width: 32, height: 32)
-                        AnimatedSymbol(name: symbol)
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(p.lockAccent)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(context.state.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(p.lockFg)
-                            .lineLimit(1)
-                        if let subtitle = context.state.subtitle, !subtitle.isEmpty {
-                            Text(subtitle)
-                                .font(.caption)
-                                .foregroundStyle(p.lockMuted)
-                                .lineLimit(1)
-                        }
-                    }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .center, spacing: 7) {
+                    LeadingGlyph(state: context.state, tint: p.lockAccent, track: p.lockTrack, size: 13)
+                    Text(context.state.appName)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(p.lockFg)
+                        .lineLimit(1)
                     Spacer(minLength: 8)
-                    MetricView(state: context.state, stale: context.isStale, compact: false, color: p.lockAccent)
-                        .font(.system(.title3, design: .rounded).weight(.bold))
+                    MetricView(
+                        state: context.state,
+                        stale: context.isStale,
+                        compact: false,
+                        color: p.lockAccent,
+                        mutedColor: p.lockMuted
+                    )
+                    .font(.system(.headline, design: .rounded).weight(.bold))
                 }
 
                 if !context.state.items.isEmpty {
-                    HubRowsView(
+                    LedgerRowsView(
                         items: context.state.items,
+                        footerLeft: context.state.footerLeft,
+                        footerRight: context.state.footerRight,
+                        fg: p.lockFg,
+                        muted: p.lockMuted,
+                        hairline: p.lockHairline,
+                        accent: p.lockAccent,
+                        track: p.lockTrack,
+                        isLight: p.isLightLock
+                    )
+                } else {
+                    SingleTaskBody(
+                        state: context.state,
                         fg: p.lockFg,
                         muted: p.lockMuted,
                         accent: p.lockAccent,
-                        rowBg: p.lockSurface,
                         track: p.lockTrack
                     )
-                } else if context.state.kind == "progress" {
-                    if let progress = context.state.progress {
-                        CapsuleBar(progress: progress, fill: p.lockAccent, track: p.lockTrack, height: 5.5)
-                    } else if context.state.state == "active" {
-                        ProgressView().tint(p.lockAccent)
-                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -397,75 +530,93 @@ struct LiveStatusActivityWidget: Widget {
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(p.islandIconBg)
-                            .frame(width: 30, height: 30)
-                        AnimatedSymbol(name: symbol)
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(p.islandAccent)
+                    HStack(spacing: 6) {
+                        LeadingGlyph(state: context.state, tint: p.islandAccent, track: p.islandTrack, size: 12)
+                        Text(context.state.appName)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(p.islandInk)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                     .padding(.leading, 4)
                     .padding(.top, 2)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    MetricView(state: context.state, stale: context.isStale, compact: false, color: p.islandAccent)
-                        .font(.system(.headline, design: .rounded).weight(.bold))
-                        .padding(.trailing, 4)
-                        .padding(.top, 4)
+                    MetricView(
+                        state: context.state,
+                        stale: context.isStale,
+                        compact: false,
+                        color: p.islandAccent,
+                        mutedColor: p.islandMuted
+                    )
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .padding(.trailing, 4)
+                    .padding(.top, 2)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(context.state.title)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(p.islandInk)
-                                .lineLimit(1)
-                            if let subtitle = context.state.subtitle, !subtitle.isEmpty {
-                                Text(subtitle)
-                                    .font(.caption)
-                                    .foregroundStyle(p.islandMuted)
-                                    .lineLimit(1)
-                            }
-                        }
-
+                    Group {
                         if !context.state.items.isEmpty {
-                            HubRowsView(
+                            LedgerRowsView(
                                 items: context.state.items,
+                                footerLeft: context.state.footerLeft,
+                                footerRight: context.state.footerRight,
+                                fg: p.islandInk,
+                                muted: p.islandMuted,
+                                hairline: p.islandHairline,
+                                accent: p.islandAccent,
+                                track: p.islandTrack,
+                                isLight: false
+                            )
+                        } else {
+                            SingleTaskBody(
+                                state: context.state,
                                 fg: p.islandInk,
                                 muted: p.islandMuted,
                                 accent: p.islandAccent,
-                                rowBg: p.islandRowBg,
                                 track: p.islandTrack
                             )
-                        } else if context.state.kind == "progress", let progress = context.state.progress {
-                            CapsuleBar(progress: progress, fill: p.islandAccent, track: p.islandTrack, height: 5)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 4)
-                    .padding(.top, 2)
                 }
             } compactLeading: {
-                if let progress = context.state.progress, context.state.state == "active" {
+                if context.state.isMixed && context.state.itemCount > 1 && context.state.state == "active" {
+                    SegmentedActivityRing(count: context.state.itemCount, tint: p.islandAccent, size: 15)
+                        .padding(.leading, 2)
+                } else if let progress = context.state.progress, context.state.state == "active" {
                     MiniProgressRing(progress: progress, tint: p.islandAccent, track: p.islandTrack)
                         .padding(.leading, 2)
                 } else {
                     AnimatedSymbol(name: symbol)
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.system(size: symbol == "circle.fill" ? 9 : 12, weight: .bold))
                         .foregroundStyle(p.islandAccent)
                         .padding(.leading, 2)
                 }
             } compactTrailing: {
-                MetricView(state: context.state, stale: context.isStale, compact: true, color: p.islandAccent)
-                    .font(.caption.weight(.semibold))
-                    .padding(.trailing, 2)
+                MetricView(
+                    state: context.state,
+                    stale: context.isStale,
+                    compact: true,
+                    color: p.islandAccent,
+                    mutedColor: p.islandMuted
+                )
+                .font(.caption.weight(.semibold))
+                .padding(.trailing, 2)
             } minimal: {
-                if let progress = context.state.progress, context.state.state == "active" {
-                    MiniProgressRing(progress: progress, tint: p.islandAccent, track: p.islandTrack)
+                if context.state.isMixed && context.state.itemCount > 1 {
+                    RollingText(text: "\(context.state.itemCount)", countsDown: false)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(p.islandAccent)
+                } else if let progress = context.state.progress, context.state.state == "active" {
+                    MiniProgressRing(progress: progress, tint: p.islandAccent, track: p.islandTrack, size: 14)
+                } else if context.state.kind == "status" && !context.state.compactMetric.isEmpty {
+                    RollingText(text: context.state.compactMetric, countsDown: false)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(p.islandAccent)
                 } else {
                     AnimatedSymbol(name: symbol)
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.system(size: symbol == "circle.fill" ? 9 : 12, weight: .bold))
                         .foregroundStyle(p.islandAccent)
                 }
             }

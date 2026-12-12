@@ -146,10 +146,8 @@ public final class LiveStatusManager {
     }
 
     public synchronized JSArray list() {
-        List<JSObject> all = new ArrayList<>(entries.values());
-        all.sort((a, b) -> Long.compare(b.optLong("updatedAt", 0), a.optLong("updatedAt", 0)));
         JSArray result = new JSArray();
-        for (JSObject each : all) result.put(each);
+        for (JSObject each : entries.values()) result.put(each);
         return result;
     }
 
