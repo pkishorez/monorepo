@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       pr:
-        description: 'PR number whose preview to destroy (e.g. 3)'
+        description: 'PR number whose preview to destroy (e.g. 3), or prod or demo'
         required: true
         type: string
 
@@ -32,7 +32,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # Opt-in required by the accident guard in @kestack/web-platform/app/alchemy.
       ALLOW_DEPLOY: 'true'
-      STAGE: pr${{ inputs.pr || github.event.number }}
+      STAGE: ${{ (inputs.pr == 'prod' || inputs.pr == 'demo') && inputs.pr || format('pr{0}', inputs.pr || github.event.number) }}
     steps:
       - name: Validate stage
         # The input reaches the shell as a variable, never as its source.
@@ -40,7 +40,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR_INPUT: ${{ inputs.pr }}
         run: |
-          if [ "$EVENT" = "workflow_dispatch" ] && ! printf '%s\n' "$PR_INPUT" | grep -qxE '[0-9]+'; then
+          if [ "$EVENT" = "workflow_dispatch" ] && ! printf '%s\n' "$PR_INPUT" | grep -qxE '[0-9]+|prod|demo'; then
             echo "PR number must be numeric, got '$PR_INPUT'." >&2
             exit 1
           fi
