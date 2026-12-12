@@ -1,5 +1,5 @@
 import { DownloadIcon, GlobeIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { openProps, workOf } from '../../../view/shared/index.ts';
@@ -83,12 +83,12 @@ export function Screen({
   readonly player: Player;
 }) {
   const src = srcOf(self);
+  const [shown, show] = useState<string | null>(null);
   const { item } = self.props;
   return (
     <div className="relative -mx-4 aspect-video max-h-[45dvh] overflow-hidden bg-black text-white @3xl/page:mx-0 @3xl/page:rounded-2xl @4xl/page:max-h-none">
-      {src === null ? (
-        <Cover self={self} />
-      ) : (
+      {(src === null || src !== shown) && <Cover self={self} />}
+      {src !== null && (
         <video
           key={src}
           ref={player.video}
@@ -100,11 +100,16 @@ export function Screen({
           aria-label={item.title}
           {...(item.picture === null ? {} : { poster: item.picture })}
           {...player.on}
+          onLoadedMetadata={() => {
+            show(src);
+            player.on.onLoadedMetadata();
+          }}
           onError={() => {
+            show(src);
             const copy = playingOf(self)?.copy ?? null;
             if (copy !== null) self.send({ _tag: 'CopyBroken', key: copy });
           }}
-          className="absolute inset-0 size-full"
+          className={`absolute inset-0 size-full ${src === shown ? '' : 'opacity-0'}`}
         />
       )}
     </div>
