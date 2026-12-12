@@ -23,6 +23,8 @@ const Token = Schema.Struct({
   error: Schema.optionalKey(Schema.String),
 });
 
+const Redeemed = Schema.Struct({ token: Schema.String });
+
 const Session = Schema.NullOr(
   Schema.Struct({
     user: Schema.Struct({
@@ -109,6 +111,11 @@ export const deviceLogin = (
         ),
       );
 
+  const redeem = (code: string, verifier: string, name: string) =>
+    worker
+      .post('/native/redeem', { code, verifier, as: 'device', name }, Redeemed)
+      .pipe(Effect.map(({ token }) => token));
+
   const whoIs = (token: string) =>
     worker.get('/get-session', Session, { bearer: token }).pipe(
       Effect.map((session): SourceAccount | null =>
@@ -130,5 +137,5 @@ export const deviceLogin = (
         .pipe(Effect.timeout(ANSWER_TIMEOUT)),
     );
 
-  return { requestCode, awaitToken, whoIs, revoke };
+  return { requestCode, awaitToken, redeem, whoIs, revoke };
 };

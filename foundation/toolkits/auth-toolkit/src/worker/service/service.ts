@@ -56,10 +56,32 @@ const REGISTRATION_PATH = '/oauth2/register';
 const WELL_KNOWN_PATH = '/.well-known/';
 const CORS_METHODS = 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS';
 
-const corsHeaders = (request: Request, resolved: Resolved) => {
+const DEVICE_PATHS = new Set(['/get-session', '/sign-out', '/native/redeem']);
+const DEVICE_METHODS = 'GET, POST, OPTIONS';
+const DEVICE_HEADERS = 'authorization, content-type, expect-user';
+
+const corsHeaders = (
+  request: Request,
+  resolved: Resolved,
+  apiPath: string | undefined,
+) => {
   const headers = new Headers({ Vary: 'Origin' });
   const origin = request.headers.get('Origin');
-  if (!resolved.isTrustedOrigin(origin)) return { allowed: false, headers };
+  if (!resolved.isTrustedOrigin(origin)) {
+    if (
+      origin === null ||
+      !resolved.deviceOrigins.has(origin) ||
+      apiPath === undefined ||
+      !DEVICE_PATHS.has(apiPath)
+    ) {
+      return { allowed: false, headers };
+    }
+    headers.set('Access-Control-Allow-Origin', origin);
+    headers.set('Access-Control-Allow-Methods', DEVICE_METHODS);
+    headers.set('Access-Control-Allow-Headers', DEVICE_HEADERS);
+    headers.set('Access-Control-Max-Age', '600');
+    return { allowed: true, headers };
+  }
 
   headers.set('Access-Control-Allow-Credentials', 'true');
   headers.set('Access-Control-Allow-Methods', CORS_METHODS);
@@ -152,12 +174,16 @@ export const makeAuthWorker = (
         : new Response('Not found', { status: 404 });
     }
 
-    const { allowed, headers: cors } = corsHeaders(request, resolved);
+    const apiPath = isApiPath ? pathname.slice(AUTH_API_PATH.length) : pathname;
+    const { allowed, headers: cors } = corsHeaders(
+      request,
+      resolved,
+      isApiPath ? apiPath : undefined,
+    );
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: allowed ? 204 : 403, headers: cors });
     }
 
-    const apiPath = isApiPath ? pathname.slice(AUTH_API_PATH.length) : pathname;
     const refusal = isApiPath
       ? refuseCaller(request, apiPath, resolved.origin)
       : undefined;

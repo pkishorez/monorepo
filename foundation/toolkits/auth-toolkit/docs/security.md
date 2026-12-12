@@ -93,6 +93,16 @@ In `service/browser/native-sign-in.ts` and `client/browser/cookie-source.ts`:
 - **The plugin's redeem endpoint can only be called on the server.** It needs
   better-auth's own context to set the cookie beside the others;
   `/native/redeem` is the one way to it.
+- **A Device redeems from anywhere, and gets no cookie.** A native app that
+  serves its own pages is a Device
+  ([ADR 0026](./adr/0026-a-native-app-that-serves-its-own-pages-is-a-device.md)).
+  With `as: "device"` the redeem needs no trusted origin, because the
+  verifier is the proof, and it ignores any cookie sent with it: it answers
+  only the new Sign-in's token.
+- **A Device's page origins get CORS on three endpoints only**:
+  `/get-session`, `/sign-out` and `/native/redeem`, never with credentials.
+  The cookie never reaches such a page, and nothing that reads or changes
+  the cookie's Accounts answers it.
 
 ## Where a page may send you
 

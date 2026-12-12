@@ -22,6 +22,7 @@ import {
   User,
 } from '../../../guard/index.js';
 import { Accounts, AccountsState } from '../../accounts/index.js';
+import type { SignInSheet } from '../../accounts/index.js';
 import { device, deviceAccountsTable } from '../index.js';
 
 const url = 'https://auth.example.com';
@@ -39,6 +40,7 @@ const fakeAuthWorker = (answers: string[]) => {
   const calls: string[] = [];
   const agents = new Set<string | null>();
   const bodies: unknown[] = [];
+  const credentials: Array<RequestCredentials | undefined> = [];
   let issued = 0;
   const json = (body: unknown, status = 200) => Response.json(body, { status });
   const worker = {
@@ -46,11 +48,13 @@ const fakeAuthWorker = (answers: string[]) => {
     calls,
     agents,
     bodies,
+    credentials,
     fetch: (async (input, init) => {
       const request = new Request(input, init);
       const path = new URL(request.url).pathname.replace('/api/auth', '');
       const token = request.headers.get('authorization')?.slice(7);
       calls.push(path);
+      credentials.push(init?.credentials);
       agents.add(request.headers.get('user-agent'));
       if (request.method === 'POST') bodies.push(await request.json());
       switch (path) {
@@ -80,6 +84,15 @@ const fakeAuthWorker = (answers: string[]) => {
                 }
               : null,
           );
+        }
+        case '/native/redeem': {
+          const answer = answers.shift()!;
+          const user = { ada, bob }[answer as 'ada' | 'bob'];
+          if (!user)
+            return json({ error: 'invalid_code', message: 'Not valid.' }, 400);
+          const token = `${answer}-token-${++issued}`;
+          live.set(token, user);
+          return json({ token });
         }
         case '/sign-out':
           live.delete(token ?? '');
@@ -629,4 +642,121 @@ describe('device signing', () => {
       }),
     );
   }, 15_000);
+});
+
+describe('device with a sign-in sheet', () => {
+  const scheme = 'app.example.connect';
+  const sheetOf = (
+    ends: Effect.Effect<string, 'Cancelled' | 'Failed'> = Effect.succeed(
+      `${scheme}://signed-in?code=c0de`,
+    ),
+    available = true,
+  ) => {
+    const opened: string[] = [];
+    const sheet: SignInSheet = {
+      scheme,
+      available: Effect.succeed(available),
+      open: (to) => {
+        opened.push(to);
+        return ends;
+      },
+    };
+    return { sheet, opened };
+  };
+
+  it('signs in through the sheet, keeping its own token, and completes in place', async () => {
+    const worker = fakeAuthWorker(['ada']);
+    const { sheet, opened } = sheetOf();
+    const storage = Memory.bind(deviceAccountsTable).layer;
+    const before = shown.length;
+    expect(
+      await run(
+        worker,
+        (accounts) => Effect.andThen(accounts.signIn(), accounts.current),
+        { sheet, storage, app: 'connect', version: '1.4.0' },
+      ),
+    ).toEqual(
+      Exit.succeed(AccountsState.SignedIn({ active: ada, accounts: [ada] })),
+    );
+    expect(shown).toHaveLength(before);
+    expect(worker.calls).not.toContain('/device/code');
+
+    const start = new URL(opened[0]!);
+    expect(start.origin + start.pathname).toBe(`${url}/api/auth/native/start`);
+    expect(start.searchParams.get('scheme')).toBe(scheme);
+    const { code, verifier, as, name } = worker.bodies[0] as Record<
+      string,
+      string
+    >;
+    expect({ code, as }).toEqual({ code: 'c0de', as: 'device' });
+    expect(name).toBe(`connect/1.4.0 (${hostname()})`);
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(verifier),
+    );
+    expect(Buffer.from(digest).toString('base64url')).toBe(
+      start.searchParams.get('challenge'),
+    );
+    expect(worker.credentials).not.toContain('include');
+    expect(worker.agents).toEqual(new Set([null]));
+  });
+
+  it('signs every call with the token the sheet gave', async () => {
+    const worker = fakeAuthWorker(['ada']);
+    const { sheet } = sheetOf();
+    const storage = Memory.bind(deviceAccountsTable).layer;
+    await run(worker, (accounts) => accounts.signIn(), { sheet, storage });
+    await run(worker, (accounts) => accounts.check, { sheet, storage });
+    expect(worker.calls.at(-1)).toBe('/get-session');
+    expect([...worker.live.keys()]).toEqual(['ada-token-1']);
+  });
+
+  it('asks the sheet for Google straight away with a provider', async () => {
+    const { sheet, opened } = sheetOf();
+    await run(
+      fakeAuthWorker(['ada']),
+      (accounts) => accounts.signIn({ provider: 'google' }),
+      { sheet },
+    );
+    expect(new URL(opened[0]!).searchParams.get('provider')).toBe('google');
+  });
+
+  it('fails SignInCancelled when the sheet is closed, signing nobody in', async () => {
+    const worker = fakeAuthWorker(['ada']);
+    const { sheet } = sheetOf(Effect.fail('Cancelled'));
+    const exit = await run(
+      worker,
+      (accounts) =>
+        Effect.flip(accounts.signIn()).pipe(
+          Effect.flatMap((failed) =>
+            Effect.map(accounts.current, (state) => [failed, state] as const),
+          ),
+        ),
+      { sheet },
+    );
+    if (exit._tag !== 'Success') throw new Error('expected the run to end');
+    const [failed, state] = exit.value;
+    expect(failed._tag).toBe('SignInCancelled');
+    expect(state._tag).toBe('SignedOut');
+    expect(worker.calls).not.toContain('/native/redeem');
+  });
+
+  it('fails when the Auth Worker refuses the code', async () => {
+    const exit = await run(
+      fakeAuthWorker(['nobody']),
+      (accounts) => accounts.signIn(),
+      { sheet: sheetOf().sheet },
+    );
+    expect(exit).toMatchObject(
+      Exit.fail({ _tag: 'AuthWorkerRejected', status: 400 }),
+    );
+  });
+
+  it('uses a Device Login where no sheet is available', async () => {
+    const worker = fakeAuthWorker(['ada']);
+    const { sheet, opened } = sheetOf(undefined, false);
+    await run(worker, (accounts) => accounts.signIn(), { sheet });
+    expect(opened).toEqual([]);
+    expect(worker.calls).toContain('/device/code');
+  });
 });

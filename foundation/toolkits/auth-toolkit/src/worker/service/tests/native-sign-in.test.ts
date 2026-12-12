@@ -8,6 +8,7 @@ import {
   get,
   makeWith,
   post,
+  postAsProgram,
   signIn,
   whoIs,
   type Worker,
@@ -196,5 +197,207 @@ describe('native sign-in', () => {
       { origin: 'https://evil.test' },
     );
     expect(response.status).toBe(403);
+  });
+});
+
+describe('native sign-in as a Device', () => {
+  const app = 'capacitor://localhost';
+  const makeDevice = () => make({ deviceOrigins: [app, 'https://localhost'] });
+  const WEB_VIEW =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+
+  const redeemAsDevice = (
+    worker: Worker,
+    body: Record<string, unknown>,
+    headers: Record<string, string> = { origin: app },
+  ) =>
+    postAsProgram(
+      worker,
+      '/native/redeem',
+      { as: 'device', ...body },
+      { 'user-agent': WEB_VIEW, ...headers },
+    );
+
+  it('gives the Device a token of a Sign-in of its own, and no cookie', async () => {
+    const worker = makeDevice();
+    const { ada, code } = await sheet(worker);
+    const redeemed = await redeemAsDevice(worker, {
+      code,
+      verifier,
+      name: 'connect/1.4.0 (iPhone)',
+    });
+    expect(redeemed.status).toBe(200);
+    expect(redeemed.headers.getSetCookie()).toEqual([]);
+    const { token } = (await redeemed.json()) as { token: string };
+    expect(token).not.toBe(ada.token);
+
+    const session = (await (
+      await get(worker, '/get-session', {
+        authorization: `Bearer ${token}`,
+        origin: app,
+      })
+    ).json()) as { user: { email: string } };
+    expect(session.user.email).toBe('ada@example.com');
+
+    const context = await worker.auth.$context;
+    const found = await context.internalAdapter.findSession(token);
+    expect(found?.session.userAgent).toBe('connect/1.4.0 (iPhone)');
+  });
+
+  it('names the Sign-in by the web view when the name is not a Device name', async () => {
+    const worker = makeDevice();
+    const { code } = await sheet(worker);
+    const redeemed = await redeemAsDevice(worker, {
+      code,
+      verifier,
+      name: 'not a name',
+    });
+    const { token } = (await redeemed.json()) as { token: string };
+    const context = await worker.auth.$context;
+    const found = await context.internalAdapter.findSession(token);
+    expect(found?.session.userAgent).toBe(WEB_VIEW);
+  });
+
+  it('redeems with no origin and from any origin, the verifier being the proof', async () => {
+    const worker = makeDevice();
+    const first = await sheet(worker);
+    expect(
+      (await redeemAsDevice(worker, { code: first.code, verifier }, {})).status,
+    ).toBe(200);
+    const second = await sheet(worker);
+    expect(
+      (
+        await redeemAsDevice(
+          worker,
+          { code: second.code, verifier },
+          { origin: 'https://elsewhere.test' },
+        )
+      ).status,
+    ).toBe(200);
+  });
+
+  it('ignores a cookie sent with it', async () => {
+    const worker = makeDevice();
+    const mary = await signIn(worker, 'mary@example.com');
+    const { code } = await sheet(worker);
+    const redeemed = await redeemAsDevice(
+      worker,
+      {
+        code,
+        verifier,
+      },
+      { origin: app, cookie: cookies(mary.active, mary.account) },
+    );
+    expect(redeemed.headers.getSetCookie()).toEqual([]);
+    const { token } = (await redeemed.json()) as { token: string };
+    const context = await worker.auth.$context;
+    const found = await context.internalAdapter.findSession(token);
+    expect(found?.user.email).toBe('ada@example.com');
+  });
+
+  it('refuses a wrong verifier and a used code, as for a web view', async () => {
+    const worker = makeDevice();
+    const { code } = await sheet(worker);
+    const wrong = await redeemAsDevice(worker, {
+      code,
+      verifier: 'x'.repeat(43),
+    });
+    expect(wrong.status).toBe(400);
+    expect(await wrong.json()).toMatchObject({ error: 'invalid_code' });
+    expect((await redeemAsDevice(worker, { code, verifier })).status).toBe(400);
+
+    const used = await sheet(worker);
+    expect(
+      (await redeemAsDevice(worker, { code: used.code, verifier })).status,
+    ).toBe(200);
+    expect(
+      (await redeemAsDevice(worker, { code: used.code, verifier })).status,
+    ).toBe(400);
+    expect(
+      (await redeemAsDevice(worker, { code: 'made-up', verifier })).status,
+    ).toBe(400);
+  });
+
+  it('signs its Sign-in out with the bearer from its own origin', async () => {
+    const worker = makeDevice();
+    const { code } = await sheet(worker);
+    const { token } = (await (
+      await redeemAsDevice(worker, { code, verifier })
+    ).json()) as { token: string };
+    const out = await postAsProgram(
+      worker,
+      '/sign-out',
+      {},
+      { authorization: `Bearer ${token}`, origin: app },
+    );
+    expect(out.status).toBe(200);
+    expect(out.headers.get('access-control-allow-origin')).toBe(app);
+    const context = await worker.auth.$context;
+    expect(await context.internalAdapter.findSession(token)).toBeNull();
+  });
+});
+
+describe('deviceOrigins', () => {
+  const app = 'capacitor://localhost';
+  const makeDevice = () => make({ deviceOrigins: [app, 'https://localhost'] });
+
+  const preflight = (worker: Worker, path: string, from = app) =>
+    worker.handler(
+      new Request(`${baseURL}/api/auth${path}`, {
+        method: 'OPTIONS',
+        headers: {
+          origin: from,
+          'access-control-request-method': 'POST',
+          'access-control-request-headers': 'authorization, content-type',
+        },
+      }),
+    );
+
+  it('lets a Device origin call what a Device calls, without credentials', async () => {
+    const worker = makeDevice();
+    for (const path of ['/get-session', '/sign-out', '/native/redeem']) {
+      for (const from of [app, 'https://localhost']) {
+        const answer = await preflight(worker, path, from);
+        expect(answer.status).toBe(204);
+        expect(answer.headers.get('access-control-allow-origin')).toBe(from);
+        expect(answer.headers.get('access-control-allow-headers')).toBe(
+          'authorization, content-type, expect-user',
+        );
+        expect(answer.headers.get('access-control-allow-credentials')).toBe(
+          null,
+        );
+      }
+    }
+    const session = await get(worker, '/get-session', { origin: app });
+    expect(session.headers.get('access-control-allow-origin')).toBe(app);
+    expect(session.headers.get('access-control-allow-credentials')).toBe(null);
+  });
+
+  it('answers nothing else to a Device origin, and nothing to another origin', async () => {
+    const worker = makeDevice();
+    for (const path of ['/accounts', '/accounts/switch', '/device/token']) {
+      const answer = await preflight(worker, path);
+      expect(answer.status).toBe(403);
+      expect(answer.headers.get('access-control-allow-origin')).toBe(null);
+    }
+    const other = await preflight(worker, '/get-session', 'ionic://localhost');
+    expect(other.status).toBe(403);
+    const off = await preflight(make(), '/get-session');
+    expect(off.status).toBe(403);
+  });
+
+  it('keeps credentials for origins under the Shared Cookie Domain', async () => {
+    const answer = await preflight(
+      makeDevice(),
+      '/get-session',
+      'https://notes.example.com',
+    );
+    expect(answer.headers.get('access-control-allow-credentials')).toBe('true');
+  });
+
+  it('refuses what is not an origin', () => {
+    for (const bad of ['*', 'capacitor://localhost/', 'localhost', 'null']) {
+      expect(() => make({ deviceOrigins: [bad] })).toThrow(/not an origin/);
+    }
   });
 });

@@ -57,11 +57,13 @@ export const AccountsState = /*#__PURE__*/ Data.taggedEnum<AccountsState>();
  * How to sign one more Account in.
  *
  * A Browser uses `provider` and `returnTo` (a sign-in sheet needs no
- * `returnTo`); a Device uses `account` and `open`. Each ignores the rest.
+ * `returnTo`); a Device uses `account` and `open` for a Device Login, and
+ * `provider` with a sign-in sheet. Each ignores the rest.
  */
 export interface SignInOptions {
   /**
-   * Browser: signs in with this identity provider at once, from the app's own
+   * Browser, or a Device with a sign-in sheet: signs in with this identity
+   * provider at once, from the app's own
    * screen, without the Login Screen: the page leaves for it, and it comes
    * back to `returnTo`.
    *
@@ -106,7 +108,8 @@ export class Accounts
        * provider at once (`provider`), so it never completes, unless it has a
        * sign-in sheet (a native app's), where it completes in place once the
        * person signs in there, or fails `SignInCancelled` when they close it;
-       * a Device completes once its Device Login is approved.
+       * a Device completes once its Device Login is approved, or, with a
+       * sign-in sheet, once the person signs in there.
        */
       readonly signIn: (
         options?: SignInOptions,
