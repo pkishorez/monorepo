@@ -1,5 +1,4 @@
 import { Effect } from 'effect';
-import { FetchHttpClient } from 'effect/http';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HUB_LIVE_PATH, type LiveLine } from '@kestack/connect-protocol/live';
 import { Plugin, Transports } from '@kestack/connect-plugin/ui';
@@ -41,8 +40,11 @@ const browserFetch = ((input: RequestInfo | URL, init?: RequestInit) => {
 const inTodosUi = <A, E>(program: Effect.Effect<A, E, Transport>) =>
   Effect.runPromise(
     program.pipe(
-      Effect.provide(Transports.real),
-      Effect.provideService(FetchHttpClient.Fetch, browserFetch),
+      Effect.provide(
+        Transports.over((path, init) =>
+          browserFetch(new URL(path, TODOS), init),
+        ),
+      ),
     ),
   );
 

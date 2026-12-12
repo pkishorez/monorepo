@@ -7,7 +7,7 @@ const root = '/repo';
 test('only public workspaces are published, not the root', () => {
   const list = [
     { path: '/repo' },
-    { path: '/repo/toolkits/std-toolkit' },
+    { path: '/repo/foundation/toolkits/std-toolkit' },
     { path: '/repo/apps/code', private: true },
     { path: '/repo/devtools/monoverse', private: false },
   ];
