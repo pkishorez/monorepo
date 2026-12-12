@@ -1,0 +1,67 @@
+{
+  "name": "@kestack/plugin-local-pages",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Web pages an app downloads, keeps on disk and serves itself, as an Effect service: each bundle on its own secure origin, the Hub at Capacitor's own origin, and a reason everywhere else.",
+  "keywords": [
+    "capacitor",
+    "capacitor-plugin",
+    "effect",
+    "offline",
+    "WKURLSchemeHandler",
+    "shouldInterceptRequest"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "platform/shell/plugins/local-pages"
+  },
+  "type": "module",
+  "files": [
+    "README.md",
+    "LICENSE",
+    "docs/",
+    "dist/",
+    "ios/Sources/",
+    "android/src/main/",
+    "android/build.gradle",
+    "Package.swift"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  },
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/service/index.ts",
+      "types": "./dist/service/index.d.ts",
+      "default": "./dist/service/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && pnpm lint:tsc && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^9.1.0",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "^4.1.5"
+  },
+  "devDependencies": {
+    "@capacitor/core": "catalog:",
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

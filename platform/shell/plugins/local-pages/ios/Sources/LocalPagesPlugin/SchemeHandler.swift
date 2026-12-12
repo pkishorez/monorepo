@@ -1,0 +1,113 @@
+import Capacitor
+import Foundation
+import UniformTypeIdentifiers
+import WebKit
+
+/// Serves `kestack-page://<name>/<path>` from the current version of the page
+/// `<name>`: each name is a host, so each page is an origin of its own. `/` is the
+/// manifest's entry. Anything else that is not a file of that version, or that could
+/// leave its folder, is a 404. The query string never changes which file is served.
+final class SchemeHandler: NSObject, WKURLSchemeHandler {
+    private let store: Store
+
+    init(store: Store) {
+        self.store = store
+    }
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url else {
+            task.didFailWithError(URLError(.badURL))
+            return
+        }
+        guard let file = resolve(url), let data = try? Data(contentsOf: file) else {
+            respond(task, url: url, status: 404, type: "text/plain; charset=utf-8", body: Data("Not found".utf8))
+            return
+        }
+        respond(task, url: url, status: 200, type: SchemeHandler.type(of: file.pathExtension), body: data)
+    }
+
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+
+    private func resolve(_ url: URL) -> URL? {
+        guard let name = url.host?.lowercased() else { return nil }
+        // An encoded slash or backslash is a path part pretending to be two.
+        let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? ""
+        let lowered = raw.lowercased()
+        if lowered.contains("%2f") || lowered.contains("%5c") || lowered.contains("%00") { return nil }
+        return store.file(for: name, path: url.path)
+    }
+
+    private func respond(_ task: WKURLSchemeTask, url: URL, status: Int, type: String, body: Data) {
+        let headers = [
+            "Content-Type": type,
+            "Content-Length": String(body.count),
+            "Cache-Control": "no-cache"
+        ]
+        guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers) else {
+            task.didFailWithError(URLError(.cannotParseResponse))
+            return
+        }
+        task.didReceive(response)
+        task.didReceive(body)
+        task.didFinish()
+    }
+
+    static let types: [String: String] = [
+        "html": "text/html; charset=utf-8",
+        "htm": "text/html; charset=utf-8",
+        "js": "text/javascript; charset=utf-8",
+        "mjs": "text/javascript; charset=utf-8",
+        "css": "text/css; charset=utf-8",
+        "json": "application/json",
+        "map": "application/json",
+        "webmanifest": "application/manifest+json",
+        "txt": "text/plain; charset=utf-8",
+        "xml": "application/xml",
+        "svg": "image/svg+xml",
+        "png": "image/png",
+        "jpg": "image/jpeg",
+        "jpeg": "image/jpeg",
+        "gif": "image/gif",
+        "webp": "image/webp",
+        "avif": "image/avif",
+        "ico": "image/x-icon",
+        "woff": "font/woff",
+        "woff2": "font/woff2",
+        "ttf": "font/ttf",
+        "otf": "font/otf",
+        "wasm": "application/wasm",
+        "mp3": "audio/mpeg",
+        "mp4": "video/mp4",
+        "webm": "video/webm"
+    ]
+
+    static func type(of pathExtension: String) -> String {
+        let ext = pathExtension.lowercased()
+        if let known = types[ext] { return known }
+        return UTType(filenameExtension: ext)?.preferredMIMEType ?? "application/octet-stream"
+    }
+}
+
+/// What an app's iOS project uses to serve local pages. The web view's configuration
+/// is made before any plugin loads, so the scheme handler has to be added by the
+/// view controller that makes it: `LocalPagesViewController` does, or an app's own
+/// `CAPBridgeViewController` calls `LocalPages.register(on:)` in its
+/// `webViewConfiguration(for:)`.
+public enum LocalPages {
+    public static let scheme = "kestack-page"
+
+    public static func register(on configuration: WKWebViewConfiguration) {
+        guard configuration.urlSchemeHandler(forURLScheme: scheme) == nil else { return }
+        configuration.setURLSchemeHandler(SchemeHandler(store: .shared), forURLScheme: scheme)
+    }
+}
+
+/// Capacitor's own view controller, with the `kestack-page` scheme handler added.
+/// Main.storyboard names it in place of `CAPBridgeViewController`.
+open class LocalPagesViewController: CAPBridgeViewController {
+    override open func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
+        let configuration = super.webViewConfiguration(for: instanceConfiguration)
+        LocalPages.register(on: configuration)
+        return configuration
+    }
+}
