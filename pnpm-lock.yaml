@@ -705,6 +705,15 @@ importers:
       '@kestack/connect-plugin':
         specifier: workspace:*
         version: link:../plugin
+      '@kestack/connect-plugin-bot':
+        specifier: workspace:*
+        version: link:../plugins/bot
+      '@kestack/connect-plugin-library':
+        specifier: workspace:*
+        version: link:../plugins/library
+      '@kestack/connect-plugin-todos':
+        specifier: workspace:*
+        version: link:../plugins/todos
       '@kestack/connect-protocol':
         specifier: workspace:*
         version: link:../protocol
