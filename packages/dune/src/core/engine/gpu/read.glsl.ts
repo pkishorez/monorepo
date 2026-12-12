@@ -1,4 +1,4 @@
-export const READ = `
+export const READ = /* glsl */ `
 /** The HTML at uv. */
 vec4 html(vec2 uv) { return texture(u_html, uv); }
 

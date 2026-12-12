@@ -35,7 +35,7 @@ export const memoryShader = (definition: EffectDefinition): string =>
 export const prepareShader = (definition: EffectDefinition): string =>
   shader(definition, definition.prepare, 'prepare');
 
-export const PASSTHROUGH = `vec4 effect(vec2 uv) { return source(uv); }`;
+export const PASSTHROUGH = /* glsl */ `vec4 effect(vec2 uv) { return source(uv); }`;
 
 export const isAnimated = (definition: EffectDefinition): boolean =>
   definition.memory !== undefined || /\bu_(time|delta)\b/.test(definition.glsl);

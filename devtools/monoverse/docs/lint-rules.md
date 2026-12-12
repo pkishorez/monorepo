@@ -52,6 +52,8 @@ same line, and `{/* */}` in JSX. It allows only the comments a tool reads:
 - Triple-slash references: `/// <reference types="vite/client" />`.
 - Bundler hints: `/* @vite-ignore */`, `/* #__PURE__ */`, `/* @__PURE__ */`,
   `/* #__NO_SIDE_EFFECTS__ */` and `/* @__NO_SIDE_EFFECTS__ */`.
+- `/* glsl */` just before a template literal, on the same line: editors read
+  it to colour the shader code inside.
 - A shebang line.
 - Documentation comments in a published package, as below.
 

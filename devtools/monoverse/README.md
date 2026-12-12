@@ -336,7 +336,8 @@ export default defineConfig({
   `rules` and `plugins` come from the same import.
 - `no-comments` lets through what a tool reads: `oxlint-disable…` with the
   rules named and a reason after `--`, `@ts-expect-error`, `// @internal`,
-  `/// <reference>`, bundler hints and a shebang. It has no autofix, and cannot itself be turned
+  `/// <reference>`, bundler hints, `/* glsl */` just before a template
+  literal, and a shebang. It has no autofix, and cannot itself be turned
   off.
 - In a package without `"private": true`, it also lets through a `/** */` on an
   exported declaration or its member: one sentence first, 10 lines at most,

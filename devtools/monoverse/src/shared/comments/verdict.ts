@@ -34,7 +34,7 @@ export const commentVerdicts = <C extends Comment>(file: {
   const surface = docs ? surfaceOf(program) : undefined;
   return comments.map((comment, i) => {
     if (surface === undefined || !isDoc(comment))
-      return { comment, verdict: plainVerdict(comment) };
+      return { comment, verdict: plainVerdict(comment, text) };
     const name = surface.documented(nodeAfter(text, comments, i));
     if (name === undefined) return { comment, verdict: { kind: 'docPlace' } };
     const fault = docFault(comment.value);
@@ -76,8 +76,14 @@ const nodeAfter = (
   return at;
 };
 
-const plainVerdict = (comment: Comment): CommentVerdict => {
+const marksShader = (comment: Comment, text: string): boolean =>
+  comment.type === 'Block' &&
+  comment.value === ' glsl ' &&
+  /^[ \t]*`/.test(text.slice(comment.end));
+
+const plainVerdict = (comment: Comment, source: string): CommentVerdict => {
   if (comment.type === 'Shebang') return { kind: 'allowed' };
+  if (marksShader(comment, source)) return { kind: 'allowed' };
   const text = comment.value.trim();
   if (/^oxlint-(disable|enable)/.test(text)) return directiveVerdict(text);
   const allowed =

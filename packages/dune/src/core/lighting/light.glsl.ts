@@ -1,4 +1,4 @@
-export const LIGHT = `
+export const LIGHT = /* glsl */ `
 vec4 effect(vec2 uv) {
   vec4 base = source(uv);
   // In linear light, where light adds up; shown in sRGB at the end.

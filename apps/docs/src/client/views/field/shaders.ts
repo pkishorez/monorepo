@@ -7,7 +7,7 @@ const ACCENT = { ink: [0.82, 0.25, 0.12], light: [1, 0.36, 0.18] } as const;
 const v3 = ([r, g, b]: readonly number[]) =>
   `vec3(${r!.toFixed(3)}, ${g!.toFixed(3)}, ${b!.toFixed(3)})`;
 
-const COLOUR = `
+const COLOUR = /* glsl */ `
 vec4 colour(float alpha, vec3 tint, float signal) {
   vec3 light = vec3(0.97) * tint;
   vec3 ink = vec3(0.1, 0.085, 0.07) + (tint - vec3(1.0)) * 0.4;
@@ -17,7 +17,7 @@ vec4 colour(float alpha, vec3 tint, float signal) {
 }
 `;
 
-export const PARTICLE_VERTEX = `#version 300 es
+export const PARTICLE_VERTEX = /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
@@ -261,7 +261,7 @@ void main() {
 }
 `;
 
-export const PARTICLE_FRAGMENT = `#version 300 es
+export const PARTICLE_FRAGMENT = /* glsl */ `#version 300 es
 precision highp float;
 in vec4 vColour;
 out vec4 outColour;
@@ -274,7 +274,7 @@ void main() {
 }
 `;
 
-export const HEAD_VERTEX = `#version 300 es
+export const HEAD_VERTEX = /* glsl */ `#version 300 es
 precision highp float;
 in vec4 aPoint;
 uniform float uDark;
@@ -302,7 +302,7 @@ void main() {
 }
 `;
 
-export const HEAD_FRAGMENT = `#version 300 es
+export const HEAD_FRAGMENT = /* glsl */ `#version 300 es
 precision highp float;
 in vec4 vColour;
 in float vSharp;
@@ -318,7 +318,7 @@ void main() {
 }
 `;
 
-export const TRAIL_VERTEX = `#version 300 es
+export const TRAIL_VERTEX = /* glsl */ `#version 300 es
 precision highp float;
 in vec4 aPoint;
 in vec4 aNext;
@@ -356,7 +356,7 @@ void main() {
 }
 `;
 
-export const TRAIL_FRAGMENT = `#version 300 es
+export const TRAIL_FRAGMENT = /* glsl */ `#version 300 es
 precision highp float;
 in vec4 vColour;
 in float vAcross;

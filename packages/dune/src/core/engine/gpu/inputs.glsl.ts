@@ -1,7 +1,7 @@
 export const MAX_CLICKS = 8;
 export const MAX_LAMPS = 8;
 
-export const INPUTS = `#version 300 es
+export const INPUTS = /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
 

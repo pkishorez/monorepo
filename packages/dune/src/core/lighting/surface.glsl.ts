@@ -1,4 +1,4 @@
-export const SURFACE = `
+export const SURFACE = /* glsl */ `
 float heightAt(vec2 uv) {
   vec4 c = html(uv);
   float tone = c.a > 0.0 ? luma(c.rgb / c.a) - 0.5 : 0.0;

@@ -1,4 +1,4 @@
-export const COLOUR = `
+export const COLOUR = /* glsl */ `
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
 /** top over bottom, both premultiplied. */

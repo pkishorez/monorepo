@@ -56,6 +56,8 @@ new RuleTester().run('no-comments', rule, {
     { ...ts, code: 'await import(/* @vite-ignore */ path);' },
     { ...ts, code: 'export const a = /* #__PURE__ */ make();' },
     { ...ts, code: 'export const a = /* @__PURE__ */ make();' },
+    { ...ts, code: 'export const shader = /* glsl */ `void main() {}`;' },
+    { ...ts, code: 'export const shader = /* glsl */`void main() {}`;' },
     {
       ...ts,
       code: "export const url = 'https://example.com // not a comment';",
@@ -66,6 +68,21 @@ new RuleTester().run('no-comments', rule, {
       ...ts,
       code: '// narrated\nexport const a = 1;',
       errors: [{ messageId: 'comment', line: 1 }],
+    },
+    {
+      ...ts,
+      code: "export const shader = /* glsl */ 'void main() {}';",
+      errors: [{ messageId: 'comment' }],
+    },
+    {
+      ...ts,
+      code: 'export const shader = /* glsl */\n`void main() {}`;',
+      errors: [{ messageId: 'comment' }],
+    },
+    {
+      ...ts,
+      code: 'export const shader = /* GLSL shader */ `void main() {}`;',
+      errors: [{ messageId: 'comment' }],
     },
     {
       ...ts,
