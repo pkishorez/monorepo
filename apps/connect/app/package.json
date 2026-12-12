@@ -9,7 +9,8 @@
     "./shell": "./shell.config.ts"
   },
   "scripts": {
-    "lint": "vp check && tsc --noEmit && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
     "mobile": "kestack-mobile sync",
     "android:apk": "cd android && ./gradlew assembleDebug",
     "ios:sim": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",

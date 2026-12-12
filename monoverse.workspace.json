@@ -1,17 +1,9 @@
 {
   "$schema": "./devtools/monoverse/workspace.schema.json",
   "commentsNotCleanedYet": [
-    "@hybrid/desk-island",
-    "@hybrid/live-activity",
-    "@hybrid/live-update",
     "@kestack/auth-toolkit",
-    "@kestack/brand",
-    "@kestack/cli-platform",
-    "@kestack/desktop-shell",
     "@kestack/dune",
-    "@kestack/effect-tracer",
     "@kestack/kabuki",
-    "@kestack/mobile-shell",
     "@kestack/plugin-auth-session",
     "@kestack/plugin-background-download",
     "@kestack/plugin-background-sync",
@@ -24,14 +16,12 @@
     "@kestack/std-toolkit",
     "@kestack/use-gesture",
     "@kestack/web-platform",
-    "auth-worker",
     "docs",
     "hybrid",
     "kabuki-start",
     "laymos",
     "public-monorepo",
-    "slides",
-    "use-effect-ts"
+    "slides"
   ],
   "ignore": [
     "**/*.gen.ts",
