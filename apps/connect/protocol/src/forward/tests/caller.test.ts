@@ -48,17 +48,17 @@ describe('who may call a Plugin', () => {
     );
   });
 
-  it("knows Connect's own bot by its Source", () => {
-    const from = (owner: string, repo: string, plugin: string) =>
-      isOfficial({ _tag: 'GitHub', owner, repo, plugin });
-    expect(from('pkishorez', 'monorepo', 'bot')).toBe(true);
-    expect(from('pkishorez', 'monorepo', 'todos')).toBe(false);
-    expect(from('pkishorez', 'other', 'bot')).toBe(false);
-    expect(from('eve', 'monorepo', 'bot')).toBe(false);
+  it('knows an official Plugin by its Source', () => {
+    expect(isOfficial({ _tag: 'Official', plugin: 'bot' })).toBe(true);
+    expect(
+      isOfficial({
+        _tag: 'GitHub',
+        owner: 'pkishorez',
+        repo: 'monorepo',
+        plugin: 'bot',
+      }),
+    ).toBe(false);
     expect(isOfficial({ _tag: 'Folder', path: '/home/ada/plugins/bot' })).toBe(
-      true,
-    );
-    expect(isOfficial({ _tag: 'Folder', path: '/home/ada/bot/todos' })).toBe(
       false,
     );
   });

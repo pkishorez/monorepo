@@ -12,6 +12,7 @@
     "src/frame/index.ts",
     "src/live/index.ts",
     "src/package/index.ts",
-    "src/hub/index.ts"
+    "src/hub/index.ts",
+    "src/releases/index.ts"
   ]
 }

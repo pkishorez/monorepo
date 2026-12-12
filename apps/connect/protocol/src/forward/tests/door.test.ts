@@ -36,6 +36,26 @@ describe("a Plugin door's own routes", () => {
       Schema.decodeUnknownSync(DoorSession)({ computers: [] }),
     ).toThrow();
   });
+
+  it('read a session with the newest release of an official app, with none, and from a door that names none', () => {
+    const session = { account: 'ada', computers: [] };
+    const release = {
+      version: 'aaaaaaaaaaaa',
+      note: 'Sorts by date.',
+      builtAt: 1_700_000_000_000,
+    };
+    const read = Schema.decodeUnknownSync(DoorSession);
+    expect(read({ ...session, release })).toEqual({ ...session, release });
+    expect(
+      read({ ...session, release: { ...release, builtAt: null } }).release
+        ?.builtAt,
+    ).toBeNull();
+    expect(read({ ...session, release: null }).release).toBeNull();
+    expect(read(session)).toEqual(session);
+    expect(() =>
+      read({ ...session, release: { note: 'No Version.', builtAt: null } }),
+    ).toThrow();
+  });
 });
 
 describe('the bundle a door gives the phone', () => {

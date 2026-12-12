@@ -6,9 +6,13 @@ export {
   Reach,
   Runner,
 } from './names.js';
+export { OfficialApp } from './official.js';
 export { ReportedPlugin } from './reported.js';
 export {
+  isLocalName,
+  LOCAL_NAME,
   nameOfSource,
+  NotLocalName,
   parseSource,
   PluginSource,
   SourceInvalid,

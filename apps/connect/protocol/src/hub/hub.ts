@@ -3,6 +3,8 @@ import { Rpc, RpcGroup } from 'effect/rpc';
 import { Authz, type Guarded } from '@kestack/auth-toolkit';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 import {
+  NotLocalName,
+  OfficialApp,
   PluginHash,
   PluginName,
   PluginSource,
@@ -232,6 +234,17 @@ const PluginPayload = ESchema.make('PluginPayload', {
 
 const AddPayload = ESchema.make('AddPayload', {
   source: Schema.String.check(Schema.isMaxLength(512)),
+})
+  .evolve('v2', { computer: Schema.NullOr(Schema.String) }, (v1) => ({
+    ...v1,
+    computer: null,
+  }))
+  .build();
+
+const InstallPayload = ESchema.make('InstallPayload', {
+  id: Schema.NonEmptyString,
+  plugin: Named,
+  runner: Runner,
 }).build();
 
 const NamePayload = ESchema.make('NamePayload', { name: Named }).build();
@@ -263,7 +276,15 @@ const Rpcs = RpcGroup.make(
   Rpc.make('AddPlugin', {
     payload: AddPayload.schema,
     success: PluginEntry.schema,
-    error: Schema.Union([SourceInvalid, PluginTaken]),
+    error: Schema.Union([SourceInvalid, PluginTaken, NotLocalName]),
+  }),
+  Rpc.make('Releases', {
+    success: Schema.Array(OfficialApp),
+  }),
+  Rpc.make('Install', {
+    payload: InstallPayload.schema,
+    success: PluginEntry.schema,
+    error: Schema.Union([ConnectionNotFound, PluginNotFound]),
   }),
   Rpc.make('RemovePlugin', {
     payload: NamePayload.schema,

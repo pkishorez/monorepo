@@ -12,6 +12,7 @@ export {
   PluginTaken,
   ReloadFailed,
 } from './hub.js';
+export { NotLocalName, OfficialApp } from '../shared/index.js';
 export {
   COMPUTER_ARGUMENT,
   COMPUTERS_TOOL,

@@ -39,6 +39,11 @@
       "@kestack/source": "./src/hub/index.ts",
       "types": "./dist/hub/index.d.ts",
       "default": "./dist/hub/index.js"
+    },
+    "./releases": {
+      "@kestack/source": "./src/releases/index.ts",
+      "types": "./dist/releases/index.d.ts",
+      "default": "./dist/releases/index.js"
     }
   },
   "scripts": {

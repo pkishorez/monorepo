@@ -40,6 +40,7 @@ export {
   BUNDLE_PATH,
   BundleFile,
   DoorComputer,
+  DoorRelease,
   DoorSession,
   SESSION_PATH,
   UI_LOADED_ATTRIBUTE,

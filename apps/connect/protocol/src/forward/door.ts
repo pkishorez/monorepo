@@ -32,10 +32,18 @@ export const UiUpdate = Schema.Literals([
 ]);
 export type UiUpdate = typeof UiUpdate.Type;
 
+export const DoorRelease = Schema.Struct({
+  version: Schema.String,
+  note: Schema.String,
+  builtAt: Schema.NullOr(Schema.Finite),
+});
+export type DoorRelease = typeof DoorRelease.Type;
+
 export const DoorSession = Schema.Struct({
   account: Schema.String,
   computers: Schema.Array(DoorComputer),
   ui: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  release: Schema.optionalKey(Schema.NullOr(DoorRelease)),
 });
 export type DoorSession = typeof DoorSession.Type;
 

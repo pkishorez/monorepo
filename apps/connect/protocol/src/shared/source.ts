@@ -1,5 +1,5 @@
 import { Effect, Schema } from 'effect';
-import { PluginName } from './names.js';
+import { PluginHash, PluginName } from './names.js';
 
 const Owner = Schema.String.check(
   Schema.isPattern(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/),
@@ -19,6 +19,16 @@ export const PluginSource = Schema.Union([
   Schema.Struct({
     _tag: Schema.Literal('Folder'),
     path: Schema.NonEmptyString.check(Schema.isMaxLength(1024)),
+  }),
+  Schema.Struct({
+    _tag: Schema.Literal('Official'),
+    plugin: PluginName,
+  }),
+  Schema.Struct({
+    _tag: Schema.Literal('Release'),
+    plugin: PluginName,
+    url: Schema.NonEmptyString.check(Schema.isMaxLength(2048)),
+    hash: PluginHash,
   }),
 ]);
 export type PluginSource = typeof PluginSource.Type;
@@ -60,20 +70,42 @@ export const parseSource = (
     : Effect.fail(new SourceInvalid({ text: given }));
 };
 
-export const sourceText = (source: PluginSource): string =>
-  source._tag === 'GitHub'
-    ? `github.com/${source.owner}/${source.repo}#${source.plugin}`
-    : source.path;
+export const sourceText = (source: PluginSource): string => {
+  switch (source._tag) {
+    case 'GitHub':
+      return `github.com/${source.owner}/${source.repo}#${source.plugin}`;
+    case 'Folder':
+      return source.path;
+    case 'Official':
+      return `the official ${source.plugin}`;
+    case 'Release':
+      return source.url;
+  }
+};
 
 const isName = Schema.is(PluginName);
 
 export const nameOfSource = (source: PluginSource): string | null => {
   const name =
-    source._tag === 'GitHub'
-      ? source.plugin
-      : (source.path
+    source._tag === 'Folder'
+      ? (source.path
           .split('/')
           .filter((part) => part !== '')
-          .at(-1) ?? '');
+          .at(-1) ?? '')
+      : source.plugin;
   return isName(name) && !name.includes('--') ? name : null;
 };
+
+export const LOCAL_NAME = 'local-';
+
+export const isLocalName = (name: string) =>
+  name.startsWith(LOCAL_NAME) && name.length > LOCAL_NAME.length;
+
+export class NotLocalName extends Schema.TaggedError<NotLocalName>()(
+  'NotLocalName',
+  { name: Schema.String },
+) {
+  override get message() {
+    return `${this.name} is not a name for an app of your own: its folder, and the name in its plugin.ts, must start with ${LOCAL_NAME}, such as ${LOCAL_NAME}${this.name}`;
+  }
+}

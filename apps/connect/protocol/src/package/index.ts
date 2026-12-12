@@ -1,3 +1,4 @@
+export { contentHash } from './content.js';
 export {
   contentTypeOf,
   ICON_FILE,
@@ -15,7 +16,10 @@ export {
 } from './manifest.js';
 export {
   belowMinimum,
+  isLocalName,
+  LOCAL_NAME,
   nameOfSource,
+  NotLocalName,
   parseSource,
   PluginHash,
   PluginName,
