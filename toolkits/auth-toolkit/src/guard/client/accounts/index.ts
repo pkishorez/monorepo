@@ -12,5 +12,4 @@ export type {
   AccountsError,
   AccountsLayer,
   SignInOptions,
-  SignInSheet,
 } from './accounts.js';

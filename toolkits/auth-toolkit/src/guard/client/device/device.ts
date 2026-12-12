@@ -9,9 +9,8 @@ import {
   AuthWorkerUnavailable,
   DeviceLoginFailed,
   type SignInOptions,
-  type SignInSheet,
 } from '../accounts/index.js';
-import { codeFromSheet, makeAccounts, signing } from '../engine/index.js';
+import { makeAccounts, signing } from '../engine/index.js';
 import { authWorkerApi } from '../auth-worker-api/index.js';
 import { ANSWER, deviceLogin, verificationUrl } from './device-login.js';
 import { processTerminal, type Show, showIn } from './show.js';
@@ -44,11 +43,6 @@ export interface DeviceOptions {
   /** Shows a pending Device Login; prints to this terminal unless given. A
    * TV or phone app shows the code its own way. */
   readonly show?: Show;
-  /** The system's sign-in sheet, for a native app that serves its own
-   * pages. While it is `available`, `signIn` goes through it instead of a
-   * Device Login and completes in place; the Device's token never reaches
-   * the page of anyone else. */
-  readonly sheet?: SignInSheet;
 }
 
 const hostname = Effect.promise(() =>
@@ -61,20 +55,6 @@ const hostname = Effect.promise(() =>
 /** `<app>/<version> (<hostname>)`, so the Home Page can name the Sign-in. */
 const userAgentOf = (app: string, version?: string, host?: string) =>
   `${app}${version ? `/${version}` : ''}${host ? ` (${host})` : ''}`;
-
-const SYSTEMS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/\biPhone\b/, 'iPhone'],
-  [/\biPad\b/, 'iPad'],
-  [/\bAndroid\b/, 'Android'],
-  [/\bMacintosh\b/, 'Mac'],
-  [/\bWindows\b/, 'Windows'],
-  [/\bLinux\b/, 'Linux'],
-];
-
-const systemOf = (userAgent: string | undefined) =>
-  userAgent
-    ? SYSTEMS.find(([pattern]) => pattern.test(userAgent))?.[1]
-    : undefined;
 
 const withAccount = (
   current: Stored,
@@ -104,8 +84,8 @@ const without = (current: Stored, userId: string): Stored => {
  * Each Account keeps its own Sign-in token in the Sign-in Store; every
  * guarded RPC or HttpApi call carries the Active Account's as a bearer, and
  * one refused Unauthenticated checks again before failing. `signIn` is a
- * Device Login, or goes through the `sheet` while one is available. Start-up
- * asks nothing: stored Accounts are trusted until `check` or a refused call.
+ * Device Login. Nothing is asked of the Auth Worker on start: the stored
+ * Accounts are trusted until `check` or a refused call.
  */
 export const device = ({
   url,
@@ -114,21 +94,17 @@ export const device = ({
   storage,
   maxAccounts = 5,
   open = 'prompt',
-  show,
-  sheet,
+  show = showIn(processTerminal()),
 }: DeviceOptions): AccountsLayer =>
   Layer.unwrap(
     Effect.gen(function* () {
-      const host =
-        (yield* hostname) ?? systemOf(globalThis.navigator?.userAgent);
-      const userAgent = userAgentOf(app, version, host);
-      const name = userAgentOf(app, version ?? '0', host);
+      const userAgent = userAgentOf(app, version, yield* hostname);
       const client = yield* HttpClient.HttpClient;
       const urlNow = typeof url === 'string' ? Effect.succeed(url) : url;
       /** The Auth Worker as it is now: its URL, and Device Login there. */
       const worker = Effect.gen(function* () {
         const at = yield* urlNow;
-        const api = yield* authWorkerApi(at, sheet ? {} : { userAgent }).pipe(
+        const api = yield* authWorkerApi(at, { userAgent }).pipe(
           Effect.provideService(HttpClient.HttpClient, client),
         );
         return { url: at, login: deviceLogin(api, app, at) };
@@ -190,34 +166,21 @@ export const device = ({
           /** `effect`, given up once the Auth Worker is no longer at `url`. */
           const there = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
             Effect.raceFirst(effect, movedFrom(url));
-          const deviceLogin = Effect.gen(function* () {
-            const code = yield* there(login.requestCode);
-            return yield* Effect.scoped(
-              Effect.gen(function* () {
-                // Shown before the first poll, and put away once it ends.
-                yield* Effect.forkScoped(
-                  (show ?? showIn(processTerminal()))({
-                    url: verificationUrl(url, code.user_code, options.account),
-                    code: code.user_code,
-                    open: options.open ?? open,
-                  }),
-                  { startImmediately: true },
-                );
-                return yield* there(login.awaitToken(code));
-              }),
-            );
-          });
-          const throughSheet = (sheet: SignInSheet) =>
-            codeFromSheet(url, sheet, options.provider).pipe(
-              Effect.flatMap(({ code, verifier }) =>
-                there(login.redeem(code, verifier, name)),
-              ),
-            );
-          const awaitToken = sheet
-            ? Effect.flatMap(sheet.available, (available) =>
-                available ? throughSheet(sheet) : deviceLogin,
-              )
-            : deviceLogin;
+          const code = yield* there(login.requestCode);
+          const awaitToken = Effect.scoped(
+            Effect.gen(function* () {
+              // Shown before the first poll, and put away once it ends.
+              yield* Effect.forkScoped(
+                show({
+                  url: verificationUrl(url, code.user_code, options.account),
+                  code: code.user_code,
+                  open: options.open ?? open,
+                }),
+                { startImmediately: true },
+              );
+              return yield* there(login.awaitToken(code));
+            }),
+          );
           /** The Account `token` names, once it may be kept. */
           const named = (token: string) =>
             Effect.gen(function* () {

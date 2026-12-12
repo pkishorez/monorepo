@@ -4,7 +4,7 @@ Date: 2026-12-09
 
 ## Status
 
-Accepted. Narrows [ADR 0019](./0019-browser-callers-are-same-site-and-never-hold-tokens.md): a Browser is still on the Shared Cookie Domain and holds only the cookie. Narrowed by [ADR 0026](./0026-a-native-app-that-serves-its-own-pages-is-a-device.md): a native app that serves its own pages is a Device, and redeems the code for a token.
+Accepted. Narrows [ADR 0019](./0019-browser-callers-are-same-site-and-never-hold-tokens.md): a Browser is still on the Shared Cookie Domain and holds only the cookie.
 
 ## Context
 

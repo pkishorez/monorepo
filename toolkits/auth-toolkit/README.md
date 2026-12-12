@@ -52,10 +52,8 @@ the fake
 and Test Users gone, one Sign-in fake
 [ADR 0024](./docs/adr/0024-test-users-go-one-sign-in-fake.md),
 the one server door [ADR 0023](./docs/adr/0023-one-server-door-guards-per-protocol.md),
-a native app's web view signing in through the system's sheet
-[ADR 0025](./docs/adr/0025-a-native-app-signs-its-web-view-in-through-the-system-sheet-and-a-pkce-bound-code.md),
-and a native app that serves its own pages being a Device
-[ADR 0026](./docs/adr/0026-a-native-app-that-serves-its-own-pages-is-a-device.md)).
+and a native app's web view signing in through the system's sheet
+[ADR 0025](./docs/adr/0025-a-native-app-signs-its-web-view-in-through-the-system-sheet-and-a-pkce-bound-code.md)).
 Every `authWorker` option is in
 [`docs/auth-worker-configuration.md`](./docs/auth-worker-configuration.md),
 the schema runbook in [`docs/migrations.md`](./docs/migrations.md), the
@@ -159,10 +157,10 @@ door from source under `alchemy dev`, as `apps/auth` does.
 
 ### `@kestack/auth-toolkit/client/device`
 
-| Export                | What it does                                                                                                                                        |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `device`              | `Accounts` over stored Sign-in tokens, signing in by Device Login, or through `sheet` where one is available, and every guarded call with a bearer. |
-| `deviceAccountsTable` | The StdTable the Sign-in Store keeps each Account and its token in.                                                                                 |
+| Export                | What it does                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------- |
+| `device`              | `Accounts` over stored Sign-in tokens, signing in by Device Login and every guarded call with a bearer. |
+| `deviceAccountsTable` | The StdTable the Sign-in Store keeps each Account and its token in.                                     |
 
 ### `@kestack/auth-toolkit/fake`
 
@@ -288,7 +286,6 @@ await Effect.runPromise(
 - Start-up asks nobody: the stored Accounts are trusted until `check` or a refused call.
 - A refused call fails at once, and is checked with the Auth Worker beside it, for five seconds at most. A sign-out revokes there for five seconds at most, finding the Auth Worker included, and forgets the token either way. An Auth Worker that stalls never holds a call or a sign-out.
 - `url` may be an Effect, read at each call to the Auth Worker, for a Device whose Auth Worker can move: signing in, checks and sign-outs all go to the one it names then. A sign-in begun at an Auth Worker it has moved from fails `DeviceLoginFailed` with `reason: 'moved'` and keeps nothing.
-- A native app that serves its own pages, such as at `capacitor://localhost`, is a Device too, since no cookie reaches them ([ADR 0026](./docs/adr/0026-a-native-app-that-serves-its-own-pages-is-a-device.md)). `device({ url, app, version, storage, sheet })` takes the same `SignInSheet` as `browser({ sheet })`: while it is available, `signIn()` (or `signIn({ provider: 'google' })`) opens the sheet, redeems its code for a Sign-in token, and completes in place; closing it fails `SignInCancelled`. The Home Page lists it as "connect on iPhone". The Auth Worker lists the scheme in `nativeSchemes` and the pages' origins in `deviceOrigins`.
 
 ### An MCP server with OAuth
 

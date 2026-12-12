@@ -47,14 +47,6 @@ export interface AuthWorkerConfig {
    * such as `app.example.notes`: only these get a native sign-in's code.
    * Absent or empty, native sign-in is off. */
   nativeSchemes?: ReadonlyArray<string> | undefined;
-  /**
-   * The origins a Device's own pages run at, such as `capacitor://localhost`
-   * for a native app that serves its pages itself.
-   *
-   * The endpoints a Device calls answer them through CORS, without
-   * credentials: the Device sends its Sign-in token as a bearer.
-   */
-  deviceOrigins?: ReadonlyArray<string> | undefined;
 }
 
 export const DEFAULT_MAX_ACCOUNTS = 5;
@@ -99,7 +91,6 @@ export interface Resolved {
   /** The native app schemes, lower-cased; empty when native sign-in is
    * off. */
   nativeSchemes: ReadonlySet<string>;
-  deviceOrigins: ReadonlySet<string>;
   isTrustedOrigin: (origin: string | null) => boolean;
 }
 
@@ -155,16 +146,6 @@ export const resolveConfig = (config: AuthWorkerConfig): Resolved => {
     }),
   );
 
-  // Where a Device's own pages are served from, such as a native app's.
-  const deviceOrigins = new Set(
-    (config.deviceOrigins ?? []).map((origin) => {
-      if (!/^[a-z][a-z0-9+.-]*:\/\/[a-z0-9.-]+(?::\d{1,5})?$/.test(origin)) {
-        fail(`"${origin}" is not an origin such as "capacitor://localhost".`);
-      }
-      return origin;
-    }),
-  );
-
   // http only when the worker itself runs on http (local development).
   const protocols = new Set(['https:', url.protocol]);
   const isTrustedOrigin = (origin: string | null) => {
@@ -189,7 +170,6 @@ export const resolveConfig = (config: AuthWorkerConfig): Resolved => {
     scopes,
     resources,
     nativeSchemes,
-    deviceOrigins,
     isTrustedOrigin,
   };
 };

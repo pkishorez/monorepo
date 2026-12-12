@@ -1,11 +1,7 @@
 import { Effect, Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { expectUser } from '../../authz/middleware/index.js';
-import {
-  Accounts,
-  type AccountsLayer,
-  type SignInSheet,
-} from '../accounts/index.js';
+import { Accounts, type AccountsLayer } from '../accounts/index.js';
 import { acting, makeAccounts, signing, watchTabs } from '../engine/index.js';
 import {
   browserAccountsTable,
@@ -18,10 +14,28 @@ import { makeCookieSource } from './cookie-source.js';
 export {
   browserAccountsTable,
   type CacheStorage,
-  type SignInSheet,
   makeCache,
   rememberedAccounts,
 };
+
+/** The system's sign-in sheet (ASWebAuthenticationSession, Custom Tabs),
+ * for a native app whose web view Google refuses to sign in. The app adapts
+ * its native plugin to this; the toolkit needs no native code. */
+export interface SignInSheet {
+  /** The scheme the app is opened with when sign-in ends, such as
+   * `app.example.notes`; the Auth Worker must list it in `nativeSchemes`. */
+  readonly scheme: string;
+  /** Whether a sheet can be opened here: false in a plain browser, where
+   * sign-in leaves the page as before. */
+  readonly available: Effect.Effect<boolean>;
+  /** Opens `url` in the sheet and succeeds with the URL it ended on, which
+   * starts with `<scheme>://`. Fails `'Cancelled'` when the person closes
+   * it, `'Failed'` for anything else. */
+  readonly open: (
+    url: string,
+    scheme: string,
+  ) => Effect.Effect<string, 'Cancelled' | 'Failed'>;
+}
 
 export interface BrowserOptions {
   /** The Auth Worker's own URL. */

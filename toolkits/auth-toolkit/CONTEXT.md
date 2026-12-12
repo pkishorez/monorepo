@@ -25,11 +25,11 @@ Which of three ways a program reaches a User's data: Browser, Device or OAuth. I
 _Avoid_: client type, platform, auth mode
 
 **Browser**:
-The Caller Kind of a First-Party web app on the Shared Cookie Domain. Its credential is the Auth Worker's cookie, which page code never reads. A web app on any other site is not served. A native app showing such a web app, loaded from the Shared Cookie Domain, in a web view is a Browser too; it signs in through a Sign-in Sheet. Where the pages come from decides, not the device.
+The Caller Kind of a First-Party web app on the Shared Cookie Domain. Its credential is the Auth Worker's cookie, which page code never reads. A web app on any other site is not served. A native app showing such a web app in a web view is a Browser too; it signs in through a Sign-in Sheet.
 _Avoid_: web client, cookie auth, frontend
 
 **Device**:
-The Caller Kind of a First-Party program that keeps its own credential: a CLI, a TV app, a desktop or mobile app, and a native app that serves its own pages from files it installed (such as at `capacitor://localhost`), which no cookie reaches. It signs in by Device Login or through a Sign-in Sheet and stores the Sign-in token it gets back.
+The Caller Kind of a First-Party program that keeps its own credential: a CLI, a TV app, a desktop or mobile app. It signs in through a browser and stores the Sign-in token it gets back.
 _Avoid_: CLI auth, native, headless client
 
 **OAuth**:
@@ -101,11 +101,11 @@ How the Auth Worker's pages are drawn: Light or Dark. Until the visitor picks on
 _Avoid_: colour mode, appearance, dark mode (one of the two), System (not a Theme)
 
 **Sign-in Sheet**:
-The system's sign-in window a native app opens over its web view (ASWebAuthenticationSession on iOS, a Custom Tab on Android), because Google refuses to sign in inside a web view. It keeps its own cookies, so the app is signed in with a one-time code bound to a PKCE challenge the page made, and gets a Sign-in of its own: in the web view's cookie for a Browser (ADR 0025), as a token for a Device (ADR 0026).
+The system's sign-in window a native app opens over its web view (ASWebAuthenticationSession on iOS, a Custom Tab on Android), because Google refuses to sign in inside a web view. It keeps its own cookies, so the web view is signed in with a one-time code bound to a PKCE challenge the page made, and gets a Sign-in of its own (ADR 0025).
 _Avoid_: in-app browser, auth session (the native API's name), popup
 
 **Device Login**:
-How a Device without a Sign-in Sheet obtains a Sign-in: it opens the Auth Worker's Device Screen in a browser with its code filled in (a CLI asks first, or opens it straight away), the User approves, and the Device receives its token. Always a Sign-in, never an Access Token; no Client Registration, Scopes, or consent are involved.
+How a Device obtains a Sign-in: it opens the Auth Worker's Device Screen in a browser with its code filled in (a CLI asks first, or opens it straight away), the User approves, and the Device receives its token. Always a Sign-in, never an Access Token; no Client Registration, Scopes, or consent are involved.
 _Avoid_: device flow, device authorization grant (the Third-Party OAuth grant, which the toolkit does not offer), CLI auth
 
 **Sign-in Store**:

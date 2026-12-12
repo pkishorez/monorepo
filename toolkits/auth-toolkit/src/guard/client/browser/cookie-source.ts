@@ -3,16 +3,14 @@ import {
   AccountLimitReached,
   type AccountsError,
   type AccountsState,
+  AuthWorkerUnavailable,
+  SignInCancelled,
   type SignInOptions,
-  type SignInSheet,
 } from '../accounts/index.js';
-import {
-  codeFromSheet,
-  signedOut,
-  type Snapshot,
-  SnapshotSchema,
-} from '../engine/index.js';
+import { signedOut, type Snapshot, SnapshotSchema } from '../engine/index.js';
 import { authWorkerApi } from '../auth-worker-api/index.js';
+import { authWorkerApiUrl } from '../../../contract/index.js';
+import type { SignInSheet } from './browser.js';
 
 const Active = Schema.Struct({ active: Schema.NullOr(Schema.String) });
 
@@ -30,6 +28,23 @@ export const loginUrl = (
   if (addAccount) login.searchParams.set('add_account', '1');
   return login.toString();
 };
+
+const base64url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+/** A PKCE pair (RFC 7636, S256): the verifier stays in this page, the
+ * challenge goes to the sheet. */
+const pkce = Effect.promise(async () => {
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(verifier),
+  );
+  return { verifier, challenge: base64url(new Uint8Array(digest)) };
+});
 
 interface CookieSourceOptions {
   readonly returnTo?: string | undefined;
@@ -104,18 +119,31 @@ export const makeCookieSource = (
 
     // In the sheet, then back here: nothing leaves the page.
     const signInWith = (
-      sheet: SignInSheet,
+      { scheme, open }: SignInSheet,
       options: SignInOptions,
       state: AccountsState,
     ) =>
       Effect.gen(function* () {
         if (signedInHere(state).length >= maxAccounts)
           return yield* new AccountLimitReached({ limit: maxAccounts });
-        const { code, verifier } = yield* codeFromSheet(
-          url,
-          sheet,
-          options.provider,
+        const { verifier, challenge } = yield* pkce;
+        const start = new URL(authWorkerApiUrl(url, '/native/start'));
+        start.searchParams.set('challenge', challenge);
+        start.searchParams.set('scheme', scheme);
+        if (options.provider)
+          start.searchParams.set('provider', options.provider);
+        const ended = yield* open(start.href, scheme).pipe(
+          Effect.mapError((reason) =>
+            reason === 'Cancelled'
+              ? new SignInCancelled()
+              : new AuthWorkerUnavailable({ url, kind: 'unreachable' }),
+          ),
         );
+        const code = ended.startsWith(`${scheme}://`)
+          ? new URL(ended).searchParams.get('code')
+          : null;
+        if (!code)
+          return yield* new AuthWorkerUnavailable({ url, kind: 'unreadable' });
         yield* worker.post('/native/redeem', { code, verifier }, Active);
         return yield* read;
       });
