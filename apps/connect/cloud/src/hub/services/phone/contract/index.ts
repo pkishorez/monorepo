@@ -48,6 +48,7 @@ export class Phone extends Context.Service<
       keep: ReadonlyArray<string>,
     ) => Effect.Effect<void>;
     readonly tapped: Stream.Stream<string>;
+    readonly shown: Effect.Effect<void>;
   }
 >()('Device/service/Phone') {}
 

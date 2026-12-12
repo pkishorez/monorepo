@@ -107,6 +107,7 @@ const quietPhone = Layer.succeed(
     keepAccounts: () => Effect.void,
     keepComputers: () => Effect.void,
     tapped: Stream.empty,
+    shown: Effect.void,
   }),
 );
 

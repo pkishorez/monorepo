@@ -13,6 +13,16 @@ const OPENS: ReadonlyArray<Standing> = ['running', 'offline'];
 export const isOpen = ({ props }: Pick<Tab, 'props'>) =>
   OPENS.includes(props.standing);
 
+const SETTLED: ReadonlyArray<Tab['state']['_tag']> = [
+  'Shown',
+  'Failed',
+  'NotInstalled',
+  'Unreachable',
+];
+
+export const hasSettled = ({ state }: Pick<Tab, 'state'>) =>
+  SETTLED.includes(state._tag);
+
 export const framedUrlOf = (tab: Tab) =>
   tab.state._tag === 'Shown' || isOpen(tab) ? urlOf(tab) : null;
 

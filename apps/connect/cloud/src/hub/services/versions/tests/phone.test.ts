@@ -47,6 +47,7 @@ it('installs the Hub the deploy serves beside the one it runs, then moves into i
     urlFor: () => Effect.succeed(''),
     useHub: (name) => Effect.sync(() => void used.push(name)),
     resetHub: Effect.void,
+    shown: Effect.void,
   } satisfies Local;
   const seen = await Effect.gen(function* () {
     const versions: Versions['Service'] = yield* onPhone(CONNECT, local);

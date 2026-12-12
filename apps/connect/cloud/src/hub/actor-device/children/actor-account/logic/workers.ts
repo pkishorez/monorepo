@@ -9,6 +9,7 @@ import {
   phonePlansOf,
   PLUGIN_TAB,
   planOf,
+  showsOwnScreen,
   soleHandsOf,
   soleHandOf,
 } from './shared/index.ts';
@@ -28,6 +29,10 @@ export const workers: WorkersOf<typeof AccountShape> = {
     each: soleHandsOf,
     run: (self, key) =>
       self.send({ _tag: 'LinkAppChosen', ...soleHandOf(key) }),
+  },
+  launched: {
+    while: showsOwnScreen,
+    run: () => Effect.flatMap(Phone, (phone) => phone.shown),
   },
   tapping: {
     run: (self) =>

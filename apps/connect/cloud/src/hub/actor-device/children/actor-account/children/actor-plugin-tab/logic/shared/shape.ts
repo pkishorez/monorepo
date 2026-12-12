@@ -3,6 +3,7 @@ import { Actor } from '@kestack/kabuki';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
 import { Frames } from '../../../../../../../services/frames/contract/index.ts';
 import { Pages } from '../../../../../../../services/pages/contract/index.ts';
+import { Phone } from '../../../../../../../services/phone/contract/index.ts';
 
 export const Standing = Schema.Literals([
   'running',
@@ -16,7 +17,7 @@ export type Standing = typeof Standing.Type;
 export const PluginTabShape = Actor.define('PluginTab', {
   description:
     'One app’s own page, drawn in a frame from its door, or on the phone from the copy the phone downloaded and keeps. It shows once the page has drawn, stays while another tab shows and while the app restarts, takes a new Version by itself, and says why when it can’t open',
-  requires: [Pages, Frames, Cloud],
+  requires: [Pages, Frames, Cloud, Phone],
   input: Schema.Struct({ plugin: Schema.String, account: Schema.String }),
   props: {
     title: Schema.String,

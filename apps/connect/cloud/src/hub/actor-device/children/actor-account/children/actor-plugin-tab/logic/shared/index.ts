@@ -1,6 +1,7 @@
 export {
   brokenOf,
   framedUrlOf,
+  hasSettled,
   isOpen,
   messageOf,
   noteOf,

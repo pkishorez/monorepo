@@ -4,6 +4,7 @@ export {
   currentTabOf,
   isFilled,
   isListed,
+  showsOwnScreen,
   linkAppsOf,
   listingOf,
   OFFLINE,

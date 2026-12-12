@@ -6,6 +6,7 @@ import {
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Network } from '../../services/network/contract/index.ts';
 import { Pages } from '../../services/pages/contract/index.ts';
+import { Phone } from '../../services/phone/contract/index.ts';
 import { backTo, type DeviceShape, type Who } from './shared/index.ts';
 
 const RECHECK_EVERY = '5 seconds';
@@ -61,6 +62,10 @@ const recheck = () =>
 
 export const checkingWorkers: WorkersOf<typeof DeviceShape, 'Checking'> = {
   recheck: { run: recheck },
+};
+
+export const signingInWorkers: WorkersOf<typeof DeviceShape, 'SigningIn'> = {
+  launched: { run: () => Effect.flatMap(Phone, (phone) => phone.shown) },
 };
 
 export const signedInWorkers: WorkersOf<typeof DeviceShape, 'SignedIn'> = {

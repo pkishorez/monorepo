@@ -6,7 +6,8 @@ import {
 } from '../../../../../../services/frames/contract/index.ts';
 import { Cloud } from '../../../../../../services/cloud/contract/index.ts';
 import { Pages } from '../../../../../../services/pages/contract/index.ts';
-import { isOpen, type PluginTabShape } from './shared/index.ts';
+import { Phone } from '../../../../../../services/phone/contract/index.ts';
+import { hasSettled, isOpen, type PluginTabShape } from './shared/index.ts';
 
 const ANSWER_WITHIN = '20 seconds';
 
@@ -141,6 +142,10 @@ const hear =
   };
 
 export const workers: WorkersOf<typeof PluginTabShape> = {
+  launched: {
+    while: hasSettled,
+    run: () => Effect.flatMap(Phone, (phone) => phone.shown),
+  },
   forget: {
     while: ({ model, props }) =>
       model.refused !== null && props.standing !== 'failed',

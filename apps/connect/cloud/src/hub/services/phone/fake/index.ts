@@ -233,6 +233,7 @@ export const phone = Fake.make({
             ),
           })),
         tapped: Stream.empty,
+        shown: Effect.void,
       }),
     ),
 });

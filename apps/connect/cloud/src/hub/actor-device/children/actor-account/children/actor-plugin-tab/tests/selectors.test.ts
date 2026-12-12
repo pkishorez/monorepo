@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   brokenOf,
   framedUrlOf,
+  hasSettled,
   isOpen,
   messageOf,
 } from '../logic/shared/index.ts';
@@ -13,6 +14,18 @@ const tab = (standing: Standing) => ({
 });
 
 describe('a plugin tab', () => {
+  it('lets the phone take its launch screen away once its page drew or it has something to say, and not while it opens', () => {
+    const at = (state: Parameters<typeof hasSettled>[0]['state']) =>
+      hasSettled({ state });
+    expect(at({ _tag: 'Finding' })).toBe(false);
+    expect(at({ _tag: 'Installing' })).toBe(false);
+    expect(at({ _tag: 'Loading', url: 'u', heard: true })).toBe(false);
+    expect(at({ _tag: 'Shown', url: 'u' })).toBe(true);
+    expect(at({ _tag: 'Failed', url: 'u', why: 'no' })).toBe(true);
+    expect(at({ _tag: 'NotInstalled', why: 'no' })).toBe(true);
+    expect(at({ _tag: 'Unreachable' })).toBe(true);
+  });
+
   it('opens its page while a Computer runs it', () => {
     expect(isOpen(tab('running'))).toBe(true);
     expect(messageOf(tab('running'))).toBeNull();

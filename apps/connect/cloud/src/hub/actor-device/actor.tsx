@@ -9,6 +9,7 @@ import {
   signedInUpdates,
   signedInWorkers,
   signingInUpdates,
+  signingInWorkers,
   updates,
   workers,
 } from './logic/index.ts';
@@ -23,7 +24,7 @@ export const Device = DeviceShape.build({
   provides: { capabilities: [Listing], layer: () => Replicas.layer([Listing]) },
   states: {
     Checking: { workers: checkingWorkers },
-    SigningIn: { on: signingInUpdates },
+    SigningIn: { on: signingInUpdates, workers: signingInWorkers },
     SignedIn: {
       on: signedInUpdates,
       workers: signedInWorkers,

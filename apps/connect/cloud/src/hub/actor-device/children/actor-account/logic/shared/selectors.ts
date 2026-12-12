@@ -397,6 +397,10 @@ export const currentTabOf = (account: Account): string => {
     : COMPUTERS_TAB;
 };
 
+export const showsOwnScreen = (account: Account) =>
+  listingOf(account)._tag !== 'Loading' &&
+  !currentTabOf(account).startsWith(PLUGIN_TAB);
+
 export const isFilled = (account: Account) =>
   account.model.filled.includes(currentTabOf(account));
 

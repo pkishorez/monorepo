@@ -65,6 +65,7 @@ const browserLayer = Layer.effect(
       keepAccounts: () => Effect.void,
       keepComputers: () => Effect.void,
       tapped: Stream.empty,
+      shown: Effect.void,
     });
   }),
 );
@@ -82,7 +83,7 @@ const phoneLayer = Layer.effect(
     yield* LiveStatus;
     const notifications = yield* Notifications;
     const target = yield* ShareTarget;
-    const { connect } = yield* Place;
+    const { connect, phone } = yield* Place;
     const feel = feelOver(yield* haptics.support);
     const shareSupport = yield* target.support;
     const downloadSupport = yield* downloads.support;
@@ -306,6 +307,7 @@ const phoneLayer = Layer.effect(
                 now._tag === 'Ready' ? now.tapped : Stream.empty,
               ),
             ),
+      shown: phone === null ? Effect.void : phone.shown,
     });
   }),
 );
