@@ -59,39 +59,3 @@ jobs:
         env:
           NPM_CONFIG_REGISTRY: https://registry.npmjs.org
           NPM_CONFIG_PROVENANCE: true
-
-      # Official Connect Plugins are private packages: changesets versions
-      # them but publishes nothing. Each one whose version has no GitHub
-      # Release yet gets one, tagged <plugin>@<version> with the asset
-      # <plugin>-<version>.tgz, which is what ke-connect takes from
-      # github.com/pkishorez/monorepo#<plugin>.
-      - name: Release official Connect Plugins
-        if: steps.changesets.outputs.hasChangesets == 'false'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          for folder in apps/connect/plugins/*/; do
-            [ -f "${folder}package.json" ] || continue
-            plugin=$(basename "$folder")
-            version=$(node -p "require('./${folder}package.json').version")
-            tag="${plugin}@${version}"
-            if [ "$version" = "0.0.0" ]; then
-              echo "${plugin} is not versioned yet"
-              continue
-            fi
-            if gh release view "$tag" > /dev/null 2>&1; then
-              echo "${tag} is released already"
-              continue
-            fi
-            node apps/connect/cli/bin/ke-connect.mjs build "$folder" --tgz
-            named=$(node -p "require('./${folder}dist/package/plugin.json').name")
-            if [ "$named" != "$plugin" ]; then
-              echo "${folder} builds the Plugin ${named}, not ${plugin}" >&2
-              exit 1
-            fi
-            gh release create "$tag" "${folder}dist/${plugin}-${version}.tgz" \
-              --target "$GITHUB_SHA" \
-              --title "$tag" \
-              --notes "The ${plugin} Plugin for Connect, version ${version}. What changed: ${folder}CHANGELOG.md" \
-              --latest=false
-          done

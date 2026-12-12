@@ -2,9 +2,9 @@ name: 🚀 deploy:connect
 
 # Connect as one Worker, from apps/connect/cloud: the Hub and its API on
 # connect.<zone>, every Plugin's door on *-plugin.<zone> (on a PR,
-# *-plugin-pr<N>.<zone>), and its database. Connect's own Plugins ship as
-# GitHub Releases, not through this deploy, and no account gets them until
-# it adds them.
+# *-plugin-pr<N>.<zone>), and its database. Connect's own Plugins ship with
+# this deploy, in the release list its Cloud serves, and no Computer gets one
+# until its User adds it there.
 #
 # A pull request gets its own, at pr<N>-connect.kishore.app, signed in
 # through the production Auth Worker; `pnpm dev:pr` runs that branch's
@@ -102,7 +102,8 @@ jobs:
       # request on, so `pnpm dev:pr` can tell the preview runs what it runs.
       CONNECT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     permissions:
-      contents: read
+      # Production publishes each app as a GitHub Release.
+      contents: write
       issues: write
       pull-requests: write
     steps:
@@ -159,6 +160,29 @@ jobs:
             "https://api.cloudflare.com/client/v4/zones?name=kishore.app" | jq -r '.result[0].id')
           [ -n "$id" ] && [ "$id" != null ] || { echo "::error::No kishore.app zone for this token" >&2; exit 1; }
           echo "CONNECT_ZONE_ID=$id" >> "$GITHUB_ENV"
+
+      # Connect's own apps ship with the deploy: each is built, named by the
+      # hash of what it built to, and listed in the release list this Cloud
+      # serves. A preview keeps the archives itself, as static files under
+      # /releases; production publishes them as GitHub Releases, and refuses
+      # to deploy an app whose releases.json does not end at what it builds to.
+      - name: Release Connect's apps for a preview
+        if: env.STAGE != 'prod'
+        run: |
+          node apps/connect/cli/bin/ke-connect.mjs releases apps/connect/plugins \
+            --out apps/connect/cloud/public/releases --base-url /releases
+          echo "CONNECT_RELEASES=public/releases/releases.json" >> "$GITHUB_ENV"
+
+      - name: Release Connect's apps
+        if: env.STAGE == 'prod'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          out="$RUNNER_TEMP/connect-releases"
+          node apps/connect/cli/bin/ke-connect.mjs releases apps/connect/plugins \
+            --out "$out" --github "${{ github.repository }}" --require-logged
+          .github/scripts/connect-app-releases.sh "$out"
+          echo "CONNECT_RELEASES=$out/releases.json" >> "$GITHUB_ENV"
 
       - name: Bootstrap Alchemy state store
         run: pnpm -C apps/connect/cloud exec alchemy state bootstrap --backend cloudflare
