@@ -50,10 +50,25 @@ export const copyKeysPlaying = (data: Data): ReadonlyArray<string> => {
   return copy === null ? [] : [copy];
 };
 
-export const srcOf = (data: Data) => {
+export const streamArgsOf = (data: Data) => {
+  const playing = playingOf(data);
+  return {
+    computer: data.model.computer,
+    url: playing?.copy === null ? playing.url : null,
+  };
+};
+
+export const srcOf = (
+  data: Data & Pick<InstanceOf<typeof OpenedShape>, 'data'>,
+) => {
   const playing = playingOf(data);
   if (playing === null) return null;
-  if (playing.copy === null) return playing.url;
+  if (playing.copy === null) {
+    const streamed = data.data.streamed.value;
+    return streamed !== null && streamed.url === playing.url
+      ? streamed.src
+      : null;
+  }
   return data.model.file?.key === playing.copy ? data.model.file.src : null;
 };
 

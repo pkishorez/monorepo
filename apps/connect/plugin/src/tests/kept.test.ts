@@ -154,6 +154,39 @@ describe('keeping a file on this device', () => {
     expect(failed.why).toBe('This browser can’t keep files');
   });
 
+  it('links a file by its door path on the web, and by a signed link on a page the app serves', async () => {
+    const asked: Array<{ path: string; body: string }> = [];
+    const place = {
+      computer: 'my mac',
+      folder: ['x'],
+      directory: async () => null,
+      writer: () => null,
+      host: () => null,
+      fetch: async (path: string, init?: RequestInit) => {
+        asked.push({ path, body: String(init?.body) });
+        return Response.json({
+          url: 'https://library-plugin.example/connect/file/t.s',
+          until: 1,
+        });
+      },
+    };
+    expect(await Effect.runPromise(keeperAt(place).link('talks/a b.mp4'))).toBe(
+      '/c/my%20mac/files/talks/a%20b.mp4',
+    );
+    expect(asked).toEqual([]);
+    expect(
+      await Effect.runPromise(
+        keeperAt({ ...place, onLocalPage: true }).link('talks/a b.mp4'),
+      ),
+    ).toBe('https://library-plugin.example/connect/file/t.s');
+    expect(asked).toEqual([
+      {
+        path: '/connect/link',
+        body: JSON.stringify({ computer: 'my mac', path: 'talks/a b.mp4' }),
+      },
+    ]);
+  });
+
   it('in the apps, asks the phone to download a signed link, then moves it in pieces from where a killed page stopped, and lets the phone forget it', async () => {
     const { files, writer, folder } = disk();
     const body = bytes(PIECE * 2 + 5);

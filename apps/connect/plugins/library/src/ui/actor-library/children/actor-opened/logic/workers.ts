@@ -9,6 +9,7 @@ import {
   copyKeysPlaying,
   type OpenedShape,
   type Read,
+  type Streamed,
 } from './shared/index.ts';
 
 const library = Plugin.client(LibraryPlugin);
@@ -52,6 +53,22 @@ export const readNotes = ({
       Option.isSome(found) ? { notes: found.value, why: null } : UNREAD,
     );
   });
+
+export const linkStream = ({
+  args: { computer, url },
+  set,
+}: {
+  readonly args: { readonly computer: string; readonly url: string | null };
+  readonly set: (value: Streamed | null) => Effect.Effect<void>;
+}) =>
+  url === null
+    ? set(null)
+    : Effect.flatMap(Offline, (offline) =>
+        offline.link({ computer, url }),
+      ).pipe(
+        Effect.orElseSucceed(() => url),
+        Effect.flatMap((src) => set({ url, src })),
+      );
 
 export const workers: WorkersOf<typeof OpenedShape> = {
   opening: {

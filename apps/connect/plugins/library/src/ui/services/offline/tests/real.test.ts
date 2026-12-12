@@ -59,6 +59,7 @@ const keeper = (ending: Ending = 'kept') => {
           now.filter((each) => each.key !== key),
         ),
       ),
+    link: (path) => Effect.succeed(`https://door.example/link/${path}`),
   };
   return { at, asked, dropped, list };
 };
@@ -127,6 +128,23 @@ describe('offline copies kept through the kit', () => {
     expect(failed.why).toBe('cut off');
     expect(dropped).toEqual(['a:1']);
     expect(copies).toEqual([]);
+  });
+
+  it('streams a video by the link the kit gives its file, and leaves any other address as it is', async () => {
+    const { at } = keeper();
+    const link = (url: string) =>
+      run(
+        at,
+        Effect.flatMap(Offline, (offline) =>
+          offline.link({ computer: 'pc', url }),
+        ),
+      );
+    expect(await link('/c/pc/files/items/a%201.mp4')).toBe(
+      'https://door.example/link/items/a 1.mp4',
+    );
+    expect(await link('https://videos.example/a.mp4')).toBe(
+      'https://videos.example/a.mp4',
+    );
   });
 
   it('refuses a video that has no file on its Computer', async () => {

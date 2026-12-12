@@ -1,3 +1,3 @@
 export { init, updates } from './updates.ts';
-export { readNotes, workers } from './workers.ts';
-export { OpenedShape, readArgsOf } from './shared/index.ts';
+export { linkStream, readNotes, workers } from './workers.ts';
+export { OpenedShape, readArgsOf, streamArgsOf } from './shared/index.ts';

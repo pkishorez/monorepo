@@ -1,9 +1,9 @@
 import { Effect, SubscriptionRef } from 'effect';
-import { type Keeper, KeepFailed, type KeptFile } from './kept.js';
+import { filesUrl, type Keeper, KeepFailed, type KeptFile } from './kept.js';
 
 const FAKE_SIZE = 48_000;
 
-export const memoryKeeper = (): Keeper => {
+export const memoryKeeper = (computer: string): Keeper => {
   const list = Effect.runSync(
     SubscriptionRef.make<ReadonlyArray<KeptFile>>([]),
   );
@@ -38,5 +38,6 @@ export const memoryKeeper = (): Keeper => {
       SubscriptionRef.update(list, (now) =>
         now.filter((each) => each.key !== key),
       ),
+    link: (path) => Effect.succeed(filesUrl(computer, path)),
   };
 };

@@ -62,6 +62,7 @@ export interface Keeper {
   readonly kept: Stream.Stream<ReadonlyArray<KeptFile>>;
   readonly get: (key: string) => Effect.Effect<File, KeepFailed>;
   readonly drop: (key: string) => Effect.Effect<void>;
+  readonly link: (path: string) => Effect.Effect<string, KeepFailed>;
 }
 
 export interface Place {
@@ -71,8 +72,12 @@ export interface Place {
   readonly writer: () => Writer | null;
   readonly host: () => HostService | null;
   readonly fetch: DoorFetch;
+  readonly onLocalPage?: boolean | undefined;
   readonly reachable?: Stream.Stream<boolean> | undefined;
 }
+
+export const filesUrl = (computer: string, path: string) =>
+  `/c/${encodeURIComponent(computer)}/files/${encodedPath(path)}`;
 
 const whyOf = (cause: unknown) =>
   cause instanceof Error ? cause.message : String(cause);
@@ -205,17 +210,14 @@ export const keeperAt = (place: Place): Keeper => {
       record.version === undefined
         ? 0
         : await writer.size(place.folder, record.file);
-    const response = await place.fetch(
-      `/c/${encodeURIComponent(place.computer)}/files/${encodedPath(record.path)}`,
-      {
-        credentials: 'include',
-        signal,
-        headers:
-          written > 0 && record.version !== undefined
-            ? { range: `bytes=${written}-`, 'if-range': record.version }
-            : {},
-      },
-    );
+    const response = await place.fetch(filesUrl(place.computer, record.path), {
+      credentials: 'include',
+      signal,
+      headers:
+        written > 0 && record.version !== undefined
+          ? { range: `bytes=${written}-`, 'if-range': record.version }
+          : {},
+    });
     if (response.status === 416 && totalOf(response.headers, 416) === written)
       return finish(folder, writer, record, written);
     if (!response.ok || response.body === null) {
@@ -621,5 +623,12 @@ export const keeperAt = (place: Place): Keeper => {
         }),
       ),
     drop: (key) => Effect.promise(() => dropFiles(key).catch(() => undefined)),
+    link: (path) =>
+      place.onLocalPage === true
+        ? Effect.tryPromise({
+            try: () => askLink(path),
+            catch: (cause) => new KeepFailed({ why: whyOf(cause) }),
+          })
+        : Effect.succeed(filesUrl(place.computer, path)),
   };
 };

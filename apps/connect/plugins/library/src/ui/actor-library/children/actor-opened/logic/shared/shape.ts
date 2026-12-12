@@ -19,6 +19,12 @@ export const Read = Schema.Struct({
 });
 export type Read = typeof Read.Type;
 
+export const Streamed = Schema.Struct({
+  url: Schema.String,
+  src: Schema.String,
+});
+export type Streamed = typeof Streamed.Type;
+
 export const OpenedShape = Actor.define('Opened', {
   description:
     'One item of the Library, opened: a video plays, the short version when there is one, beside its summary, transcript and cuts; a bookmark is its own page, or its text where its site does not allow that, with its summary and text in a drawer over it.',
@@ -37,6 +43,7 @@ export const OpenedShape = Actor.define('Opened', {
   },
   data: {
     read: { schema: Schema.NullOr(Read), initial: null },
+    streamed: { schema: Schema.NullOr(Streamed), initial: null },
   },
   message: {
     TabPicked: Schema.Struct({ tab: Tab }).annotate({

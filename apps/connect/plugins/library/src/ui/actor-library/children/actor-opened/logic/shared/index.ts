@@ -5,7 +5,8 @@ export {
   playingOf,
   readArgsOf,
   srcOf,
+  streamArgsOf,
   tabOf,
   tabsOf,
 } from './selectors.ts';
-export type { Read } from './shape.ts';
+export type { Read, Streamed } from './shape.ts';

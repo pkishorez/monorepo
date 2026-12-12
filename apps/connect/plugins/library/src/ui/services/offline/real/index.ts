@@ -101,6 +101,15 @@ export const layer = Layer.effect(
             Effect.mapError(({ why }) => new OfflineFailed({ why })),
           ),
       close: (src) => Effect.sync(() => URL.revokeObjectURL(src)),
+      link: ({ computer, url }) => {
+        const path = pathOf(computer, url);
+        return path === null
+          ? Effect.succeed(url)
+          : files
+              .at(computer)
+              .link(path)
+              .pipe(Effect.mapError(({ why }) => new OfflineFailed({ why })));
+      },
     };
   }),
 );

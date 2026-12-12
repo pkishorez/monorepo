@@ -98,6 +98,7 @@ export const fakeOffline = (
     open: ({ key }) => Effect.as(here(device, key), `blob:fake/${key}`),
     read: ({ key }) => Effect.as(here(device, key), FAKE_TEXT),
     close: () => Effect.void,
+    link: ({ url }) => Effect.succeed(url),
   });
 
 export interface FakeDevice {

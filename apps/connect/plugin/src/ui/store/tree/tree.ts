@@ -10,6 +10,7 @@ import { ESchema } from '@kestack/std-toolkit/eschema';
 import type { Store } from '@kestack/std-toolkit/replica';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { SqliteStore } from '@kestack/std-toolkit/replica/sqlite';
+import { isLocalPage } from '@kestack/connect-protocol/frame';
 import {
   type FilesAt,
   type FilesService,
@@ -102,6 +103,9 @@ const opfsFiles = (
             writer: writerHere,
             host: () => host,
             fetch: host === null ? directFetch : host.fetch,
+            onLocalPage:
+              globalThis.location !== undefined &&
+              isLocalPage(globalThis.location.href),
             reachable: reachable?.(computer),
           }),
         };
@@ -120,7 +124,10 @@ const memoryFiles = (): FilesService => {
       if (found === undefined)
         made.set(
           computer,
-          (found = { directory: Effect.succeed(null), ...memoryKeeper() }),
+          (found = {
+            directory: Effect.succeed(null),
+            ...memoryKeeper(computer),
+          }),
         );
       return found;
     },
