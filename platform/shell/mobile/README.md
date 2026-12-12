@@ -48,6 +48,8 @@ pnpm add @kestack/web-platform @capacitor/app
 | `offlinePage`     | The page a shell shows when its first launch finds no network.            |
 | `indexPage`       | The `index.html` Capacitor requires in its web folder, never shown.       |
 | `WEB_DIR`         | Where the shell's own pages are written, beside the app's `package.json`. |
+| `ownPages`        | Whether the shells start from the app's own pages (`mobile.pages`).       |
+| `shellJson`       | The `shell.json` written beside those pages, naming the site.             |
 
 The `kestack-mobile` command is the usual way in; these are what it writes.
 
@@ -81,3 +83,33 @@ SHELL_URL=https://pr12-notes.example.app pnpm kestack-mobile sync
 - The shells load `--url`, else `SHELL_URL`, else the config's `url`.
 - `capacitor.config.json` and `.shell/` are written each time; keep them out of git.
 - Raise `build` with every native change, and `minBuild` once that build is in the stores.
+
+### Start from the app's own pages
+
+An app that downloads its pages and serves them itself, such as with
+`@kestack/plugin-local-pages`, names a folder of its own pages instead of
+loading the live site:
+
+```ts
+export default defineShell({
+  id: 'app.example.notes',
+  name: 'Notes',
+  url: 'https://notes.example.app',
+  build: 1,
+  minBuild: 1,
+  mobile: { pages: 'web', allowNavigation: ['auth.example.app'] },
+});
+```
+
+```sh
+pnpm kestack-mobile patch         # once: takes WKAppBoundDomains out of Info.plist
+pnpm kestack-mobile sync          # copies web/ and writes web/shell.json beside it
+```
+
+- `sync` copies the folder into `.shell/mobile/` and writes `shell.json`
+  with the URL (`--url`, `SHELL_URL` or `url`), so the page knows the site.
+- The config gets no `server.url` and no `limitsNavigationsToAppBoundDomains`,
+  and `sync` refuses an `Info.plist` with `WKAppBoundDomains`: either stops
+  WebKit loading custom schemes. iOS then runs no service worker.
+- The page may navigate to the site's host and `allowNavigation`'s; anywhere
+  else opens outside the app.

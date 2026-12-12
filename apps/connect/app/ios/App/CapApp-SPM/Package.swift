@@ -18,6 +18,7 @@ let package = Package(
         .package(name: "KestackPluginAuthSession", path: "../../../node_modules/@kestack/plugin-auth-session"),
         .package(name: "KestackPluginBackgroundDownload", path: "../../../node_modules/@kestack/plugin-background-download"),
         .package(name: "KestackPluginLiveStatus", path: "../../../node_modules/@kestack/plugin-live-status"),
+        .package(name: "KestackPluginLocalPages", path: "../../../node_modules/@kestack/plugin-local-pages"),
         .package(name: "KestackPluginShareTarget", path: "../../../node_modules/@kestack/plugin-share-target")
     ],
     targets: [
@@ -31,6 +32,7 @@ let package = Package(
                 .product(name: "KestackPluginAuthSession", package: "KestackPluginAuthSession"),
                 .product(name: "KestackPluginBackgroundDownload", package: "KestackPluginBackgroundDownload"),
                 .product(name: "KestackPluginLiveStatus", package: "KestackPluginLiveStatus"),
+                .product(name: "KestackPluginLocalPages", package: "KestackPluginLocalPages"),
                 .product(name: "KestackPluginShareTarget", package: "KestackPluginShareTarget")
             ]
         )

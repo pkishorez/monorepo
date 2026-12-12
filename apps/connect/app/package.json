@@ -2,7 +2,7 @@
   "name": "@kestack/connect-app",
   "version": "0.0.0",
   "private": true,
-  "description": "Connect's iOS and Android apps: native shells that load the live Hub, so every app's frame keeps its offline data, made from one shell.config.ts",
+  "description": "Connect's iOS and Android apps: native shells that download the Hub and every app's pages and serve them from the phone, made from one shell.config.ts",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -25,6 +25,7 @@
     "@kestack/plugin-background-download": "workspace:*",
     "@kestack/plugin-haptics": "workspace:*",
     "@kestack/plugin-live-status": "workspace:*",
+    "@kestack/plugin-local-pages": "workspace:*",
     "@kestack/plugin-notifications": "workspace:*",
     "@kestack/plugin-share-target": "workspace:*",
     "@kestack/web-platform": "workspace:*"

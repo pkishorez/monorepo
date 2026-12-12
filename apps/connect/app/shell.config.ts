@@ -4,6 +4,7 @@ export default defineShell({
   id: 'app.kishore.connect',
   name: 'Connect',
   url: 'https://connect.kishore.app',
-  build: 2,
+  build: 3,
   minBuild: 1,
+  mobile: { pages: 'web', allowNavigation: ['auth.kishore.app'] },
 });

@@ -18,6 +18,24 @@ export interface DesktopShellConfig {
   readonly category?: string;
 }
 
+/** Optional settings for the mobile shells (`@kestack/mobile-shell`). */
+export interface MobileShellConfig {
+  /**
+   * A folder of the app's own pages that the mobile shells start from, in place of `url`.
+   *
+   * Its `index.html` comes first, with `shell.json` beside it naming the
+   * site. No `server.url` and no App-Bound Domains, so it can frame custom
+   * schemes, and iOS runs no service worker. See docs/shell.md.
+   */
+  readonly pages?: string;
+  /**
+   * Other hosts the page may navigate to inside the shell, such as `*.example.app`.
+   *
+   * Anywhere else opens outside the app.
+   */
+  readonly allowNavigation?: ReadonlyArray<string>;
+}
+
 /** An app's shells: what every one of them, mobile and desktop, is made from. */
 export interface ShellConfig {
   /**
@@ -53,6 +71,8 @@ export interface ShellConfig {
   readonly updateUrl?: string;
   /** Optional desktop-specific window, permission, and packaging settings. */
   readonly desktop?: DesktopShellConfig;
+  /** Optional mobile-specific settings: the shells' own pages and where they may go. */
+  readonly mobile?: MobileShellConfig;
 }
 
 const ID = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*)+$/;
@@ -91,6 +111,21 @@ export const defineShell = (config: ShellConfig): ShellConfig => {
     throw new Error(
       `defineShell: updateUrl "${config.updateUrl}" must be https.`,
     );
+  const pages = config.mobile?.pages;
+  if (
+    pages !== undefined &&
+    (pages === '' ||
+      pages.startsWith('/') ||
+      pages.split(/[\\/]/).includes('..'))
+  )
+    throw new Error(
+      `defineShell: mobile.pages "${pages}" must be a folder inside the app, such as "web".`,
+    );
+  for (const host of config.mobile?.allowNavigation ?? [])
+    if (!/^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(host))
+      throw new Error(
+        `defineShell: mobile.allowNavigation "${host}" must be a host, such as auth.example.app or *.example.app.`,
+      );
   if (config.desktop !== undefined) {
     checkDimension('width', config.desktop.width);
     checkDimension('height', config.desktop.height);

@@ -50,11 +50,6 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
-	<key>WKAppBoundDomains</key>
-	<array>
-		<string>kishore.app</string>
-		<string>kishore.computer</string>
-	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

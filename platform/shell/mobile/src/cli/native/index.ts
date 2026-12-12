@@ -12,6 +12,7 @@ export {
 
 export type {
   CollectedNativeRequirements,
+  IosPages,
   RequiredPermission,
   RequiredPlistKey,
 } from './native.ts';

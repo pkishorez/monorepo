@@ -1,5 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,6 +19,8 @@ import {
   capacitorConfig,
   indexPage,
   offlinePage,
+  ownPages,
+  shellJson,
   WEB_DIR,
 } from './capacitor/index.ts';
 import {
@@ -101,13 +110,28 @@ const updateIfPresent = (path: string, change: (text: string) => string) => {
   return false;
 };
 
+const iosPages = (shell: ShellConfig) => (ownPages(shell) ? 'own' : 'live');
+
 const writeCapacitorFiles = (root: string, shell: ShellConfig, url: string) => {
   write(
     join(root, 'capacitor.config.json'),
     `${JSON.stringify(capacitorConfig(shell, url), null, 2)}\n`,
   );
-  write(join(root, WEB_DIR, 'index.html'), indexPage(shell));
-  write(join(root, WEB_DIR, 'offline.html'), offlinePage(shell, url));
+  const web = join(root, WEB_DIR);
+  const pages = shell.mobile?.pages;
+  if (pages === undefined) {
+    write(join(web, 'index.html'), indexPage(shell));
+    write(join(web, 'offline.html'), offlinePage(shell, url));
+    return;
+  }
+  const from = join(root, pages);
+  if (!existsSync(join(from, 'index.html')))
+    fail(
+      `mobile.pages is "${pages}", but ${from} has no index.html for the shells to start from.`,
+    );
+  rmSync(web, { recursive: true, force: true });
+  cpSync(from, web, { recursive: true });
+  write(join(web, 'shell.json'), shellJson(shell, url));
 };
 
 const verifyDeps = (root: string): ReadonlyArray<PluginPackageInfo> => {
@@ -156,6 +180,7 @@ const patchProjects = (
           url,
           shell,
           requirements.iosPlistKeys.map((each) => each.key),
+          iosPages(shell),
         ),
       )
     )
@@ -191,7 +216,7 @@ const stampAndCheck = (
       stampIos(text, shell),
     );
     updateIfPresent(join(ios, 'App/Info.plist'), (text) => {
-      checkIosPlist(text, url, requirements.iosPlistKeys);
+      checkIosPlist(text, url, requirements.iosPlistKeys, iosPages(shell));
       return text;
     });
   }
@@ -273,7 +298,11 @@ const sync = async (args: ReadonlyArray<string>) => {
   const plugins = handleNativeError(() => verifyDeps(root));
   writeCapacitorFiles(root, shell, url);
   handleNativeError(() => stampAndCheck(root, shell, url, plugins));
-  console.log(`kestack-mobile: ${shell.name} ${shell.build} loads ${url}`);
+  console.log(
+    ownPages(shell)
+      ? `kestack-mobile: ${shell.name} ${shell.build} starts from ${shell.mobile?.pages}/ for ${url}`
+      : `kestack-mobile: ${shell.name} ${shell.build} loads ${url}`,
+  );
   capacitor(root, ['sync']);
 };
 

@@ -233,4 +233,18 @@ describe('iOS', () => {
     expect(appended).toContain('<string>example.app</string>');
     expect(patchIosPlist(appended, shell.url, shell, [])).toBe(appended);
   });
+
+  it('takes App-Bound Domains out of Info.plist when the shell starts from its own pages', () => {
+    const raw = `<plist version="1.0">\n<dict>\n\t<key>CFBundleName</key>\n\t<string>Notes</string>\n\t<key>WKAppBoundDomains</key>\n\t<array>\n\t\t<string>example.app</string>\n\t</array>\n\t<key>UILaunchStoryboardName</key>\n\t<string>LaunchScreen</string>\n</dict>\n</plist>\n`;
+    expect(() => checkIosPlist(raw, shell.url, [], 'own')).toThrow(
+      /custom schemes/,
+    );
+    const patched = patchIosPlist(raw, shell.url, shell, [], 'own');
+    expect(patched).not.toContain('WKAppBoundDomains');
+    expect(patched).toContain(
+      '<string>Notes</string>\n\t<key>UILaunchStoryboardName</key>',
+    );
+    expect(() => checkIosPlist(patched, shell.url, [], 'own')).not.toThrow();
+    expect(patchIosPlist(patched, shell.url, shell, [], 'own')).toBe(patched);
+  });
 });

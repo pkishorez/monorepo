@@ -21,5 +21,8 @@ project(':kestack-plugin-background-download').projectDir = new File('../node_mo
 include ':kestack-plugin-live-status'
 project(':kestack-plugin-live-status').projectDir = new File('../node_modules/@kestack/plugin-live-status/android')
 
+include ':kestack-plugin-local-pages'
+project(':kestack-plugin-local-pages').projectDir = new File('../node_modules/@kestack/plugin-local-pages/android')
+
 include ':kestack-plugin-share-target'
 project(':kestack-plugin-share-target').projectDir = new File('../node_modules/@kestack/plugin-share-target/android')

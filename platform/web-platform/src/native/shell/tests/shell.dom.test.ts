@@ -30,8 +30,22 @@ describe('defineShell', () => {
     [{ minBuild: 4 }, /minBuild/],
     [{ updateUrl: 'http://notes.example.app/download' }, /updateUrl/],
     [{ desktop: { width: 0 } }, /desktop\.width/],
+    [{ mobile: { pages: '../web' } }, /mobile\.pages/],
+    [{ mobile: { pages: '/srv/web' } }, /mobile\.pages/],
+    [{ mobile: { allowNavigation: ['https://auth.example.app'] } }, /host/],
   ])('refuses %o', (change, message) => {
     expect(() => defineShell({ ...valid, ...change })).toThrow(message);
+  });
+
+  it('accepts the mobile shells’ own pages and the hosts they may go to', () => {
+    const own = {
+      ...valid,
+      mobile: {
+        pages: 'web',
+        allowNavigation: ['auth.example.app', '*.example.app'],
+      },
+    };
+    expect(defineShell(own)).toBe(own);
   });
 
   it('accepts optional icon, updateUrl, and desktop settings', () => {

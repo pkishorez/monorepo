@@ -216,16 +216,26 @@ const escapeXml = (text: string) =>
       })[char]!,
   );
 
+const BOUND_BLOCK =
+  /\s*<key>WKAppBoundDomains<\/key>\s*<array>[\s\S]*?<\/array>/;
+
+export type IosPages = 'live' | 'own';
+
 export const checkIosPlist = (
   plist: string,
   url: string,
   plistKeys: ReadonlyArray<RequiredPlistKey> = [],
+  pages: IosPages = 'live',
 ): void => {
   const host = new URL(url).hostname;
   const bound = boundDomains(plist).some(
     (domain) => host === domain || host.endsWith(`.${domain}`),
   );
-  if (!bound)
+  if (pages === 'own' && BOUND_BLOCK.test(plist))
+    throw new NativeProjectError(
+      'ios/App/App/Info.plist: WKAppBoundDomains is set, but the shell starts from its own pages, and App-Bound Domains stop WebKit loading custom schemes. Run `kestack-mobile patch` or remove the WKAppBoundDomains key and its array.',
+    );
+  if (pages === 'live' && !bound)
     throw new NativeProjectError(
       `ios/App/App/Info.plist: WKAppBoundDomains does not cover ${host}, so the iOS shell would run no service worker there. Run \`kestack-mobile patch\` or add it (or a parent domain):
   <key>WKAppBoundDomains</key>
@@ -251,13 +261,14 @@ export const patchIosPlist = (
   url: string,
   shell: ShellConfig,
   plistKeys: ReadonlyArray<string> = [],
+  pages: IosPages = 'live',
 ): string => {
-  let result = plist;
+  let result = pages === 'own' ? plist.replace(BOUND_BLOCK, '') : plist;
   const host = new URL(url).hostname;
   const bound = boundDomains(result).some(
     (domain) => host === domain || host.endsWith(`.${domain}`),
   );
-  if (!bound) {
+  if (pages === 'live' && !bound) {
     const domain = appBoundDomainFor(url);
     const existing =
       /(<key>WKAppBoundDomains<\/key>\s*<array>[\s\S]*?)(<\/array>)/.exec(

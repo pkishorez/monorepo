@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="color-scheme" content="dark" />
+    <title>Connect</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font:
+          16px/1.5 system-ui,
+          -apple-system,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        padding: max(16px, env(safe-area-inset-top))
+          max(16px, env(safe-area-inset-right))
+          max(16px, env(safe-area-inset-bottom))
+          max(16px, env(safe-area-inset-left));
+        background: #0a0a0a;
+        color: #ededed;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      main {
+        width: 100%;
+        max-width: 22rem;
+        text-align: center;
+      }
+      h1 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin: 0 0 6px;
+      }
+      p {
+        margin: 0;
+        color: #a1a1a1;
+        font-size: 0.9375rem;
+        text-wrap: pretty;
+      }
+      .busy {
+        width: 20px;
+        height: 20px;
+        margin: 0 auto 20px;
+        border-radius: 50%;
+        border: 2px solid #2a2a2a;
+        border-top-color: #ededed;
+        animation: turn 0.8s linear infinite;
+      }
+      .failed {
+        color: oklch(0.76 0.12 22);
+        margin-top: 12px;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      button {
+        font: inherit;
+        font-weight: 500;
+        min-height: 44px;
+        margin-top: 24px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 999px;
+        background: #ededed;
+        color: #0a0a0a;
+        touch-action: manipulation;
+      }
+      button:active {
+        opacity: 0.8;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @keyframes turn {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .busy {
+          animation-duration: 2.4s;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main aria-live="polite">
+      <div class="busy" id="busy" aria-hidden="true"></div>
+      <h1 id="title">Connect</h1>
+      <p id="detail"></p>
+      <p class="failed" id="failed" hidden></p>
+      <button type="button" id="retry" hidden>Retry</button>
+    </main>
+    <script>
+      // The app's own first page. It installs the Hub's bundle from the site
+      // in shell.json and serves it as the app's pages (LocalPages.useHub),
+      // which reloads into the Hub. A Hub installed before is used at once,
+      // with no network: after an app update the first launch starts here.
+      const HUB = 'hub';
+      const $ = (id) => document.getElementById(id);
+
+      const show = ({ title, detail = '', failed, busy }) => {
+        $('title').textContent = title;
+        $('detail').textContent = detail;
+        $('failed').textContent = failed ?? '';
+        $('failed').hidden = failed === undefined;
+        $('retry').hidden = failed === undefined;
+        $('busy').hidden = !busy;
+      };
+
+      const call = (method, options = {}) => {
+        const native = window.Capacitor;
+        if (native?.nativePromise === undefined)
+          return Promise.reject(
+            new Error('This page runs only inside the Connect app.'),
+          );
+        return native.nativePromise('LocalPages', method, options);
+      };
+
+      const site = () =>
+        fetch('./shell.json', { cache: 'no-store' })
+          .then((response) => response.json())
+          .then((shell) => shell.url);
+
+      let running = false;
+      const start = async () => {
+        if (running) return;
+        running = true;
+        try {
+          const { pages } = await call('list');
+          if (pages.some((page) => page.name === HUB)) {
+            show({ title: 'Opening Connect', busy: true });
+            await call('useHub', { name: HUB });
+            return;
+          }
+          if (navigator.onLine === false) {
+            show({
+              title: 'Connect to the internet',
+              detail:
+                'Connect downloads itself once. After that it works offline.',
+              failed: 'This phone is offline.',
+            });
+            return;
+          }
+          show({
+            title: 'Setting up Connect',
+            detail: 'Downloading it to this phone, once.',
+            busy: true,
+          });
+          const url = await site();
+          await call('install', {
+            name: HUB,
+            manifestUrl: new URL('/connect/hub-bundle.json', url).href,
+          });
+          show({ title: 'Opening Connect', busy: true });
+          await call('useHub', { name: HUB });
+        } catch (error) {
+          show({
+            title: 'Connect could not set up',
+            detail: 'Nothing was changed. Try again when you are online.',
+            failed: error?.message || String(error),
+          });
+        } finally {
+          running = false;
+        }
+      };
+
+      $('retry').addEventListener('click', start);
+      window.addEventListener('online', () => {
+        if (!$('retry').hidden) start();
+      });
+      show({ title: 'Connect', busy: true });
+      start();
+    </script>
+  </body>
+</html>

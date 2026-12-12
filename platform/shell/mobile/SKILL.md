@@ -128,6 +128,13 @@ pnpm kestack-mobile patch               # idempotently add newly required manife
 pnpm kestack-mobile sync                # validate everything, stamp build, and run cap sync
 ```
 
+An app that serves its own pages (with `@kestack/plugin-local-pages`) sets
+`mobile: { pages: 'web' }` in `shell.config.ts`: the shells then start from
+`web/index.html` (with `web/shell.json` naming the site), with no
+`server.url` and no App-Bound Domains. Run `kestack-mobile patch` once to
+take `WKAppBoundDomains` out of `Info.plist`. `mobile.allowNavigation` lists
+other hosts the page may navigate to; anything else opens outside the app.
+
 To point the shells at a PR preview or local HTTPS server instead of
 `shell.url`, pass `--url` or set `SHELL_URL`:
 

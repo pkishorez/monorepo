@@ -2,13 +2,38 @@ import type { ShellConfig } from '@kestack/web-platform/shell/config';
 
 export const WEB_DIR = '.shell/mobile';
 
-export const capacitorConfig = (shell: ShellConfig, url: string) => ({
-  appId: shell.id,
-  appName: shell.name,
-  webDir: WEB_DIR,
-  server: { url, errorPath: 'offline.html' },
-  ios: { limitsNavigationsToAppBoundDomains: true },
-});
+export const ownPages = (shell: ShellConfig): boolean =>
+  shell.mobile?.pages !== undefined;
+
+const allowNavigation = (shell: ShellConfig, url: string) => {
+  const hosts = shell.mobile?.allowNavigation ?? [];
+  if (!ownPages(shell))
+    return hosts.length > 0 ? { allowNavigation: hosts } : {};
+  return { allowNavigation: [new URL(url).hostname, ...hosts] };
+};
+
+export const capacitorConfig = (shell: ShellConfig, url: string) =>
+  ownPages(shell)
+    ? {
+        appId: shell.id,
+        appName: shell.name,
+        webDir: WEB_DIR,
+        server: allowNavigation(shell, url),
+      }
+    : {
+        appId: shell.id,
+        appName: shell.name,
+        webDir: WEB_DIR,
+        server: {
+          url,
+          errorPath: 'offline.html',
+          ...allowNavigation(shell, url),
+        },
+        ios: { limitsNavigationsToAppBoundDomains: true },
+      };
+
+export const shellJson = (shell: ShellConfig, url: string) =>
+  `${JSON.stringify({ id: shell.id, name: shell.name, url, build: shell.build }, null, 2)}\n`;
 
 const escape = (text: string) =>
   text.replace(

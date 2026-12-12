@@ -16,6 +16,19 @@ entry of its own, apart from the page's `shell`.
 The app's `id` is also the scheme a shell is opened with when the system's
 sign-in ends, which the Auth Worker lists in `nativeSchemes`.
 
+## A mobile shell that starts from its own pages
+
+A shell loads the live site. An app that downloads its pages and serves
+them itself, such as Connect with `@kestack/plugin-local-pages`, cannot:
+iOS frames a custom scheme only from a page on one, and its App-Bound
+Domains stop custom schemes altogether. Such an app names a folder of its
+own pages in `mobile.pages`. The mobile shells then start from its
+`index.html`, with no `server.url` and no App-Bound Domains, and the site's
+URL is in `shell.json` beside it for the page to fetch the app from. Without
+App-Bound Domains iOS runs no service worker, so the page must keep itself
+offline. `mobile.allowNavigation` lists the other hosts the page may go to
+inside the shell; anywhere else opens outside the app.
+
 ## When the shell is behind the site
 
 The live site can run ahead of the app it is loaded in: a deploy reaches

@@ -41,6 +41,9 @@ other. There are no exceptions either.
 - Capacitor still wants a web folder with an `index.html`, so it gets one that
   is never shown. The folder's real use is the offline page, for a first launch
   with no network.
+- An app that serves its own pages (`mobile.pages`) gets that folder instead,
+  with `shell.json` naming the site, and none of the below: App-Bound Domains
+  stop WebKit loading custom schemes, which its local pages live on.
 - iOS runs a web view's service worker only on the app's App-Bound Domains, and
   only when the web view may go nowhere else. So
   `limitsNavigationsToAppBoundDomains` is on.
