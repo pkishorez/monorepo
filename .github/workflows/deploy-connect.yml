@@ -73,16 +73,16 @@ jobs:
             .github/scripts/affected.sh apps/connect/dev .github/workflows/deploy-connect.yml "$BASE"
           fi
 
-  # Nothing deploys unless the checks passed for this commit. Skipped, as when
-  # nothing it deploys changed, it skips the deploy too.
-  # Production also deploys only while the repository variable
-  # CONNECT_PROD_DEPLOYS is `on`; previews always do.
+  # Production deploys only once the checks passed for this commit, and only
+  # while the repository variable CONNECT_PROD_DEPLOYS is `on`. A preview
+  # does not wait: lint and tests run in their own workflow, and a preview is
+  # there to be tried while they do.
   checks:
     needs: detect
     if: >-
       needs.detect.outputs.affected == 'true' &&
-      ((inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod') != 'prod' ||
-      vars.CONNECT_PROD_DEPLOYS == 'on')
+      (inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod') == 'prod' &&
+      vars.CONNECT_PROD_DEPLOYS == 'on'
     permissions:
       actions: read
       contents: read
@@ -91,6 +91,11 @@ jobs:
 
   deploy:
     needs: [detect, checks]
+    if: >-
+      !cancelled() && needs.detect.outputs.affected == 'true' &&
+      (needs.checks.result == 'success' ||
+      (needs.checks.result == 'skipped' &&
+      (inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod') != 'prod'))
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
