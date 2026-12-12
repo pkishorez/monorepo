@@ -65,11 +65,6 @@
       "types": "./dist/ui-deprecated/components/viewers/*/index.d.ts",
       "default": "./dist/ui-deprecated/components/viewers/*/index.js"
     },
-    "./ui-deprecated/input": {
-      "@kestack/source": "./src/ui-deprecated/input/index.ts",
-      "types": "./dist/ui-deprecated/input/index.d.ts",
-      "default": "./dist/ui-deprecated/input/index.js"
-    },
     "./theme": {
       "@kestack/source": "./src/theme/index.ts",
       "types": "./dist/theme/index.d.ts",

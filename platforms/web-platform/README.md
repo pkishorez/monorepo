@@ -10,7 +10,7 @@ It has five modules, each depending only on the ones before it:
 
 - `ui`: the new UI, foundations first, then components, then blocks; see [src/ui/README.md](./src/ui/README.md).
 - `theme`: the theme a page shows, kept in one cookie for the whole site and followed by every page and frame on it. `theme` is `createTheme` for a React app; `theme/script` is the script alone, for any page.
-- `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/input` (device, gestures), `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
+- `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
 - `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras. `pwa/fake` is the New build fake, for fake mode.
 - `recipes/*`: whole features built from `ui-deprecated`: the Account Switcher, Kabuki's Devtools and swipe rows.
 - `app`: putting it together: `app/vite` is the one Vite plugin an app lists, `app/document` the Document it passes to `Start.app`, and `app/alchemy` how it is deployed on its Stages.
@@ -216,21 +216,6 @@ Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-plat
 | `ShadowScope`    | Renders its children in a shadow root with the given CSS and a portal container. |
 | `useShadowScope` | The shadow root, portal container and Theme of the nearest `ShadowScope`.        |
 
-### `@kestack/web-platform/ui-deprecated/input`
-
-How a person drives the app: the device and touch gestures. The gestures are [@kestack/use-gesture](../../packages/use-gesture)'s, passed through so imports from here keep working; new code imports them from there.
-
-| Export             | What it does                                                                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DEVICE_SCRIPT`    | Inline script that marks `<html>` with `data-keyboard` and `data-touch` before the first paint; `./app/document`'s Document already adds it. |
-| `useDevice`        | Whether this device has a keyboard, a touch screen or both, live; a key pressed outside a text field turns keyboard on.                      |
-| `GestureProvider`  | Follows every touch and pen finger in the Gesture Zones inside it; put one at the app's root.                                                |
-| `GestureZone`      | An area where the app may own touch; zones nest, and the browser scrolls when no listener takes the touch.                                   |
-| `useGesture`       | Every finger its nearest Gesture Zone hears, with motion values that follow it; never says what the Gesture means.                           |
-| `useSwipe`         | The Swipe Recognizer: fingers moving one way, Tracking with motion values, then a Commit or a Cancel.                                        |
-| `useSidebar`       | A sidebar that follows a Swipe open from anywhere or an edge, and back, then settles open or closed.                                         |
-| `usePullToRefresh` | Pull to refresh: a Swipe down at a list's top, followed with resistance, refreshing past a distance.                                         |
-
 ### `@kestack/web-platform/theme`
 
 The theme a React app shows. Its head `Script` carries the runtime from `theme/script`; `useTheme` reads what the runtime put on `<html>` and asks it to switch.
@@ -251,31 +236,32 @@ The theme for any page, with no React, such as an HTML page a Worker writes.
 
 The new UI, which replaces `ui-deprecated`; its guide is [src/ui/README.md](./src/ui/README.md) and every decision behind it is in [src/ui/foundations/decisions.md](./src/ui/foundations/decisions.md). This TypeScript is the source of the foundations' CSS, which `pnpm generate` writes and `pnpm build` regenerates.
 
-| Export              | What it does                                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `TOKEN_GROUPS`      | Every color and the corner size under shadcn's names, grouped, each with its name, what it is and where it is used.            |
-| `TOKENS`            | Every token's name in one list, fills and the text on them, in the order the groups give them.                                 |
-| `THEME_DEFINITIONS` | Every theme: its name, light or dark, what it looks like, and a value for every token.                                         |
-| `THEMES`            | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                                         |
-| `THEME_ATTRIBUTE`   | `data-ui-theme`, which applies a theme to an element and everything inside it.                                                 |
-| `schemeOf`          | Whether a theme is light or dark.                                                                                              |
-| `cn`                | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                          |
-| `TEXT_ROLES`        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.               |
-| `FONT_FAMILIES`     | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                                 |
-| `INTER_FALLBACK`    | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.                         |
-| `SIZES`             | The sizes that follow the pointer, `control` to `row-2`: each one's touch and mouse height, for `h-*`, `size-*` and `min-h-*`. |
-| `CONTROL_TEXT`      | `text-control`: 16px on touch, so iOS doesn't zoom into a field, and 14px under a mouse.                                       |
-| `EASINGS`           | The three curves, `out`, `in-out` and `in`, for Tailwind's `ease-*` classes: each curve, and where it is used.                 |
-| `DURATIONS`         | The four durations, 150, 200, 250 and 350ms, each with what it is for and where it is used.                                    |
-| `SPRING`            | The one spring, for Motion, for anything that follows a finger.                                                                |
-| `exitOf`            | How long an exit takes after a given entrance: the step below it.                                                              |
-| `LAYERS`            | The four depths, `page`, `sticky`, `overlay` and `lifted`: each one's z-index, its `z-*` class, and what goes there.           |
-| `STACK`             | The one order inside a component, `z-stack`: a pile whose front is on top, each part placed by its `--stack-index`.            |
-| `renderTokensCss`   | The whole of `tokens.css`, rendered from the token list and the themes.                                                        |
-| `renderTypeCss`     | The whole of `type.css`, rendered from the text roles and the families.                                                        |
-| `renderDensityCss`  | The whole of `density.css`, rendered from the sizes and the control text: touch values, then mouse values.                     |
-| `renderMotionCss`   | The whole of `motion.css`, rendered from the curves.                                                                           |
-| `renderLayersCss`   | The whole of `layers.css`, rendered from the layers: one `z-*` utility each.                                                   |
+| Export              | What it does                                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `TOKEN_GROUPS`      | Every color and the corner size under shadcn's names, grouped, each with its name, what it is and where it is used.                 |
+| `TOKENS`            | Every token's name in one list, fills and the text on them, in the order the groups give them.                                      |
+| `THEME_DEFINITIONS` | Every theme: its name, light or dark, what it looks like, and a value for every token.                                              |
+| `THEMES`            | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                                              |
+| `THEME_ATTRIBUTE`   | `data-ui-theme`, which applies a theme to an element and everything inside it.                                                      |
+| `schemeOf`          | Whether a theme is light or dark.                                                                                                   |
+| `cn`                | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                               |
+| `DEVICE_SCRIPT`     | Inline script that marks `<html>` with `data-keyboard`, `data-touch` and `data-input` before the first paint; the Document adds it. |
+| `TEXT_ROLES`        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.                    |
+| `FONT_FAMILIES`     | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                                      |
+| `INTER_FALLBACK`    | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.                              |
+| `SIZES`             | The sizes that follow the pointer, `control` to `row-2`: each one's touch and mouse height, for `h-*`, `size-*` and `min-h-*`.      |
+| `CONTROL_TEXT`      | `text-control`: 16px on touch, so iOS doesn't zoom into a field, and 14px under a mouse.                                            |
+| `EASINGS`           | The three curves, `out`, `in-out` and `in`, for Tailwind's `ease-*` classes: each curve, and where it is used.                      |
+| `DURATIONS`         | The four durations, 150, 200, 250 and 350ms, each with what it is for and where it is used.                                         |
+| `SPRING`            | The one spring, for Motion, for anything that follows a finger.                                                                     |
+| `exitOf`            | How long an exit takes after a given entrance: the step below it.                                                                   |
+| `LAYERS`            | The four depths, `page`, `sticky`, `overlay` and `lifted`: each one's z-index, its `z-*` class, and what goes there.                |
+| `STACK`             | The one order inside a component, `z-stack`: a pile whose front is on top, each part placed by its `--stack-index`.                 |
+| `renderTokensCss`   | The whole of `tokens.css`, rendered from the token list and the themes.                                                             |
+| `renderTypeCss`     | The whole of `type.css`, rendered from the text roles and the families.                                                             |
+| `renderDensityCss`  | The whole of `density.css`, rendered from the sizes and the control text: touch values, then mouse values.                          |
+| `renderMotionCss`   | The whole of `motion.css`, rendered from the curves.                                                                                |
+| `renderLayersCss`   | The whole of `layers.css`, rendered from the layers: one `z-*` utility each.                                                        |
 
 ### `@kestack/web-platform/ui/foundations.css`
 

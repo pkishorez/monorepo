@@ -1,5 +1,6 @@
 export { THEME_ATTRIBUTE } from './shared/index.ts';
 export { cn } from './cn/index.ts';
+export { DEVICE_SCRIPT } from './device/index.ts';
 export { LAYERS, STACK, renderLayersCss } from './layers/index.ts';
 export { ELEVATIONS, HAIRLINE, renderDepthCss } from './depth/index.ts';
 export {
