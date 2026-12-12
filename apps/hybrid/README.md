@@ -15,7 +15,7 @@ work: Background Fetch and Background Sync in the service worker of a PWA,
 iOS, the Electron main process on desktop. The pages never ask which; they
 call `BackgroundDownload` and `BackgroundSync` and read their `changes`.
 
-It is a Kabuki Start app shaped like [`kabuki-start`](../kabuki-start),
+It is a Kabuki Start app on the Web Platform,
 signed in through the Auth Worker with the Account Switcher in its header.
 Five pages, in a sidebar laid out like the docs'.
 **Overview** (`/`) shows where the app runs (`web`, `ios`, `android` or

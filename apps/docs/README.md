@@ -4,8 +4,7 @@ The docs for every ke stack package, a kabuki start app published at docs.kishor
 
 ## Big picture
 
-A kabuki start app, built the way
-[`apps/kabuki-start`](../kabuki-start/README.md) is: every page is an Actor,
+A kabuki start app: every page is an Actor,
 drawn by one Cloudflare Worker and hydrated in the browser. The home page
 tells the stack as one scroll story over a WebGL particle field that takes a
 shape for each stop: the monorepo, kabuki, std-toolkit, then what is

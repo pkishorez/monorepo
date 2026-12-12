@@ -54,7 +54,6 @@ export default defineConfig({
         files: [
           'apps/docs/src/client/views/*/demos/**',
           'apps/docs/src/client/views/*/articles/**',
-          'apps/kabuki-start/src/**',
           'packages/kabuki/src/**',
         ],
         rules: {

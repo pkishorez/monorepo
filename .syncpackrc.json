@@ -5,13 +5,7 @@
     {
       "label": "Unversioned workspace roots",
       "dependencyTypes": ["local"],
-      "packages": [
-        "public-monorepo",
-        "docs",
-        "kabuki-start",
-        "hybrid",
-        "slides"
-      ],
+      "packages": ["public-monorepo", "docs", "hybrid", "slides"],
       "isIgnored": true
     },
     {

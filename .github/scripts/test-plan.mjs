@@ -6,7 +6,6 @@ import { join, relative } from 'node:path';
 // the shards: a workspace missing here still runs, weighted as DEFAULT_SECONDS.
 const SECONDS = {
   'apps/connect/cli': 45,
-  'apps/kabuki-start': 35,
   'toolkits/std-toolkit': 26,
   'toolkits/auth-toolkit': 20,
   'devtools/devtools': 14,

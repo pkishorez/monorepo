@@ -171,7 +171,7 @@ tell the browser which ones to load.
 
 <Callout title="On the Web Platform">
   `app()` from `@kestack/web-platform/app/vite` is `start()` with React,
-  Tailwind and a PWA added. kabuki-start and this docs site both use it.
+  Tailwind and a PWA added. Every app in this monorepo uses it.
 </Callout>
 
 ## Dev, build and deploy
@@ -203,44 +203,37 @@ export type WorkerEnv = Cloudflare.InferEnv<typeof Site>;
 `WorkerEnv` is what `Start.env<WorkerEnv>()` reads, so your bindings are
 typed in your Loaders too.
 
-## Start from kabuki-start
+## A whole app
 
-[kabuki-start](https://github.com/pkishorez/monorepo/tree/main/apps/kabuki-start)
-is the smallest Start app, the one to copy. Its first screen nests a
-static, a dynamic and a client page, so you can see all three Render Modes
-at once, each saying who drew it and when. It's live at
-[start.kishore.app](https://start.kishore.app).
+[apps/hybrid](https://github.com/pkishorez/monorepo/tree/main/apps/hybrid)
+is a whole Start app on the Web Platform. Its pages hold no data from a
+Loader, so it has no Loaders file.
 
 Here are its files, as they are. It keeps the pages in `src/pages`, since
-both sides import them, and its app and Loaders in `src/client` and
-`src/server`. Its `vite.config.ts` says where.
+both sides import them, and its app in `src/client`. Its `vite.config.ts`
+says where.
 
 <Files>
 
-```ts file=../../../../../../../../kabuki-start/src/pages/rendering.ts
+```ts file=../../../../../../../../hybrid/src/pages/overview.ts
 
 ```
 
-```ts file=../../../../../../../../kabuki-start/src/pages/pages.ts
+```ts file=../../../../../../../../hybrid/src/pages/pages.ts
 
 ```
 
-```tsx file=../../../../../../../../kabuki-start/src/client/app.tsx
+```tsx file=../../../../../../../../hybrid/src/client/app.tsx
 
 ```
 
-```ts file=../../../../../../../../kabuki-start/src/server/loaders.server.ts
-
-```
-
-```ts file=../../../../../../../../kabuki-start/vite.config.ts
+```ts file=../../../../../../../../hybrid/vite.config.ts
 
 ```
 
 </Files>
 
-This docs site is a Start app too. None of its pages has data, so it has
-no Loaders file at all.
+This docs site is a Start app too, with no Loaders file either.
 
 <Callout title="Remember">
   Three files: the pages, the app, the Loaders. Each Layer is written beside

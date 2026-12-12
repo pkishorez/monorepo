@@ -5,7 +5,7 @@ import { shard } from './test-plan.mjs';
 const names = [
   'apps/connect/cli',
   'apps/docs',
-  'apps/kabuki-start',
+  'apps/hybrid',
   'devtools/monoverse',
   'new/workspace',
   'toolkits/auth-toolkit',
@@ -24,13 +24,13 @@ test('the slowest workspaces are spread across shards', () => {
   const shards = shard(names, 3);
   for (const slow of [
     'apps/connect/cli',
-    'apps/kabuki-start',
     'toolkits/std-toolkit',
+    'toolkits/auth-toolkit',
   ])
     assert.equal(shards.filter((names) => names.includes(slow)).length, 1);
   assert.notDeepEqual(
     shards.findIndex((names) => names.includes('apps/connect/cli')),
-    shards.findIndex((names) => names.includes('apps/kabuki-start')),
+    shards.findIndex((names) => names.includes('toolkits/std-toolkit')),
   );
 });
 

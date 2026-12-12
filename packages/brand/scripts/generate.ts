@@ -16,7 +16,6 @@ type Target =
 
 const TARGETS: ReadonlyArray<Target> = [
   { mark: 'stack', site: 'apps/docs/public' },
-  { mark: 'kabuki', site: 'apps/kabuki-start/public' },
   { mark: 'hybrid', site: 'apps/hybrid/public' },
   { mark: 'slides', mac: 'apps/slides/desktop/build/icon.icns' },
 ];
