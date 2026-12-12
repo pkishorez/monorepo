@@ -1,7 +1,7 @@
 import { Suspense, lazy } from 'react';
 import type { ReactNode } from 'react';
 import { Start } from '@kestack/kabuki/start';
-import { DevtoolsDock } from '@kestack/web-platform/recipes/devtools';
+import { DevtoolsDock } from '@kestack/devtools-kabuki/dock';
 
 const KabukiInspector = lazy(() =>
   import('@kestack/devtools-kabuki/app').then((module) => ({

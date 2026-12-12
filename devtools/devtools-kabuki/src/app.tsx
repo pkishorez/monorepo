@@ -4,7 +4,7 @@ import { Cause, Effect, Layer } from 'effect';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import { View } from '@kestack/kabuki/react';
 import type { AppRuntime, Attachment } from '@kestack/kabuki/react/types';
-import { DevtoolsDialog } from '@kestack/web-platform/recipes/devtools';
+import { DevtoolsDialog } from './dock/index.ts';
 import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { tab } from './server/index.ts';
 import type { TabOptions } from './server/index.ts';

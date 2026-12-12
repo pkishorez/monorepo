@@ -1,32 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Network } from 'lucide-react';
-import { useIsMobile } from '#hooks/use-mobile';
-import { cn } from '#kit/class-names';
-
-/*
- * The Devtools Dialog: devtools over a page that cannot be laid out beside
- * them, as one fixed to the screen, opened from one button that never
- * moves. It wraps nothing: drawn beside the page, it never touches the
- * page's layout or its tree.
- *
- * 1. Keep    whether it is open, in `localStorage`, so a reload finds it
- *            as it was left.
- * 2. Over    open, the devtools fill the screen over the page, which stays
- *            where it is beneath them.
- * 3. Button  one icon, fixed in the bottom-right corner, of the Dock's size
- *            and place, that opens and closes them. The devtools' bottom
- *            bar is handed the room it takes as `--dock-reserve`. An app
- *            whose own controls sit in that corner on a phone turns
- *            `onPhones` off: there the button is not drawn and the devtools
- *            stay closed.
- * 4. Keys    Ctrl+/ or ⌘/ opens and closes them, unless the app keeps the
- *            key for itself; Escape closes them, unless something inside
- *            took it first, as a menu closing does.
- * 5. Hide    closed, they are hidden, not taken down: once opened they stay
- *            mounted, so what was chosen in them is there when they open
- *            again.
- */
+import { useIsMobile } from '@kestack/web-platform/ui-deprecated/components/hooks/use-mobile';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 
 export function DevtoolsDialog({
   devtools,
@@ -36,21 +12,14 @@ export function DevtoolsDialog({
   shortcut = true,
   onPhones = true,
 }: {
-  /** The devtools, drawn full screen over the page. */
   readonly devtools: ReactNode;
   readonly label?: string;
-  /** A mark on the button's corner, such as a dot for a page showing the past; it never changes the button's size. */
   readonly status?: ReactNode;
-  /** Where the Dialog keeps whether it was left open. */
   readonly storageKey?: string;
-  /** Whether Ctrl+/ or ⌘/ opens and closes them; off for an app that keeps the key for itself. */
   readonly shortcut?: boolean;
-  /** Whether a phone gets the button and the devtools; off for an app whose own controls sit in the bottom-right corner there. */
   readonly onPhones?: boolean;
 }) {
-  // 1. Keep
   const [kept, setKept] = useState(false);
-  // Read after mount: the server renders it closed.
   useEffect(() => {
     try {
       const stored = localStorage.getItem(storageKey);
@@ -66,16 +35,12 @@ export function DevtoolsDialog({
       return next;
     });
   const phone = useIsMobile();
-  // Not offered here: closed, and no button, whatever was kept.
   const away = phone && !onPhones;
   const open = kept && !away;
-  // 5. Hide: mounted from the first open on, hidden while closed.
   const [mounted, setMounted] = useState(false);
   if (open && !mounted) setMounted(true);
 
-  // 4. Keys
   const toggle = useRef(() => {});
-  // Not offered here, the keys do nothing: nothing opens later unasked.
   toggle.current = () => {
     if (!away) keep((was) => !was);
   };
@@ -93,7 +58,6 @@ export function DevtoolsDialog({
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      // Read once every listener has had it: one inside may take it.
       setTimeout(() => {
         if (!event.defaultPrevented) keep(false);
       });
@@ -102,7 +66,6 @@ export function DevtoolsDialog({
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  // 3. Button: how much room it takes from the corner.
   const button = useRef<HTMLDivElement>(null);
   const [reserve, setReserve] = useState(0);
   useEffect(() => {
@@ -117,12 +80,10 @@ export function DevtoolsDialog({
       observer.disconnect();
       window.removeEventListener('resize', measure);
     };
-    // The button comes and goes with `away`: measured afresh each time.
   }, [away]);
 
   return (
     <>
-      {/* 2. Over */}
       {mounted && (
         <div
           role="dialog"
@@ -135,7 +96,6 @@ export function DevtoolsDialog({
         </div>
       )}
 
-      {/* 3. Button: one size and place whatever is open, in the devtools' bottom row. */}
       {!away && (
         <div
           ref={button}

@@ -102,6 +102,15 @@ too.
 | `ControlRefused`        | The error for a control the FakeWorld would not run: no FakeWorld, no such Fake or control, a payload refused, or its own reason.                                                                    |
 | `StoryRefused`          | The error for a Story `play` cannot play: no FakeWorld, no Stories, or no Story with the id.                                                                                                         |
 
+### `@kestack/devtools-kabuki/dock`
+
+The Dock devtools sit in beside a page, and the Dialog that opens them over a page the Dock cannot lay out. `KabukiDevtools` (`./app`) puts the Inspector in the Dialog.
+
+| Export           | What it does                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DevtoolsDialog` | Opens devtools full screen over a page it never wraps or lays out, drawn beside it, from the Dock's corner button and Ctrl+/ unless `shortcut` is off; Escape closes them, unless something inside took it first. Kept open across reloads; on a phone, nothing with `onPhones` off.                                                                                                                          |
+| `DevtoolsDock`   | Wraps a page with devtools opened from a corner button of one fixed size and place, or Ctrl+/ unless `shortcut` is off: full screen, a resizable bar or side panel, or a floating window, kept across reloads; phones get only full screen and the bar, or nothing with `onPhones` off. With `scrolls="window"`, a page that scrolls the window stays in the document's flow, the bar or panel fixed over it. |
+
 ### `@kestack/devtools-kabuki/viewers/*`
 
 The viewers the Inspector and DevTools show values and sources in, one subpath each: `viewers/json`, `viewers/diff-viewer` and `viewers/source-viewer`.
@@ -117,9 +126,9 @@ The viewers the Inspector and DevTools show values and sources in, one subpath e
 
 ### `@kestack/devtools-kabuki/inspector/sources.css`
 
-| Export        | What it does                                                                                                                                    |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sources.css` | A Tailwind `@source` for the classes of this package's panel, and the viewers' code colours, to `@import` beside the Web Platform's stylesheet. |
+| Export        | What it does                                                                                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sources.css` | A Tailwind `@source` for the classes of this package's panel, Dock and viewers, and the viewers' code colours, to `@import` beside the Web Platform's stylesheet. |
 
 ## Usage
 

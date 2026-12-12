@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,14 +5,6 @@ import { DevtoolsDialog } from './devtools-dialog.tsx';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * The Dialog beside a page it never wraps: opened from its button or the
- * keys, closed by them or by Escape, and hidden, not taken down, so what
- * was chosen in it is still chosen; never opened, it is not drawn at all.
- */
-
-// jsdom has neither: a wide screen, unless a test says a phone's, and a
-// size that never changes.
 let phone = false;
 Object.assign(window, {
   matchMedia: (query: string) => ({
@@ -30,7 +21,6 @@ Object.assign(globalThis, {
   },
 });
 
-/** Devtools with a choice of their own, as a Map's selection is. */
 function Chooser() {
   const [chosen, choose] = useState('none');
   return (
@@ -131,7 +121,6 @@ describe('the Devtools Dialog', () => {
   });
 
   it('on a phone with onPhones off, draws no button and keeps the devtools closed', () => {
-    // Kept open, read on mount: a fresh root reads it.
     act(() => root.unmount());
     root = createRoot(host);
     localStorage.setItem('devtools-dialog', JSON.stringify({ open: true }));

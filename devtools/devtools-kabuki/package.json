@@ -21,6 +21,11 @@
       "types": "./dist/devtools.d.ts",
       "default": "./dist/devtools.js"
     },
+    "./dock": {
+      "@kestack/source": "./src/dock/index.ts",
+      "types": "./dist/dock/index.d.ts",
+      "default": "./dist/dock/index.js"
+    },
     "./viewers/*": {
       "@kestack/source": "./src/actor-inspector/view/shared/*/index.ts",
       "types": "./dist/actor-inspector/view/shared/*/index.d.ts",
@@ -62,6 +67,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "effect": "catalog:",
+    "jsdom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",

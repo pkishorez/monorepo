@@ -12,7 +12,7 @@ It has five modules, each depending only on the ones before it:
 - `theme`: the theme a page shows, kept in one cookie for the whole site and followed by every page and frame on it. `theme` is `createTheme` for a React app; `theme/script` is the script alone, for any page.
 - `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme` and `ui-deprecated/components/*`.
 - `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras. `pwa/fake` is the New build fake, for fake mode.
-- `recipes/*`: whole features built from `ui-deprecated`: the Account Switcher, Kabuki's Devtools and swipe rows.
+- `recipes/*`: whole features built from `ui-deprecated`: the Account Switcher and swipe rows.
 - `app`: putting it together: `app/vite` is the one Vite plugin an app lists, `app/document` the Document it passes to `Start.app`, and `app/alchemy` how it is deployed on its Stages.
 
 An app's screen is composed from the blocks rather than given by one: a Sidebar, a Header, a Page and a Tab Bar, put where the app wants them. [examples/shells](./examples/shells) has whole layouts built that way, each a Cosmos fixture (`pnpm dev`) that says when to use it and how to adapt it: sidebar and header, tabs on a phone and a rail on a desktop, header only, and a sidebar with tabs. They are not exported; copy one and change it.
@@ -393,15 +393,6 @@ The Account Switcher of a Kabuki app: a Child of the root page, its View in the 
 | `AccountSwitcherRail` | At the foot of a rail or sidebar: the Account menu's avatar, its menu opening beside it, or the remembered avatar while checking. Nothing signed out.                                                                   |
 | `AccountSwitcherList` | The Account menu as a list for a sheet, such as a Drawer, from the same Instance: the Active Account, the others to switch to, adding one and signing out. Nothing unless signed in.                                    |
 | `CurrentAccount`      | The Capability the root page Provides with `CurrentAccount.layer`, naming `CurrentAccount.capabilities` beside it: who is signed in and the switch on screen as a stream, and Requests to sign in, switch and sign out. |
-
-### `@kestack/web-platform/recipes/devtools`
-
-The Dock devtools sit in beside a page, and the Dialog that opens them over a page the Dock cannot lay out. Kabuki's Inspector is in [`@kestack/devtools-kabuki/app`](../../devtools/devtools-kabuki/README.md).
-
-| Export           | What it does                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DevtoolsDialog` | Opens devtools full screen over a page it never wraps or lays out, drawn beside it, from the Dock's corner button and Ctrl+/ unless `shortcut` is off; Escape closes them, unless something inside took it first. Kept open across reloads; on a phone, nothing with `onPhones` off.                                                                                                                          |
-| `DevtoolsDock`   | Wraps a page with devtools opened from a corner button of one fixed size and place, or Ctrl+/ unless `shortcut` is off: full screen, a resizable bar or side panel, or a floating window, kept across reloads; phones get only full screen and the bar, or nothing with `onPhones` off. With `scrolls="window"`, a page that scrolls the window stays in the document's flow, the bar or panel fixed over it. |
 
 ### `@kestack/web-platform/recipes/swipe-row`
 

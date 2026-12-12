@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
 import { LockIcon } from 'lucide-react';
-import { DevtoolsDock } from '@kestack/web-platform/recipes/devtools';
+import { DevtoolsDock } from '@kestack/devtools-kabuki/dock';
 import { KabukiInspector } from '@kestack/devtools-kabuki/app';
 import { TodosView } from './views.tsx';
 

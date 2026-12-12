@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -6,14 +5,6 @@ import { DevtoolsDock } from './devtools-dock.tsx';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * The Dock closed and opened again: the devtools are hidden, not taken
- * down, so what was chosen in them is still chosen; never opened, they
- * are not drawn at all.
- */
-
-// jsdom has neither: a wide screen, unless a test says a phone's, and a
-// size that never changes.
 let phone = false;
 Object.assign(window, {
   matchMedia: (query: string) => ({
@@ -30,7 +21,6 @@ Object.assign(globalThis, {
   },
 });
 
-/** Devtools with a choice of their own, as a Map's selection is. */
 function Chooser() {
   const [chosen, choose] = useState('none');
   return (

@@ -1,3 +1,4 @@
 @import './shared/source-viewer/shiki.css';
 @source "..";
 @source "../../app.*";
+@source "../../dock";
