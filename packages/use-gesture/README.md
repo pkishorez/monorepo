@@ -25,6 +25,11 @@ split served an Expo app that is gone, so the two are one package again
 through, and its recipes, such as the Thumb Picker and the swipe row, are
 built on this package.
 
+How the parts fit together is in [docs/story.md](./docs/story.md). How a
+touch is shared with the browser is in [docs/touch.md](./docs/touch.md), and
+why each Pattern feels as it does is in
+[docs/patterns.md](./docs/patterns.md).
+
 The language is in [CONTEXT.md](./CONTEXT.md), and the decisions that shaped
 it are in [docs/adr/](./docs/adr/). They are numbered from 0002 because 0001
 was ui-toolkit's, for its since-removed Native block. The agent guide is

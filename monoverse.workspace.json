@@ -1,7 +1,6 @@
 {
   "$schema": "./devtools/monoverse/workspace.schema.json",
   "commentsNotCleanedYet": [
-    "@kestack/use-gesture",
     "@kestack/web-platform",
     "public-monorepo",
     "slides"

@@ -3,7 +3,17 @@
   "ignore": ["**/tests/**"],
   "areas": {
     "src": {
-      "preset": "default"
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/gesture",
+          "reason": "A Swipe reads its fingers from useGesture, and the Sidebar and the Back and Forward Swipe Patterns listen to the whole Gesture beside their Swipe."
+        },
+        {
+          "path": "src/swipe",
+          "reason": "Every Pattern is a Swipe with its own rules on top, and an app may build its own Swipe without any of them."
+        }
+      ]
     }
   }
 }

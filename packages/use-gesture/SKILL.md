@@ -26,9 +26,11 @@ import {
 } from '@kestack/use-gesture';
 ```
 
-Options and results are inferred where a hook is called. The only types
-exported are `Pointer`, `Pointers` and `Direction`, from
-`@kestack/use-gesture/types`; the root exports only these six.
+The root also exports `useBackSwipe`, `useForwardSwipe` and `tension`.
+Options and results are inferred where a hook is called. For code that
+passes them on, `@kestack/use-gesture/types` has `Pointer`, `Pointers`,
+`Direction`, and each hook's options and result, such as `SidebarOptions`
+and `SwipeRelease`.
 
 `@kestack/web-platform/ui-deprecated/input` passes the same names through,
 for code that still imports them from there.
