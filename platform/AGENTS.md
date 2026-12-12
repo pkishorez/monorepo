@@ -33,7 +33,9 @@ to `foundation/`. Code only one app needs stays in that app.
 - The web is the only platform. A Shell loads the app's live site; the
   app's screens never move into a Shell. See
   [ADR 0007](../docs/adr/0007-web-is-the-only-platform.md) and
-  [ADR 0019](../docs/adr/0019-a-native-app-loads-the-live-site.md).
+  [ADR 0019](../docs/adr/0019-a-native-app-loads-the-live-site.md). An app
+  that frames many pages and must open offline installs its site instead
+  ([ADR 0022](../docs/adr/0022-a-native-app-may-serve-the-site-it-installed.md)).
 - `web-platform` releases in one version with the Toolkits.
 - Before changing UI in `web-platform`, use the `web-platform-guidelines`
   skill. Its words are in [web-platform/CONTEXT.md](web-platform/CONTEXT.md).
