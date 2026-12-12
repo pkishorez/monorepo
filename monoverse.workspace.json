@@ -1,10 +1,6 @@
 {
   "$schema": "./devtools/monoverse/workspace.schema.json",
-  "commentsNotCleanedYet": [
-    "@kestack/web-platform",
-    "laymos",
-    "public-monorepo"
-  ],
+  "commentsNotCleanedYet": ["@kestack/web-platform", "public-monorepo"],
   "ignore": [
     "**/*.gen.ts",
     "**/__tests__/fixtures",
