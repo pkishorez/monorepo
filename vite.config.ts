@@ -32,6 +32,19 @@ export default defineConfig({
     ignorePatterns: ['.claude/worktrees/**', 'dist/**', ...workspace.ignore],
     overrides: [
       {
+        // Examples a reader of the docs sees, comments included.
+        files: [
+          'apps/docs/src/client/views/*/articles/**/components/**',
+          'apps/docs/src/client/views/*/articles/**/run/**',
+          'apps/docs/src/client/views/kabuki/articles/demos/*/app/**',
+          'apps/docs/src/client/views/kabuki/articles/routing/shop/**',
+          'apps/docs/src/client/views/kabuki/demos/opening-an-app/app.tsx',
+          'apps/docs/src/client/views/kabuki/demos/opening-an-app/story/**',
+          'apps/docs/src/client/views/std-toolkit/articles/entities/board/**',
+        ],
+        rules: { 'monoverse/no-comments': 'off' },
+      },
+      {
         files: ['apps/slides/src/**'],
         rules: { 'monoverse/no-comments': ['error', { exempt: [] }] },
       },

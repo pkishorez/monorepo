@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force vp dev",
     "build": "vp build",
-    "lint": "vp check && tsc --noEmit && node ../../devtools/monoverse/src/cli/main.ts lint",
+    "lint": "vp check && pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
     "test": "vitest run",
     "deploy:prod": "ALLOW_DEPLOY=true alchemy deploy --stage prod"
   },

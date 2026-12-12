@@ -5,9 +5,6 @@
     "@kestack/std-toolkit",
     "@kestack/use-gesture",
     "@kestack/web-platform",
-    "docs",
-    "hybrid",
-    "kabuki-start",
     "laymos",
     "public-monorepo",
     "slides"
