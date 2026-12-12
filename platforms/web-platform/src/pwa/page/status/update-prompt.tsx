@@ -1,20 +1,20 @@
-import { createToastManager, Toaster } from '#components/toast';
 import { type ReactNode, useState } from 'react';
+import { Toaster, createToaster } from '../../../ui/components/toast/index.ts';
 import { usePwa } from './status.js';
 import { useUpdateToast } from './update-toast.js';
 
 /**
- * Persistent toast while an update is ready; accepting applies it.
- * Renders its own toast viewport, so it does not need the app's `Toaster`.
+ * A toast that stays while an update is ready; accepting applies it.
+ * Draws its own toast region, so it does not need the app's `Toaster`.
  */
 export const UpdatePrompt = (props: {
   readonly message?: string;
   readonly acceptLabel?: string;
 }): ReactNode => {
   const { status, applyUpdate } = usePwa();
-  const [manager] = useState(createToastManager);
+  const [toaster] = useState(() => createToaster());
   useUpdateToast(
-    manager,
+    toaster,
     status,
     {
       message: props.message ?? 'A new version is available.',
@@ -22,5 +22,5 @@ export const UpdatePrompt = (props: {
     },
     applyUpdate,
   );
-  return <Toaster toastManager={manager} />;
+  return <Toaster toaster={toaster} />;
 };

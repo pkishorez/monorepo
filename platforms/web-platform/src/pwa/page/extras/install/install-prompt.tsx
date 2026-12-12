@@ -1,20 +1,11 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '#components/card';
+import { type ReactNode, useId, useState } from 'react';
 import {
   Drawer,
+  DrawerActions,
   DrawerContent,
   DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
   DrawerTitle,
-} from '#components/drawer';
-import { type ReactNode, useId, useState } from 'react';
+} from '../../../../ui/components/drawer/index.ts';
 import { InstallActions, IosSteps } from './install-content.js';
 import { useInstall } from './install.js';
 import { useMediaQuery } from './media-query.js';
@@ -55,17 +46,11 @@ export const InstallPrompt = (props: {
         onOpenChange={setOpen}
         onOpenChangeComplete={(shown) => !shown && dismiss()}
       >
-        <DrawerContent className="pb-[env(safe-area-inset-bottom)]">
-          <DrawerHeader>
-            <DrawerTitle>{title}</DrawerTitle>
-            <DrawerDescription>{description}</DrawerDescription>
-          </DrawerHeader>
-          {manual && (
-            <div className="px-4 pt-4">
-              <IosSteps />
-            </div>
-          )}
-          <DrawerFooter className="pt-4">{actions}</DrawerFooter>
+        <DrawerContent>
+          <DrawerTitle>{title}</DrawerTitle>
+          <DrawerDescription>{description}</DrawerDescription>
+          {manual && <IosSteps />}
+          <DrawerActions>{actions}</DrawerActions>
         </DrawerContent>
       </Drawer>
     );
@@ -75,20 +60,16 @@ export const InstallPrompt = (props: {
   return (
     <aside
       aria-labelledby={titleId}
-      className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 w-full max-w-sm animate-in duration-200 ease-out fade-in slide-in-from-bottom-2 motion-reduce:animate-none"
+      className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 flex w-full max-w-sm flex-col gap-4 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-lg transition-[opacity,translate] duration-200 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:starting:translate-y-0"
     >
-      <Card size="sm" className="shadow-lg">
-        <CardHeader>
-          <CardTitle id={titleId}>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        {manual && (
-          <CardContent>
-            <IosSteps />
-          </CardContent>
-        )}
-        <CardFooter className="justify-end gap-2">{actions}</CardFooter>
-      </Card>
+      <div className="flex flex-col gap-1">
+        <h2 id={titleId} className="text-label">
+          {title}
+        </h2>
+        <p className="text-caption text-muted-foreground">{description}</p>
+      </div>
+      {manual && <IosSteps />}
+      <div className="flex justify-end gap-2">{actions}</div>
     </aside>
   );
 };

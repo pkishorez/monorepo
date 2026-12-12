@@ -20,7 +20,7 @@ const NO_ZOOM_SCRIPT = `for(const t of['gesturestart','gesturechange'])addEventL
  * ready before the first paint:
  *
  * 1. Font    Inter preloaded, with a fallback sized to match it, so text
- *            never moves when Inter arrives; see `theme/font.tsx`.
+ *            never moves when Inter arrives; see `theme/font`.
  * 2. Theme   the Theme's script, which puts the kept theme on `<html>`
  *            before the body paints, and which React is told to expect.
  * 3. Device  the script that marks `<html>` with `data-keyboard` and

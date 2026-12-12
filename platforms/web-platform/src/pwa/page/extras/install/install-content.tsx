@@ -1,10 +1,10 @@
-import { Button } from '#components/button';
 import { ShareIcon, SquarePlusIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Button } from '../../../../ui/components/button/index.ts';
 
 /** iOS Safari has no install API; the user adds the app from the Share sheet. */
 export const IosSteps = (): ReactNode => (
-  <ol className="flex flex-col gap-3 text-sm">
+  <ol className="flex flex-col gap-3 text-body">
     <li className="flex items-center gap-3">
       <ShareIcon aria-hidden="true" className="size-5 shrink-0" />
       <span>
@@ -21,25 +21,19 @@ export const IosSteps = (): ReactNode => (
   </ol>
 );
 
-/** Primary action last; on touch the buttons grow to a 44px hit area. */
+/** The primary action last; the Button is a thumb's size on touch. */
 export const InstallActions = (props: {
   readonly manual: boolean;
   readonly onInstall: () => void;
   readonly onDismiss: () => void;
-}): ReactNode => {
-  const size = 'min-h-11 touch-manipulation sm:min-h-0';
-  return props.manual ? (
-    <Button className={size} onClick={props.onDismiss}>
-      Got it
-    </Button>
+}): ReactNode =>
+  props.manual ? (
+    <Button onClick={props.onDismiss}>Got it</Button>
   ) : (
     <>
-      <Button variant="ghost" className={size} onClick={props.onDismiss}>
+      <Button variant="ghost" onClick={props.onDismiss}>
         Not now
       </Button>
-      <Button className={size} onClick={props.onInstall}>
-        Install
-      </Button>
+      <Button onClick={props.onInstall}>Install</Button>
     </>
   );
-};
