@@ -401,6 +401,27 @@ public final class LiveStatusManager {
         let totalCount = entries.count
         let state = aggregateState(entries)
 
+        let compactMetric: String
+        let expandedMetric: String
+        let expandedSuffix: String
+        if state == "done" {
+            compactMetric = "✓"
+            expandedMetric = "Done"
+            expandedSuffix = ""
+        } else if state == "failed" {
+            compactMetric = "!"
+            expandedMetric = "Failed"
+            expandedSuffix = ""
+        } else if state == "paused" {
+            compactMetric = "❚❚"
+            expandedMetric = "Paused"
+            expandedSuffix = ""
+        } else {
+            compactMetric = "\(totalCount)"
+            expandedMetric = "\(totalCount)"
+            expandedSuffix = "live"
+        }
+
         return Composed(
             content: LiveStatusAttributes.ContentState(
                 theme: theme,
@@ -415,9 +436,9 @@ public final class LiveStatusManager {
                 indeterminate: false,
                 itemCount: totalCount,
                 isMixed: true,
-                compactMetric: "\(totalCount)",
-                expandedMetric: "\(totalCount)",
-                expandedSuffix: "live",
+                compactMetric: compactMetric,
+                expandedMetric: expandedMetric,
+                expandedSuffix: expandedSuffix,
                 timerAt: nil,
                 timerCountsDown: true,
                 items: visibleRows,

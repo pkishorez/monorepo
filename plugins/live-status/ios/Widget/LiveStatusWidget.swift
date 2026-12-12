@@ -354,13 +354,15 @@ private struct LedgerRowsView: View {
     var body: some View {
         let hasBar = items.contains { $0.progress != nil }
         let visible = Array(items.prefix(hasBar ? 2 : 3))
-        let rowSpacing: CGFloat = compact ? 3 : 5
-        let barHeight: CGFloat = compact ? 2.5 : 3.5
+        let rowSpacing: CGFloat = compact ? 4 : 5
+        let barHeight: CGFloat = compact ? 3 : 3.5
+        let rowPad: CGFloat = compact ? (hasBar ? 6 : 7) : 7
 
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(visible.enumerated()), id: \.element.id) { index, item in
                 let rowTint = semanticColor(for: item.state, isLight: isLight, fallback: accent)
                 let isNormalDetail = item.state == "active" && item.progress == nil && item.detail == "Queued"
+                let isLast = index == visible.count - 1 && footerLeft == nil && footerRight == nil
 
                 VStack(alignment: .leading, spacing: rowSpacing) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -385,8 +387,8 @@ private struct LedgerRowsView: View {
                         )
                     }
                 }
-                .padding(.top, index == 0 ? (compact ? 0 : 2) : (compact ? 3.5 : 6))
-                .padding(.bottom, compact ? 3.5 : 6)
+                .padding(.top, index == 0 ? 0 : rowPad)
+                .padding(.bottom, isLast ? (compact ? 2 : 0) : rowPad)
 
                 if index < visible.count - 1 || footerLeft != nil || footerRight != nil {
                     Rectangle()
@@ -412,8 +414,8 @@ private struct LedgerRowsView: View {
                             .fixedSize(horizontal: true, vertical: false)
                     }
                 }
-                .padding(.top, compact ? 3.5 : 6)
-                .padding(.bottom, compact ? 5 : 0)
+                .padding(.top, compact ? 6 : 7)
+                .padding(.bottom, compact ? 2 : 0)
             }
         }
     }
@@ -430,7 +432,7 @@ private struct SingleTaskBody: View {
 
     var body: some View {
         let isFileLike = state.icon == "download" || state.title.contains(".")
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(state.title)
                     .font(.subheadline.weight(.medium))
@@ -471,7 +473,7 @@ private struct SingleTaskBody: View {
                     track: track,
                     height: 4.5
                 )
-                .padding(.top, 2)
+                .padding(.top, 5)
             }
         }
     }
@@ -485,7 +487,7 @@ struct LiveStatusActivityWidget: Widget {
         ActivityConfiguration(for: LiveStatusAttributes.self) { context in
             let p = palette(for: context.state.theme, state: context.state.state)
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 11) {
                 HStack(alignment: .center, spacing: 7) {
                     LeadingGlyph(state: context.state, tint: p.lockAccent, track: p.lockTrack, size: 13)
                     Text(context.state.appName)
@@ -590,6 +592,8 @@ struct LiveStatusActivityWidget: Widget {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 6)
+                    .padding(.top, 9)
+                    .padding(.bottom, 2)
                 }
             } compactLeading: {
                 if context.state.isMixed && context.state.itemCount > 1 && context.state.state == "active" {
@@ -615,7 +619,7 @@ struct LiveStatusActivityWidget: Widget {
                 .font(.caption.weight(.semibold))
                 .padding(.trailing, 2)
             } minimal: {
-                if context.state.isMixed && context.state.itemCount > 1 {
+                if context.state.isMixed && context.state.itemCount > 1 && context.state.state == "active" {
                     RollingText(text: "\(context.state.itemCount)", countsDown: false)
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(p.islandAccent)
