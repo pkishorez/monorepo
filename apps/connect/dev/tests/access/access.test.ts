@@ -1,11 +1,14 @@
 import { Effect } from 'effect';
 import { FetchHttpClient } from 'effect/http';
+import { mkdtempSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CloudClient } from '@kestack/connect-cloud/client';
 import { FORWARD_HEADER, HEALTH } from '@kestack/connect-protocol/forward';
 import { HUB_PATH } from '@kestack/connect-protocol/hub';
 import {
   CONNECT,
+  copyOfTodos,
   credentialOf,
   door,
   makeWorld,
@@ -13,7 +16,6 @@ import {
   pluginOrigin,
   ready,
   signInToken,
-  TODOS_FOLDER,
   type World,
 } from '../world.ts';
 
@@ -22,16 +24,25 @@ let computer: Awaited<ReturnType<World['computer']>>;
 let id: string;
 
 const TODOS = pluginOrigin('todos');
-const NOTES = pluginOrigin('notes');
+const NOTES = pluginOrigin('local-notes');
 
 beforeAll(async () => {
   world = await makeWorld('access');
   computer = await world.computer('access');
-  await world.hub((hub) => hub.AddPlugin({ source: TODOS_FOLDER }));
+  ({ id } = await world.connection());
   await world.hub((hub) =>
-    hub.AddPlugin({ source: 'github.com/ada/plugins#notes' }),
+    hub.Install({ id, plugin: 'todos', runner: 'process' }),
   );
-  ({ id } = await world.connection(ready('todos'), 120_000));
+  const notes = copyOfTodos(
+    mkdtempSync(join(world.home, 'apps-')),
+    'local-notes',
+  );
+  await world.hub((hub) => hub.AddPlugin({ source: notes, computer: id }));
+  await world.connection(
+    (connection) =>
+      ready('todos')(connection) && ready('local-notes')(connection),
+    120_000,
+  );
 }, 180_000);
 
 afterAll(() => world.close());

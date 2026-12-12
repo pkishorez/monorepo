@@ -1,11 +1,21 @@
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Effect, Exit, Layer, Scope } from 'effect';
+import { Effect, Exit, Layer, Schema, Scope } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { vi } from 'vitest';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
@@ -22,6 +32,12 @@ import {
   VERSION_HEADER,
 } from '@kestack/connect-protocol/heartbeat';
 import type { Connection } from '@kestack/connect-protocol/hub';
+import {
+  type Release,
+  type ReleaseList,
+  ReleaseListJson,
+} from '@kestack/connect-protocol/releases';
+import { Transports, type Transport } from '@kestack/connect-plugin/ui';
 import { Cli, type Input } from '../../cli/src/actor-cli/index.ts';
 import {
   computerFolders,
@@ -50,6 +66,58 @@ export const TODOS_FOLDER = fileURLToPath(
 );
 export const pluginOrigin = (plugin: string) =>
   `https://${plugin}-plugin.${ZONE}`;
+
+const BASE_TSCONFIG = fileURLToPath(
+  new URL('../../../../tsconfig.base.json', import.meta.url),
+);
+const RELEASES = 'releases/';
+
+export const todosFrom = (path: string): Release => ({
+  name: 'todos',
+  title: 'Todos',
+  about: 'A short list of to-dos kept on each Computer.',
+  note: 'Built from this folder as you change it.',
+  builtAt: null,
+  from: { _tag: 'Folder', path },
+});
+
+export const copyOfTodos = (into: string, name = 'todos') => {
+  const folder = join(into, name);
+  mkdirSync(folder, { recursive: true });
+  cpSync(join(TODOS_FOLDER, 'src'), join(folder, 'src'), { recursive: true });
+  cpSync(join(TODOS_FOLDER, 'package.json'), join(folder, 'package.json'));
+  symlinkSync(
+    join(TODOS_FOLDER, 'node_modules'),
+    join(folder, 'node_modules'),
+    'dir',
+  );
+  writeFileSync(
+    join(folder, 'tsconfig.json'),
+    readFileSync(join(TODOS_FOLDER, 'tsconfig.json'), 'utf8').replace(
+      '../../../../tsconfig.base.json',
+      BASE_TSCONFIG,
+    ),
+  );
+  if (name !== 'todos') rewrite(folder, "name: 'todos'", `name: '${name}'`);
+  return folder;
+};
+
+export const rewrite = (folder: string, from: string, to: string) => {
+  const file = join(folder, 'src', 'plugin.ts');
+  const text = readFileSync(file, 'utf8');
+  if (!text.includes(from)) throw new Error(`${file} has no ${from}`);
+  writeFileSync(file, text.replace(from, to));
+};
+
+export const releaseListIn = (out: string): ReleaseList =>
+  Schema.decodeUnknownSync(ReleaseListJson)(
+    readFileSync(join(out, 'releases.json'), 'utf8'),
+  );
+
+export interface Deploy {
+  readonly releases: ReleaseList;
+  readonly assets?: string;
+}
 
 const KE_CONNECT = fileURLToPath(
   new URL('../../cli/bin/ke-connect.mjs', import.meta.url),
@@ -137,8 +205,11 @@ const bodyOf = async (request: Request) =>
     ? {}
     : { body: await request.arrayBuffer() };
 
-export const makeWorld = async (name: string) => {
-  const home = mkdtempSync(join(tmpdir(), `kc-${name}-`));
+export const makeWorld = async (
+  name: string,
+  first: Deploy = { releases: [todosFrom(TODOS_FOLDER)] },
+) => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), `kc-${name}-`)));
   const runtime = mkdtempSync(`/tmp/kc-${name}-`);
   const servers: Array<Server> = [];
   const scopes: Array<Scope.Closeable> = [];
@@ -164,17 +235,35 @@ export const makeWorld = async (name: string) => {
       ...(await bodyOf(request)),
     });
   };
-  const worker = serveOver({
-    guard: fakeGuard.rpc(),
-    whoIs: async (request) =>
-      (request.headers.get('cookie') ?? '').includes(COOKIE) ? principal : null,
-    authInfo: { url: authUrl },
-    origins: [`https://*.${ZONE}`],
-    driver,
-    linkKey: 'cloud-link-key',
-    stage: null,
-    fetch: tunnel,
-  });
+  const deployed = ({ releases, assets }: Deploy) =>
+    serveOver({
+      guard: fakeGuard.rpc(),
+      whoIs: async (request) =>
+        (request.headers.get('cookie') ?? '').includes(COOKIE)
+          ? principal
+          : null,
+      authInfo: { url: authUrl },
+      origins: [`https://*.${ZONE}`],
+      driver,
+      linkKey: 'cloud-link-key',
+      stage: null,
+      fetch: tunnel,
+      releases,
+      hub: {
+        files: [],
+        file: async (path) => {
+          if (assets === undefined || !path.startsWith(RELEASES)) return null;
+          const file = join(assets, basename(path));
+          return existsSync(file)
+            ? new Response(new Uint8Array(readFileSync(file)))
+            : null;
+        },
+      },
+    });
+  let worker = deployed(first);
+  const deploy = (next: Deploy) => {
+    worker = deployed(next);
+  };
   const answer: Answer = (request) => worker(request);
   const cloud = await listen(answer);
   servers.push(cloud.server);
@@ -207,8 +296,11 @@ export const makeWorld = async (name: string) => {
 
   const computer = async (
     computerName: string,
-    options: Pick<ReleasesOptions, 'build'> = {},
+    options: Pick<ReleasesOptions, 'build'> & {
+      readonly heartbeatEvery?: number;
+    } = {},
   ) => {
+    const { heartbeatEvery = 300_000, ...releasing } = options;
     const own = computerFolders(computerName, where);
     createFolders([own.home, own.cache, own.sockets.folder]);
     const port = await freePort();
@@ -230,8 +322,12 @@ export const makeWorld = async (name: string) => {
       computerLayer,
       releasesLayer({
         packages: join(home, 'packages'),
-        fetch: () => Promise.reject(new Error('no network in tests')),
-        ...options,
+        cloud: cloud.url,
+        fetch: (input, init) =>
+          new Request(input, init).url.startsWith(`${cloud.url}/`)
+            ? original(input, init)
+            : Promise.reject(new Error('no network in tests')),
+        ...releasing,
       }),
       Layer.succeed(Control, Control.of({ answer: () => Effect.void })),
       Layer.succeed(
@@ -255,7 +351,7 @@ export const makeWorld = async (name: string) => {
         kind: 'mac',
       },
       settings: {
-        heartbeatEvery: 300_000,
+        heartbeatEvery,
         firstRetryAfter: 100,
         releasesEvery: 300,
         tunnel: { port, reachEvery: 60_000, rotateKeyEvery: 60 * 60_000 },
@@ -278,11 +374,12 @@ export const makeWorld = async (name: string) => {
   const connection = (
     check: (connection: Connection) => boolean = () => true,
     timeout = 60_000,
+    of: string | null = null,
   ) =>
     vi.waitFor(
       async () => {
-        const only = (await hub((each) => each.List())).find(
-          ({ name }) => name !== STRANGER,
+        const only = (await hub((each) => each.List())).find(({ name }) =>
+          of === null ? name !== STRANGER : name === `E2E ${of}`,
         );
         if (only === undefined || !check(only))
           throw new Error(`not yet: ${JSON.stringify(only?.plugins ?? null)}`);
@@ -316,7 +413,17 @@ export const makeWorld = async (name: string) => {
     rmSync(runtime, { recursive: true, force: true });
   };
 
-  return { home, cloud, answer, hub, computer, connection, keConnect, close };
+  return {
+    home,
+    cloud,
+    answer,
+    deploy,
+    hub,
+    computer,
+    connection,
+    keConnect,
+    close,
+  };
 };
 
 export type World = Awaited<ReturnType<typeof makeWorld>>;
@@ -395,6 +502,25 @@ export const mcp = (
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...body }),
     }),
   );
+
+export const inUi =
+  (world: World, plugin: string) =>
+  <A, E>(program: Effect.Effect<A, E, Transport>) =>
+    Effect.runPromise(
+      program.pipe(
+        Effect.provide(
+          Transports.over((path, init) => {
+            const request = new Request(
+              new URL(path, pluginOrigin(plugin)),
+              init,
+            );
+            request.headers.set('cookie', COOKIE);
+            request.headers.set('origin', pluginOrigin(plugin));
+            return world.answer(request);
+          }),
+        ),
+      ),
+    );
 
 export const door = (
   world: World,

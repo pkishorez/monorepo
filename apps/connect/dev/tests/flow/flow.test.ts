@@ -1,19 +1,18 @@
-import { Effect } from 'effect';
+import type { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HUB_LIVE_PATH, type LiveLine } from '@kestack/connect-protocol/live';
-import { Plugin, Transports } from '@kestack/connect-plugin/ui';
-import type { Transport } from '@kestack/connect-plugin/ui';
+import { Plugin, type Transport } from '@kestack/connect-plugin/ui';
 import { TodosPlugin } from '../../../plugins/todos/src/plugin.ts';
 import {
   CONNECT,
   COOKIE,
   credentialOf,
   door,
+  inUi,
   makeWorld,
   mcp,
   pluginOrigin,
   ready,
-  TODOS_FOLDER,
   type World,
 } from '../world.ts';
 
@@ -30,23 +29,8 @@ afterAll(async () => {
 
 const TODOS = pluginOrigin('todos');
 
-const browserFetch = ((input: RequestInfo | URL, init?: RequestInit) => {
-  const request = new Request(input, init);
-  request.headers.set('cookie', COOKIE);
-  request.headers.set('origin', TODOS);
-  return world.answer(request);
-}) as typeof globalThis.fetch;
-
 const inTodosUi = <A, E>(program: Effect.Effect<A, E, Transport>) =>
-  Effect.runPromise(
-    program.pipe(
-      Effect.provide(
-        Transports.over((path, init) =>
-          browserFetch(new URL(path, TODOS), init),
-        ),
-      ),
-    ),
-  );
+  inUi(world, 'todos')(program);
 
 const toolsOf = async (url: string, bearer: string) =>
   (
@@ -79,19 +63,23 @@ const call = async (
     }
   ).result;
 
-describe('a Plugin, from a folder to the Browser and an MCP client', () => {
+describe('a Plugin, from the Hub to the Browser and an MCP client', () => {
   it('runs on the Computer and answers through the Worker on every line', async () => {
     const running = await world.computer('flow');
     const signedIn = await world.connection();
 
-    const added = await world.keConnect([
-      'add',
-      TODOS_FOLDER,
-      '--name',
-      'flow',
+    expect(await world.hub((hub) => hub.Releases())).toEqual([
+      expect.objectContaining({ name: 'todos', title: 'Todos' }),
     ]);
-    expect(added.output).toContain('Added todos from');
-    expect(added.code).toBe(0);
+    expect(signedIn.plugins).toEqual([]);
+    const installed = await world.hub((hub) =>
+      hub.Install({ id: signedIn.id, plugin: 'todos', runner: 'process' }),
+    );
+    expect(installed).toMatchObject({
+      name: 'todos',
+      source: { _tag: 'Official', plugin: 'todos' },
+      off: [],
+    });
 
     const connection = await world.connection(ready('todos'), 120_000);
     expect(connection.id).toBe(signedIn.id);

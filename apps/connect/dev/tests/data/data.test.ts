@@ -19,6 +19,7 @@ import {
   mcp,
   ready,
   TODOS_FOLDER,
+  todosFrom,
   type World,
 } from '../world.ts';
 
@@ -95,11 +96,14 @@ beforeAll(async () => {
   source.folder = join(mkdtempSync(join(world.home, 'source-')), 'todos');
   mkdirSync(source.folder);
   publish('first');
+  world.deploy({ releases: [todosFrom(source.folder)] });
   ({
     own: { plugins },
   } = await world.computer('data', { build: built }));
-  await world.hub((hub) => hub.AddPlugin({ source: source.folder }));
   ({ id: computer } = await world.connection());
+  await world.hub((hub) =>
+    hub.Install({ id: computer, plugin: 'todos', runner: 'process' }),
+  );
   credential = await credentialOf(world, 'todos');
 }, 180_000);
 
