@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -6,13 +5,6 @@ import { Radio, RadioGroup } from '../index.ts';
 import type { RadioGroupProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * RadioGroup draws UI SDK's radio group in the tokens: each radio sized
- * for a thumb first with a 44px target, a dot the checked one draws
- * itself, an app's class last and winning, and UI SDK's states on the
- * elements, where the classes read them.
- */
 
 let host: HTMLDivElement;
 let root: Root;

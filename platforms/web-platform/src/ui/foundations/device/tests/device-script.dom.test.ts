@@ -1,13 +1,5 @@
-// @vitest-environment jsdom
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEVICE_SCRIPT } from '../device.ts';
-
-/*
- * The input last used, as DEVICE_SCRIPT keeps it on `<html>`: a key typed
- * into a field is the keys only when it cannot be an on-screen keyboard's,
- * a chord or a named key; a character, Backspace or Enter stays a touch.
- * Neither ever marks the device as having a keyboard.
- */
 
 const html = document.documentElement;
 let field: HTMLInputElement;
@@ -26,7 +18,6 @@ const tap = () => {
 beforeAll(() => {
   window.matchMedia = (query: string) =>
     ({ matches: query.includes('coarse'), media: query }) as MediaQueryList;
-  // As the document's head runs it, once.
   new Function(DEVICE_SCRIPT)();
 });
 

@@ -11,12 +11,11 @@ const state = Layer.unwrap(
 );
 
 /**
- * Where alchemy keeps what it has deployed, by Stage: a deployed Stage in
- * Cloudflare's state store, so CI and anyone deploying it share one
- * record; anyone's own on disk in `.alchemy/state`. Opt-in: a Stack may
- * keep its state anywhere else. What it needs is left untyped for the
- * Stack to give: pnpm may install the app's alchemy apart from this
- * package's, with other peers, and the two do not match by type.
+ * Where alchemy keeps what it has deployed, by Stage.
+ *
+ * A deployed Stage in Cloudflare's state store, so CI and anyone deploying
+ * it share one record; anyone's own on disk in `.alchemy/state`. Opt-in: a
+ * Stack may keep its state anywhere else.
  */
 export const State: Layer.Layer<
   Layer.Success<typeof state>,

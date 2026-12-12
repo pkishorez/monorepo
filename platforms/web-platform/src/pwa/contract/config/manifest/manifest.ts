@@ -27,7 +27,6 @@ const Orientation = Schema.Literals([
   'portrait-secondary',
 ]);
 
-/** `purpose` is a space-separated list of `any`, `maskable`, `monochrome`. */
 const ManifestImage = Schema.Struct({
   src: Schema.NonEmptyString,
   sizes: Schema.optionalKey(Schema.String),
@@ -56,7 +55,6 @@ const Shortcut = Schema.Struct({
   icons: Schema.optionalKey(Schema.Array(ManifestImage)),
 });
 
-/** The W3C Web App Manifest fields the PWA understands. */
 export const WebAppManifest = Schema.Struct({
   id: Schema.optionalKey(Schema.String),
   name: Schema.NonEmptyString,
@@ -78,7 +76,6 @@ export const WebAppManifest = Schema.Struct({
 });
 export type WebAppManifest = typeof WebAppManifest.Type;
 
-/** The icons an app's manifest lists unless it gives its own: files in its `public/`. */
 export const DEFAULT_ICONS: NonNullable<WebAppManifest['icons']> = [
   { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
   { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -91,7 +88,6 @@ export const DEFAULT_ICONS: NonNullable<WebAppManifest['icons']> = [
   { src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
 ];
 
-/** The manifest as emitted: `start_url` and `scope` `/`, `display` `standalone`, `id` = `start_url`. */
 export const withManifestDefaults = (
   manifest: WebAppManifest,
 ): WebAppManifest => {
@@ -105,7 +101,6 @@ export const withManifestDefaults = (
   };
 };
 
-/** Icon URLs to precache: every icon, never screenshots. */
 export const manifestIconUrls = (
   manifest: WebAppManifest,
 ): ReadonlyArray<string> =>

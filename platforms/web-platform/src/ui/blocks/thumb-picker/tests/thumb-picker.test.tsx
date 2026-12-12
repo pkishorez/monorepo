@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { MotionGlobalConfig } from 'motion/react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -50,14 +49,11 @@ describe('Menu', () => {
     const opened = move(begin(TREE, ['home']), TREE, ['home'], { x: 0, y: 30 });
     const into = move(opened.walk, TREE, ['home'], { x: 30, y: 30 });
     const root = draw(columns(into.walk, TREE, ['home']));
-    // Both lists are drawn: Docs' own in front, the top one behind it.
     expect(document.querySelectorAll('ul')).toHaveLength(2);
-    // Only the open list marks its row as current.
     const current = [...document.querySelectorAll('[aria-current]')].map(
       (row) => row.textContent,
     );
     expect(current).toEqual(['Introduction']);
-    // The list behind keeps the row that opened it bright.
     const behind = [...document.querySelectorAll('ul')][0]!;
     const bright = [...behind.querySelectorAll('li:not([aria-hidden])')]
       .filter((row) => !row.className.includes('text-muted-foreground'))

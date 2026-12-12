@@ -5,6 +5,7 @@ import { useUpdateToast } from './update-toast.js';
 
 /**
  * A toast that stays while an update is ready; accepting applies it.
+ *
  * Draws its own toast region, so it does not need the app's `Toaster`.
  */
 export const UpdatePrompt = (props: {

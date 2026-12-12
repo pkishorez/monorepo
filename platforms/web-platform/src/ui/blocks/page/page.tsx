@@ -26,14 +26,6 @@ import {
   WIDE,
 } from './styles.ts';
 
-/*
- * One screen: its `Header`, the one element that scrolls, and an optional
- * dock at its foot. The header's hairline shows once anything has scrolled
- * under it. It fills the box it is in, so it sits beside a sidebar, above
- * a tab bar or alone the same way. Its content sizes from the page, not
- * the viewport: write `@md/page:`, never `md:`, to change its layout.
- */
-
 const SlotContext = createContext<HTMLElement | null>(null);
 
 export type PageProps = {
@@ -115,10 +107,11 @@ export type DockProps = {
   /** A key that presses its first enabled button, or focuses its first field: `'n'`. */
   readonly shortcut?: string;
   /**
-   * Whether, from `md`, it moves to the page's header, at its end: a
-   * button there, its reason beside it, where a mouse finds a page's
-   * actions. Below `md` it stays at the foot, under the thumb. Leave it
-   * off for a field, which belongs at the foot everywhere.
+   * Whether, from `md`, it moves to the end of the page's header.
+   *
+   * There a mouse finds a page's actions; below `md` it stays at the foot,
+   * under the thumb. Leave it off for a field, which belongs at the foot
+   * everywhere.
    */
   readonly bar?: boolean;
   /** The page's one primary action, stretched to the dock's width, or a field and its button. */
@@ -150,12 +143,11 @@ export function Dock({ reason, shortcut, bar = false, children }: DockProps) {
   );
 }
 
-/** What takes keys while open: a key pressed under one is its own. */
-const OVERLAY =
+const OVERLAYS_THAT_TAKE_KEYS =
   '[role="dialog"][aria-modal="true"],[role="alertdialog"],[role="menu"]';
 
 const overlayOpen = (): boolean =>
-  Array.from(document.querySelectorAll(OVERLAY)).some(
+  Array.from(document.querySelectorAll(OVERLAYS_THAT_TAKE_KEYS)).some(
     (element) => element.closest('[inert],[hidden]') === null,
   );
 
@@ -165,8 +157,10 @@ const typing = (target: EventTarget | null): boolean =>
     target.closest('input,textarea,select,[contenteditable="true"]') !== null);
 
 /**
- * Runs `run` when `key` is pressed with no modifier, while focus is not in
- * a field and no dialog, drawer or menu is open. Off while `enabled` is false.
+ * Runs `run` when `key` is pressed with no modifier.
+ *
+ * Not while focus is in a field or a dialog, drawer or menu is open, nor
+ * while `enabled` is false.
  */
 export function useShortcut(
   key: string,

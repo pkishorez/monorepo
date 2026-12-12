@@ -63,7 +63,6 @@ describe('resolvePwaConfig', () => {
       swUrl: '/sw.js',
       splash: false,
     });
-    // Every preset keeps the Static Data, what Start's build kept of each static place.
     expect(config.strategies.map((rule) => rule.cacheName)).toEqual([
       'data',
       'images',

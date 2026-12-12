@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -23,17 +22,6 @@ import type { MenuProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * Menu draws UI SDK's menu in the tokens: the menu in the shared layer,
- * each action in the shared row, a destructive one in its color, checks,
- * dots and submenu arrows drawn inside, and an app's class last. Its
- * trigger is drawn as a Button through `render`. The page here claims to
- * be a phone, so the popover is shown to stay a popover where UI SDK
- * would otherwise open a sheet.
- */
-
-// What jsdom lacks and UI SDK asks for: media queries, answered as a
-// phone would, running animations, of which there are none, and scrolling.
 window.matchMedia ??= (query: string) =>
   ({
     matches: /pointer: coarse|max-width/.test(query),
@@ -74,7 +62,6 @@ const draw = (props: Partial<MenuProps>, items: ReactNode) => {
 const slot = (name: string) =>
   document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
 
-// Drawn as a Button, the trigger carries Button's slot, not the menu's.
 const trigger = () =>
   host.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
 
@@ -107,7 +94,6 @@ describe('Menu', () => {
   it('draws each action in the shared row, sized for a thumb first', () => {
     draw({ defaultOpen: true }, <MenuItem value="rename">Rename</MenuItem>);
     const item = slot('menu-item');
-    // 44px under a thumb, shadcn's 32px under a mouse; 16px and 14px text.
     expect(classes(item)).toContain('min-h-item');
     expect(classes(item)).toContain('text-control');
     expect(classes(item)).toContain('data-highlighted:bg-foreground/5');

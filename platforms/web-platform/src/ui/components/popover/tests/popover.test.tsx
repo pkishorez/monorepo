@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -14,15 +13,6 @@ import type { PopoverProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * Popover draws UI SDK's popover in the tokens: the panel in the shared
- * layer, beside its trigger even on a phone, named by its title. While
- * it is open and modal the page is dimmed and the trigger lifts above
- * the dim; not modal, neither. A touch on the panel is the panel's alone.
- */
-
-// What jsdom lacks and UI SDK asks for: media queries, answered as a
-// phone would, running animations, of which there are none, and scrolling.
 window.matchMedia ??= (query: string) =>
   ({
     matches: /pointer: coarse|max-width/.test(query),

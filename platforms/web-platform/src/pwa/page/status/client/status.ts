@@ -13,6 +13,7 @@ import { sendCommand } from './commands.js';
 
 /**
  * The page's one view of its service worker.
+ *
  * - `Unsupported`: no service workers here, or the PWA is off in this build.
  * - `Installing`: first visit; the worker is saving this build's files.
  * - `Ready`: the worker is active; the app works offline.
@@ -32,11 +33,6 @@ export interface StatusService {
   readonly status: SubscriptionRef.SubscriptionRef<PwaStatus>;
   readonly checkForUpdate: Effect.Effect<void>;
   readonly applyUpdate: Effect.Effect<void>;
-  /**
-   * Moves the page to the newest build, once per page load: checks for one
-   * and applies it as soon as it is downloaded, so every open page reloads
-   * into it. For an app that finds it is older than what it talks to.
-   */
   readonly updateToNewest: Effect.Effect<void>;
 }
 
@@ -50,12 +46,6 @@ const unsupported = Effect.map(
   }),
 );
 
-/**
- * Status for one registration, from the browser's own service worker events;
- * the worker is never asked. Checks for an update on load, on focus and
- * visibility, and every `checkIntervalMinutes`. Reloads only on
- * `controllerchange` after an update activates, in every open page.
- */
 export const makeStatus = (
   config: UpdateConfig,
   registration: Option.Option<ServiceWorkerRegistration>,
@@ -70,7 +60,6 @@ const makeRegisteredStatus = Effect.fnUntraced(function* (
   registration: ServiceWorkerRegistration,
 ) {
   const container = navigator.serviceWorker;
-  // A waiting worker is an update only when a previous version controls the page.
   const hasUpdate = () =>
     registration.waiting !== null && container.controller !== null;
   const initial = (): PwaStatus =>
@@ -93,7 +82,6 @@ const makeRegisteredStatus = Effect.fnUntraced(function* (
       if (worker.state === 'installed' && hasUpdate()) {
         set(PwaStatus.UpdateReady());
       } else if (worker.state === 'redundant' && registration.active === null) {
-        // The first install failed (e.g. a Precache download); the next load retries.
         set(PwaStatus.Unsupported());
       }
     });
@@ -144,7 +132,6 @@ const makeRegisteredStatus = Effect.fnUntraced(function* (
     );
   });
 
-  // First install takes control of a page with no previous controller: Ready, no reload.
   let hadController = container.controller !== null;
   let reloading = false;
   yield* listen(container, 'controllerchange', () => {

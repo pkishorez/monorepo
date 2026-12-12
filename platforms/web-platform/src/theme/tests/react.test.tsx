@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -7,11 +6,6 @@ import { createTheme } from '../react/index.ts';
 import type { ThemeState } from '../react/index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * The theme for React: `Script` carries the runtime, and `useTheme`
- * reads and switches what it shows.
- */
 
 let host: HTMLDivElement;
 let root: Root;

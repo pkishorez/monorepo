@@ -37,15 +37,6 @@ import {
   type TabsVariant,
 } from './styles.ts';
 
-/*
- * UI SDK's Tabs, drawn in the tokens. UI SDK does everything tabs do: the
- * selection, arrow keys, Home and End, one tab stop, and pairing each tab
- * with its panel for screen readers. This adds how they look and how they
- * move: a mark that slides from tab to tab, and `TabsPanels`, where a
- * swipe left or right goes to the next or the previous tab, the mark and
- * the row of tabs following the finger the whole way.
- */
-
 type Shared = {
   readonly motion: TabsMotion;
   readonly value: string | null;
@@ -54,10 +45,8 @@ type Shared = {
 
 const TabsContext = createContext<Shared | null>(null);
 
-// Whether a panel is in a `TabsPanels`, where it swipes.
-const SwipeContext = createContext(false);
+const InPanelsContext = createContext(false);
 
-// The look of the list a tab is in.
 const LookContext = createContext<TabsVariant>('pill');
 
 const useTabs = (part: string): Shared => {
@@ -78,13 +67,11 @@ export type TabsProps = Omit<
   ClassName & {
     readonly children?: ReactNode;
     /**
-     * For tabs that are a screen of their own. They fill the column they
-     * are in, such as a `Page` with `scroll={false}`: the row of tabs
-     * stays put, and each panel scrolls on its own and keeps its place, so
-     * a short one never scrolls because another is long. Left off, the
-     * panels are as tall as the tallest, and scroll with what is around,
-     * the row of tabs staying at its top.
-     * @defaultValue false
+     * For tabs that are a screen of their own, off by default.
+     *
+     * They fill their column, such as a `Page` with `scroll={false}`, and
+     * each panel scrolls on its own. Off, the panels are as tall as the
+     * tallest and scroll with what is around them.
      */
     readonly fill?: boolean;
   };
@@ -96,11 +83,11 @@ export type TabsListProps = Omit<
   ClassName & {
     readonly children?: ReactNode;
     /**
-     * `pill` marks the selected tab with a round pill in a round muted
-     * track. `line` underlines it on a hairline that runs the full width,
-     * for tabs that are the top edge of the content under them.
-     * `highlight` lights it with a pill of the primary color.
-     * @defaultValue "pill"
+     * How the selected tab is marked, `pill` by default.
+     *
+     * `pill` is a round pill in a muted track. `line` underlines it on a
+     * full-width hairline, for tabs that top the content under them.
+     * `highlight` is a pill of the primary color.
      */
     readonly variant?: TabsVariant;
   };
@@ -126,8 +113,6 @@ export type TabsPanelProps = Omit<
     readonly empty?: ReactNode;
   };
 
-// Hands the parts the selected value, and tells the motion when it
-// changes. Its effect runs after the parts', so they are bound by then.
 function Provider({
   motion,
   select,
@@ -181,9 +166,10 @@ export function Tabs({
 }
 
 /**
- * The row of tabs, with the mark under the selected one. Right inside its
- * `Tabs`, it stays at the top while what is under it scrolls. `className`
- * is the frame's, around the row: where the app places and sizes it.
+ * The row of tabs, with the mark under the selected one.
+ *
+ * Right inside its `Tabs`, it stays at the top while what is under it
+ * scrolls. `className` is the frame's, around the row.
  */
 export function TabsList({
   className,
@@ -225,9 +211,7 @@ export function TabsList({
 }
 
 /**
- * A tab. Selecting it shows, or swipes to, the panel of the same `value`.
- * Its label is drawn a second time, in the selected color, clipped to the
- * mark; screen readers hear it once.
+ * A tab that shows, or swipes to, the panel of the same `value`.
  */
 export function TabsTab({ className, children, ...props }: TabsTabProps) {
   const look = TABS_LOOKS[use(LookContext)];
@@ -250,9 +234,9 @@ export function TabsTab({ className, children, ...props }: TabsTabProps) {
 }
 
 /**
- * The panels side by side, to swipe between: a swipe left goes to the
- * next tab, a swipe right to the one before. Every panel stays drawn, so
- * the next one is there as the finger pulls it in.
+ * The panels side by side, to swipe between.
+ *
+ * A swipe left goes to the next tab, a swipe right to the one before.
  */
 export function TabsPanels({
   className,
@@ -265,42 +249,41 @@ export function TabsPanels({
     if (panels.current === null) return;
     return motion.bindPanels(panels.current);
   }, [motion]);
-  // Whether the panel in view has scrolled under the row of tabs.
-  const [under, setUnder] = useState(false);
-  const read = () => {
+  const [scrolledUnderRow, setScrolledUnderRow] = useState(false);
+  const readScrolledUnderRow = () => {
     const shown = [...(panels.current?.children ?? [])].find(
       (panel) =>
         panel instanceof HTMLElement && panel.dataset['value'] === value,
     );
-    setUnder((shown?.scrollTop ?? 0) > 2);
+    setScrolledUnderRow((shown?.scrollTop ?? 0) > 2);
   };
   useLayoutEffect(() => {
-    if (fill) read();
+    if (fill) readScrolledUnderRow();
   }, [fill, value]);
   const onScroll = (event: UIEvent<HTMLDivElement>) => {
     onScrollCapture?.(event);
-    if (fill) read();
+    if (fill) readScrolledUnderRow();
   };
   return (
-    <SwipeContext value={true}>
+    <InPanelsContext value={true}>
       <div
         {...props}
         ref={panels}
         onScrollCapture={onScroll}
         data-slot="tabs-panels"
-        data-under={fill && under ? '' : undefined}
+        data-under={fill && scrolledUnderRow ? '' : undefined}
         className={cn(PANELS_CLASS, fill && FILL_PANELS_CLASS, className)}
       />
-    </SwipeContext>
+    </InPanelsContext>
   );
 }
 
 /**
- * The content of the tab with the same `value`. On its own it shows only
- * while its tab is selected. In `TabsPanels` it is always drawn, beside
- * the others, and inert until its tab is selected, so neither a screen
- * reader nor Tab reaches a panel that is out of view. A panel with
- * nothing in it says so, rather than show a blank space.
+ * The content of the tab with the same `value`.
+ *
+ * On its own it shows only while its tab is selected. In `TabsPanels` it
+ * is always drawn, and inert until its tab is selected. A panel with
+ * nothing in it says so.
  */
 export function TabsPanel({
   className,
@@ -309,7 +292,7 @@ export function TabsPanel({
   ...props
 }: TabsPanelProps) {
   const { value, fill } = useTabs('TabsPanel');
-  const swipes = use(SwipeContext);
+  const swipes = use(InPanelsContext);
   const content =
     Children.toArray(children).length > 0 ? children : (empty ?? <NoContent />);
   if (!swipes) {
@@ -334,8 +317,6 @@ export function TabsPanel({
       data-value={props.value}
       inert={value !== props.value}
       className={cn(SWIPE_PANEL_CLASS, fill && FILL_PANEL_CLASS, className)}
-      // UI SDK hides a panel that isn't selected; here it stays in view,
-      // beside the others, made inert instead.
       render={(part) => <div {...part} hidden={undefined} />}
     >
       {content}
@@ -343,7 +324,6 @@ export function TabsPanel({
   );
 }
 
-// What a panel with no children shows.
 function NoContent() {
   return (
     <Empty>

@@ -3,8 +3,10 @@ import type { ReactNode } from 'react';
 import { useOnline } from './online.js';
 
 /**
- * Shown while offline. The live region is always rendered so screen readers
- * announce the change. It stacks above sheets and their backdrop (z-50).
+ * Shown while offline.
+ *
+ * The live region is always rendered so screen readers announce the change. It
+ * stacks above sheets and their backdrop (z-50).
  */
 export const OfflineIndicator = (props: {
   readonly message?: string;

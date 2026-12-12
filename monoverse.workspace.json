@@ -1,11 +1,10 @@
 {
   "$schema": "./devtools/monoverse/workspace.schema.json",
-  "commentsNotCleanedYet": ["@kestack/web-platform", "public-monorepo"],
+  "commentsNotCleanedYet": ["public-monorepo"],
   "ignore": [
     "**/*.gen.ts",
     "**/__tests__/fixtures",
     "**/test/fixtures",
-    "**/tests/fixtures",
-    "platforms/web-platform/src/ui-deprecated/components/primitives/*.tsx"
+    "**/tests/fixtures"
   ]
 }

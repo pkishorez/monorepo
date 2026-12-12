@@ -1,13 +1,6 @@
 import { AlchemyContext, Stage } from 'alchemy';
 import { Effect } from 'effect';
 
-/*
- * A deploy's Stage, as alchemy names it: `prod`, `demo`, a pull request's
- * `prN`, or anyone's own on their machine. Only the first three reach the
- * world, and only when the deploy says so on purpose, as CI and a
- * `deploy:prod` script do with ALLOW_DEPLOY=true.
- */
-
 const isProdStage = (stage: string): boolean => stage === 'prod';
 
 /** Whether a Stage reaches the world: `prod`, `demo` or `prN`. */

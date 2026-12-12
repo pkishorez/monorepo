@@ -27,43 +27,20 @@ import {
   VALUE_CLASS,
 } from './styles.ts';
 
-/*
- * UI SDK's Select, drawn in the tokens: a box that shows the value and a
- * list that picks it. UI SDK does everything a select does: the keys,
- * typing to find an option, and the value a form submits. This adds how
- * it looks, the chevron on the trigger and the check on the chosen
- * option. The list always opens beside the trigger, on a phone too: UI
- * SDK's sheet is slow to open, lifts off the bottom edge when dragged,
- * and blocks the page while it leaves, so it is turned off until that
- * is fixed.
- *
- * While the list is open the page holds still: it is modal, so UI SDK
- * stops the page scrolling, keeping room for the scrollbar so nothing
- * shifts, and makes the rest of the page inert, out of reach of the
- * keyboard and screen readers, as a native select's picker is. Escape or
- * a press outside closes it, and focus goes back to the box. The list
- * already opens above or below the box, wherever it fits, so the page
- * never needs to move. The page is dimmed too, all but the box, which
- * lifts above the dim, and the list, which is above everything: see the
- * layers in the foundations. `modal={false}` lets the page scroll, and
- * leaves it undimmed.
- */
-
 export type SelectProps<
   T = string,
   Multiple extends boolean | undefined = false,
 > = PrimitiveProps<T, Multiple>;
 
 /**
- * Holds the trigger and the list, which opens beside it and holds the
- * page still, dimmed, while open. `presentation` is ignored.
+ * Holds the trigger and the list, which opens beside it and holds the page still, dimmed, while open.
+ *
+ * `presentation` is ignored.
  */
 export function Select<
   T = string,
   Multiple extends boolean | undefined = false,
 >(props: SelectProps<T, Multiple>) {
-  // Whether it is open, followed here only to dim the page; UI SDK keeps
-  // the state, and an app that controls it passes `open`.
   const [opened, setOpened] = useState(props.defaultOpen ?? false);
   const open = props.open ?? opened;
   const modal = props.modal ?? true;
@@ -91,7 +68,7 @@ export type SelectLabelProps = Omit<
   readonly className?: string;
 };
 
-/** Names the select. Inside a Field, use its `FieldLabel` instead. */
+/** Names the select; inside a Field, use its `FieldLabel` instead. */
 export function SelectLabel({ className, ...props }: SelectLabelProps) {
   return <LabelPrimitive {...props} className={cn(LABEL_CLASS, className)} />;
 }
@@ -102,7 +79,7 @@ export type SelectTriggerProps = Omit<
 > & {
   /** Added last, so it wins over the trigger's own classes. */
   readonly className?: string;
-  /** Usually a `SelectValue`. The chevron is drawn after it. */
+  /** Usually a `SelectValue`, the chevron drawn after it. */
   readonly children?: ReactNode;
 };
 
@@ -158,7 +135,7 @@ export type SelectItemProps<T = string> = Omit<
 > & {
   /** Added last, so it wins over the option's own classes. */
   readonly className?: string;
-  /** The option's label. The check is drawn after it. */
+  /** The option's label, the check drawn after it. */
   readonly children?: ReactNode;
 };
 

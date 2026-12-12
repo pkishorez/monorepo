@@ -3,17 +3,6 @@ import { useEffect, useState } from 'react';
 import { Button } from '../button/index.ts';
 import type { ButtonProps } from '../button/index.ts';
 
-/*
- * A Button that copies text, and says for a moment how that went: a
- * check once it is on the clipboard, a cross where the browser refused or
- * has no clipboard. Its name says the same to a screen reader: "Copied",
- * "Couldn't copy". After 1.5 seconds it is a copy button again.
- *
- * With no children it is an icon alone, named by `label`; with children,
- * they are its words beside the icon, and turn to "Copied" too. It is
- * `quiet` by default, as an action under content is.
- */
-
 /** How long it shows how the copy went. */
 export const TOLD_MS = 1500;
 
@@ -27,10 +16,17 @@ export type CopyButtonProps = Omit<
   readonly text: string | (() => string);
   /** What a press does, as its name: "Copy the code". */
   readonly label: string;
-  /** Words beside the icon, such as "Copy the log". An icon alone without them. */
+  /** Words beside the icon, such as "Copy the log"; an icon alone without them. */
   readonly children?: string;
 };
 
+/**
+ * A Button that copies text, and says for a moment how that went.
+ *
+ * A check once it is on the clipboard, a cross where the browser refused;
+ * its name says "Copied" or "Couldn't copy" too. After 1.5 seconds it is
+ * a copy button again.
+ */
 export function CopyButton({
   text,
   label,
@@ -54,7 +50,6 @@ export function CopyButton({
       size={size ?? (children === undefined ? 'icon-sm' : 'xs')}
       aria-label={children === undefined ? (said ?? label) : undefined}
       onClick={() => {
-        // Not returned: a copy is instant, and a pending Button would flash.
         void copy(typeof text === 'string' ? text : text()).then(
           () => setTold('copied'),
           () => setTold('refused'),

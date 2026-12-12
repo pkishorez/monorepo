@@ -1,27 +1,10 @@
-/*
- * Where each panel is scrolled to, for panels that scroll with what is
- * around them rather than on their own. The row of tabs stays at the top,
- * so a tab can be changed from far down a long panel, and the next one
- * must not open at that depth, past its own end.
- *
- * As the panels start to move, what is around them scrolls back until
- * their top is under the row as it first was, and the panel being left is drawn
- * higher by as much, so nothing is seen to move: its place is kept in its
- * `translate`, and the one coming in has its own, or starts at its top.
- * Once they land, the panel in view gives its place back to the scroll.
- */
-
 export type Keep = {
-  /** The panels left panel `index`: each is drawn at its own place. */
   readonly leave: (index: number) => void;
-  /** They came to rest on panel `index`. */
   readonly land: (index: number) => void;
 };
 
 type Parts = {
-  /** The row of tabs, drawn over what scrolls under it. */
   readonly row: () => HTMLElement | null;
-  /** What holds the panels. */
   readonly viewport: () => HTMLElement | null;
   readonly panels: () => readonly HTMLElement[];
 };
@@ -38,8 +21,6 @@ const scrollerOf = (element: HTMLElement): Element | null => {
   return document.scrollingElement;
 };
 
-// How far what is around the row has scrolled past where the row is first
-// held: how much higher the row would be if nothing held it.
 const pastTop = (row: HTMLElement | null): number => {
   if (row === null) return 0;
   const held = row.getBoundingClientRect().top;
@@ -60,14 +41,12 @@ export function createKeep({ row, viewport, panels }: Parts): Keep {
       const past = pastTop(row());
       if (scroller !== null || box === null || !left) return;
       if (past < 0.5) {
-        // Scrolled back to where they all start: every panel at its top.
         for (const panel of panels()) places.delete(panel);
         return;
       }
       const found = scrollerOf(box);
       if (found === null) return;
       const before = found.scrollTop;
-      // A pixel short of all the way, so the row is still held.
       found.scrollTop = before - (past - 1);
       places.set(left, before - found.scrollTop);
       scroller = found;

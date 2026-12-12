@@ -1,14 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-/*
- * Monospace is for code alone: a command to copy, a log, code in
- * Markdown. Names, paths, hashes, versions and tool calls are set in the
- * sans, told apart by weight, color and fixed-width digits. The Code
- * block, which draws code, is the one place in the new UI that sets
- * `font-mono`; Kbd draws its keys in the sans too.
- */
-
 const UI = new URL('../../', import.meta.url);
 
 const files = (): ReadonlyArray<string> =>

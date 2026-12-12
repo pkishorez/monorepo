@@ -3,7 +3,6 @@ import { expect, it } from 'vitest';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { SwipeRow } from '../index.ts';
 
-// On the server there is no window: a row draws as it would at rest.
 it('draws on the server', () => {
   const html = renderToString(
     <GestureProvider>

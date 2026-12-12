@@ -1,21 +1,7 @@
-/*
- * Which items of a transcript are drawn, as numbers alone: where each
- * item starts, from the heights measured so far and a guess for the rest,
- * and the run of items that meets a band of the scroller. Nothing here
- * reads the page, so it is tested on its own.
- */
-
-/** A run of items, by index: `from` to `to`, both drawn. */
 export type Span = { readonly from: number; readonly to: number };
 
-/** A band of the list, in px from its top. */
 export type Band = { readonly top: number; readonly bottom: number };
 
-/**
- * What an item not yet measured is taken to be: the mean of those that
- * were, so a page of older items arrives about as tall as it will be, or
- * `fallback` before any is.
- */
 export const guessOf = (
   heights: ReadonlyMap<string, number>,
   fallback: number,
@@ -26,10 +12,6 @@ export const guessOf = (
   return sum / heights.size;
 };
 
-/**
- * Where each item starts, in px from the list's top, and one more entry
- * where the last ends: `tops[i + 1] - tops[i]` is item `i`'s height.
- */
 export const topsOf = (
   keys: ReadonlyArray<string>,
   heights: ReadonlyMap<string, number>,
@@ -41,7 +23,6 @@ export const topsOf = (
   return tops;
 };
 
-/** The first index whose end is below `y`, by halves. */
 const firstEndingBelow = (tops: Float64Array, y: number): number => {
   let low = 0;
   let high = tops.length - 1;
@@ -53,23 +34,16 @@ const firstEndingBelow = (tops: Float64Array, y: number): number => {
   return low;
 };
 
-/** The items that meet `band`, at least one; none of an empty list. */
 export const spanOf = (tops: Float64Array, band: Band): Span | null => {
   const count = tops.length - 1;
   if (count === 0) return null;
   const from = Math.min(firstEndingBelow(tops, band.top), count - 1);
   let to = Math.min(firstEndingBelow(tops, band.bottom), count - 1);
-  // An item that starts exactly at the band's bottom does not meet it.
-  if (to > from && tops[to]! >= band.bottom) to--;
+  const lastStartsAtBottom = tops[to]! >= band.bottom;
+  if (to > from && lastStartsAtBottom) to--;
   return { from, to };
 };
 
-/**
- * The span to draw for a view: `drawn` while it still holds the view and
- * half of `ahead` on either side, and takes no more than twice `ahead`;
- * otherwise the items that meet the view and all of `ahead` on either side.
- * So a scroll redraws the list only every so often, never on every pixel.
- */
 export const nextSpan = (
   tops: Float64Array,
   drawn: Span | null,

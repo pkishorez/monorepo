@@ -1,13 +1,6 @@
-// @vitest-environment jsdom
 import type { PointerEvent } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHAKE_MS, refuseWhenDisabled, shake } from '../index.ts';
-
-/*
- * A press on a disabled control shakes it once, as a one-off animation,
- * after the app's own handler; an enabled one is left alone, and nothing
- * shakes under reduced motion.
- */
 
 let reducedMotion = false;
 const animate = vi.fn();

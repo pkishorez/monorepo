@@ -2,15 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CONTROL_TEXT, SIZES, cn, renderDensityCss } from '../../index.ts';
 
-/*
- * The TypeScript is the source and `density.css` is made from it. The
- * sizes keep the rule they were chosen by: on touch a control is 44px
- * (a small one 40px, and nothing pressed under 28px), under a mouse
- * shadcn's 36px and 32px, never larger than on touch and never under
- * 24px. Control text is 16px on touch, so iOS doesn't zoom, and 14px
- * under a mouse.
- */
-
 const onDisk = () =>
   readFileSync(new URL('../density.css', import.meta.url), 'utf8');
 

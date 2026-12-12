@@ -2,13 +2,6 @@ import { THEME_ATTRIBUTE, comment, header } from '../shared/index.ts';
 import { THEME_DEFINITIONS } from '../tokens/index.ts';
 import { ELEVATIONS, HAIRLINE } from './depth.ts';
 
-/*
- * `depth.css`, rendered from the depth list: a `shadow-*` utility for each
- * elevation, reading its `--elevation-*` variable, then the variables on
- * every element marked with a theme, the dark themes' after the light,
- * and the hairline, halved on a dense screen.
- */
-
 const HEADER = header({
   from: 'depth.ts',
   test: 'depth',
@@ -27,11 +20,6 @@ const dark = (): string =>
     .map((entry) => `[${THEME_ATTRIBUTE}='${entry.name}']`)
     .join(',\n  ');
 
-/**
- * One declaration, `indent` spaces in, as the formatter writes it: on one
- * line when it fits in 80 columns, else its name alone, then its value's
- * comma-separated parts packed onto lines two spaces further in.
- */
 const declaration = (indent: number, name: string, value: string): string => {
   const pad = ' '.repeat(indent);
   const line = `${pad}${name}: ${value};`;

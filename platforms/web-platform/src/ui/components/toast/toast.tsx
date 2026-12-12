@@ -28,14 +28,6 @@ import {
   TOAST_CLASS,
 } from './styles.ts';
 
-/*
- * UI SDK's toasts, drawn in the tokens. UI SDK does everything a toast
- * does: the queue, the timers that pause while you read, the stack,
- * swiping, Escape, F6 to reach them, and announcing each one to screen
- * readers. This adds how they look, where they sit and how they move,
- * and `Toaster`, the region an app mounts once.
- */
-
 type ClassName = {
   /** Added last, so it wins over the part's own classes. */
   readonly className?: string;
@@ -61,15 +53,20 @@ export type ToastCloseProps = Omit<
   'className' | 'children' | 'render'
 > &
   ClassName & {
-    /** A label, such as "Dismiss". Without one it is an × named by `aria-label`, "Close" by default. */
+    /**
+     * A label, such as "Dismiss".
+     *
+     * Without one it is an × named by `aria-label`, "Close" by default.
+     */
     readonly children?: ReactNode;
   };
 
 /**
- * Where toasts show: the bottom of a phone, the bottom right where there is
- * room. UI SDK swipes a toast itself, so the region is marked as off limits
- * to any Gesture Zone around it: a swipe on a toast is the toast's alone,
- * and never also opens a sidebar or pulls to refresh.
+ * Where toasts show: the bottom of a phone, the bottom right where there is room.
+ *
+ * UI SDK swipes a toast itself, so the region is marked as off limits to any
+ * Gesture Zone around it: a swipe on a toast is the toast's alone, and never
+ * also opens a sidebar or pulls to refresh.
  */
 export function ToastRegion({ className, ...props }: ToastRegionProps) {
   return (
@@ -109,8 +106,9 @@ export function ToastDescription({
 }
 
 /**
- * The toast's action, such as Undo, as a secondary Button, or a link drawn
- * as one when the action has an `href`. Nothing when it has no action.
+ * The toast's action, such as Undo, as a secondary Button, or a link drawn as one when the action has an `href`.
+ *
+ * Nothing when it has no action.
  */
 export function ToastAction(props: ToastActionProps) {
   return (
@@ -169,9 +167,11 @@ export type ToasterProps = Omit<ToastRegionProps, 'children'> & {
 };
 
 /**
- * The region an app mounts once, near its root. It draws every toast the
- * same way: the icon of its type, its title and description, its action,
- * and its cancel button, or an × when it has none and can be dismissed.
+ * The region an app mounts once, near its root.
+ *
+ * It draws every toast the same way: the icon of its type, its title and
+ * description, its action, and its cancel button, or an × when it has none and
+ * can be dismissed.
  */
 export function Toaster({ closeLabel = 'Close', ...props }: ToasterProps) {
   return (

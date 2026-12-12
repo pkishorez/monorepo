@@ -24,17 +24,6 @@ import {
 } from './styles.ts';
 import type { ListDivider } from './styles.ts';
 
-/*
- * Rows, as a settings screen or a list of things has them: flat, edge to
- * edge, with a hairline between that starts where the text does. The
- * spacing, the insets, the dot's alignment and the denser rows under a
- * mouse are built in, so a screen only says what each row holds: a lead
- * (`ListDot`, `ListCheck`), its text (`ListText` with a `ListTitle` and
- * a `ListCaption`) and an end. A row is the app's own `button` or link,
- * drawn with `rowClass` and marked with `ROW_DATA`, so a navigable list
- * can move between them.
- */
-
 /** A list's header and the list: 28px under what is above. */
 export function ListSection({
   title,
@@ -75,10 +64,7 @@ export const ROW_DATA = { 'data-list-row': '' } as const;
 
 const ROWS = '[data-list-row]:not(:disabled):not([aria-disabled="true"])';
 
-// Every row a key can reach from this list: those of every navigable
-// list in the same `Page`, in order, so ↑/↓ carry
-// on from one section into the next. Elsewhere, the list's own rows.
-const reachable = (list: HTMLElement): ReadonlyArray<HTMLElement> => {
+const rowsInPageOrList = (list: HTMLElement): ReadonlyArray<HTMLElement> => {
   const scope = list.closest<HTMLElement>('[data-place]');
   const lists = scope
     ? Array.from(scope.querySelectorAll<HTMLElement>('[data-list-navigable]'))
@@ -88,8 +74,7 @@ const reachable = (list: HTMLElement): ReadonlyArray<HTMLElement> => {
   );
 };
 
-/** ↑/↓ to the row before or after the one focus is in, Home/End to the ends. */
-const move = (event: KeyboardEvent<HTMLUListElement>) => {
+const moveFocusAmongRows = (event: KeyboardEvent<HTMLUListElement>) => {
   const { key } = event;
   if (
     key !== 'ArrowDown' &&
@@ -101,7 +86,7 @@ const move = (event: KeyboardEvent<HTMLUListElement>) => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const target = event.target as HTMLElement;
   if (target.closest('input,textarea,select,[contenteditable="true"]')) return;
-  const rows = reachable(event.currentTarget);
+  const rows = rowsInPageOrList(event.currentTarget);
   if (rows.length === 0) return;
   const at = rows.findIndex((row) => row === target || row.contains(target));
   const next =
@@ -122,10 +107,11 @@ const move = (event: KeyboardEvent<HTMLUListElement>) => {
 };
 
 /**
- * The rows, edge to edge past the gutter. `navigable`: ↑/↓ move focus
- * between its rows, Home/End to the ends; it opens nothing, Enter does.
- * In a `Page`, every navigable list in it is one run, so the keys
- * carry on across `ListSection`s.
+ * The rows, edge to edge past the gutter.
+ *
+ * With `navigable`, ↑/↓ move focus between its rows and Home/End to the
+ * ends; Enter opens. In a `Page`, every navigable list in it is one run, so
+ * the keys carry on across `ListSection`s.
  */
 export function List({
   navigable = false,
@@ -142,7 +128,7 @@ export function List({
     <ul
       aria-label={props['aria-label']}
       data-list-navigable={navigable || undefined}
-      onKeyDown={navigable ? move : undefined}
+      onKeyDown={navigable ? moveFocusAmongRows : undefined}
       className={cn(LIST_CLASS, className)}
     >
       {children}
@@ -172,10 +158,10 @@ export function ListItem({
 }
 
 /**
- * A row's classes: its lead, text and end in a line, at least
- * `min-h-row` (44px under a thumb, 36px under a mouse) for one line or
- * `min-h-row-2` (56px, 48px) for two. `press` for a row that opens
- * something. Pair it with `ROW_DATA`.
+ * A row's classes: its lead, text and end in a line.
+ *
+ * It is at least `min-h-row` for one line or `min-h-row-2` for two. Use
+ * `press` for a row that opens something. Pair it with `ROW_DATA`.
  */
 export function rowClass(
   options: { readonly lines?: 1 | 2; readonly press?: boolean } = {},
@@ -188,10 +174,10 @@ export function rowClass(
 export type ListLine = keyof typeof LEAD_LINE_CLASS;
 
 /**
- * A status dot in a box as tall as the first line beside it, so it
- * centers on that line however many follow: `title` (the default, a
- * `ListTitle`), `label`, `caption` or `body`. In a one-line row it
- * centers on the row.
+ * A status dot in a box as tall as the first line beside it.
+ *
+ * That line is `title` (the default, a `ListTitle`), `label`, `caption` or
+ * `body`. In a one-line row it centers on the row.
  */
 export function ListDot({
   line = 'title',
@@ -205,10 +191,10 @@ export function ListDot({
 }
 
 /**
- * A row's checkbox, in a box 20px wide at every pointer, so the text after
- * it starts 32px past the gutter whether the checkbox is drawn at 20px
- * (touch) or 16px (mouse): 48px from a phone's edge. On the first line,
- * like a dot. Use `divider="check"` on its `ListItem`.
+ * A row's checkbox, on the first line like a dot.
+ *
+ * Its box is 20px wide at every pointer, so the text after it starts in
+ * the same place at either size. Use `divider="check"` on its `ListItem`.
  */
 export function ListCheck({
   line = 'title',
@@ -233,9 +219,10 @@ export function ListText({ children }: { readonly children: ReactNode }) {
 }
 
 /**
- * A row's title: 16px under a thumb and 14px under a mouse, cut short
- * with an ellipsis. Names, paths and versions are set in it as they are;
- * monospace is for code alone.
+ * A row's title: 16px under a thumb and 14px under a mouse, cut short with an ellipsis.
+ *
+ * Names, paths and versions are set in it as they are; monospace is for
+ * code alone.
  */
 export function ListTitle({ children }: { readonly children: ReactNode }) {
   return <span className={TITLE_CLASS}>{children}</span>;

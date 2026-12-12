@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -7,13 +6,6 @@ import { Header, HeaderActions, HeaderTitle } from '../../header/index.ts';
 import { Dock, Page, useShortcut } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * A page draws the header it is given, shows the header's hairline once
- * its content has scrolled under it, and keeps a dock at its foot, which
- * moves to the header from `md` when it says `bar`. A dock's key presses
- * its button, but not while typing.
- */
 
 let wide = false;
 window.matchMedia = (query: string) =>

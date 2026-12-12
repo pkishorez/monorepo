@@ -21,41 +21,10 @@ import {
 } from './styles.ts';
 import { guessOf, nextSpan, topsOf, type Span } from './window.ts';
 
-/*
- * A conversation's messages, as many as it has, drawn a few at a time.
- *
- * - It opens at the end, on the last page the caller has.
- * - Near the top it asks for older ones (`onOlder`), and as they arrive
- *   above, what is on the screen stays where it was.
- * - Only the messages within a screen or so of the view are drawn; the
- *   rest are room of the height they were measured at, or a guess, so
- *   thousands of them cost what a few do.
- * - It never scrolls by itself. As a reply grows, as a message is
- *   measured again, as older ones arrive, the message at the top of the
- *   view stays exactly where it is. The one move it makes: when the
- *   person sends (`pinned`), their message goes near the top with room
- *   under it, and the reply fills that room downward. Away from the end,
- *   a button goes back there.
- *
- * How it stays still: where the reader is, is one anchor, the message at
- * the top of the view and how far down it starts. Every scroll of the
- * reader's sets it; after anything else moves (a message drawn, measured,
- * added, or the room under the pinned one), the view is put back so that
- * message is where the anchor says. The browser's own keeping
- * (`overflow-anchor`) is off, as Safari has none and two keepers fight.
- */
-
-/** How many of the last items are drawn before anything is measured. */
-const FIRST_DRAWN = 12;
-
-/** What an item is taken to be before any is measured, in px. */
-const GUESS = 160;
-
-/** How far below the view's top a sent message is put, in px. */
-const PIN_TOP = 16;
-
-/** This close to the end, in px, is the end: no button back to it. */
-const AT_END = 8;
+const LAST_ITEMS_DRAWN_FIRST = 12;
+const GUESSED_HEIGHT_PX = 160;
+const PINNED_TOP_PX = 16;
+const END_TOLERANCE_PX = 8;
 
 type Anchor =
   | { readonly at: 'end' }
@@ -63,7 +32,6 @@ type Anchor =
 
 const END: Anchor = { at: 'end' };
 
-/** The items drawn, by key: from `from`, to `to` or, with null, to the end. */
 type Drawn = { readonly from: string | null; readonly to: string | null };
 
 export type TranscriptProps<T> = {
@@ -71,19 +39,25 @@ export type TranscriptProps<T> = {
   readonly items: ReadonlyArray<T>;
   /** A message's key, the same for as long as it is in the list. */
   readonly keyOf: (item: T) => string;
-  /** Draws one message, usually as a `Message`. Keep it the same function, so drawn messages are not drawn again. */
+  /**
+   * Draws one message, usually as a `Message`.
+   *
+   * Keep it the same function, so drawn messages are not drawn again.
+   */
   readonly children: (item: T) => ReactNode;
   /** Whether there are older messages than the first. */
   readonly hasOlder?: boolean;
   /**
-   * Asked for older messages as the view nears the top, once per first
-   * message. Return the Promise: it is asked again once it fails.
+   * Asked for older messages as the view nears the top, once per first message.
+   *
+   * Return the Promise: it is asked again once it fails.
    */
   readonly onOlder?: () => unknown;
   /**
-   * The key of the message the person just sent. When it changes, that
-   * message is put near the top of the view, with room under it for the
-   * reply. What it is on first draw is not moved to.
+   * The key of the message the person just sent.
+   *
+   * When it changes, that message is put near the top of the view, with
+   * room under it for the reply. What it is on first draw is not moved to.
    */
   readonly pinned?: string | null;
   /** What screen readers call it. */
@@ -99,7 +73,6 @@ type RowProps = {
   readonly draw: (item: never) => ReactNode;
 };
 
-/** One message, drawn again only when it, or how messages are drawn, changes. */
 const Row = memo(function Row({ id, first, item, draw }: RowProps) {
   return (
     <div data-key={id} className={first ? FIRST_CLASS : ITEM_CLASS}>
@@ -108,27 +81,20 @@ const Row = memo(function Row({ id, first, item, draw }: RowProps) {
   );
 });
 
-/** The message a row holds, under the room above it. */
 const messageIn = (row: HTMLElement) =>
   (row.firstElementChild as HTMLElement | null) ?? row;
 
-/** What the transcript keeps between draws, out of React's state: none of it is drawn. */
 type Live = {
   anchor: Anchor;
-  /** The scroll the transcript last saw or set: a scroll elsewhere is the reader's. */
   seen: number;
   heights: Map<string, number>;
-  /** The guess the room was drawn with, and whether any item was measured for it. */
   guess: number;
   guessed: boolean;
   keys: ReadonlyArray<string>;
-  /** The items drawn, by index, as last drawn. */
   span: Span | null;
-  /** The message drawn near the top on send, and one waiting to be. */
   pin: string | null;
   pinWanted: string | null;
   pinnedProp: string | null | undefined;
-  /** The first message when older ones were last asked for. */
   asked: string | null;
   atEnd: boolean;
   hasOlder: boolean;
@@ -156,7 +122,7 @@ export function Transcript<T>({
     anchor: END,
     seen: 0,
     heights: new Map(),
-    guess: GUESS,
+    guess: GUESSED_HEIGHT_PX,
     guessed: false,
     keys: [],
     span: null,
@@ -179,22 +145,18 @@ export function Transcript<T>({
     drawn.to === null ? count - 1 : (indexOf.get(drawn.to) ?? count - 1);
   const from = Math.min(
     drawn.from === null
-      ? Math.max(0, count - FIRST_DRAWN)
-      : (indexOf.get(drawn.from) ?? Math.max(0, to - FIRST_DRAWN)),
+      ? Math.max(0, count - LAST_ITEMS_DRAWN_FIRST)
+      : (indexOf.get(drawn.from) ?? Math.max(0, to - LAST_ITEMS_DRAWN_FIRST)),
     Math.max(to, 0),
   );
-  // The guess changes only as items come or go, never as one grows, so
-  // the room for thousands of unmeasured items doesn't shift with a reply.
-  const sameItems =
+  const sameItemsAsLastDraw =
     keys.length === live.keys.length && keys[0] === live.keys[0];
-  const guessed = sameItems && live.guessed;
-  const guess = guessed ? live.guess : guessOf(live.heights, GUESS);
+  const guessed = sameItemsAsLastDraw && live.guessed;
+  const guess = guessed ? live.guess : guessOf(live.heights, GUESSED_HEIGHT_PX);
   const tops = topsOf(keys, live.heights, guess);
   const above = count === 0 ? 0 : tops[from]!;
   const below = count === 0 ? 0 : tops[count]! - tops[to + 1]!;
 
-  // Everything that moves the view or changes what is drawn, in one place;
-  // a new closure each draw, so it reads this draw's props.
   const update = (why: 'drawn' | 'resized' | 'scrolled') => {
     const outer = scroller.current;
     const inner = list.current;
@@ -209,7 +171,6 @@ export function Transcript<T>({
     }
     const viewTop = () => outer.getBoundingClientRect().top;
 
-    /** The message at the top of the view, and how far down it starts. */
     const record = () => {
       const top = viewTop();
       for (const element of mounted.values()) {
@@ -224,7 +185,6 @@ export function Transcript<T>({
       }
     };
 
-    /** Room under the pinned message, so it can stand near the top. */
     const layRoom = () => {
       const pinnedElement = live.pin === null ? null : mounted.get(live.pin);
       const spacer = room.current;
@@ -236,11 +196,10 @@ export function Transcript<T>({
         content.getBoundingClientRect().bottom -
         now -
         message.getBoundingClientRect().top;
-      const wanted = Math.max(0, outer.clientHeight - PIN_TOP - under);
+      const wanted = Math.max(0, outer.clientHeight - PINNED_TOP_PX - under);
       if (Math.abs(wanted - now) >= 0.5) spacer.style.height = `${wanted}px`;
     };
 
-    /** Puts the view back at the anchor. */
     const restore = () => {
       const most = outer.scrollHeight - outer.clientHeight;
       let target: number;
@@ -258,10 +217,6 @@ export function Transcript<T>({
       if (Math.abs(target - outer.scrollTop) >= 0.5) outer.scrollTop = target;
     };
 
-    /**
-     * A message just sent becomes the anchor, near the top. False while
-     * it is in the list but not drawn: it is drawn first.
-     */
     const takePin = () => {
       const key = live.pinWanted;
       if (key === null) return true;
@@ -277,18 +232,18 @@ export function Transcript<T>({
         at: 'item',
         key,
         offset:
-          PIN_TOP -
+          PINNED_TOP_PX -
           (messageIn(element).getBoundingClientRect().top -
             element.getBoundingClientRect().top),
       };
       return true;
     };
 
-    // When the view grows, as when the composer under it gets shorter, the
-    // browser cuts the scroll to the new end: that move is not the reader's.
     const most = outer.scrollHeight - outer.clientHeight;
-    const cut = live.seen > most + 0.5 && Math.abs(outer.scrollTop - most) < 1;
-    const moved = !cut && Math.abs(outer.scrollTop - live.seen) >= 1;
+    const browserCutToEnd =
+      live.seen > most + 0.5 && Math.abs(outer.scrollTop - most) < 1;
+    const moved =
+      !browserCutToEnd && Math.abs(outer.scrollTop - live.seen) >= 1;
     if (why === 'scrolled') {
       if (moved) record();
     } else {
@@ -344,7 +299,8 @@ export function Transcript<T>({
     }
 
     const end =
-      outer.scrollHeight - outer.clientHeight - outer.scrollTop <= AT_END;
+      outer.scrollHeight - outer.clientHeight - outer.scrollTop <=
+      END_TOLERANCE_PX;
     if (end !== live.atEnd) {
       live.atEnd = end;
       setAtEnd(end);

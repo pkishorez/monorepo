@@ -1,5 +1,3 @@
-// What a plugin package builds on: where the page runs, and the
-// version of a plugin for there. See docs/plugins.md at the root.
 export { Os, Platform, Shell, platform } from './platform.ts';
 export { unavailable } from './unavailable.ts';
 export { hasNativeVersion, plugin } from './plugin.ts';

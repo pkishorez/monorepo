@@ -24,23 +24,6 @@ import {
 } from '@kestack/web-platform/ui/blocks/tab-bar';
 import { Button } from '@kestack/web-platform/ui/components/button';
 
-/*
- * A sidebar of lists and a tab bar of views together: the shape of a
- * to-do or mail app, where the sidebar picks what to look at, and the tabs
- * how to look at it.
- *
- * Phone: the tab bar sits at the foot of the page, the header's button
- * opens the sidebar, and the page shrinks back into a card as it does
- * (`effect="stage"`), the tab bar going with it. Desktop: the sidebar is a
- * column, and the tab bar stays at the foot of the page beside it.
- *
- * The sidebar is not navigation here: it is the app's own list, of to-do
- * lists, with a count beside each. It takes anything.
- *
- * To adapt: put the tab bar in the header from `md` instead, or hide it
- * there and show the views as a segmented control.
- */
-
 const LISTS = [
   { name: 'Groceries', count: 6 },
   { name: 'Work', count: 12 },

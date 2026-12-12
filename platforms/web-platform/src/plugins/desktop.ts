@@ -1,22 +1,6 @@
 import type { PluginListenerHandle } from '@capacitor/core';
 import type { Os } from './platform.ts';
 
-/*
- * The desktop shell's bridge, as the page sees it. The shell's preload
- * script puts it on the window as `kestackShell` before the page's own
- * scripts run, and it is the only thing of the shell the page can reach.
- *
- * A plugin's desktop version runs in the shell's main process and
- * implements the same plugin contract as its Swift and Java versions.
- * `desktopPlugin` turns the bridge into an object of that contract's
- * shape, as Capacitor's `registerPlugin` does on iOS and Android:
- *
- * - every method takes one options object and answers with a Promise;
- *   a failure rejects with an Error carrying the plugin's `code`;
- * - `addListener(event, listener)` answers with a handle to `remove()`;
- * - `removeAllListeners()` removes this page's listeners on the plugin.
- */
-
 /** What one call answers over the bridge: a failure keeps its `code`, which an Error thrown across processes would lose. */
 export type DesktopAnswer =
   | { readonly ok: true; readonly value: unknown }
@@ -65,7 +49,6 @@ export class DesktopPluginError extends Error {
   }
 }
 
-/** `name`'s plugin in the main process, in the shape of its contract. */
 export const desktopPlugin = <P extends object>(
   bridge: DesktopBridge,
   name: string,
@@ -97,7 +80,6 @@ export const desktopPlugin = <P extends object>(
   };
   return new Proxy({} as P, {
     get: (_target, property) => {
-      // Never a thenable, so `await plugin` and Promise.resolve(plugin) keep it.
       if (typeof property !== 'string' || property === 'then') return undefined;
       if (property === 'addListener') return addListener;
       if (property === 'removeAllListeners') return removeAllListeners;

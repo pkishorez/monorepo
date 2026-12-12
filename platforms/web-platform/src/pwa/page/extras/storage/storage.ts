@@ -24,7 +24,11 @@ const call = <K extends 'persisted' | 'persist' | 'estimate'>(
     ),
   );
 
-/** Persistent storage and usage. Every member is none where the Storage API is missing. */
+/**
+ * Persistent storage and usage.
+ *
+ * Every member is none where the Storage API is missing.
+ */
 export class StoragePersistence extends Context.Service<
   StoragePersistence,
   {

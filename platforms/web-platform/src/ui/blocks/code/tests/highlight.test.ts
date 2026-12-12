@@ -6,11 +6,6 @@ import {
   plainLines,
 } from '../highlight/highlight.ts';
 
-/*
- * Source cut into lines of words by Lezer, each in the class of what it
- * is; a language found by its name, alias, extension or file name.
- */
-
 describe('languageOf', () => {
   it('finds a language by its name, an alias, an extension or a file', () => {
     expect(languageOf('TypeScript')?.name).toBe('TypeScript');

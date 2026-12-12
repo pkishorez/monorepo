@@ -2,14 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TEXT_ROLES, renderTypeCss } from '../index.ts';
 
-/*
- * The TypeScript is the source and `type.css` is made from it. The scale
- * keeps the rules the roles were chosen by: nothing under 12px, body at
- * 16px, sizes rising in order (the bar holds body’s size, heavier), line
- * heights tightening from body up (the smaller roles are dense on
- * purpose), and a title well above the lede.
- */
-
 const onDisk = () =>
   readFileSync(new URL('../type.css', import.meta.url), 'utf8');
 

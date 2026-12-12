@@ -8,12 +8,6 @@ const withoutManagedBlock = (text: string): string => {
   return text.slice(0, begin) + text.slice(end + END.length).replace(/^\n/, '');
 };
 
-/**
- * Cloudflare `_headers` with `Cache-Control: no-cache` for each path, so
- * browsers always revalidate the worker script and the manifest. The app's
- * own rules stay as they are; a path the app already lists is left to it.
- * Re-running replaces the PWA's block instead of adding another.
- */
 export const mergeHeaders = (
   existing: string | null,
   paths: ReadonlyArray<string>,

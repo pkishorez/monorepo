@@ -26,21 +26,14 @@ import {
   SUB_TRIGGER_CLASS,
 } from './styles.ts';
 
-/*
- * UI SDK's Menu, drawn in the tokens: a list of actions opened from a
- * button. UI SDK does everything a menu does: the keys, typing to find an
- * item, submenus a pointer can reach diagonally, an action that stays
- * pending while its Promise runs. This adds how it looks, the check, dot
- * and arrow drawn inside the items. It always opens beside its trigger,
- * on a phone too, for the reason Select gives, and like Select it holds
- * the page still while open: modal, with the page inert and focus kept
- * in the menu until it closes. `modal={false}` lets the page scroll.
- * The trigger is left undrawn: render it as a Button.
- */
-
 export type MenuProps = Omit<PrimitiveProps, 'presentation'>;
 
-/** Holds the trigger and the menu, which opens beside it and holds the page still. */
+/**
+ * Holds the trigger and the menu, which opens beside it and holds the page still.
+ *
+ * `modal={false}` lets the page scroll. The trigger is left undrawn:
+ * render it as a Button.
+ */
 export function Menu({ modal = true, ...props }: MenuProps) {
   return <Primitive {...props} modal={modal} presentation="popover" />;
 }
@@ -69,8 +62,10 @@ export type MenuItemProps = Omit<
 };
 
 /**
- * An action. `destructive` draws it in the destructive color, and
- * `shortcut`, like `"mod+d"`, shows its keys where a keyboard is likely.
+ * An action.
+ *
+ * `destructive` draws it in the destructive color, and `shortcut`, like
+ * `"mod+d"`, shows its keys where a keyboard is likely.
  */
 export function MenuItem({ className, ...props }: MenuItemProps) {
   return <ItemPrimitive {...props} className={cn(ITEM_CLASS, className)} />;
@@ -82,7 +77,7 @@ export type MenuCheckboxItemProps = Omit<
 > & {
   /** Added last, so it wins over the item's own classes. */
   readonly className?: string;
-  /** The item's label. The check is drawn after it. */
+  /** The item's label, the check drawn after it. */
   readonly children?: ReactNode;
 };
 
@@ -111,7 +106,7 @@ export type MenuRadioItemProps = Omit<
 > & {
   /** Added last, so it wins over the item's own classes. */
   readonly className?: string;
-  /** The item's label. The dot is drawn after it. */
+  /** The item's label, the dot drawn after it. */
   readonly children?: ReactNode;
 };
 
@@ -137,7 +132,7 @@ export type MenuSubTriggerProps = Omit<
 > & {
   /** Added last, so it wins over the item's own classes. */
   readonly className?: string;
-  /** The item's label. The arrow is drawn after it. */
+  /** The item's label, the arrow drawn after it. */
   readonly children?: ReactNode;
 };
 
@@ -200,7 +195,6 @@ export function MenuSeparator({ className, ...props }: MenuSeparatorProps) {
   );
 }
 
-// Parts that draw nothing of their own: they hold, connect or group.
 export {
   MenuGroup,
   MenuRadioGroup,

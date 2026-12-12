@@ -14,7 +14,9 @@ declare const self: ServiceWorkerGlobalScope;
 
 /**
  * A part of the worker an app adds, such as Background Fetch or Background
- * Sync. Its module's default export, when named in `pwa({ plugins })`.
+ * Sync.
+ *
+ * Its module's default export, when named in `pwa({ plugins })`.
  */
 export interface WorkerPlugin {
   /** Shown in errors. */
@@ -29,14 +31,15 @@ export interface WorkerOptions {
 }
 
 /**
- * Starts the service worker. Call once, synchronously, at the top of the
- * worker entry: install, activate, fetch and message listeners are added
- * during this call, then each plugin starts.
+ * Starts the service worker.
+ *
+ * Call once, synchronously, at the top of the worker entry: install, activate,
+ * fetch and message listeners are added during this call, then each plugin
+ * starts.
  */
 export const runServiceWorker = (options: WorkerOptions = {}): void =>
   startServiceWorker(self, info, options);
 
-/** `runServiceWorker` over an explicit global scope and build; tests use fakes. */
 export const startServiceWorker = (
   global: ServiceWorkerGlobal,
   build: WorkerBuildInfo,
@@ -86,10 +89,8 @@ export const startServiceWorker = (
   for (const plugin of options.plugins ?? []) startPlugin(plugin, global);
 };
 
-/** One plugin that throws is logged; the PWA and the other plugins keep working. */
 const startPlugin = (plugin: WorkerPlugin, global: ServiceWorkerGlobal) => {
   try {
-    // The real global in a worker; a test's fake has only what the PWA uses.
     plugin.start(global as ServiceWorkerGlobalScope);
   } catch (error) {
     console.error(

@@ -14,21 +14,6 @@ import type { PromptTrigger } from './picker.tsx';
 import { useTransfers } from './files.tsx';
 import { HOST_CLASS } from './styles.ts';
 
-/*
- * Where a prompt is written, for the Composer's editor slot: CodeMirror
- * holding plain text, so a long draft types as quickly as a short one.
- * A trigger's character typed at the start of a word opens a picker
- * above the Composer's box, and what is picked goes in as a chip; files pasted, dropped
- * or attached are handed to `onFiles`. It knows nothing of what the
- * triggers offer or what is done with the files.
- *
- * CodeMirror is fetched once the page is up: until then the Composer's
- * plain textarea stands in, drawn the same, and what is typed in it,
- * where the caret is and whether it has focus carry over. It is a form
- * field: the form's data holds its text under `name`, and a reset of the
- * form empties it.
- */
-
 /** What its owner can do with it. */
 export type PromptEditorHandle = {
   readonly focus: () => void;
@@ -53,8 +38,9 @@ export type PromptEditorProps = {
   /** What it holds at first. */
   readonly defaultValue?: string;
   /**
-   * The characters that open a picker, and what each offers. Keep the
-   * same list between draws.
+   * The characters that open a picker, and what each offers.
+   *
+   * Keep the same list between draws.
    */
   readonly triggers?: ReadonlyArray<PromptTrigger>;
   /** Files pasted, dropped or attached: the caller keeps them, or not. */
@@ -79,14 +65,12 @@ type Module = Awaited<ReturnType<typeof fetchEditor>>;
 let loaded: Module | null = null;
 let loading: Promise<Module> | null = null;
 
-/** CodeMirror, fetched once for every editor on the page. */
 const load = () =>
   (loading ??= fetchEditor().then((module) => {
     loaded = module;
     return module;
   }));
 
-/** Where an editor's text and caret were, and whether it had focus. */
 type Carried = {
   readonly text: string;
   readonly anchor: number;
@@ -96,11 +80,9 @@ type Carried = {
 
 const NO_TRIGGERS: ReadonlyArray<PromptTrigger> = [];
 
-/** Whether the main pointer is a finger, where focus opens the keyboard. */
 const touch = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
-/** The box the editor sits in, in a Composer: its picker shows above it. */
 const BOX = '[data-composer-box]';
 
 /** A prompt editor: plain text, triggers that put chips in, and files handed on. */
@@ -123,9 +105,7 @@ export function PromptEditor({
   const host = useRef<HTMLDivElement | null>(null);
   const parent = useRef<HTMLDivElement | null>(null);
   const hidden = useRef<HTMLInputElement | null>(null);
-  // The textarea that stands in, kept once it is gone, to carry it over.
   const standIn = useRef<HTMLTextAreaElement | null>(null);
-  // What the next editor starts from, when one was there before it.
   const carried = useRef<Carried | null>(null);
   const latest = useRef({ onChange, onFiles, label, placeholder, disabled });
   latest.current = { onChange, onFiles, label, placeholder, disabled };
@@ -181,16 +161,12 @@ export function PromptEditor({
       made.view.destroy();
       setEditor(null);
     };
-    // Made once CodeMirror is here; what changes after is set in place.
   }, [module]);
 
   useEffect(() => {
     editor?.configure({ label, placeholder, disabled });
   }, [editor, label, placeholder, disabled]);
 
-  // Its text is the form's, under `name`: a hidden field given the text
-  // as the form is sent or its data read, never on each key, so a long
-  // draft costs nothing to type in. A reset empties it.
   useEffect(() => {
     const form = host.current?.closest('form');
     const field = hidden.current;

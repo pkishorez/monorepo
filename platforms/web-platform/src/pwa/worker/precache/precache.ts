@@ -14,7 +14,6 @@ import {
 } from '../global-scope/index.js';
 import { downloadEntry } from './download.js';
 
-/** Downloads every Precache entry into this build's cache; any failure fails install. */
 export const installPrecache = (
   info: WorkerBuildInfo,
 ): Effect.Effect<void, Error, GlobalScope> =>
@@ -28,14 +27,12 @@ export const installPrecache = (
     );
   });
 
-/** Absolute URLs of every Precache entry, for synchronous routing. */
 export const precachedUrls = (
   info: WorkerBuildInfo,
   origin: string,
 ): ReadonlySet<string> =>
   new Set(info.precache.map((entry) => new URL(entry.url, origin).href));
 
-/** The precached response for an origin-relative or absolute URL. */
 export const matchPrecache = (
   buildId: BuildId,
   url: string,
@@ -49,7 +46,6 @@ export const matchPrecache = (
     return Option.fromNullishOr(hit);
   }).pipe(Effect.orElseSucceed(() => Option.none<Response>()));
 
-/** Cache-first from the Precache; the network only if the entry is missing. */
 export const servePrecached = (
   buildId: BuildId,
   request: Request,
@@ -62,7 +58,6 @@ export const servePrecached = (
     }),
   );
 
-/** Deletes every other build's Precache. */
 export const deleteOtherPrecaches = (
   buildId: BuildId,
 ): Effect.Effect<void, Error, GlobalScope> =>

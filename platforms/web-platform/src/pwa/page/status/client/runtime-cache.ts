@@ -1,10 +1,6 @@
 import { Effect } from 'effect';
 import { isRuntimeCacheName } from '../../../contract/build/index.js';
 
-/**
- * Deletes every Runtime Cache straight from CacheStorage, which the page
- * shares with the worker, so it works with no registration at all.
- */
 export const clearRuntimeCaches: Effect.Effect<void> = Effect.suspend(() =>
   typeof caches === 'undefined'
     ? Effect.void

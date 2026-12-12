@@ -27,23 +27,6 @@ import {
   switchDone,
 } from './model.ts';
 
-/*
- * The Account Switcher: who is signed in to a Kabuki app in the browser,
- * as auth-toolkit's `Accounts` says, and the menu in the header to switch,
- * add and sign out. It is a Child of the root page, which draws its View in
- * the header, and Provides `CurrentAccount` to every page.
- *
- * 1. Follow   `Accounts.state` becomes `Changed`; a switch under way is
- *             timed (`model.ts`): it shows past 150 ms and stays 300 ms.
- * 2. Act      switching, adding and signing out are Messages, each one
- *             Command on `Accounts`; one at a time, the rest refused.
- * 3. Share    the root page Provides `CurrentAccount.layer`, naming
- *             `CurrentAccount.capabilities`. A page reads who is signed in
- *             and the switch on screen from it, and asks for the same
- *             actions: what it asks comes to this Instance as its own
- *             Messages, and what it reads is this Instance's Model.
- */
-
 type Current = ReturnType<typeof current>;
 
 /** What a page may ask for, as the Messages it becomes. */
@@ -63,12 +46,12 @@ class Link extends Context.Service<
 >()('@kestack/web-platform/ui/blocks/account-switcher/Link') {}
 
 /**
- * Who is signed in to the app, for any page under the root: `state` is the
- * current one, then each change; `switching` is the Account a switch on
- * screen makes active, set only once the switch shows, while `account`
- * stays the one before until it ends. The rest are Requests to the Account
- * Switcher. The root page Provides `CurrentAccount.layer`, naming
- * `CurrentAccount.capabilities`.
+ * Who is signed in to the app, for any page under the root.
+ *
+ * `state` is the current one, then each change. `switching` is the Account
+ * a switch on screen makes active, set only once the switch shows, while
+ * `account` stays the one before until it ends. The rest are Requests to
+ * the Account Switcher.
  */
 export class CurrentAccount extends Context.Service<
   CurrentAccount,
@@ -108,7 +91,6 @@ export class CurrentAccount extends Context.Service<
     [CurrentAccount, Link];
 }
 
-/** An action's end as a Message: settled, or what failed and why. */
 const settle =
   (what: string) =>
   <E extends { readonly message: string }>(action: Effect.Effect<void, E>) =>
@@ -148,7 +130,6 @@ const signOutAll = Command.make('signOutAll', {
 });
 
 const Input = Schema.Struct({
-  /** How many Accounts the Auth Worker holds for one browser: its `maxAccounts`, 5 unless set. */
   maxAccounts: Schema.Number,
 });
 
@@ -190,7 +171,6 @@ const AccountSwitcher = Actor.define('AccountSwitcher', {
 /** The Messages it takes, as `send` takes them. */
 type Message = Parameters<SelfOf<typeof AccountSwitcher>['send']>[0];
 
-// Written out: the type `build` infers names Kabuki's internals.
 export const AccountSwitcherLive: ActorType<
   'AccountSwitcher',
   typeof Input.Type,
@@ -219,7 +199,6 @@ export const AccountSwitcherLive: ActorType<
           ),
         ),
     },
-    // What the pages read follows the Model.
     publish: {
       run: (self) =>
         Effect.flatMap(Link, ({ shown }) =>
@@ -230,14 +209,12 @@ export const AccountSwitcherLive: ActorType<
           ),
         ),
     },
-    // What the pages ask comes in as this Instance's own Messages.
     requests: {
       run: (self) =>
         Effect.flatMap(Link, ({ asked }) =>
           Stream.runForEach(Stream.fromQueue(asked), self.send),
         ),
     },
-    // A switch still under way after the delay shows.
     showSwitch: {
       while: ({ model }) =>
         model.switching !== null &&
@@ -252,7 +229,6 @@ export const AccountSwitcherLive: ActorType<
           yield* self.send({ _tag: 'SwitchShown' });
         }),
     },
-    // One answered soon after it showed stays shown the minimum.
     endSwitch: {
       while: ({ model }) => model.switching?.next != null,
       run: (self) =>
@@ -307,7 +283,6 @@ export const AccountSwitcherLive: ActorType<
           }
         : {},
     SwitchDone: (_, { model }) => ({ model: switchDone(model) }),
-    // A switch ends when its answer is shown, not when the call returns.
     Settled: (_, { model }) =>
       model.switching === null ? { model: { ...model, busy: null } } : {},
     Failed: ({ message }, { model }) => ({
@@ -317,11 +292,11 @@ export const AccountSwitcherLive: ActorType<
 });
 
 /**
- * The slot at the top right of the header: "Sign in" when signed out, the
- * Account menu when signed in, and while checking, the avatar of the
- * Account last seen here, or nothing. It is the avatar's width but when
- * signed out, and glides between the two; see `Slot`. A server draws it
- * checking; the browser fills it in.
+ * The slot at the top right of the header, with the Account menu in it.
+ *
+ * It shows "Sign in" when signed out and, while checking, the avatar of
+ * the Account last seen here. A server draws it checking; the browser
+ * fills it in.
  */
 export const AccountSwitcherView: ViewOf<typeof AccountSwitcherLive> =
   View.make(AccountSwitcherLive, ({ root, model, send }) => {
@@ -360,9 +335,9 @@ export const AccountSwitcherView: ViewOf<typeof AccountSwitcherLive> =
   });
 
 /**
- * The Account at the foot of a rail or sidebar: the Account menu's avatar,
- * its menu opening beside it, and while checking, the avatar of the Account
- * last seen here. Nothing signed out: an app that has a rail draws its own
+ * The Account at the foot of a rail or sidebar, its menu opening beside it.
+ *
+ * It draws nothing when signed out: an app that has a rail draws its own
  * sign-in in its place.
  */
 export const AccountSwitcherRail: ViewOf<typeof AccountSwitcherLive> =
@@ -397,9 +372,10 @@ export const AccountSwitcherRail: ViewOf<typeof AccountSwitcherLive> =
   });
 
 /**
- * The Account menu as a list, for a sheet such as a Drawer: the same
- * Accounts and actions as the header's menu, from the same Instance.
- * Nothing unless signed in.
+ * The Account menu as a list, for a sheet such as a Drawer.
+ *
+ * It has the same Accounts and actions as the header's menu, from the
+ * same Instance, and draws nothing unless signed in.
  */
 export const AccountSwitcherList: ViewOf<typeof AccountSwitcherLive> =
   View.make(AccountSwitcherLive, ({ model, send }) => {

@@ -18,16 +18,6 @@ import {
   TEXTAREA_CLASS,
 } from './styles.ts';
 
-/*
- * Where the person writes, at a chat's foot: a form holding a box with the
- * editor the caller brings, what is attached above it, a row of chips
- * under it, and the one button, Send or, while a reply is written, Stop.
- * With neither chips nor attachments the editor and the button share one
- * line. Sending is the form's submit: the Send button, or the editor's
- * Enter (`ComposerTextarea` does it; another editor calls
- * `form.requestSubmit()`). It knows nothing of what is sent.
- */
-
 const COARSE = '(pointer: coarse)';
 
 const watchCoarse = (changed: () => void) => {
@@ -36,7 +26,6 @@ const watchCoarse = (changed: () => void) => {
   return () => list.removeEventListener('change', changed);
 };
 
-/** Whether the pointer is a finger: Enter then starts a new line. */
 const useCoarse = () =>
   useSyncExternalStore(
     watchCoarse,
@@ -152,10 +141,11 @@ export type ComposerTextareaProps = Omit<
 >;
 
 /**
- * A plain editor for the composer: a textarea that grows with what is
- * typed. Enter sends under a mouse and Shift+Enter starts a line; on a
- * touch screen Enter starts a line and the Send button sends; Cmd or
- * Ctrl+Enter always sends.
+ * A plain editor for the composer: a textarea that grows with what is typed.
+ *
+ * Enter sends under a mouse and Shift+Enter starts a line; on a touch
+ * screen Enter starts a line and the Send button sends; Cmd or Ctrl+Enter
+ * always sends.
  */
 export function ComposerTextarea({
   onKeyDown,

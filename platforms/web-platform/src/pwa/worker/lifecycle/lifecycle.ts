@@ -15,12 +15,6 @@ import {
   installShell,
 } from '../precache/index.js';
 
-/**
- * Saves the Precache: the build's assets, then Kabuki Start's App Shell. The
- * first install (no older version active) then skips waiting so the first
- * visit is controlled; later versions wait for SKIP_WAITING from the Update
- * Prompt.
- */
 export const onInstall = (
   info: WorkerBuildInfo,
 ): Effect.Effect<void, Error, GlobalScope> =>
@@ -32,13 +26,6 @@ export const onInstall = (
     if (firstInstall) yield* attempt(() => scope.skipWaiting());
   });
 
-/**
- * Deletes other builds' Precaches, Runtime Caches no rule uses any more and
- * every cache under the PWA's former name, then takes control of every open
- * page. While a newer build is downloading or waiting, every Precache stays:
- * one of them is that build's, and this worker cannot tell which. The newer
- * build deletes the rest when it activates.
- */
 export const onActivate = (
   info: WorkerBuildInfo,
 ): Effect.Effect<void, Error, GlobalScope> =>

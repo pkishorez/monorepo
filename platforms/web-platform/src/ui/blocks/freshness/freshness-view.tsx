@@ -2,14 +2,7 @@ import { useEffect, useState } from 'react';
 import { cn } from '../../foundations/index.ts';
 import { freshness } from './freshness.ts';
 
-/*
- * `freshness` on screen, said again every 30 seconds, in tabular figures
- * so it never jumps as it counts. A `<time>`, so the moment itself is
- * there for whatever reads the page.
- */
-
-/** How often it is said again. */
-const EVERY = 30_000;
+const SAY_AGAIN_EVERY_MS = 30_000;
 
 export type FreshnessProps = {
   /** When, in ms since the epoch. */
@@ -21,7 +14,7 @@ export function Freshness({ at, className }: FreshnessProps) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), EVERY);
+    const timer = setInterval(() => setNow(Date.now()), SAY_AGAIN_EVERY_MS);
     return () => clearInterval(timer);
   }, [at]);
   return (

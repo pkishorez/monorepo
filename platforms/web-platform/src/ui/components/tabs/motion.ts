@@ -1,100 +1,36 @@
-/*
- * How a Tabs' mark, tabs and panels move together. With panels to swipe,
- * the panels' scroll is the one source: wherever they are, even halfway
- * between two, the mark is there too, between the two tabs, and each
- * tab's text is lit by how much of its panel is in view. When a swipe
- * comes to rest on another panel, its tab is selected.
- *
- * A finger's swipe is ours: the panels follow it sideways, and when it
- * lets go they slide on to the nearest panel, or the next one on a
- * flick, as fast as a press takes them there, on the same curve, easing
- * out, with no bounce. The browser's own snap is slow to land and holds
- * on to the next touch. Up and down is the browser's, even while they
- * slide. A trackpad or a wheel scrolls them as the browser does, and its
- * snap brings them to a panel.
- *
- * When the tabs don't fit their row, the row moves with the panels too,
- * so the tab coming in is always in view. It starts from wherever the row
- * is, even scrolled by hand away from the selected tab, and goes straight
- * from there to the new tab in its middle, arriving as the panels do: it
- * never first slides back to the tab it is leaving. A swipe let go of
- * that springs back takes the row back to where it was.
- *
- * With no panels, the mark goes to the selected tab, and CSS moves it;
- * the row scrolls it to the middle smoothly.
- *
- * Each tab's label in the selected color is clipped to wherever the mark
- * is over it, and the row fades out at an end with more tabs past it.
- *
- * A row that fits, with nothing to scroll, is scrubbed: press anywhere on
- * it, and the mark comes to the finger or the mouse. Slide sideways, and
- * it follows the whole way, between two tabs as much as on one, and the
- * page never scrolls under it. The panels don't follow it: they show the
- * tab the mark is nearest, and slide over to the next once the mark is
- * past halfway to it. Let go, and the mark settles on the nearest tab,
- * or the next one on a flick, and it is selected. A row too long to fit
- * scrolls under the finger instead.
- *
- * It writes styles straight onto the elements, so following a finger
- * never renders React.
- */
-
 import { DURATIONS } from '../../foundations/index.ts';
 import { createKeep } from './keep.ts';
 
-/** Asks the tabs to select a value, as a swipe that came to rest on its panel. */
 export type Select = (value: string, event: Event) => void;
 
 export type TabsMotion = {
-  /** The tab list and its mark. Returns the cleanup. */
   readonly bindList: (list: HTMLElement, indicator: HTMLElement) => () => void;
-  /** The viewport the panels swipe in. Returns the cleanup. */
   readonly bindPanels: (panels: HTMLElement) => () => void;
-  /** The selected value changed: scroll its panel into view, or move the mark. */
   readonly show: (value: string | null) => void;
-  /** What a swipe that comes to rest calls. */
   select: Select;
 };
 
 type Box = { readonly left: number; readonly width: number };
 
-/**
- * One movement of the panels: where they rested as it began, where the
- * row was then, and, for a press, the panel it goes to. A swipe goes to
- * the panel next to `from` on the side the finger takes it.
- */
 type Move = {
   readonly from: number;
   readonly start: number;
   readonly to?: number;
 };
 
-// How far, in px, the row fades out at an end with tabs past it.
-const FADE = 24;
+const MAX_FADE_PX = 24;
 
-// How long the panels rest before a swipe counts as over, where the
-// browser misses `scrollend`.
-const REST = 150;
+const REST_MS = 150;
 
-// How far, in px, a press on a row that fits moves sideways before it
-// is a drag: less is a tap.
-const DRAG_START = 8;
+const DRAG_START_PX = 8;
 
-// How far ahead, in ms, a drag let go is carried by its speed when the
-// tab it settles on is picked, so a flick goes on to the next tab.
-const FLICK_MS = 120;
+const FLICK_LOOKAHEAD_MS = 120;
 
-// A pointer that has held still this long, in ms, before it lifts has
-// stopped: its last speed is no flick.
-const STILL_MS = 60;
+const STILL_BEFORE_LIFT_MS = 60;
 
-// How fast, in px per ms, a finger lets go of the panels for it to be a
-// flick, on to the next panel however little of it is in view.
-const FLICK_SPEED = 0.3;
+const FLICK_PX_PER_MS = 0.3;
 
-// What a Gesture Zone around the tabs, such as a sidebar's, reads to keep
-// its hands off a touch.
-const ZONE = 'data-zone-gesture';
+const GESTURE_ZONE_ATTRIBUTE = 'data-zone-gesture';
 
 const reducedMotion = () =>
   typeof matchMedia === 'function' &&
@@ -102,13 +38,8 @@ const reducedMotion = () =>
 
 const valueOf = (element: HTMLElement) => element.dataset['value'];
 
-// How long the panels slide to a pressed tab: the float duration, 200ms,
-// quick enough that a press feels answered at once.
 const SETTLE_MS = DURATIONS.find((duration) => duration.title === 'Float')!.ms;
 
-// The curve they slide on: out, fast at first and slowing to a stop on
-// the panel, never past it, so nothing bounces. `t` and what it returns
-// run from 0 to 1.
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 export function createTabsMotion(): TabsMotion {
@@ -117,16 +48,10 @@ export function createTabsMotion(): TabsMotion {
   let viewport: HTMLElement | null = null;
   let value: string | null = null;
   let shown = false;
-  // The first time the mark is placed with no panels, it appears where it
-  // belongs instead of sliding in from the start.
   let settling = true;
-  // Where the panels last rested, and the movement under way since.
   let rest: number | undefined;
   let move: Move | null = null;
-  // Stops the slide under way, if one is.
   let gliding: (() => void) | undefined;
-  // Whether a finger is on the panels: until it lifts, they haven't come
-  // to rest, however still they hold.
   let holding = false;
 
   const tabs = (): HTMLElement[] =>
@@ -145,7 +70,6 @@ export function createTabsMotion(): TabsMotion {
             child.getAttribute('role') === 'tabpanel',
         );
 
-  // The panel they last came to rest on, and each one's place up and down.
   let landed: number | undefined;
   const keep = createKeep({
     row: () => list?.closest<HTMLElement>('[data-slot="tabs-top"]') ?? null,
@@ -156,26 +80,16 @@ export function createTabsMotion(): TabsMotion {
   const rtl = () =>
     viewport !== null && getComputedStyle(viewport).direction === 'rtl';
 
-  // Where the panels are, in panels: 1.5 is halfway from the second to
-  // the third. Undefined while the viewport has no width.
   const position = (): number | undefined => {
     if (viewport === null || viewport.clientWidth === 0) return undefined;
-    // A right-to-left page scrolls to negative lefts.
     const left = viewport.scrollLeft * (rtl() ? -1 : 1);
     return left / viewport.clientWidth;
   };
 
-  // Where a finger scrubbing the row has the mark, in tabs: 1.5 is
-  // halfway from the second to the third. It leads the panels while set.
   let dragAt: number | undefined;
-  // Whether the scrub has been let go, the mark going on to its tab, and
-  // what ends that once it is there.
   let releasing = false;
   let released: ReturnType<typeof setTimeout> | undefined;
 
-  // How much each tab is lit, 0 to 1: by its own distance from `at` while
-  // the row is scrubbed, by its panel's when the panels swipe, or 1 for
-  // the selected tab alone.
   const weights = (
     all: HTMLElement[],
     at: number | undefined,
@@ -202,8 +116,6 @@ export function createTabsMotion(): TabsMotion {
     return lit;
   };
 
-  // Where the mark is with the panels at `at`: between two tabs when two
-  // are lit. Undefined when no tab is.
   const boxOf = (lit: Map<HTMLElement, number>): Box | undefined => {
     let left = 0;
     let width = 0;
@@ -218,14 +130,12 @@ export function createTabsMotion(): TabsMotion {
       : { left: left / total, width: width / total };
   };
 
-  // How far the row scrolls to put a box in its middle, as far as it can.
   const middle = (box: Box) => {
     if (list === null) return 0;
     const to = box.left + box.width / 2 - list.clientWidth / 2;
     return Math.min(Math.max(to, 0), list.scrollWidth - list.clientWidth);
   };
 
-  // Where the row ends with the panels at panel `index`.
   const endFor = (index: number): number | undefined => {
     const panel = panels()[index];
     if (panel === undefined) return undefined;
@@ -235,10 +145,6 @@ export function createTabsMotion(): TabsMotion {
       : middle({ left: tab.offsetLeft, width: tab.offsetWidth });
   };
 
-  // Whether the row is too long to fit: its tabs, side by side, are wider
-  // than it. Measured from the tabs, not the row's own scroll, which the
-  // mark under the last tab can reach a fraction past. A pixel over is
-  // rounding: it fits.
   const overflows = () => {
     if (list === null || list.scrollWidth - list.clientWidth <= 1) return false;
     const all = tabs();
@@ -254,17 +160,9 @@ export function createTabsMotion(): TabsMotion {
     else list.scrollTo({ left: to, behavior });
   };
 
-  // The panel a movement goes to: a press's, or for a swipe the one next
-  // to where it began, on the side the panels have gone.
   const targetOf = ({ from, to }: Move, at: number) =>
     to ?? Math.round(from) + Math.sign(at - from);
 
-  // Moves the row with the panels, in a straight line from where it was
-  // as they began to the tab they go to in its middle, as far along as
-  // the panels are. Never through the tabs between, so never backwards.
-  // It reads only where the panels are, never waits to hear they stopped:
-  // a swipe that reaches the next panel carries on from there as a new
-  // one, and a press is over once its panel is in view.
   const follow = (at: number) => {
     if (list === null || !overflows() || rest === undefined) return;
     if (move === null) {
@@ -290,8 +188,6 @@ export function createTabsMotion(): TabsMotion {
     }
   };
 
-  // Scrolls the row, if it must, so the tab of panel `index` is wholly in
-  // view: what is sure to happen whenever the panels stop.
   const reveal = (index: number) => {
     const panel = panels()[index];
     if (list === null || panel === undefined || !overflows()) return;
@@ -306,8 +202,6 @@ export function createTabsMotion(): TabsMotion {
       scrollRow(end, reducedMotion() ? 'instant' : 'smooth');
   };
 
-  // Fades the row out at an end with tabs past it, by as much as is left
-  // to scroll that way, up to `FADE`: at the end itself, not at all.
   const fade = () => {
     if (list === null) return;
     const room = list.scrollWidth - list.clientWidth;
@@ -318,15 +212,11 @@ export function createTabsMotion(): TabsMotion {
           ? room + list.scrollLeft
           : list.scrollLeft;
     const right = Math.max(0, room - left);
-    const clamp = (px: number) => `${Math.min(FADE, Math.max(0, px))}px`;
+    const clamp = (px: number) => `${Math.min(MAX_FADE_PX, Math.max(0, px))}px`;
     list.style.setProperty('--tabs-fade-left', clamp(left));
     list.style.setProperty('--tabs-fade-right', clamp(right));
   };
 
-  // Clips each tab's selected copy to where the mark is over it, in the
-  // tab's own terms: insets from its left and right edges. They run past
-  // the tab, negative or wider than it, rather than stop at its edges, so
-  // they change in step with the mark as CSS moves both.
   const clip = (all: HTMLElement[], box: Box | undefined) => {
     for (const tab of all) {
       const left = box === undefined ? 0 : box.left - tab.offsetLeft;
@@ -339,16 +229,12 @@ export function createTabsMotion(): TabsMotion {
     }
   };
 
-  // Puts the mark where the lit tabs are and clips each tab's selected
-  // label to it. While the panels move, the row moves with them.
   const place = () => {
     if (list === null || indicator === null) return;
     const all = tabs();
     const swiping = panels().length > 0;
     const scrubbing = dragAt !== undefined;
     const at = scrubbing ? dragAt : swiping ? position() : undefined;
-    // Frame by frame while a swipe or a moving finger has the mark; on a
-    // transition as a press brings it to the finger and as it is let go.
     list.toggleAttribute(
       'data-tracking',
       settling || (scrubbing ? drag?.dragging === true && !releasing : swiping),
@@ -367,10 +253,6 @@ export function createTabsMotion(): TabsMotion {
     fade();
   };
 
-  // Every panel on screen takes a touch, even while it slides in, so a
-  // touch on the panel coming in is that panel's, not passed through to
-  // the row of panels. Only a panel wholly out of view is inert. React's
-  // `inert` agrees once they rest, on the selected panel alone.
   const wake = () => {
     const at = position();
     if (at === undefined) return;
@@ -385,19 +267,11 @@ export function createTabsMotion(): TabsMotion {
     viewport.scrollTo?.({ left, behavior });
   };
 
-  // Slides the panels to panel `index`. The browser's snap is off until
-  // they land, or it would pull each frame back to a panel. A wheel, a
-  // mouse pressed on them or another press stops it where it is and
-  // hands the panels back, and so does a finger, once it moves them
-  // sideways: one scrolling up and down leaves it be. As it lands, the
-  // tab is selected.
   const slideTo = (index: number) => {
     if (viewport === null) return;
     gliding?.();
     const element = viewport;
     const to = index * element.clientWidth * (rtl() ? -1 : 1);
-    // The slide starts from wherever the panels are on its first frame,
-    // after any scroll of the browser's own has been stopped below.
     let from: number | undefined;
     let start = 0;
     let frame = 0;
@@ -427,8 +301,6 @@ export function createTabsMotion(): TabsMotion {
       settle(new Event('scrollend'));
     };
     element.style.setProperty('scroll-snap-type', 'none');
-    // Scrolling the panels to where they are stops any scroll of the
-    // browser's own still under way, such as a snap from the last move.
     element.scrollTo?.({ left: element.scrollLeft, behavior: 'instant' });
     element.addEventListener('pointerdown', byMouse, { passive: true });
     element.addEventListener('wheel', stop, { passive: true });
@@ -436,9 +308,6 @@ export function createTabsMotion(): TabsMotion {
     frame = requestAnimationFrame(step);
   };
 
-  // Takes the panels from wherever they are, even mid-swipe with the
-  // browser's snap still carrying them, to panel `index`, the row going
-  // with them over the whole way.
   const glide = (index: number, at: number) => {
     rest = at;
     if (list !== null) {
@@ -448,12 +317,6 @@ export function createTabsMotion(): TabsMotion {
     else slideTo(index);
   };
 
-  // A press on the tab already selected, while the panels are away from
-  // its panel, as when a swipe is let go and the tab it started from is
-  // pressed to go back: its value doesn't change, so `show` never hears
-  // of it, and the swipe would carry on and select the next tab. The
-  // panels go back to its panel instead. A press on another tab is
-  // `show`'s, as its value changes; so is one already gliding there.
   const onPress = (event: Event) => {
     const tab = (event.target as Element | null)?.closest?.('[role="tab"]');
     if (
@@ -477,14 +340,8 @@ export function createTabsMotion(): TabsMotion {
         tab.getAttribute('aria-disabled') !== 'true',
     );
 
-  // Whether a sideways drag along the row moves the selection: when the
-  // row fits, with nothing of its own to scroll, and has a tab to go to.
   const draggable = () => !overflows() && enabled().length > 1;
 
-  // A row that can be scrubbed is the tabs' alone: a Gesture Zone around
-  // them, such as a sidebar's, keeps off it, and a finger on it moves the
-  // mark and nothing else, the page neither way. Written only when it
-  // changes, as it is checked every frame.
   let claimed: boolean | undefined;
   const claim = () => {
     if (list === null) return;
@@ -493,15 +350,14 @@ export function createTabsMotion(): TabsMotion {
     claimed = can;
     list.toggleAttribute('data-draggable', can);
     if (can) {
-      list.setAttribute(ZONE, 'disabled');
+      list.setAttribute(GESTURE_ZONE_ATTRIBUTE, 'disabled');
       list.style.touchAction = 'none';
     } else {
-      list.removeAttribute(ZONE);
+      list.removeAttribute(GESTURE_ZONE_ATTRIBUTE);
       list.style.removeProperty('touch-action');
     }
   };
 
-  // Lets go of the pointer the scrub held.
   const release = (pointerId?: number) => {
     if (
       pointerId !== undefined &&
@@ -510,9 +366,6 @@ export function createTabsMotion(): TabsMotion {
       list.releasePointerCapture(pointerId);
   };
 
-  // Where `x`, a pointer's place on the screen, is along the row, in
-  // tabs: 0 on the first tab's middle, 1.5 halfway from the second's to
-  // the third's. Past either end it carries on at the last step's rate.
   const tabsAt = (x: number): number => {
     if (list === null) return 0;
     const along = x - list.getBoundingClientRect().left + list.scrollLeft;
@@ -533,8 +386,6 @@ export function createTabsMotion(): TabsMotion {
     return b === a ? step : step + (along - a) / (b - a);
   };
 
-  // How far a scrub may take the mark: from the first tab it can select
-  // to the last.
   const clampAt = (at: number): number => {
     const all = tabs();
     const open = enabled();
@@ -543,7 +394,6 @@ export function createTabsMotion(): TabsMotion {
     return Math.min(last, Math.max(first, at));
   };
 
-  // The tab that can be selected nearest `at`, as an index.
   const nearest = (at: number): number => {
     const all = tabs();
     const open = enabled().map((tab) => all.indexOf(tab));
@@ -552,13 +402,8 @@ export function createTabsMotion(): TabsMotion {
     );
   };
 
-  // The panel the panels are on their way to under a scrub.
   let heading: number | undefined;
 
-  // Slides the panels to the panel of tab `index`, as a press does: under
-  // a scrub they follow the tab the mark is nearest, never the mark
-  // itself, so they are never left between two. A slide already going
-  // there carries on.
   const cut = (index: number) => {
     if (viewport === null) return;
     const tab = tabs()[index];
@@ -581,16 +426,12 @@ export function createTabsMotion(): TabsMotion {
     else slideTo(panel);
   };
 
-  // Puts the mark at `at` tabs, and the panels on the tab nearest it.
   const drive = (at: number) => {
     dragAt = at;
     cut(nearest(at));
     place();
   };
 
-  // The scrub is over: the mark goes on to tab `index` on its transition,
-  // and the panels show its panel. It hands the mark back to the panels
-  // once it is there, so the transition plays out whole.
   const letGo = (index: number) => {
     holding = false;
     releasing = true;
@@ -606,9 +447,6 @@ export function createTabsMotion(): TabsMotion {
     }, SETTLE_MS);
   };
 
-  // A press on a row that can be scrubbed: where it landed, whether it
-  // has become a drag, and the last place the mark was taken to and
-  // when, with how fast it went, for a flick as it is let go.
   let drag: {
     readonly id: number;
     readonly x: number;
@@ -619,10 +457,6 @@ export function createTabsMotion(): TabsMotion {
     speed: number;
   } | null = null;
 
-  // Pressed anywhere on the row, the mark comes to the pointer, and the
-  // panels to the tab it is nearest. The pointer is held from the start,
-  // so a finger that wanders off the row is still the scrub's until it
-  // lifts.
   const onDragDown = (event: PointerEvent) => {
     if (!event.isPrimary || event.button !== 0 || !draggable()) return;
     gliding?.();
@@ -647,8 +481,6 @@ export function createTabsMotion(): TabsMotion {
     if (drag !== null && event.cancelable) event.preventDefault();
   };
 
-  // A press the browser cancelled is nothing: the mark and the panels go
-  // back to the selected tab.
   const abandon = (pointerId?: number) => {
     drag = null;
     release(pointerId);
@@ -664,8 +496,7 @@ export function createTabsMotion(): TabsMotion {
   const onDragMove = (event: PointerEvent) => {
     if (drag === null || event.pointerId !== drag.id || list === null) return;
     if (!drag.dragging) {
-      // Up or down moves nothing: only sideways is a drag.
-      if (Math.abs(event.clientX - drag.x) < DRAG_START) return;
+      if (Math.abs(event.clientX - drag.x) < DRAG_START_PX) return;
       drag.dragging = true;
     }
     const at = clampAt(tabsAt(event.clientX));
@@ -688,11 +519,8 @@ export function createTabsMotion(): TabsMotion {
     const all = tabs();
     let index: number;
     if (ended.dragging) {
-      // Where it was going as it was let go: of the two tabs the mark is
-      // between, a flick picks the one it was heading for, and a let-go
-      // that had come to a stop the nearer one.
-      const moving = event.timeStamp - ended.time < STILL_MS;
-      const ahead = ended.at + (moving ? ended.speed * FLICK_MS : 0);
+      const moving = event.timeStamp - ended.time < STILL_BEFORE_LIFT_MS;
+      const ahead = ended.at + (moving ? ended.speed * FLICK_LOOKAHEAD_MS : 0);
       index = nearest(
         clampAt(
           Math.max(
@@ -702,7 +530,6 @@ export function createTabsMotion(): TabsMotion {
         ),
       );
     } else {
-      // A tap: the tab under it, unless that one can't be selected.
       const under = all[Math.round(tabsAt(event.clientX))];
       const open = under !== undefined && enabled().includes(under);
       index = open
@@ -719,9 +546,6 @@ export function createTabsMotion(): TabsMotion {
     if (next !== undefined && next !== value) motion.select(next, event);
   };
 
-  // The panels came to rest: the movement is over, and the tab of the
-  // panel they rest on is selected. Not while they slide, as the browser
-  // may say they stopped after every frame, nor while a finger holds them.
   const settle = (event: Event) => {
     if (gliding !== undefined || holding) return;
     const at = position();
@@ -753,8 +577,6 @@ export function createTabsMotion(): TabsMotion {
       element.addEventListener('pointermove', onDragMove);
       element.addEventListener('pointerup', onDragEnd);
       element.addEventListener('pointercancel', onDragEnd);
-      // `touch-action` already keeps the page still under the row; this
-      // keeps it still in a browser that decides before it reads that.
       element.addEventListener('touchmove', onTouchMove, { passive: false });
       place();
       return () => {
@@ -768,7 +590,7 @@ export function createTabsMotion(): TabsMotion {
         element.removeEventListener('touchmove', onTouchMove);
         clearTimeout(released);
         element.removeAttribute('data-draggable');
-        element.removeAttribute(ZONE);
+        element.removeAttribute(GESTURE_ZONE_ATTRIBUTE);
         element.style.removeProperty('touch-action');
         claimed = undefined;
         if (list === element) list = indicator = null;
@@ -778,8 +600,6 @@ export function createTabsMotion(): TabsMotion {
     bindPanels(element) {
       viewport = element;
       let timer: ReturnType<typeof setTimeout> | undefined;
-      // `scrollend` where the browser has it, and a rest in the scroll
-      // events everywhere, for the browsers that miss it after a swipe.
       const native = 'onscrollend' in element;
       const onScroll = (event: Event) => {
         const at = position() ?? landed;
@@ -792,11 +612,8 @@ export function createTabsMotion(): TabsMotion {
         place();
         wake();
         clearTimeout(timer);
-        timer = setTimeout(() => settle(event), REST);
+        timer = setTimeout(() => settle(event), REST_MS);
       };
-      // The finger swiping the panels: where it landed, whether it has
-      // moved them yet, where they were then, and its last place, when,
-      // and how fast it went, for a flick.
       let swipe: {
         readonly id: number;
         x: number;
@@ -811,7 +628,6 @@ export function createTabsMotion(): TabsMotion {
         holding = true;
         if (swipe?.dragging === true) return;
         const finger = event.touches[0];
-        // Two fingers are a pinch, not a swipe.
         swipe =
           event.touches.length !== 1 || finger === undefined
             ? null
@@ -826,14 +642,6 @@ export function createTabsMotion(): TabsMotion {
                 speed: 0,
               };
       };
-      // Up or down is the browser's: only a finger moving sideways first,
-      // the way the panels can go, takes them, stopping any slide where
-      // it is, and from there they follow it, never past the first or the
-      // last. The browser doesn't scroll them too: `touch-action` keeps it
-      // off where it can, and the move is cancelled where it can't, as in
-      // something that scrolls of its own inside a panel. A finger moving
-      // past the first or the last, as a Gesture Zone's swipe that pulls
-      // out a sidebar, is not theirs.
       const onMove = (event: TouchEvent) => {
         const id = swipe?.id;
         const finger = [...event.changedTouches].find(
@@ -843,7 +651,7 @@ export function createTabsMotion(): TabsMotion {
         if (!swipe.dragging) {
           const across = Math.abs(finger.clientX - swipe.x);
           const down = Math.abs(finger.clientY - swipe.y);
-          if (Math.max(across, down) < DRAG_START) return;
+          if (Math.max(across, down) < DRAG_START_PX) return;
           const room = element.scrollWidth - element.clientWidth;
           const left = Math.abs(element.scrollLeft);
           const back = finger.clientX > swipe.x !== rtl();
@@ -870,15 +678,13 @@ export function createTabsMotion(): TabsMotion {
         swipe.last = finger.clientX;
         swipe.time = event.timeStamp;
       };
-      // The finger let go: the panels slide on to the panel they are
-      // nearest, or on a flick the next one the way it went.
       const letGoOf = (event: TouchEvent) => {
         const ended = swipe;
         swipe = null;
         const at = position();
         if (ended === null || !ended.dragging || at === undefined) return false;
-        const moving = event.timeStamp - ended.time < STILL_MS;
-        const flick = moving && Math.abs(ended.speed) > FLICK_SPEED;
+        const moving = event.timeStamp - ended.time < STILL_BEFORE_LIFT_MS;
+        const flick = moving && Math.abs(ended.speed) > FLICK_PX_PER_MS;
         const ahead = ended.speed * (rtl() ? 1 : -1) > 0;
         const index = Math.min(
           panels().length - 1,
@@ -893,13 +699,11 @@ export function createTabsMotion(): TabsMotion {
         } else glide(index, at);
         return true;
       };
-      // A finger lifting may leave the panels still, with no scroll after
-      // it to say so: look again once they have had time to rest.
       const onUp = (event: TouchEvent) => {
         if (event.touches.length > 0) return;
         holding = false;
         clearTimeout(timer);
-        if (!letGoOf(event)) timer = setTimeout(() => settle(event), REST);
+        if (!letGoOf(event)) timer = setTimeout(() => settle(event), REST_MS);
       };
       element.addEventListener('scroll', onScroll, { passive: true });
       element.addEventListener('touchstart', onDown, { passive: true });
@@ -907,7 +711,6 @@ export function createTabsMotion(): TabsMotion {
       element.addEventListener('touchend', onUp, { passive: true });
       element.addEventListener('touchcancel', onUp, { passive: true });
       if (native) element.addEventListener('scrollend', settle);
-      // A new width moves every panel: keep the selected one in view.
       const resize =
         typeof ResizeObserver === 'undefined'
           ? undefined
@@ -923,9 +726,6 @@ export function createTabsMotion(): TabsMotion {
               place();
             });
       resize?.observe(element);
-      // UI SDK, as it shows a panel again, undoes what it did as it last
-      // hid it, and leaves it inert: a panel in view that takes no touch.
-      // Whatever writes `inert`, where the panels are has the last word.
       const guard = new MutationObserver(wake);
       guard.observe(element, { subtree: true, attributeFilter: ['inert'] });
       return () => {
@@ -947,8 +747,6 @@ export function createTabsMotion(): TabsMotion {
       const first = !shown;
       shown = true;
       value = next;
-      // A scrub let go of on this tab: the mark is already on its way
-      // there, and is left to arrive. Any other change ends the scrub.
       const target = dragAt === undefined ? undefined : tabs()[dragAt];
       const landing =
         releasing && target !== undefined && valueOf(target) === next;
@@ -970,9 +768,6 @@ export function createTabsMotion(): TabsMotion {
           at !== undefined &&
           Math.abs(at - index) > 0.01
         ) {
-          // A press, even mid-swipe and past halfway to its panel: the
-          // panels slide there, rather than being left to a
-          // snap that may still carry them the other way.
           glide(index, at);
         }
       }

@@ -6,15 +6,16 @@ import { NAMES, runtime } from './runtime.ts';
 import type { RuntimeConfig } from './runtime.ts';
 
 export interface ThemeScriptOptions {
-  /** The theme shown until one is picked. Default: `light`. */
+  /** The theme shown until one is picked, `light` by default. */
   readonly defaultTheme?: Theme;
 }
 
 /**
- * The script for a page's head, with no React: it puts the kept theme on
- * `<html>` before the body paints, and keeps it in step with the site
- * and with the page's parent frame for the page's life. Put it in a
- * `<script>` as it is.
+ * The script for a page's head, with no React.
+ *
+ * It puts the kept theme on `<html>` before the body paints, and keeps it
+ * in step with the site and with the page's parent frame for the page's
+ * life. Put it in a `<script>` as it is.
  */
 export const themeScript = ({
   defaultTheme = 'light',

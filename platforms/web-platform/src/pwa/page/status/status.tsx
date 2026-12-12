@@ -18,21 +18,20 @@ import {
 } from './client/index.js';
 import { type PwaVersion, pwaVersion } from '../head/index.js';
 
-/** `null` outside `PwaProvider`, during SSR, and until the service is built. */
 const PwaContext = createContext<Pwa['Service'] | null>(null);
 
 const UNSUPPORTED = PwaStatus.Unsupported();
 
-/** The service `PwaProvider` built, for `updateToNewest`; null until then. */
 let built: Pwa['Service'] | null = null;
 let toNewest = false;
 
 /**
- * Moves the page to the newest build, once per page load, from anywhere: an
- * app calls it when it finds it is older than what it talks to. It checks
- * for a newer build and applies it once it is downloaded, and every open
- * page reloads into it; asked before `PwaProvider` has started, it waits for
- * it. Without a service worker, as in development, it does nothing.
+ * Moves the page to the newest build, once per page load, from anywhere: an app
+ * calls it when it finds it is older than what it talks to.
+ *
+ * It checks for a newer build and applies it once it is downloaded, and every
+ * open page reloads into it; asked before `PwaProvider` has started, it waits
+ * for it. Without a service worker, as in development, it does nothing.
  */
 export const updateToNewest = (): void => {
   toNewest = true;
@@ -41,7 +40,9 @@ export const updateToNewest = (): void => {
 
 /**
  * Registers the service worker after mount (never during SSR) and gives
- * `usePwa` its status. Render it once, in the root route.
+ * `usePwa` its status.
+ *
+ * Render it once, in the root route.
  */
 export const PwaProvider = (props: {
   readonly children?: ReactNode;
@@ -75,9 +76,11 @@ export const PwaProvider = (props: {
 };
 
 /**
- * The PWA's status with `checkForUpdate` and `applyUpdate`, and the
- * `version` this page runs. `status` is `Unsupported` during SSR and until
- * `PwaProvider` has started; `version` is known from the first render.
+ * The PWA's status with `checkForUpdate` and `applyUpdate`, and the `version`
+ * this page runs.
+ *
+ * `status` is `Unsupported` during SSR and until `PwaProvider` has started;
+ * `version` is known from the first render.
  */
 export const usePwa = (): {
   readonly status: PwaStatus;
@@ -103,6 +106,10 @@ export const usePwa = (): {
   );
 };
 
-/** Deletes every Runtime Cache. Works outside `PwaProvider` (e.g. in sign-out). */
+/**
+ * Deletes every Runtime Cache.
+ *
+ * Works outside `PwaProvider` (e.g. in sign-out).
+ */
 export const clearRuntimeCache = (): Promise<void> =>
   Effect.runPromise(clearRuntimeCacheEffect);

@@ -6,22 +6,12 @@ import { makeStatus, type StatusService } from './status.js';
 
 export { PwaStatus } from './status.js';
 
-/**
- * The PWA as the page sees it: one `status` stream, and the two things the
- * page can do about updates. Never reloads unasked; `applyUpdate` activates
- * the waiting build and every open page reloads into it.
- */
 export class Pwa extends Context.Service<
   Pwa,
   StatusService & {
-    /** Deletes every Runtime Cache (use on sign-out); the Precache stays. */
     readonly clearRuntimeCache: Effect.Effect<void>;
   }
 >()('@kestack/web-platform/pwa/Pwa') {
-  /**
-   * Registers the worker and watches it. Browser only: build it after
-   * hydration, never during SSR (there it is `Unsupported`).
-   */
   static layer(info: ClientBuildInfo): Layer.Layer<Pwa> {
     return Layer.effect(
       this,
@@ -34,8 +24,4 @@ export class Pwa extends Context.Service<
   }
 }
 
-/**
- * Deletes every Runtime Cache straight from CacheStorage, which the page
- * shares with the worker, so it needs no registration or `Pwa` service.
- */
 export const clearRuntimeCache: Effect.Effect<void> = clearRuntimeCaches;

@@ -45,39 +45,17 @@ import {
 } from './styles.ts';
 import type { SidebarBreakpoint } from './styles.ts';
 
-/*
- * A sidebar: a column beside the page on a wide screen, and on a phone a
- * drawer from the left that a swipe right from anywhere pulls out under
- * the finger, as far as it has gone. Let go past a third and it opens,
- * short of it and it slides back; a swipe left, a tap on the dim, Esc or
- * following a link in it closes it. Pulled past open it gives a little,
- * at most `stretch` px, and springs back. The swipe is use-gesture's
- * `useSidebar`, so it needs a Gesture Zone around where the swipe starts.
- *
- * `Sidebar` holds the state; `SidebarTrigger` opens it; `SidebarPanel`
- * is the one element that is a column from the breakpoint and the drawer
- * below it; `SidebarDrawer` is a drawer only, for a column the app draws
- * elsewhere, and can be put into another element, as a drawer opened
- * from inside a blurred header must be. While the drawer is open it is a
- * modal dialog: the page under it holds still, the keyboard starts in it,
- * and goes back to the trigger as it shuts. Shut, it is inert.
- * ↑ and ↓, Home and End move the keyboard among its links.
- */
-
 type Shared = {
   readonly open: boolean;
   readonly setOpen: (open: boolean) => void;
   readonly x: MotionValue<number>;
   readonly progress: MotionValue<number>;
   readonly dragging: boolean;
-  /** Whether the screen is past the breakpoint, where there is no drawer. */
   readonly wide: boolean;
   readonly breakpoint: SidebarBreakpoint;
   readonly width: number;
-  /** How far the drawer travels: `width`, unless 85% of the screen is less. */
   readonly travel: number;
   readonly effect: SidebarEffect;
-  /** The panel's id, for the trigger's `aria-controls`. */
   readonly id: string;
   readonly trigger: RefObject<HTMLButtonElement | null>;
 };
@@ -93,7 +71,6 @@ const useShared = (part: string): Shared => {
   return shared;
 };
 
-/** Whether `query` matches now, and again whenever that changes; `server` before the page runs. */
 const useMedia = (query: string, server: boolean): boolean =>
   useSyncExternalStore(
     useCallback(
@@ -113,7 +90,6 @@ const onResize = (onChange: () => void) => {
   return () => removeEventListener('resize', onChange);
 };
 
-/** How far the drawer travels: its width, unless 85% of the screen is less. */
 const useTravel = (width: number): number =>
   useSyncExternalStore(
     onResize,
@@ -131,7 +107,11 @@ export type SidebarProps = {
   readonly width?: number;
   /** Where it stops being a drawer: `md`, 768px, by default, or `lg`; `none` keeps it a drawer at every width. */
   readonly breakpoint?: SidebarBreakpoint;
-  /** Whether a swipe moves the drawer: true by default. Its buttons, Esc and the dim still do. */
+  /**
+   * Whether a swipe moves the drawer, true by default.
+   *
+   * Its buttons, Esc and the dim still do.
+   */
   readonly swipe?: boolean;
   /** How far past open a swipe may pull it, in px: 16 by default, 0 for a dead stop. */
   readonly stretch?: number;
@@ -169,8 +149,6 @@ export function Sidebar({
     ...(onOpenChange ? { onOpenChange } : {}),
   });
   const { open, setOpen } = sidebar;
-  // A drawer left open as the screen grows past it is shut, or the page
-  // would stay held still under a column.
   useEffect(() => {
     if (wide && open) setOpen(false);
   }, [wide, open, setOpen]);
@@ -209,14 +187,19 @@ export function useSidebarState(): {
 
 export type SidebarTriggerProps = Omit<ComponentProps<'button'>, 'type'> & {
   /**
-   * What it is drawn as, such as a Button:
-   * `render={<Button variant="ghost" size="icon" />}`. A plain `button`
-   * by default.
+   * What it is drawn as, a plain `button` by default.
+   *
+   * @example
+   * <SidebarTrigger render={<Button variant="ghost" size="icon" />} />
    */
   readonly render?: RenderProp;
 };
 
-/** The button that opens the drawer, hidden from the breakpoint up. Give it an `aria-label` when it holds only an icon. */
+/**
+ * The button that opens the drawer, hidden from the breakpoint up.
+ *
+ * Give it an `aria-label` when it holds only an icon.
+ */
 export function SidebarTrigger({
   className,
   onClick,
@@ -340,11 +323,11 @@ export type SidebarContentProps = Omit<
 };
 
 /**
- * The page beside the sidebar: what moves as the drawer opens, under every
- * effect but `overlay`, and dims, a tap on it shutting the drawer. While
- * the drawer is open it is inert. From the breakpoint up it is a plain
- * element in the flow, beside the column. Put it next to the
- * `SidebarPanel`, in the same box, and give it the page's size.
+ * The page beside the sidebar, which moves and dims as the drawer opens.
+ *
+ * Under `overlay` it stays still. A tap on it shuts the drawer, and while
+ * the drawer is open it is inert. Put it next to the `SidebarPanel`, in the
+ * same box, and give it the page's size.
  */
 export function SidebarContent({
   className,
@@ -387,10 +370,8 @@ export function SidebarContent({
   );
 }
 
-/** The links ↑/↓ move among: a link, or what a `SidebarLink` draws as. */
-const LINKS = 'a[href],[data-sidebar-link]:not(:disabled)';
+const ARROW_KEY_TARGETS = 'a[href],[data-sidebar-link]:not(:disabled)';
 
-/** ↑/↓ to the link before or after the focused one, Home/End to the ends. */
 const moveAmongLinks = (event: KeyEvent<HTMLDivElement>) => {
   const { key } = event;
   if (
@@ -404,7 +385,7 @@ const moveAmongLinks = (event: KeyEvent<HTMLDivElement>) => {
   const target = event.target as HTMLElement;
   if (target.closest('input,textarea,select,[contenteditable="true"]')) return;
   const links = Array.from(
-    event.currentTarget.querySelectorAll<HTMLElement>(LINKS),
+    event.currentTarget.querySelectorAll<HTMLElement>(ARROW_KEY_TARGETS),
   );
   const at = links.indexOf(target);
   if (at < 0 && key !== 'Home' && key !== 'End') return;
@@ -449,8 +430,7 @@ function Panel({
   const drawer = !(column && wide);
   const panel = useRef<HTMLDivElement>(null);
   const moving = useDrawerMotion(effect, x, progress, travel);
-  // Seen only once any of it is out, so its shadow never shows at the edge.
-  const visibility = useTransform(progress, (p) =>
+  const hiddenWhileShut = useTransform(progress, (p) =>
     p > 0 ? 'visible' : 'hidden',
   );
   const shut = useRef(() => setOpen(false));
@@ -475,7 +455,7 @@ function Panel({
         <motion.div
           aria-hidden
           onClick={() => setOpen(false)}
-          style={{ opacity: progress, visibility }}
+          style={{ opacity: progress, visibility: hiddenWhileShut }}
           className={cn(
             SCRIM_CLASS,
             NARROW_ONLY[breakpoint],
@@ -499,7 +479,7 @@ function Panel({
           {
             ...style,
             ...moving,
-            visibility,
+            visibility: hiddenWhileShut,
             '--sidebar-width': `${width}px`,
           } as MotionStyle
         }
@@ -519,12 +499,6 @@ function Panel({
   );
 }
 
-/**
- * While the drawer is open: Esc shuts it, the page under it holds still,
- * and the keyboard starts on what is marked `data-autofocus`, else the
- * current link, else the drawer itself. As it shuts, the keyboard goes
- * back to the trigger, if it was inside.
- */
 function useOpenDrawer(
   open: boolean,
   panel: RefObject<HTMLDivElement | null>,

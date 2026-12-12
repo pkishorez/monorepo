@@ -10,7 +10,6 @@ export type DisplayModeValue =
   | 'fullscreen'
   | 'window-controls-overlay';
 
-// Most specific first: a window-controls-overlay app also matches nothing else.
 const INSTALLED_MODES = [
   'fullscreen',
   'window-controls-overlay',
@@ -21,7 +20,6 @@ const INSTALLED_MODES = [
 const query = (mode: DisplayModeValue) =>
   window.matchMedia(`(display-mode: ${mode})`);
 
-/** `navigator.standalone` covers iOS Safari, which has no display-mode media query for home-screen apps before 16.4. */
 export const readDisplayMode = (): DisplayModeValue => {
   if (!isBrowser()) return 'browser';
   if (typeof window.matchMedia === 'function') {

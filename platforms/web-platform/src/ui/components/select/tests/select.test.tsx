@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -17,16 +16,6 @@ import type { SelectProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * Select draws UI SDK's select in the tokens: the trigger in the control
- * box with a chevron, the placeholder in a quieter color, the list in the
- * shared layer, a check on the chosen option, and an app's class last.
- * The page here claims to be a phone, so the popover is shown to stay a
- * popover where UI SDK would otherwise open a sheet.
- */
-
-// What jsdom lacks and UI SDK asks for: media queries, answered as a
-// phone would, running animations, of which there are none, and scrolling.
 window.matchMedia ??= (query: string) =>
   ({
     matches: /pointer: coarse|max-width/.test(query),

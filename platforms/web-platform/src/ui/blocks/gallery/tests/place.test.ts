@@ -14,12 +14,6 @@ import {
   settled,
 } from '../viewer/place.ts';
 
-/*
- * Where an item sits in the gallery: fitted inside the area, kept within
- * its zoom and its edges once let go, turned in quarters, and placed over
- * its box on the page for the flights out and home.
- */
-
 const area = { w: 400, h: 800 };
 const wide = { w: 200, h: 100 };
 
@@ -63,7 +57,6 @@ describe('where it may rest', () => {
       x: 0,
       y: 0,
     });
-    // 4x: 800 by 400 in a 400 by 800 area.
     expect(room({ scale: 4, turn: 0, x: 0, y: 0 }, wide, area)).toEqual({
       x: 200,
       y: 0,
@@ -98,7 +91,6 @@ describe('where it may rest', () => {
 describe('two fingers', () => {
   it('keeps the spot between them under them as they zoom', () => {
     const from = { scale: 1, turn: 0, x: 0, y: 0 };
-    // Zoomed 2x about a point 100px right of the centre: the centre moves 100px left.
     expect(about(from, 2, 0, { x: 100, y: 0 })).toEqual({
       scale: 2,
       turn: 0,
@@ -141,7 +133,6 @@ describe('over its place on the page', () => {
     const { place, crop } = cover(box, wide, { x: 25, y: 25 });
     expect(place.scale).toBe(0.5);
     expect(place.x).toBe(0);
-    // 200 wide at half size is 100: 25px of base cut from each side shows 50.
     expect(crop).toEqual({ x: 50, y: 0 });
   });
 });

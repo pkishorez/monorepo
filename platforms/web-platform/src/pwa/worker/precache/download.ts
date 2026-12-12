@@ -5,10 +5,6 @@ import {
   type GlobalScope,
 } from '../global-scope/index.js';
 
-/**
- * Saves one entry unless the cache already holds it (a retried install of
- * the same build). Bypasses the HTTP cache so a stale file is never saved.
- */
 export const downloadEntry = (
   cache: Cache,
   url: string,
@@ -24,10 +20,6 @@ export const downloadEntry = (
     yield* attempt(() => cache.put(url, withoutRedirect(response)));
   });
 
-/**
- * Browsers refuse a redirected response for a navigation, and the App Shell
- * answers navigations, so store a fresh copy.
- */
 const withoutRedirect = (response: Response): Response =>
   response.redirected
     ? new Response(response.body, {
@@ -37,17 +29,6 @@ const withoutRedirect = (response: Response): Response =>
       })
     : response;
 
-/**
- * Saves one page that `build` drew, unless the cache already holds `build`'s
- * copy. A browser can answer even a `reload` fetch with a copy an older
- * deploy drew (iOS Safari did), and that copy points at hashed assets the
- * deploys since have deleted: kept, it would load unstyled for the whole
- * life of this build. So such a page is asked for once more, past every
- * cache, and fails if it is still another build's, its old copy deleted so
- * the network answers it. A copy already held is checked too: a deploy that
- * changes no asset keeps the Build ID, and so this cache, from the last
- * install. No `build` (Start in dev) is no check.
- */
 export const downloadPage = (
   cache: Cache,
   url: string,
@@ -73,7 +54,6 @@ export const downloadPage = (
     yield* attempt(() => cache.put(url, page.value));
   });
 
-/** The page at `url` as a fresh Response, if `build` drew it. */
 const drawnBy = (
   url: string,
   init: RequestInit,
@@ -97,7 +77,6 @@ const drawnBy = (
     );
   });
 
-/** Whether a saved page is `build`'s. */
 const isDrawnBy = (
   page: Response,
   build: string | undefined,

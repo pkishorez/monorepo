@@ -23,7 +23,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** A page controlled by an active worker. */
 const controlled = () => {
   const active = new FakeWorker();
   browser.container.controller = active;
@@ -149,7 +148,6 @@ describe('status', () => {
         const fiber = yield* Effect.forkChild(pwa.updateToNewest);
         yield* settle;
         expect(update.mock.calls.length).toBe(checks + 1);
-        // The newer build finishes downloading.
         const registration = browser.container.registration;
         next.state = 'installing';
         registration.installing = next;

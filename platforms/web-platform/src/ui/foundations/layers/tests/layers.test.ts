@@ -2,13 +2,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LAYERS, renderLayersCss } from '../index.ts';
 
-/*
- * The TypeScript is the source and `layers.css` is made from it. The
- * layers rise in the order they are listed, and nothing else in the new
- * UI writes a z-index: not a number, not `z-*` with a value, not
- * `z-index` in a stylesheet or a style.
- */
-
 const onDisk = () =>
   readFileSync(new URL('../layers.css', import.meta.url), 'utf8');
 
@@ -22,7 +15,6 @@ const files = (): ReadonlyArray<string> =>
       !path.includes('/tests/'),
   );
 
-// `z-10`, `z-[3]`, `-z-1`, `z-(--x)`, `z-index`, `zIndex`; not `z-sticky`.
 const RAW = /(?<![\w-])-?z-(?:\d|\[|\()|z-index|zIndex/;
 
 describe('layers', () => {

@@ -1,4 +1,3 @@
-// Stands in for `virtual:web-platform/pwa/build` in unit tests.
 import { BuildId } from '../../src/pwa/contract/build/index.js';
 import {
   resolvePwaConfig,

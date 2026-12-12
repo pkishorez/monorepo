@@ -6,10 +6,8 @@ import {
   matchCommandReply,
 } from '../../../contract/commands/index.js';
 
-/** A worker that does not know `type` never replies, so every request times out. */
 const REPLY_TIMEOUT = '3 seconds';
 
-/** Sends one command to `worker`; none on timeout or an unreadable reply. */
 export const sendCommand = (
   worker: ServiceWorker,
   type: CommandType,

@@ -1,12 +1,3 @@
-/*
- * How things move in the new UI: three easing curves, four durations and one
- * spring. Motion is feedback, not decoration: most changes don't animate
- * at all, and the ones that do are short. The curves keep Tailwind's
- * names, `ease-out`, `ease-in-out` and `ease-in`, with our values; the
- * durations are Tailwind's own `duration-*` classes, limited to four.
- * This list is the source: `motion.css` is generated from it.
- */
-
 /** A cubic Bézier curve: the two control points, x1, y1, x2, y2. */
 export type Curve = readonly [number, number, number, number];
 

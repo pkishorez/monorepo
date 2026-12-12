@@ -31,54 +31,26 @@ import {
   WRAPPED_CLASS,
 } from './styles.ts';
 
-/*
- * Markdown, drawn again only when its text or its look changes, and then
- * a block at a time (`blocks.ts`): words streaming in at its end parse
- * and draw again only its last block, however long it is. What draws it
- * may wrap each block (`block`), and leave its first ones out (`from`),
- * as a list that draws only what is near the view does; the blocks are
- * `blocksOf` its text. Its plugins and components are the same on every
- * draw: a component made anew each time is a new kind of element to
- * React, which would take down and build again everything under it, its
- * code blocks highlighted again from nothing. What a link click does,
- * and whether a block is still arriving, reach them through context. A
- * list a model wrote straight under a label line is set apart from it
- * first (`listsApart`), so it reads as a list.
- *
- * Code is the Code block, highlighted once its block has finished
- * arriving. Pictures open in the Gallery; a picture whose address is a
- * video's plays where it is.
- */
-
 type OnLinkClick = (href: string) => boolean | void;
 
 const LinkClick = createContext<OnLinkClick | undefined>(undefined);
 
-/** Whether the block drawn is the last one, while more of it is arriving. */
 const Streaming = createContext(false);
 
 const remarkPlugins = [remarkGfm];
 
-/** A link that leaves the app: it opens in a new tab, and tells the page nothing. */
-const AWAY = /^(?:[a-z][a-z\d+.-]*:)?\/\//i;
+const LEAVES_THE_APP = /^(?:[a-z][a-z\d+.-]*:)?\/\//i;
 
-/** An address of a video, by its extension: it plays in place of a picture. */
-const VIDEO = /\.(mp4|webm|mov|m4v|ogv)(?:[?#].*)?$/i;
+const VIDEO_ADDRESS = /\.(mp4|webm|mov|m4v|ogv)(?:[?#].*)?$/i;
 
 type Node = ExtraProps['node'];
 
-/** The parts of a paragraph, leaving out the spaces between them. */
 const partsOf = (node: Node) =>
   (node?.children ?? []).filter(
     (child) => !(child.type === 'text' && child.value.trim() === ''),
   );
 
-/*
- * A paragraph that is only bold words, with a colon at most after them, is
- * how a model writes a section's label: it is drawn as a small heading,
- * further from what is above it than from what it leads.
- */
-const isLabel = (node: Node) => {
+const isSectionLabel = (node: Node) => {
   const parts = partsOf(node);
   const [first, after] = parts;
   return (
@@ -91,7 +63,6 @@ const isLabel = (node: Node) => {
   );
 };
 
-/** A paragraph that holds a picture: drawn as a row of them, not a line of words. */
 const holdsMedia = (node: Node) =>
   partsOf(node).some(
     (part) => part.type === 'element' && part.tagName === 'img',
@@ -100,7 +71,7 @@ const holdsMedia = (node: Node) =>
 const components: Components = {
   a: function MarkdownLink({ href, children, node: _node, ...rest }) {
     const onLinkClick = useContext(LinkClick);
-    const away = href !== undefined && AWAY.test(href);
+    const away = href !== undefined && LEAVES_THE_APP.test(href);
     return (
       <a
         href={href}
@@ -120,11 +91,15 @@ const components: Components = {
   },
   p: function MarkdownParagraph({ children, node }) {
     if (holdsMedia(node)) return <div className={MEDIA_CLASS}>{children}</div>;
-    return isLabel(node) ? <p data-label="">{children}</p> : <p>{children}</p>;
+    return isSectionLabel(node) ? (
+      <p data-label="">{children}</p>
+    ) : (
+      <p>{children}</p>
+    );
   },
   img: function MarkdownImage({ src, alt }) {
     if (typeof src !== 'string' || src === '') return null;
-    if (VIDEO.test(src))
+    if (VIDEO_ADDRESS.test(src))
       return (
         <video
           src={src}
@@ -167,7 +142,7 @@ const components: Components = {
 export type MarkdownProps = {
   /** The Markdown. */
   readonly children: string;
-  /** For placing it, and setting how its words break. Added last. */
+  /** For placing it, and setting how its words break, added last. */
   readonly className?: string;
   /** Return true to take over the navigation for that href. */
   readonly onLinkClick?: OnLinkClick;
@@ -212,7 +187,6 @@ export const Markdown = memo(function Markdown({
   );
 });
 
-/** One top-level block, parsed and drawn again only as its own text changes. */
 const Block = memo(function Block({ text }: { readonly text: string }) {
   return (
     <ReactMarkdown remarkPlugins={remarkPlugins} components={components}>
@@ -221,18 +195,12 @@ const Block = memo(function Block({ text }: { readonly text: string }) {
   );
 });
 
-/*
- * Code: inline, a chip in the line; a block, fenced or indented, with a
- * language or without, the Code block, flush with the text's edge. A
- * block's text always ends in a newline; inline code never holds one, so
- * that is what tells them apart, since the `pre` around a block is
- * dropped.
- */
 function MarkdownCode({ className, children }: ComponentProps<'code'>) {
   const streaming = useContext(Streaming);
   const text = String(children);
   const language = /language-([\w+#.-]+)/.exec(className ?? '')?.[1];
-  if (language === undefined && !text.includes('\n')) {
+  const inline = language === undefined && !text.includes('\n');
+  if (inline) {
     return <code className={className}>{children}</code>;
   }
   return (

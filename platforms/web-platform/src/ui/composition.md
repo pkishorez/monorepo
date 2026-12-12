@@ -24,6 +24,32 @@ page, a chat.
 5. **Check it under a thumb, then under a mouse.** At phone width with
    touch, then at desktop width with a mouse.
 
+## App shapes
+
+Four shapes cover most apps. Each is an example in `examples/shells`.
+
+- **Header only:** a small app, a settings screen, a sign-up, one task. A
+  header with a back button, the title and a menu, then the content, which
+  alone scrolls, in a column no wider than reads well. The page's one
+  action is a `Dock`: at the foot under the thumb on a phone, in the header
+  from `md`, where a mouse looks for it.
+- **Sidebar and header:** docs, dashboards and most tools. On a desktop a
+  sidebar column on the left and the page on the right. On a phone the
+  page fills the screen; the header's button opens the sidebar as a
+  drawer, a swipe right pulls it out, and a swipe left, a tap on the page
+  or following a link shuts it. `effect` picks how it opens.
+- **Sidebar and tabs:** a to-do or mail app, where the sidebar picks what
+  to look at and the tabs how to look at it. On a phone the tab bar sits
+  at the foot, and the page shrinks back into a card as the sidebar opens
+  (`effect="stage"`). On a desktop the tab bar stays at the foot of the
+  page beside the sidebar.
+- **Tabs and rail:** a few equal places, with Settings apart. On a phone a
+  tab bar at the foot; on a desktop the same places as a rail down the
+  left, Settings at its foot. They are two pieces, not one that changes
+  shape: the tab bar is hidden from `md`, the rail below it. Every place
+  stays drawn while another is current, only hidden, so what it holds,
+  such as a frame, keeps its place.
+
 ## Principles
 
 - **Build from components.** A button is `Button`, never a styled

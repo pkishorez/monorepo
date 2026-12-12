@@ -5,17 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newBuild, type NewBuildState } from '../index.ts';
 import { MOVING, RELOAD_AFTER } from '../layer.ts';
 
-/*
- * The New build fake as an app sees it, through `OnOutdated`: asked to
- * move, it waits for a newer build, then says so and reloads, once per
- * page load. Moved, no newer build is out, so the page it reloads into
- * never moves again.
- */
-
 const worldOf = () => FakeWorld.make([newBuild]);
 type World = ReturnType<typeof worldOf>;
 
-/** The page: what its notices said, and how often it reloaded. */
 const page = () => {
   const seen = { said: [] as Array<string>, reloads: 0 };
   vi.stubGlobal('window', { location: { reload: () => void seen.reloads++ } });
@@ -50,7 +42,6 @@ const run = <A, E>(
     ),
   );
 
-/** Whether the fake has a newer build out. */
 const newer = (world: World) =>
   Stream.runHead(world.fakes).pipe(
     Effect.map((found) =>

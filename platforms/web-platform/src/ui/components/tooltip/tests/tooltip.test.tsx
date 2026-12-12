@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -6,12 +5,6 @@ import { Button } from '../../button/index.ts';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Tooltip draws UI SDK's tip in the tokens: a small label in the ink's
- * color, in the page from the start so it names or describes its
- * trigger, which is drawn as a Button.
- */
 
 window.matchMedia ??= (query: string) =>
   ({
@@ -48,7 +41,6 @@ describe('Tooltip', () => {
         </Tooltip>,
       ),
     );
-    // It floats in the top layer, so it is drawn at the page's end.
     const tip = document.querySelector<HTMLElement>('[role="tooltip"]')!;
     expect(tip.textContent).toBe('Archive');
     expect(tip.className).toContain('bg-foreground');

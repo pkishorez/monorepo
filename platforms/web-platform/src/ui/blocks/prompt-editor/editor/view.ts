@@ -13,45 +13,25 @@ import { chips, chipsIn, dropChips } from './chips.ts';
 import type { PromptChip } from './chips.ts';
 import { THEME } from './styles.ts';
 
-/*
- * The editor: CodeMirror holding plain text, wrapped, with its history.
- * Enter sends under a mouse and Shift+Enter starts a line; on a touch
- * screen Enter starts a line and the Send button sends; Cmd or Ctrl+Enter
- * always sends, as the Composer's textarea does. Sending is the form's
- * submit. Files pasted or dropped on it are handed on; text goes in as
- * CodeMirror puts it. Only the part of a long text in view is drawn, so
- * typing stays quick however long it grows.
- */
-
-/** What the editor says and whether it can be written in; changed in place. */
 export type Settings = {
   readonly label: string;
   readonly placeholder: string;
   readonly disabled: boolean;
 };
 
-/** What the editor tells its owner, read when it happens, so it may change. */
 export type Hooks = {
-  /** The text changed. */
   readonly changed: (view: EditorView) => void;
-  /** Files were pasted or dropped on it; null takes none. */
   readonly files: () => ((files: ReadonlyArray<File>) => void) | null;
 };
 
-/** What the editor's owner can do with it. */
 export type Editor = {
   readonly view: EditorView;
-  /** The picker's way in. */
   readonly adapter: TextEditorAdapter;
   readonly configure: (settings: Settings) => void;
-  /** The text, chips as their text. */
   readonly text: () => string;
-  /** Puts `text` in at the caret, over what is selected, as a paste does. */
   readonly insert: (text: string) => void;
-  /** Empties it, as once sent: no step of the history. */
   readonly clear: () => void;
   readonly chips: () => ReadonlyArray<PromptChip>;
-  /** Takes out, with their text, the chips `keep` says no to. */
   readonly dropChips: (keep: (chip: PromptChip) => boolean) => void;
 };
 
@@ -60,7 +40,6 @@ const COARSE = '(pointer: coarse)';
 const coarse = () =>
   typeof matchMedia !== 'undefined' && matchMedia(COARSE).matches;
 
-/** Sends the form the editor is in; false when there is none. */
 const send = (view: EditorView) => {
   const form = formOf(view);
   if (form === null || view.composing) return false;
@@ -70,7 +49,6 @@ const send = (view: EditorView) => {
 
 const keys = Prec.high(
   keymap.of([
-    // Cmd or Ctrl, as the Composer's textarea takes either.
     { key: 'Meta-Enter', run: send },
     { key: 'Ctrl-Enter', run: send },
     {
@@ -83,11 +61,6 @@ const keys = Prec.high(
 
 const filesOf = (data: DataTransfer | null) => [...(data?.files ?? [])];
 
-/**
- * Files pasted or dropped on it go to `hooks.files`. Dropped files it
- * does not take are let go of, never read in as text; a paste of files
- * it does not take falls back to the text pasted with them, if any.
- */
 const transfers = (hooks: Hooks) => {
   const take = (data: DataTransfer | null) => {
     const files = filesOf(data);
@@ -114,7 +87,6 @@ const settingsOf = (settings: Settings): Extension => [
   EditorState.readOnly.of(settings.disabled),
 ];
 
-/** Makes the editor in `parent`, holding `text` with `selection`. */
 export function createEditor({
   parent,
   text,

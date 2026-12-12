@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
@@ -15,18 +14,8 @@ import { Transcript } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * The transcript's rules, on a page laid out by hand: jsdom lays nothing
- * out, so every box is worked out here from the heights the test gives
- * each message. It opens at the end, draws only what is near the view,
- * never moves by itself as a reply grows or older messages arrive above,
- * puts a sent message near the top with room under it, and goes back to
- * the end on the button.
- */
-
 const VIEW = 500;
 let view = VIEW;
-/** The column's room under the last message, as `pb-8` draws it. */
 const FOOT = 32;
 const OLDER_ROW = 48;
 
@@ -36,7 +25,6 @@ const scrolls = new WeakMap<Element, number>();
 
 type Box = { top: number; height: number };
 
-/** Every box in the transcript, laid out top to bottom from its scroll. */
 const layout = (scroller: HTMLElement) => {
   const boxes = new Map<Element, Box>();
   const column = scroller.firstElementChild as HTMLElement;
@@ -203,7 +191,6 @@ const jump = () =>
     '[aria-label="Go to the latest message"]',
   );
 
-/** The reader scrolls: the view moves, and the scroll event follows. */
 const scrollTo = (top: number) =>
   act(() => {
     scroller().scrollTop = top;
@@ -223,7 +210,6 @@ describe('Transcript', () => {
   it('draws only what is near the view as it scrolls, keeping the rest as room', () => {
     const items = itemsOf(0, 200);
     show(items);
-    // Drawn again, the guess for what is not measured is what was.
     show(items);
     const height = scroller().scrollHeight;
     scrollTo(10_000);

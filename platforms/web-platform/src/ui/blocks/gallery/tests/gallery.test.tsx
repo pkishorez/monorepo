@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,17 +5,6 @@ import { Gallery, GalleryItem } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * Gallery opens its items over the page: pressing one shows it, drawn
- * again in the gallery, with its caption and which of them it is; the
- * arrow keys move between them, and Close flies it home and gives the
- * page back. Motion is reduced here, so nothing waits on a flight but a
- * short fade. The flights themselves, and every touch, are checked in a
- * browser, on the docs page.
- */
-
-// What jsdom lacks: media queries (reduced motion, a mouse), animations,
-// scrolling, and watching sizes.
 window.matchMedia = (query: string) =>
   ({
     matches: /prefers-reduced-motion|pointer: fine/.test(query),
@@ -91,7 +79,6 @@ const screen = () =>
   document.querySelector<HTMLElement>('[data-slot="gallery-screen"]');
 const count = () => screen()?.querySelector('[aria-live]')?.textContent;
 const caption = () => screen()?.querySelector('.text-body')?.textContent;
-/** Where the shown item is drawn. */
 const shownView = () =>
   screen()?.querySelector<HTMLElement>(
     '[data-slot="gallery-slide"][data-shown] [inert]',
@@ -106,7 +93,6 @@ const key = (name: string) =>
       new KeyboardEvent('keydown', { key: name, bubbles: true }),
     );
   });
-/** Waits out the short fade a close is under reduced motion, then says it is gone. */
 const closed = async () => {
   await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
   expect(screen()).toBeNull();

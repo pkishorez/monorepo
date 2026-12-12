@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,11 +5,6 @@ import { SegmentedControl, SegmentedControlItem } from '../index.ts';
 import { ITEM_CLASSES } from '../styles.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * SegmentedControl is one of a few options in a track, the checked one
- * on a pill it adds itself, sized by the control.
- */
 
 let host: HTMLDivElement;
 let root: Root;

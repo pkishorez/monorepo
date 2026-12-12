@@ -41,20 +41,6 @@ import {
   SHORTCUT_CLASS,
 } from './styles.ts';
 
-/*
- * A search field over a list of commands that stays open while someone
- * types, drawn in the tokens: on its own in a page, or in a
- * CommandDialog as a command palette. It is UI SDK's Command, which does
- * everything a command menu does: the search that narrows and ranks, the
- * keys that move the highlight while focus stays in the field, Enter to
- * run, shortcuts, pages, and an action that stays pending while its
- * Promise runs. This adds how it looks, the search icon in the field's
- * row, and the shortcut drawn as a Kbd.
- *
- * `onAction` on the Command gets the `value` of the command that ran.
- */
-
-// Any part UI SDK draws, with our className in place of its own.
 type Styled<Part extends JSXElementConstructor<any>> = Omit<
   ComponentProps<Part>,
   'className'
@@ -69,10 +55,11 @@ export type CommandProps = Omit<PrimitiveProps, 'className'> & {
 };
 
 /**
- * The command menu: holds the search field, the empty message and the
- * list. The first command is highlighted from the start, and the best
- * match as someone types, so Enter always runs something; pass
- * `autoHighlight={false}` to wait for the arrow keys.
+ * UI SDK's Command, drawn in the tokens: a search field over a list of commands.
+ *
+ * The best match is highlighted as someone types, so Enter always runs
+ * something; pass `autoHighlight={false}` to wait for the arrow keys.
+ * `onAction` gets the `value` of the command that ran.
  */
 export function Command({
   autoHighlight = true,
@@ -91,8 +78,10 @@ export function Command({
 export type CommandInputProps = Styled<typeof InputPrimitive>;
 
 /**
- * The search field, after a search icon. Name it with `aria-label`
- * unless the dialog around it already says what it searches.
+ * The search field, after a search icon.
+ *
+ * Name it with `aria-label` unless the dialog around it already says what
+ * it searches.
  */
 export function CommandInput({ className, ...props }: CommandInputProps) {
   return (
@@ -106,9 +95,9 @@ export function CommandInput({ className, ...props }: CommandInputProps) {
 export type CommandListProps = Styled<typeof ListPrimitive>;
 
 /**
- * The commands, and their groups. It scrolls once it is tall, in a
- * ScrollArea, with a thin scrollbar and its edges faded where there is
- * more. `className` is the scrolling area's: give it a height there.
+ * The commands, and their groups, in a ScrollArea once it is tall.
+ *
+ * `className` is the scrolling area's: give it a height there.
  */
 export function CommandList({ className, ...props }: CommandListProps) {
   return (
@@ -120,7 +109,7 @@ export function CommandList({ className, ...props }: CommandListProps) {
 
 export type CommandEmptyProps = Styled<typeof EmptyPrimitive>;
 
-/** What shows while no command matches. Put it before the list, not in it. */
+/** What shows while no command matches, put before the list, not in it. */
 export function CommandEmpty({ className, ...props }: CommandEmptyProps) {
   return <EmptyPrimitive {...props} className={cn(EMPTY_CLASS, className)} />;
 }
@@ -150,9 +139,11 @@ export function CommandGroupLabel({
 export type CommandItemProps = Styled<typeof ItemPrimitive>;
 
 /**
- * A command. `label` is what the search matches when its content isn't
- * plain text, `keywords` more words it matches, and `shortcut`, like
- * `"mod+p"`, runs it while the list is in the page.
+ * A command.
+ *
+ * `label` is what the search matches when its content isn't plain text,
+ * `keywords` more words it matches, and `shortcut`, like `"mod+p"`, runs
+ * it while the list is in the page.
  */
 export function CommandItem({ className, ...props }: CommandItemProps) {
   return <ItemPrimitive {...props} className={cn(ITEM_CLASS, className)} />;
@@ -206,21 +197,13 @@ export type CommandDialogProps = Omit<DialogProps, 'phone' | 'children'> & {
   readonly children?: ReactNode;
 };
 
-/**
- * Where focus goes as a palette opens. Under a mouse, into the search
- * field, to type at once. On touch, to the dialog itself, so the
- * keyboard doesn't rise and cover half the list before it is read; a tap
- * on the field brings it. Decided by the pointer, as every density is,
- * and as it opens, since whatever opened it may not be UI SDK's trigger
- * and so can't tell UI SDK a finger did.
- */
 const FINE_POINTER = '(pointer: fine)';
 
 /**
- * A command palette: a Command in a Dialog, held near the top of the
- * screen, and a dialog on a phone too, where the keyboard needs the room
- * a drawer would take. Its title is for screen readers; the search field
- * says the rest. Close it from the Command's `onAction`.
+ * A command palette: a Command in a Dialog, held near the top of the screen.
+ *
+ * Its title is for screen readers; the search field says the rest. Close
+ * it from the Command's `onAction`.
  */
 export function CommandDialog({
   title,
@@ -230,7 +213,7 @@ export function CommandDialog({
   ...props
 }: CommandDialogProps) {
   const box = useRef<HTMLDivElement>(null);
-  const initialFocus = () =>
+  const searchUnderMouseElseDialog = () =>
     window.matchMedia(FINE_POINTER).matches
       ? (box.current?.querySelector<HTMLElement>(
           '[data-slot="command-input"]',
@@ -240,7 +223,7 @@ export function CommandDialog({
     <Dialog {...props}>
       <DialogContent
         ref={box}
-        initialFocus={initialFocus}
+        initialFocus={searchUnderMouseElseDialog}
         className={cn(DIALOG_CLASS, className)}
       >
         <DialogTitle className={HIDDEN_CLASS}>{title}</DialogTitle>
@@ -255,7 +238,6 @@ export function CommandDialog({
   );
 }
 
-// Parts that draw nothing of their own: they hold, connect or group.
 export {
   CommandItemIcon,
   CommandPage,

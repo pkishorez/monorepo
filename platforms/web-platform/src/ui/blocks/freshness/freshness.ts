@@ -1,10 +1,3 @@
-/*
- * How long ago something was, said the way a phone says it: `just now` under a
- * minute, then `4 min ago`, `3 h ago`, `yesterday`, the weekday within a
- * week, then the day and month. A no-break space joins each number to its
- * unit, so the two never wrap apart.
- */
-
 const NBSP = ' ';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

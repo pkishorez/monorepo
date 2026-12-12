@@ -9,14 +9,6 @@ import { cn } from '../../foundations/index.ts';
 import { refuseWhenDisabled } from '../../shared/index.ts';
 import { CHECKBOX_CLASS, GROUP_CLASS, INDICATOR_CLASS } from './styles.ts';
 
-/*
- * UI SDK's Checkbox and CheckboxGroup, drawn in the tokens. UI SDK does
- * everything a checkbox does: checked, unchecked and indeterminate, the
- * hidden native input a form submits, a label that toggles it, a parent
- * that checks a whole group. This adds only how it looks. The check and
- * the dash are drawn inside, so a checkbox takes no children.
- */
-
 export type CheckboxProps = Omit<
   ComponentProps<typeof Primitive>,
   'className' | 'children'
@@ -25,6 +17,11 @@ export type CheckboxProps = Omit<
   readonly className?: string;
 };
 
+/**
+ * UI SDK's Checkbox, drawn in the tokens.
+ *
+ * It draws its own check or dash inside, so it takes no children.
+ */
 export function Checkbox({ className, ...props }: CheckboxProps) {
   return (
     <Primitive

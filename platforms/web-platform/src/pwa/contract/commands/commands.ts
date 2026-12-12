@@ -1,17 +1,8 @@
 import { Option, Schema } from 'effect';
 
-/**
- * FROZEN. The one message a page sends a worker: it goes to the waiting
- * worker, a newer build than the page, so every worker version ever shipped
- * must understand these shapes. Never change or remove a field; add a new
- * `type` instead. A worker ignores a `type` it does not know and sends no
- * reply, so senders must time out. The key is frozen too, and so keeps the
- * name of `@kestack/pwa-toolkit`, which this was.
- */
 export const COMMAND_KEY = '__pwaToolkit';
 const Envelope = { [COMMAND_KEY]: Schema.Literal(1) } as const;
 
-/** Client → worker, via `worker.postMessage(command, [port])`. */
 export const Command = Schema.Struct({
   ...Envelope,
   type: Schema.Literal('SKIP_WAITING'),
@@ -19,7 +10,6 @@ export const Command = Schema.Struct({
 export type Command = typeof Command.Type;
 export type CommandType = Command['type'];
 
-/** Worker → client, posted once on the command's transferred `MessagePort`. */
 export const CommandReply = Schema.Union([
   Schema.Struct({ ...Envelope, type: Schema.Literal('DONE') }),
   Schema.Struct({
@@ -44,7 +34,6 @@ export const commandReply = {
   }),
 };
 
-/** Whether `data` carries the command key at all (another listener's message if not). */
 export const isCommandEnvelope = (data: unknown): boolean =>
   typeof data === 'object' && data !== null && COMMAND_KEY in data;
 

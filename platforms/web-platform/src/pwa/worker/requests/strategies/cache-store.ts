@@ -7,13 +7,10 @@ import {
 
 const CACHED_AT_HEADER = 'x-web-platform-cached-at';
 
-/** One Runtime Cache with its expiry limits. */
 export interface CacheStore {
-  /** A fresh saved response; expired ones are deleted and count as a miss. */
   readonly match: (
     request: Request,
   ) => Effect.Effect<Option.Option<Response>, never, GlobalScope>;
-  /** Saves a cacheable response, then trims to `maxEntries` (oldest first). */
   readonly put: (
     request: Request,
     response: Response,
@@ -63,11 +60,9 @@ export const cacheStore = (options: {
     }).pipe(Effect.ignore),
 });
 
-/** Successful responses, and opaque cross-origin ones (their status is hidden). */
 const isCacheable = (response: Response): boolean =>
   response.status === 200 || response.type === 'opaque';
 
-/** Opaque responses cannot be rebuilt, so they are stored unstamped and never age out. */
 const stamped = (response: Response, now: number): Response => {
   if (response.type === 'opaque') return response;
   const headers = new Headers(response.headers);

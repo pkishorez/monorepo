@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -6,12 +5,6 @@ import { ScrollArea } from '../index.ts';
 import type { ScrollAreaProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * ScrollArea puts UI SDK's parts together around what scrolls: the
- * area takes the app's class, the viewport every other prop, and a
- * scrollbar is drawn for each way it scrolls.
- */
 
 const Watcher = class {
   observe() {}

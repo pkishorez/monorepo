@@ -12,21 +12,19 @@ import { cn } from '../../foundations/index.ts';
 import { GROUP_CLASS, HANDLE_CLASS } from './styles.ts';
 
 export type ResizableProps = Omit<GroupProps, 'className'> & {
-  /** For placing it only. Added last. */
+  /** For placing it only, added last. */
   readonly className?: string;
 };
 
 export type ResizablePanelProps = PanelProps;
 
 export type ResizableHandleProps = Omit<SeparatorProps, 'className'> & {
-  /** For placing it only. Added last. */
+  /** For placing it only, added last. */
   readonly className?: string;
 };
 
 /**
- * Panes side by side, or one over another, that a person resizes by
- * dragging the handle between them, or with the arrow keys once it is
- * focused.
+ * Panes side by side, or one over another, resized by the handle between them.
  *
  * @example
  * <Resizable orientation="horizontal">

@@ -9,14 +9,6 @@ import {
   WRITING_STAGGER_MS,
 } from './styles.ts';
 
-/*
- * One message's frame. What the person said is a bubble at the end of the
- * line, its words as typed; a reply is open text at a reading measure,
- * holding whatever the caller draws in it: Markdown, a tool's line, a
- * `Writing` while it arrives, `MessageActions` under it. The frame says
- * who it is from (`data-from`), so a transcript sets a turn apart.
- */
-
 export type MessageProps = {
   /** Who it is from: the person, or the reply to them. */
   readonly from: 'user' | 'reply';

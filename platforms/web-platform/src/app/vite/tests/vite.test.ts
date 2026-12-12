@@ -65,7 +65,6 @@ describe('app()', () => {
       );
     });
     const site = createServer();
-    // The app's Worker answers every upgrade too, with its 404 page.
     site.on('upgrade', (_request, socket) =>
       socket.end('HTTP/1.1 404 Not Found\r\n\r\nnot-found'),
     );
@@ -101,7 +100,6 @@ describe('app()', () => {
         host: `127.0.0.1:${port(target)}`,
       },
     ]);
-    // DevTools' own API is never reachable through the site.
     expect(await upgrade('/__devtools/rpc')).toContain('not-found');
     expect(await upgrade('/__devtools/kabuki/connectx')).toContain('not-found');
     expect(seen).toHaveLength(1);

@@ -21,13 +21,6 @@ import {
   LABEL_CLASS,
 } from './styles.ts';
 
-/*
- * UI SDK's Field and Label, drawn in the tokens. UI SDK does the work:
- * it ties a label, a description and an error to the control by `id`,
- * shows errors once a submit finds the value wrong, and marks every
- * part disabled or invalid. This adds only how each part looks.
- */
-
 /** A UI SDK part's props, with a class name that is only a string. */
 type Styled<Props> = Omit<Props, 'className'> & {
   /** Added last, so it wins over the part's own classes. */
@@ -68,7 +61,11 @@ export function FieldLabel({ className, ...props }: FieldLabelProps) {
   );
 }
 
-/** Says what the field is for. Screen readers read it with the control. */
+/**
+ * Says what the field is for.
+ *
+ * Screen readers read it with the control.
+ */
 export function FieldDescription({
   className,
   ...props
@@ -82,8 +79,10 @@ export function FieldDescription({
 }
 
 /**
- * Says what is wrong, and shows only while it is. Without children it
- * shows the browser's own message; `match` picks which problem it is for.
+ * Says what is wrong, and shows only while it is.
+ *
+ * Without children it shows the browser's own message; `match` picks which
+ * problem it is for.
  */
 export function FieldError({ className, ...props }: FieldErrorProps) {
   return (
@@ -101,7 +100,11 @@ export function FieldSet({ className, ...props }: FieldSetProps) {
   );
 }
 
-/** Names a field set. Keep it the set's first child. */
+/**
+ * Names a field set.
+ *
+ * Keep it the set's first child.
+ */
 export function FieldLegend({ className, ...props }: FieldLegendProps) {
   return (
     <FieldLegendPrimitive
@@ -122,8 +125,9 @@ export function FieldGroup({ className, ...props }: FieldGroupProps) {
 }
 
 /**
- * Names a control outside a Field, by `htmlFor` or by wrapping it, as
- * with a checkbox and its text. A press on it reaches the control.
+ * Names a control outside a Field, by `htmlFor` or by wrapping it, as with a checkbox and its text.
+ *
+ * A press on it reaches the control.
  */
 export function Label({ className, ...props }: LabelProps) {
   return <LabelPrimitive {...props} className={cn(LABEL_CLASS, className)} />;

@@ -1,6 +1,7 @@
 /**
- * One thing to choose in a tree: its id and the choices inside it. An app
- * adds what it needs, such as a label, an icon and what choosing it does;
+ * One thing to choose in a tree: its id and the choices inside it.
+ *
+ * An app adds what it needs, such as a label, an icon and what choosing it does;
  * `C` is that full choice, so its children are the same kind.
  */
 export type Choice<C> = {
@@ -13,10 +14,6 @@ export const opens = <C extends Choice<C>>(choice: C | undefined) => {
   return (choice?.children?.length ?? 0) > 0;
 };
 
-/**
- * The lists a path of indices goes through: the tree, then the children
- * of each choice on the path but the last.
- */
 export const listsAlong = <C extends Choice<C>>(
   tree: ReadonlyArray<C>,
   path: ReadonlyArray<number>,
@@ -29,7 +26,6 @@ export const listsAlong = <C extends Choice<C>>(
   return lists;
 };
 
-/** The ids of the choices a path of indices goes through. */
 export const idsAlong = <C extends Choice<C>>(
   tree: ReadonlyArray<C>,
   path: ReadonlyArray<number>,

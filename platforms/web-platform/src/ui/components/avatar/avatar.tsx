@@ -3,16 +3,6 @@ import type { ComponentProps } from 'react';
 import { IMAGE_CLASS, avatarClass } from './styles.ts';
 import type { AvatarSize } from './styles.ts';
 
-/*
- * A person as a circle: their picture, or the first letter of their name
- * while there is none, or it fails to load. The letter is drawn under the
- * picture, so a slow picture never leaves the circle empty, and it is
- * hidden from screen readers: the name beside it, or the button around
- * it, says who it is. A picture drawn on the server can fail before the
- * page hydrates, so its error is missed: one already done and empty is
- * dropped as it is put on the page.
- */
-
 export type AvatarProps = Omit<
   ComponentProps<'span'>,
   'className' | 'children'
@@ -27,6 +17,13 @@ export type AvatarProps = Omit<
   readonly className?: string;
 };
 
+/**
+ * A person as a circle: their picture, or their name's first letter.
+ *
+ * The letter sits under the picture, so a slow or broken picture never
+ * leaves the circle empty. It is hidden from screen readers: the name
+ * beside it, or the button around it, says who it is.
+ */
 export function Avatar({
   name,
   src,
@@ -49,8 +46,7 @@ export function Avatar({
           alt=""
           referrerPolicy="no-referrer"
           ref={(image) => {
-            if (image?.complete === true && image.naturalWidth === 0)
-              setFailed(src);
+            if (failedBeforeHydration(image)) setFailed(src);
           }}
           onError={() => setFailed(src)}
           className={IMAGE_CLASS}
@@ -59,6 +55,9 @@ export function Avatar({
     </span>
   );
 }
+
+const failedBeforeHydration = (image: HTMLImageElement | null): boolean =>
+  image?.complete === true && image.naturalWidth === 0;
 
 /** The first letter of a name, as an avatar shows it. */
 export const initialOf = (name: string): string =>

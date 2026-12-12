@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -6,13 +5,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Switch, createSwitchController } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Switch draws UI SDK's switch in the tokens: sized for a thumb first
- * with a 44px target, a thumb that slides with the track in 200ms and not under reduced
- * motion, an app's class last and winning, and UI SDK's states on the
- * elements, where the classes read them.
- */
 
 let host: HTMLDivElement;
 let root: Root;

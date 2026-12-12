@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -6,12 +5,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Input, InputClear, InputGroup, Textarea } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Input draws UI SDK's input in the field box, sized for a thumb first
- * with its text at 16px. In a group the group draws the box and the
- * input goes bare; the clear button shows only while there is text.
- */
 
 let host: HTMLDivElement;
 let root: Root;
@@ -32,7 +25,6 @@ const draw = (node: ReactNode) => {
   return host;
 };
 
-// The clear button appears once the group has read its input's text.
 const drawSettled = async (node: ReactNode) => {
   await act(async () => root.render(node));
   return host;
@@ -48,8 +40,6 @@ describe('Input', () => {
     draw(<Input aria-label="Name" />);
     const input = slot('input');
     expect(input.tagName).toBe('INPUT');
-    // `h-control` and `text-control` are 44px and 16px under a thumb, so
-    // iOS doesn't zoom, and 36px and 14px under a mouse, on their own.
     for (const name of ['h-control', 'text-control', 'border-input'])
       expect(classes(input)).toContain(name);
     expect(classes(input).join(' ')).not.toMatch(/text-body|h-11|h-9/);

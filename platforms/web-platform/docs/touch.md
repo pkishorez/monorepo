@@ -82,6 +82,13 @@ Whoever opens a Picker chooses its Picker Mode for touch:
 - A long press on a thing opens its actions, through `ContextMenu`: it darkens
   and sinks while it is held, and the menu opens after half a second. Once the
   menu is open, the finger still down neither scrolls nor swipes.
+- The long press is timed by UI SDK: 500ms, dropped past 10px of movement,
+  and its release never also clicks. The area waits 100ms before it darkens,
+  so a scroll or a tap never flashes it, and it buzzes where a page can. While
+  the menu is open the area stays marked, so it is clear whose menu it is.
+- React's `touchmove` is passive and cannot stop the page scrolling under an
+  open context menu, so `ContextMenu` listens itself. A Gesture Zone drops the
+  touch on its own.
 - Every gesture follows the finger and settles with a spring (`motion/react`),
   and jumps instead under `prefers-reduced-motion`, where a busy spinner holds
   still.

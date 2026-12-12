@@ -12,17 +12,12 @@ import {
   TITLE_TEXT_CLASS,
 } from './styles.ts';
 
-/*
- * A screen's header: one row, 52px at every pointer, that holds whatever
- * the app puts in it, in order. A `SidebarTrigger` or a back button
- * first, then a `HeaderTitle`, then `HeaderActions`. It is a plain element
- * in the flow: put it above what scrolls, and it stays, as only what is
- * under it scrolls. Its hairline shows once something has scrolled under
- * it, as `under` says, or as the `Page` it is in says.
- */
-
 export type HeaderProps = ComponentProps<'header'> & {
-  /** Whether something has scrolled under it, which shows its hairline. A `Page` around it says so itself. */
+  /**
+   * Whether something has scrolled under it, which shows its hairline.
+   *
+   * A `Page` around it says so itself.
+   */
   readonly under?: boolean;
 };
 

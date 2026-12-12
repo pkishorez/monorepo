@@ -1,0 +1,49 @@
+# Chat
+
+How the Chat block's parts behave, and why. How to use them is in
+[composition.md](../src/ui/composition.md).
+
+## Message
+
+- What the person said is a bubble at the end of the line, in the words they
+  typed. A reply is open text at a reading measure, holding whatever the
+  caller draws: Markdown, a tool's line, `Writing`, `MessageActions`.
+- The bubble is never wider than 80% or 36rem.
+
+## Composer
+
+- Sending is the form's submit, so the composer knows nothing of what is
+  sent. `ComposerTextarea` submits on Enter; another editor calls
+  `form.requestSubmit()`.
+- Under a mouse, Enter sends and Shift+Enter starts a line. On a touch screen
+  Enter starts a line and the Send button sends, because a phone's keyboard
+  has no Shift+Enter. Cmd or Ctrl+Enter always sends.
+- With neither chips nor attachments the editor and the button share one
+  line.
+- `ComposerTextarea` has no box of its own, as the composer is the box. It
+  grows with what is typed to 12rem, then scrolls.
+
+## Transcript
+
+- It opens at the end, and asks for older messages (`onOlder`) as the view
+  nears the top.
+- Only the messages within a screen or so of the view are drawn. The rest are
+  room of the height they were measured at, or a guess, so thousands cost what
+  a few do. The drawn run changes only every so often, never on every pixel of
+  a scroll.
+- The guess for an unmeasured message is the mean of the measured ones, so a
+  page of older messages arrives about as tall as it will be. It changes only
+  when messages come or go, never as a reply grows, so the room for thousands
+  of unmeasured messages does not shift under the reader.
+- It never scrolls by itself. Where the reader is, is one anchor: the message
+  at the top of the view and how far down it starts. The reader's scrolls set
+  it; after anything else moves (a message drawn, measured or added, or the
+  room under a sent one), the view is put back on the anchor.
+- The browser's own keeping (`overflow-anchor`) is off: Safari has none, and
+  two keepers fight.
+- When the view grows, as when the composer under it gets shorter, the
+  browser cuts the scroll to the new end. That move is not the reader's, so it
+  does not move the anchor.
+- The one move it makes: when the person sends (`pinned`), their message goes
+  near the top with room under it, and the reply fills that room downward. A
+  sent message not drawn yet is drawn first, then pinned.

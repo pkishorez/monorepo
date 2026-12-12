@@ -1,13 +1,5 @@
 import { cn } from '../../foundations/index.ts';
 
-/*
- * Every class Spinner draws with: a ring in the text's color with one
- * side left out, turning at a constant speed. Constant motion is linear,
- * which `animate-spin` already is. Under reduced motion it stops turning
- * and pulses instead, so it still shows work under way. Button draws the
- * same ring while it is pending.
- */
-
 /** A size: its classes, what it is for, and where it is used. */
 export type SpinnerStyle = {
   readonly name: string;
@@ -39,7 +31,6 @@ export const SPINNER_SIZES = [
 
 export type SpinnerSize = (typeof SPINNER_SIZES)[number]['name'];
 
-/** A spinner's classes: the ring, its size, then the app's own. */
 export const spinnerClass = (size: SpinnerSize, className?: string): string =>
   cn(
     BASE,

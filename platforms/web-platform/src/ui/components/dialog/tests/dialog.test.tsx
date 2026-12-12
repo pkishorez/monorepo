@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,18 +15,6 @@ import type { DialogProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * Dialog draws UI SDK's dialog in the tokens: a box in the middle of the
- * screen with a dim behind it, named by its title, its buttons in a row
- * that stacks on a narrow screen. The page here claims to be a phone, so
- * the dialog is shown to stay a box there unless `phone="drawer"` asks
- * for a drawer, when it is a sheet from the bottom moved by pointer.
- * Either way it is off limits to any Gesture Zone around it.
- */
-
-// What jsdom lacks and UI SDK asks for: media queries, answered as a
-// phone would, animations, of which none run, scrolling, and watching
-// sizes and what is in view.
 window.matchMedia ??= (query: string) =>
   ({
     matches: /pointer: coarse|max-width/.test(query),
@@ -201,8 +188,6 @@ describe('Dialog', () => {
 
   it('dims the page behind it', () => {
     draw({ defaultOpen: true });
-    // Black at 50% as an image, never a background color: iOS Safari
-    // paints its bars solid from a fixed element's background color.
     expect(classes(slot('dialog-backdrop'))).toEqual(
       expect.arrayContaining([
         'bg-transparent',
@@ -210,7 +195,6 @@ describe('Dialog', () => {
         'backdrop-blur-[6px]',
       ]),
     );
-    // Clear and sharp as it comes in and as it leaves.
     expect(classes(slot('dialog-backdrop'))).toEqual(
       expect.arrayContaining([
         'data-starting-style:opacity-0',

@@ -1,4 +1,8 @@
-/** Safari on iPhone, iPod or iPad (iPadOS reports a Mac with touch). Other iOS browsers get no manual steps. */
+/**
+ * Safari on iPhone, iPod or iPad (iPadOS reports a Mac with touch).
+ *
+ * Other iOS browsers get no manual steps.
+ */
 export const isIosSafari = (nav: {
   readonly userAgent: string;
   readonly maxTouchPoints: number;

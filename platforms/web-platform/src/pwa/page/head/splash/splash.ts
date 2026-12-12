@@ -3,8 +3,6 @@ import { PHONES, TABLETS } from './devices.ts';
 type Device = (typeof PHONES)[number] | (typeof TABLETS)[number];
 type Orientation = 'portrait' | 'landscape';
 
-// iOS matches a startup image by the screen's portrait size in points,
-// its scale and the way it is held; the image is in pixels, as held.
 const screen = (device: Device, tablet: boolean, orientation: Orientation) => {
   const portrait = orientation === 'portrait';
   const width = (portrait ? device.width : device.height) * device.scale;
@@ -29,12 +27,14 @@ export const splashScreens = [
 ];
 
 /**
- * The tags that give iOS the Splash, which `pwa({ splash: true })` puts in
- * the head. iOS shows a startup image only with
- * `apple-mobile-web-app-capable`, whose legacy mode ignores an in-place
- * `theme-color` switch; the status bar should still follow the Theme, as
- * the Status Bar Surface paints the top edge it is tinted from. Android
- * draws its own Splash from the manifest's name, icon and background colour.
+ * The tags that give iOS the Splash, which `pwa({ splash: true })` puts in the
+ * head.
+ *
+ * iOS shows a startup image only with `apple-mobile-web-app-capable`, whose
+ * legacy mode ignores an in-place `theme-color` switch; the status bar should
+ * still follow the Theme, as the Status Bar Surface paints the top edge it is
+ * tinted from. Android draws its own Splash from the manifest's name, icon and
+ * background colour.
  */
 export const splashHead = () => ({
   meta: [{ name: 'apple-mobile-web-app-capable', content: 'yes' }],

@@ -14,41 +14,12 @@ import { cn } from '../../foundations/index.ts';
 import { ITEM_CLASS, DIALOG_CLASS, ZONE_CLASS } from './styles.ts';
 import { Viewer } from './viewer/index.ts';
 
-/*
- * A gallery: things on the page, any of which opens them all over the
- * page, one at a time, to look at closely. It has two views. On the page
- * each `GalleryItem` is drawn however the app likes: a thumbnail, a
- * card, a chart. Pressed, the gallery opens over the page, and the item
- * flies out of its place into the middle of the screen; closed, it flies
- * back into its place, or into the place of whichever item it was moved
- * to. In between it zooms, pans, turns, swipes to the next item and is
- * lifted away, as the viewer says.
- *
- * The gallery's items are its `GalleryItem`s, in the order they are on
- * the page. Each draws itself in the gallery too: its `view` if it has
- * one, such as the large picture behind a thumbnail, or else the same
- * children again. That copy is something to look at, never to use: what
- * it holds takes no presses and no focus.
- *
- * It is UI SDK's Dialog, which keeps the page inert and unscrolled
- * behind it, keeps focus inside and gives it back to the item, and hears
- * Escape and Back. Each of those asks it to close, and it closes the way
- * every close does, by flying the item home. None of the dialog's own
- * looks fit, so it draws its own.
- */
-
 type Shared = {
-  /** The item the gallery shows, or shows last while closing; null while closed. */
   readonly shown: number | null;
-  /** Every item's element, in page order. */
   readonly items: ReadonlyArray<HTMLElement>;
-  /** Where each near item's view is drawn, by its place among the items. */
   readonly slots: ReadonlyMap<number, HTMLElement>;
-  /** Where the shown item's caption is drawn. */
   readonly captionSlot: HTMLElement | null;
-  /** Adds an item, and returns what takes it away. */
   readonly register: (item: HTMLElement) => () => void;
-  /** Opens the gallery on an item. */
   readonly open: (index: number) => void;
 };
 
@@ -59,6 +30,7 @@ export type GalleryProps = {
   readonly children?: ReactNode;
   /**
    * The item shown, by its place among the items, or null while closed.
+   *
    * Pass it with `onIndexChange` to open, move and close the gallery from
    * the app; without it, the gallery keeps its own.
    */
@@ -86,7 +58,6 @@ export function Gallery({
     return () => setItems((all) => all.filter((each) => each !== item));
   }, []);
 
-  // Open from the moment an item is asked for until the flight home lands.
   const [open, setOpen] = useState(false);
   const opening = index !== null && index >= 0 && index < items.length;
   if (opening && !open) setOpen(true);
@@ -122,7 +93,6 @@ export function Gallery({
       {children}
       <Dialog
         open={open}
-        // Escape, Back and the rest ask; the gallery closes by flying home.
         dismissible={false}
         onDismissAttempt={() => change(null)}
       >

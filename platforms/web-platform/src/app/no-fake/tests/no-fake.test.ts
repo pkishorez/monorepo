@@ -5,7 +5,6 @@ import { carryingFake, noFake } from '../index.ts';
 const ENTRY = '\0no-fake-entry.js';
 const LAZY = '\0no-fake-lazy.js';
 
-/** Builds `code` as an app would, with `noFake` among its plugins; `lazy` is a module `code` may import. */
 const bundle = (code: string, lazy = '') => {
   const entry: Plugin = {
     name: 'no-fake-entry',

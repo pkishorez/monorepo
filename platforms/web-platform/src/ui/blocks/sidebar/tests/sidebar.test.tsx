@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { MotionGlobalConfig } from 'motion/react';
 import { act, useState } from 'react';
@@ -22,17 +21,6 @@ import type { SidebarProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * The sidebar as a drawer below its breakpoint and a column above it: the
- * trigger opens the drawer, which is then a modal dialog that takes the
- * keyboard, holds the page still and shuts on Esc, a link, or its close
- * button, giving the keyboard back to the trigger; shut, it is inert. The
- * rail marks the current link and places its bar beside it. The swipe is
- * use-gesture's own, tested there, and checked in a browser on the docs.
- */
-
-// jsdom has no media queries: the screen is as wide as `wide` says, and
-// has a mouse.
 let wide = false;
 window.matchMedia = (query: string) =>
   ({

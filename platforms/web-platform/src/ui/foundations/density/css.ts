@@ -2,16 +2,6 @@ import { comment, header } from '../shared/index.ts';
 import { CONTROL_TEXT, SIZES } from './density.ts';
 import type { TextSetting } from './density.ts';
 
-/*
- * `density.css`, rendered from the density list: each size as a
- * Tailwind spacing value and the control text as a text role, both at
- * their touch values in `@theme`, then the same variables at their
- * mouse values under `(pointer: fine)`. Tailwind's utilities read the
- * variables, so `h-control` and `text-control` change with the pointer
- * on their own. The new names are global, as the text roles are:
- * nothing else uses them.
- */
-
 const HEADER = header({
   from: 'density.ts',
   test: 'density',
@@ -37,8 +27,6 @@ const touch = (): string =>
     '}',
   ].join('\n');
 
-// In the base layer, which comes after `@theme`'s, so these win under a
-// mouse. A size the same on both is left out.
 const mouse = (): string =>
   [
     '@layer base {',

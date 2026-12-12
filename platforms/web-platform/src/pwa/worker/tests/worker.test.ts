@@ -18,7 +18,6 @@ import { startServiceWorker } from '../worker.js';
 const BUILD = BuildId.make('b2');
 const PRECACHE = precacheCacheName(BUILD);
 
-/** What Kabuki Start answers at `/_kabuki/pages`. */
 const PAGES = {
   build: 'k1',
   shell: '/_kabuki/shell',
@@ -51,23 +50,19 @@ const start = (
   return fake;
 };
 
-/** This build installed: its asset and the App Shell. */
 const withPrecache = (fake: ReturnType<typeof makeFakeGlobal>) =>
   fake.caches.seed(PRECACHE, {
     '/assets/app.js': 'app-js',
     '/_kabuki/shell': 'shell',
   });
 
-/** Start's answers, each page drawn by the server build `drawnBy`. */
 const drawn = (request: Request, drawnBy: string) =>
   new URL(request.url).pathname === '/_kabuki/pages'
     ? Response.json(PAGES)
     : new Response(`body:${new URL(request.url).pathname} ${drawnBy}`);
 
-/** Start's answers as the network gives them: its Pages, and each path's body. */
 const startNetwork = (request: Request) => drawn(request, PAGES.build);
 
-/** The network, but `path` answers with an older deploy's copy the first `stale` times it is asked. */
 const staleAt = (path: string, stale: number) => {
   let asked = 0;
   return (request: Request) =>
@@ -423,7 +418,6 @@ describe('Runtime Cache', () => {
     const first = fake.fetchEvent(path);
     expect(await text(first)).toBe('v1');
     await settle(first);
-    // Under its build id, so it never changes: offline, it still answers.
     fake.setNetwork(offline);
     expect(await text(fake.fetchEvent(path))).toBe('v1');
     expect(fake.caches.urls(DATA)).toEqual([path]);

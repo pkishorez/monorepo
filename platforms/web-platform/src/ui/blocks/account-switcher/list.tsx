@@ -3,14 +3,6 @@ import { Spinner } from '../../components/spinner/index.ts';
 import { cn } from '../../foundations/index.ts';
 import { type AccountMenuProps, Face, Who } from './menu.tsx';
 
-/*
- * The Account menu as a list, for a sheet a finger opens, such as a
- * Drawer: the Active Account, checked, with "Sign out" for it alone; the
- * other Accounts, each a row that switches to it; then adding one, and
- * signing out of them all. Rows are 56px, set apart by hairlines, and an
- * action shows on its row, busy, until it is done.
- */
-
 const row =
   'flex min-h-14 w-full items-center gap-3 px-1 text-start text-control outline-none transition-colors duration-150 ease-out touch-manipulation [-webkit-tap-highlight-color:transparent] hover:bg-foreground/5 active:bg-foreground/5 disabled:pointer-events-none disabled:text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
 

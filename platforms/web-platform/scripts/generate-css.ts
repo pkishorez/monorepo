@@ -8,11 +8,6 @@ import {
   renderTypeCss,
 } from '../src/ui/foundations/index.ts';
 
-/*
- * Writes the new UI's generated stylesheets from their TypeScript, one per
- * foundation. Run by `pnpm generate`, and by `pnpm build` before it packs.
- */
-
 const FILES = [
   ['tokens/tokens.css', renderTokensCss],
   ['type/type.css', renderTypeCss],

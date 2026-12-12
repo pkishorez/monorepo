@@ -9,16 +9,6 @@ import { cn } from '../../foundations/index.ts';
 import { INDICATOR_CLASS, ITEM_CLASSES, ROOT_CLASS } from './styles.ts';
 import type { SegmentedControlSize } from './styles.ts';
 
-/*
- * UI SDK's Segmented Control, drawn in the tokens: one of a few options,
- * all in view, picked with one press and applied at once, such as a view
- * or a setting's level. UI SDK does everything it does: one value, a
- * single tab stop and the arrow keys, the hidden radio a form submits,
- * and measuring where the checked option is. This draws the track, the
- * options and the pill that slides to the checked one, which it adds on
- * its own: an app gives only the options.
- */
-
 const Size = createContext<SegmentedControlSize>('default');
 
 export type SegmentedControlProps<T extends string = string> = Omit<

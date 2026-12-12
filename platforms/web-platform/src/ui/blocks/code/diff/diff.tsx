@@ -20,16 +20,6 @@ import {
 import { diffLines, hunksOf, parsePatch } from './lines.ts';
 import type { DiffHunk, DiffLine } from './lines.ts';
 
-/*
- * A change to one file, as a tool call shows it: a row per line, what
- * it adds and what it takes away, each with its number in the file, and
- * the unchanged lines around it. Made from the text before and after, or
- * from a unified patch. Unchanged lines far from any change are left
- * out, and a gap between hunks says so. The text before and the text
- * after are each highlighted whole, so a line reads in its context, as
- * the source does.
- */
-
 export type DiffProps = (
   | {
       /** The text before the change. */
@@ -49,13 +39,12 @@ export type DiffProps = (
   readonly language?: string | undefined;
   /** Still arriving: shown plain until it ends. */
   readonly streaming?: boolean;
-  /** For placing it only. Added last. */
+  /** For placing it only, added last. */
   readonly className?: string;
 };
 
 const SIGNS = { added: '+', removed: '−', context: ' ' } as const;
 
-/** The lines of one side, the before or the after, as one text. */
 const sideOf = (lines: ReadonlyArray<DiffLine>, skip: DiffLine['kind']) =>
   lines
     .filter((line) => line.kind !== skip)
@@ -119,10 +108,6 @@ export function Diff({
   );
 }
 
-/**
- * Each hunk's lines, with their words from the side each is on: a
- * removed line's from the text before, every other from the text after.
- */
 const wordsOf = (
   hunks: ReadonlyArray<DiffHunk>,
   old: ReadonlyArray<Line>,
@@ -139,7 +124,6 @@ const wordsOf = (
   );
 };
 
-/** One line: its number in its file, its mark, and its words. */
 function Row({
   line,
   words,

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { redo, undo } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
 import { act, createRef } from 'react';
@@ -10,13 +9,6 @@ import type { PromptEditorHandle, PromptTrigger } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * The plain textarea stands in until CodeMirror is here, and hands over
- * what was typed; Enter sends the form under a mouse and starts a line
- * on touch; the form's data holds the text; a trigger opens its picker
- * and what is picked goes in as one chip; files are handed on.
- */
-
 let coarse = false;
 window.matchMedia = (query: string) =>
   ({
@@ -26,7 +18,6 @@ window.matchMedia = (query: string) =>
     removeEventListener: () => {},
   }) as unknown as MediaQueryList;
 
-// jsdom measures nothing; CodeMirror and the picker only need it not to throw.
 const NO_RECT = {
   x: 0,
   y: 0,
@@ -59,7 +50,6 @@ afterEach(() => {
 
 const draw = (node: ReactNode) => act(() => root.render(node));
 
-/** Waits for CodeMirror to take over from the textarea. */
 const loaded = () =>
   vi.waitFor(
     async () => {
@@ -71,7 +61,6 @@ const loaded = () =>
 
 const view = () => EditorView.findFromDOM(host.querySelector('.cm-editor')!)!;
 
-/** Types `text` at the caret, as a person does. */
 const type = (text: string) =>
   act(() => {
     const { from, to } = view().state.selection.main;
@@ -97,8 +86,7 @@ const press = (key: string, init: KeyboardEventInit = {}) =>
 const text = () => view().state.doc.toString();
 
 describe('PromptEditor', () => {
-  // First in the file: CodeMirror is fetched once, for every editor after.
-  it('hands what was typed in the stand-in over to CodeMirror', async () => {
+  it('first, before CodeMirror is fetched: hands what was typed in the stand-in over to it', async () => {
     draw(<PromptEditor label="Prompt" />);
     const field = host.querySelector('textarea')!;
     field.value = 'Hello there';
@@ -215,7 +203,6 @@ describe('triggers', () => {
       { kind: 'skill', value: 'test', label: '/test', text: '/test' },
     ]);
     expect(host.querySelector('.cm-content')!.textContent).toContain('/test');
-    // Backspace past the space takes the chip whole.
     press('Backspace');
     press('Backspace');
     expect(text()).toBe('Please ');

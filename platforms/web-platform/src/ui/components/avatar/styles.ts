@@ -1,12 +1,5 @@
 import { cn } from '../../foundations/index.ts';
 
-/*
- * Every class Avatar draws with: a circle holding a person's picture, or
- * the first letter of their name on a quiet surface while there is no
- * picture, or none loads. It is read, never pressed: a button around it
- * gives it its 44px.
- */
-
 /** A size: its classes, what it is for, and where it is used. */
 export type AvatarStyle = {
   readonly name: string;
@@ -38,7 +31,6 @@ export const AVATAR_SIZES = [
 
 export type AvatarSize = (typeof AVATAR_SIZES)[number]['name'];
 
-/** An avatar's classes: the circle, its size, then the app's own. */
 export const avatarClass = (size: AvatarSize, className?: string): string =>
   cn(
     BASE,
@@ -46,5 +38,4 @@ export const avatarClass = (size: AvatarSize, className?: string): string =>
     className,
   );
 
-/** The picture, over the letter, filling the circle. */
 export const IMAGE_CLASS = 'absolute inset-0 size-full object-cover';

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -6,12 +5,6 @@ import { SPINNER_SIZES, Spinner } from '../index.ts';
 import type { SpinnerProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Spinner draws a turning ring in each size, pulses instead under reduced
- * motion, and is a named status unless it is hidden inside something
- * that already says it is busy.
- */
 
 let host: HTMLDivElement;
 let root: Root;

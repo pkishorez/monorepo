@@ -14,10 +14,6 @@ import {
 import { cacheStore } from './cache-store.js';
 import { strategies } from './kinds.js';
 
-/**
- * A response from the first matching Runtime Cache rule, or none when no
- * rule applies (the request then goes to the network untouched).
- */
 export const handleRuntimeCache = (
   config: WorkerConfig,
   request: Request,
@@ -35,6 +31,5 @@ export const handleRuntimeCache = (
     ),
   );
 
-/** Deletes every Runtime Cache, e.g. on sign-out. */
 export const clearRuntimeCaches: Effect.Effect<void, Error, GlobalScope> =
   deleteCaches(isRuntimeCacheName);

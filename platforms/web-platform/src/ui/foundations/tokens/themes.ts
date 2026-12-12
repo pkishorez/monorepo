@@ -4,11 +4,6 @@ import { light } from './themes/light.ts';
 import { midnight } from './themes/midnight.ts';
 import { paper } from './themes/paper.ts';
 
-/*
- * Every theme, one file each under `themes/`, in the order a switcher
- * lists them. Adding a theme is a file there and a line here.
- */
-
 export const THEME_DEFINITIONS = [
   light,
   dark,

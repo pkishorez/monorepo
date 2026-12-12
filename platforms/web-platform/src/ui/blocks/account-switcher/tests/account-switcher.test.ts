@@ -18,13 +18,6 @@ import {
 import { describe, expect, it } from 'vitest';
 import { AccountSwitcherLive, CurrentAccount } from '../index.ts';
 
-/*
- * The Account Switcher under a root that Provides `CurrentAccount`, beside
- * a page that reads it: a switch shows only once under way a moment, stays
- * the minimum once shown, and swaps the new Account in one step; one action
- * at a time; and a page reads and asks through `CurrentAccount`.
- */
-
 const ada: Account = {
   id: 'ada',
   email: 'ada@x.com',
@@ -39,11 +32,9 @@ const bob: Account = {
 };
 const both = AccountsState.SignedIn({ active: ada, accounts: [ada, bob] });
 
-/** `Accounts` as auth-toolkit's are, each switch and sign-out held until `answer`. */
 const fakeAccounts = Effect.gen(function* () {
   const ref = yield* SubscriptionRef.make<AccountsState>(both);
   let answer = yield* Deferred.make<boolean>();
-  /** Waits for `answer`: a refusal puts `before` back and fails. */
   const held = (before: AccountsState, after: AccountsState) =>
     Effect.gen(function* () {
       if (!(yield* Deferred.await(answer))) {
@@ -105,7 +96,6 @@ const fakeAccounts = Effect.gen(function* () {
   };
 });
 
-/** A page that keeps what `CurrentAccount` says, and asks it for a switch. */
 const Page = Actor.define('Page', {
   requires: [CurrentAccount],
   model: Schema.Struct({ seen: Schema.Array(Schema.String) }),
@@ -214,7 +204,6 @@ describe('an Account Switch', () => {
         expect(seen(app).at(-1)).toBe('ada > bob');
         yield* answer(true);
         yield* wait(50);
-        // Answered, but shown only a moment ago: it waits out the minimum.
         expect(active(app)).toBe('ada');
         yield* wait(350);
         expect(model(app).switching).toBeNull();

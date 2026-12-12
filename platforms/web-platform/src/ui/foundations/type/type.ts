@@ -1,11 +1,3 @@
-/*
- * How text is set in the new UI: two families, and a scale of roles. A role is
- * where text sits, such as a caption or a page title, and it fixes the
- * size, line height, weight and letter spacing together, so text in one
- * role looks the same everywhere. This list is the source: `type.css` is
- * generated from it.
- */
-
 /** A family of fonts and the stack that names it, first choice first. */
 export type FontFamily = {
   /** The Tailwind name: `font-sans`, `font-mono`. */
@@ -17,9 +9,11 @@ export type FontFamily = {
 };
 
 /**
- * Text in one role. Sizes are in pixels, as a person reads them; the CSS
- * gives the size in rem and the line height without a unit, so both
- * follow the reader's own font size.
+ * Text in one role.
+ *
+ * Sizes are in pixels, as a person reads them; the CSS gives the size in
+ * rem and the line height without a unit, so both follow the reader's own
+ * font size.
  */
 export type TextRole = {
   /** The role's Tailwind name: `text-body`. */
@@ -67,9 +61,10 @@ export const FONT_FAMILIES = [
 ] as const satisfies ReadonlyArray<FontFamily>;
 
 /**
- * The local Arial, sized to take the room Inter takes, so text set in it
- * before Inter arrives moves nothing when Inter swaps in. The metrics are
- * the ones Next.js's font loader computes for Inter.
+ * The local Arial, sized to take the room Inter takes.
+ *
+ * Text set in it before Inter arrives moves nothing when Inter swaps in.
+ * The metrics are the ones Next.js's font loader computes for Inter.
  */
 export const INTER_FALLBACK = {
   family: 'Inter Fallback',

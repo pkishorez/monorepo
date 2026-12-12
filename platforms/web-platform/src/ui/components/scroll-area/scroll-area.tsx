@@ -19,26 +19,13 @@ import {
   VIEWPORT_CLASS,
 } from './styles.ts';
 
-/*
- * A region that scrolls inside itself, with a thin scrollbar drawn in
- * the tokens in place of the browser's. It is UI SDK's ScrollArea, where
- * the browser still does the scrolling, so the wheel, a finger, the keys
- * and find in page all work as they always do. This adds how the
- * scrollbars look, and puts the parts together: an app writes one
- * element around what scrolls.
- *
- * `className` is the area's: give it its size there. Every other prop
- * lands on the viewport, the element that scrolls, so `role`,
- * `aria-label` and `onScroll` mean what they would on any scroller.
- */
-
 export type ScrollAreaProps = Omit<
   ComponentProps<typeof ViewportPrimitive>,
   'className' | 'children'
 > & {
-  /** Which way it scrolls. Default: `vertical`. */
+  /** Which way it scrolls, `vertical` by default. */
   readonly orientation?: 'vertical' | 'horizontal' | 'both';
-  /** When the scrollbars show. Default: `hover`, while pointed at or scrolling. */
+  /** When the scrollbars show, by default `hover`: while pointed at or scrolling. */
   readonly type?: ScrollAreaType;
   /** Keeps the end in view as the content grows, like a chat or a log. */
   readonly stickToEnd?: boolean;
@@ -61,6 +48,13 @@ function Scrollbar({
   );
 }
 
+/**
+ * A region that scrolls inside itself, with a thin scrollbar in place of the browser's.
+ *
+ * `className` is the area's: give it its size there. Every other prop
+ * lands on the viewport, the element that scrolls, so `role`,
+ * `aria-label` and `onScroll` mean what they would on any scroller.
+ */
 export function ScrollArea({
   orientation = 'vertical',
   type,

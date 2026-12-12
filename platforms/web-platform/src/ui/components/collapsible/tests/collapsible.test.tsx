@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -6,11 +5,6 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '../index.ts';
 import { CHEVRON_CLASS, TRIGGER_CLASS } from '../styles.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Collapsible is a quiet line with a chevron that shows and hides what
- * is under it, the panel out of the page while closed.
- */
 
 Element.prototype.getAnimations ??= () => [];
 

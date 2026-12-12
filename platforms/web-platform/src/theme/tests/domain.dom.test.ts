@@ -1,14 +1,11 @@
-/**
- * @vitest-environment jsdom
- * @vitest-environment-options { "url": "https://pr1-hybrid.example.app/" }
- */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { themeScript } from '../script/index.ts';
 
-/*
- * Where the pick is kept, on a host inside a site: on the site's own
- * domain, the widest the browser accepts, so every app on it shares one.
- */
+declare const jsdom: { reconfigure(options: { url: string }): void };
+
+beforeAll(() => {
+  jsdom.reconfigure({ url: 'https://pr1-hybrid.example.app/' });
+});
 
 const cookie = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie')!;
 

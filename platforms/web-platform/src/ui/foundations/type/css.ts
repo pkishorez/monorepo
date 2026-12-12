@@ -2,14 +2,6 @@ import { THEME_ATTRIBUTE, header } from '../shared/index.ts';
 import { FONT_FAMILIES, INTER_FALLBACK, TEXT_ROLES } from './type.ts';
 import type { TextRole } from './type.ts';
 
-/*
- * `type.css`, rendered from the type list: the roles made into Tailwind
- * utilities, the fallback that keeps text still while Inter loads, and
- * the families and text rules on every element marked with a theme. The
- * families are set there, not in `@theme`, so a page still drawn by the
- * old UI keeps its own outside the marked part.
- */
-
 const HEADER = header({
   from: 'type.ts',
   test: 'type',
@@ -40,16 +32,11 @@ const fallback = (): string =>
     '}',
   ].join('\n');
 
-// A declaration as the formatter writes it, so formatting the file on
-// commit changes nothing: past 80 columns, the value goes on a line of
-// its own.
 const declaration = (indent: string, name: string, value: string): string =>
   `${indent}${name}: ${value};`.length <= 80
     ? `${indent}${name}: ${value};`
     : `${indent}${name}:\n${indent}  ${value};`;
 
-// In the base layer, so a utility such as `font-mono` on the marked
-// element itself still wins.
 const marked = (): string =>
   [
     '@layer base {',

@@ -1,17 +1,9 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TabBar, TabBarGroup, TabBarItem } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * The tab bar holds no state: the app marks the current tab, and a tab is
- * a button or what `render` draws. A tab in a capsule rides its pill; one
- * on its own is a circle. Dragging the pill needs layout, so it is checked
- * in a browser on the docs.
- */
 
 let host: HTMLDivElement;
 let root: Root;

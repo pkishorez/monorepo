@@ -1,16 +1,9 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Kbd } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Kbd is a key cap in a `kbd`: what it is given, or a shortcut written
- * once and shown as the platform writes it, in the color of the text
- * around it, and an app's class last.
- */
 
 let host: HTMLDivElement;
 let root: Root;

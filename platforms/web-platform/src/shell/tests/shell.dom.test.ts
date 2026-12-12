@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { Effect, Option } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineShell } from '../config.ts';

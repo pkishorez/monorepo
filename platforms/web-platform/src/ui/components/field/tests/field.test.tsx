@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -16,12 +15,6 @@ import {
 } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Field draws UI SDK's field in the tokens: each part its own classes,
- * an app's class last and winning, and UI SDK's wiring between the
- * label, the control, the description and the error left as it is.
- */
 
 let host: HTMLDivElement;
 let root: Root;

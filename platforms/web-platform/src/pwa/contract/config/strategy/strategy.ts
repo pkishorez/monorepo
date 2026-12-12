@@ -10,12 +10,6 @@ export const StrategyName = Schema.Literals([
 ]);
 export type StrategyName = typeof StrategyName.Type;
 
-/**
- * Which GET requests a rule applies to. Every present condition must hold.
- * `origin` is `'same-origin'` (the default) or an exact origin such as
- * `'https://fonts.gstatic.com'`; `pattern` is a regex source tested against
- * the full URL; `destination` lists `Request.destination` values.
- */
 const RuntimeCacheMatch = Schema.Struct({
   origin: Schema.String.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed('same-origin')),
@@ -35,11 +29,6 @@ const RuntimeCacheMatch = Schema.Struct({
 
 const PositiveInt = Schema.Int.check(Schema.isGreaterThan(0));
 
-/**
- * One Runtime Cache rule. `cacheName` is the rule's own name (lowercase,
- * digits, dashes); the real cache is `runtimeCacheName(cacheName)`.
- * `networkTimeoutMs` applies to `network-first` only.
- */
 export const StrategyRule = Schema.Struct({
   match: RuntimeCacheMatch,
   strategy: StrategyName,
@@ -50,14 +39,12 @@ export const StrategyRule = Schema.Struct({
 });
 export type StrategyRule = typeof StrategyRule.Type;
 
-/** The parts of a `Request` rule matching reads; a real `Request` fits. */
 export interface RequestLike {
   readonly url: string;
   readonly method: string;
   readonly destination: string;
 }
 
-/** Whether `rule` applies to `request`, seen from a worker at `selfOrigin`. */
 export const matchStrategyRule = (
   rule: StrategyRule,
   request: RequestLike,
@@ -78,7 +65,6 @@ export const matchStrategyRule = (
   );
 };
 
-/** The first matching rule; rule order is priority. */
 export const findStrategyRule = (
   rules: ReadonlyArray<StrategyRule>,
   request: RequestLike,
@@ -88,10 +74,6 @@ export const findStrategyRule = (
     rules.find((rule) => matchStrategyRule(rule, request, selfOrigin)),
   );
 
-/**
- * Whether a same-origin request's path starts with a `neverCache` prefix.
- * Such requests bypass every cache, including navigations.
- */
 export const isNeverCached = (
   neverCache: ReadonlyArray<string>,
   request: Pick<RequestLike, 'url'>,

@@ -14,25 +14,6 @@ import {
   TabBarItem,
 } from '@kestack/web-platform/ui/blocks/tab-bar';
 
-/*
- * Tabs on a phone, a rail on a desktop: the shape of an app with a few
- * equal places, as Connect is, one per Plugin, with Settings apart.
- *
- * Phone: a tab bar at the foot, the places in a capsule whose pill slides
- * to the current one (drag along it to move between them), and Settings
- * on its own at the end. Desktop: the same places as a rail down the left,
- * icon over label, Settings at its foot.
- *
- * They are two pieces, not one that changes shape: the tab bar is hidden
- * from `md`, the rail is hidden below it. Each is laid out where it sits in
- * the markup: the rail first in a row, the tab bar last in a column. Every
- * place stays drawn while another is current, only hidden, so what it
- * holds, such as a frame, keeps its place.
- *
- * To adapt: change the places, move the breakpoint, keep the tab bar on a
- * desktop too, or swap the rail for a `SidebarPanel`.
- */
-
 type Place = {
   readonly id: string;
   readonly label: string;

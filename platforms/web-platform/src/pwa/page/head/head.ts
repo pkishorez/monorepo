@@ -20,9 +20,11 @@ export interface HeadTags {
 }
 
 /**
- * The build this page came from. `builtAt` is an ISO 8601 string, so the
- * server and the browser render the same text; format it after mount.
- * Each field is `null` when the build has none (`buildId` while the PWA is off).
+ * The build this page came from.
+ *
+ * `builtAt` is an ISO 8601 string, so the server and the browser render the
+ * same text; format it after mount. Each field is `null` when the build has
+ * none (`buildId` while the PWA is off).
  */
 export interface PwaVersion {
   readonly buildId: string | null;
@@ -34,11 +36,6 @@ const metaContent = (name: string): string | null =>
   document.querySelector(`meta[name="${name}"]`)?.getAttribute('content') ??
   null;
 
-/**
- * The server knows the build from the virtual module; the client build does
- * not, so in the browser it reads the tags the server rendered. The page
- * then reports the build that rendered it, even while a newer one waits.
- */
 export const pageVersion = (info: ClientBuildInfo): PwaVersion =>
   typeof document === 'undefined'
     ? { buildId: info.buildId, builtAt: info.builtAt, commit: info.commit }
@@ -55,10 +52,6 @@ export const headTags = (
   info: ClientBuildInfo,
   version: PwaVersion,
 ): HeadTags => {
-  // `apple-mobile-web-app-capable` comes only with the Splash, which iOS
-  // will not show without it. It puts iOS home-screen apps in the legacy
-  // mode, where the status bar ignores an in-place `theme-color` switch;
-  // `splashHead` counts on the Status Bar Surface to tint it instead.
   const splash = info.splash ? splashHead() : { meta: [], links: [] };
   return {
     meta: [
@@ -80,8 +73,9 @@ export const headTags = (
 };
 
 /**
- * Head tags for the root route: manifest link, Apple icon, and the meta
- * tags for the Build ID, build time and commit.
+ * Head tags for the root route: manifest link, Apple icon, and the meta tags
+ * for the Build ID, build time and commit.
+ *
  * Hydration-safe: in the browser they come from the tags the server rendered.
  */
 export const pwaHead = (): HeadTags => headTags(info, pageVersion(info));

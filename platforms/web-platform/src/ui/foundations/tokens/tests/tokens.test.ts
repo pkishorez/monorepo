@@ -7,12 +7,6 @@ import {
   renderTokensCss,
 } from '../index.ts';
 
-/*
- * The TypeScript is the source and `tokens.css` is made from it: the file
- * on disk is exactly what it renders, every theme gives every token a
- * value, and no two themes share a name.
- */
-
 const onDisk = () =>
   readFileSync(new URL('../tokens.css', import.meta.url), 'utf8');
 

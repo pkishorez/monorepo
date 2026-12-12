@@ -16,7 +16,6 @@ export type InstallState = Data.TaggedEnum<{
 }>;
 export const InstallState = Data.taggedEnum<InstallState>();
 
-/** Chromium's install event; not in the DOM lib. */
 interface BeforeInstallPromptEvent extends Event {
   readonly prompt: () => Promise<void>;
   readonly userChoice: Promise<{ readonly outcome: 'accepted' | 'dismissed' }>;
@@ -31,9 +30,10 @@ const initialState = (): InstallState => {
 };
 
 /**
- * Install Prompt state: adding the app to the home screen or dock. Captures
- * `beforeinstallprompt` so the app decides when to ask. `prompt` still works
- * after a dismissal; dismissal (remembered for 30 days) only hides the
+ * Install Prompt state: adding the app to the home screen or dock.
+ *
+ * Captures `beforeinstallprompt` so the app decides when to ask. `prompt` still
+ * works after a dismissal; dismissal (remembered for 30 days) only hides the
  * unsolicited Install Prompt.
  */
 export class Install extends Context.Service<
@@ -79,7 +79,6 @@ export class Install extends Context.Service<
       const prompt = Effect.suspend(() => {
         const event = deferred;
         if (event === null) return Effect.succeed('unavailable' as const);
-        // The browser lets each event prompt once.
         deferred = null;
         return Effect.tryPromise(async () => {
           await event.prompt();
@@ -103,9 +102,11 @@ const useInstallService = lazyService(Install, Install.layer);
 const UNSUPPORTED = InstallState.Unsupported();
 
 /**
- * Install state with `prompt` and `dismiss`; `Unsupported` during SSR and
- * until known. The browser offers install once, early, so call this (or
- * render `InstallPrompt`) in the root component: that starts listening.
+ * Install state with `prompt` and `dismiss`; `Unsupported` during SSR and until
+ * known.
+ *
+ * The browser offers install once, early, so call this (or render
+ * `InstallPrompt`) in the root component: that starts listening.
  */
 export const useInstall = (): {
   readonly state: InstallState;

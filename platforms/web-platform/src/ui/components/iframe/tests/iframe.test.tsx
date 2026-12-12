@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -12,11 +11,6 @@ import {
 import type { IFrameProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * IFrame hides its page until it has loaded, with a fallback at its
- * center, then fades the fallback out and the page in.
- */
 
 let host: HTMLDivElement;
 let root: Root;

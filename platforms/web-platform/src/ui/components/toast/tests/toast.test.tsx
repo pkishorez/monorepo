@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -7,15 +6,7 @@ import type { ToasterProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-// jsdom runs no animations, and has no `getAnimations` for UI SDK to wait on.
 Element.prototype.getAnimations ??= () => [];
-
-/*
- * Toaster draws each toast in the queue it shows: its title and
- * description in their roles, its action as a Button, an × named for
- * screen readers, and the icon of its type. The region sits at the
- * bottom, at the end where there is room.
- */
 
 let host: HTMLDivElement;
 let root: Root;

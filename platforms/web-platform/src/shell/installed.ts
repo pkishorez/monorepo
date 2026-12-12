@@ -3,13 +3,6 @@ import { desktopBridge } from '../plugins/desktop.ts';
 import { platform } from '../plugins/platform.ts';
 import { plugin } from '../plugins/plugin.ts';
 
-/*
- * The build of the shell around the page. On iOS and Android it is read
- * from Capacitor's App plugin (`@capacitor/app`, which the app lists so
- * `cap sync` adds its native half); on desktop the shell says it on its
- * bridge. A browser has no shell.
- */
-
 interface AppPlugin {
   getInfo(): Promise<{ readonly build: string }>;
 }
@@ -23,9 +16,10 @@ const app = () =>
   });
 
 /**
- * The installed shell's build, or none in a browser. A mobile shell that
- * cannot say (one made before it carried the App plugin) is build 0, so
- * it is older than any the site needs.
+ * The installed shell's build, or none in a browser.
+ *
+ * A mobile shell that cannot say, one made before it carried the App
+ * plugin, is build 0, so it is older than any the site needs.
  */
 export const installedBuild: Effect.Effect<Option.Option<number>> =
   Effect.suspend(() => {

@@ -1,11 +1,6 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { THEME_DEFINITIONS } from '../../ui/foundations/tokens/index.ts';
 import { themeScript } from '../script/index.ts';
-
-/*
- * The script in the head, run as a page runs it: from its text alone.
- */
 
 const background = (name: string) =>
   THEME_DEFINITIONS.find((entry) => entry.name === name)!.values.background;

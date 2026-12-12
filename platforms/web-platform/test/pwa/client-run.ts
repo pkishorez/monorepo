@@ -1,4 +1,3 @@
-// Runs a program against `Pwa.layer` with a fake clock, as one page load.
 import { Effect, SubscriptionRef } from 'effect';
 import { TestClock } from 'effect/testing';
 import { Pwa } from '../../src/pwa/page/status/client/index.js';

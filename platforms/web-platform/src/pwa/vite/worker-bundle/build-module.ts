@@ -5,10 +5,6 @@ import { DEFAULT_ENTRY_ID, defaultEntrySource } from './entry.js';
 
 const resolved = (id: string) => `\0${id}`;
 
-/**
- * Serves the worker bundle's virtual modules: `virtual:web-platform/pwa/build`
- * with the WorkerBuildInfo inlined, and the built-in entry with `plugins`.
- */
 export const buildModulePlugin = (
   info: WorkerBuildInfo,
   plugins: ReadonlyArray<string>,

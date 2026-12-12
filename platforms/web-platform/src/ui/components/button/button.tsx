@@ -12,18 +12,15 @@ import {
 } from './styles.ts';
 import type { ButtonFlush, ButtonSize, ButtonVariant } from './styles.ts';
 
-/*
- * UI SDK's Button, drawn in the tokens. UI SDK does everything a button
- * does: pending while the Promise its `onClick` returns runs, focusable
- * when disabled, a link through `render`, announced to screen readers.
- * This adds only how it looks.
- */
-
 export type ButtonProps = Omit<
   ComponentProps<typeof Primitive>,
   'className' | 'children'
 > & {
-  /** How much the action weighs. `primary`, the default, at most once in a region. */
+  /**
+   * How much the action weighs.
+   *
+   * `primary`, the default, at most once in a region.
+   */
   readonly variant?: ButtonVariant;
   /**
    * `default`, `sm` or `xs` for a label; `icon` or `icon-sm` for an icon
@@ -31,20 +28,28 @@ export type ButtonProps = Omit<
    */
   readonly size?: ButtonSize;
   /**
-   * `start` or `end`: pulls a `ghost` or `quiet` button out by its own
-   * padding, so its label or icon sits on the content's edge, like the
-   * text around it. Never a negative margin of the app's own.
+   * `start` or `end` sets a `ghost` or `quiet` button's label on the content's edge.
+   *
+   * It pulls the button out by its own padding. Never a negative margin
+   * of the app's own.
    */
   readonly flush?: ButtonFlush;
   /**
-   * For placing it only: margin, flex or grid placement, a width in a
-   * layout. Never size, padding, type, color or radius: those are a
-   * variant or a size. Added last.
+   * For placing it only: margin, flex or grid placement, a width in a layout.
+   *
+   * Never size, padding, type, color or radius: those are a variant or a
+   * size. Added last.
    */
   readonly className?: string;
   readonly children?: ReactNode;
 };
 
+/**
+ * UI SDK's Button, drawn in the tokens.
+ *
+ * It is pending while the Promise its `onClick` returns runs, focusable
+ * when disabled, and a link through `render`.
+ */
 export function Button({
   variant = 'primary',
   size = 'default',
@@ -66,9 +71,10 @@ export function Button({
 }
 
 /**
- * What a `size="title"` button holds: a name in `text-bar`, an icon after
- * it such as a chevron, and a subtitle under it, as a screen's bar sets
- * its own title. A long name is cut short before the icon.
+ * What a `size="title"` button holds: a name, an icon after it, a subtitle under it.
+ *
+ * It is set as a screen's bar sets its own title. A long name is cut
+ * short before the icon.
  */
 export function ButtonTitle({
   subtitle,

@@ -3,13 +3,6 @@ import { THEME_DEFINITIONS } from './themes.ts';
 import { TOKEN_GROUPS, TOKENS } from './tokens.ts';
 import type { ThemeDefinition } from './tokens.ts';
 
-/*
- * `tokens.css`, rendered from the token list and the themes: shadcn's
- * names made into Tailwind utilities, then each theme's values on the
- * element marked with its name. `pnpm generate` writes it to disk; the
- * tokens test fails while the file on disk differs from this.
- */
-
 const HEADER = header({
   from: 'tokens.ts and themes/',
   test: 'tokens',
@@ -41,11 +34,6 @@ const utilities = (): string =>
     '}',
   ].join('\n');
 
-/**
- * `dark:`, inside any theme whose scheme is dark, for an app's own
- * drawing that must tell light from dark, such as an illustration.
- * Components never use it: the tokens already change with the theme.
- */
 const darkVariant = (): string => {
   const dark = THEME_DEFINITIONS.filter((entry) => entry.scheme === 'dark')
     .map((entry) => `[${THEME_ATTRIBUTE}='${entry.name}']`)

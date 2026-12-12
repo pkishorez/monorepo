@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blocksOf, listsApart } from '../blocks.ts';
 
-/*
- * Markdown cut into top-level blocks only where one surely starts, so the
- * blocks joined again are the text, and each reads as it did in the whole.
- */
-
 const cut = (text: string) => {
   const blocks = blocksOf(text);
   expect(blocks.join('\n')).toBe(text);
@@ -31,7 +26,6 @@ describe('blocksOf', () => {
       '```\na\n\nb\n\n```\n',
       'after',
     ]);
-    // Still open while it streams: all of it is one block.
     expect(cut('Before.\n\n~~~py\nx = 1\n\ny = 2')).toEqual([
       'Before.\n',
       '~~~py\nx = 1\n\ny = 2',

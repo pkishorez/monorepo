@@ -13,18 +13,6 @@ import {
   TITLE_CLASS,
 } from './styles.ts';
 
-/*
- * What a whole page says when it has nothing to show: what is happening,
- * what to do, and at most one thing to press. `Empty` is for a place in a
- * page; this is the page.
- *
- * Its parts stay where they are whatever it says, so a page that goes
- * from connecting to away to not working only changes its words. They
- * cross-fade in 150ms, and nothing fades the first time. It is a status
- * region, so a screen reader says each new message, and it never takes
- * the keyboard.
- */
-
 const FADE = {
   duration: 0.15,
   ease: [...EASINGS[0].curve],
@@ -39,8 +27,9 @@ export type PageMessageProps = {
   /** The one thing to press: a Button. */
   readonly action?: ReactNode;
   /**
-   * Work under way: `true` for a spinner, or how far it is from 0 to 1
-   * for a bar. Shown where the action goes, when there is none.
+   * Work under way: `true` for a spinner, or how far it is from 0 to 1 for a bar.
+   *
+   * Shown where the action goes, when there is none.
    */
   readonly progress?: boolean | number;
   /** Why the action did not work, under it. */

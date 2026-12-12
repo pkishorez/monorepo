@@ -2,10 +2,6 @@ import { Effect } from 'effect';
 import { type Command, commandReply } from '../../contract/commands/index.js';
 import { attempt, GlobalScope } from '../global-scope/index.js';
 
-/**
- * Answers one command on the port the client transferred with it. A command
- * without a port gets no reply (the client times out).
- */
 export const serveCommand = (
   command: Command,
   event: ExtendableMessageEvent,

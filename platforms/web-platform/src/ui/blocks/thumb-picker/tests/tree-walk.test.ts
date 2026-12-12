@@ -12,12 +12,10 @@ import {
 
 const { reveal: REVEAL, step: STEP } = DISTANCES;
 
-// The least a choice can be: an id, and the choices inside it.
 type Item = { readonly id: string; readonly children?: ReadonlyArray<Item> };
 
 const leaf = (id: string): Item => ({ id });
 
-// Home, Entries, Settings (General, Keys, Gestures), About.
 const TREE: ReadonlyArray<Item> = [
   leaf('home'),
   leaf('entries'),
@@ -28,8 +26,6 @@ const TREE: ReadonlyArray<Item> = [
   leaf('about'),
 ];
 
-// Walks a finger through `points` from `start`: the walk, the path it
-// marks, and what each move did.
 const walkThrough = (
   points: ReadonlyArray<readonly [number, number]>,
   start: ReadonlyArray<string> = ['entries'],
@@ -105,7 +101,6 @@ describe('a Tree Walk Stepping up and down', () => {
   });
 
   it('turns back at once, from where it turned, even past an end', () => {
-    // Down to About, far past it, then back one step distance.
     expect(
       walkThrough([
         [0, 400],
@@ -185,7 +180,6 @@ describe('a Tree Walk going sideways', () => {
   });
 
   it('turns from a wrong push at once, from where it turned', () => {
-    // Far left with nowhere to go back to, Step to Settings, then right.
     const { path, events } = walkThrough(
       [
         [-100, 0],

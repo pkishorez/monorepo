@@ -1,15 +1,9 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CopyButton, TOLD_MS } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * CopyButton copies its text and says for a moment how that went, in
- * its icon and its name, then is a copy button again.
- */
 
 let host: HTMLDivElement;
 let root: Root;

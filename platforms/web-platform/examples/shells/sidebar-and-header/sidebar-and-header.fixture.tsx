@@ -20,23 +20,6 @@ import {
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { Button } from '@kestack/web-platform/ui/components/button';
 
-/*
- * Sidebar and header: the shape of docs, dashboards and most tools.
- *
- * Desktop: a sidebar column on the left, the page on the right, its header
- * above what scrolls. Phone: the page fills the screen, the header's
- * button opens the sidebar as a drawer, and a swipe right from anywhere
- * pulls it out; a swipe left, a tap on the page or following a link shuts
- * it. `effect` picks how it opens; here the page slides off it.
- *
- * The sidebar holds anything: here, sections of links, but a list of
- * to-dos or a tree of pages draws the same way. The page is a `Page`,
- * so only its content scrolls, under a header that stays.
- *
- * To adapt: swap what is in the `SidebarPanel`, change `effect` or
- * `breakpoint`, put the app's own buttons in `HeaderActions`.
- */
-
 const SECTIONS = [
   { title: 'Workspace', links: ['Overview', 'Activity', 'Reports'] },
   { title: 'Projects', links: ['Website', 'Mobile app', 'Billing'] },

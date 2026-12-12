@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { MotionGlobalConfig } from 'motion/react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -8,15 +7,7 @@ import { SwipeRow, type SwipeRowProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * A row swiped by one finger, as jsdom has it: 400px wide, so it commits
- * past 160px or on a flick. Swipes are real pointer events through the
- * Gesture Zones, the row's own inside the page's. Motion is reduced, so
- * a row that commits goes at once.
- */
-
-// jsdom has no PointerEvent: a MouseEvent with a pointer id stands in.
-const pointer = (type: string, x: number, y = 20) => {
+const mouseEventAsPointer = (type: string, x: number, y = 20) => {
   const event = new MouseEvent(type, {
     bubbles: true,
     cancelable: true,
@@ -28,20 +19,19 @@ const pointer = (type: string, x: number, y = 20) => {
   host.querySelector('[data-testid="row"]')?.dispatchEvent(event);
 };
 
-/** One finger from x 100 to `to` (y to `toY`) in `steps` moves 16ms apart, then lifted. */
 const swipe = (to: number, { steps = 10, toY = 20 } = {}) => {
-  act(() => pointer('pointerdown', 100));
+  act(() => mouseEventAsPointer('pointerdown', 100));
   for (let step = 1; step <= steps; step += 1) {
     act(() => vi.advanceTimersByTime(16));
     act(() =>
-      pointer(
+      mouseEventAsPointer(
         'pointermove',
         100 + ((to - 100) * step) / steps,
         20 + ((toY - 20) * step) / steps,
       ),
     );
   }
-  act(() => pointer('pointerup', to, toY));
+  act(() => mouseEventAsPointer('pointerup', to, toY));
 };
 
 let host: HTMLDivElement;
@@ -110,7 +100,6 @@ describe('SwipeRow', () => {
       (host.querySelector('[data-testid="row"]')!.parentElement as HTMLElement)
         .style.transform;
     swipe(200, { steps: 40 });
-    // One frame after letting go: a spring would still be on its way.
     await act(async () => vi.advanceTimersByTimeAsync(20));
     expect(moved()).toBe('none');
   });
@@ -134,7 +123,6 @@ describe('SwipeRow', () => {
                 key={key}
                 direction="right"
                 onSwipe={() => {
-                  // Its owner keeps it: what it did was refused.
                   key += 1;
                   draw();
                 }}

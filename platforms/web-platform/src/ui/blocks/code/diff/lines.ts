@@ -1,11 +1,3 @@
-/*
- * A diff as data: the lines that changed from one text to another, each
- * numbered in the text it is in, and those lines cut into hunks, each a
- * run of changes with a few unchanged lines around it. Made from the two
- * texts, as an edit gives them, or read from a unified patch, as `git
- * diff` and a patch tool write it.
- */
-
 /** One line of a diff: added, removed, or the same in both. */
 export type DiffLine = {
   readonly kind: 'added' | 'removed' | 'context';
@@ -19,15 +11,9 @@ export type DiffLine = {
 /** A run of changes and the unchanged lines around it. */
 export type DiffHunk = ReadonlyArray<DiffLine>;
 
-/** Unchanged lines kept on each side of a change. */
 export const AROUND = 3;
 
-/**
- * The most cells the comparison may fill, lines before times lines after;
- * past it, everything before is removed and everything after added, as
- * comparing would hold the page.
- */
-const MOST_CELLS = 4_000_000;
+const MOST_CELLS_BEFORE_GIVING_UP = 4_000_000;
 
 const linesOf = (text: string): ReadonlyArray<string> =>
   text === '' ? [] : text.replace(/\n$/, '').split('\n');
@@ -39,8 +25,6 @@ export const diffLines = (
 ): ReadonlyArray<DiffLine> => {
   const a = linesOf(before);
   const b = linesOf(after);
-  // Lines the two share at their start and end are the same: only what
-  // lies between is compared.
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) start++;
   let end = 0;
@@ -64,7 +48,6 @@ export const diffLines = (
   return out;
 };
 
-/** The lines between `start` and the ends, compared by their longest common run. */
 const middle = (
   a: ReadonlyArray<string>,
   b: ReadonlyArray<string>,
@@ -84,13 +67,12 @@ const middle = (
     text: b[at]!,
     after: at + 1,
   });
-  if (rows * columns > MOST_CELLS) {
+  if (rows * columns > MOST_CELLS_BEFORE_GIVING_UP) {
     const out: DiffLine[] = [];
     for (let i = start; i < aEnd; i++) out.push(removed(i));
     for (let j = start; j < bEnd; j++) out.push(added(j));
     return out;
   }
-  // How long a common run the rest of each holds, from each place on.
   const width = columns + 1;
   const common = new Uint32Array((rows + 1) * width);
   for (let i = rows - 1; i >= 0; i--)
@@ -128,9 +110,10 @@ const middle = (
 };
 
 /**
- * The lines into hunks: each change with `around` unchanged lines on
- * each side, and the unchanged lines further away left out. Lines with
- * no change at all are one hunk of nothing.
+ * The lines into hunks: each change with `around` unchanged lines on each side.
+ *
+ * The unchanged lines further away are left out. Lines with no change at
+ * all are one hunk of nothing.
  */
 export const hunksOf = (
   lines: ReadonlyArray<DiffLine>,
@@ -155,10 +138,13 @@ export const hunksOf = (
   return hunks;
 };
 
+const isUnchangedLine = (line: string) => line.startsWith(' ') || line === '';
+
 /**
- * A unified patch's hunks, each numbered from its `@@` header. A hunk
- * ends once it holds the lines its header counts, so a next file's `---`
- * and `+++` are never read as lines of it.
+ * A unified patch's hunks, each numbered from its `@@` header.
+ *
+ * A hunk ends once it holds the lines its header counts, so a next file's
+ * `---` and `+++` are never read as lines of it.
  */
 export const parsePatch = (patch: string): ReadonlyArray<DiffHunk> => {
   const hunks: DiffLine[][] = [];
@@ -186,12 +172,7 @@ export const parsePatch = (patch: string): ReadonlyArray<DiffHunk> => {
     } else if (line.startsWith('-') && beforeLeft > 0) {
       hunk.push({ kind: 'removed', text, before: before++ });
       beforeLeft--;
-    } else if (
-      // A blank line in a hunk is an unchanged one whose space was trimmed.
-      (line.startsWith(' ') || line === '') &&
-      beforeLeft > 0 &&
-      afterLeft > 0
-    ) {
+    } else if (isUnchangedLine(line) && beforeLeft > 0 && afterLeft > 0) {
       hunk.push({ kind: 'context', text, before: before++, after: after++ });
       beforeLeft--;
       afterLeft--;

@@ -6,24 +6,17 @@ import { ROW } from './geometry.ts';
 import { HERE_CLASS, MARK_CLASS, ROW_CLASS, WINDOW_CLASS } from './styles.ts';
 import { opens } from './tree-walk/index.ts';
 
-// How far, in px, a list fades out at an end with more rows past it.
-const FADE = 28;
+const EDGE_FADE_PX = 28;
 
 const maskOf = (above: boolean, below: boolean) => {
   if (!above && !below) return undefined;
-  const top = above ? `transparent, black ${FADE}px` : 'black';
-  const bottom = below ? `black calc(100% - ${FADE}px), transparent` : 'black';
+  const top = above ? `transparent, black ${EDGE_FADE_PX}px` : 'black';
+  const bottom = below
+    ? `black calc(100% - ${EDGE_FADE_PX}px), transparent`
+    : 'black';
   return `linear-gradient(to bottom, ${top}, ${bottom})`;
 };
 
-/**
- * The rows of one list, in a window `shown` rows tall that moves to keep
- * the marked row in sight, faded at an end that hides more. The marked
- * row is under one wash that springs from row to row; a dot is beside
- * where the swipe began, and a chevron on each choice with choices
- * inside it, nudged toward them while marked. A list behind the open one
- * mutes all but its marked row: the way the walk went.
- */
 export function List(props: {
   readonly choices: ReadonlyArray<Choice>;
   readonly marked: number;
@@ -31,7 +24,6 @@ export function List(props: {
   readonly shown: number;
   readonly from: number;
   readonly move: Transition;
-  /** `false` on a list behind the open one: only its marked row stays bright. */
   readonly active: boolean;
 }) {
   const mask = maskOf(

@@ -46,7 +46,9 @@ replaced it and why.
   card.
 - **Five themes:** `light`, `dark`, `paper`, `midnight` and `forest`.
   A theme is only values, for colors and the corner radius; it does not
-  compile until it gives every token one.
+  compile until it gives every token one. Each is a file under
+  `tokens/themes/`, listed in `themes.ts` in the order a switcher shows
+  them, so adding one is a file there and a line in the list.
 - **Themes apply through `data-ui-theme`,** not `.dark` or `data-theme`,
   which the deprecated UI already sets on `<html>`.
 - **No `dark:` in a component.** The theme decides colors through the
@@ -91,7 +93,30 @@ replaced it and why.
   in the browser's top layer, and fades it out over 200ms on the Out
   curve; Safari reads the cover, and the reader sees the new theme fade
   in. Other browsers swap at once, as above. It is an opacity fade alone,
-  so it stays under reduced motion.
+  so it stays under reduced motion. Not in a frame, which owns no status
+  bar.
+- **The cookie sits on the widest domain the browser accepts,** so every
+  app on the site shares one pick. Browsers refuse a public suffix such as
+  `app`, so on `docs.example.app` it lands on `example.app`; on
+  `localhost` it stays the host's own.
+- **Frames follow their parent.** A page passes every change on to its own
+  frames, whatever their origin, and a page in a frame shows the theme its
+  parent shows.
+- **An icon can follow the theme.** A `<link>` that names one file per
+  theme, such as a favicon drawn in each theme's colors, is pointed at the
+  theme's own on every paint.
+- **In a phone app the clock and battery follow the theme.** They sit over
+  the page, so each paint tells Capacitor's `SystemBars` whether they go on
+  dark or light. Left alone they follow the phone's theme, and can vanish
+  into the page.
+- **One runtime, shipped as its source text.** The code that keeps the
+  theme is one function that uses nothing outside itself, so a page with
+  no bundle and no React, such as one a Worker writes, runs it as it is.
+  React's side, `createTheme`, only puts it in the head and reads what it
+  put on `<html>`; neither touches a cookie or a listener. React is told
+  to expect the attributes through `suppressHydrationWarning`.
+
+## Type
 
 - **Roles, not sizes.** Text is named for where it sits: `text-caption`,
   `text-label`, `text-body`, `text-lede`, `text-title`,
@@ -123,7 +148,15 @@ replaced it and why.
 - **Every theme uses the same families.** A theme is colors and corners;
   a font per theme can come later if one needs it.
 - **Inter loads with a fallback sized to match it,** the local Arial with
-  Inter's metrics, so a late swap moves nothing.
+  Inter's metrics, as Next.js's font loader computes them, so a late swap
+  changes the letters' shapes but moves nothing. Inter is declared with
+  `font-display: swap`, and `FontPreload` asks for its Latin file before
+  the stylesheets are read, so on most connections it is there for the
+  first paint. The preload names the very file `font-inter.css` uses: the
+  app's bundler gives both one URL.
+- **Sizes are written in pixels, as a person reads them;** the CSS gives
+  the size in rem and the line height without a unit, so both follow the
+  reader's own font size.
 - **On every marked element:** the families, `font-synthesis: none`, so
   a missing weight shows instead of being faked, and font smoothing.
   These sit in the base layer, so a utility on the same element still
@@ -193,7 +226,11 @@ replaced it and why.
 - **A press on a disabled control shakes it:** 4px side to side, each
   swing smaller, in 250ms, so it says "not now" without a word. It is a
   one-off animation from `shared/`, used by Button, Switch, Checkbox,
-  Radio and Select, and it doesn't play under reduced motion.
+  Radio and Select, and it doesn't play under reduced motion. Chrome and
+  Safari send `pointerdown` to a disabled button, only not `click`, so the
+  press can be heard; a browser that sends nothing just doesn't shake. As a
+  one-off animation, each press restarts it cleanly and leaves no class
+  behind.
 - **Never enter from nothing:** start at 95% scale and transparent, never
   `scale-0`. Scale from where the layer came from, such as its button.
 - **Things that move together share duration and curve,** like a dialog
@@ -207,6 +244,29 @@ replaced it and why.
   `MotionConfig reducedMotion="user"` around Motion, and a check of
   `useReducedMotion()` before any animation started by hand with
   `animate()`, which `MotionConfig` does not reach.
+- **Choosing a radio answers at once.** The fill changes with no fade, and
+  the dot is drawn by the radio itself (`before:`), never added and
+  removed: a dot that comes and goes waits for its exit before the next
+  one shows, and fast taps queue up behind it. The dot grows by a
+  transition, so a tap midway turns it around; unchecked, it goes at once.
+- **A segmented control's pill is drawn once,** behind every option, and
+  slides to the checked one, moving and changing width only. It is placed
+  at once the first time, and under reduced motion.
+- **A switch moves on `ease-out`, in 200ms.** It is often tapped several
+  times in a row, and ease-out starts fast, so each tap that turns it
+  around answers at once. Under reduced motion the thumb jumps and only
+  the color fades.
+- **A scrollbar shows while the pointer is over its area or it scrolls,**
+  fading in 150ms, and lets presses through while hidden. On touch it
+  shows only while a finger scrolls, as a phone's own does.
+- **A Spinner turns linearly; under reduced motion it pulses,** so it
+  still shows work under way.
+- **A toast enters in 200ms on `ease-out` and leaves in 150ms on
+  `ease-in`,** carrying on the way it was swiped. Under reduced motion only
+  opacity changes.
+- **A tooltip grows a little out of its trigger and fades in 200ms,** and
+  leaves quicker. One that opens right after another, along a toolbar,
+  doesn't move at all.
 - **Press feedback is a recipe, not a foundation.** A press that scales to
   97% is decided in the button, and lifted here if a second component
   wants it.
@@ -224,6 +284,9 @@ replaced it and why.
 - **The page starts no stacking context,** so the layers count across all
   of it. A control inside a context of its own can't be lifted, and is
   dimmed with the rest: the safe way to fail.
+- **The layers are utilities, not theme values,** so they exist only where
+  a class names them and never reach the deprecated UI's own z-index
+  classes.
 - **One order inside a component: a pile.** A component that piles its
   parts, like toasts, isolates itself, and each part gives its place as
   `--stack-index`; `z-stack` puts the front on top.
@@ -237,6 +300,12 @@ replaced it and why.
   popup's own timing, so the page softens rather than snapping out of
   focus. Behind a sheet, UI SDK fades the dim as it moves, and its blur
   fades with it.
+- **The dim is put at the end of `<body>`,** outside whatever holds the
+  control, so `z-overlay` counts across the whole page and covers the
+  sticky bars too. It is drawn only in the browser, after hydration.
+  Screen readers skip it, and presses pass through it to the popup's own
+  handling of a press outside. Outside a marked element it carries the new
+  UI's curves itself, so it fades on the same curves as the popup.
 - **The dim's black is an image, not a background color,** and so is the
   black behind the Sidebar's drawer. iOS 26 Safari colors its status bar
   and the strip under its toolbar from the background color of a fixed
@@ -281,7 +350,9 @@ replaced it and why.
   lifted into `density/`: each a Tailwind spacing value (`h-control`,
   `size-control-sm`, `min-h-item`, `min-h-row`, `min-h-row-2`) whose
   variable changes under `(pointer: fine)` by itself, so a component
-  writes one class, never a `pointer-fine:` pair.
+  writes one class, never a `pointer-fine:` pair. The mouse values sit in
+  the base layer, which comes after `@theme`'s, so they win; a size the
+  same on both is left out.
 
   | Name         | Touch | Mouse | For                                 |
   | ------------ | ----- | ----- | ----------------------------------- |
@@ -299,15 +370,56 @@ replaced it and why.
   borders or rings on buttons and no pressed nudge: only its heights,
   `px-2.5` and `gap-1.5`.
 - **A row's wash is faint and the same in every theme:** 5% of the text
-  color on hover, press and highlight, 8% while current. `accent` was
-  3% in light and 12% in dark, a jump; a mix of the text color is as
-  faint in both. Text keeps its color.
+  color on hover, press and highlight, 8% while current
+  (`bg-foreground/5`, `bg-foreground/8`), on every row, nav link and menu
+  item. `accent` was 3% in light and 12% in dark, a jump; a mix of the
+  text color is as faint in both. Text keeps its color and nothing moves.
+- **In a field, typing is not the keys.** `DEVICE_SCRIPT` keeps the input
+  last used in `data-input`. An on-screen keyboard types into fields too,
+  so there a character, Backspace or Enter, and the keys an on-screen
+  keyboard sends while it composes, leave it a touch. A chord with Cmd,
+  Ctrl or Alt, or a key that names itself, such as Escape, Tab or an
+  arrow, is the keys. Neither marks the device as having a keyboard.
+- **A small control's touch band reaches up and down, never sideways,**
+  so buttons in a row never take each other's presses.
+- **A control drops the double-tap zoom wait and the grey tap flash**
+  (`touch-manipulation`, a clear `-webkit-tap-highlight-color`): the press
+  scale is the feedback.
 - **Layout still follows the width.** Whether things sit in a row or a
   stack depends on the room, with `sm:` and the like: the pointer decides
   density, not arrangement.
 
+## Shared surfaces
+
+What more than one component draws lives in `shared/`, sized by density.
+
+- **The field box** that an Input is typed in and a Select's value shows
+  in.
+- **The popup:** a layer floating above the page, such as a menu's or a
+  select's list. It is no taller than the room beside its trigger, scrolls
+  inside itself when it holds more, and scales and fades from its trigger.
+- **The item:** a row in a popup, such as a menu item, an option or a
+  command.
+- **The sheet:** how a Drawer shows on a phone, and a Dialog asked to be
+  one there. UI SDK places and moves it, pinned to the bottom edge. It is
+  as tall as what it holds, never the whole screen, so the page behind
+  stays in sight; on a wide phone it is a column in the middle. It clips
+  nothing, so a part of it can reach over its edge, and what it holds goes
+  in a body that scrolls, clear of the screen's sides and the home bar.
+  Its surface runs on below its bottom edge, so pulled up past open, where
+  it gives with tension, no gap opens under it.
+- **The actions** that end a dialog or a drawer: stacked full width on a
+  narrow screen, the primary one last and nearest the thumb; in a row at
+  the end where there is room.
+- **A Page and the Header inside it share a context:** whether something
+  has scrolled under the header, and where a `bar` Dock moves to from
+  `md`. Neither block imports the other.
+
 ## Classes
 
+- **Every class is written out whole,** in the component's or block's
+  `styles.ts`. Tailwind makes only the classes it can read in the source,
+  so a class is never built from pieces.
 - **Classes are joined with `cn`,** from the `cn` package, which does what
   shadcn's `clsx` and `tailwind-merge` did together, faster. If it ever
   misbehaves, `tailwind-merge` takes the same config, and only the import
@@ -315,6 +427,8 @@ replaced it and why.
 - **It is told the text roles.** Otherwise it takes `text-body` for a
   color, and a `text-primary-foreground` after it would drop it. It reads
   the names from the type list, so a new role needs nothing more.
+- **It is told the density sizes,** so `h-control` counts as a height and
+  a later `h-11` replaces it.
 - **A component's classes come first, the app's `className` last,** so
   the app's wins where both set the same thing.
 

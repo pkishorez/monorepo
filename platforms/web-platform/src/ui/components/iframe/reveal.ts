@@ -11,13 +11,6 @@ export const FADE_MS = 200;
 
 type Phase = 'waiting' | 'loading' | 'shown' | 'settled';
 
-/**
- * What the box shows as its page becomes ready. A page ready within
- * `FALLBACK_AFTER_MS` just fades in. Past that the fallback shows, for
- * `FALLBACK_LEAST_MS` at least, and then gives way to the page. A page no
- * longer ready, as one that reloads, starts again. `settled` is after the
- * fade, when the fallback can go.
- */
 export function useReveal(ready: boolean): Phase {
   const [phase, setPhase] = useState<Phase>('waiting');
   const since = useRef(0);

@@ -1,17 +1,3 @@
-/*
- * How big a control is, and its text, by the pointer that reaches it.
- * Touch is the default: a thumb needs 44px, and a field's text 16px so
- * iOS doesn't zoom in. Under a mouse or a trackpad (`pointer: fine`)
- * everything tightens to shadcn's sizes: a control 36px, its text 14px.
- *
- * Each size is a Tailwind spacing value, so one name gives every
- * utility that takes a length: `h-control`, `size-control`,
- * `min-h-row`. The variable behind it changes under a mouse by itself,
- * so a component writes one class, never a `pointer-fine:` pair. The
- * control text is a text role, `text-control`, that changes the same
- * way. This list is the source: `density.css` is generated from it.
- */
-
 /** One size: what goes after `h-`, `size-` or `min-h-`, in pixels by pointer. */
 export type Size = {
   readonly name: string;

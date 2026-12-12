@@ -11,13 +11,6 @@ import {
 } from './styles.ts';
 import type { StaleBannerVariant } from './styles.ts';
 
-/*
- * One sentence over a screen that shows a last copy: offline, or a
- * refresh that failed. It is a status region, so a screen reader says it
- * when it appears, and it never takes the keyboard. A failed one may
- * carry one action, such as Retry.
- */
-
 export type StaleBannerProps = {
   /** `stale` by default; `failed` for a refresh that failed while online. */
   readonly variant?: StaleBannerVariant;
@@ -30,7 +23,12 @@ export type StaleBannerProps = {
   /** Another icon than the variant's own: `wifi-off`, or `circle-alert` for failed. */
   readonly icon?: ReactNode;
   readonly className?: string;
-  /** The sentence, with the age in `<b>`: "You’re offline. Showing what this phone saved <b>4 min ago</b>." */
+  /**
+   * The sentence, with the age in `<b>`.
+   *
+   * @example
+   * You’re offline. Showing what this phone saved <b>4 min ago</b>.
+   */
   readonly children: ReactNode;
 };
 

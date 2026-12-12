@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countOf, diffLines, hunksOf, parsePatch } from '../diff/lines.ts';
 
-/*
- * A diff as data: lines added, removed and kept, each numbered in its
- * text; cut into hunks with three unchanged lines around each change; or
- * read from a unified patch.
- */
-
 const kinds = (lines: ReadonlyArray<{ kind: string; text: string }>) =>
   lines.map(({ kind, text }) => `${kind[0]} ${text}`);
 

@@ -3,11 +3,6 @@ import { type Choice, choiceAt, idsAlong, listsAlong, opens } from './tree.ts';
 
 export type { Choice } from './tree.ts';
 
-// A Tree Walk is how a picker such as a Thumb Picker moves through a tree
-// of choices as one finger goes: Steps up and down a list, opening a choice
-// to the right, going back to the left. It knows nothing of how the finger
-// is read or how the choices are drawn.
-
 /**
  * How far, in px, the finger goes: to show the walk, and for each move, a
  * Step, opening or going back.
@@ -40,10 +35,10 @@ export type Walk = {
 export type Event = 'step' | 'open' | 'back' | 'wrong';
 
 /**
- * A walk starting where `start` names, as deep as its ids lead: on the
- * place the app is, with each list on the way to it open. Where the
- * first id names nothing, it starts on the first top-level choice,
- * and no deeper.
+ * A walk starting where `start` names, as deep as its ids lead.
+ *
+ * Each list on the way there is open. Where the first id names nothing,
+ * it starts on the first top-level choice, and no deeper.
  */
 export const begin = <C extends Choice<C>>(
   tree: ReadonlyArray<C>,
@@ -67,9 +62,6 @@ export const begin = <C extends Choice<C>>(
   };
 };
 
-// Which child a list opens on: the one marked when it was last left in
-// this swipe, else the one on the way to where the swipe began, else the
-// first.
 const openingOf = <C extends Choice<C>>(
   walk: Walk,
   tree: ReadonlyArray<C>,
@@ -84,8 +76,6 @@ const openingOf = <C extends Choice<C>>(
   return onStart && here >= 0 ? here : 0;
 };
 
-// The path one move `way` takes it to, or undefined where it leads nowhere;
-// memory holds what a list had marked as it was left.
 const stepped = <C extends Choice<C>>(
   walk: Walk,
   tree: ReadonlyArray<C>,
@@ -122,15 +112,12 @@ const EVENTS: Readonly<Record<Way, Exclude<Event, 'wrong'>>> = {
 };
 
 /**
- * The walk after the finger moves to `finger`. Each `step` px it goes from
- * where it last moved something, up or down or sideways, whichever is
- * more, makes one move: a Step, opening the marked choice, or going back.
- * Where a move leads nowhere, past an end or sideways with nothing to open
- * or go back to, where it counts from follows the finger, so turning
- * around counts from where it turned; a sideways push there is wrong once.
- * It shows once the finger is `reveal` px from where it landed, or with
- * the first move. Each move made, and each wrong, is told. A finger that
- * is not a finite point, or a `step` that is not above 0, changes nothing.
+ * The walk after the finger moves to `finger`, and each move it made.
+ *
+ * Each `step` px makes one move, up or down or sideways, whichever is
+ * more. It shows once the finger is `reveal` px from where it landed.
+ * A finger that is not a finite point, or a `step` not above 0, changes
+ * nothing.
  */
 export const move = <C extends Choice<C>>(
   walk: Walk,
@@ -139,8 +126,9 @@ export const move = <C extends Choice<C>>(
   finger: Point,
   { reveal, step }: Distances = DISTANCES,
 ): { readonly walk: Walk; readonly events: ReadonlyArray<Event> } => {
-  // Either would never stop counting moves.
-  if (!(step > 0) || !Number.isFinite(finger.x) || !Number.isFinite(finger.y)) {
+  const wouldCountForever =
+    !(step > 0) || !Number.isFinite(finger.x) || !Number.isFinite(finger.y);
+  if (wouldCountForever) {
     return { walk, events: [] };
   }
   let next =
@@ -169,7 +157,6 @@ export const move = <C extends Choice<C>>(
       next = { ...next, anchor, wrong: sideways ? way : next.wrong };
       continue;
     }
-    // Only the way it went counts on; the other starts over from here.
     const anchor = sideways
       ? { x: next.anchor.x + Math.sign(dx) * step, y: finger.y }
       : { x: finger.x, y: next.anchor.y + Math.sign(dy) * step };
@@ -180,7 +167,8 @@ export const move = <C extends Choice<C>>(
 };
 
 /**
- * The choice lifting chooses: the marked one, unless it is where the swipe began or on the way to it.
+ * The choice lifting chooses: the marked one, unless it is where the
+ * swipe began or on the way to it.
  */
 export const chosen = <C extends Choice<C>>(
   walk: Walk,

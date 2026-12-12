@@ -1,15 +1,9 @@
-// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DesktopAnswer, DesktopBridge } from '../desktop.ts';
 import { DesktopPluginError } from '../desktop.ts';
 import { platform } from '../platform.ts';
 import { unavailable } from '../unavailable.ts';
 import { hasNativeVersion, plugin } from '../plugin.ts';
-
-/*
- * Where the page runs, as each shell announces it, and the plugin version
- * picked for there.
- */
 
 type Page = Record<string, unknown>;
 const page = globalThis as unknown as Page;
@@ -35,7 +29,6 @@ const webGreeter = (): Greeter => ({
   removeAllListeners: () => Promise.resolve(),
 });
 
-/** A desktop shell's bridge whose main process answers with `answer`. */
 const desktop = (
   plugins: ReadonlyArray<string>,
   answer: (plugin: string, method: string, options: unknown) => DesktopAnswer,

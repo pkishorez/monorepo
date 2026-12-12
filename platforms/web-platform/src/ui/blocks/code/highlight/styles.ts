@@ -2,19 +2,6 @@ import { tags } from '@lezer/highlight';
 import type { Tag } from '@lezer/highlight';
 import { cn } from '../../../foundations/index.ts';
 
-/*
- * How code looks, for Code and Diff alike: the box it sits in, and the
- * color of each kind of word in it. Source is set in the mono at 13px on
- * a 22px line, in a quiet filled box; a long line scrolls sideways
- * inside the box, never wraps.
- *
- * Its colors are GitHub's, as code on the web most often reads, one pair
- * for each kind of word: the light theme's and the dark one's, picked by
- * the color scheme the theme sets (`light-dark()`), never by `dark:`.
- * The palette is set once, on the box, as variables its words read.
- */
-
-/** The colors code is drawn in, for a light theme and a dark one. */
 const PALETTE = cn(
   '[--code-comment:#6a737d]',
   '[--code-keyword:light-dark(#d73a49,#f97583)]',
@@ -43,10 +30,6 @@ export const SCROLL_CLASS = cn(
   'pointer-fine:[&::-webkit-scrollbar]:h-2 pointer-fine:[&::-webkit-scrollbar-track]:bg-transparent pointer-fine:[&::-webkit-scrollbar-thumb]:rounded-full pointer-fine:[&::-webkit-scrollbar-thumb]:border-2 pointer-fine:[&::-webkit-scrollbar-thumb]:border-transparent pointer-fine:[&::-webkit-scrollbar-thumb]:bg-foreground/20 pointer-fine:[&::-webkit-scrollbar-thumb:hover]:bg-foreground/30',
 );
 
-/*
- * The class each kind of word is drawn with, by its Lezer tag: GitHub's
- * choices. A word with no tag here is drawn in the text's own color.
- */
 export const TOKEN_CLASSES: ReadonlyArray<{
   readonly tag: Tag | ReadonlyArray<Tag>;
   readonly class: string;

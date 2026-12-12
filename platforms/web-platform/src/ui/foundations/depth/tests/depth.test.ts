@@ -3,12 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { THEME_DEFINITIONS } from '../../tokens/index.ts';
 import { ELEVATIONS, renderDepthCss } from '../index.ts';
 
-/*
- * The TypeScript is the source and `depth.css` is made from it. Every
- * elevation has a value in both schemes, and the dark one is a ring: a
- * shadow on a dark page is lost.
- */
-
 const onDisk = () =>
   readFileSync(new URL('../depth.css', import.meta.url), 'utf8');
 

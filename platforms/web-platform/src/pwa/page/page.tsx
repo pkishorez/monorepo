@@ -8,16 +8,6 @@ import {
   usePwa,
 } from './status/index.js';
 
-/*
- * The PWA in a Kabuki Start app's Document: `PwaHead` in its `head`, and
- * `Pwa` around the app. Together they put the manifest, the Apple icon and
- * the Build ID in every page's head, register the worker after mount, show
- * the Update Prompt while a new version waits, and offer install once.
- * An app may reload into a new version as soon as it is ready instead of
- * asking, and offer no install. In a build with `noPwa()` both draw
- * nothing of their own.
- */
-
 /** What the PWA asks of the reader: whether to take a new version, whether to install. */
 export type PwaPrompts = {
   /** `prompt`, the default, asks before reloading; `reload` reloads as soon as a new version is ready. */
@@ -55,7 +45,6 @@ function PwaOn(props: {
   readonly children: ReactNode;
   readonly prompts: PwaPrompts;
 }) {
-  // The browser offers install once, early, so it is caught at the root.
   useInstall();
   return (
     <PwaProvider>
@@ -72,12 +61,6 @@ function PwaOn(props: {
   );
 }
 
-/**
- * Takes a new version as soon as it is ready: every open page reloads into
- * it. Once per build per tab session: a page that comes back still on the
- * build it updated from keeps running, so an update that does not take
- * never reloads the page again and again.
- */
 function ReloadOnUpdate() {
   const { status, version, applyUpdate } = usePwa();
   useEffect(() => {

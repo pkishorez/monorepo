@@ -13,31 +13,6 @@ import {
 import { noFake } from '../no-fake/index.ts';
 import { noPwa, pwa } from '../../pwa/vite/index.ts';
 
-/*
- * A kestack app's Vite plugins, as one:
- *
- * 1. Look    Tailwind, which the Theme's CSS is written in, and React.
- * 2. Serve   Kabuki Start, with the app's own files and platform.
- * 3. PWA     installable, and every page answered with the App Shell, so
- *            the app opens without the network; `pwa: false` makes it
- *            none, and the Document draws none of it.
- * 4. Server  the Web Platform bundled for the server too, its components
- *            being ESM with CSS-only side effects; and `debug`'s browser
- *            build, as workerd throws on its Node one.
- * 5. No fake a build that carries any fake fails: fake mode runs only
- *            under `vite dev`.
- * 6. Source   under `vite dev`, every workspace package read from its
- *            `src` through the `@kestack/source` export condition, so
- *            nothing is built first; a build reads their `dist`.
- * 7. DevTools under `vite dev`, the one socket a Kabuki Session dials,
- *            `/__devtools/kabuki/connect` on the site's own origin, piped
- *            to the DevTools Server, so the same tunnel reaches it too;
- *            nothing else of DevTools is reachable there. `devtools: false`
- *            for none.
- *
- * An app that wires its own still has `start()` and `pwa()`.
- */
-
 type StartOptions = Parameters<typeof start>[0];
 type PwaOptions = Parameters<typeof pwa>[0];
 
@@ -60,12 +35,6 @@ const server: Plugin = {
   }),
 };
 
-/*
- * Vite concatenates a hook's array with the one already set, and fills in
- * its defaults only for an environment that set none, so both are kept.
- * The package's own `exports` order decides which condition wins, and
- * `@kestack/source` comes first in every one of them.
- */
 const source: Plugin = {
   name: '@kestack/web-platform:source',
   enforce: 'post',
@@ -84,17 +53,10 @@ const source: Plugin = {
   },
 };
 
-/** Where a Kabuki Session dials DevTools by default: where `connect` from `@kestack/devtools-kabuki/app` dials with no `url`. */
 const DEVTOOLS_PATH = '/__devtools';
 
-/**
- * The one DevTools route reachable on the site: where a Kabuki Session
- * dials, `CONNECT_PATH` in `@kestack/devtools-kabuki/devtools`. DevTools' own
- * API reads files and runs things, and a tunnel is public.
- */
 const CONNECT_PATH = '/kabuki/connect';
 
-/** The path under the DevTools Server an upgrade asks for, query kept, or `null` when it is not a Kabuki Session dialing. */
 const connectOf = (url: string | undefined) => {
   const prefix = `${DEVTOOLS_PATH}${CONNECT_PATH}`;
   if (url === undefined || !url.startsWith(prefix)) return null;
@@ -102,10 +64,9 @@ const connectOf = (url: string | undefined) => {
   return rest === '' || rest.startsWith('?') ? `${CONNECT_PATH}${rest}` : null;
 };
 
-/**
- * A Kabuki Session's socket, piped to the DevTools Server at `target` as
- * it is: under the target's own path, its Host the target's.
- */
+const withoutIpv6Brackets = (hostname: string) =>
+  hostname.replace(/^\[(.*)\]$/, '$1');
+
 const pipeUpgrade = (
   target: URL,
   path: string,
@@ -115,8 +76,7 @@ const pipeUpgrade = (
 ) => {
   const secure = target.protocol === 'https:' || target.protocol === 'wss:';
   const port = Number(target.port) || (secure ? 443 : 80);
-  // An IPv6 literal is bracketed in a URL, bare to connect to.
-  const host = target.hostname.replace(/^\[(.*)\]$/, '$1');
+  const host = withoutIpv6Brackets(target.hostname);
   const upstream = secure
     ? tlsConnect({
         host,
@@ -147,12 +107,6 @@ const pipeUpgrade = (
   socket.on('close', close);
 };
 
-/**
- * Under `vite dev`, not `vite preview`: a Kabuki Session's socket at
- * `/__devtools/kabuki/connect`, piped to the DevTools Server at `target`.
- * It is kept from every other upgrade listener, as the app's own (its
- * Worker's) would answer it too and write its 404 page into the socket.
- */
 const devtools = (target: string): Plugin => ({
   name: '@kestack/web-platform:devtools',
   apply: (_config, { command, isPreview }) => command === 'serve' && !isPreview,
@@ -174,7 +128,6 @@ const devtools = (target: string): Plugin => ({
   },
 });
 
-/** Fails a build that carries any fake. */
 const noFakes: Plugin = { ...(noFake() as Plugin), apply: 'build' };
 
 /** Every Vite plugin a kestack app needs: `plugins: [app({ name, platform: cloudflare() })]`. */
@@ -185,7 +138,6 @@ export const app = ({
   devtools: devtoolsTarget = 'http://127.0.0.1:14400',
   ...startOptions
 }: AppOptions): Plugin[] => {
-  // Each package may type its plugins with its own copy of Vite's types.
   const plugins: Array<unknown> = [];
   plugins.push(tailwindcss(), react(reactOptions), start(startOptions));
   plugins.push(pwaOptions === false ? noPwa() : pwa({ ...pwaOptions, name }));

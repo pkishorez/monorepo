@@ -9,15 +9,9 @@ import {
 } from './highlight.ts';
 import type { Line, Parser } from './highlight.ts';
 
-/*
- * Source as lines to draw: plain at first, and highlighted only once it
- * is near the screen and has finished arriving, so code scrolled past is
- * never parsed, and code still streaming is parsed once, at its end.
- * Once highlighted, it stays so while its text stays the same.
- */
+const HIGHLIGHT_BEFORE_ON_SCREEN = '400px';
 
-/** How far off the screen code starts to be highlighted, so it is done as it scrolls in. */
-const NEAR = '400px';
+const leavePlain = () => undefined;
 
 /** Whether the element has come near the screen; once it has, it stays true. */
 export function useSeen(element: RefObject<Element | null>): boolean {
@@ -31,7 +25,7 @@ export function useSeen(element: RefObject<Element | null>): boolean {
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) setSeen(true);
       },
-      { rootMargin: NEAR },
+      { rootMargin: HIGHLIGHT_BEFORE_ON_SCREEN },
     );
     watch.observe(target);
     return () => watch.disconnect();
@@ -59,8 +53,7 @@ export function useHighlight(
     let live = true;
     void Promise.resolve(parserOf(found)).then(
       (parser) => live && setLoaded({ language: found, parser }),
-      // A language that fails to load leaves its code plain.
-      () => undefined,
+      leavePlain,
     );
     return () => {
       live = false;

@@ -4,7 +4,6 @@ import { isDefaultAsset, isHtml, isSourceMap } from './asset-kind.js';
 import { revisionOf } from './revision.js';
 import { outputPathOf, urlOf } from './url-path.js';
 
-/** One file under the client outDir; `path` is relative and uses `/`. */
 export interface OutputFile {
   readonly path: string;
   readonly bytes: Uint8Array;
@@ -27,13 +26,6 @@ const selection = (
   bytes: picked.reduce((sum, [file]) => sum + file.bytes.byteLength, 0),
 });
 
-/**
- * Every Precache entry except HTML documents: scripts, styles, fonts and the
- * manifest icons, plus `include` matches, minus `exclude` matches. Source
- * maps and other images stay out unless `include` names them. HTML never
- * comes in here, because the Build ID is computed from this list and the
- * documents embed the Build ID.
- */
 export const selectAssets = (
   files: ReadonlyArray<OutputFile>,
   options: {

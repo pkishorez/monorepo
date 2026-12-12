@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -11,12 +10,6 @@ import {
 } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Empty is plain elements in a centered frame: each part in its role and
- * its slot, the icon hidden from screen readers, and an app's class last
- * and winning.
- */
 
 let host: HTMLDivElement;
 let root: Root;

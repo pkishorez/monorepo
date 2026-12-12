@@ -151,7 +151,6 @@ describe('pwa() build', () => {
         expect.stringMatching(/^\/assets\/index-.*\.js$/),
       ]),
     );
-    // No page: the worker asks Start for its App Shell and pages on install.
     expect(urls.filter((url) => !url.startsWith('/assets/'))).toEqual([
       '/icon-192.png',
     ]);

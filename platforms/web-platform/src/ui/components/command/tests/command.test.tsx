@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -18,13 +17,6 @@ import {
 import type { CommandProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Command draws UI SDK's command menu in the tokens: a search row with
- * its icon over a list of the rows every list shares, a shortcut as a
- * Kbd, and an app's class last. A CommandDialog holds one in a Dialog,
- * named for screen readers, on the dialog's own surface.
- */
 
 window.matchMedia ??= (query: string) =>
   ({
@@ -203,7 +195,6 @@ describe('CommandDialog', () => {
     </CommandDialog>
   );
 
-  // Closed first, then opened, as an app opens it.
   const open = async () => {
     act(() => root.render(palette(false)));
     act(() => root.render(palette(true)));
@@ -222,8 +213,6 @@ describe('CommandDialog', () => {
     expect(content.contains(slot('command'))).toBe(true);
   });
 
-  // jsdom can't keep focus inside UI SDK's dialog, so this records the
-  // first element UI SDK is told to focus as it opens.
   const firstFocused = async () => {
     const focused: Array<HTMLElement> = [];
     const focus = vi

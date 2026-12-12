@@ -29,25 +29,6 @@ import {
   TITLE_CLASS,
 } from './styles.ts';
 
-/*
- * The picker over the composer. While the caret is in a word that starts
- * with a trigger's character, it shows just above the box the editor sits
- * in, as wide as it: typed, or tapped or arrowed back into. Typing narrows
- * the items, set out in their groups; ↑ and ↓, or Ctrl+N and Ctrl+P on a
- * Mac, move; Enter or Tab picks; Escape closes; a tap or a click picks.
- * What is picked goes in as a chip. Its head names the list and counts
- * what matches, and minimizes it to a bar that stays above the box until
- * it is tapped open again or the prompt is sent. It stays while the
- * editor has focus, whatever is pressed or scrolled elsewhere; the
- * editor losing focus, or Escape, closes it.
- *
- * It is drawn inside the box, placed by CSS alone, and moves with it: no
- * popup measured against the screen. On a phone with the keyboard up the
- * screen is panned, and a popup placed from measurements landed under the
- * keyboard or above the screen. The editor's adapter tells it what changed
- * and takes the chip.
- */
-
 /** One thing a trigger offers. */
 export type PromptItem = {
   /** What identifies it, and what its chip reports. */
@@ -59,8 +40,10 @@ export type PromptItem = {
   /** More words that find it. */
   readonly keywords?: ReadonlyArray<string>;
   /**
-   * The heading it is listed under. Groups show in the order their first
-   * item comes; items with none come first, under no heading.
+   * The heading it is listed under.
+   *
+   * Groups show in the order their first item comes; items with none
+   * come first, under no heading.
    */
   readonly group?: string;
 };
@@ -85,7 +68,9 @@ export type PromptTrigger = {
       ) => Promise<ReadonlyArray<PromptItem>>);
   /**
    * The chip a picked item becomes: what it shows, and what it puts in
-   * the text and is sent as. By default both are the character and the
+   * the text and is sent as.
+   *
+   * By default both are the character and the
    * label: `/review`.
    */
   readonly chip?: (item: PromptItem) => {
@@ -94,16 +79,14 @@ export type PromptTrigger = {
   };
 };
 
-/** What a query may hold: letters, digits, `_`, `-`, `.`, and `:` and `/` for names such as `codex:rescue`. */
 const QUERY = /[\p{L}\p{N}\p{M}_\-.:/]/u;
 
-/** The longest query looked back for, and its trigger. */
 const LOOK_BACK = 52;
 
-/** What may stand right before a trigger's character, besides a space; U+FFFC is a chip. */
-const OPENERS = new Set(['(', '[', '{', '"', "'", '￼']);
+const CHIP_STAND_IN = '\uFFFC';
 
-/** The word the caret is in, from a trigger's character at the start of a word. */
+const OPENERS = new Set(['(', '[', '{', '"', "'", CHIP_STAND_IN]);
+
 type Word = {
   readonly trigger: string;
   readonly start: number;
@@ -111,7 +94,6 @@ type Word = {
   readonly query: string;
 };
 
-/** The word the caret is in, read from the text before it. */
 const wordAt = (
   adapter: TextEditorAdapter,
   chars: ReadonlySet<string>,
@@ -151,7 +133,6 @@ const sameWord = (one: Word | null, two: Word | null) =>
 const folded = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-/** The items `query` finds: those whose name or keywords hold it. */
 const narrowed = (items: ReadonlyArray<PromptItem>, query: string) => {
   const wanted = folded(query.trim());
   return items.filter((item) =>
@@ -161,13 +142,11 @@ const narrowed = (items: ReadonlyArray<PromptItem>, query: string) => {
   );
 };
 
-/** A run of items under one heading, or none. */
 type Section = {
   readonly group: string | undefined;
   readonly items: ReadonlyArray<PromptItem>;
 };
 
-/** Items in their groups, in the order each group's first item comes, ungrouped first. */
 const sectionsOf = (
   items: ReadonlyArray<PromptItem>,
 ): ReadonlyArray<Section> => {
@@ -184,10 +163,8 @@ const sectionsOf = (
     .map(([group, members]) => ({ group, items: members }));
 };
 
-/** How long a loader waits for typing to pause, in ms. */
 const LOAD_PAUSE = 150;
 
-/** What a trigger offers for `query`: narrowed at once, or loaded after a pause. */
 const useItems = (trigger: PromptTrigger | undefined, query: string) => {
   const [loaded, setLoaded] = useState<ReadonlyArray<PromptItem>>([]);
   const items = trigger?.items;
@@ -214,18 +191,10 @@ const useItems = (trigger: PromptTrigger | undefined, query: string) => {
   return listed ?? loaded;
 };
 
-/** The gap between the box and the picker over it, in pixels. */
 const GAP = 8;
 
-/** The least room the picker takes over the box, however little the screen shows. */
 const LEAST_ROOM = 160;
 
-/**
- * Where a fixed element at the top of the screen reads, as
- * `getBoundingClientRect()` gives it: 0 unless the screen is panned, as
- * iOS Safari pans it for the keyboard, and the browser reads from the
- * page's corner. Whichever way it reads, the top of what shows is here.
- */
 const shownTop = () => {
   const probe = document.createElement('div');
   probe.style.cssText =
@@ -236,7 +205,6 @@ const shownTop = () => {
   return top + Math.max(0, window.visualViewport?.offsetTop ?? 0);
 };
 
-/** How tall the picker may grow over `box`: up to the top of what the screen shows. */
 const useRoom = (box: HTMLElement | null, open: boolean) => {
   const [room, setRoom] = useState<CSSProperties>({});
   useLayoutEffect(() => {
@@ -267,12 +235,10 @@ const useRoom = (box: HTMLElement | null, open: boolean) => {
   return room;
 };
 
-/** Ctrl+N and Ctrl+P move as ↓ and ↑ on a Mac, as they do in its text fields. */
 const isMac = () =>
   typeof navigator !== 'undefined' &&
   /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-/** How far a key moves the highlight, if it moves it. */
 const stepOf = (event: KeyboardEvent): number | null => {
   const plain = !event.altKey && !event.metaKey && !event.shiftKey;
   if (event.key === 'ArrowDown' && plain && !event.ctrlKey) return 1;
@@ -284,18 +250,11 @@ const stepOf = (event: KeyboardEvent): number | null => {
   return null;
 };
 
-/**
- * A control on the picker: it acts on a click, which a browser sends for
- * a tap and never for a finger that scrolled the list. Its mousedown is
- * refused so the caret stays in the editor; its pointerdown is not, as
- * WebKit sends no click for a touch whose pointerdown was refused.
- */
 const pressed = (act: () => void) => ({
   onMouseDown: (event: MouseEvent) => event.preventDefault(),
   onClick: act,
 });
 
-/** The picker over `adapter`'s editor, for `triggers`, shown above `box`. */
 export function Picker({
   adapter,
   triggers,
@@ -530,7 +489,6 @@ export function Picker({
   );
 }
 
-/** The list's name, how many it holds, and a control at the end. */
 function Head({
   label,
   count,
@@ -539,7 +497,6 @@ function Head({
 }: {
   readonly label: string;
   readonly count: number;
-  /** Says the count is what is there to show: "5 available". */
   readonly available?: boolean;
   readonly children: ReactNode;
 }) {
@@ -554,7 +511,6 @@ function Head({
   );
 }
 
-/** One item: the trigger's character and its name, and what it does under it. */
 function Row({
   id,
   item,

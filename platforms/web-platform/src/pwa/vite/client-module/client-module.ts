@@ -8,13 +8,6 @@ import { clientBuildInfo } from './client-info.js';
 const RESOLVED_ID = `\0${VIRTUAL_CLIENT_MODULE_ID}`;
 const PACKAGE = '@kestack/web-platform';
 
-/**
- * Serves `virtual:web-platform/pwa/client` to the client and server environments.
- * On the server `@kestack/web-platform` stays in Vite's module graph (not
- * externalized) so its import of the virtual module resolves; in the
- * browser it is pre-bundled with its dependencies, the virtual module left
- * out for this plugin to serve.
- */
 export const clientModulePlugin = (
   config: ResolvedPwaConfig,
   state: BuildState,
@@ -68,8 +61,9 @@ export const clientModulePlugin = (
 
 /**
  * Serves `virtual:web-platform/pwa/client` for an app that is no PWA, so the
- * Document's PWA parts still import, find `included` false and draw
- * nothing. No worker, no manifest.
+ * Document's PWA parts still import, find `included` false and draw nothing.
+ *
+ * No worker, no manifest.
  */
 export const noPwa = (): Plugin => ({
   name: '@kestack/web-platform:pwa-off',

@@ -1,17 +1,9 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Markdown } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Markdown draws calm prose a block at a time: code through the Code
- * block, highlighted once its block has finished arriving; pictures that
- * open in the Gallery; videos that play in place; links that leave the
- * app in a new tab; and a paragraph of bold words as a section's label.
- */
 
 window.matchMedia ??= (query: string) =>
   ({
@@ -42,7 +34,6 @@ const draw = (text: string, props: { streaming?: boolean } = {}) =>
 const button = (name: string) =>
   host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
 
-/** Waits for a language's parser to load and the code to be drawn again. */
 const settle = () =>
   act(async () => {
     await new Promise((done) => setTimeout(done, 50));

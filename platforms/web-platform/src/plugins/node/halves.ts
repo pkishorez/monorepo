@@ -1,18 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-/*
- * Where each plugin an app depends on keeps its other halves. A
- * plugin package says so in its package.json, beside its doors:
- *
- *   "kestack": { "plugin": { "worker": "./worker", "desktop": "./desktop" } }
- *
- * so an app lists none of them: the PWA's worker starts every `worker`
- * half and the desktop shell's main process runs every `desktop` half,
- * as `cap sync` adds every native half. Only the app's own
- * `dependencies` are read, as `cap sync` reads them.
- */
-
 /** A plugin's halves outside the page, each a door of its package. */
 export interface PluginHalves {
   readonly worker?: string;
@@ -27,7 +15,6 @@ interface Manifest {
 const read = (path: string): Manifest =>
   JSON.parse(readFileSync(path, 'utf8')) as Manifest;
 
-/** A dependency's package.json, found as Node would find the package from `root`. */
 const manifestOf = (root: string, name: string): Manifest | undefined => {
   for (let at = root; ; at = dirname(at)) {
     const path = join(at, 'node_modules', name, 'package.json');

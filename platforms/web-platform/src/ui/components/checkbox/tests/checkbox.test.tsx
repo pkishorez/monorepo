@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -6,13 +5,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Checkbox, CheckboxGroup } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Checkbox draws UI SDK's checkbox in the tokens: sized for a thumb first
- * with a 44px target, an app's class last and winning, a check or a dash
- * drawn inside, and UI SDK's states on the element, where the classes
- * read them.
- */
 
 let host: HTMLDivElement;
 let root: Root;

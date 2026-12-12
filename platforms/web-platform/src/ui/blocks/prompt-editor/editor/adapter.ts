@@ -7,19 +7,8 @@ import type {
 } from '@ui-sdk/react/trigger-menu';
 import { maskedText, putChip } from './chips.ts';
 
-/*
- * How the picker reads and writes the editor: the text before the caret,
- * where the caret is, what changed, and a chip put in over a word, in UI
- * SDK's adapter shape, written here for CodeMirror. Offsets are the
- * document's own; a chip reads as U+FFFC, so a trigger never matches
- * inside one. What a person types, pastes or deletes is marked theirs
- * (`user`).
- */
-
-/** The form the editor sits in, if any. */
 export const formOf = (view: EditorView) => view.dom.closest('form');
 
-/** The adapter for one editor, and the extension that tells it what happens there. */
 export function pickerAdapter(): {
   readonly extension: Extension;
   readonly adapterFor: (view: EditorView) => TextEditorAdapter;

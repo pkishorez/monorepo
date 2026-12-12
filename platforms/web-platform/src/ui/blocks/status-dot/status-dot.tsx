@@ -9,13 +9,6 @@ import {
 } from './styles.ts';
 import type { StatusTone } from './styles.ts';
 
-/*
- * A live state as a dot: filled for ready, busy and failed, a hollow ring
- * for stopped or unknown. A busy dot breathes, the only loop it has, and
- * holds still under reduced motion or when stale. It is hidden from screen
- * readers: the words beside it carry the meaning, never the color alone.
- */
-
 export type StatusDotProps = {
   readonly tone: StatusTone;
   /** The last known state, while the current one can't be known: faded, and still. */

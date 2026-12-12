@@ -2,11 +2,6 @@ import { Context, ManagedRuntime } from 'effect';
 import type { Layer } from 'effect';
 import { useEffect, useState } from 'react';
 
-/**
- * A hook for one page-wide service, built in the browser when the first
- * component using it mounts and kept for the life of the page, so every
- * caller shares it. `undefined` during SSR and until it is built.
- */
 export const lazyService = <I, S>(
   key: Context.Key<I, S>,
   layer: Layer.Layer<I>,

@@ -1,12 +1,6 @@
-// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { createKeep } from '../keep.ts';
 
-/*
- * A row of tabs 40px tall at the top of a scroller, and two panels under
- * it, the row 16px down at rest. A test has no layout, so the boxes are
- * worked out from the scroller's own `scrollTop`.
- */
 const setUp = () => {
   const scroller = document.createElement('div');
   scroller.style.overflowY = 'auto';
@@ -19,7 +13,6 @@ const setUp = () => {
   viewport.append(one, two);
   scroller.append(row, viewport);
   document.body.append(scroller);
-  // 16px down at rest, and held there at the top.
   row.getBoundingClientRect = () => {
     const free = 16 - scroller.scrollTop;
     const top = row.style.position === 'static' ? free : Math.max(0, free);

@@ -5,10 +5,6 @@ import type { PwaStatus } from './client/index.js';
 
 type Toaster = ReturnType<typeof createToaster<ReactNode>>;
 
-/**
- * Mirrors the status into one toast that stays: shown while UpdateReady,
- * busy while Updating, gone otherwise. Closing it hides it until the next update.
- */
 export const useUpdateToast = (
   toaster: Toaster,
   status: PwaStatus,
@@ -46,7 +42,6 @@ export const useUpdateToast = (
               },
             },
           }),
-      // Also runs for our own `dismiss` above, after `id` is already cleared.
       onDismiss: () => {
         if (id.current === null) return;
         id.current = null;

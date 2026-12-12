@@ -1,6 +1,5 @@
 const compiled = new Map<string, RegExp>();
 
-/** Compiles a regex source once and reuses it; rules are matched per request. */
 export const compilePattern = (source: string): RegExp => {
   let regExp = compiled.get(source);
   if (regExp === undefined) {

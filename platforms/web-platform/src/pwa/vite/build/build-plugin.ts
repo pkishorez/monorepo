@@ -29,14 +29,6 @@ const readOptional = (path: string): Promise<string | null> =>
     throw error;
   });
 
-/**
- * The production pipeline. In the client environment's `generateBundle`:
- * emit the manifest, pick the non-HTML Precache entries and compute the
- * Build ID. In a post `buildApp` hook, after every environment: write the
- * worker (or the Kill Switch) to the client outDir, and merge `_headers`.
- * No page is in the build: the worker asks Start for the App Shell and the
- * static pages when it installs.
- */
 export const buildPlugin = (
   config: ResolvedPwaConfig,
   state: BuildState,
@@ -45,8 +37,6 @@ export const buildPlugin = (
 
   const writeWorker = async (builder: ViteBuilder) => {
     const environments = Object.values(builder.environments);
-    // Without a builder that builds them (a plain Vite app), Vite builds
-    // every environment after the post hooks; do it now, as Vite would.
     if (environments.every((environment) => !environment.isBuilt)) {
       for (const environment of environments) await builder.build(environment);
     }

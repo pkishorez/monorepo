@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { pluginHalves } from '../node/index.ts';
 
-/** A workspace in a temp folder: an app at `app/`, packages hoisted to the root's node_modules. */
 const workspace = (
   dependencies: Record<string, string>,
   packages: Record<string, object>,

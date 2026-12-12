@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -6,11 +5,6 @@ import { BADGE_VARIANTS, Badge } from '../index.ts';
 import type { BadgeVariant } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Badge is a word in a pill: quiet by default, each variant a surface
- * with its own text, never sized for a thumb, and an app's class last.
- */
 
 let host: HTMLDivElement;
 let root: Root;

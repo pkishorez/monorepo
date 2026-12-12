@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -18,12 +17,6 @@ import {
 import type { ListDivider } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Rows: the hairline above each starts where its text does, by what
- * leads it; a navigable list moves the keyboard between its rows; a dot
- * sits in a box as tall as the line beside it.
- */
 
 let host: HTMLDivElement;
 let root: Root;
@@ -140,10 +133,8 @@ describe('rowClass', () => {
   });
 
   it('pads a row so a title, and a caption under it, fill it exactly', () => {
-    // One line: 24px (16px text) + 2 × 10px = 44; 20px (14px) + 2 × 8px = 36.
     expect(rowClass()).toContain('py-2.5');
     expect(rowClass()).toContain('pointer-fine:py-2');
-    // Two: 24 + 18 + 2 × 7 = 56; 20 + 18 + 2 × 5 = 48.
     expect(rowClass({ lines: 2 })).toContain('py-1.75');
     expect(rowClass({ lines: 2 })).toContain('pointer-fine:py-1.25');
   });
@@ -198,7 +189,6 @@ describe('ListSection and ListDot', () => {
       ),
     ).toEqual(['h-lh', 'h-[18px]', 'h-6']);
     expect(boxes[0]?.className).toContain('self-start');
-    // The default is a ListTitle's line: as tall as one line of control text.
     expect(boxes[0]?.className).toContain('text-control');
   });
 

@@ -3,12 +3,6 @@ import {
   FORMER_CACHE_PREFIX,
 } from '../../contract/build/index.js';
 
-/**
- * The Kill Switch worker. Plain script with none of the worker's runtime, so
- * it works even when the runtime is what broke: activate at once, delete
- * every cache of the PWA's, under its name today or its former one,
- * unregister, then reload the pages it controlled.
- */
 export const killSwitchSource = (): string => `// web-platform Kill Switch
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {

@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { InstallPrompt } from './install-prompt.js';
 
-/** The Install Prompt as Chromium offers it: the browser's event, faked. */
 export default function InstallPromptFixture() {
   useEffect(() => {
     localStorage.clear();

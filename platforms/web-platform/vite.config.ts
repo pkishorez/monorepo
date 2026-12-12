@@ -6,10 +6,12 @@ import { defineConfig } from 'vite-plus';
 const fixture = (name: string) =>
   fileURLToPath(new URL(`./test/pwa/${name}.ts`, import.meta.url));
 
+const notBuilt = ['**/node_modules/**', '**/dist/**'];
+const inNode = ['**/*.test.ts', '**/*.ssr.test.tsx'];
+const inDom = ['**/*.dom.test.ts', '**/*.test.tsx'];
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // Cosmos reads every workspace package, this one too, from its `src`, as
-  // an app does under `vite dev`, so the examples import it by name.
   resolve: {
     conditions: [
       '@kestack/source',
@@ -18,8 +20,6 @@ export default defineConfig({
       'development|production',
     ],
   },
-  // Every module is its own file in dist, as in src, so each layer's
-  // subpath loads only what it uses.
   pack: {
     entry: [
       'src/**/*.{ts,tsx}',
@@ -34,11 +34,9 @@ export default defineConfig({
     unbundle: true,
     format: 'esm',
     platform: 'neutral',
-    // Declaration maps send Go to Definition to the source, not the .d.ts.
     dts: { sourcemap: true },
     sourcemap: true,
     publint: false,
-    // A file imported `?url` stays an import, for the app's bundler to ship.
     deps: {
       neverBundle: [/^virtual:/, /^node:/, /\?url$/],
     },
@@ -48,5 +46,24 @@ export default defineConfig({
       'virtual:web-platform/pwa/build': fixture('virtual-build'),
       'virtual:web-platform/pwa/client': fixture('virtual-client'),
     },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          include: inNode,
+          exclude: [...notBuilt, '**/*.dom.test.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'dom',
+          environment: 'jsdom',
+          include: inDom,
+          exclude: [...notBuilt, '**/*.ssr.test.tsx'],
+        },
+      },
+    ],
   },
 });

@@ -1,4 +1,3 @@
-// Test fixture: an in-memory service worker global scope (no browser).
 import type { ServiceWorkerGlobal } from '../global-scope/index.js';
 
 export const ORIGIN = 'https://app.test';
@@ -53,7 +52,6 @@ class FakeCacheStorage {
   delete(name: string): Promise<boolean> {
     return Promise.resolve(this.caches.delete(name));
   }
-  /** Seeds a cache with `url → body` entries. */
   seed(name: string, entries: Record<string, string | Response>): void {
     const cache = this.caches.get(name) ?? new FakeCache();
     for (const [url, body] of Object.entries(entries)) {
@@ -135,7 +133,6 @@ export const makeFakeGlobal = (
     listeners,
     dispatch,
     setNetwork: (handler: NetworkHandler) => void (network = handler),
-    /** A fetch event; `mode: 'navigate'` requests cannot be built in node, so it is faked. */
     fetchEvent: (
       path: string,
       init: { method?: string; mode?: string; destination?: string } = {},
@@ -159,7 +156,6 @@ export const makeFakeGlobal = (
   };
 };
 
-/** Waits for every lifetime promise, including ones added while waiting. */
 export const settle = async (event: FakeEvent): Promise<void> => {
   await event.response;
   let seen = 0;

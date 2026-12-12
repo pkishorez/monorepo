@@ -10,22 +10,11 @@ type WorkerScriptInput =
   | {
       readonly killSwitch: false;
       readonly info: WorkerBuildInfo;
-      /** Vite root of the app. */
       readonly root: string;
-      /** The `worker` option; `null` picks `src/sw.ts` or the built-in entry. */
       readonly worker: string | null;
-      /**
-       * Worker plugin specifiers the built-in entry imports, before the
-       * `worker` halves of every plugin the app depends on.
-       */
       readonly plugins: ReadonlyArray<string>;
       readonly mode: string;
       readonly alias: AliasOptions;
-      /**
-       * The client environment's export conditions, so the worker reads each
-       * package as the page does: from `src` through `@kestack/source` under
-       * `vite dev`, from `dist` in a build.
-       */
       readonly conditions: ReadonlyArray<string>;
       readonly minify: boolean;
     };
@@ -42,11 +31,6 @@ const entryChunkOf = (
   throw new Error('web-platform/pwa: the worker build produced no entry chunk');
 };
 
-/**
- * The service worker script: the Kill Switch, or the worker entry bundled as
- * one classic (iife) script with its WorkerBuildInfo inlined. Nothing is
- * written; the caller decides where the script goes.
- */
 export const workerScript = async (
   input: WorkerScriptInput,
 ): Promise<string> => {

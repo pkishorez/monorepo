@@ -1,12 +1,5 @@
 import { cn } from '../../foundations/index.ts';
 
-/*
- * Every class Badge draws with: a short word in a pill, in `caption`. It
- * is read, never pressed, so it is never sized for a thumb, and it has no
- * hover. Each variant is a surface and its own text, like every surface
- * in the tokens.
- */
-
 /** A variant: its classes, what it is for, and where it is used. */
 export type BadgeStyle = {
   readonly name: string;
@@ -52,7 +45,6 @@ export const BADGE_VARIANTS = [
 
 export type BadgeVariant = (typeof BADGE_VARIANTS)[number]['name'];
 
-/** A badge's classes: the pill, its variant, then the app's own. */
 export const badgeClass = (variant: BadgeVariant, className?: string): string =>
   cn(
     BASE,

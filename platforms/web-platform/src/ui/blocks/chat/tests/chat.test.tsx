@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -12,12 +11,6 @@ import {
 } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * A message says who it is from; the writing dots are a status; the
- * composer sends its form on Send or Enter, swaps Send for Stop while a
- * reply is written, and is off with a reason.
- */
 
 let coarse = false;
 window.matchMedia = (query: string) =>

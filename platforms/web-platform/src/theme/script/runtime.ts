@@ -1,70 +1,22 @@
 import type { Theme } from '../../ui/foundations/tokens/index.ts';
 import { THEME_COOKIE } from '../model/model.ts';
 
-/*
- * The one piece of code that keeps a page's theme. It runs from the
- * script in the head, before the body paints, and stays for the page's
- * life:
- *
- * 1. Read   the pick from the cookie, which every app on the site shares,
- *           else the default.
- * 2. Paint  it on `<html>`: the name every token reads, the color scheme
- *           for the browser's own controls, and the background, on the
- *           page and in the `theme-color` meta; and every icon link that
- *           names one file per theme, such as a favicon drawn in each
- *           theme's colours, pointed at the theme's own.
- * 3. Follow a switch on this page, a pick made by another tab or app on
- *           the site, and, in a frame, the theme its parent shows.
- * 4. Pass   every change on to the page's own frames, which follow it
- *           whatever their origin.
- *
- * It is written as one function that uses nothing outside itself, and
- * is shipped as its source text (see `themeScript`), so a page with no
- * bundle and no React, such as one a Worker writes, runs it as it is.
- * Everything it needs comes in `config`.
- *
- * The cookie is kept on the widest domain the browser accepts for this
- * host: browsers refuse a public suffix such as `app`, so on
- * `docs.example.app` it lands on `example.app`, and on `localhost` it
- * stays the host's own.
- *
- * iOS Safari colors its status bar from the page once, and reads it
- * again only when a large opaque fixed layer appears. So there a switch
- * covers the page in the new background for an instant and fades that
- * away, which Safari reads. Not in a frame, which owns no status bar.
- *
- * In a phone app the clock and battery sit over the page, so each paint
- * tells Capacitor's own `SystemBars` whether they go on dark or light.
- * Left alone, they follow the phone's theme and can vanish into the page.
- */
-
-/** The names the runtime and the React side agree on. */
 export const NAMES = {
-  /** The cookie the pick is kept in. */
   cookie: THEME_COOKIE,
-  /** The window event that asks the runtime to switch, with the theme as its detail. */
   switch: 'ui-theme:switch',
-  /** The window event that stops an earlier runtime on the same page. */
   stop: 'ui-theme:stop',
-  /** The message a page sends its frames: `{ type, theme }`. */
   shown: 'ui-theme',
-  /** The message a frame sends its parent, asking for the theme. */
   ask: 'ui-theme:ask',
-  /** The attribute on a `<link>` that names its file per theme, with `{theme}` where the theme's name goes: `/favicon-{theme}.svg`. */
   icon: 'data-theme-href',
 } as const;
 
 export interface RuntimeConfig {
   readonly names: typeof NAMES;
-  /** The attribute on `<html>` that names the theme. */
   readonly attribute: string;
-  /** The theme shown until one is picked. */
   readonly fallback: Theme;
-  /** Every theme: whether it is light or dark, and its background. */
   readonly themes: Readonly<
     Record<string, readonly ['light' | 'dark', string]>
   >;
-  /** How a switch fades in on iOS Safari. */
   readonly fade: { readonly duration: number; readonly easing: string };
 }
 

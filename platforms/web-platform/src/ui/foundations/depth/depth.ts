@@ -1,14 +1,3 @@
-/*
- * How far a thing stands off the page, and the thinnest line there is.
- * A shadow is only for what floats: a sheet over the page, a screen
- * sliding back over the one below it, a drawer from the side. Each is one
- * depth cue, never a shadow and a border and a tint at once. In a dark
- * theme a shadow is lost on the dark under it, so each one there is a
- * 1px ring of light instead; the edge adds a short black shadow, as the
- * page it marks moves aside. This list is the source: `depth.css`
- * is generated from it.
- */
-
 export type Elevation = {
   /** What goes after `shadow-`, and after `--elevation-`. */
   readonly name: 'sheet' | 'edge' | 'drawer';
@@ -51,9 +40,10 @@ export const ELEVATIONS = [
 ] as const satisfies ReadonlyArray<Elevation>;
 
 /**
- * The thinnest line: one CSS pixel, or half of one on a screen with two
- * device pixels or more to it, where a whole one reads heavy. For
- * dividers, as `border-(length:--hairline)`.
+ * The thinnest line, for dividers, as `border-(length:--hairline)`.
+ *
+ * One CSS pixel, or half of one on a screen with two device pixels or more
+ * to it, where a whole one reads heavy.
  */
 export const HAIRLINE = {
   token: 'hairline',

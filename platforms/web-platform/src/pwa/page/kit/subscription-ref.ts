@@ -1,7 +1,6 @@
 import { Effect, Fiber, Stream, SubscriptionRef } from 'effect';
 import { useCallback, useSyncExternalStore } from 'react';
 
-/** The ref's current value, re-rendering on change; `fallback` during SSR, hydration and before the ref exists. */
 export const useSubscriptionRef = <A>(
   ref: SubscriptionRef.SubscriptionRef<A> | undefined,
   fallback: A,

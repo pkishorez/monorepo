@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { guessOf, nextSpan, spanOf, topsOf } from '../transcript/window.ts';
 
-/*
- * The numbers behind which items are drawn: where each starts, the guess
- * for those not measured, and the run that meets a band, kept while it
- * still holds the view.
- */
-
 const keys = Array.from({ length: 10 }, (_, i) => `k${i}`);
 
 describe('guessOf', () => {

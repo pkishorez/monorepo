@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -7,15 +6,6 @@ import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 Element.prototype.getAnimations ??= () => [];
-
-/*
- * Tabs draws UI SDK's tabs in the tokens, with a pill under the selected
- * tab. In `TabsPanels` every panel is drawn side by side, inert unless
- * selected; a swipe that comes to rest on a panel selects its tab, a
- * press on a tab scrolls to its panel, and the pill sits wherever the
- * panels are, even between two tabs. jsdom has no layout, so each test
- * gives the elements the sizes it needs.
- */
 
 let host: HTMLDivElement;
 let root: Root;
@@ -54,7 +44,6 @@ const indicator = () =>
 const viewport = () =>
   host.querySelector('[data-slot="tabs-panels"]') as HTMLElement;
 
-// What the glide to a pressed tab runs on.
 const CLOCK = [
   'setTimeout',
   'clearTimeout',
@@ -63,7 +52,6 @@ const CLOCK = [
   'performance',
 ] as const;
 
-// A finger landing on or leaving the panels, as the browser tells it.
 const touch = (type: 'touchstart' | 'touchend') =>
   act(() => {
     const event = Object.assign(new Event(type), {
@@ -95,7 +83,6 @@ const Swiping = ({
   </Tabs>
 );
 
-// Gives the panels a 300px window and the tabs their places in the list.
 const lay = () => {
   sized(viewport(), { clientWidth: 300 });
   tabsOf().forEach((tab, index) =>
@@ -172,8 +159,6 @@ describe('Tabs', () => {
     lay();
     const list = host.querySelector<HTMLElement>('[role="tablist"]')!;
     sized(list, { scrollWidth: 400, clientWidth: 200 });
-    // Halfway, the row is halfway from where it was, 0, to the second
-    // tab in its middle: 104px + 50px - 100px.
     scroll(150);
     expect(list.scrollLeft).toBe(27);
     scroll(300);
@@ -186,25 +171,20 @@ describe('Tabs', () => {
     lay();
     const list = host.querySelector<HTMLElement>('[role="tablist"]')!;
     sized(list, { scrollWidth: 400, clientWidth: 200 });
-    // One unbroken swipe across every panel, with no rest between.
     for (const left of [100, 200, 300, 400, 500, 600]) scroll(left);
-    // The third tab in the row's middle: 204px + 50px - 100px.
     expect(list.scrollLeft).toBe(154);
   });
 
   it('moves a row scrolled by hand straight on to a pressed tab, never back to the one it leaves', () => {
-    // A still clock: the glide never runs, so each frame can be played.
     vi.useFakeTimers({ toFake: [...CLOCK] });
     draw(<Swiping />);
     lay();
     const list = host.querySelector<HTMLElement>('[role="tablist"]')!;
     sized(list, { scrollWidth: 400, clientWidth: 200 });
     list.scrollLeft = 150;
-    // The panels stay put as the press asks, so each frame can be played.
     scrollTo.mockImplementation(() => undefined);
     act(() => tabsOf()[2]!.click());
     expect(list.scrollLeft).toBe(150);
-    // Halfway to the third tab, whose middle is at 154px.
     scroll(300);
     expect(list.scrollLeft).toBe(152);
     scroll(600);
@@ -270,9 +250,6 @@ describe('Tabs', () => {
     act(() => tabsOf()[2]!.click());
     const style = viewport().style;
     expect(style.getPropertyValue('scroll-snap-type')).toBe('none');
-    // It starts on its first frame, 16ms after the press, fast, and
-    // slows to a stop on the panel 200ms on, every frame nearer than the
-    // last and none past it: no bounce.
     const seen: number[] = [];
     for (let frame = 0; frame < 20; frame++) {
       act(() => vi.advanceTimersByTime(16));
@@ -329,9 +306,6 @@ describe('Tabs', () => {
   });
 
   describe('swiping on a touch screen', () => {
-    // A finger on the panels at x and y, 16ms after the last, as it moves
-    // frame by frame; `wait` adds a pause. jsdom doesn't say when the
-    // panels scroll, as the browser does, so it says so after each.
     let clock = 0;
     const finger = (
       type: 'touchstart' | 'touchmove' | 'touchend',
@@ -473,7 +447,6 @@ describe('Tabs', () => {
     const onValueChange = vi.fn();
     draw(<Swiping onValueChange={onValueChange} />);
     lay();
-    // A swipe toward Two, let go a third of the way, still moving.
     touch('touchstart');
     scroll(100);
     touch('touchend');
@@ -488,7 +461,6 @@ describe('Tabs', () => {
     vi.useFakeTimers({ toFake: [...CLOCK] });
     draw(<Swiping />);
     lay();
-    // Let go most of the way to Two, as a snap might still carry it back.
     touch('touchstart');
     scroll(200);
     touch('touchend');
@@ -515,8 +487,6 @@ describe('Tabs', () => {
     expect(indicator().style.translate).toBe('54px 0');
     expect(indicator().style.width).toBe('100px');
     expect(indicator().hasAttribute('data-visible')).toBe(true);
-    // The mark covers 54px to 154px: the right half of the first tab
-    // (4px to 104px) and the left half of the second (104px to 204px).
     const insets = tabsOf().map((tab) => [
       tab.style.getPropertyValue('--tab-clip-left'),
       tab.style.getPropertyValue('--tab-clip-right'),
@@ -623,8 +593,6 @@ describe('Tabs', () => {
   describe('dragging along a row that fits', () => {
     const row = () => host.querySelector('[role="tablist"]') as HTMLElement;
 
-    // A pointer event on the row, at x and y on the screen, 16ms after
-    // the last, as a pointer moves frame by frame; `wait` adds a pause.
     let clock = 0;
     const pointer = (type: string, x: number, y = 20, wait = 0) =>
       act(() => {
@@ -637,15 +605,12 @@ describe('Tabs', () => {
         row().dispatchEvent(event);
       });
 
-    // Pressed at `from`, moved through each of `through`, held still,
-    // then let go: a slow, deliberate drag.
     const drag = (from: number, through: ReadonlyArray<number>, y = 20) => {
       pointer('pointerdown', from);
       for (const x of through) pointer('pointermove', x, y);
       pointer('pointerup', through.at(-1) ?? from, y, 200);
     };
 
-    // Where the mark is, in px from the row's start.
     const mark = () => Number.parseFloat(indicator().style.translate);
 
     const selected = () =>
@@ -664,8 +629,6 @@ describe('Tabs', () => {
       </Tabs>
     );
 
-    // Each tab 100px wide, side by side from x 0: their middles at 50,
-    // 150, 250 and 350.
     const place = () =>
       tabsOf().forEach((tab, index) =>
         sized(tab, { offsetLeft: index * 100, offsetWidth: 100 }),
@@ -677,9 +640,7 @@ describe('Tabs', () => {
       pointer('pointerdown', 50);
       pointer('pointermove', 60);
       pointer('pointermove', 100);
-      // Halfway from One to Two: the mark is too, and both are lit.
       expect(mark()).toBeCloseTo(50);
-      // Nothing is selected until it is let go.
       expect(selected()).toBe(0);
       pointer('pointermove', 230);
       expect(mark()).toBeCloseTo(180);
@@ -710,12 +671,9 @@ describe('Tabs', () => {
       vi.useFakeTimers({ toFake: [...CLOCK] });
       draw(<View />);
       place();
-      // The first frame, after which the mark no longer appears in place.
       act(() => vi.advanceTimersByTime(20));
-      // Pressed between Two's middle and Three's.
       pointer('pointerdown', 200);
       expect(mark()).toBeCloseTo(150);
-      // It comes on a transition, and follows frame by frame once it moves.
       expect(row().hasAttribute('data-tracking')).toBe(false);
       pointer('pointermove', 230);
       expect(mark()).toBeCloseTo(180);
@@ -738,12 +696,10 @@ describe('Tabs', () => {
     it('scrubs from anywhere on the row, and a tap selects the tab under it', () => {
       draw(<View />);
       place();
-      // One is selected: a drag from Three's middle still scrubs.
       drag(250, [230, 150]);
       expect(selected()).toBe(1);
       drag(250, []);
       expect(selected()).toBe(2);
-      // A tap on the disabled tab goes back to the one selected.
       drag(350, []);
       expect(selected()).toBe(2);
       expect(mark()).toBeCloseTo(200);
@@ -765,7 +721,6 @@ describe('Tabs', () => {
       place();
       drag(50, [55]);
       expect(selected()).toBe(0);
-      // Pressed on Two, then up and down: the mark stays on Two.
       pointer('pointerdown', 150);
       pointer('pointermove', 158, 20);
       pointer('pointermove', 152, 80);
@@ -792,7 +747,6 @@ describe('Tabs', () => {
     it('still fits while the mark reaches past the row’s end', () => {
       draw(<View />);
       place();
-      // The tabs span 400px of a 400px row; the mark reaches 410.
       sized(row(), { scrollWidth: 410, clientWidth: 400 });
       pointer('pointerdown', 350 - 100);
       pointer('pointermove', 280);
@@ -825,20 +779,16 @@ describe('Tabs', () => {
       pointer('pointerdown', 50);
       pointer('pointermove', 60);
       pointer('pointermove', 90);
-      // 0.4 of the way to Two: the mark is, but One's panel stays.
       expect(mark()).toBeCloseTo(40);
       expect(viewport().scrollLeft).toBe(0);
       pointer('pointermove', 120);
-      // Past halfway: on the way to Two's panel.
       expect(mark()).toBeCloseTo(70);
       act(() => vi.advanceTimersByTime(100));
       expect(viewport().scrollLeft).toBeGreaterThan(0);
       expect(viewport().scrollLeft).toBeLessThan(300);
       act(() => vi.advanceTimersByTime(900));
       expect(viewport().scrollLeft).toBe(300);
-      // The mark is still where the pointer has it.
       expect(mark()).toBeCloseTo(70);
-      // Held still mid-drag, nothing is selected yet.
       expect(selected()).toBe(0);
       pointer('pointerup', 120, 20, 200);
       act(() => vi.advanceTimersByTime(1000));

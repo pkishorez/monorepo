@@ -8,13 +8,6 @@ import {
   TITLE_CLASS,
 } from './styles.ts';
 
-/*
- * What a place shows when it has nothing yet, such as "No messages yet":
- * a centered frame holding an icon, a title, a description and the
- * buttons that fill it. Plain elements: there is no behavior to wrap.
- * Each part is optional but the title.
- */
-
 type PartProps<Tag extends 'div' | 'p'> = Omit<
   ComponentProps<Tag>,
   'className'
@@ -29,14 +22,22 @@ export type EmptyTitleProps = PartProps<'p'>;
 export type EmptyDescriptionProps = PartProps<'p'>;
 export type EmptyActionsProps = PartProps<'div'>;
 
-/** The centered frame. Whatever holds it gives it its size. */
+/**
+ * What a place shows when it has nothing yet, such as "No messages yet".
+ *
+ * It is the centered frame: whatever holds it gives it its size.
+ */
 export function Empty({ className, ...props }: EmptyProps) {
   return (
     <div data-slot="empty" {...props} className={cn(EMPTY_CLASS, className)} />
   );
 }
 
-/** An icon in a soft circle. Only drawn: screen readers skip it. */
+/**
+ * An icon in a soft circle.
+ *
+ * Only drawn: screen readers skip it.
+ */
 export function EmptyIcon({ className, ...props }: EmptyIconProps) {
   return (
     <div

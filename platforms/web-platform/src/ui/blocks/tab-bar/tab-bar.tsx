@@ -26,23 +26,9 @@ import {
   PILL_CLASS,
 } from './styles.ts';
 
-/*
- * A bar of tabs for a phone's thumb: capsules of tabs with a pill under
- * the current one, and tabs on their own as circles, such as Settings at
- * the end. It is a row in the flow, not fixed: the app puts it last in a
- * column that fills the screen, and it sits at the foot. On a wide screen
- * the app shows something else, or this, as it likes.
- *
- * It holds no state. The app marks the tab it is on `current`, and each
- * tab is a button, or a router's link through `render`. A drag along a
- * capsule moves the pill under the finger, and letting go presses the tab
- * under it, so a link is followed as a tap would.
- */
-
 const InGroup = createContext(false);
 
-/** How far a finger moves before a press on a capsule is a drag of its pill, in px. */
-const DRAG_AFTER = 6;
+const DRAG_AFTER_PX = 6;
 
 export type TabBarProps = ComponentProps<'nav'> & {
   /** What a screen reader calls the tabs: "Connect". */
@@ -66,10 +52,11 @@ type Placed = { readonly left: number; readonly width: number };
 const ITEM = '[data-tab-bar-item]';
 
 /**
- * A capsule of tabs, with a pill under the current one that slides as it
- * changes. A drag along it carries the pill, and letting go presses the tab
- * under it. Once its tabs no longer fit it scrolls sideways instead, and
- * keeps the current one in view.
+ * A capsule of tabs, with a pill under the current one that slides as it changes.
+ *
+ * A drag along it carries the pill, and letting go presses the tab under
+ * it. Once its tabs no longer fit it scrolls sideways instead, and keeps
+ * the current one in view.
  */
 export function TabBarGroup({
   className,
@@ -143,7 +130,7 @@ export function TabBarGroup({
     if (now === null || el === null || placed === null) return;
     if (now.pointer !== event.pointerId) return;
     const dx = event.clientX - now.from;
-    if (!now.moved && Math.abs(dx) < DRAG_AFTER) return;
+    if (!now.moved && Math.abs(dx) < DRAG_AFTER_PX) return;
     if (!now.moved) {
       drag.current = { ...now, moved: true };
       el.setPointerCapture(event.pointerId);
@@ -221,9 +208,14 @@ export type TabBarItemProps = Omit<ComponentProps<'button'>, 'type'> & {
   readonly current?: boolean;
   /** A StatusDot on the icon's corner, only for a state worth saying. */
   readonly badge?: ReactNode;
-  /** What it is drawn as, such as a router's link: `render={<Link to="/todos" />}`. A button by default. */
+  /**
+   * What it is drawn as, a button by default.
+   *
+   * @example
+   * <TabBarItem render={<Link to="/todos" />} />
+   */
   readonly render?: RenderProp;
-  /** Its icon, a Lucide icon drawn at 24px. Name it with `aria-label`. */
+  /** Its icon, a Lucide icon drawn at 24px, named with `aria-label`. */
   readonly children: ReactNode;
 };
 

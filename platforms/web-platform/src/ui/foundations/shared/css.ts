@@ -1,8 +1,3 @@
-/*
- * What every generated stylesheet in the foundations shares: the header
- * that says it is generated and from what, and comments wrapped to fit.
- */
-
 const wrap = (text: string, width = 72): ReadonlyArray<string> =>
   text.split(' ').reduce<Array<string>>((lines, word) => {
     const last = lines.at(-1);
@@ -12,14 +7,9 @@ const wrap = (text: string, width = 72): ReadonlyArray<string> =>
     return lines;
   }, []);
 
-/** A CSS comment of `text`, wrapped to 72 columns. */
 export const comment = (text: string): string =>
   ['/*', ...wrap(text).map((line) => ` * ${line}`), ' */'].join('\n');
 
-/**
- * The header of a generated stylesheet: what it is made from, which test
- * fails while it is out of date, then what it holds.
- */
 export const header = ({
   from,
   test,

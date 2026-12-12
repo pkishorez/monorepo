@@ -14,20 +14,6 @@ import {
   TITLE_CLASS,
 } from './styles.ts';
 
-/*
- * What a sidebar lists: sections, each a heading and its links hanging
- * off one line, in groups if it has them. A heading is a heading, not a
- * button: the whole map is in view at once, and the reader finds their
- * place by it.
- *
- * The current link is marked by a bar on its section's line, placed by
- * its distance from the top of the line, so neither the page nor the list
- * scrolling under it can make it jump: it slides from link to link inside
- * a section, and appears in place the first time, or in a new section.
- * They need no `Sidebar` around them, so a column the app draws itself
- * lists the same way.
- */
-
 export type SidebarSectionProps = Omit<ComponentProps<'section'>, 'title'> & {
   /** Its heading. */
   readonly title: ReactNode;
@@ -47,12 +33,8 @@ export function SidebarSection({
   const bar = useRef<HTMLSpanElement>(null);
   const placed = useRef(false);
 
-  // Places the bar beside the current link: it slides once it has been
-  // placed, and appears in place the first time, or after it was gone. A
-  // list not laid out, as a column hidden on a phone, places nothing, and
-  // places it again once it is.
-  const place = useRef(() => {});
-  place.current = () => {
+  const placeBar = useRef(() => {});
+  placeBar.current = () => {
     const mark = bar.current;
     const shown = list.current?.querySelector<HTMLElement>(
       '[aria-current=page]',
@@ -69,11 +51,11 @@ export function SidebarSection({
     mark.style.opacity = '1';
     placed.current = true;
   };
-  useLayoutEffect(() => place.current());
+  useLayoutEffect(() => placeBar.current());
   useEffect(() => {
     const at = list.current;
     if (!at || typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(() => place.current());
+    const watch = new ResizeObserver(() => placeBar.current());
     watch.observe(at);
     return () => watch.disconnect();
   }, []);
@@ -120,9 +102,10 @@ export type SidebarLinkProps = ComponentProps<'a'> & {
 };
 
 /**
- * One link on a section's line. Made current, it scrolls the nearest
- * element marked `data-sidebar-scroll` to bring itself into view, if it
- * is out of it, without scrolling the page.
+ * One link on a section's line.
+ *
+ * Made current, it scrolls the nearest element marked `data-sidebar-scroll`
+ * to bring itself into view, if it is out of it, without scrolling the page.
  */
 export function SidebarLink({
   current = false,

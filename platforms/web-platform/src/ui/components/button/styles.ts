@@ -1,20 +1,5 @@
 import { cn } from '../../foundations/index.ts';
 
-/*
- * Every class Button draws with, grouped by what each does. Touch is the
- * default, sized for a thumb; under a mouse or a trackpad it takes
- * shadcn's sizes and padding, and changes the moment a device switches.
- * Heights come from the density foundation (`h-control`,
- * `size-control-sm`), which follow the pointer on their own; padding and
- * gaps tighten with `pointer-fine:`. Hover
- * needs nothing of its own: Tailwind's `hover:` applies only where
- * something can hover, so a phone never shows it. Every class is written
- * out whole, because Tailwind makes only the classes it can read here.
- * Hover and press are off while the button is disabled or pending, and
- * the pending look reads the button's own state through `group/button`,
- * never a pending element around it.
- */
-
 /** A variant or a size: its classes, what it is for, and where it is used. */
 export type ButtonStyle = {
   readonly name: string;
@@ -27,7 +12,6 @@ export type ButtonStyle = {
 const LAYOUT =
   'group/button relative inline-flex shrink-0 items-center justify-center rounded-lg text-label whitespace-nowrap select-none';
 
-// Color and press share one transition, as hover and press often meet.
 const MOTION =
   'transition-[color,background-color,scale] duration-150 ease-out';
 
@@ -39,32 +23,28 @@ const FOCUS =
 const STATE =
   'data-disabled:cursor-not-allowed data-disabled:opacity-50 data-pending:cursor-progress';
 
-// No double-tap zoom wait, and no gray flash on tap: the press scale is
-// the feedback.
-const TOUCH = 'touch-manipulation [-webkit-tap-highlight-color:transparent]';
+const NO_TAP_DELAY_OR_FLASH =
+  'touch-manipulation [-webkit-tap-highlight-color:transparent]';
 
 const ICONS = '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0';
 
-const BASE = cn(LAYOUT, MOTION, PRESS, FOCUS, STATE, TOUCH, ICONS);
+const BASE = cn(
+  LAYOUT,
+  MOTION,
+  PRESS,
+  FOCUS,
+  STATE,
+  NO_TAP_DELAY_OR_FLASH,
+  ICONS,
+);
 
-/**
- * What the button holds, faded out while it is pending. Faded, not
- * hidden, so the button keeps its width and its name for screen readers.
- */
 export const CONTENT_CLASS =
   'inline-flex items-center gap-2 group-data-pending/button:opacity-0 pointer-fine:gap-1.5';
 
-/** Where the Spinner sits: over the faded content, shown only while pending. */
 export const SPINNER_CLASS =
   'absolute inset-0 m-auto hidden group-data-pending/button:block';
 
-/**
- * An invisible band across a small button that makes its target 44px
- * tall on touch, as a pill tab's is. It reaches up and down, never
- * sideways, so buttons in a row never steal each other's presses. Under
- * a mouse it goes.
- */
-const BAND =
+const TOUCH_BAND =
   'after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 pointer-fine:after:hidden';
 
 export const BUTTON_VARIANTS = [
@@ -129,7 +109,7 @@ export const BUTTON_SIZES = [
   {
     name: 'sm',
     title: 'Small',
-    className: cn('h-control-sm px-4 pointer-fine:px-2.5', BAND),
+    className: cn('h-control-sm px-4 pointer-fine:px-2.5', TOUCH_BAND),
     what: 'A button with a label where several sit close: 40px under a thumb, with a band that makes the target 44px, and 32px under a mouse.',
     uses: ['Toolbars', 'Cards', 'Row actions with a label'],
   },
@@ -138,7 +118,7 @@ export const BUTTON_SIZES = [
     title: 'Extra small',
     className: cn(
       'h-control-xs px-2.5 text-caption font-medium pointer-fine:px-2 [&_svg]:size-3.5',
-      BAND,
+      TOUCH_BAND,
     ),
     what: 'The smallest button, inline beside text: 28px everywhere, with a band that makes the target 44px tall on touch.',
     uses: ['Inline actions', 'Show more', 'A tag’s action'],
@@ -153,14 +133,14 @@ export const BUTTON_SIZES = [
   {
     name: 'icon-sm',
     title: 'Small icon',
-    className: cn('size-control-sm', BAND),
+    className: cn('size-control-sm', TOUCH_BAND),
     what: 'A smaller square for an icon alone where several sit in a row: 40px under a thumb, with a band that makes the target 44px, and 32px under a mouse. It needs an `aria-label`.',
     uses: ['Actions under a message', 'Row actions', 'Dense toolbars'],
   },
   {
     name: 'icon-xs',
     title: 'Extra small icon',
-    className: cn('size-control-xs [&_svg]:size-3.5', BAND),
+    className: cn('size-control-xs [&_svg]:size-3.5', TOUCH_BAND),
     what: 'The smallest square for an icon alone, inline beside text or in a dense desktop tool: 28px everywhere, with a band that makes the target 44px tall on touch. It needs an `aria-label`.',
     uses: ['A row’s inline action', 'A panel’s close', 'Dense toolbars'],
   },
@@ -181,11 +161,10 @@ export type ButtonSize = (typeof BUTTON_SIZES)[number]['name'];
 export type ButtonFlush = 'start' | 'end';
 
 /**
- * Pulls a button out by its own padding, so its label, or its icon, sits
- * on the content's edge, as text there does: a "Details" link in the
- * flow, or "Previous" and "Next" at a row's ends. Its wash still shows
- * around it on hover. Each size gives back exactly what it pads, under a
- * thumb and under a mouse.
+ * Pulls a button out by its own padding, so its label sits on the content's edge.
+ *
+ * Each size gives back exactly what it pads, under a thumb and under a
+ * mouse. Its wash still shows around it on hover.
  */
 export const BUTTON_FLUSH: Record<ButtonSize, Record<ButtonFlush, string>> = {
   default: {
@@ -200,12 +179,10 @@ export const BUTTON_FLUSH: Record<ButtonSize, Record<ButtonFlush, string>> = {
     start: '-ms-2.5 pointer-fine:-ms-2',
     end: '-me-2.5 pointer-fine:-me-2',
   },
-  // A square: (44 − 16) / 2 = 14px around its icon, (36 − 16) / 2 = 10px.
   icon: {
     start: '-ms-3.5 pointer-fine:-ms-2.5',
     end: '-me-3.5 pointer-fine:-me-2.5',
   },
-  // (40 − 16) / 2 = 12px, (32 − 16) / 2 = 8px.
   'icon-sm': {
     start: '-ms-3 pointer-fine:-ms-2',
     end: '-me-3 pointer-fine:-me-2',
@@ -217,7 +194,6 @@ export const BUTTON_FLUSH: Record<ButtonSize, Record<ButtonFlush, string>> = {
 const classOf = (list: ReadonlyArray<ButtonStyle>, name: string): string =>
   list.find((style) => style.name === name)?.className ?? '';
 
-/** A button's classes: the base, its variant and size, its flush edge, then the app's own. */
 export const buttonClass = (
   variant: ButtonVariant,
   size: ButtonSize,
@@ -232,13 +208,10 @@ export const buttonClass = (
     className,
   );
 
-/** A `ButtonTitle`'s first line: the name, and an icon after it. */
 export const TITLE_LINE_CLASS =
   'flex max-w-full min-w-0 items-center gap-1 text-bar';
 
-/** The name, cut short with an ellipsis before it pushes the icon off. */
 export const TITLE_TEXT_CLASS = 'min-w-0 truncate';
 
-/** The line under the name: the bar's subtitle, 12px in the muted color. */
 export const SUBTITLE_CLASS =
   'max-w-full truncate text-[12px] leading-4 font-normal text-muted-foreground';

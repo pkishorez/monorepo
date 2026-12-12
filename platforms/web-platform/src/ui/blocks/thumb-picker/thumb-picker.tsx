@@ -31,25 +31,16 @@ export type ThumbPickerProps = {
 
 /**
  * Picks from a tree of choices with two fingers: the left thumb resting
- * still while another finger swipes. It reads the touches of the Gesture
- * Zone it is drawn in, so put it in one that covers the screen. The walk
- * starts on the place `start` names, with each list on the way open;
- * nothing shows until the finger has gone `reveal` px, then the open list
- * shows near the top of the screen, clear of the thumbs, in front of the
- * list it was opened from, over the page dimmed and blurred. Each `step` px the finger goes makes
- * one move: up and down Step through a list, right opens the marked
- * choice's own choices, starting on the one last marked there in this
- * swipe, and left goes back. Lifting the finger chooses the marked
- * choice, unless it is where the swipe began or on the way to it, or
- * the picker never showed;
- * lifting the thumb first chooses nothing. A push sideways with nothing
- * to open or go back to shakes the card. A mouse never opens it.
+ * still while another finger swipes.
+ *
+ * Put it in a Gesture Zone that covers the screen. Up and down step
+ * through a list, right opens a choice, left goes back, and lifting the
+ * finger chooses; lifting the thumb first chooses nothing. A mouse never
+ * opens it.
  */
 export function ThumbPicker(props: ThumbPickerProps) {
   const [walk, setWalk] = useState<Walk>();
-  // How many Wrong Ways the card has shaken for.
   const [shakes, setShakes] = useState(0);
-  // The walk as the finger left it, ahead of the next render.
   const walking = useRef<Walk>(undefined);
   const latest = useRef(props);
   latest.current = props;
@@ -80,7 +71,6 @@ export function ThumbPicker(props: ThumbPickerProps) {
     onEnd: (lifted) => {
       const last = walking.current;
       show(undefined);
-      // Nothing is chosen that was never shown.
       if (!lifted || last === undefined || !last.shown) return;
       const { tree, start } = latest.current;
       chosen(last, tree, start)?.onSelect?.();

@@ -15,20 +15,6 @@ import {
 import { Spinner } from '../../components/spinner/index.ts';
 import { cn } from '../../foundations/index.ts';
 
-/*
- * What the Account Switcher draws, from plain data: the slot in the header,
- * and in it the "Sign in" button, the avatar of an Account still being
- * checked, or the Account menu. The menu is the Auth Worker's: on top, on
- * its own surface, the Active Account and a quiet "Sign out" for it alone;
- * then the other Accounts to switch to; then adding one, and signing out of
- * them all.
- *
- * The new UI's Menu: arrow keys, Home/End and typing a name move through
- * the items; Escape closes and focus goes back to the avatar. An action
- * stays open on its item, busy, until it is done. An Account Switch shows
- * only once it has been under way a moment: a quick one shows nothing.
- */
-
 export interface Account {
   readonly id: string;
   readonly name: string;
@@ -36,14 +22,6 @@ export interface Account {
   readonly image: string | null;
 }
 
-/**
- * The avatar's 44px target, checking or signed in, and the "Sign in"
- * button's width only when signed out: no gap beside an avatar. Its width
- * moves between the two with a short ease-out, so what sits beside it
- * glides rather than jumps; at once under reduced motion. What it holds is
- * right-aligned and clipped to it (with room for a focus ring), so the
- * button is uncovered as the slot widens.
- */
 export function Slot({
   wide,
   className,
@@ -69,7 +47,6 @@ export function SignInButton({ onClick }: { readonly onClick: () => void }) {
   );
 }
 
-/** An Account's picture, or its first letter when it has none. */
 export function Face({
   account,
   size = 'default',
@@ -86,11 +63,9 @@ export function Face({
   );
 }
 
-/** The 44px target the avatar sits in, pressed or not. */
 const TARGET =
   'relative grid size-11 shrink-0 place-items-center rounded-full outline-none transition-[scale] duration-150 ease-out touch-manipulation [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:active:scale-97';
 
-/** The Account last seen here, shown while the Auth Worker confirms it. */
 export function Remembered({ account }: { readonly account: Account }) {
   return (
     <span
@@ -103,7 +78,6 @@ export function Remembered({ account }: { readonly account: Account }) {
   );
 }
 
-/** Name and email, each on one line, cut with … and whole in a title. */
 export function Who({ account }: { readonly account: Account }) {
   return (
     <span className="min-w-0 flex-1 text-start">
@@ -123,7 +97,6 @@ export function Who({ account }: { readonly account: Account }) {
   );
 }
 
-/** Until a switch shows, a disabled item looks as it did, and does nothing. */
 const STILL = 'data-disabled:opacity-100';
 
 export interface AccountMenuProps {
@@ -164,7 +137,6 @@ export function AccountMenu({
   const disabled = working && switching?.shown !== false;
   const signingOut = busy === active.id && switching === null;
 
-  // An action done, the menu has nothing more to show; one that failed stays to say why.
   const wasWorking = useRef(working);
   useEffect(() => {
     if (wasWorking.current && !working && failed === null) setOpen(false);

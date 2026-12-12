@@ -49,51 +49,19 @@ import type { Box, Place, Point, Size } from './place.ts';
 import { useTouch } from './touch.ts';
 import type { Stage } from './touch.ts';
 
-/*
- * The gallery over the page: one item at a time on the page's
- * background, its neighbours waiting a gap away on either side.
- *
- * It opens by flying the item out of its place on the page into the
- * middle of the screen, and closes by flying it back, from wherever a
- * finger left it, turned upright on the way. Before it flies back, the
- * page is scrolled, unseen behind it, until the item's place is in view.
- * An item with no place in view, or under reduced motion, fades instead.
- * A picture cropped on the page flies as itself, its crop opening out
- * as it grows and closing again as it returns.
- *
- * Each item is laid out once, at its base size: a picture fitted to the
- * area at its own shape, anything else at the size it has on the page,
- * so it wraps and reads exactly as it does there. From then on only a
- * transform moves it. Touches are in `touch.ts`; under a mouse, the
- * wheel zooms about the pointer, a drag pans while zoomed in, a click
- * shows or hides the controls, and the arrow keys and buttons move
- * between items.
- *
- * The controls show as it opens and whenever the mouse moves, and fade
- * once it is left alone, unless the pointer or focus is on them.
- */
-
-/** Left alone this long, in ms, the controls fade. */
 const IDLE_MS = 3000;
-/** The gap between one item and the next, as they slide past, in px. */
 const GAP = 24;
-/** How far a double tap zooms in from fitted. */
 const DOUBLE = 2.5;
-/** A fling carries an item on as far as it would go in this many seconds. */
 const MOMENTUM = 0.25;
-/** Moved more than this many px, a mouse press is a drag, not a click. */
 const CLICK_PX = 4;
 
-/** How an item fades in and out when it has nowhere to fly from or to: 200ms, easing out. */
 const FADE = {
   duration: 0.2,
   ease: [...EASINGS[0].curve] as [number, number, number, number],
 };
 
-/** An item's base size, whether it is a picture, and its corners at rest. */
 type Base = Size & { readonly media: boolean; readonly corner: number };
 
-/** What has been measured: the area, the screen's width, and each near item's base. */
 type Frame = {
   readonly area: Box;
   readonly width: number;
@@ -101,19 +69,12 @@ type Frame = {
 };
 
 export type ViewerProps = {
-  /** How many items there are. */
   readonly count: number;
-  /** The item shown, or null once the gallery is closing. */
   readonly index: number | null;
-  /** An item's element on the page: where it flies from and back to. */
   readonly itemAt: (index: number) => HTMLElement | undefined;
-  /** Asks to show another item, or, with null, to close. */
   readonly onIndexChange: (index: number | null) => void;
-  /** Closed: the flight back has landed. */
   readonly onClosed: () => void;
-  /** Where an item's view is drawn, or null once its slot is gone. */
   readonly onSlot: (index: number, slot: HTMLElement | null) => void;
-  /** Where the shown item's caption is drawn. */
   readonly onCaptionSlot: (slot: HTMLElement | null) => void;
 };
 
@@ -127,7 +88,6 @@ export function Viewer({
   onCaptionSlot,
 }: ViewerProps) {
   const reduced = useReducedMotion() === true;
-  // The item shown: the one asked for, or, while closing, the last one.
   const kept = useRef(index ?? 0);
   if (index !== null) kept.current = index;
   const at = kept.current;
@@ -139,7 +99,6 @@ export function Viewer({
   const latest = useRef<Frame | null>(null);
   const leaving = useRef(false);
   const [closing, setClosing] = useState(false);
-  /** The item just moved away from, kept where it was as it slides off. */
   const [left, setLeft] = useState<{
     readonly index: number;
     readonly place: Place;
@@ -147,7 +106,6 @@ export function Viewer({
   const [moved, setMoved] = useState(false);
   const [zoomed, setZoomed] = useState(false);
 
-  // Where the shown item is, and how its crop, corners and fade are.
   const scale = useMotionValue(1);
   const turn = useMotionValue(0);
   const x = useMotionValue(0);
@@ -157,18 +115,15 @@ export function Viewer({
   const corner = useMotionValue(0);
   const opacity = useMotionValue(1);
   const clipPath = useMotionTemplate`inset(${cropY}px ${cropX}px round ${corner}px)`;
-  // How much of the background shows, and how far the row of items is slid.
   const backdrop = useMotionValue(0);
   const track = useMotionValue(0);
 
-  // 1. Measuring.
   const slots = useRef(new Map<number, HTMLElement>());
   const slotRefs = useRef(
     new Map<number, (slot: HTMLElement | null) => void>(),
   );
   const report = useRef(onSlot);
   report.current = onSlot;
-  /** A slot's ref, the same one each render, so React never swaps it. */
   const slotRef = (n: number) => {
     let ref = slotRefs.current.get(n);
     if (ref === undefined) {
@@ -214,7 +169,6 @@ export function Viewer({
     latest.current = next;
     setFrame(next);
   };
-  // After every render, and whenever a picture loads or the screen changes size.
   useLayoutEffect(measure);
 
   const area = (): Box => latest.current?.area ?? { x: 0, y: 0, w: 1, h: 1 };
@@ -225,7 +179,6 @@ export function Viewer({
     return { x: box.x + box.w / 2, y: box.y + box.h / 2 };
   };
 
-  // 2. Moving the shown item.
   const now = (): Place => ({
     scale: scale.get(),
     turn: turn.get(),
@@ -249,7 +202,6 @@ export function Viewer({
       value.set(to);
     }
   };
-  /** Springs a value there, carrying on from how fast it moves now; at once under reduced motion. */
   const spring = (value: MotionValue<number>, to: number) => {
     if (reduced) return value.jump(to);
     return animate(value, to, SPRING);
@@ -261,7 +213,6 @@ export function Viewer({
       spring(x, place.x),
       spring(y, place.y),
     ]);
-  /** Says whether it is moved and zoomed, for Reset and the cursor, once it is going to rest. */
   const note = (place: Place) => {
     setMoved(isMoved(place, base(), area()));
     setZoomed(isZoomed(place, base(), area()));
@@ -285,20 +236,13 @@ export function Viewer({
     void spring(backdrop, 1);
     note(to);
   };
-  /** How fast a swipe let the row go, in px/s, for the slide that follows it. */
   const flung = useRef<number | null>(null);
-  /**
-   * To the item before or after, at once: it is the one shown from now,
-   * and the row slides it into the middle from wherever it is, as fast
-   * as `speed`, or as it is going.
-   */
   const step = (by: -1 | 1, speed?: number) => {
     if (leaving.current) return;
     if (!canStep(by)) return settle();
     flung.current = speed ?? null;
     onIndexChange(at + by);
   };
-  /** Scaled by `ratio` about `point`, in viewport px, and kept where it may rest. */
   const zoomAt = (point: Point, ratio: number) =>
     settled(
       about(now(), ratio, 0, {
@@ -317,14 +261,12 @@ export function Viewer({
     void go(to);
     note(to);
   };
-  /** Fitted, upright and in the middle again, turning back the short way. */
   const reset = () => {
     const to = fitted(base(), area(), Math.round(turn.get() / 360) * 360);
     void go(to);
     note(to);
   };
 
-  // 3. Opening, moving to another item, and closing.
   useLayoutEffect(() => {
     measure();
     const rest = fitted(base(), area());
@@ -348,7 +290,6 @@ export function Viewer({
     void spring(cropY, 0);
     void spring(corner, base().corner);
     void spring(backdrop, 1);
-    // Once, as it opens.
   }, []);
 
   const arrived = useRef(at);
@@ -356,14 +297,9 @@ export function Viewer({
     const was = arrived.current;
     if (was === at) return;
     arrived.current = at;
-    // The item left stays as it was, zoomed or turned, as it slides off,
-    // and is fitted again once it is off the screen.
     const gone = { index: was, place: now() };
     setLeft(gone);
     const fit = () => setLeft((held) => (held === gone ? null : held));
-    // The row is moved to stay where it is on the screen with the new
-    // item in the middle, then slides home, as fast as it was going: a
-    // swipe carries on, and quick presses chain.
     const by = at - was;
     const speed = flung.current ?? track.getVelocity();
     flung.current = null;
@@ -380,7 +316,6 @@ export function Viewer({
     corner.jump(base().corner);
     setMoved(false);
     setZoomed(false);
-    // Its place on the page in view, behind the gallery, for it to fly back to.
     subjectOf(itemAt(at))?.scrollIntoView({
       block: 'nearest',
       inline: 'nearest',
@@ -413,7 +348,6 @@ export function Viewer({
     void spring(corner, cornerOf(subject) / to.place.scale);
     void spring(backdrop, 0);
     void spring(track, 0);
-    // Home once it is over its place to the half pixel, not when the spring has crept the last of the way.
     await Promise.all([
       landed(x, to.place.x, 0.5),
       landed(y, to.place.y, 0.5),
@@ -431,7 +365,6 @@ export function Viewer({
   }, [index]);
   const close = () => onIndexChange(null);
 
-  // 4. The controls, shown while it is being used.
   const [shown, setShown] = useState(true);
   const shownNow = useRef(true);
   const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -450,7 +383,6 @@ export function Viewer({
     return () => clearTimeout(idle.current);
   }, []);
   const hidden = !shown || closing ? '' : undefined;
-  /** The pointer or focus on the controls keeps them up. */
   const hold = {
     onPointerEnter: () => {
       holding.current = true;
@@ -463,7 +395,6 @@ export function Viewer({
     onFocus: () => showControls(true),
   };
 
-  // 5. Touches, the wheel, a mouse and the keys.
   const stage: Stage = {
     now,
     base: () => base(),
@@ -481,7 +412,6 @@ export function Viewer({
     settle,
     step,
     interrupt: () => {
-      // A slide still under way ends where it is going.
       if (!track.isAnimating()) return;
       track.jump(0);
       setLeft(null);
@@ -493,13 +423,12 @@ export function Viewer({
   };
   useTouch(stage, !closing);
 
-  // The wheel, or a trackpad's pinch, which comes as a wheel with Ctrl.
   const onWheel = (event: WheelEvent) => {
     event.preventDefault();
     if (leaving.current) return;
-    const lines = event.deltaMode === 1 ? 16 : 1;
+    const pxPerDelta = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
     const factor = Math.exp(
-      (-event.deltaY * lines) / (event.ctrlKey ? 100 : 400),
+      (-event.deltaY * pxPerDelta) / (event.ctrlKey ? 100 : 400),
     );
     const from = now();
     const fit = fitScale(base(), area(), from.turn);
@@ -511,7 +440,6 @@ export function Viewer({
     set(to);
     note(to);
   };
-  // The screen changed size: fitted again, or kept where it may rest.
   const onResize = () => {
     measure();
     if (leaving.current) return;
@@ -519,7 +447,6 @@ export function Viewer({
     else jump(fitted(base(), area()));
   };
 
-  // Listened to once, each calling the handler of the latest render.
   const handlers = useRef({ measure, onWheel, onResize });
   handlers.current = { measure, onWheel, onResize };
   useEffect(() => {
@@ -527,11 +454,10 @@ export function Viewer({
     if (screen === null) return;
     const loaded = () => handlers.current.measure();
     const wheeled = (event: WheelEvent) => handlers.current.onWheel(event);
-    let first = true;
+    let isInitialReport = true;
     const watch = new ResizeObserver(() => {
-      // It reports once as it starts watching, while the item is still flying in.
-      if (!first) handlers.current.onResize();
-      first = false;
+      if (!isInitialReport) handlers.current.onResize();
+      isInitialReport = false;
     });
     watch.observe(screen);
     screen.addEventListener('load', loaded, true);
@@ -552,7 +478,6 @@ export function Viewer({
     dragged: boolean;
   } | null>(null);
   const [dragging, setDragging] = useState(false);
-  /** Where a click hid the controls: a mouse moving off from there shows them again. */
   const hiddenAt = useRef<Point | null>(null);
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
@@ -598,7 +523,6 @@ export function Viewer({
     press.current = null;
     setDragging(false);
     if (held.dragged) return note(now());
-    // A click shows or hides the controls; a touch's tap is `touch.ts`'s.
     hiddenAt.current = shownNow.current ? held.at : null;
     showControls(!shownNow.current);
   };
@@ -767,7 +691,6 @@ export function Viewer({
   );
 }
 
-/** Resolves once `value` is within `within` of `to`, as it moves there. */
 const landed = (value: MotionValue<number>, to: number, within: number) =>
   new Promise<void>((resolve) => {
     if (Math.abs(value.get() - to) <= within) return resolve();
@@ -778,10 +701,6 @@ const landed = (value: MotionValue<number>, to: number, within: number) =>
     });
   });
 
-/**
- * What an item shows on the page: its one child, when it has exactly
- * one, so the item's own padding never counts; otherwise the item.
- */
 const subjectOf = (item: HTMLElement | undefined): HTMLElement | undefined =>
   item !== undefined &&
   item.childElementCount === 1 &&
@@ -792,7 +711,6 @@ const subjectOf = (item: HTMLElement | undefined): HTMLElement | undefined =>
 const isMedia = (element: Element | null | undefined): boolean =>
   element instanceof HTMLImageElement || element instanceof HTMLVideoElement;
 
-/** A picture's own size, once it has loaded. */
 const naturalOf = (element: Element | null | undefined): Size | undefined => {
   if (element instanceof HTMLImageElement && element.naturalWidth > 0)
     return { w: element.naturalWidth, h: element.naturalHeight };
@@ -801,19 +719,16 @@ const naturalOf = (element: Element | null | undefined): Size | undefined => {
   return undefined;
 };
 
-/** Its laid-out size, before any transform; none while it takes no room. */
 const sizeOf = (element: HTMLElement | undefined): Size | undefined =>
   element !== undefined && element.offsetWidth > 0 && element.offsetHeight > 0
     ? { w: element.offsetWidth, h: element.offsetHeight }
     : undefined;
 
-/** How round its corners are, in px. */
 const cornerOf = (element: HTMLElement | undefined): number =>
   element === undefined
     ? 0
     : Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
 
-/** Where it is on the screen, if it takes room and some of it is in view. */
 const visibleBox = (element: HTMLElement | undefined): Box | null => {
   if (element === undefined || !element.isConnected) return null;
   const box = element.getBoundingClientRect();

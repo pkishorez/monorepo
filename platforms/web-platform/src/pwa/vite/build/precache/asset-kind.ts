@@ -15,7 +15,6 @@ const extensionOf = (path: string): string => {
   return dot > slash ? path.slice(dot).toLowerCase() : '';
 };
 
-/** Scripts, styles and fonts: what the App Shell needs to boot. */
 export const isDefaultAsset = (path: string): boolean =>
   DEFAULT_EXTENSIONS.has(extensionOf(path));
 

@@ -1,11 +1,3 @@
-/*
- * Every token the new UI has, under shadcn's names. A Swatch is one color as a
- * person thinks of it: a fill, and the token for text on it when it has
- * one, with what it is and where it is used. This list is the source:
- * each theme in `themes/` gives every name here a value, and `tokens.css`
- * is generated from both.
- */
-
 /** One color: its token, the token for text on it, what it is and where it goes. */
 export type Swatch = {
   readonly title: string;
@@ -13,15 +5,17 @@ export type Swatch = {
   readonly token: string;
   /** The token for text drawn on this one, when it is a surface. */
   readonly text?: string;
-  /** For a line: the surface it is drawn on. The page when left out. */
+  /** For a line, the surface it is drawn on, the page when left out. */
   readonly surface?: string;
   readonly what: string;
   readonly uses: ReadonlyArray<string>;
 };
 
 /**
- * Swatches read together. `fill` is a surface, `line` an edge or ring,
- * `series` a chart color and `radius` the corner size.
+ * Swatches read together.
+ *
+ * `fill` is a surface, `line` an edge or ring, `series` a chart color and
+ * `radius` the corner size.
  */
 export type TokenGroup = {
   readonly title: string;

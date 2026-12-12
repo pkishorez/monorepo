@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeBrowser } from '../../../../../../test/pwa/fake-browser.js';
 import { DisplayMode } from '../index.js';
 
-// Each run builds a fresh service, as a fresh page would.
 const run = <A, E, R>(program: Effect.Effect<A, E, R>, layer: Layer.Layer<R>) =>
   Effect.runPromise(
     Effect.scoped(program.pipe(Effect.provide(layer))) as Effect.Effect<A, E>,

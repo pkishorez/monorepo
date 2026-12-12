@@ -8,7 +8,6 @@ import type { BuildVersion } from './build-version.js';
 
 const DEV_BUILD_ID = BuildId.make('dev');
 
-/** 180×180 if listed, else the first non-maskable PNG. iOS ignores maskable art. */
 const appleTouchIconOf = (manifest: WebAppManifest): string | null => {
   const icons = manifest.icons ?? [];
   const exact = icons.find((icon) =>
@@ -22,14 +21,6 @@ const appleTouchIconOf = (manifest: WebAppManifest): string | null => {
   return (exact ?? png)?.src ?? null;
 };
 
-/**
- * Default export of `virtual:web-platform/pwa/client` for one environment.
- * The client environment never knows the Build ID (it builds first); the
- * server environment gets it once the client build has produced it, and
- * `dev` while serving. The build's commit and time go to the server
- * environment too, so they reach the page only through its meta tags and
- * always describe the build that rendered it.
- */
 export const clientBuildInfo = (
   config: ResolvedPwaConfig,
   context: {

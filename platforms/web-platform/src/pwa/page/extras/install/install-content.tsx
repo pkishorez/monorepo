@@ -21,7 +21,6 @@ export const IosSteps = (): ReactNode => (
   </ol>
 );
 
-/** The primary action last; the Button is a thumb's size on touch. */
 export const InstallActions = (props: {
   readonly manual: boolean;
   readonly onInstall: () => void;

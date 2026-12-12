@@ -1,14 +1,6 @@
 import { header } from '../shared/index.ts';
 import { LAYERS, STACK } from './layers.ts';
 
-/*
- * `layers.css`, rendered from the layer list: a Tailwind utility for
- * each layer above the page, `z-sticky`, `z-overlay` and `z-lifted`, and
- * `z-stack` for a pile inside a component. The page needs none. They are utilities, not theme values, so
- * they exist only where a class names them and never reach the deprecated
- * UI's own z-index classes.
- */
-
 const HEADER = header({
   from: 'layers.ts',
   test: 'layers',

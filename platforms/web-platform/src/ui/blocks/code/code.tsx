@@ -10,25 +10,16 @@ import {
 } from './highlight/index.ts';
 import { COPY_CLASS, PRE_CLASS } from './styles.ts';
 
-/*
- * Source, highlighted: a quiet filled box, its words in the colors of
- * what they are, and a way to copy it at its top end. It is drawn plain
- * first, and highlighted once it comes near the screen and has finished
- * arriving, its language's parser fetched the first time code in it is
- * drawn. A language it doesn't know stays plain. One newline at its end
- * is the end of its last line, not a line of its own.
- */
-
 export type CodeProps = {
   /** The source. */
   readonly children: string;
-  /** Its language: a name, an extension, or a file's name. Plain without one. */
+  /** Its language, a name, an extension or a file's name; plain without one. */
   readonly language?: string | undefined;
   /** Still arriving: shown plain until it ends, so it is parsed once. */
   readonly streaming?: boolean;
-  /** Whether a button copies it. On by default. */
+  /** Whether a button copies it, on by default. */
   readonly copy?: boolean;
-  /** For placing it only. Added last. */
+  /** For placing it only, added last. */
   readonly className?: string;
 };
 

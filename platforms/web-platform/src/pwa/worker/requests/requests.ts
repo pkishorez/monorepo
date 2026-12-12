@@ -9,12 +9,6 @@ import { handleRuntimeCache } from './strategies/index.js';
 
 type Handler = Effect.Effect<Response, Error, GlobalScope | KeepAlive>;
 
-/**
- * Decides synchronously (so `respondWith` can be called in time) who answers
- * a request. None means the browser fetches it as if there were no worker.
- * Order: only GET over http(s); `neverCache` bypasses everything;
- * navigations; Precache entries; Runtime Cache rules.
- */
 export const makeFetchRouter = (info: WorkerBuildInfo, origin: string) => {
   const precached = precachedUrls(info, origin);
   return (request: Request): Option.Option<Handler> => {

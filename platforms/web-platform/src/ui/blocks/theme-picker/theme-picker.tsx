@@ -26,22 +26,14 @@ import {
   TITLE_CLASS,
 } from './styles.ts';
 
-/*
- * A button that opens the themes to pick from, each a row with a small
- * window of the app in that theme, its name, and whether it is light or
- * dark, the one shown ticked. A pick shows at once and shuts the panel. It holds no theme
- * itself: give it the one shown and what to do with a pick, such as an
- * app's `useTheme().setTheme`.
- */
-
 export interface ThemePickerProps<Picked extends Theme> {
   /** The theme shown now, which may be one not on offer. */
   readonly value: Theme;
   /** Called with the theme picked, one of `themes`. */
   readonly onValueChange: (theme: Picked) => void;
-  /** The themes on offer, in this order. Default: every theme. */
+  /** The themes on offer, in this order; every theme by default. */
   readonly themes?: ReadonlyArray<Picked>;
-  /** The button's name for screen readers. Default: "Theme". */
+  /** The button's name for screen readers, "Theme" by default. */
   readonly label?: string;
   /** Added last to the button's classes. */
   readonly className?: string;
@@ -113,7 +105,6 @@ export function ThemePicker<Picked extends Theme = Theme>({
   );
 }
 
-/** A small window of the app in `theme`: its background, sidebar, color and ink. */
 function Preview({ theme }: { readonly theme: Theme }) {
   const { scheme, values } = definitionOf(theme);
   return (

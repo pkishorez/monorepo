@@ -6,12 +6,6 @@ import { isBrowser } from '../../kit/dom-events.js';
 const hasServiceWorkerApi = (): boolean =>
   isBrowser() && 'serviceWorker' in navigator;
 
-/**
- * Registers `swUrl`. `updateViaCache: 'none'` makes every update check hit
- * the network. None when unsupported or refused, and when disabled (Kill
- * Switch, dev without `dev: true`): then any registration of `swUrl` left
- * from an earlier build or dev session is removed, with the PWA's caches.
- */
 export const register = (
   config: ClientBuildInfo,
 ): Effect.Effect<Option.Option<ServiceWorkerRegistration>> => {

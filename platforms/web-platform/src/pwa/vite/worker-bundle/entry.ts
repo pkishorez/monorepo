@@ -3,10 +3,6 @@ import { resolve } from 'node:path';
 
 export const DEFAULT_ENTRY_ID = 'virtual:web-platform/pwa/default-entry';
 
-/**
- * The built-in entry: imports each plugin's default export, then starts the
- * worker with them, in the order given.
- */
 export const defaultEntrySource = (plugins: ReadonlyArray<string>): string => {
   const imports = plugins.map(
     (specifier, index) =>
@@ -20,12 +16,6 @@ ${imports.join('')}runServiceWorker({ plugins: [${names}] });
 
 const APP_ENTRY = 'src/sw.ts';
 
-/**
- * The worker entry: the `worker` option, else the app's `src/sw.ts`, else the
- * built-in entry. A configured entry that does not exist is an error, and so
- * are `plugins` (given, or a plugin package's worker half) beside an entry of
- * the app's own, which starts its plugins itself.
- */
 export const resolveWorkerEntry = (
   root: string,
   worker: string | null,

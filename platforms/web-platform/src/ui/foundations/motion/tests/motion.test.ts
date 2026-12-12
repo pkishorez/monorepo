@@ -2,13 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DURATIONS, EASINGS, exitOf, renderMotionCss } from '../index.ts';
 
-/*
- * The TypeScript is the source and `motion.css` is made from it. The
- * durations keep the rules they were chosen by: product UI stays within
- * 100 to 300ms, a page within 400ms, and an exit is quicker than its
- * entrance.
- */
-
 const onDisk = () =>
   readFileSync(new URL('../motion.css', import.meta.url), 'utf8');
 

@@ -17,41 +17,35 @@ import {
   useState,
 } from 'react';
 
-/** The share of the row's width past which letting go commits. */
-const COMMIT_AT = 0.4;
-/** A flick this fast, in px/s, commits however short. */
-const FLICK = 650;
+const COMMIT_SHARE_OF_WIDTH = 0.4;
+const FLICK_PX_PER_S = 650;
 
-// Home: settles without a wobble. Out: carries the finger's speed away.
-const HOME = { type: 'spring', visualDuration: 0.3, bounce: 0.15 } as const;
-const OUT = {
+const SPRING_HOME = {
+  type: 'spring',
+  visualDuration: 0.3,
+  bounce: 0.15,
+} as const;
+const SPRING_OUT = {
   type: 'spring',
   visualDuration: 0.22,
   bounce: 0,
-  // Done once out of sight, not when the spring's tail comes to rest.
   restDelta: 2,
   restSpeed: 200,
 } as const;
-// The gap it leaves closes, and the row fades with it: on screen already,
-// so it eases in and out. It starts while the row is still going.
-const CLOSE = { duration: 0.24, ease: [0.65, 0, 0.35, 1] } as const;
-/** How far into its way out, in ms, the gap starts closing. */
-const OVERLAP = 90;
+const CLOSE_GAP = { duration: 0.24, ease: [0.65, 0, 0.35, 1] } as const;
+const CLOSE_GAP_AFTER_MS = 90;
 const POP = { type: 'spring', duration: 0.3, bounce: 0.4 } as const;
 
-/**
- * Under reduced motion it jumps where it would move: read as it moves, in
- * the browser only. A render reads it through `useReducedMotion`.
- */
-const still = () =>
+const reducedMotionNow = () =>
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
 export type SwipeRowProps = {
   /**
-   * Runs once the row has slid out and its gap has closed. The row stays
-   * gone: take it out of the list here. To bring it back, as when what it
-   * did was refused, draw it with a new `key`: it starts afresh.
+   * Runs once the row has slid out and its gap has closed.
+   *
+   * The row stays gone: take it out of the list here. To bring it back, as
+   * when what it did was refused, draw it with a new `key`.
    */
   readonly onSwipe: () => void;
   /** Which way the finger goes: left by default. */
@@ -68,16 +62,14 @@ export type SwipeRowProps = {
 };
 
 /**
- * A row that one finger swipes aside. It follows the finger and, behind it,
- * shows what letting go does; past 40% of its width, or on a fast flick, it
- * arms, with a buzz, and letting go slides it out, closes the
- * gap it leaves and then calls `onSwipe`. Coming back short springs it home.
- * Under reduced motion it jumps home, and goes at once.
- * Swipes the other way, and up and down, are left to whatever is around it,
- * such as a sidebar or the list's scroll. A mouse never swipes it.
+ * A row that one finger swipes aside.
+ *
+ * Past 40% of its width, or on a fast flick, it arms with a buzz, and
+ * letting go slides it out, closes its gap and calls `onSwipe`. Swipes the
+ * other way, and up and down, are left to what is around it. A mouse never
+ * swipes it.
  */
 export function SwipeRow(props: SwipeRowProps) {
-  // The row is a Gesture Zone of its own, so its Swipe hears only it.
   const zone = useRef<HTMLDivElement>(null);
   return (
     <GestureZone
@@ -107,7 +99,6 @@ function Swiped(
   const latest = useRef({ props, sign });
   latest.current = { props, sign };
 
-  // The distance to commit follows the row's width as it changes.
   useLayoutEffect(() => {
     const element = props.zone.current;
     if (element === null) return;
@@ -119,25 +110,23 @@ function Swiped(
     return () => observer.disconnect();
   }, [props.zone]);
 
-  const home = () => (still() ? x.jump(0) : void animate(x, 0, HOME));
-  // Out the way it went, carrying the finger's speed, the gap closing and
-  // the row fading as it goes, one motion rather than two; under reduced
-  // motion it is gone at once.
+  const home = () =>
+    reducedMotionNow() ? x.jump(0) : void animate(x, 0, SPRING_HOME);
   const leave = async (velocity: number) => {
     const { props, sign } = latest.current;
     const element = props.zone.current;
-    if (element !== null && !still()) {
+    if (element !== null && !reducedMotionNow()) {
       const out = animate(x, sign * element.offsetWidth, {
-        ...OUT,
+        ...SPRING_OUT,
         velocity: sign * velocity,
       });
-      await new Promise((go) => setTimeout(go, OVERLAP));
+      await new Promise((go) => setTimeout(go, CLOSE_GAP_AFTER_MS));
       await Promise.all([
         out,
         animate(
           element,
           { height: [element.offsetHeight, 0], opacity: [1, 0] },
-          CLOSE,
+          CLOSE_GAP,
         ),
       ]);
     }
@@ -146,7 +135,10 @@ function Swiped(
   const swipe = useSwipe({
     enabled,
     direction,
-    commit: { distance: width * COMMIT_AT, velocity: FLICK },
+    commit: {
+      distance: width * COMMIT_SHARE_OF_WIDTH,
+      velocity: FLICK_PX_PER_S,
+    },
     onCommit: ({ velocity }) => void leave(velocity),
     onCancel: home,
   });
@@ -189,8 +181,6 @@ function Swiped(
           )}
         </motion.span>
       </motion.div>
-      {/* `data-swiping` while a finger moves it: a pressed look inside
-          can step aside for it. */}
       <motion.div
         style={{ x }}
         data-swiping={swipe.state === 'tracking' || undefined}

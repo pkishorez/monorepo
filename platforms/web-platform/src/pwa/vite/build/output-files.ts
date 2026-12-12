@@ -3,7 +3,6 @@ import { join, relative, sep } from 'node:path';
 import type { Rolldown } from 'vite';
 import type { OutputFile } from './precache/index.js';
 
-/** Every file under `dir` (none when it does not exist), paths relative with `/`. */
 export const readTree = async (dir: string): Promise<OutputFile[]> => {
   const entries = await readdir(dir, {
     recursive: true,
@@ -27,7 +26,6 @@ export const readTree = async (dir: string): Promise<OutputFile[]> => {
 
 const encoder = new TextEncoder();
 
-/** The files a Rolldown bundle is about to write. */
 export const bundleFiles = (bundle: Rolldown.OutputBundle): OutputFile[] =>
   Object.values(bundle).map((file) => ({
     path: file.fileName,
@@ -39,7 +37,6 @@ export const bundleFiles = (bundle: Rolldown.OutputBundle): OutputFile[] =>
           : file.source,
   }));
 
-/** `later` wins over `earlier` for the same path, as a bundle output overwrites a public file. */
 export const overlay = (
   earlier: ReadonlyArray<OutputFile>,
   later: ReadonlyArray<OutputFile>,

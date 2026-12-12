@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -15,16 +14,6 @@ import {
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-/*
- * A Drawer is a sheet from the bottom on a phone, with a bar at its top,
- * and a dialog box in the middle of the screen on anything else. Either
- * way it is named by its title, and off limits to any Gesture Zone
- * around it.
- */
-
-// What jsdom lacks and UI SDK asks for: media queries, answered as a
-// phone or as a desktop would, running animations, of which there are
-// none, scrolling, and watching sizes and what is in view.
 let phone = false;
 window.matchMedia = (query: string) =>
   ({
@@ -91,7 +80,6 @@ const draw = () =>
     ),
   );
 
-// Opens it from its trigger, and waits for UI SDK to load what moves a sheet.
 const open = async () => {
   await act(async () => {
     document.querySelector<HTMLElement>('button[aria-haspopup]')?.click();
@@ -122,7 +110,6 @@ describe('Drawer', () => {
     phone = true;
     draw();
     await open();
-    // The phone is turned on its side, and is a phone no more.
     phone = false;
     draw();
     expect(slot('drawer-content')?.hasAttribute('data-open')).toBe(true);

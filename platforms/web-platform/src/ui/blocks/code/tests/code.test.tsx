@@ -1,16 +1,9 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Code, Diff } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Code draws source in a quiet box with a way to copy it, highlighted
- * once on screen and finished; Diff draws a change a row per line, each
- * marked and numbered.
- */
 
 let host: HTMLDivElement;
 let root: Root;

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +10,6 @@ import type { ContextMenuProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-// What jsdom lacks and UI SDK asks for.
 window.matchMedia ??= (query: string) =>
   ({
     matches: query.includes('pointer: coarse'),
@@ -65,7 +63,6 @@ const area = () =>
 const thing = () => host.querySelector('button')!;
 const menu = () => document.querySelector('[data-slot="menu-content"]');
 
-// jsdom has no PointerEvent: a MouseEvent with a pointer id stands in.
 const touch = (type: string, x = 20) =>
   act(() => {
     const event = new MouseEvent(type, {

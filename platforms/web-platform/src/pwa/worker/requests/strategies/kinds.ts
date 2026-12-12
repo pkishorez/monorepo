@@ -14,7 +14,6 @@ type Strategy = (
   networkTimeoutMs: number | undefined,
 ) => Effect.Effect<Response, Error, GlobalScope | KeepAlive>;
 
-/** Fetches and saves a copy; the caller gets the original. */
 const fetchAndSave = (request: Request, store: CacheStore) =>
   Effect.tap(fetchNetwork(request), (response) =>
     store.put(request, response.clone()),

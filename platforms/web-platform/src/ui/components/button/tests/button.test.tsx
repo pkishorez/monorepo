@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -12,12 +11,6 @@ import {
 import type { ButtonProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-/*
- * Button draws UI SDK's button in the tokens: each variant and size its
- * own classes, an app's class last and winning, and UI SDK's states on
- * the element, where the classes read them.
- */
 
 let host: HTMLDivElement;
 let root: Root;
@@ -58,7 +51,6 @@ describe('Button', () => {
     const drawn = classes(draw({ children: 'Save' }));
     expect(drawn).toContain('bg-primary');
     expect(drawn).toContain('h-control');
-    // Touch keeps its padding; a mouse takes shadcn's.
     expect(drawn).toContain('px-5');
     expect(drawn).toContain('pointer-fine:px-2.5');
   });
@@ -136,7 +128,6 @@ describe('Button', () => {
     );
     expect(end).toContain('-me-3');
     expect(end).toContain('pointer-fine:-me-2');
-    // Every size gives back its padding at both pointers.
     for (const size of BUTTON_SIZES) {
       const padding = size.className.match(/(?<![:\w-])px-([\d.]+)/)?.[1];
       if (padding !== undefined)

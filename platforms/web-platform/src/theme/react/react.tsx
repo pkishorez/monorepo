@@ -9,15 +9,8 @@ import { isTheme } from '../model/index.ts';
 import { themeScript } from '../script/script.ts';
 import { NAMES } from '../script/runtime.ts';
 
-/*
- * The theme for React: `Script` puts the runtime in the head, and
- * `useTheme` reads what it put on `<html>` and asks it to switch. Neither
- * touches a cookie or a listener: the runtime keeps the theme, so a page
- * with no React keeps it the same way.
- */
-
 export interface ThemeOptions {
-  /** The theme shown until one is picked. Default: `light`. */
+  /** The theme shown until one is picked, `light` by default. */
   readonly defaultTheme?: Theme;
 }
 
@@ -44,8 +37,10 @@ const setTheme = (theme: Theme): void => {
 };
 
 /**
- * An app's theme. Put its `Script` in the Document's head (`document()`
- * does), and read or switch it with `useTheme` anywhere below.
+ * An app's theme.
+ *
+ * Put its `Script` in the Document's head (`document()` does), and read or
+ * switch it with `useTheme` anywhere below.
  */
 export function createTheme(options: ThemeOptions = {}) {
   const fallback = options.defaultTheme ?? 'light';
@@ -58,17 +53,11 @@ export function createTheme(options: ThemeOptions = {}) {
     return isTheme(theme) ? theme : fallback;
   };
 
-  /** The theme shown now, and how to switch it. The default on the server. */
   function useTheme(): ThemeState {
     const theme = useSyncExternalStore(subscribe, shown, () => fallback);
     return { theme, scheme: schemeOf(theme), setTheme };
   }
 
-  /**
-   * For the Document's head: the theme color until the runtime sets it,
-   * and the runtime. React is told to expect what it puts on `<html>`,
-   * through `suppressHydrationWarning`.
-   */
   function Script() {
     return (
       <>
