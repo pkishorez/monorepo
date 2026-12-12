@@ -1,4 +1,4 @@
-import { Effect, Layer } from 'effect';
+import { Layer } from 'effect';
 import { DeskIsland } from '@hybrid/desk-island';
 import { LiveActivity } from '@hybrid/live-activity';
 import { LiveUpdate } from '@hybrid/live-update';
@@ -20,8 +20,8 @@ import './styles.css';
 
 const layer = Layer.mergeAll(
   Api.layer,
-  Layer.unwrap(Effect.sync(() => BackgroundDownload.layer)),
-  Layer.unwrap(Effect.sync(() => BackgroundSync.layer)),
+  BackgroundDownload.layer,
+  BackgroundSync.layer,
   Haptics.layer,
   Location.layer,
   Notifications.layer,

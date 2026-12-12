@@ -13,7 +13,7 @@ import { ARGUMENT, CALL, EVENT } from '../contract/index.ts';
 import type { ShellArgument } from '../contract/index.ts';
 import { appLinks } from './links.ts';
 import { offlinePage } from './offline.ts';
-import { desktopOs, pluginHost } from './plugins.ts';
+import { desktopOs, isPermissionAllowed, pluginHost } from './plugins.ts';
 
 export interface StartOptions {
   readonly shell: ShellConfig;
@@ -111,13 +111,20 @@ const showOfflinePageWhenUnreachable = (
   );
 };
 
-const grantPermissionsOnlyTo = (site: Site) => {
+const grantPermissionsOnlyTo = (
+  site: Site,
+  allowed: ReadonlyArray<string> | undefined,
+) => {
   session.defaultSession.setPermissionRequestHandler(
-    (_contents, _permission, callback, details) =>
-      callback(site.holds(details.requestingUrl)),
+    (_contents, permission, callback, details) =>
+      callback(
+        site.holds(details.requestingUrl) &&
+          isPermissionAllowed(permission, allowed),
+      ),
   );
   session.defaultSession.setPermissionCheckHandler(
-    (_contents, _permission, requestingOrigin) => site.holds(requestingOrigin),
+    (_contents, permission, requestingOrigin) =>
+      site.holds(requestingOrigin) && isPermissionAllowed(permission, allowed),
   );
 };
 
@@ -165,10 +172,10 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
     };
     const created = new BrowserWindow({
       title: shell.name,
-      width: 1200,
-      height: 820,
-      minWidth: 360,
-      minHeight: 480,
+      width: shell.desktop?.width ?? 1200,
+      height: shell.desktop?.height ?? 820,
+      minWidth: shell.desktop?.minWidth ?? 360,
+      minHeight: shell.desktop?.minHeight ?? 480,
       show: false,
       webPreferences: {
         preload,
@@ -196,8 +203,16 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
     if (window === undefined || window.isDestroyed()) open();
   });
 
+  let quitting = false;
+  app.on('before-quit', (event) => {
+    if (quitting || host === undefined) return;
+    quitting = true;
+    event.preventDefault();
+    void host.dispose().finally(() => app.quit());
+  });
+
   void app.whenReady().then(() => {
-    grantPermissionsOnlyTo(site);
+    grantPermissionsOnlyTo(site, shell.desktop?.permissions);
     host = pluginHost({
       shell,
       os,

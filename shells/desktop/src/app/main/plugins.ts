@@ -34,6 +34,21 @@ export const answerOf = (error: unknown): DesktopAnswer => {
   };
 };
 
+export const DEFAULT_PERMISSIONS: ReadonlyArray<string> = [
+  'notifications',
+  'geolocation',
+  'clipboard-read',
+  'clipboard-sanitized-write',
+  'media',
+  'fullscreen',
+  'pointerLock',
+];
+
+export const isPermissionAllowed = (
+  permission: string,
+  allowed: ReadonlyArray<string> = DEFAULT_PERMISSIONS,
+): boolean => allowed.includes(permission);
+
 export interface PluginHostOptions {
   readonly shell: ShellConfig;
   readonly os: DesktopOs;
@@ -47,6 +62,14 @@ export interface PluginHostOptions {
 
 export const pluginHost = (options: PluginHostOptions) => {
   const made = new Map<string, Readonly<Record<string, unknown>>>();
+  const quitListeners = new Set<() => void | Promise<void>>();
+  const onQuit: DesktopContext['onQuit'] = (listener) => {
+    quitListeners.add(listener);
+    return () => {
+      quitListeners.delete(listener);
+    };
+  };
+
   for (const plugin of options.plugins) {
     if (plugin.os !== undefined && !plugin.os.includes(options.os)) continue;
     if (made.has(plugin.name))
@@ -62,6 +85,7 @@ export const pluginHost = (options: PluginHostOptions) => {
         dataDir,
         emit: (event, data) => options.emit(plugin.name, event, data),
         onOpenUrl: options.onOpenUrl,
+        onQuit,
         focus: options.focus,
       }) as Readonly<Record<string, unknown>>,
     );
@@ -105,5 +129,11 @@ export const pluginHost = (options: PluginHostOptions) => {
     }
   };
 
-  return { names: [...made.keys()], call };
+  const dispose = async (): Promise<void> => {
+    const listeners = [...quitListeners];
+    quitListeners.clear();
+    await Promise.allSettled(listeners.map((listener) => listener()));
+  };
+
+  return { names: [...made.keys()], call, dispose };
 };

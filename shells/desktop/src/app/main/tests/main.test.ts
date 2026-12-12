@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { desktopPlugin } from '../../../plugin/index.ts';
 import { appLinks } from '../links.ts';
-import { answerOf, desktopOs, pluginHost } from '../plugins.ts';
+import {
+  answerOf,
+  DEFAULT_PERMISSIONS,
+  desktopOs,
+  isPermissionAllowed,
+  pluginHost,
+} from '../plugins.ts';
 
 const shell = {
   id: 'app.example.notes',
@@ -111,6 +117,39 @@ describe('the plugin host', () => {
       code: undefined,
       message: 'nope',
     });
+  });
+
+  it('runs each plugin onQuit cleanup once when disposed', async () => {
+    const cleaned = vi.fn();
+    const skipped = vi.fn();
+    const cleaner = desktopPlugin('Cleaner', ({ onQuit }) => {
+      onQuit(cleaned);
+      const stop = onQuit(skipped);
+      stop();
+      return {};
+    });
+    const made = pluginHost({
+      shell,
+      os: 'macos',
+      origin: 'https://notes.example.app',
+      dataRoot: mkdtempSync(join(tmpdir(), 'desktop-host-')),
+      plugins: [cleaner],
+      emit: vi.fn(),
+      onOpenUrl: () => () => undefined,
+      focus: () => undefined,
+    });
+    await made.dispose();
+    await made.dispose();
+    expect(cleaned).toHaveBeenCalledOnce();
+    expect(skipped).not.toHaveBeenCalled();
+  });
+
+  it('restricts granted permissions to an explicit allowlist', () => {
+    expect(DEFAULT_PERMISSIONS).toContain('notifications');
+    expect(isPermissionAllowed('notifications')).toBe(true);
+    expect(isPermissionAllowed('hid')).toBe(false);
+    expect(isPermissionAllowed('hid', ['hid'])).toBe(true);
+    expect(isPermissionAllowed('notifications', [])).toBe(false);
   });
 });
 

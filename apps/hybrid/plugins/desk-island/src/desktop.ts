@@ -40,64 +40,72 @@ export const islandPage = ({ title, endsAt }: Timer) => `<!doctype html>
   document.querySelector('button').addEventListener('click', () => { document.title = '${CLICKED_TITLE}:' + Date.now(); });
 </script>`;
 
-export default desktopPlugin<DeskIslandPlugin>(PLUGIN_NAME, ({ focus }) => {
-  let island: BrowserWindow | undefined;
-  let goes: ReturnType<typeof setTimeout> | undefined;
+export default desktopPlugin<DeskIslandPlugin>(
+  PLUGIN_NAME,
+  ({ focus, onQuit }) => {
+    let island: BrowserWindow | undefined;
+    let goes: ReturnType<typeof setTimeout> | undefined;
 
-  const end = () => {
-    clearTimeout(goes);
-    if (island !== undefined && !island.isDestroyed()) island.close();
-    island = undefined;
-  };
+    const end = () => {
+      clearTimeout(goes);
+      if (island !== undefined && !island.isDestroyed()) island.close();
+      island = undefined;
+    };
 
-  const start = (timer: Timer) => {
-    end();
-    const { workArea } = screen.getDisplayNearestPoint(
-      screen.getCursorScreenPoint(),
-    );
-    const shown = new BrowserWindow({
-      width: WIDTH,
-      height: HEIGHT,
-      x: Math.round(workArea.x + (workArea.width - WIDTH) / 2),
-      y: workArea.y + TOP,
-      frame: false,
-      transparent: true,
-      backgroundColor: '#00000000',
-      hasShadow: false,
-      resizable: false,
-      movable: false,
-      minimizable: false,
-      maximizable: false,
-      fullscreenable: false,
-      focusable: false,
-      skipTaskbar: true,
-      alwaysOnTop: true,
-      show: false,
-      webPreferences: {
-        sandbox: true,
-        contextIsolation: true,
-        nodeIntegration: false,
-      },
-    });
-    shown.setAlwaysOnTop(true, 'screen-saver');
-    shown.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-    shown.once('ready-to-show', () => shown.showInactive());
-    shown.on('page-title-updated', (event, title) => {
-      event.preventDefault();
-      if (title.startsWith(`${CLICKED_TITLE}:`)) focus();
-    });
-    shown.on('closed', () => {
-      if (island === shown) island = undefined;
-    });
-    island = shown;
-    goes = setTimeout(end, Math.max(0, timer.endsAt - Date.now()) + LINGER_MS);
-    return shown.loadURL(
-      `data:text/html;charset=utf-8,${encodeURIComponent(islandPage(timer))}`,
-    );
-  };
+    onQuit(end);
 
-  return {
-    start: (timer: Timer) => start(timer),
-    end: () => Promise.resolve(end()),
-  };
-});
+    const start = (timer: Timer) => {
+      end();
+      const { workArea } = screen.getDisplayNearestPoint(
+        screen.getCursorScreenPoint(),
+      );
+      const shown = new BrowserWindow({
+        width: WIDTH,
+        height: HEIGHT,
+        x: Math.round(workArea.x + (workArea.width - WIDTH) / 2),
+        y: workArea.y + TOP,
+        frame: false,
+        transparent: true,
+        backgroundColor: '#00000000',
+        hasShadow: false,
+        resizable: false,
+        movable: false,
+        minimizable: false,
+        maximizable: false,
+        fullscreenable: false,
+        focusable: false,
+        skipTaskbar: true,
+        alwaysOnTop: true,
+        show: false,
+        webPreferences: {
+          sandbox: true,
+          contextIsolation: true,
+          nodeIntegration: false,
+        },
+      });
+      shown.setAlwaysOnTop(true, 'screen-saver');
+      shown.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+      shown.once('ready-to-show', () => shown.showInactive());
+      shown.on('page-title-updated', (event, title) => {
+        event.preventDefault();
+        if (title.startsWith(`${CLICKED_TITLE}:`)) focus();
+      });
+      shown.on('closed', () => {
+        if (island === shown) island = undefined;
+      });
+      island = shown;
+      goes = setTimeout(
+        end,
+        Math.max(0, timer.endsAt - Date.now()) + LINGER_MS,
+      );
+      return shown.loadURL(
+        `data:text/html;charset=utf-8,${encodeURIComponent(islandPage(timer))}`,
+      );
+    };
+
+    return {
+      start: (timer: Timer) => start(timer),
+      end: () => Promise.resolve(end()),
+    };
+  },
+);

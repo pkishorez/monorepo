@@ -27,8 +27,27 @@ describe('defineShell', () => {
     [{ url: 'http://notes.example.app' }, /https/],
     [{ build: 0 }, /build/],
     [{ minBuild: 4 }, /minBuild/],
+    [{ updateUrl: 'http://notes.example.app/download' }, /updateUrl/],
+    [{ desktop: { width: 0 } }, /desktop\.width/],
   ])('refuses %o', (change, message) => {
     expect(() => defineShell({ ...valid, ...change })).toThrow(message);
+  });
+
+  it('accepts optional icon, updateUrl, and desktop settings', () => {
+    const full = {
+      ...valid,
+      icon: 'public/icon.icns',
+      updateUrl: 'https://notes.example.app/download',
+      desktop: {
+        width: 1400,
+        height: 900,
+        minWidth: 400,
+        minHeight: 500,
+        permissions: ['notifications'],
+        category: 'public.app-category.productivity',
+      },
+    };
+    expect(defineShell(full)).toBe(full);
   });
 });
 

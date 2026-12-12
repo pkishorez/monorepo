@@ -41,7 +41,12 @@
   "kestack": {
     "plugin": {
       "worker": "./worker",
-      "desktop": "./desktop"
+      "desktop": "./desktop",
+      "android": {
+        "permissions": [
+          "android.permission.POST_NOTIFICATIONS"
+        ]
+      }
     }
   },
   "exports": {

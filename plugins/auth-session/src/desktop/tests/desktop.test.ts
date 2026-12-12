@@ -24,6 +24,7 @@ const make = () => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    onQuit: () => () => undefined,
     focus,
   });
   const openUrl = (url: string) => {

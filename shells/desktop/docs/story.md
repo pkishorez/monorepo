@@ -57,8 +57,9 @@ The page comes from the network, so it gets as little as it can:
 - The window stays on the site. A link elsewhere opens in the system browser.
   Only the site's own pages, and files the page made itself (`blob:`), open in
   a plain window of their own.
-- Only the site is granted permissions, both when a page asks for one and when
-  it checks if it has one.
+- Only an allowlist of permissions (configurable via `shell.desktop.permissions`)
+  is granted, and only to the site's own origin, both when a page asks for one
+  and when it checks if it has one.
 
 ## Why it does what it does
 

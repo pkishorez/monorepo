@@ -1,4 +1,4 @@
 export { installedBuild, shellBehind } from './installed.ts';
 export { ShellUpdate } from './shell-update.tsx';
 
-export type { ShellConfig } from './config.ts';
+export type { DesktopShellConfig, ShellConfig } from './config.ts';

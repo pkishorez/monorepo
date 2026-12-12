@@ -24,6 +24,7 @@
     "bin/",
     "dist/",
     "README.md",
+    "SKILL.md",
     "LICENSE"
   ],
   "exports": {

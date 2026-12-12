@@ -41,7 +41,9 @@ layer: Layer.mergeAll(
 ```
 
 ```sh
-pnpm kestack-mobile sync     # iOS and Android, after `cap add ios` / `cap add android`
+pnpm kestack-mobile init     # first time: cap add ios/android, patch native files, sync
+pnpm kestack-mobile patch    # idempotently add sign-in scheme, App-Bound Domains & permissions
+pnpm kestack-mobile sync     # validate deps & native files, stamp build, run cap sync
 pnpm kestack-desktop dev     # the desktop app, run with Electron
 pnpm kestack-desktop package # the desktop app a person installs
 ```

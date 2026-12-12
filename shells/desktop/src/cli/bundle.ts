@@ -1,6 +1,7 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import type { Options as PackagerOptions } from '@electron/packager';
 import { build } from 'vite';
 import type { Plugin } from 'vite';
 import { pluginHalves } from '@kestack/web-platform/plugins/node';
@@ -144,4 +145,87 @@ export const bundleDesktop = async ({
     )}\n`,
   );
   return { outDir, halves };
+};
+
+export interface PackageConfigInput {
+  readonly root: string;
+  readonly shell: ShellConfig;
+  readonly outDir: string;
+  readonly out: string;
+  readonly electronVersion: string;
+  readonly platform?: PackagerOptions['platform'];
+  readonly arch?: PackagerOptions['arch'];
+  readonly sign?: boolean;
+  readonly env?: Readonly<Record<string, string | undefined>>;
+}
+
+export const packagerOptions = ({
+  root,
+  shell,
+  outDir,
+  out,
+  electronVersion,
+  platform,
+  arch,
+  sign = false,
+  env = process.env,
+}: PackageConfigInput): PackagerOptions => {
+  const icon = shell.icon === undefined ? undefined : resolve(root, shell.icon);
+  if (icon !== undefined && !existsSync(icon))
+    throw new Error(
+      `shell.config.ts: icon "${shell.icon}" not found at ${icon}.`,
+    );
+
+  const identity = env['APPLE_IDENTITY'];
+  const shouldSign = sign || (identity !== undefined && identity !== '');
+  const appleId = env['APPLE_ID'];
+  const appleIdPassword = env['APPLE_APP_SPECIFIC_PASSWORD'];
+  const teamId = env['APPLE_TEAM_ID'];
+  const shouldNotarize =
+    appleId !== undefined &&
+    appleId !== '' &&
+    appleIdPassword !== undefined &&
+    appleIdPassword !== '' &&
+    teamId !== undefined &&
+    teamId !== '';
+
+  if (shouldNotarize && !shouldSign)
+    throw new Error(
+      'Notarizing requires macOS code signing: pass --sign or set APPLE_IDENTITY.',
+    );
+
+  return {
+    dir: outDir,
+    out,
+    name: shell.name,
+    appBundleId: shell.id,
+    appVersion: `1.0.${shell.build}`,
+    buildVersion: String(shell.build),
+    electronVersion,
+    protocols: [{ name: shell.name, schemes: [shell.id] }],
+    overwrite: true,
+    asar: true,
+    quiet: true,
+    ...(icon !== undefined ? { icon } : {}),
+    ...(shell.desktop?.category !== undefined
+      ? { appCategoryType: shell.desktop.category }
+      : {}),
+    ...(platform !== undefined ? { platform } : {}),
+    ...(arch !== undefined ? { arch } : {}),
+    ...(shouldSign
+      ? {
+          osxSign:
+            identity !== undefined && identity !== '' ? { identity } : true,
+        }
+      : {}),
+    ...(shouldNotarize
+      ? {
+          osxNotarize: {
+            appleId,
+            appleIdPassword,
+            teamId,
+          },
+        }
+      : {}),
+  };
 };

@@ -24,7 +24,10 @@
   ],
   "kestack": {
     "plugin": {
-      "desktop": "./desktop"
+      "desktop": "./desktop",
+      "capacitor": [
+        "@capacitor/share"
+      ]
     }
   },
   "exports": {

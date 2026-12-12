@@ -182,9 +182,10 @@ What a plugin package builds on; see [docs/plugins.md](../../docs/plugins.md).
 
 ### `@kestack/web-platform/plugins/node`
 
-| Export         | What it does                                                                            |
-| -------------- | --------------------------------------------------------------------------------------- |
-| `pluginHalves` | The `worker` or `desktop` half of every plugin an app depends on, as module specifiers. |
+| Export           | What it does                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `pluginHalves`   | The `worker` or `desktop` half of every plugin an app depends on (directly or transitively), as specifiers. |
+| `pluginPackages` | Metadata for every plugin package in an app's dependency tree, including native mobile requirements.        |
 
 ### `@kestack/web-platform/shell`
 

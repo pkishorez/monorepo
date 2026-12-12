@@ -7,23 +7,20 @@ both projects are ready to open in Xcode and Android Studio.
 ## The parts
 
 ```text
-cli                  the `sync` command
+cli                  the `init`, `patch` and `sync` commands
   capacitor          writes Capacitor's config and the offline page
-  native             checks and stamps the iOS and Android projects
+  native             checks dependencies, patches and stamps the iOS and Android projects
 ```
 
 ## How they work together
 
-`cli` runs four steps in the app's folder:
+`cli` runs from the app's folder:
 
-1. It reads `shell.config.ts`.
-2. `capacitor` turns that into `capacitor.config.json` and the shell's own
-   pages, and `cli` writes them.
-3. `native` sets the build number in the projects there are, and checks each
-   one against the config. When one would not work, it says what to change and
-   the command stops.
-4. `cli` runs Capacitor's own `cap sync`, which adds the native half of every
-   plugin the app depends on.
+1. It reads `shell.config.ts` and discovers installed plugins (direct and transitive) via `pluginPackages`.
+2. `native` verifies that `@capacitor/app` and every plugin's required native Capacitor packages are direct dependencies of the app (since `cap sync` only links direct dependencies).
+3. `capacitor` turns the config into `capacitor.config.json` and the shell's own pages, and `cli` writes them.
+4. `init` runs `cap add` for missing platforms and `patch` idempotently inserts the Android sign-in scheme, iOS `WKAppBoundDomains`, and plugin-declared permissions / `Info.plist` keys.
+5. `sync` stamps the build number, validates every project requirement against the config and plugins, and runs Capacitor's `cap sync`.
 
 `capacitor` and `native` only turn text into text. Reading and writing files
 is for `cli`. `capacitor` is also what `@kestack/mobile-shell` exports, for an

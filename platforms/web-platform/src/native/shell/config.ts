@@ -1,3 +1,23 @@
+/** Optional settings for the desktop shell (`@kestack/desktop-shell`). */
+export interface DesktopShellConfig {
+  /** Initial window width in pixels (default 1200). */
+  readonly width?: number;
+  /** Initial window height in pixels (default 820). */
+  readonly height?: number;
+  /** Minimum window width in pixels (default 360). */
+  readonly minWidth?: number;
+  /** Minimum window height in pixels (default 480). */
+  readonly minHeight?: number;
+  /**
+   * Browser permissions granted to the app's own origin in the desktop window.
+   *
+   * Omit to use the shell's safe default allowlist.
+   */
+  readonly permissions?: ReadonlyArray<string>;
+  /** macOS `LSApplicationCategoryType` for packaged apps (e.g. `public.app-category.productivity`). */
+  readonly category?: string;
+}
+
 /** An app's shells: what every one of them, mobile and desktop, is made from. */
 export interface ShellConfig {
   /**
@@ -27,9 +47,22 @@ export interface ShellConfig {
    * review can take days, and until then nobody could update.
    */
   readonly minBuild: number;
+  /** Optional path to the app's icon file relative to the app root, used when packaging the desktop shell. */
+  readonly icon?: string;
+  /** Optional HTTPS URL where a person can download a newer build of the shell (linked by `ShellUpdate`). */
+  readonly updateUrl?: string;
+  /** Optional desktop-specific window, permission, and packaging settings. */
+  readonly desktop?: DesktopShellConfig;
 }
 
 const ID = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*)+$/;
+
+const checkDimension = (name: string, value: number | undefined) => {
+  if (value !== undefined && (!Number.isInteger(value) || value < 1))
+    throw new Error(
+      `defineShell: desktop.${name} must be a whole number from 1.`,
+    );
+};
 
 /** Checks an app's shells and hands them back: `export default defineShell({ ... })`. */
 export const defineShell = (config: ShellConfig): ShellConfig => {
@@ -51,5 +84,18 @@ export const defineShell = (config: ShellConfig): ShellConfig => {
     throw new Error(
       'defineShell: minBuild must be a whole number from 1 up to build.',
     );
+  if (
+    config.updateUrl !== undefined &&
+    !config.updateUrl.startsWith('https://')
+  )
+    throw new Error(
+      `defineShell: updateUrl "${config.updateUrl}" must be https.`,
+    );
+  if (config.desktop !== undefined) {
+    checkDimension('width', config.desktop.width);
+    checkDimension('height', config.desktop.height);
+    checkDimension('minWidth', config.desktop.minWidth);
+    checkDimension('minHeight', config.desktop.minHeight);
+  }
   return config;
 };

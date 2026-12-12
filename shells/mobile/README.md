@@ -12,14 +12,16 @@ differs between apps is a handful of facts (an id, a name, a URL, a build
 number), and the app writes those once in its `shell.config.ts` with
 `defineShell` from `@kestack/web-platform/shell/config`.
 
-`kestack-mobile sync` turns that file into everything Capacitor needs and
-keeps the app's iOS and Android projects in step with it: it writes
-`capacitor.config.json` and the page shown when the first launch finds no
-network, stamps the `build` on both projects, checks each one against the
-config (its id, iOS's App-Bound Domains, Android's sign-in scheme) with a
-message saying what to change, and runs `cap sync`, which adds the native
-half of every plugin the app depends on. The desktop shell,
-[`@kestack/desktop-shell`](../desktop), is made from the same file.
+`kestack-mobile` turns that file into everything Capacitor needs and keeps the
+app's iOS and Android projects in step with it: `init` scaffolds the projects
+and patches `Info.plist` and `AndroidManifest.xml`, `patch` idempotently adds
+any missing sign-in scheme, App-Bound Domains or plugin permissions, and `sync`
+verifies every direct Capacitor plugin dependency (including `@capacitor/app`
+and packages required by installed `@kestack/plugin-*` packages), writes
+`capacitor.config.json` and the offline page, stamps `build` on both projects,
+validates each one against the config and plugin requirements, and runs
+`cap sync`. The desktop shell, [`@kestack/desktop-shell`](../desktop), is made
+from the same file. End-to-end instructions are in [SKILL.md](./SKILL.md).
 
 How plugins, platforms and shells fit together is in
 [docs/plugins.md](../../docs/plugins.md). How this one is split, and where a
@@ -70,7 +72,9 @@ export default defineShell({
 ```
 
 ```sh
-pnpm kestack-mobile sync          # first: npx cap add ios && npx cap add android
+pnpm kestack-mobile init          # first time: cap add ios/android, patch native files, sync
+pnpm kestack-mobile patch         # idempotently add sign-in scheme, App-Bound Domains & plugin permissions
+pnpm kestack-mobile sync          # validate deps & native files, stamp build, run cap sync
 SHELL_URL=https://pr12-notes.example.app pnpm kestack-mobile sync
 ```
 

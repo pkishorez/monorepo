@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { pluginHalves } from '../node/index.ts';
+import { pluginHalves, pluginPackages } from '../node/index.ts';
 
 const workspace = (
   dependencies: Record<string, string>,
@@ -40,6 +40,84 @@ describe('pluginHalves', () => {
     expect(pluginHalves(app, 'desktop')).toEqual([
       '@x/download/desktop',
       '@x/tray/desktop',
+    ]);
+  });
+
+  it('walks transitive dependencies, handles cycles, and deduplicates', () => {
+    const app = workspace(
+      { '@x/feature': '1', '@x/tray': '1' },
+      {
+        '@x/feature': {
+          dependencies: { '@x/download': '1', '@x/cycle-a': '1' },
+        },
+        '@x/download': {
+          kestack: { plugin: { worker: './worker', desktop: './desktop' } },
+        },
+        '@x/cycle-a': {
+          dependencies: { '@x/cycle-b': '1' },
+        },
+        '@x/cycle-b': {
+          dependencies: { '@x/cycle-a': '1', '@x/tray': '1' },
+          kestack: { plugin: { worker: './worker' } },
+        },
+        '@x/tray': { kestack: { plugin: { desktop: './desktop' } } },
+      },
+    );
+    expect(pluginHalves(app, 'worker')).toEqual([
+      '@x/download/worker',
+      '@x/cycle-b/worker',
+    ]);
+    expect(pluginHalves(app, 'desktop')).toEqual([
+      '@x/download/desktop',
+      '@x/tray/desktop',
+    ]);
+  });
+
+  it('reports native requirements and whether each plugin is a direct dependency', () => {
+    const app = workspace(
+      { '@x/feature': '1', '@x/haptics': '1' },
+      {
+        '@x/feature': { dependencies: { '@x/custom': '1' } },
+        '@x/custom': {
+          capacitor: { ios: { src: 'ios' }, android: { src: 'android' } },
+          kestack: {
+            plugin: {
+              android: {
+                permissions: ['android.permission.ACCESS_NETWORK_STATE'],
+              },
+            },
+          },
+        },
+        '@x/haptics': {
+          kestack: {
+            plugin: {
+              capacitor: ['@capacitor/haptics'],
+              ios: { plistKeys: ['NSExampleUsageDescription'] },
+            },
+          },
+        },
+      },
+    );
+    expect(pluginPackages(app)).toEqual([
+      {
+        name: '@x/custom',
+        direct: false,
+        hasCapacitorNative: true,
+        halves: {},
+        native: {
+          android: { permissions: ['android.permission.ACCESS_NETWORK_STATE'] },
+        },
+      },
+      {
+        name: '@x/haptics',
+        direct: true,
+        hasCapacitorNative: false,
+        halves: {},
+        native: {
+          capacitor: ['@capacitor/haptics'],
+          ios: { plistKeys: ['NSExampleUsageDescription'] },
+        },
+      },
     ]);
   });
 

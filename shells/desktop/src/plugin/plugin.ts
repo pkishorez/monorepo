@@ -7,6 +7,7 @@ export interface DesktopContext {
   readonly dataDir: string;
   readonly emit: (event: string, data: unknown) => void;
   readonly onOpenUrl: (listener: (url: string) => void) => () => void;
+  readonly onQuit: (listener: () => void | Promise<void>) => () => void;
   readonly focus: () => void;
 }
 

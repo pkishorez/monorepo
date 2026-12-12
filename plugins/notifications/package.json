@@ -23,6 +23,18 @@
     "docs/",
     "dist/"
   ],
+  "kestack": {
+    "plugin": {
+      "capacitor": [
+        "@capacitor/local-notifications"
+      ],
+      "android": {
+        "permissions": [
+          "android.permission.POST_NOTIFICATIONS"
+        ]
+      }
+    }
+  },
   "exports": {
     ".": {
       "@kestack/source": "./src/service/index.ts",

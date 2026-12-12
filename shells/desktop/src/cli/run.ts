@@ -3,20 +3,32 @@ import { existsSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { Options as PackagerOptions } from '@electron/packager';
 import type { ShellConfig } from '@kestack/web-platform/shell/config';
-import { bundleDesktop, OUT_DIR } from './bundle.ts';
+import { bundleDesktop, OUT_DIR, packagerOptions } from './bundle.ts';
 
 const USAGE =
-  'Usage: kestack-desktop <build|dev|package> [--url <https://...>]';
+  'Usage: kestack-desktop <build|dev|package> [--url <https://...>] [--platform <darwin|win32|linux>] [--arch <arm64|x64|universal>] [--sign]';
 
 const fail = (message: string): never => {
   console.error(`kestack-desktop: ${message}`);
   process.exit(1);
 };
 
+const flagValue = (
+  args: ReadonlyArray<string>,
+  flag: string,
+): string | undefined => {
+  const at = args.indexOf(flag);
+  if (at === -1) return undefined;
+  const value = args[at + 1];
+  if (value === undefined || value.startsWith('--'))
+    fail(`${flag} expects a value.`);
+  return value;
+};
+
 const urlFrom = (args: ReadonlyArray<string>, shell: ShellConfig): string => {
-  const at = args.indexOf('--url');
-  const given = at === -1 ? process.env['SHELL_URL'] : args[at + 1];
+  const given = flagValue(args, '--url') ?? process.env['SHELL_URL'];
   const url = given === undefined || given === '' ? shell.url : given;
   if (!url.startsWith('https://'))
     fail(`the desktop app loads the site over https, not ${url}.`);
@@ -74,25 +86,36 @@ const packageApp = async (args: ReadonlyArray<string>) => {
   const { root, shell, outDir } = await build(args);
   const out = join(root, `${OUT_DIR}-app`);
   rmSync(out, { recursive: true, force: true });
+  const platform = flagValue(args, '--platform') as
+    | PackagerOptions['platform']
+    | undefined;
+  const arch = flagValue(args, '--arch') as PackagerOptions['arch'] | undefined;
+  const sign = args.includes('--sign');
+  const electronVersion = (
+    createRequire(join(root, 'package.json'))('electron/package.json') as {
+      version: string;
+    }
+  ).version;
+
+  let options: PackagerOptions;
+  try {
+    options = packagerOptions({
+      root,
+      shell,
+      outDir,
+      out,
+      electronVersion,
+      platform,
+      arch,
+      sign,
+    });
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
+
   const { packager } = await import('@electron/packager');
-  const [made] = await packager({
-    dir: outDir,
-    out,
-    name: shell.name,
-    appBundleId: shell.id,
-    appVersion: `1.0.${shell.build}`,
-    buildVersion: String(shell.build),
-    electronVersion: (
-      createRequire(join(root, 'package.json'))('electron/package.json') as {
-        version: string;
-      }
-    ).version,
-    protocols: [{ name: shell.name, schemes: [shell.id] }],
-    overwrite: true,
-    asar: true,
-    quiet: true,
-  });
-  console.log(`kestack-desktop: made ${made}`);
+  const made = await packager(options);
+  for (const path of made) console.log(`kestack-desktop: made ${path}`);
 };
 
 export const run = async (args: ReadonlyArray<string>) => {

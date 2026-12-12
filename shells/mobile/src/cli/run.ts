@@ -3,6 +3,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  pluginPackages,
+  type PluginPackageInfo,
+} from '@kestack/web-platform/plugins/node';
 import type { ShellConfig } from '@kestack/web-platform/shell/config';
 import {
   capacitorConfig,
@@ -12,13 +16,18 @@ import {
 } from './capacitor/index.ts';
 import {
   checkAndroidManifest,
+  checkCapacitorDeps,
   checkIosPlist,
+  collectNativeRequirements,
   NativeProjectError,
+  patchAndroidManifest,
+  patchIosPlist,
   stampAndroid,
   stampIos,
 } from './native/index.ts';
 
-const USAGE = 'Usage: kestack-mobile sync [--url <https://...>]';
+const USAGE =
+  'Usage: kestack-mobile <init [ios|android]|patch|sync> [--url <https://...>]';
 
 const fail = (message: string): never => {
   console.error(`kestack-mobile: ${message}`);
@@ -34,6 +43,27 @@ const urlFrom = (args: ReadonlyArray<string>, shell: ShellConfig): string => {
   return url;
 };
 
+const targetsFrom = (
+  args: ReadonlyArray<string>,
+): ReadonlyArray<'ios' | 'android'> => {
+  const positional: Array<'ios' | 'android'> = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!;
+    if (arg === '--url') {
+      i++;
+      continue;
+    }
+    if (arg === 'ios' || arg === 'android') {
+      if (!positional.includes(arg)) positional.push(arg);
+    } else {
+      fail(
+        `unknown platform "${arg}". Use "ios", "android", or omit for both.`,
+      );
+    }
+  }
+  return positional.length === 0 ? ['ios', 'android'] : positional;
+};
+
 const loadShell = async (root: string): Promise<ShellConfig> => {
   const file = join(root, 'shell.config.ts');
   if (!existsSync(file))
@@ -46,6 +76,15 @@ const loadShell = async (root: string): Promise<ShellConfig> => {
   return module.default ?? fail('shell.config.ts has no default export.');
 };
 
+const readDirectDependencies = (root: string): ReadonlySet<string> => {
+  const path = join(root, 'package.json');
+  if (!existsSync(path)) return new Set();
+  const manifest = JSON.parse(readFileSync(path, 'utf8')) as {
+    readonly dependencies?: Readonly<Record<string, string>>;
+  };
+  return new Set(Object.keys(manifest.dependencies ?? {}));
+};
+
 const write = (path: string, text: string) => {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text);
@@ -55,11 +94,84 @@ const updateIfPresent = (path: string, change: (text: string) => string) => {
   if (!existsSync(path)) return false;
   const before = readFileSync(path, 'utf8');
   const after = change(before);
-  if (after !== before) writeFileSync(path, after);
-  return true;
+  if (after !== before) {
+    writeFileSync(path, after);
+    return true;
+  }
+  return false;
 };
 
-const stamp = (root: string, shell: ShellConfig, url: string) => {
+const writeCapacitorFiles = (root: string, shell: ShellConfig, url: string) => {
+  write(
+    join(root, 'capacitor.config.json'),
+    `${JSON.stringify(capacitorConfig(shell, url), null, 2)}\n`,
+  );
+  write(join(root, WEB_DIR, 'index.html'), indexPage(shell));
+  write(join(root, WEB_DIR, 'offline.html'), offlinePage(shell, url));
+};
+
+const verifyDeps = (root: string): ReadonlyArray<PluginPackageInfo> => {
+  const plugins = pluginPackages(root);
+  checkCapacitorDeps(readDirectDependencies(root), plugins);
+  return plugins;
+};
+
+const patchProjects = (
+  root: string,
+  shell: ShellConfig,
+  url: string,
+  plugins: ReadonlyArray<PluginPackageInfo>,
+): ReadonlyArray<string> => {
+  const requirements = collectNativeRequirements(plugins);
+  const changed: string[] = [];
+
+  const android = join(root, 'android');
+  if (existsSync(android)) {
+    const gradle = join(android, 'app/build.gradle');
+    if (updateIfPresent(gradle, (text) => stampAndroid(text, shell)))
+      changed.push('android/app/build.gradle');
+    const manifest = join(android, 'app/src/main/AndroidManifest.xml');
+    if (
+      updateIfPresent(manifest, (text) =>
+        patchAndroidManifest(
+          text,
+          shell,
+          requirements.androidPermissions.map((each) => each.permission),
+        ),
+      )
+    )
+      changed.push('android/app/src/main/AndroidManifest.xml');
+  }
+
+  const ios = join(root, 'ios/App');
+  if (existsSync(ios)) {
+    const pbxproj = join(ios, 'App.xcodeproj/project.pbxproj');
+    if (updateIfPresent(pbxproj, (text) => stampIos(text, shell)))
+      changed.push('ios/App/App.xcodeproj/project.pbxproj');
+    const plist = join(ios, 'App/Info.plist');
+    if (
+      updateIfPresent(plist, (text) =>
+        patchIosPlist(
+          text,
+          url,
+          shell,
+          requirements.iosPlistKeys.map((each) => each.key),
+        ),
+      )
+    )
+      changed.push('ios/App/App/Info.plist');
+  }
+
+  return changed;
+};
+
+const stampAndCheck = (
+  root: string,
+  shell: ShellConfig,
+  url: string,
+  plugins: ReadonlyArray<PluginPackageInfo>,
+) => {
+  const requirements = collectNativeRequirements(plugins);
   const android = join(root, 'android');
   if (existsSync(android)) {
     updateIfPresent(join(android, 'app/build.gradle'), (text) =>
@@ -68,7 +180,7 @@ const stamp = (root: string, shell: ShellConfig, url: string) => {
     updateIfPresent(
       join(android, 'app/src/main/AndroidManifest.xml'),
       (text) => {
-        checkAndroidManifest(text, shell);
+        checkAndroidManifest(text, shell, requirements.androidPermissions);
         return text;
       },
     );
@@ -79,13 +191,13 @@ const stamp = (root: string, shell: ShellConfig, url: string) => {
       stampIos(text, shell),
     );
     updateIfPresent(join(ios, 'App/Info.plist'), (text) => {
-      checkIosPlist(text, url);
+      checkIosPlist(text, url, requirements.iosPlistKeys);
       return text;
     });
   }
 };
 
-const capacitorSync = (root: string) => {
+const capacitor = (root: string, capArgs: ReadonlyArray<string>) => {
   const require = createRequire(join(root, 'package.json'));
   let cli: string;
   try {
@@ -95,35 +207,80 @@ const capacitorSync = (root: string) => {
       'the app has no @capacitor/cli. Add it to its devDependencies.',
     );
   }
-  const { status } = spawnSync(process.execPath, [cli, 'sync'], {
+  const { status } = spawnSync(process.execPath, [cli, ...capArgs], {
     cwd: root,
     stdio: 'inherit',
   });
   if (status !== 0) process.exit(status ?? 1);
 };
 
-const sync = async (args: ReadonlyArray<string>) => {
-  const root = process.cwd();
-  const shell = await loadShell(root);
-  const url = urlFrom(args, shell);
-  write(
-    join(root, 'capacitor.config.json'),
-    `${JSON.stringify(capacitorConfig(shell, url), null, 2)}\n`,
-  );
-  write(join(root, WEB_DIR, 'index.html'), indexPage(shell));
-  write(join(root, WEB_DIR, 'offline.html'), offlinePage(shell, url));
+const handleNativeError = <T>(work: () => T): T => {
   try {
-    stamp(root, shell, url);
+    return work();
   } catch (error) {
     if (error instanceof NativeProjectError) fail(error.message);
     throw error;
   }
+};
+
+const init = async (args: ReadonlyArray<string>) => {
+  const root = process.cwd();
+  const targets = targetsFrom(args);
+  const shell = await loadShell(root);
+  const url = urlFrom(args, shell);
+  const plugins = handleNativeError(() => verifyDeps(root));
+  writeCapacitorFiles(root, shell, url);
+  for (const target of targets) {
+    if (existsSync(join(root, target))) {
+      console.log(
+        `kestack-mobile: ${target}/ already exists; skipping cap add.`,
+      );
+      continue;
+    }
+    capacitor(root, ['add', target]);
+  }
+  const changed = handleNativeError(() =>
+    patchProjects(root, shell, url, plugins),
+  );
+  handleNativeError(() => stampAndCheck(root, shell, url, plugins));
+  console.log(
+    `kestack-mobile: initialized ${targets.join(' and ')} for ${shell.name} ${shell.build} (${url})${
+      changed.length > 0 ? `; patched ${changed.join(', ')}` : ''
+    }`,
+  );
+  capacitor(root, ['sync']);
+};
+
+const patch = async (args: ReadonlyArray<string>) => {
+  const root = process.cwd();
+  const shell = await loadShell(root);
+  const url = urlFrom(args, shell);
+  const plugins = pluginPackages(root);
+  const changed = handleNativeError(() =>
+    patchProjects(root, shell, url, plugins),
+  );
+  console.log(
+    changed.length === 0
+      ? `kestack-mobile: native projects already match ${shell.name} ${shell.build} (${url})`
+      : `kestack-mobile: patched ${changed.join(', ')}`,
+  );
+};
+
+const sync = async (args: ReadonlyArray<string>) => {
+  const root = process.cwd();
+  const shell = await loadShell(root);
+  const url = urlFrom(args, shell);
+  const plugins = handleNativeError(() => verifyDeps(root));
+  writeCapacitorFiles(root, shell, url);
+  handleNativeError(() => stampAndCheck(root, shell, url, plugins));
   console.log(`kestack-mobile: ${shell.name} ${shell.build} loads ${url}`);
-  capacitorSync(root);
+  capacitor(root, ['sync']);
 };
 
 export const run = async (args: ReadonlyArray<string>) => {
   const [command, ...rest] = args;
-  if (command === 'sync') await sync(rest);
+  if (command === 'init') await init(rest);
+  else if (command === 'patch') await patch(rest);
+  else if (command === 'sync') await sync(rest);
   else fail(USAGE);
 };

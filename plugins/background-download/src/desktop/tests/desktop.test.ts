@@ -68,6 +68,7 @@ const make = (dataDir = mkdtempSync(join(tmpdir(), 'desktop-download-'))) => {
     dataDir,
     emit: (_event, data) => changes.push(data as Download),
     onOpenUrl: () => () => undefined,
+    onQuit: () => () => undefined,
     focus: () => undefined,
   });
   return { methods, changes, dataDir };

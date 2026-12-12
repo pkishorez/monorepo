@@ -40,7 +40,12 @@
   },
   "kestack": {
     "plugin": {
-      "worker": "./worker"
+      "worker": "./worker",
+      "android": {
+        "permissions": [
+          "android.permission.ACCESS_NETWORK_STATE"
+        ]
+      }
     }
   },
   "exports": {

@@ -23,6 +23,24 @@
     "docs/",
     "dist/"
   ],
+  "kestack": {
+    "plugin": {
+      "capacitor": [
+        "@capacitor/geolocation"
+      ],
+      "ios": {
+        "plistKeys": [
+          "NSLocationWhenInUseUsageDescription"
+        ]
+      },
+      "android": {
+        "permissions": [
+          "android.permission.ACCESS_COARSE_LOCATION",
+          "android.permission.ACCESS_FINE_LOCATION"
+        ]
+      }
+    }
+  },
   "exports": {
     ".": {
       "@kestack/source": "./src/service/index.ts",
