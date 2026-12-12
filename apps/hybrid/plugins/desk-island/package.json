@@ -1,6 +1,6 @@
 {
   "name": "@hybrid/desk-island",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Hybrid's own desktop-only plugin: a small pill over every app, at the top of the screen, counting down a timer while Hybrid sits in the background or its window is closed.",
   "type": "module",

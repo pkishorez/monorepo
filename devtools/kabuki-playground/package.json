@@ -1,6 +1,6 @@
 {
   "name": "@kestack/kabuki-playground",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "A small to-do app on Kabuki Start, to test the page, the in-page Inspector and the DevTools Server against each other",
   "license": "MIT",

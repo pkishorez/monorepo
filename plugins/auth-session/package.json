@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-auth-session",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Signs an app's shell in through the system: opens a URL in ASWebAuthenticationSession on iOS, a Custom Tab on Android or the system browser on desktop, and returns the callback URL it ends on.",
   "keywords": [

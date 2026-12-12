@@ -1,6 +1,6 @@
 {
   "name": "@kestack/dune",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": false,
   "description": "Real, interactive HTML drawn into a canvas and lit by shaders: lighting, lamps, and effects of your own.",
   "keywords": [

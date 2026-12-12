@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-notifications",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Notifications from the app as an Effect service: asks the person first, shows one now everywhere notifications exist, and schedules them for later in the iOS and Android apps.",
   "keywords": [

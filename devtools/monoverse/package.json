@@ -1,6 +1,6 @@
 {
   "name": "@kestack/monoverse",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": false,
   "description": "The rules this monorepo's code follows: the folder rules a package's monoverse.json names, checked by the monoverse lint CLI and by DevTools' Monoverse, and the oxlint rules every file follows",
   "keywords": [

@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-background-download",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Large downloads that finish while the app sleeps: one Effect service over Background Fetch in a PWA, URLSession on iOS, DownloadManager on Android and the main process on desktop.",
   "keywords": [

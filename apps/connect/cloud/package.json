@@ -1,6 +1,6 @@
 {
   "name": "@kestack/connect-cloud",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Cloud on one Cloudflare Worker: the Hub, where a User reaches their Computers and their Plugins, and the Cloud API, where each Computer sends its Heartbeat and the Hub lists Computers and turns their Plugins on and off, stops and starts them",
   "license": "MIT",

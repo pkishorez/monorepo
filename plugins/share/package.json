@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-share",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Sharing as an Effect service: the system's share sheet on iOS, Android, macOS and browsers with Web Share, and copying where there is none.",
   "keywords": [
