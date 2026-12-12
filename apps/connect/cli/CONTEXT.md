@@ -173,8 +173,8 @@ Plugin
 `ke-connect` runs a Computer; the rest act and end. `src/commands/` holds them in three folders:
 
 - `run/`: `ke-connect` itself, `stop`, `list`, and `forget`, which removes a Computer from Cloud and deletes its files but never its Plugins' data.
-- `plugins/`: the User's Plugin list, through the Hub API with the Computer's saved Sign-in. `add <source>` and `remove <plugin>` edit it; `remove --delete-data` is the one command that deletes Plugin data, this Computer's `plugins/<plugin>/`, after asking, and never while the Computer runs. `plugins` shows the list and how each Plugin runs here. `update <plugin> --force` keeps the forced flag in `ke-connect.db` for the running Computer to use.
-- `develop/`: `build [folder]` builds a Plugin's Package, and `check [folder]` runs its types, its tests, a build and the **Table check** against the last build, or else the newest Release its `package.json` `repository` names.
+- `plugins/`: the User's Plugin list, through the Hub API with the Computer's saved Sign-in. `add <source>` and `remove <plugin>` edit it, and a folder added is an app of the User's own, named `local-<name>`, that only this Computer runs; `remove --delete-data` is the one command that deletes Plugin data, this Computer's `plugins/<plugin>/`, after asking, and never while the Computer runs. `plugins` shows the list and how each Plugin runs here. `update <plugin> --force` keeps the forced flag in `ke-connect.db` for the running Computer to use.
+- `develop/`: `build [folder]` builds a Plugin's Package, and `check [folder]` runs its types, its tests, a build and the **Table check** against the last build, or else the newest Release its `package.json` `repository` names. `release [folder] -m <note>` logs a Plugin as it builds now in its `releases.json`, and `releases <plugins-folder>` builds every Plugin in a folder into the assets and the list a Cloud serves.
 
 ## Language
 
@@ -243,7 +243,7 @@ What Cloud signs for each Plugin in every answer, valid for ten minutes. A Plugi
 _Avoid_: token, key
 
 **Release**:
-What a Plugin runs: `plugin.json` and the files it names by sha256, `server.mjs`, `ui.mjs`, `ui.css`, `icon.svg` and `tables.json` among them. From GitHub it is the newest release tagged `<plugin>@<semver>` with the asset `<plugin>-<version>.tgz`, not a draft or prerelease; each repo is asked at most every ten minutes, with its ETag, and not again before a rate limit resets. From a local folder it is the kit's build, named `local-<content hash>` and built again when the folder's files change. Each is checked before it is kept once in `~/.cache/kestack/connect/packages/<plugin>/<version>/`. Process runs its `server.mjs`; Docker mounts its folder read-only. A new Release is a new Plugin child; the old one stops first, so two never share a data folder.
+What a Plugin runs: `plugin.json` and the files it names by sha256, `server.mjs`, `ui.mjs`, `ui.css`, `icon.svg` and `tables.json` among them. From Cloud, for an official Plugin, it is the archive the answer names by URL and by the hash of its files, downloaded once, refused when its files are not that hash, and named by the first 12 characters of the hash; a URL that starts with `/` is asked of the Cloud itself. From GitHub it is the newest release tagged `<plugin>@<semver>` with the asset `<plugin>-<version>.tgz`, not a draft or prerelease; each repo is asked at most every ten minutes, with its ETag, and not again before a rate limit resets. From a local folder it is the kit's build, named `local-<content hash>` and built again when the folder's files change. Each is checked before it is kept once in `~/.cache/kestack/connect/packages/<plugin>/<version>/`. Process runs its `server.mjs`; Docker mounts its folder read-only. A new Release is a new Plugin child; the old one stops first, so two never share a data folder.
 _Avoid_: Version, Package, bundle, download
 
 **Plugin data**:

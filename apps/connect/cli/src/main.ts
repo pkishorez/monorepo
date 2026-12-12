@@ -50,7 +50,7 @@ const runningLayer = (own: ComputerFolders, cloud: string) => {
     serverLayer,
     cloudflaredLayer,
     runnerLayer(cloud),
-    releasesLayer({ packages: join(own.cache, 'packages') }),
+    releasesLayer({ packages: join(own.cache, 'packages'), cloud }),
     computerLayer,
   ).pipe(Layer.provideMerge(downloads));
 };

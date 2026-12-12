@@ -11,10 +11,14 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { Effect } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { PluginSource } from '@kestack/connect-protocol/package';
+import {
+  contentHash,
+  type PluginSource,
+} from '@kestack/connect-protocol/package';
 import { cleanUp, folder } from '../../../tests/fixtures/folders.js';
 import { Releases, ReleaseUnavailable } from '../contract/index.js';
 import { layer, type ReleasesOptions } from '../real/index.js';
+import { pack } from '../real/tar.js';
 
 afterEach(cleanUp);
 
@@ -490,5 +494,148 @@ describe('a Plugin built from a local folder', () => {
       ),
     );
     expect(failed.why).toBe('the build broke');
+  });
+});
+
+describe('a Plugin released by Cloud', () => {
+  const CLOUD = 'https://connect.example';
+
+  const released = async (plugin: string, text: string) => {
+    const files = new Map(
+      Object.entries(filesOf(plugin, text)).map(
+        ([name, body]) => [name, new TextEncoder().encode(body)] as const,
+      ),
+    );
+    const hash = await Effect.runPromise(contentHash(files));
+    return { hash, tgz: pack(files) };
+  };
+
+  const cloudWorld = (assets: Readonly<Record<string, Uint8Array>>) => {
+    const asked: Array<string> = [];
+    const fetch = (async (input: string | URL | Request) => {
+      const url = String(input);
+      asked.push(url);
+      const bytes = assets[url];
+      return bytes === undefined
+        ? new Response('Not Found', { status: 404 })
+        : new Response(new Uint8Array(bytes), { status: 200 });
+    }) as typeof globalThis.fetch;
+    return { asked, fetch };
+  };
+
+  const sourceOf = (url: string, hash: string): PluginSource => ({
+    _tag: 'Release',
+    plugin: 'notes',
+    url,
+    hash,
+  });
+
+  it('downloads it once, checks it is what Cloud listed, and keeps it by the start of its hash', async () => {
+    const { hash, tgz } = await released('notes', 'one');
+    const url = 'https://assets.example/notes.tgz';
+    const cloud = cloudWorld({ [url]: tgz });
+    const { packages, run } = releasesWith({ fetch: cloud.fetch });
+    const version = hash.slice(0, 12);
+    await run(
+      Effect.gen(function* () {
+        const releases = yield* Releases;
+        const first = yield* releases.newest('notes', sourceOf(url, hash));
+        expect(first).toEqual({
+          version,
+          folder: join(packages, 'notes', version),
+          title: 'Notes',
+          reach: 'all',
+          minCli: '0.0.1',
+          tables: TABLES,
+        });
+        expect(yield* releases.newest('notes', sourceOf(url, hash))).toEqual(
+          first,
+        );
+        expect(yield* releases.kept('notes', version)).toEqual(first);
+      }),
+    );
+    expect(cloud.asked).toEqual([url]);
+    expect(
+      readFileSync(join(packages, 'notes', version, 'server.mjs'), 'utf8'),
+    ).toContain('notes one');
+  });
+
+  it('refuses one whose files are not the hash Cloud listed, naming both, and keeps nothing', async () => {
+    const { tgz } = await released('notes', 'one');
+    const listed = (await released('notes', 'two')).hash;
+    const url = 'https://assets.example/notes.tgz';
+    const { packages, run } = releasesWith({
+      fetch: cloudWorld({ [url]: tgz }).fetch,
+    });
+    const failed = await run(
+      Effect.flip(
+        Effect.flatMap(Releases, (releases) =>
+          releases.newest('notes', sourceOf(url, listed)),
+        ),
+      ),
+    );
+    expect(failed).toBeInstanceOf(ReleaseUnavailable);
+    expect(failed.why).toContain((await released('notes', 'one')).hash);
+    expect(failed.why).toContain(listed);
+    expect(existsSync(join(packages, 'notes'))).toBe(false);
+  });
+
+  it('refuses one that names another Plugin, and keeps nothing', async () => {
+    const { hash, tgz } = await released('todos', 'one');
+    const url = 'https://assets.example/notes.tgz';
+    const { packages, run } = releasesWith({
+      fetch: cloudWorld({ [url]: tgz }).fetch,
+    });
+    const failed = await run(
+      Effect.flip(
+        Effect.flatMap(Releases, (releases) =>
+          releases.newest('notes', sourceOf(url, hash)),
+        ),
+      ),
+    );
+    expect(failed.why).toContain('names todos');
+    expect(existsSync(join(packages, 'notes'))).toBe(false);
+  });
+
+  it('asks the Cloud it talks to for a URL that starts with /', async () => {
+    const { hash, tgz } = await released('notes', 'one');
+    const cloud = cloudWorld({ [`${CLOUD}/releases/notes.tgz`]: tgz });
+    const { run } = releasesWith({ fetch: cloud.fetch, cloud: `${CLOUD}/` });
+    const release = await run(
+      Effect.flatMap(Releases, (releases) =>
+        releases.newest('notes', sourceOf('/releases/notes.tgz', hash)),
+      ),
+    );
+    expect(release.version).toBe(hash.slice(0, 12));
+    expect(cloud.asked).toEqual([`${CLOUD}/releases/notes.tgz`]);
+  });
+
+  it('says why when the download fails', async () => {
+    const { hash } = await released('notes', 'one');
+    const url = 'https://assets.example/gone.tgz';
+    const { run } = releasesWith({ fetch: cloudWorld({}).fetch });
+    const failed = await run(
+      Effect.flip(
+        Effect.flatMap(Releases, (releases) =>
+          releases.newest('notes', sourceOf(url, hash)),
+        ),
+      ),
+    );
+    expect(failed.why).toBe(`Could not download ${url}: it answered 404`);
+  });
+
+  it('has no Release of an official Plugin that Cloud has not released', async () => {
+    const cloud = cloudWorld({});
+    const { run } = releasesWith({ fetch: cloud.fetch });
+    const failed = await run(
+      Effect.flip(
+        Effect.flatMap(Releases, (releases) =>
+          releases.newest('notes', { _tag: 'Official', plugin: 'notes' }),
+        ),
+      ),
+    );
+    expect(failed).toBeInstanceOf(ReleaseUnavailable);
+    expect(failed.why).toBe('this Cloud has no release of notes yet');
+    expect(cloud.asked).toEqual([]);
   });
 });

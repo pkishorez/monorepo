@@ -1,4 +1,10 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Effect, Layer } from 'effect';
 import { TABLES_FILE } from '@kestack/connect-protocol/package';
@@ -11,7 +17,7 @@ const messageOf = (cause: unknown) =>
 
 const build = (folder: string) =>
   Effect.tryPromise({
-    try: () => buildPackage(resolve(folder)),
+    try: () => buildPackage(realpathSync(resolve(folder))),
     catch: (cause) => new BuildFailed({ message: messageOf(cause) }),
   }).pipe(
     Effect.map(({ out, pkg, entries }) => ({

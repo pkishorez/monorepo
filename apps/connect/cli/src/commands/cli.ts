@@ -3,6 +3,8 @@ import { Argument, Command, Flag } from 'effect/cli';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { build } from './develop/build.js';
 import { check } from './develop/check.js';
+import { release } from './develop/release.js';
+import { releases } from './develop/releases.js';
 import { add } from './plugins/add.js';
 import { plugins } from './plugins/plugins.js';
 import { remove } from './plugins/remove.js';
@@ -81,6 +83,54 @@ const tgz = Flag.Boolean('tgz').pipe(
   Flag.withDefault(false),
 );
 
+const message = Flag.String('message').pipe(
+  Flag.withAlias('m'),
+  Flag.withDescription(
+    'What changed since the last release, in a line; needed unless nothing changed',
+  ),
+  Flag.optional,
+);
+
+const checkOnly = Flag.Boolean('check').pipe(
+  Flag.withDescription(
+    'Only say whether the Plugin as it builds now is its newest release; writes nothing',
+  ),
+  Flag.withDefault(false),
+);
+
+const out = Flag.String('out').pipe(
+  Flag.withDescription(
+    'The folder the assets and releases.json are written to',
+  ),
+);
+
+const baseUrl = Flag.String('base-url').pipe(
+  Flag.withDescription(
+    'Where the assets will be served from, such as /releases or https://example.com/releases',
+  ),
+  Flag.optional,
+);
+
+const github = Flag.String('github').pipe(
+  Flag.withDescription(
+    'The <owner>/<repo> whose GitHub releases will hold the assets, each tagged <plugin>@<version>',
+  ),
+  Flag.optional,
+);
+
+const requireLogged = Flag.Boolean('require-logged').pipe(
+  Flag.withDescription(
+    'Fail, writing nothing, when a Plugin builds to something its releases.json does not end at',
+  ),
+  Flag.withDefault(false),
+);
+
+const pluginsFolder = Argument.String('plugins-folder').pipe(
+  Argument.withDescription(
+    'A folder of Plugins: each sub-folder with a package.json is built',
+  ),
+);
+
 const plugin = Argument.String('plugin').pipe(
   Argument.withDescription('The Plugin, by its name, such as todos'),
 );
@@ -131,7 +181,7 @@ const pluginCommands = (wiring: Wiring) => [
     {
       source: Argument.String('source').pipe(
         Argument.withDescription(
-          'github.com/<owner>/<repo>#<plugin>, or a folder on this machine',
+          'github.com/<owner>/<repo>#<plugin>, or the folder of an app of your own, named local-<name>',
         ),
       ),
       name,
@@ -141,7 +191,7 @@ const pluginCommands = (wiring: Wiring) => [
       add(wiring)(source, flags).pipe(Effect.catch(exitWith)),
   ).pipe(
     Command.withDescription(
-      'Add a Plugin to your list, from GitHub or a folder: every Computer of yours runs it',
+      'Add a Plugin to your list: from GitHub, every Computer of yours runs it; from a folder named local-<name>, only this one',
     ),
   ),
   Command.make(
@@ -179,6 +229,26 @@ const developCommands = (wiring: Wiring) => [
   ).pipe(
     Command.withDescription(
       "Build a Plugin's folder into its Package, in dist/package/",
+    ),
+  ),
+  Command.make(
+    'release',
+    { folder, message, check: checkOnly },
+    ({ folder: released, ...flags }) =>
+      release(wiring)(released, flags).pipe(Effect.catch(exitWith)),
+  ).pipe(
+    Command.withDescription(
+      "Log a Plugin as it builds now as its newest release, in its folder's releases.json, with a note of what changed",
+    ),
+  ),
+  Command.make(
+    'releases',
+    { folder: pluginsFolder, out, baseUrl, github, requireLogged },
+    ({ folder: built, ...flags }) =>
+      releases(wiring)(built, flags).pipe(Effect.catch(exitWith)),
+  ).pipe(
+    Command.withDescription(
+      'Build every Plugin in a folder and write the asset of each, and the list of them, for a Cloud to serve',
     ),
   ),
   Command.make('check', { folder }, (given) =>

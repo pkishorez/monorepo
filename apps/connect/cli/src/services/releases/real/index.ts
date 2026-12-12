@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { Duration, Effect, Layer, Schema } from 'effect';
 import {
+  contentHash,
   loadPackage,
   localVersion,
   PACKAGE_FILE,
@@ -10,6 +11,7 @@ import {
   type PluginSource,
   TABLES_FILE,
 } from '@kestack/connect-protocol/package';
+import { releaseVersion } from '@kestack/connect-protocol/releases';
 import {
   type Release,
   Releases,
@@ -24,7 +26,7 @@ const CHECK_EVERY = Duration.minutes(10);
 
 const unavailable = (why: string) => new ReleaseUnavailable({ why });
 
-const readAll = (folder: string) =>
+export const readAll = (folder: string) =>
   attempt(
     folder,
     () =>
@@ -69,6 +71,9 @@ const releaseIn = (folder: string, plugin: string, version: string) =>
     } satisfies Release;
   });
 
+const messageOf = (cause: unknown) =>
+  cause instanceof Error ? cause.message : String(cause);
+
 const whyOf = (error: { readonly _tag: string; readonly message: string }) =>
   error._tag === 'ReleaseUnavailable'
     ? (error as ReleaseUnavailable).why
@@ -76,8 +81,9 @@ const whyOf = (error: { readonly _tag: string; readonly message: string }) =>
 
 export const layer = (options: ReleasesOptions) =>
   Layer.sync(Releases, () => {
+    const fetch = options.fetch ?? globalThis.fetch;
     const github = gitHub({
-      fetch: options.fetch ?? globalThis.fetch,
+      fetch,
       checkEvery: Duration.toMillis(
         Duration.fromInputUnsafe(options.checkEvery ?? CHECK_EVERY),
       ),
@@ -87,13 +93,45 @@ export const layer = (options: ReleasesOptions) =>
     const placeOf = (plugin: string, version: string) =>
       join(options.packages, plugin, version);
 
+    const checked = (files: ReadonlyMap<string, Uint8Array>) =>
+      Effect.map(
+        loadPackage((file) => Effect.succeed(files.get(file) ?? null)),
+        (loaded) => loaded.package,
+      );
+
     const kept = (folder: string, files: ReadonlyMap<string, Uint8Array>) =>
-      Effect.gen(function* () {
-        const loaded = yield* loadPackage((file) =>
-          Effect.succeed(files.get(file) ?? null),
-        );
-        yield* keepOnce(folder, files);
-        return loaded.package;
+      Effect.tap(checked(files), () => keepOnce(folder, files));
+
+    const unpacked = (what: string, bytes: Uint8Array) =>
+      Effect.try({
+        try: () => unpack(bytes),
+        catch: (cause) =>
+          unavailable(`${what} is not a Package: ${messageOf(cause)}`),
+      });
+
+    const cloudUrl = (url: string) =>
+      !url.startsWith('/')
+        ? Effect.succeed(url)
+        : options.cloud === undefined
+          ? Effect.fail(
+              unavailable(`${url} is kept by a Cloud, and none was named`),
+            )
+          : Effect.succeed(`${options.cloud.replace(/\/+$/, '')}${url}`);
+
+    const download = (url: string) =>
+      Effect.tryPromise({
+        try: async () => {
+          const response = await fetch(url, {
+            headers: {
+              accept: 'application/octet-stream',
+              'user-agent': 'ke-connect',
+            },
+          });
+          if (!response.ok) throw new Error(`it answered ${response.status}`);
+          return new Uint8Array(await response.arrayBuffer());
+        },
+        catch: (cause) =>
+          unavailable(`Could not download ${url}: ${messageOf(cause)}`),
       });
 
     const keptRelease = (plugin: string, version: string) =>
@@ -125,13 +163,7 @@ export const layer = (options: ReleasesOptions) =>
         const folder = placeOf(plugin, picked.version);
         if (!existsSync(join(folder, PACKAGE_FILE))) {
           const bytes = yield* github.download(picked);
-          const files = yield* Effect.try({
-            try: () => unpack(bytes),
-            catch: (cause) =>
-              unavailable(
-                `${plugin} ${picked.version} is not a Package: ${cause instanceof Error ? cause.message : String(cause)}`,
-              ),
-          });
+          const files = yield* unpacked(`${plugin} ${picked.version}`, bytes);
           yield* named(plugin, yield* kept(folder, files));
         }
         return yield* keptRelease(plugin, picked.version);
@@ -151,12 +183,51 @@ export const layer = (options: ReleasesOptions) =>
         return yield* keptRelease(plugin, version);
       });
 
+    const fromRelease = (
+      plugin: string,
+      source: Extract<PluginSource, { readonly _tag: 'Release' }>,
+    ) =>
+      Effect.gen(function* () {
+        const version = releaseVersion(source.hash);
+        const folder = placeOf(plugin, version);
+        if (!existsSync(join(folder, PACKAGE_FILE))) {
+          const url = yield* cloudUrl(source.url);
+          yield* Effect.log(`Downloading ${plugin} ${version} from ${url}`);
+          const files = yield* unpacked(
+            `${plugin} ${version}`,
+            yield* download(url),
+          );
+          const hash = yield* contentHash(files);
+          if (hash !== source.hash)
+            return yield* unavailable(
+              `${url} holds ${hash}, not the ${source.hash} this Cloud lists for ${plugin}`,
+            );
+          yield* named(plugin, yield* checked(files));
+          yield* keepOnce(folder, files);
+        }
+        return yield* keptRelease(plugin, version);
+      });
+
+    const newestFrom = (plugin: string, source: PluginSource) => {
+      switch (source._tag) {
+        case 'GitHub':
+          return fromGitHub(plugin, source);
+        case 'Folder':
+          return fromFolder(plugin, source.path);
+        case 'Release':
+          return fromRelease(plugin, source);
+        case 'Official':
+          return Effect.fail(
+            unavailable(`this Cloud has no release of ${source.plugin} yet`),
+          );
+      }
+    };
+
     return Releases.of({
       newest: (plugin, source) =>
-        (source._tag === 'GitHub'
-          ? fromGitHub(plugin, source)
-          : fromFolder(plugin, source.path)
-        ).pipe(Effect.mapError((error) => unavailable(whyOf(error)))),
+        newestFrom(plugin, source).pipe(
+          Effect.mapError((error) => unavailable(whyOf(error))),
+        ),
       kept: (plugin, version) =>
         releaseIn(placeOf(plugin, version), plugin, version).pipe(
           Effect.orElseSucceed(() => null),
@@ -166,6 +237,7 @@ export const layer = (options: ReleasesOptions) =>
 
 export interface ReleasesOptions {
   readonly packages: string;
+  readonly cloud?: string;
   readonly fetch?: typeof globalThis.fetch;
   readonly build?: (
     folder: string,
