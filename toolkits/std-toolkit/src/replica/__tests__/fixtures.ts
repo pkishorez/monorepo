@@ -42,6 +42,7 @@ export const makeBackend = () => {
     readonly wallet?: string;
   }> = [];
   let failing: string | null = null;
+  let crashing: string | null = null;
   const nextU = () => String(++clock).padStart(10, '0');
 
   const put = <S extends AnyEntityESchema>(
@@ -80,6 +81,7 @@ export const makeBackend = () => {
           after: after?.meta._u ?? null,
           ...(wallet === undefined ? {} : { wallet }),
         });
+        if (crashing !== null) return Effect.die(new Error(crashing));
         if (failing !== null) return Effect.fail(new Error(failing));
         return Effect.succeed(
           held.filter((each) => {
@@ -104,6 +106,9 @@ export const makeBackend = () => {
     nextU,
     fail: (message: string | null) => {
       failing = message;
+    },
+    crash: (message: string | null) => {
+      crashing = message;
     },
     readsOf: (wallet: string) => reads.filter((each) => each.wallet === wallet),
   };

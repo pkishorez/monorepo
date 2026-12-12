@@ -179,6 +179,40 @@ describe('sync', () => {
       }),
     ));
 
+  it('shows a Strategy that crashes as a Failure with the rows kept, then recovers', () =>
+    run(
+      Effect.gen(function* () {
+        const backend = makeBackend();
+        const store = MemoryStore.make();
+        backend.put(Wallet, wallet('w1', 'a', 100));
+        yield* visit(backend, store, (page) =>
+          expect(balances(page.wallets())).toEqual({ w1: 100 }),
+        );
+        backend.crash('The Strategy broke');
+        const page = yield* start(makeTab(backend), store);
+        yield* eventually(() =>
+          expect(page.wallets().value).toMatchObject({
+            _tag: 'Failure',
+            error: { _tag: 'ReplicaFailure', message: 'The Strategy broke' },
+            fetching: true,
+            failures: 1,
+          }),
+        );
+        expect(balances(page.wallets())).toEqual({ w1: 100 });
+        backend.crash(null);
+        backend.put(Wallet, wallet('w2', 'a', 5));
+        yield* eventually(
+          () =>
+            expect(page.wallets().value).toMatchObject({
+              _tag: 'Success',
+              stale: false,
+            }),
+          5000,
+        );
+        expect(balances(page.wallets())).toEqual({ w1: 100, w2: 5 });
+      }),
+    ));
+
   it('fetches only while the Gate is open', () =>
     run(
       Effect.gen(function* () {

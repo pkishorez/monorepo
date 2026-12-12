@@ -266,6 +266,7 @@ export const syncScope = <K, R>(
   });
 
   const kept = run.pipe(
+    Effect.catchDefect((defect) => Effect.fail(defect)),
     Effect.tapError((cause) =>
       cause instanceof Outdated ? Effect.void : writeProblem(cause),
     ),
