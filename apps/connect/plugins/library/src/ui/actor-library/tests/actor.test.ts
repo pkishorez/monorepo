@@ -9,7 +9,8 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   type Computer,
-  Phone,
+  fakeHost,
+  Host,
   Plugin,
   Transports,
 } from '@kestack/connect-plugin/ui';
@@ -72,18 +73,25 @@ const openedWith = (
       layer: Layer.mergeAll(
         Plugin.layer({
           replicas: [LibraryReplica],
-          phone: Layer.succeed(Phone, {
-            offers: Effect.succeed({
-              feel: false,
-              notify: false,
-              download: false,
-              links: true,
-            }),
-            feel: () => Effect.void,
-            notify: () => Effect.void,
-            links: Stream.fromQueue(links),
-            took: (id) => Effect.sync(() => void taken.push(id)),
-          }),
+          host: Layer.effect(
+            Host,
+            Effect.map(Host, (base) => ({
+              ...base,
+              links: Stream.fromQueue(links),
+              takeLink: (id) => Effect.sync(() => void taken.push(id)),
+            })),
+          ).pipe(
+            Layer.provide(
+              fakeHost({
+                offers: {
+                  feel: false,
+                  notify: false,
+                  download: false,
+                  links: true,
+                },
+              }).layer,
+            ),
+          ),
           transport: options.offline
             ? Transports.fake({ session: Stream.never, protocol })
             : Transports.fake({ computers, protocol }),

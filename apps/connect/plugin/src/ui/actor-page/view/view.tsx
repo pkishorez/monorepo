@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Effect } from 'effect';
 import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { GestureProvider } from '@kestack/use-gesture';
-import { feelHere } from '../../shared/index.js';
+import { useHost } from '../../shared/index.js';
 import {
   chosenOf,
   everyOf,
@@ -82,6 +83,7 @@ function Header({
   readonly covered: boolean;
 }) {
   const { model, send } = self;
+  const host = useHost();
   const chosen = chosenOf(self);
   const line = lineOf(self);
   return (
@@ -105,7 +107,7 @@ function Header({
             onPick={
               model.shows === 'one'
                 ? (computer) => {
-                    feelHere('tick');
+                    if (host !== null) Effect.runFork(host.feel('tick'));
                     send({ _tag: 'Picked', computer });
                   }
                 : null
@@ -115,7 +117,8 @@ function Header({
         }
         about={self.about}
         onOpen={(tab) => {
-          if (!model.drawer.open) feelHere('snap');
+          if (!model.drawer.open && host !== null)
+            Effect.runFork(host.feel('snap'));
           send({ _tag: 'DrawerOpened', tab });
         }}
         onClose={() => send({ _tag: 'DrawerClosed' })}

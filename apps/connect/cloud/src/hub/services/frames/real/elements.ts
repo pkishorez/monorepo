@@ -1,31 +1,30 @@
-import type { FrameTold } from '@kestack/connect-protocol/frame';
 import type { FrameAt, FrameMark } from '../contract/index.ts';
 
 const MARK: keyof FrameMark = 'data-app-frame';
-
-export const frameAt = (at: FrameAt) =>
-  document.querySelector<HTMLIFrameElement>(
-    `iframe[${MARK}="${CSS.escape(`${at.plugin}/${at.account}`)}"]`,
-  );
 
 const framesHere = () =>
   document.querySelectorAll<HTMLIFrameElement>(`iframe[${MARK}]`);
 
 const originOf = (frame: HTMLIFrameElement) => new URL(frame.src).origin;
 
-export const isFrom = (event: MessageEvent, frame: HTMLIFrameElement) =>
+const isFrom = (event: MessageEvent, frame: HTMLIFrameElement) =>
   event.source === frame.contentWindow && event.origin === originOf(frame);
 
-export const frameBehind = (event: MessageEvent) =>
-  [...framesHere()].find((frame) => isFrom(event, frame)) ?? null;
+const parseAt = (frame: HTMLIFrameElement): FrameAt | null => {
+  const mark = frame.getAttribute(MARK);
+  if (mark === null) return null;
+  const slash = mark.indexOf('/');
+  if (slash <= 0 || slash === mark.length - 1) return null;
+  return { plugin: mark.slice(0, slash), account: mark.slice(slash + 1) };
+};
 
-const transferOf = (told: FrameTold): Array<Transferable> =>
-  told._tag === 'PhoneAnswered' && told.answer._tag === 'Piece'
-    ? [told.answer.bytes.buffer as ArrayBuffer]
-    : [];
-
-export const post = (frame: HTMLIFrameElement, told: FrameTold) =>
-  frame.contentWindow?.postMessage(told, {
-    targetOrigin: originOf(frame),
-    transfer: transferOf(told),
-  });
+export const frameOf = (
+  event: MessageEvent,
+): { readonly at: FrameAt; readonly frame: HTMLIFrameElement } | null => {
+  for (const frame of framesHere()) {
+    if (!isFrom(event, frame)) continue;
+    const at = parseAt(frame);
+    if (at !== null) return { at, frame };
+  }
+  return null;
+};

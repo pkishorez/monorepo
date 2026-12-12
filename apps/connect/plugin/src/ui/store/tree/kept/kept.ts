@@ -1,17 +1,14 @@
-import { Data, Effect, Schema, Stream, SubscriptionRef } from 'effect';
+import { Data, Effect, Option, Schema, Stream, SubscriptionRef } from 'effect';
 import {
   encodedPath,
   LINK_PATH,
   LinkGiven,
 } from '@kestack/connect-protocol/forward';
 import {
-  PHONE_READ_WAIT,
-  type PhoneAnswer,
-  type PhoneAsk,
+  HostRefused,
   type PhoneDownload,
-  type PhoneNews,
-  type PhoneOffers,
 } from '@kestack/connect-protocol/frame';
+import type { HostService } from '../../../services/host/contract/index.js';
 import {
   fileOf,
   KEEPING,
@@ -65,21 +62,12 @@ export interface Keeper {
   readonly drop: (key: string) => Effect.Effect<void>;
 }
 
-export interface Line {
-  readonly ask: (
-    ask: PhoneAsk,
-    options?: { readonly wait?: number },
-  ) => Promise<PhoneAnswer | null>;
-  readonly offers: () => Promise<PhoneOffers>;
-  readonly hear: (listener: (news: PhoneNews) => void) => () => void;
-}
-
 export interface Place {
   readonly computer: string;
   readonly folder: ReadonlyArray<string>;
   readonly directory: () => Promise<FileSystemDirectoryHandle | null>;
   readonly writer: () => Writer | null;
-  readonly line: () => Line | null;
+  readonly host: () => HostService | null;
   readonly fetch: typeof globalThis.fetch;
 }
 
@@ -295,7 +283,7 @@ export const keeperAt = (place: Place): Keeper => {
 
   const moveFromPhone = async (
     { folder, writer }: Awaited<ReturnType<typeof folderOrFail>>,
-    line: Line,
+    host: HostService,
     record: KeepingRecord,
     download: PhoneDownload,
     signal: AbortSignal,
@@ -303,24 +291,25 @@ export const keeperAt = (place: Place): Keeper => {
     const id = downloadIdOf(record.key);
     let at = resumeAt(await writer.size(place.folder, record.file));
     while (true) {
-      const answer = await line.ask(
-        { _tag: 'Read', id, offset: at, length: PIECE },
-        { wait: PHONE_READ_WAIT },
-      );
-      signal.throwIfAborted();
-      if (answer?._tag !== 'Piece')
+      const piece = await Effect.runPromise(
+        host.readDownload({ id, offset: at, length: PIECE }),
+        { signal },
+      ).catch((cause) => {
+        if (signal.aborted) throw cause;
         throw new Error(
-          answer?._tag === 'Refused'
-            ? answer.why
+          cause instanceof HostRefused
+            ? cause.why
             : 'The phone did not hand over the file',
         );
-      const length = answer.bytes.byteLength;
+      });
+      signal.throwIfAborted();
+      const length = piece.bytes.byteLength;
       if (length > 0) {
-        await writer.write(place.folder, record.file, at, answer.bytes);
+        await writer.write(place.folder, record.file, at, piece.bytes);
         at += length;
         progressed(record, signal, progressOf(at, download.total));
       }
-      if (answer.eof || length === 0) break;
+      if (piece.eof || length === 0) break;
     }
     signal.throwIfAborted();
     if (download.total !== null && at !== download.total) {
@@ -328,7 +317,7 @@ export const keeperAt = (place: Place): Keeper => {
       throw new Error('The file came short, so it was not kept');
     }
     await finish(folder, writer, record, at);
-    await line.ask({ _tag: 'Remove', id });
+    await Effect.runPromise(host.removeDownload(id));
   };
 
   const askLink = async (path: string) => {
@@ -345,69 +334,63 @@ export const keeperAt = (place: Place): Keeper => {
     return Schema.decodeUnknownSync(LinkGiven)(await response.json()).url;
   };
 
-  const downloadsOf = async (line: Line) => {
-    const answer = await line.ask({ _tag: 'Downloads' });
-    return answer?._tag === 'Downloads' ? answer.downloads : null;
-  };
+  const downloadsOf = async (host: HostService) =>
+    Option.getOrElse(
+      await Effect.runPromise(Stream.runHead(host.downloads)),
+      () => [] as ReadonlyArray<PhoneDownload>,
+    );
 
   const overPhone = async (
-    line: Line,
+    host: HostService,
     record: KeepingRecord,
     signal: AbortSignal,
   ) => {
     const id = downloadIdOf(record.key);
-    const listed = await downloadsOf(line);
-    let download = listed?.find((each) => each.id === id) ?? null;
+    const listed = await downloadsOf(host);
+    let download = listed.find((each) => each.id === id) ?? null;
     if (download?.state === 'failed' || download?.state === 'cancelled') {
-      await line.ask({ _tag: 'Remove', id });
+      await Effect.runPromise(host.removeDownload(id));
       download = null;
     }
     if (download === null) {
       const url = await askLink(record.path);
-      const started = await line.ask({
-        _tag: 'Download',
-        id,
-        url,
-        title: record.title,
-      });
-      if (started?._tag !== 'Done')
+      await Effect.runPromise(host.download({ id, url, title: record.title }), {
+        signal,
+      }).catch((cause) => {
+        if (signal.aborted) throw cause;
         throw new Error(
-          started?._tag === 'Refused'
-            ? started.why
-            : 'The phone did not answer',
+          cause instanceof HostRefused ? cause.why : 'The phone did not answer',
         );
+      });
     }
-    download = await new Promise<PhoneDownload>((done, failed) => {
-      const settled = (now: PhoneDownload) => {
-        if (now.id !== id) return false;
-        progressed(record, signal, progressOf(now.received, now.total));
-        if (now.state === 'done') {
-          stop();
-          done(now);
-          return true;
-        }
-        if (now.state === 'failed' || now.state === 'cancelled') {
-          stop();
-          failed(new Error(now.error ?? 'The download stopped'));
-          return true;
-        }
-        return false;
-      };
-      const stop = line.hear((news) => {
-        if (news._tag === 'DownloadChanged') settled(news.download);
-      });
-      signal.addEventListener('abort', () => {
-        stop();
-        failed(new Error('Stopped'));
-      });
-      void downloadsOf(line).then((now) =>
-        now?.forEach((each) => settled(each)),
-      );
-    });
-    const whole = download;
+    const settled = await Effect.runPromise(
+      host.downloads.pipe(
+        Stream.flatMap((list) => {
+          const found = list.find((each) => each.id === id);
+          return found === undefined ? Stream.empty : Stream.make(found);
+        }),
+        Stream.tap((now) =>
+          Effect.sync(() =>
+            progressed(record, signal, progressOf(now.received, now.total)),
+          ),
+        ),
+        Stream.filter(
+          (now) =>
+            now.state === 'done' ||
+            now.state === 'failed' ||
+            now.state === 'cancelled',
+        ),
+        Stream.runHead,
+      ),
+      { signal },
+    );
+    if (Option.isNone(settled)) throw new Error('The download stopped');
+    if (settled.value.state !== 'done')
+      throw new Error(settled.value.error ?? 'The download stopped');
+    const whole = settled.value;
     await locked(MOVING, () =>
       held(record, signal, (opened, now) =>
-        moveFromPhone(opened, line, now, whole, signal),
+        moveFromPhone(opened, host, now, whole, signal),
       ),
     );
   };
@@ -446,11 +429,12 @@ export const keeperAt = (place: Place): Keeper => {
       title: record.title,
       progress: null,
     });
-    const line = place.line();
+    const host = place.host();
     void (async () => {
-      const offers = line === null ? null : await line.offers();
-      if (line !== null && offers?.download === true)
-        await overPhone(line, record, control.signal);
+      const offers =
+        host === null ? null : await Effect.runPromise(host.offers);
+      if (host !== null && offers?.download === true)
+        await overPhone(host, record, control.signal);
       else
         await held(record, control.signal, (opened, now) =>
           overWeb(opened, now, control.signal),
@@ -506,19 +490,19 @@ export const keeperAt = (place: Place): Keeper => {
       Effect.andThen(
         scanned,
         Effect.promise(async () => {
-          const line = place.line();
+          const host = place.host();
           const folder = await place.directory();
-          if (line === null || folder === null) return;
-          if (!(await line.offers()).download) return;
+          if (host === null || folder === null) return;
+          if (!(await Effect.runPromise(host.offers)).download) return;
           const going = new Set(
             (await namesIn(folder).catch(() => []))
               .filter((name) => name.endsWith(KEEPING))
               .map((name) => name.slice(0, -KEEPING.length)),
           );
           const own = `${place.computer}/`;
-          for (const { id } of (await downloadsOf(line)) ?? [])
+          for (const { id } of await downloadsOf(host))
             if (id.startsWith(own) && !going.has(id.slice(own.length)))
-              await line.ask({ _tag: 'Remove', id });
+              await Effect.runPromise(host.removeDownload(id));
         }).pipe(Effect.catchCause(() => Effect.void)),
       ),
     ),
@@ -538,9 +522,9 @@ export const keeperAt = (place: Place): Keeper => {
       for (const file of new Set([record?.file, keeping?.file]))
         if (file !== undefined) await removed(folder, file);
     });
-    const line = place.line();
-    if (line !== null && (await line.offers()).download)
-      await line.ask({ _tag: 'Remove', id: downloadIdOf(key) });
+    const host = place.host();
+    if (host !== null && (await Effect.runPromise(host.offers)).download)
+      await Effect.runPromise(host.removeDownload(downloadIdOf(key)));
   };
 
   const dropFiles = async (key: string) => {

@@ -2,7 +2,6 @@ import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Store } from '@kestack/std-toolkit/replica';
 import { Accounts } from '../../services/accounts/contract/index.ts';
-import { Doors } from '../../services/doors/contract/index.ts';
 import { Phone } from '../../services/phone/contract/index.ts';
 import { Listing } from './shared/index.ts';
 
@@ -83,7 +82,6 @@ export const pruneAccounts = Command.make('pruneAccounts', {
             ),
           ),
         );
-      yield* Effect.flatMap(Doors, (doors) => doors.keepAccounts(keep));
       yield* Effect.flatMap(Phone, (phone) => phone.keepAccounts(keep));
     }),
 });

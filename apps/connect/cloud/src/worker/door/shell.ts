@@ -3,9 +3,9 @@ import {
   UI_SERVED_ATTRIBUTE,
   UI_UPDATE_ATTRIBUTE,
 } from '@kestack/connect-protocol/forward';
-import { KEEP_HASH } from '@kestack/connect-protocol/frame';
+import { FRAME_CONNECT, FRAME_FAILED } from '@kestack/connect-protocol/frame';
 import { themeScript } from '@kestack/web-platform/theme/script';
-import { CODE, KEEPER } from './code.js';
+import { CODE } from './code.js';
 
 export const WORKER_PATH = '/ui/sw.js';
 
@@ -138,93 +138,67 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') checkNow();
 });`;
 
-export const FRAME_LINE = `const lineOf = (page) => {
-  const tell = (said) => {
-    if (page.framed) page.post(said);
-    else page.alone(said);
-  };
-  const drawn = page.watch(() => {
-    if (page.root.childElementCount === 0) return;
-    drawn.stop();
-    tell({ _tag: 'FrameDrawn' });
+export const ALONE = `const aloneOver = (page) => {
+  let opened = false;
+  page.after(${OPENING_AFTER}, () => {
+    if (!opened) page.show({ title: 'Opening ' + page.title + '…', text: '', again: false });
   });
-  tell({ _tag: 'FrameOpening' });
   return {
-    failed: (error) => {
-      drawn.stop();
-      tell({ _tag: 'FrameFailed', why: String(error?.message ?? error) });
+    ready: () => {
+      if (opened) return;
+      opened = true;
+      page.hide();
+    },
+    failed: (why) => {
+      opened = true;
+      page.show({ title: page.title + ' didn’t open', text: why, again: true });
     },
   };
 };`;
 
-export const ALONE = `const aloneOver = (page) => {
-  let opened = false;
-  return (said) => {
-    if (said._tag === 'FrameOpening') {
-      page.after(${OPENING_AFTER}, () => {
-        if (!opened) page.show({ title: 'Opening ' + page.title + '…', text: '', again: false });
-      });
-      return;
-    }
-    opened = true;
-    if (said._tag === 'FrameFailed')
-      page.show({ title: page.title + ' didn’t open', text: said.why, again: true });
-    else page.hide();
-  };
-};`;
-
-const SHOW = `const root = document.getElementById('root');
+const boot = (hub: string) => `${CODE}
+${ALONE}
+const framed = window.parent !== window;
+const HUB = ${originOf(hub)};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('${WORKER_PATH}', { scope: '/' }).catch(() => {});
+const root = document.getElementById('root');
 const message = document.getElementById('message');
 message.querySelector('button').addEventListener('click', () => location.reload());
 document.documentElement.toggleAttribute('data-framed', framed);
-const line = lineOf({
-  framed,
-  root,
-  post: tell,
-  alone: aloneOver({
-    title: document.title,
-    after: (ms, then) => setTimeout(then, ms),
-    show: ({ title, text, again }) => {
-      message.querySelector('h1').textContent = title;
-      message.querySelector('p').textContent = text;
-      message.querySelector('button').hidden = !again;
-      message.hidden = false;
-      if (again) addEventListener('online', () => location.reload(), { once: true });
-    },
-    hide: () => message.remove(),
-  }),
-  watch: (changed) => {
-    const observer = new MutationObserver(changed);
-    observer.observe(root, { childList: true });
-    return { stop: () => observer.disconnect() };
-  },
-});
+const channel = framed ? new MessageChannel() : null;
+if (channel !== null) parent.postMessage({ _tag: '${FRAME_CONNECT}' }, HUB, [channel.port2]);
+const alone = framed
+  ? null
+  : aloneOver({
+      title: document.title,
+      after: (ms, then) => setTimeout(then, ms),
+      show: ({ title, text, again }) => {
+        message.querySelector('h1').textContent = title;
+        message.querySelector('p').textContent = text;
+        message.querySelector('button').hidden = !again;
+        message.hidden = false;
+        if (again) addEventListener('online', () => location.reload(), { once: true });
+      },
+      hide: () => message.remove(),
+    });
 const run = async () => {
   const running = await code.any();
   const styles = document.createElement('style');
   styles.textContent = await running.styles.text();
   document.head.append(styles);
-  (await pluginIn(running)).mount(root);
+  (await pluginIn(running)).mount(root, {
+    port: channel?.port1,
+    onReady: () => alone?.ready(),
+  });
   return running;
 };
 const running = await run().catch((error) => {
-  line.failed(error);
+  const why = String(error?.message ?? error);
+  if (framed) parent.postMessage({ _tag: '${FRAME_FAILED}', why }, HUB);
+  else alone?.failed(why);
   throw error;
 });
 ${WATCH}`;
-
-const boot = (hub: string) => `${CODE}
-${KEEPER}
-${FRAME_LINE}
-${ALONE}
-const framed = window.parent !== window;
-const tell = (said) => parent.postMessage(said, ${originOf(hub)});
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('${WORKER_PATH}', { scope: '/' }).catch(() => {});
-if (framed && location.hash === '${KEEP_HASH}') {
-  await keepWith({ code, served, tell });
-} else {
-${SHOW}
-}`;
 
 export const shellHtml = (plugin: string, hub: string) => {
   const title = escaped(titled(plugin));
@@ -250,40 +224,6 @@ export const shellHtml = (plugin: string, hub: string) => {
 </html>
 `;
 };
-
-const TIDY = (hub: string) => `${CODE}
-const HUB = ${originOf(hub)};
-const tell = (answer) => parent.postMessage(answer, HUB);
-const PLANS = ['Accounts', 'Computers'];
-const tidy = async (event) => {
-  if (event.origin !== HUB || event.source !== parent) return;
-  removeEventListener('message', tidy);
-  const plan = event.data;
-  if (typeof plan !== 'object' || plan === null || !PLANS.includes(plan._tag)) {
-    tell({ _tag: 'TidyFailed', why: 'Not a Tidy plan.' });
-    return;
-  }
-  try {
-    const plugin = await pluginIn(await code.any());
-    await plugin.tidy?.(plan);
-    tell({ _tag: 'Tidied' });
-  } catch (error) {
-    tell({ _tag: 'TidyFailed', why: String(error?.message ?? error) });
-  }
-};
-addEventListener('message', tidy);
-tell({ _tag: 'TidyReady' });`;
-
-export const tidyHtml = (hub: string) => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Tidy</title>
-<script type="module">${TIDY(hub)}</script>
-</head>
-<body></body>
-</html>
-`;
 
 export const manifestOf = (title: string) => ({
   id: '/',

@@ -45,10 +45,8 @@ const placeOf = (
   name: string,
   replica: string,
   device: string,
-  doors: string,
 ): Omit<KeptDatabase, 'bytes'> | null => {
   if (name === device) return { name: 'device', account: null };
-  if (name === doors) return { name: 'doors', account: null };
   const listing = `${replica}/${LISTING}`;
   return name.startsWith(listing)
     ? { name: 'listing', account: name.slice(listing.length) }
@@ -64,7 +62,6 @@ export const storageLayer = Layer.effect(
     const names = {
       replica: databases.nameOf('replica'),
       device: databases.nameOf('device'),
-      doors: databases.nameOf('doors'),
     };
     const measured = Effect.promise(async () => {
       const factory = globalThis.indexedDB;
@@ -73,7 +70,7 @@ export const storageLayer = Layer.effect(
       const found: Array<KeptDatabase> = [];
       for (const { name } of await factory.databases().catch(() => [])) {
         if (name === undefined) continue;
-        const place = placeOf(name, names.replica, names.device, names.doors);
+        const place = placeOf(name, names.replica, names.device);
         if (place !== null)
           found.push({ ...place, bytes: await bytesOf(factory, name) });
       }

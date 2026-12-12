@@ -1,5 +1,5 @@
 import { Effect, Stream } from 'effect';
-import { Phone } from '@kestack/connect-plugin/ui';
+import { Host } from '@kestack/connect-plugin/ui';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Address } from '../../services/address/contract/index.ts';
 import {
@@ -22,8 +22,8 @@ export const workers: WorkersOf<typeof LibraryShape> = {
   },
   hearing: {
     run: (self) =>
-      Effect.flatMap(Phone, (phone) =>
-        Stream.runForEach(phone.links, ({ id, url }) =>
+      Effect.flatMap(Host, (host) =>
+        Stream.runForEach(host.links, ({ id, url }) =>
           self.send({ _tag: 'LinkShared', id, url }),
         ),
       ),

@@ -57,8 +57,8 @@ export const storedRowsOf = (
     .reduce((sum, { bytes }) => sum + bytes, 0);
   rows.push({
     key: 'connect',
-    title: 'Who is signed in, and the app pages opened',
-    caption: 'Kept when you clear, so signing out still tidies each app',
+    title: 'Who is signed in',
+    caption: 'Kept when you clear, so you stay signed in',
     bytes: own,
   });
   return rows;

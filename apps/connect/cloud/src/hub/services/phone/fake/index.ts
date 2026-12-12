@@ -1,7 +1,7 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import {
+  HostRefused,
   noPhone,
-  type PhoneAnswer,
   PhoneDownload,
   type PhoneOffers,
   SharedLink,
@@ -48,7 +48,9 @@ const offersOf = (now: PhoneFakeState) => (now.where === 'app' ? all : noPhone);
 const same = (one: AppAt, other: AppAt) =>
   one.plugin === other.plugin && one.account === other.account;
 
-const done: PhoneAnswer = { _tag: 'Done' };
+const browserRefused = new HostRefused({
+  why: 'Connect runs in a browser here',
+});
 
 const finishing = (state: Ref, at: AppAt, id: string) =>
   Effect.andThen(
@@ -70,94 +72,6 @@ const finishing = (state: Ref, at: AppAt, id: string) =>
       ),
     })),
   );
-
-const answerOf =
-  (state: Ref) => (at: AppAt, ask: Parameters<Phone['Service']['answer']>[1]) =>
-    Effect.gen(function* () {
-      const now = yield* SubscriptionRef.get(state);
-      if (ask._tag === 'Hello')
-        return { _tag: 'Phone', offers: offersOf(now) } as PhoneAnswer;
-      if (now.where === 'browser')
-        return {
-          _tag: 'Refused',
-          why: 'Connect runs in a browser here',
-        } as PhoneAnswer;
-      switch (ask._tag) {
-        case 'Feel':
-          yield* SubscriptionRef.update(state, (then) => ({
-            ...then,
-            felt: [...then.felt, ask.touch],
-          }));
-          return done;
-        case 'Notify':
-          yield* SubscriptionRef.update(state, (then) => ({
-            ...then,
-            notified: [
-              ...then.notified,
-              { title: ask.title, body: ask.body, plugin: at.plugin },
-            ],
-          }));
-          return done;
-        case 'Download':
-          yield* SubscriptionRef.update(state, (then) => ({
-            ...then,
-            downloads: [
-              ...then.downloads.filter(
-                (each) => !(same(each.at, at) && each.download.id === ask.id),
-              ),
-              {
-                at,
-                download: {
-                  id: ask.id,
-                  state: 'running' as const,
-                  received: 0,
-                  total: FAKE_SIZE,
-                  error: null,
-                },
-              },
-            ],
-          }));
-          yield* Effect.forkDetach(finishing(state, at, ask.id));
-          return done;
-        case 'Downloads':
-          return {
-            _tag: 'Downloads',
-            downloads: now.downloads
-              .filter((each) => same(each.at, at))
-              .map(({ download }) => download),
-          } as PhoneAnswer;
-        case 'Read': {
-          const end = Math.min(FAKE_SIZE, ask.offset + ask.length);
-          return {
-            _tag: 'Piece',
-            bytes: new Uint8Array(Math.max(0, end - ask.offset)),
-            eof: end >= FAKE_SIZE,
-          } as PhoneAnswer;
-        }
-        case 'Remove':
-          yield* SubscriptionRef.update(state, (then) => ({
-            ...then,
-            downloads: then.downloads.filter(
-              (each) => !(same(each.at, at) && each.download.id === ask.id),
-            ),
-          }));
-          return done;
-        case 'Links':
-          return {
-            _tag: 'Links',
-            links: now.handed
-              .filter((each) => same(each.at, at))
-              .map(({ link }) => link),
-          } as PhoneAnswer;
-        case 'LinkTaken':
-          yield* SubscriptionRef.update(state, (then) => ({
-            ...then,
-            handed: then.handed.filter(({ link }) => link.id !== ask.id),
-            taken: [...then.taken, ask.id],
-          }));
-          return done;
-      }
-    });
 
 export const phone = Fake.make({
   name: 'phone',
@@ -204,26 +118,84 @@ export const phone = Fake.make({
       Phone,
       Phone.of({
         offers: Effect.map(SubscriptionRef.get(state), offersOf),
-        answer: answerOf(state),
-        news: (at) =>
+        state: (at) =>
           SubscriptionRef.changes(state).pipe(
-            Stream.flatMap((now) =>
-              Stream.fromIterable([
-                ...now.downloads
-                  .filter((each) => same(each.at, at))
-                  .map(({ download }) => ({
-                    _tag: 'DownloadChanged' as const,
-                    download,
-                  })),
-                ...now.handed
-                  .filter((each) => same(each.at, at))
-                  .map(({ link }) => ({ _tag: 'LinkShared' as const, link })),
-              ]),
-            ),
+            Stream.map((now) => ({
+              offers: offersOf(now),
+              downloads: now.downloads
+                .filter((each) => same(each.at, at))
+                .map(({ download }) => download),
+              links: now.handed
+                .filter((each) => same(each.at, at))
+                .map(({ link }) => link),
+            })),
           ),
         feel: (touch) =>
           SubscriptionRef.update(state, (now) =>
             now.where === 'app' ? { ...now, felt: [...now.felt, touch] } : now,
+          ),
+        notify: (at, { title, body }) =>
+          SubscriptionRef.update(state, (now) =>
+            now.where === 'app'
+              ? {
+                  ...now,
+                  notified: [
+                    ...now.notified,
+                    { title, body, plugin: at.plugin },
+                  ],
+                }
+              : now,
+          ),
+        download: (at, { id }) =>
+          Effect.gen(function* () {
+            const now = yield* SubscriptionRef.get(state);
+            if (now.where === 'browser')
+              return yield* Effect.fail(browserRefused);
+            yield* SubscriptionRef.update(state, (then) => ({
+              ...then,
+              downloads: [
+                ...then.downloads.filter(
+                  (each) => !(same(each.at, at) && each.download.id === id),
+                ),
+                {
+                  at,
+                  download: {
+                    id,
+                    state: 'running' as const,
+                    received: 0,
+                    total: FAKE_SIZE,
+                    error: null,
+                  },
+                },
+              ],
+            }));
+            yield* Effect.forkDetach(finishing(state, at, id));
+          }),
+        readDownload: (_at, { offset, length }) =>
+          Effect.flatMap(SubscriptionRef.get(state), (now) => {
+            if (now.where === 'browser') return Effect.fail(browserRefused);
+            const end = Math.min(FAKE_SIZE, offset + length);
+            return Effect.succeed({
+              bytes: new Uint8Array(Math.max(0, end - offset)),
+              eof: end >= FAKE_SIZE,
+            });
+          }),
+        removeDownload: (at, id) =>
+          SubscriptionRef.update(state, (then) => ({
+            ...then,
+            downloads: then.downloads.filter(
+              (each) => !(same(each.at, at) && each.download.id === id),
+            ),
+          })),
+        takeLink: (_at, id) =>
+          Effect.flatMap(SubscriptionRef.get(state), (now) =>
+            now.where === 'browser'
+              ? Effect.fail(browserRefused)
+              : SubscriptionRef.update(state, (then) => ({
+                  ...then,
+                  handed: then.handed.filter(({ link }) => link.id !== id),
+                  taken: [...then.taken, id],
+                })),
           ),
         shared: SubscriptionRef.changes(state).pipe(
           Stream.map((now) => (now.where === 'app' ? now.waiting : [])),

@@ -16,7 +16,6 @@ export const PluginsShape = Actor.define('Plugins', {
   props: {
     computers: Schema.Array(Computer),
     plugins: Schema.Array(Plugin),
-    offline: Schema.Array(Schema.String),
   },
   model: {
     account: Schema.String,

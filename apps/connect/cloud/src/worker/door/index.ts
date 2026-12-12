@@ -20,7 +20,6 @@ import {
   UI_VERSION_HEADER,
 } from '@kestack/connect-protocol/forward';
 import { LIVE_PATH } from '@kestack/connect-protocol/live';
-import { TIDY_PATH } from '@kestack/connect-protocol/frame';
 import { statusOf } from '@kestack/connect-protocol/heartbeat';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
 import { NO_STORE, problem, signedOut } from './answers.js';
@@ -44,7 +43,6 @@ import {
   manifestOf,
   PNG_ICONS,
   shellHtml,
-  tidyHtml,
   titled,
   WORKER_PATH,
   workerScript,
@@ -97,17 +95,6 @@ const shell = (request: Request, page: PageAt) =>
       'cache-control': inIosApp(request) ? KEPT_BY_IOS : 'no-cache',
       'x-content-type-options': 'nosniff',
       'content-security-policy': `frame-ancestors 'self' https://${connectHost(page)}`,
-      'referrer-policy': 'strict-origin-when-cross-origin',
-    },
-  });
-
-const tidyPage = (page: PageAt) =>
-  new Response(tidyHtml(connectHost(page)), {
-    headers: {
-      'content-type': 'text/html; charset=utf-8',
-      'cache-control': 'no-store',
-      'x-content-type-options': 'nosniff',
-      'content-security-policy': `frame-ancestors https://${connectHost(page)}`,
       'referrer-policy': 'strict-origin-when-cross-origin',
     },
   });
@@ -433,7 +420,6 @@ export const doorOver = (options: DoorOptions) => {
         }),
       );
     if (pathname === WORKER_PATH) return Effect.succeed(worker());
-    if (pathname === TIDY_PATH) return Effect.succeed(tidyPage(page));
     if (pathname === MANIFEST_PATH) return manifest(page, principal);
     if (pathname === '/')
       return Effect.succeed(

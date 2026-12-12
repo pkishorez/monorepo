@@ -4,8 +4,8 @@ import {
   pageOrigin,
 } from '@kestack/connect-protocol/forward';
 import {
+  HostRefused,
   noPhone,
-  type PhoneAnswer,
   type PhoneDownload,
   type PhoneOffers,
   type SharedLink,
@@ -34,9 +34,7 @@ const own = (at: AppAt, download: Download): PhoneDownload | null =>
       }
     : null;
 
-const refused = (why: string): PhoneAnswer => ({ _tag: 'Refused', why });
-
-const done: PhoneAnswer = { _tag: 'Done' };
+const refused = (why: string) => Effect.fail(new HostRefused({ why }));
 
 const hidden = () =>
   typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -56,15 +54,13 @@ const browserLayer = Layer.effect(
     const offers: PhoneOffers = { ...noPhone, feel: feel !== null };
     return Phone.of({
       offers: Effect.succeed(offers),
-      answer: (_, ask) => {
-        if (ask._tag === 'Hello')
-          return Effect.succeed({ _tag: 'Phone', offers });
-        if (ask._tag === 'Feel' && feel !== null)
-          return Effect.as(feel(ask.touch), done);
-        return Effect.succeed(refused('Connect runs in a browser here'));
-      },
-      news: () => Stream.empty,
+      state: () => Stream.make({ offers, downloads: [], links: [] }),
       feel: feel ?? (() => Effect.void),
+      notify: () => Effect.void,
+      download: () => refused('Connect runs in a browser here'),
+      readDownload: () => refused('Connect runs in a browser here'),
+      removeDownload: () => Effect.void,
+      takeLink: () => refused('Connect runs in a browser here'),
       shared: Stream.make([]),
       hand: () => Effect.void,
       keepAccounts: () => Effect.void,
@@ -96,10 +92,23 @@ const phoneLayer = Layer.effect(
       download: downloadSupport._tag === 'Background',
       links: shareSupport._tag === 'Receives',
     };
+    const allDownloads = yield* SubscriptionRef.make<ReadonlyArray<Download>>(
+      offers.download ? yield* downloads.list : [],
+    );
     const handed = yield* SubscriptionRef.make<
       ReadonlyArray<{ readonly link: SharedLink; readonly at: AppAt }>
     >([]);
     const waiting = yield* SubscriptionRef.make<ReadonlyArray<SharedLink>>([]);
+
+    if (offers.download)
+      yield* Effect.forkScoped(
+        Stream.runForEach(downloads.changes, (changed) =>
+          SubscriptionRef.update(allDownloads, (now) => [
+            ...now.filter(({ id }) => id !== changed.id),
+            changed,
+          ]),
+        ),
+      );
 
     const notify = (title: string, body: string, data: string) =>
       Effect.gen(function* () {
@@ -131,150 +140,118 @@ const phoneLayer = Layer.effect(
       );
     }
 
-    const listed = (at: AppAt) =>
-      Effect.map(downloads.list, (all) =>
-        all.flatMap((download) => {
-          const mine = own(at, download);
-          return mine === null ? [] : [mine];
-        }),
-      );
-
     const removing = (unwanted: (id: string) => boolean) =>
       offers.download
         ? Effect.flatMap(downloads.list, (all) =>
             Effect.forEach(
               all.filter(({ id }) => unwanted(id)),
-              ({ id }) => downloads.remove(id),
+              ({ id }) =>
+                Effect.andThen(
+                  downloads.remove(id),
+                  SubscriptionRef.update(allDownloads, (now) =>
+                    now.filter((each) => each.id !== id),
+                  ),
+                ),
               { discard: true },
             ),
           )
         : Effect.void;
 
-    const answer = (
-      at: AppAt,
-      ask: Parameters<Phone['Service']['answer']>[1],
-    ): Effect.Effect<PhoneAnswer> => {
-      const id = (inner: string) => `${prefixOf(at)}${inner}`;
-      switch (ask._tag) {
-        case 'Hello':
-          return Effect.succeed({ _tag: 'Phone', offers });
-        case 'Feel':
-          return Effect.as(feel?.(ask.touch) ?? Effect.void, done);
-        case 'Notify':
-          return Effect.as(notify(ask.title, ask.body, at.plugin), done);
-        case 'Download':
-          if (!offers.download)
-            return Effect.succeed(refused('This phone keeps no downloads'));
-          if (!fromOwnDoor(ask.url, at.plugin))
-            return Effect.succeed(refused('Only a link from this app’s door'));
-          return Effect.gen(function* () {
-            yield* Effect.forkDetach(askToNotify);
-            const known = yield* downloads.get(id(ask.id));
-            if (
-              Option.isSome(known) &&
-              known.value.state !== 'failed' &&
-              known.value.state !== 'cancelled'
-            )
-              return done;
-            if (Option.isSome(known)) yield* downloads.remove(id(ask.id));
-            return yield* downloads
-              .start({
-                id: id(ask.id),
-                url: ask.url,
-                title: ask.title,
-                whenDone: {
-                  title: 'Ready offline',
-                  body: ask.title,
-                  data: at.plugin,
-                },
-              })
-              .pipe(
-                Effect.as(done),
-                Effect.catch((error) => Effect.succeed(refused(error.message))),
-              );
-          });
-        case 'Downloads':
-          return Effect.map(listed(at), (list) => ({
-            _tag: 'Downloads' as const,
-            downloads: list,
-          }));
-        case 'Read':
-          return downloads.read(id(ask.id), ask.offset, ask.length).pipe(
-            Effect.map(({ bytes, eof }): PhoneAnswer => ({
-              _tag: 'Piece',
-              bytes,
-              eof,
-            })),
-            Effect.catch((error) => Effect.succeed(refused(error.message))),
-          );
-        case 'Remove':
-          return Effect.as(downloads.remove(id(ask.id)), done);
-        case 'Links':
-          return Effect.map(SubscriptionRef.get(handed), (now) => ({
-            _tag: 'Links' as const,
-            links: now
-              .filter(
-                (each) =>
-                  each.at.plugin === at.plugin &&
-                  each.at.account === at.account,
-              )
-              .map(({ link }) => link),
-          }));
-        case 'LinkTaken':
-          return Effect.gen(function* () {
-            const now = yield* SubscriptionRef.get(handed);
-            const mine = now.some(
-              (each) =>
-                each.link.id === ask.id &&
-                each.at.plugin === at.plugin &&
-                each.at.account === at.account,
-            );
-            if (!mine) return refused('This link was not given to this app');
-            yield* SubscriptionRef.set(
-              handed,
-              now.filter((each) => each.link.id !== ask.id),
-            );
-            if (shareSupport._tag === 'Receives')
-              yield* shareSupport.taken(ask.id);
-            return done;
-          });
-      }
-    };
+    const idOf = (at: AppAt, inner: string) => `${prefixOf(at)}${inner}`;
 
     return Phone.of({
       offers: Effect.succeed(offers),
-      answer,
-      news: (at) =>
-        Stream.merge(
-          offers.download
-            ? downloads.changes.pipe(
-                Stream.flatMap((download) => {
-                  const mine = own(at, download);
-                  return mine === null ? Stream.empty : Stream.make(mine);
-                }),
-                Stream.map((download) => ({
-                  _tag: 'DownloadChanged' as const,
-                  download,
-                })),
-              )
-            : Stream.empty,
+      state: (at) =>
+        Stream.zipLatestAll(
+          SubscriptionRef.changes(allDownloads).pipe(
+            Stream.map((all) =>
+              all.flatMap((download) => {
+                const mine = own(at, download);
+                return mine === null ? [] : [mine];
+              }),
+            ),
+          ),
           SubscriptionRef.changes(handed).pipe(
-            Stream.flatMap((now) =>
-              Stream.fromIterable(
-                now.filter(
+            Stream.map((now) =>
+              now
+                .filter(
                   (each) =>
                     each.at.plugin === at.plugin &&
                     each.at.account === at.account,
-                ),
-              ),
+                )
+                .map(({ link }) => link),
             ),
-            Stream.map(({ link }) => ({
-              _tag: 'LinkShared' as const,
-              link,
-            })),
           ),
+        ).pipe(
+          Stream.map(([list, links]) => ({ offers, downloads: list, links })),
         ),
       feel: feel ?? (() => Effect.void),
+      notify: (at, { title, body }) => notify(title, body, at.plugin),
+      download: (at, input) => {
+        if (!offers.download) return refused('This phone keeps no downloads');
+        if (!fromOwnDoor(input.url, at.plugin))
+          return refused('Only a link from this app’s door');
+        const id = idOf(at, input.id);
+        return Effect.gen(function* () {
+          yield* Effect.forkDetach(askToNotify);
+          const known = yield* downloads.get(id);
+          if (
+            Option.isSome(known) &&
+            known.value.state !== 'failed' &&
+            known.value.state !== 'cancelled'
+          )
+            return;
+          if (Option.isSome(known)) yield* downloads.remove(id);
+          yield* downloads
+            .start({
+              id,
+              url: input.url,
+              title: input.title,
+              whenDone: {
+                title: 'Ready offline',
+                body: input.title,
+                data: at.plugin,
+              },
+            })
+            .pipe(
+              Effect.mapError(
+                (error) => new HostRefused({ why: error.message }),
+              ),
+            );
+        });
+      },
+      readDownload: (at, input) =>
+        downloads
+          .read(idOf(at, input.id), input.offset, input.length)
+          .pipe(
+            Effect.mapError((error) => new HostRefused({ why: error.message })),
+          ),
+      removeDownload: (at, inner) => {
+        const id = idOf(at, inner);
+        return Effect.andThen(
+          downloads.remove(id),
+          SubscriptionRef.update(allDownloads, (now) =>
+            now.filter((each) => each.id !== id),
+          ),
+        );
+      },
+      takeLink: (at, id) =>
+        Effect.gen(function* () {
+          const now = yield* SubscriptionRef.get(handed);
+          const mine = now.some(
+            (each) =>
+              each.link.id === id &&
+              each.at.plugin === at.plugin &&
+              each.at.account === at.account,
+          );
+          if (!mine)
+            return yield* refused('This link was not given to this app');
+          yield* SubscriptionRef.set(
+            handed,
+            now.filter((each) => each.link.id !== id),
+          );
+          if (shareSupport._tag === 'Receives') yield* shareSupport.taken(id);
+        }),
       shared: SubscriptionRef.changes(waiting),
       hand: (link, at) =>
         Effect.gen(function* () {

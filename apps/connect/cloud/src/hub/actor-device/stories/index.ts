@@ -6,7 +6,6 @@ import {
   accountIs,
   stories as accountStories,
   checkingVersionStories,
-  doorStories,
   furnishedStories,
   slowDoorStories,
 } from '../children/actor-account/stories/index.ts';
@@ -92,35 +91,6 @@ const onAccount =
 const Stored = Schema.Struct({ stored: Schema.Array(Schema.String) });
 
 const LISTING = 'replica/listing·';
-
-const Delivered = Schema.Struct({
-  delivered: Schema.Array(
-    Schema.Struct({ plugin: Schema.String, plan: Schema.Unknown }),
-  ),
-});
-
-const AccountsPlan = Schema.Struct({ _tag: Schema.Literal('Accounts') });
-
-const delivered =
-  (
-    plans: ReadonlyArray<readonly [string, ReadonlyArray<Who>]>,
-    expect: (device: Seen, world: World) => boolean,
-  ) =>
-  (device: Seen, world: World) =>
-    expect(device, world) &&
-    Schema.decodeUnknownSync(Delivered)(world.doors)
-      .delivered.filter(({ plan }) => Schema.is(AccountsPlan)(plan))
-      .map(({ plugin, plan }) => `${plugin} ${JSON.stringify(plan)}`)
-      .join() ===
-      plans
-        .map(
-          ([plugin, keep]) =>
-            `${plugin} ${JSON.stringify({ _tag: 'Accounts', keep: keep.map(({ id }) => id).sort() })}`,
-        )
-        .join();
-
-const openedBefore = ({ email }: Who, app: string) =>
-  Story.control('doors', 'OpenedBefore', { email, app });
 
 const dataOf = (world: World) =>
   Schema.decodeUnknownSync(Stored)(world.databases)
@@ -475,56 +445,27 @@ export const stories = [
       next: [story.child('account', furnishedStories)],
     },
   ),
-  story(
-    'Opens Connect already signed in, having opened Todos and Notes before, with two Computers',
-    {
-      steps: [
-        inAnotherTab(ada),
-        ...addApps(ada),
-        connectComputer(ada, 'Ada-MacBook'),
-        connectComputer(ada, 'Ada-Mac-mini'),
-        openedBefore(ada, 'todos'),
-        openedBefore(ada, 'notes'),
-      ],
-      expect: onAccount('Listed', signedIn(ada)),
-      next: [story.child('account', doorStories)],
-    },
-  ),
-  story(
-    'Opens Connect signed in as Ada and Grace, each having opened Todos before',
-    {
-      steps: [
-        inAnotherTab(grace),
-        inAnotherTab(ada),
-        leaveData(ada),
-        leaveData(grace),
-        openedBefore(ada, 'todos'),
-        openedBefore(grace, 'todos'),
-      ],
-      expect: keeping([ada, grace], signedIn(ada, [grace])),
-      next: [
-        story('signs Ada out', {
-          steps: [signOutChosen],
-          expect: delivered(
-            [['todos', [grace]]],
-            keeping([grace], signedIn(grace)),
-          ),
-          next: [
-            story('signs out of every account', {
-              steps: [story.send({ _tag: 'SignOutAllChosen' })],
-              expect: delivered(
-                [
-                  ['todos', [grace]],
-                  ['todos', []],
-                ],
-                keeping([], signingIn([])),
-              ),
-            }),
-          ],
-        }),
-      ],
-    },
-  ),
+  story('Opens Connect signed in as Ada and Grace', {
+    steps: [
+      inAnotherTab(grace),
+      inAnotherTab(ada),
+      leaveData(ada),
+      leaveData(grace),
+    ],
+    expect: keeping([ada, grace], signedIn(ada, [grace])),
+    next: [
+      story('signs Ada out', {
+        steps: [signOutChosen],
+        expect: keeping([grace], signedIn(grace)),
+        next: [
+          story('signs out of every account', {
+            steps: [story.send({ _tag: 'SignOutAllChosen' })],
+            expect: keeping([], signingIn([])),
+          }),
+        ],
+      }),
+    ],
+  }),
   story(
     'Opens Connect already signed in while Cloud is slow to say which build is live',
     {

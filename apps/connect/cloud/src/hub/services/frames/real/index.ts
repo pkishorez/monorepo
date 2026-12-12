@@ -1,60 +1,135 @@
-import { Effect, Layer, Option, Queue, Schema, Stream } from 'effect';
-import { FrameSaid } from '@kestack/connect-protocol/frame';
-import { type FrameAt, Frames, type Heard } from '../contract/index.ts';
-import { frameAt, isFrom, post } from './elements.ts';
-import { giveSpace } from './space.ts';
+import {
+  Effect,
+  Exit,
+  Layer,
+  Option,
+  PubSub,
+  Queue,
+  Schema,
+  Scope,
+  Stream,
+} from 'effect';
+import {
+  FrameBoot,
+  FrameRpc,
+  type HostState,
+} from '@kestack/connect-protocol/frame';
+import { server as portServer } from '@kestack/rpc-toolkit/rpc/message-port';
+import { Phone } from '../../phone/contract/index.ts';
+import { type FrameAt, type FrameEvent, Frames } from '../contract/index.ts';
+import { frameOf } from './elements.ts';
+import { insetsStream } from './space.ts';
 
 const WAITING_MAX = 256;
 
-const saidOf = Schema.decodeUnknownOption(FrameSaid);
+const bootOf = Schema.decodeUnknownOption(FrameBoot);
 
-const heardOf = (event: MessageEvent): ReadonlyArray<Heard> => {
-  const said = saidOf(event.data);
-  return Option.isNone(said) || said.value._tag === 'FrameInsetsAsked'
-    ? []
-    : [said.value];
-};
+const keyOf = ({ plugin, account }: FrameAt) => `${plugin}/${account}`;
 
-const messages = Stream.callback<MessageEvent>(
-  (queue) =>
-    Effect.acquireRelease(
-      Effect.sync(() => {
-        const heard = (event: MessageEvent) => {
-          Queue.offerUnsafe(queue, event);
-        };
-        addEventListener('message', heard);
-        return heard;
-      }),
-      (heard) => Effect.sync(() => removeEventListener('message', heard)),
-    ),
-  { bufferSize: WAITING_MAX, strategy: 'sliding' },
-);
-
-const fromFrame = (at: FrameAt) => (event: MessageEvent) => {
-  const frame = frameAt(at);
-  return frame !== null && isFrom(event, frame);
-};
+const sameAt = (one: FrameAt, other: FrameAt) =>
+  one.plugin === other.plugin && one.account === other.account;
 
 export const framesLayer = Layer.effect(
   Frames,
   Effect.gen(function* () {
-    if (typeof document !== 'undefined')
-      yield* Effect.acquireRelease(Effect.sync(giveSpace), (stop) =>
-        Effect.sync(stop),
-      );
-    return Frames.of({
-      heard: (at) =>
-        typeof document === 'undefined'
-          ? Stream.never
-          : messages.pipe(
-              Stream.filter(fromFrame(at)),
-              Stream.flatMap((event) => Stream.fromIterable(heardOf(event))),
+    const phone = yield* Phone;
+    const bus = yield* PubSub.unbounded<{
+      readonly at: FrameAt;
+      readonly event: FrameEvent;
+    }>();
+    const scopes = new Map<string, Scope.Closeable>();
+
+    const emit = (at: FrameAt, event: FrameEvent) =>
+      PubSub.publish(bus, { at, event });
+
+    const closeAll = Effect.forEach(
+      Array.from(scopes.values()),
+      (scope) => Scope.close(scope, Exit.void),
+      { discard: true },
+    );
+
+    const mountPort = (
+      at: FrameAt,
+      frame: HTMLIFrameElement,
+      port: MessagePort,
+    ) =>
+      Effect.gen(function* () {
+        const key = keyOf(at);
+        const previous = scopes.get(key);
+        if (previous !== undefined) {
+          scopes.delete(key);
+          yield* Scope.close(previous, Exit.void);
+        }
+        const scope = yield* Scope.make();
+        scopes.set(key, scope);
+        const handlers = FrameRpc.toLayer({
+          Watch: () =>
+            Stream.zipLatestAll(insetsStream(frame), phone.state(at)).pipe(
+              Stream.map(([insets, state]): HostState => ({
+                insets,
+                offers: state.offers,
+                downloads: state.downloads,
+                links: state.links,
+              })),
             ),
-      tell: (at, told) =>
+          Ready: () => Effect.asVoid(emit(at, { _tag: 'Ready' })),
+          SetFills: ({ fills }) =>
+            Effect.asVoid(emit(at, { _tag: 'Fills', fills })),
+          Feel: ({ touch }) => phone.feel(touch),
+          Notify: ({ title, body }) => phone.notify(at, { title, body }),
+          Download: (input) => phone.download(at, input),
+          ReadDownload: (input) => phone.readDownload(at, input),
+          RemoveDownload: ({ id }) => phone.removeDownload(at, id),
+          TakeLink: ({ id }) => phone.takeLink(at, id),
+        });
+        yield* Layer.buildWithScope(
+          portServer(FrameRpc, port).pipe(Layer.provide(handlers)),
+          scope,
+        );
+        yield* emit(at, { _tag: 'Connected' });
+      });
+
+    if (typeof document !== 'undefined') {
+      const incoming = yield* Queue.sliding<MessageEvent>(WAITING_MAX);
+      yield* Effect.acquireRelease(
         Effect.sync(() => {
-          const frame = frameAt(at);
-          if (frame !== null) post(frame, told);
+          const heard = (event: MessageEvent) => {
+            Queue.offerUnsafe(incoming, event);
+          };
+          addEventListener('message', heard);
+          return heard;
         }),
+        (heard) =>
+          Effect.andThen(
+            Effect.sync(() => removeEventListener('message', heard)),
+            closeAll,
+          ),
+      );
+      yield* Effect.forkScoped(
+        Effect.forever(
+          Effect.flatMap(Queue.take(incoming), (event) => {
+            const boot = bootOf(event.data);
+            if (Option.isNone(boot)) return Effect.void;
+            const found = frameOf(event);
+            if (found === null) return Effect.void;
+            if (boot.value._tag === 'FrameFailed')
+              return Effect.asVoid(
+                emit(found.at, { _tag: 'Failed', why: boot.value.why }),
+              );
+            const port = event.ports?.[0];
+            if (port === undefined) return Effect.void;
+            return mountPort(found.at, found.frame, port);
+          }),
+        ),
+      );
+    }
+
+    return Frames.of({
+      events: (at) =>
+        Stream.fromPubSub(bus).pipe(
+          Stream.filter((each) => sameAt(each.at, at)),
+          Stream.map(({ event }) => event),
+        ),
     });
   }),
 );

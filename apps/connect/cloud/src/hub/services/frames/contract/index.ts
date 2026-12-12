@@ -1,19 +1,18 @@
 import { Context } from 'effect';
-import type { Effect, Stream } from 'effect';
-import type {
-  FrameInsets,
-  FrameInsetsAsked,
-  FrameSaid,
-  FrameTold,
-} from '@kestack/connect-protocol/frame';
+import type { Stream } from 'effect';
 
 export class Frames extends Context.Service<
   Frames,
   {
-    readonly heard: (at: FrameAt) => Stream.Stream<Heard>;
-    readonly tell: (at: FrameAt, told: Told) => Effect.Effect<void>;
+    readonly events: (at: FrameAt) => Stream.Stream<FrameEvent>;
   }
 >()('Device/service/Frames') {}
+
+export type FrameEvent =
+  | { readonly _tag: 'Connected' }
+  | { readonly _tag: 'Ready' }
+  | { readonly _tag: 'Failed'; readonly why: string }
+  | { readonly _tag: 'Fills'; readonly fills: boolean };
 
 export interface FrameMark {
   readonly 'data-app-frame': `${FrameAt['plugin']}/${FrameAt['account']}`;
@@ -23,7 +22,3 @@ export interface FrameAt {
   readonly plugin: string;
   readonly account: string;
 }
-
-export type Heard = Exclude<FrameSaid, FrameInsetsAsked>;
-
-export type Told = Exclude<FrameTold, FrameInsets>;

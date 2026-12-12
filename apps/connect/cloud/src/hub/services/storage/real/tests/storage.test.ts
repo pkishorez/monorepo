@@ -96,7 +96,7 @@ describe('what the Hub keeps on this device', () => {
     expect(kept.persistence).toBe('evictable');
     expect(
       kept.databases.map(({ name, account }) => `${name}:${account ?? ''}`),
-    ).toEqual(['device:', 'doors:', 'listing:ada', 'listing:bob']);
+    ).toEqual(['device:', 'listing:ada', 'listing:bob']);
     for (const { bytes } of kept.databases) expect(bytes).toBeGreaterThan(0);
   });
 

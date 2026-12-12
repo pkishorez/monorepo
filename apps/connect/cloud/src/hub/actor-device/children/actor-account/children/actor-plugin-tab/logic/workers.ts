@@ -1,11 +1,10 @@
 import { Effect, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import {
+  type FrameEvent,
   Frames,
-  type Heard,
 } from '../../../../../../services/frames/contract/index.ts';
 import { Pages } from '../../../../../../services/pages/contract/index.ts';
-import { Phone } from '../../../../../../services/phone/contract/index.ts';
 import { isOpen, type PluginTabShape } from './shared/index.ts';
 
 const ANSWER_WITHIN = '20 seconds';
@@ -49,28 +48,16 @@ export const failedWorkers: WorkersOf<typeof PluginTabShape, 'Failed'> = {
 
 const hear =
   (self: SelfOf<typeof PluginTabShape>) =>
-  (heard: Heard): Effect.Effect<unknown, never, Frames | Phone> => {
-    switch (heard._tag) {
-      case 'FrameOpening':
+  (event: FrameEvent): Effect.Effect<unknown> => {
+    switch (event._tag) {
+      case 'Connected':
         return self.send({ _tag: 'PageOpening' });
-      case 'FrameDrawn':
+      case 'Ready':
         return self.send({ _tag: 'PageDrawn' });
-      case 'FrameFailed':
-        return self.send({ _tag: 'PageFailed', why: heard.why });
-      case 'FrameFills':
-        return self.send({ _tag: 'PageFills', fills: heard.fills });
-      case 'PhoneAsked':
-        return Effect.gen(function* () {
-          const frames = yield* Frames;
-          const phone = yield* Phone;
-          const { model } = yield* self.get;
-          const answer = yield* phone.answer(model, heard.ask);
-          yield* frames.tell(model, {
-            _tag: 'PhoneAnswered',
-            id: heard.id,
-            answer,
-          });
-        });
+      case 'Failed':
+        return self.send({ _tag: 'PageFailed', why: event.why });
+      case 'Fills':
+        return self.send({ _tag: 'PageFills', fills: event.fills });
     }
   };
 
@@ -84,15 +71,9 @@ export const workers: WorkersOf<typeof PluginTabShape> = {
     run: (self) =>
       Effect.gen(function* () {
         const frames = yield* Frames;
-        const phone = yield* Phone;
         const { model } = yield* self.get;
-        yield* Effect.forkScoped(
-          Stream.runForEach(phone.news(model), (news) =>
-            frames.tell(model, { _tag: 'PhoneTold', news }),
-          ),
-        );
         yield* frames
-          .heard(model)
+          .events(model)
           .pipe(
             Stream.mapEffect(hear(self), { concurrency: 4 }),
             Stream.runDrain,

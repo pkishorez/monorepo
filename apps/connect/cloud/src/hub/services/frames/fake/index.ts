@@ -1,23 +1,17 @@
-import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import { Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import {
-  FrameDrawn,
-  FrameFailed,
-  FrameFills,
-  FrameOpening,
-} from '@kestack/connect-protocol/frame';
-import { Frames } from '../contract/index.ts';
+import { type FrameEvent, Frames } from '../contract/index.ts';
 
-const Saying = Schema.Union([
-  FrameOpening,
-  FrameDrawn,
-  FrameFailed,
-  FrameFills,
+const Event = Schema.Union([
+  Schema.TaggedStruct('Connected', {}),
+  Schema.TaggedStruct('Ready', {}),
+  Schema.TaggedStruct('Failed', { why: Schema.String }),
+  Schema.TaggedStruct('Fills', { fills: Schema.Boolean }),
 ]);
 
 const FramesFakeState = Schema.Struct({
   count: Schema.Finite,
-  last: Schema.NullOr(Schema.Struct({ app: Schema.String, said: Saying })),
+  last: Schema.NullOr(Schema.Struct({ app: Schema.String, event: Event })),
 });
 type FramesFakeState = typeof FramesFakeState.Type;
 
@@ -26,11 +20,11 @@ const App = Schema.Struct({ app: Schema.String });
 const says = (
   state: SubscriptionRef.SubscriptionRef<FramesFakeState>,
   app: string,
-  said: typeof Saying.Type,
+  event: FrameEvent,
 ) =>
   SubscriptionRef.update(state, ({ count }) => ({
     count: count + 1,
-    last: { app, said },
+    last: { app, event },
   }));
 
 export const frames = Fake.make({
@@ -42,16 +36,16 @@ export const frames = Fake.make({
       FramesFakeState,
       App.annotate({
         description:
-          'The app’s page has started and says it is opening, as it does again when it reloads itself.',
+          'The app’s page has started and connected its port, as it does again when it reloads itself.',
       }),
-      ({ app }, state) => says(state, app, { _tag: 'FrameOpening' }),
+      ({ app }, state) => says(state, app, { _tag: 'Connected' }),
     ),
     PageDraws: Fake.control(
       FramesFakeState,
       App.annotate({
         description: 'The app’s page has drawn its first screen.',
       }),
-      ({ app }, state) => says(state, app, { _tag: 'FrameDrawn' }),
+      ({ app }, state) => says(state, app, { _tag: 'Ready' }),
     ),
     PageFills: Fake.control(
       FramesFakeState,
@@ -59,8 +53,7 @@ export const frames = Fake.make({
         description:
           'The app’s page opens something over the whole screen, or leaves it.',
       }),
-      ({ app, fills }, state) =>
-        says(state, app, { _tag: 'FrameFills', fills }),
+      ({ app, fills }, state) => says(state, app, { _tag: 'Fills', fills }),
     ),
     PageFails: Fake.control(
       FramesFakeState,
@@ -68,23 +61,22 @@ export const frames = Fake.make({
         description:
           'The app’s page could not start, as when its files are not kept here and no Computer answers.',
       }),
-      ({ app, why }, state) => says(state, app, { _tag: 'FrameFailed', why }),
+      ({ app, why }, state) => says(state, app, { _tag: 'Failed', why }),
     ),
   },
   layer: (state) =>
     Layer.succeed(
       Frames,
       Frames.of({
-        heard: ({ plugin }) =>
+        events: ({ plugin }) =>
           SubscriptionRef.changes(state).pipe(
             Stream.drop(1),
             Stream.flatMap(({ last }) =>
               last !== null && last.app === plugin
-                ? Stream.succeed(last.said)
+                ? Stream.succeed(last.event)
                 : Stream.empty,
             ),
           ),
-        tell: () => Effect.void,
       }),
     ),
 });

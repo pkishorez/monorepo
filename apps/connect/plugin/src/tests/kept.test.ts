@@ -1,13 +1,12 @@
-import { Effect, Stream } from 'effect';
+import { Context, Effect, Layer, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
-import type {
-  PhoneAnswer,
-  PhoneAsk,
-  PhoneDownload,
-  PhoneNews,
+import {
+  HostRefused,
+  type PhoneDownload,
 } from '@kestack/connect-protocol/frame';
+import { Host, type HostService } from '../ui/services/host/contract/index.ts';
+import { fakeHost } from '../ui/services/host/fake/index.ts';
 import { keeperAt, type KeptFile } from '../ui/store/tree/kept/kept.ts';
-import type { Line } from '../ui/shared/index.ts';
 import {
   fileOf,
   PIECE,
@@ -87,7 +86,7 @@ describe('keeping a file on this device', () => {
       folder: ['x'],
       directory: async () => folder,
       writer: () => writer,
-      line: () => null,
+      host: () => null,
       fetch: async (input) => {
         asked.push(String(input));
         return new Response(body, {
@@ -125,7 +124,7 @@ describe('keeping a file on this device', () => {
       folder: ['x'],
       directory: async () => folder,
       writer: () => writer,
-      line: () => null,
+      host: () => null,
       fetch: async () => new Response('no', { status: 403 }),
     });
     await Effect.runPromise(
@@ -146,7 +145,7 @@ describe('keeping a file on this device', () => {
       folder: ['x'],
       directory: async () => null,
       writer: () => null,
-      line: () => null,
+      host: () => null,
       fetch: globalThis.fetch,
     });
     const failed = await Effect.runPromise(
@@ -170,8 +169,8 @@ describe('keeping a file on this device', () => {
         }),
       ),
     );
-    const asks: Array<PhoneAsk> = [];
-    const listeners = new Set<(news: PhoneNews) => void>();
+    const reads: Array<number> = [];
+    const removed: Array<string> = [];
     const done: PhoneDownload = {
       id: 'c1/talk',
       state: 'done',
@@ -179,76 +178,62 @@ describe('keeping a file on this device', () => {
       total: body.byteLength,
       error: null,
     };
-    const line: Line = {
-      offers: async () => ({
-        feel: true,
-        notify: true,
-        download: true,
-        links: true,
-      }),
-      hear: (listener) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-      ask: async (ask): Promise<PhoneAnswer | null> => {
-        asks.push(ask);
-        if (ask._tag === 'Downloads')
-          return { _tag: 'Downloads', downloads: [done] };
-        if (ask._tag === 'Read')
+    const { layer, host } = fakeHost({
+      framed: true,
+      offers: { feel: true, notify: true, download: true, links: true },
+      onReadDownload: ({ offset, length }) =>
+        Effect.sync(() => {
+          reads.push(offset);
           return {
-            _tag: 'Piece',
-            bytes: body.slice(ask.offset, ask.offset + ask.length),
-            eof: ask.offset + ask.length >= body.byteLength,
+            bytes: body.slice(offset, offset + length),
+            eof: offset + length >= body.byteLength,
           };
-        return { _tag: 'Done' };
-      },
+        }),
+    });
+    Effect.runSync(host.setDownload(done));
+    const service: HostService = {
+      ...Effect.runSync(
+        Effect.scoped(Layer.build(layer).pipe(Effect.map(Context.get(Host)))),
+      ),
+      removeDownload: (id) => Effect.sync(() => void removed.push(id)),
     };
     const keeper = keeperAt({
       computer: 'c1',
       folder: ['x'],
       directory: async () => folder,
       writer: () => writer,
-      line: () => line,
+      host: () => service,
       fetch: async () => {
         throw new Error('no fetch while the phone downloads');
       },
     });
     expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
-    const reads = asks.flatMap((ask) =>
-      ask._tag === 'Read' ? [ask.offset] : [],
-    );
     expect(reads).toEqual([PIECE, PIECE * 2]);
     expect(files.get('talk.mp4')).toEqual(body);
-    expect(asks.at(-1)).toEqual({ _tag: 'Remove', id: 'c1/talk' });
+    expect(removed).toEqual(['c1/talk']);
   });
 
   it('in the apps, starts the phone’s download with a link Cloud signs for that one file', async () => {
     const { writer, folder } = disk();
-    const asks: Array<PhoneAsk> = [];
     const linkAsks: Array<unknown> = [];
-    const line: Line = {
-      offers: async () => ({
-        feel: false,
-        notify: false,
-        download: true,
-        links: false,
-      }),
-      hear: () => () => undefined,
-      ask: async (ask) => {
-        asks.push(ask);
-        return ask._tag === 'Downloads'
-          ? { _tag: 'Downloads', downloads: [] }
-          : ask._tag === 'Download'
-            ? { _tag: 'Refused', why: 'No room on this phone' }
-            : { _tag: 'Done' };
+    const started: Array<unknown> = [];
+    const { layer } = fakeHost({
+      framed: true,
+      offers: { feel: false, notify: false, download: true, links: false },
+      onDownload: (input) => {
+        started.push(input);
+        return Effect.fail(new HostRefused({ why: 'No room on this phone' }));
       },
-    };
+    });
+    const service = Effect.runSync(
+      Effect.scoped(Layer.build(layer).pipe(Effect.map(Context.get(Host)))),
+    );
     const keeper = keeperAt({
       computer: 'c1',
       folder: ['x'],
       directory: async () => folder,
       writer: () => writer,
-      line: () => line,
+      host: () => service,
       fetch: async (input, init) => {
         linkAsks.push([String(input), init?.method, init?.body]);
         return Response.json({ url: 'https://x/connect/file/t', until: 1 });
@@ -268,8 +253,7 @@ describe('keeping a file on this device', () => {
         JSON.stringify({ computer: 'c1', path: 'a.mp4' }),
       ],
     ]);
-    expect(asks).toContainEqual({
-      _tag: 'Download',
+    expect(started).toContainEqual({
       id: 'c1/a',
       url: 'https://x/connect/file/t',
       title: 'A',
@@ -301,7 +285,7 @@ describe('keeping a file on this device', () => {
       folder: ['x'],
       directory: async () => folder,
       writer: () => writer,
-      line: () => null,
+      host: () => null,
       fetch,
     });
 
@@ -393,39 +377,46 @@ describe('keeping a file on this device', () => {
   });
 
   const phoneWith = (downloads: ReadonlyArray<PhoneDownload>) => {
-    let held = downloads;
-    const asks: Array<PhoneAsk> = [];
-    const line: Line = {
-      offers: async () => ({
-        feel: false,
-        notify: false,
-        download: true,
-        links: false,
-      }),
-      hear: () => () => undefined,
-      ask: async (ask): Promise<PhoneAnswer | null> => {
-        asks.push(ask);
-        if (ask._tag === 'Downloads')
-          return { _tag: 'Downloads', downloads: held };
-        if (ask._tag === 'Remove')
-          held = held.filter(({ id }) => id !== ask.id);
-        if (ask._tag === 'Download')
-          held = [
-            ...held,
-            {
-              id: ask.id,
-              state: 'done',
-              received: 5,
-              total: 5,
-              error: null,
-            },
-          ];
-        return ask._tag === 'Read'
-          ? { _tag: 'Piece', bytes: bytes(5), eof: true }
-          : { _tag: 'Done' };
-      },
+    let held = [...downloads];
+    const called: Array<string> = [];
+    const { layer, host } = fakeHost({
+      framed: true,
+      offers: { feel: false, notify: false, download: true, links: false },
+      onDownload: ({ id }) =>
+        Effect.sync(() => {
+          called.push('Download');
+          const next: PhoneDownload = {
+            id,
+            state: 'done',
+            received: 5,
+            total: 5,
+            error: null,
+          };
+          held = [...held.filter((each) => each.id !== id), next];
+          Effect.runSync(host.setDownload(next));
+        }),
+      onReadDownload: () =>
+        Effect.sync(() => {
+          called.push('Read');
+          return { bytes: bytes(5), eof: true };
+        }),
+    });
+    for (const each of downloads) Effect.runSync(host.setDownload(each));
+    const base = Effect.runSync(
+      Effect.scoped(Layer.build(layer).pipe(Effect.map(Context.get(Host)))),
+    );
+    const service: HostService = {
+      ...base,
+      removeDownload: (id) =>
+        Effect.andThen(
+          Effect.sync(() => {
+            called.push('Remove');
+            held = held.filter((each) => each.id !== id);
+          }),
+          base.removeDownload(id),
+        ),
     };
-    return { asks, line, left: () => held.map(({ id }) => id) };
+    return { called, service, left: () => held.map(({ id }) => id) };
   };
 
   const download = (
@@ -433,13 +424,16 @@ describe('keeping a file on this device', () => {
     state: PhoneDownload['state'] = 'done',
   ): PhoneDownload => ({ id, state, received: 5, total: 5, error: null });
 
-  const inApps = ({ writer, folder }: ReturnType<typeof disk>, line: Line) =>
+  const inApps = (
+    { writer, folder }: ReturnType<typeof disk>,
+    service: HostService,
+  ) =>
     keeperAt({
       computer: 'c1',
       folder: ['x'],
       directory: async () => folder,
       writer: () => writer,
-      line: () => line,
+      host: () => service,
       fetch: async () => Response.json({ url: 'https://x/t', until: 1 }),
     });
 
@@ -453,22 +447,22 @@ describe('keeping a file on this device', () => {
       download('c1/forgotten'),
       download('c2/other'),
     ]);
-    const keeper = inApps(at, phone.line);
+    const keeper = inApps(at, phone.service);
     expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
     while (phone.left().length > 1)
       await new Promise((done) => setTimeout(done, 1));
     expect(phone.left()).toEqual(['c2/other']);
     expect([...at.files.keys()].sort()).toEqual(['talk.json', 'talk.mp4']);
-    expect(phone.asks.some(({ _tag }) => _tag === 'Read')).toBe(false);
+    expect(phone.called).not.toContain('Read');
   });
 
   it('in the apps, downloads again with a fresh link when the phone’s download had failed', async () => {
     const at = disk();
     at.files.set('talk.keeping.json', keeping());
     const phone = phoneWith([download('c1/talk', 'failed')]);
-    const keeper = inApps(at, phone.line);
+    const keeper = inApps(at, phone.service);
     expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
-    expect(phone.asks.map(({ _tag }) => _tag)).toContain('Download');
+    expect(phone.called).toContain('Download');
     expect(at.files.get('talk.mp4')).toEqual(bytes(5));
   });
 });

@@ -13,7 +13,6 @@ export const init: InitOf<typeof AccountShape> = ({ id }) => ({
     linked: [],
     later: [],
     filled: [],
-    offline: [],
   },
 });
 
@@ -25,10 +24,6 @@ const shown = (model: Model, tab: string) => ({
 });
 
 export const updates: UpdatesOf<typeof AccountShape> = {
-  CodeChecked: ({ plugin, kept }, { model }) => {
-    const others = model.offline.filter((each) => each !== plugin);
-    return { model: { offline: kept ? [...others, plugin] : others } };
-  },
   TabChosen: ({ tab }, { model }) => ({
     model: shown(model, tab),
     command: keepTab({ account: model.id, tab }),

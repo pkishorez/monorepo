@@ -10,7 +10,7 @@ import {
 } from '../../../../../../logic/shared/index.ts';
 
 const KeptDatabase = Schema.Struct({
-  name: Schema.Literals(['device', 'doors', 'listing']),
+  name: Schema.Literals(['device', 'listing']),
   account: Schema.NullOr(Schema.String),
   bytes: Schema.Finite,
 });

@@ -55,7 +55,6 @@ export interface PluginRow {
   readonly plugin: string;
   readonly title: string;
   readonly source: string;
-  readonly offline: boolean;
   readonly removing: boolean;
   readonly failure: Failed | null;
   readonly places: ReadonlyArray<Place>;
@@ -81,7 +80,6 @@ export const pluginRowsOf = ({
       plugin: plugin.name,
       title: titleOf(props.computers, plugin.name),
       source: plugin.source,
-      offline: props.offline.includes(plugin.name),
       removing: pendingOf(model.writes, removal) !== null,
       failure: failedOf(failureOf(model.writes, removal)),
       places: props.computers.map((computer) => {

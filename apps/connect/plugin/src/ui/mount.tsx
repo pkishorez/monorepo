@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { Context } from 'effect';
-import { Effect, Exit, Fiber, Layer, Scope, Stream } from 'effect';
+import { Context, Effect, Exit, Fiber, Layer, Scope, Stream } from 'effect';
 import {
   CircleAlertIcon,
   CloudOffIcon,
@@ -14,6 +13,7 @@ import { Runtime } from '@kestack/kabuki';
 import { Kabuki } from '@kestack/kabuki/react';
 import type { ViewOf } from '@kestack/kabuki/react/types';
 import type { AnyActor, Needs } from '@kestack/kabuki/types';
+import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
 import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import type { AnyDefinition } from '../shared/index.js';
@@ -24,31 +24,33 @@ import {
   type Shows,
   Still,
 } from './actor-page/index.js';
-import { followFrameInsets } from './frame/space.js';
 import { deviceWord, layer as hereLayer } from './services/here/real/index.js';
+import { Host, type HostService } from './services/host/contract/index.js';
+import { hostLayer } from './services/host/real/index.js';
 import { type AnyReplica, type KitGives, kitLayer } from './store/kit.js';
-import { tidyWith } from './store/tree/tidy.js';
 import { type Device, deviceHere } from './store/tree/tree.js';
 import {
-  buzzHere,
+  applyInsets,
+  HostContext,
   type Reach,
   tellServed,
   Transport,
   Transports,
 } from './shared/index.js';
 
+export interface MountOptions {
+  readonly port?: Port | undefined;
+  readonly onReady?: (() => void) | undefined;
+  readonly host?: Layer.Layer<Host> | undefined;
+  readonly transport?: Layer.Layer<Transport> | undefined;
+  readonly reload?: (() => void) | undefined;
+}
+
 export interface PluginUi<D extends AnyDefinition, A extends AnyActor> {
   readonly definition: D;
   readonly App: ViewOf<A>;
   readonly Page: PageView;
-  readonly mount: (
-    root: HTMLElement,
-    options?: {
-      readonly transport?: Layer.Layer<Transport>;
-      readonly reload?: () => void;
-    },
-  ) => () => void;
-  readonly tidy: (plan: unknown) => Promise<void>;
+  readonly mount: (root: HTMLElement, options?: MountOptions) => () => void;
 }
 
 const WAIT = 2_000;
@@ -203,6 +205,7 @@ function Accounts({
   title,
   device,
   transport,
+  host,
   replicas,
   own,
   reload,
@@ -211,25 +214,50 @@ function Accounts({
   readonly title: string;
   readonly device: Device;
   readonly transport: Layer.Layer<Transport>;
+  readonly host: Layer.Layer<Host>;
   readonly replicas: ReadonlyArray<AnyReplica>;
   readonly own: Layer.Layer<any>;
   readonly reload: () => void;
 }) {
   const [given, setGiven] = useState<Context.Context<Transport> | null>(null);
+  const [hostService, setHostService] = useState<HostService | null>(null);
+  const [insetsReady, setInsetsReady] = useState(false);
   const [account, setAccount] = useState<string | null>(null);
   const [reach, setReach] = useState<Reach>({ _tag: 'Answers' });
   const [waited, setWaited] = useState(false);
   const [clearing, setClearing] = useState<{
     readonly failed: string | null;
   } | null>(null);
+  const sentReady = useRef(false);
+
   useEffect(() => {
+    sentReady.current = false;
+    setInsetsReady(false);
     const scope = Effect.runSync(Scope.make());
     const fiber = Effect.runFork(
       Effect.gen(function* () {
-        const context = yield* Layer.buildWithScope(transport, scope);
-        setGiven(context);
+        const [transportContext, hostContext] = yield* Effect.all([
+          Layer.buildWithScope(transport, scope),
+          Layer.buildWithScope(host, scope),
+        ]);
+        const currentHost = Context.get(hostContext, Host);
+        setGiven(transportContext);
+        setHostService(currentHost);
+        let first = true;
+        yield* Effect.forkIn(
+          Stream.runForEach(currentHost.state, (next) =>
+            Effect.sync(() => {
+              if (currentHost.framed) applyInsets(next.insets);
+              if (first) {
+                first = false;
+                setInsetsReady(true);
+              }
+            }),
+          ),
+          scope,
+        );
         yield* follow(device, setAccount, setReach).pipe(
-          Effect.provide(context),
+          Effect.provide(transportContext),
           Effect.scoped,
         );
       }),
@@ -241,7 +269,14 @@ function Accounts({
         Effect.andThen(Fiber.interrupt(fiber), Scope.close(scope, Exit.void)),
       );
     };
-  }, [device, transport]);
+  }, [device, transport, host]);
+
+  useEffect(() => {
+    if (hostService === null || !insetsReady || sentReady.current) return;
+    sentReady.current = true;
+    Effect.runFork(hostService.ready);
+  }, [hostService, insetsReady]);
+
   const here = useMemo(
     () =>
       hereLayer({
@@ -260,20 +295,26 @@ function Accounts({
   }, [wiping, device, reload]);
   const layer = useMemo(
     () =>
-      given === null || account === null
+      given === null || hostService === null || account === null
         ? null
         : own.pipe(
-            Layer.provideMerge(kitLayer({ account, replicas, device, here })),
+            Layer.provideMerge(
+              kitLayer({
+                account,
+                replicas,
+                device,
+                here,
+                host: Layer.succeed(Host, hostService),
+              }),
+            ),
             Layer.provideMerge(Layer.succeedContext(given)),
           ),
-    [given, account, replicas, device, here, own],
+    [given, hostService, account, replicas, device, here, own],
   );
-  if (clearing !== null)
-    return (
+  const content =
+    clearing !== null ? (
       <Clearing title={title} failed={clearing.failed} onReload={reload} />
-    );
-  if (layer !== null)
-    return (
+    ) : layer !== null ? (
       <Mounted
         key={account}
         Page={Page}
@@ -281,12 +322,12 @@ function Accounts({
         layer={layer}
         closed={closed}
       />
+    ) : waited || reach._tag !== 'Answers' ? (
+      <NotOpenedYet title={title} reach={reach} />
+    ) : (
+      <Still title={title} />
     );
-  return waited || reach._tag !== 'Answers' ? (
-    <NotOpenedYet title={title} reach={reach} />
-  ) : (
-    <Still title={title} />
-  );
+  return <HostContext value={hostService}>{content}</HostContext>;
 }
 
 const reloadHere = () => globalThis.location?.reload();
@@ -337,11 +378,9 @@ export const ui = <
     App,
     Page,
     mount: (element, given = {}) => {
-      const unfollow = followFrameInsets();
-      if (given.transport === undefined) {
-        tellServed(null);
-        buzzHere();
-      }
+      if (given.transport === undefined) tellServed(null);
+      const host =
+        given.host ?? hostLayer({ port: given.port, onReady: given.onReady });
       const root = createRoot(element);
       root.render(
         <Accounts
@@ -349,16 +388,15 @@ export const ui = <
           title={definition.title}
           device={deviceHere()}
           transport={given.transport ?? Transports.real}
+          host={host}
           replicas={replicas}
           own={own}
           reload={given.reload ?? reloadHere}
         />,
       );
       return () => {
-        unfollow();
         root.unmount();
       };
     },
-    tidy: (plan) => tidyWith(deviceHere(), replicas)(plan),
   };
 };

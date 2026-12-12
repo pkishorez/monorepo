@@ -34,8 +34,6 @@ const SHELL = 2_400 * KB;
 
 const DEVICE = 2 * KB;
 
-const DOORS = KB;
-
 const LISTING = 18 * KB;
 
 const LOOK_EVERY = '200 millis';
@@ -52,7 +50,6 @@ const keptOf = (
 ): Kept => {
   const databases = [
     { name: 'device' as const, account: null, bytes: DEVICE },
-    { name: 'doors' as const, account: null, bytes: DOORS },
     ...accounts.map((account) => ({
       name: 'listing' as const,
       account,

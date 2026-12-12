@@ -1,151 +1,145 @@
-import { Effect, Layer, Stream } from 'effect';
+import { Effect, Layer, Stream, SubscriptionRef } from 'effect';
 import { afterEach, expect, it, vi } from 'vitest';
-import { Files, Phone, Plugin, Transports } from '../ui/index.ts';
-import { buzzHere, lineTo } from '../ui/shared/index.ts';
-import { fakePhone, phoneOver } from '../ui/phone/phone.ts';
+import {
+  FrameRpc,
+  HostRefused,
+  type HostState,
+  noPhone,
+  type SharedLink,
+  type Touch,
+  zeroInsets,
+} from '@kestack/connect-protocol/frame';
+import { server as portServer } from '@kestack/rpc-toolkit/rpc/message-port';
+import { fakeHost, Files, Host, Plugin, Transports } from '../ui/index.ts';
+import { framedHost, standaloneHost } from '../ui/services/host/real/index.ts';
 
-const HUB = 'https://connect.kishore.test';
+afterEach(() => {
+  if ('vibrate' in navigator)
+    Reflect.deleteProperty(navigator as unknown as object, 'vibrate');
+});
 
-const hubWindow = () => ({ postMessage: vi.fn() });
+const makeHub = (initial: HostState) => {
+  const state = Effect.runSync(SubscriptionRef.make(initial));
+  const felt: Array<Touch> = [];
+  const fills: Array<boolean> = [];
+  const taken: Array<string> = [];
+  let readyCount = 0;
+  const handlers = FrameRpc.toLayer({
+    Watch: () => SubscriptionRef.changes(state),
+    Ready: () =>
+      Effect.sync(() => {
+        readyCount += 1;
+      }),
+    SetFills: ({ fills: value }) => Effect.sync(() => void fills.push(value)),
+    Feel: ({ touch }) => Effect.sync(() => void felt.push(touch)),
+    Notify: () => Effect.void,
+    Download: () => Effect.fail(new HostRefused({ why: 'none' })),
+    ReadDownload: () => Effect.fail(new HostRefused({ why: 'none' })),
+    RemoveDownload: () => Effect.void,
+    TakeLink: ({ id }) =>
+      Effect.andThen(
+        Effect.sync(() => void taken.push(id)),
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          links: now.links.filter((link) => link.id !== id),
+        })),
+      ),
+  });
+  return {
+    state,
+    felt,
+    fills,
+    taken,
+    readied: () => readyCount,
+    handlers,
+  };
+};
 
-const answer = (hub: object, data: unknown, origin = HUB) =>
-  window.dispatchEvent(
-    new MessageEvent('message', {
-      data,
-      origin,
-      source: hub as unknown as Window,
-    }),
+it('talks to the Hub over one MessagePort for state, ready, fills, haptics and shared links', async () => {
+  const link1: SharedLink = { id: 'l1', url: 'https://a.test', at: 1 };
+  const link2: SharedLink = { id: 'l2', url: 'https://b.test', at: 2 };
+  const hub = makeHub({
+    insets: { top: 44, right: 0, bottom: 34, left: 0 },
+    offers: { feel: true, notify: true, download: false, links: true },
+    downloads: [],
+    links: [link1],
+  });
+  const channel = new MessageChannel();
+
+  const received = await Effect.scoped(
+    Effect.gen(function* () {
+      yield* Layer.build(
+        portServer(FrameRpc, channel.port2).pipe(Layer.provide(hub.handlers)),
+      );
+      const host = yield* Host;
+      const [first] = yield* host.state.pipe(Stream.take(1), Stream.runCollect);
+      yield* host.ready;
+      yield* host.setFills(true);
+      yield* host.feel('snap');
+      expect(navigator.vibrate(8)).toBe(true);
+      yield* Effect.promise(() =>
+        vi.waitFor(() => expect(hub.felt).toEqual(['snap', 'tap'])),
+      );
+      yield* SubscriptionRef.update(hub.state, (now) => ({
+        ...now,
+        links: [...now.links, link2],
+      }));
+      const links = yield* host.links.pipe(Stream.take(2), Stream.runCollect);
+      yield* host.takeLink(link1.id);
+      return { first, links: [...links] };
+    }).pipe(Effect.provide(framedHost(channel.port1))),
+  ).pipe(Effect.runPromise);
+
+  expect(received.first?.insets).toEqual({
+    top: 44,
+    right: 0,
+    bottom: 34,
+    left: 0,
+  });
+  expect(received.links).toEqual([link1, link2]);
+  expect(hub.readied()).toBe(1);
+  expect(hub.fills).toEqual([true]);
+  expect(hub.taken).toEqual(['l1']);
+  channel.port1.close();
+  channel.port2.close();
+});
+
+it('is silent on a page opened standalone outside the Hub', async () => {
+  let readied = false;
+  const result = await Effect.gen(function* () {
+    const host = yield* Host;
+    yield* host.ready;
+    yield* host.feel('success');
+    const offers = yield* host.offers;
+    const [first] = yield* host.state.pipe(Stream.take(1), Stream.runCollect);
+    const links = yield* Stream.runCollect(host.links);
+    return { offers, first, links: [...links] };
+  }).pipe(
+    Effect.provide(standaloneHost(() => void (readied = true))),
+    Effect.runPromise,
   );
-
-afterEach(() => vi.useRealTimers());
-
-it('asks the Hub with an id and takes only the Hub’s answer to that id', async () => {
-  const hub = hubWindow();
-  const line = lineTo(hub as unknown as Window, HUB);
-  const asked = line.ask({ _tag: 'Feel', touch: 'tap' });
-  const [message, origin] = hub.postMessage.mock.calls[0]!;
-  expect(origin).toBe(HUB);
-  expect(message).toMatchObject({
-    _tag: 'PhoneAsked',
-    ask: { _tag: 'Feel', touch: 'tap' },
-  });
-  answer(window, {
-    _tag: 'PhoneAnswered',
-    id: message.id,
-    answer: { _tag: 'Done' },
-  });
-  answer(
-    hub,
-    {
-      _tag: 'PhoneAnswered',
-      id: message.id,
-      answer: { _tag: 'Refused', why: 'x' },
-    },
-    'https://evil.test',
-  );
-  answer(hub, {
-    _tag: 'PhoneAnswered',
-    id: message.id,
-    answer: { _tag: 'Done' },
-  });
-  expect(await asked).toEqual({ _tag: 'Done' });
+  expect(readied).toBe(true);
+  expect(result.offers).toEqual(noPhone);
+  expect(result.first?.insets).toEqual(zeroInsets);
+  expect(result.links).toEqual([]);
 });
 
-it('means no phone when the Hub does not answer in time, as an older Hub or a browser', async () => {
-  vi.useFakeTimers();
-  const hub = hubWindow();
-  const phone = phoneOver(lineTo(hub as unknown as Window, HUB));
-  const offers = Effect.runPromise(phone.offers);
-  await vi.advanceTimersByTimeAsync(5_000);
-  expect(await offers).toEqual({
-    feel: false,
-    notify: false,
-    download: false,
-    links: false,
-  });
-  await Effect.runPromise(phone.feel('tap'));
-  expect(hub.postMessage).toHaveBeenCalledTimes(1);
-});
-
-it('lets a page vibrate through the Hub where its browser can’t, as on iOS', async () => {
-  const hub = hubWindow();
-  buzzHere(lineTo(hub as unknown as Window, HUB));
-  expect(navigator.vibrate(8)).toBe(true);
-  const [hello] = hub.postMessage.mock.calls[0]!;
-  answer(hub, {
-    _tag: 'PhoneAnswered',
-    id: hello.id,
-    answer: {
-      _tag: 'Phone',
-      offers: { feel: true, notify: false, download: false, links: false },
-    },
-  });
-  await vi.waitFor(() =>
-    expect(hub.postMessage.mock.calls[1]?.[0].ask).toEqual({
-      _tag: 'Feel',
-      touch: 'tap',
-    }),
-  );
-  Reflect.deleteProperty(navigator, 'vibrate');
-});
-
-it('is silent on a page opened outside the Hub', async () => {
-  const phone = phoneOver(null);
-  await Effect.runPromise(phone.feel('success'));
-  expect(
-    await Effect.runPromise(Stream.runCollect(phone.links)).then((all) => [
-      ...all,
-    ]),
-  ).toEqual([]);
-});
-
-it('gives shared links waiting at the Hub, then new ones, each once', async () => {
-  const hub = hubWindow();
-  const phone = phoneOver(lineTo(hub as unknown as Window, HUB));
-  const links = Effect.runPromise(
-    phone.links.pipe(Stream.take(2), Stream.runCollect),
-  );
-  await vi.waitFor(() => expect(hub.postMessage).toHaveBeenCalledTimes(1));
-  const hello = hub.postMessage.mock.calls[0]![0];
-  answer(hub, {
-    _tag: 'PhoneAnswered',
-    id: hello.id,
-    answer: {
-      _tag: 'Phone',
-      offers: { feel: true, notify: true, download: true, links: true },
-    },
-  });
-  await vi.waitFor(() => expect(hub.postMessage).toHaveBeenCalledTimes(2));
-  const waiting = hub.postMessage.mock.calls[1]![0];
-  expect(waiting.ask).toEqual({ _tag: 'Links' });
-  const link = { id: 'l1', url: 'https://a.test', at: 1 };
-  answer(hub, { _tag: 'PhoneTold', news: { _tag: 'LinkShared', link } });
-  answer(hub, {
-    _tag: 'PhoneAnswered',
-    id: waiting.id,
-    answer: { _tag: 'Links', links: [link] },
-  });
-  const next = { id: 'l2', url: 'https://b.test', at: 2 };
-  answer(hub, { _tag: 'PhoneTold', news: { _tag: 'LinkShared', link: next } });
-  expect([...(await links)]).toEqual([link, next]);
-});
-
-it('gives an App a fake phone and kept files in memory through Plugin.layer', async () => {
-  const fake = fakePhone();
+it('gives an App a fake host and kept files in memory through Plugin.layer', async () => {
+  const fake = fakeHost();
   const layer = Plugin.layer({
     transport: Transports.fake({
       computers: [],
       protocol: () => Layer.effectContext(Effect.die('no Computer')),
     }),
-    phone: fake.layer,
+    host: fake.layer,
   });
   await Effect.runPromise(
     Effect.gen(function* () {
-      const phone = yield* Phone;
-      yield* phone.feel('snap');
-      yield* fake.phone.share('https://shared.test');
-      const [link] = yield* phone.links.pipe(Stream.take(1), Stream.runCollect);
-      yield* phone.took(link!.id);
+      const host = yield* Host;
+      yield* host.feel('snap');
+      yield* fake.host.share('https://shared.test');
+      const [link] = yield* host.links.pipe(Stream.take(1), Stream.runCollect);
+      yield* host.takeLink(link!.id);
       const at = (yield* Files).at('c1');
       yield* at.keep({ key: 'k', title: 'K', path: 'k.mp4' });
       const kept = yield* at.kept.pipe(
@@ -154,8 +148,8 @@ it('gives an App a fake phone and kept files in memory through Plugin.layer', as
       );
       expect(kept._tag).toBe('Some');
       expect((yield* at.get('k')).size).toBeGreaterThan(0);
-    }).pipe(Effect.provide(layer as Layer.Layer<Phone | Files>)),
+    }).pipe(Effect.provide(layer as Layer.Layer<Host | Files>)),
   );
-  expect(fake.phone.felt).toEqual(['snap']);
-  expect(fake.phone.taken).toEqual(['fake-link-1']);
+  expect(fake.host.felt).toEqual(['snap']);
+  expect(fake.host.taken).toEqual(['fake-link-1']);
 });

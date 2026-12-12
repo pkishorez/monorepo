@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Phone, Plugin, Transport } from '@kestack/connect-plugin/ui';
+import { Host, Plugin, Transport } from '@kestack/connect-plugin/ui';
 import {
   FOLDER_MAX,
   Item,
@@ -145,7 +145,7 @@ const one = (description: string) => asked(Where.fields, description);
 export const LibraryShape = Actor.define('Library', {
   description:
     'The videos and bookmarks of every Computer in one place. Up next holds what to watch or read now; the Vault holds the rest, in folders that are one across Computers by their name. An item opens into its player or page, with its summary; done with, it goes to the Vault, where it can be moved to a folder. A video’s file plays from its Computer, or from this device once kept here.',
-  requires: [LibraryReplica, Transport, Offline, Address, Phone],
+  requires: [LibraryReplica, Transport, Offline, Address, Host],
   props: Plugin.All,
   model: {
     view: View,

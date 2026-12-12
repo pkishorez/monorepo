@@ -13,7 +13,6 @@ const kept = {
   persistence: 'evictable' as const,
   databases: [
     { name: 'device' as const, account: null, bytes: 2048 },
-    { name: 'doors' as const, account: null, bytes: 1024 },
     { name: 'listing' as const, account: 'ada', bytes: 18_432 },
     { name: 'listing' as const, account: 'gone', bytes: 512 },
   ],
@@ -36,9 +35,9 @@ describe('what This device shows', () => {
       },
       {
         key: 'connect',
-        title: 'Who is signed in, and the app pages opened',
-        caption: 'Kept when you clear, so signing out still tidies each app',
-        bytes: 3072,
+        title: 'Who is signed in',
+        caption: 'Kept when you clear, so you stay signed in',
+        bytes: 2048,
       },
     ]);
     expect(listingBytesOf(kept)).toBe(18_944);

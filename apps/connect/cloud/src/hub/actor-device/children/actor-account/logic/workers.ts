@@ -1,49 +1,24 @@
-import { Effect, Schedule, Stream } from 'effect';
+import { Effect, Stream } from 'effect';
 import type { SharedLink } from '@kestack/connect-protocol/frame';
 import type { WorkersOf } from '@kestack/kabuki/types';
-import { Doors } from '../../../../services/doors/contract/index.ts';
 import { Network } from '../../../../services/network/contract/index.ts';
 import { Phone } from '../../../../services/phone/contract/index.ts';
 import {
   type AccountShape,
-  codeOf,
-  codesOf,
-  doorPlansOf,
+  phonePlansOf,
   PLUGIN_TAB,
   planOf,
   soleHandsOf,
   soleHandOf,
 } from './shared/index.ts';
 
-const AGAIN = Schedule.spaced('1 minute');
-
 export const workers: WorkersOf<typeof AccountShape> = {
-  keeping: {
-    each: codesOf,
-    run: (self, key) =>
-      Effect.gen(function* () {
-        const { plugin } = codeOf(key);
-        const doors = yield* Doors;
-        yield* doors.keepCode(plugin).pipe(
-          Effect.tapError(() =>
-            self.send({ _tag: 'CodeChecked', plugin, kept: false }),
-          ),
-          Effect.retry(AGAIN),
-          Effect.andThen(
-            self.send({ _tag: 'CodeChecked', plugin, kept: true }),
-          ),
-          Effect.ignore,
-        );
-      }),
-  },
   tidying: {
-    each: doorPlansOf,
+    each: phonePlansOf,
     run: (self, key) =>
       Effect.gen(function* () {
         const { model } = yield* self.get;
         const { plugin, keep } = planOf(key);
-        const doors = yield* Doors;
-        yield* doors.keepComputers(plugin, model.id, keep);
         const phone = yield* Phone;
         yield* phone.keepComputers({ plugin, account: model.id }, keep);
       }),
@@ -66,20 +41,6 @@ export const workers: WorkersOf<typeof AccountShape> = {
 type Setter<A> = { readonly set: (value: A) => Effect.Effect<void> };
 
 export const data = {
-  doors: {
-    args: ({ model }: { readonly model: { readonly id: string } }) => ({
-      account: model.id,
-    }),
-    read: ({
-      args,
-      set,
-    }: Setter<ReadonlyArray<string>> & {
-      readonly args: { readonly account: string };
-    }) =>
-      Effect.flatMap(Doors, (doors) =>
-        Stream.runForEach(doors.known(args.account), set),
-      ),
-  },
   online: {
     read: ({ set }: Setter<boolean>) =>
       Effect.flatMap(Network, ({ online }) => Stream.runForEach(online, set)),

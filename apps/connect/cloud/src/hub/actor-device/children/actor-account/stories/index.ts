@@ -13,15 +13,12 @@ import {
   stories as settingsStories,
 } from '../children/actor-settings/stories/index.ts';
 import { Account } from '../index.ts';
-import { Schema } from 'effect';
-import type { World } from '@kestack/kabuki/fake/types';
 import {
   currentTabOf,
   isFilled,
   linkAppsOf,
   type Listed,
   listingOf,
-  OFFLINE,
   pluginTabsOf,
   type Standing,
   waitingLinkOf,
@@ -34,8 +31,6 @@ type Seen = Instance<typeof Account>;
 type Check = (account: Seen, listing: Listed) => boolean;
 
 const ADA = 'ada@kestack.test';
-
-const ADA_ID = 'local_YWRhQGtlc3RhY2sudGVzdA';
 
 const connect = (name: string, kind: 'mac' | 'linux' = 'mac') =>
   Story.control('cloud', 'ConnectComputer', { email: ADA, name, kind });
@@ -134,39 +129,6 @@ const stale =
   (reason: string | null): Check =>
   (_, listing) =>
     listing.stale === reason;
-
-const computers =
-  (...names: ReadonlyArray<string>): Check =>
-  (_, listing) =>
-    listing.computers.map(({ name }) => name).join() === names.join();
-
-const Sent = Schema.Struct({
-  delivered: Schema.Array(
-    Schema.Struct({ plugin: Schema.String, plan: Schema.Unknown }),
-  ),
-  owed: Schema.Array(
-    Schema.Struct({ plugin: Schema.String, plan: Schema.Unknown }),
-  ),
-});
-
-const plansIn = (world: World, kind: 'delivered' | 'owed') =>
-  Schema.decodeUnknownSync(Sent)(world.doors)
-    [kind].map(({ plugin, plan }) => `${plugin} ${JSON.stringify(plan)}`)
-    .join('\n');
-
-const plan = (plugin: string, keep: ReadonlyArray<string>) =>
-  `${plugin} ${JSON.stringify({ _tag: 'Computers', account: ADA_ID, keep })}`;
-
-const sent =
-  (
-    check: (account: Seen) => boolean,
-    delivered: ReadonlyArray<string>,
-    owed: ReadonlyArray<string> = [],
-  ) =>
-  (account: Seen, world: World) =>
-    check(account) &&
-    plansIn(world, 'delivered') === delivered.join('\n') &&
-    plansIn(world, 'owed') === owed.join('\n');
 
 const UNREACHABLE =
   'Could not reach Cloud at https://connect.fake. Check your connection.';
@@ -386,78 +348,6 @@ export const checkingVersionStories = [
     steps: [tab('settings')],
     expect: listed(showing('settings')),
     next: [story.child('settings', settingsChecking)],
-  }),
-];
-
-const removeComputer = (name: string) =>
-  Story.control('cloud', 'RemoveComputer', { email: ADA, name });
-
-const removeApp = (app: string) =>
-  Story.control('cloud', 'RemoveApp', { email: ADA, app });
-
-const turnOff = (computer: string, app: string) =>
-  Story.control('cloud', 'TurnAppOff', { email: ADA, computer, app });
-
-const online = (value: boolean) =>
-  Story.control('network', 'SetOnline', { online: value });
-
-const doorsAnswer = (answering: 'answering' | 'unreachable') =>
-  Story.control('doors', 'SetDoors', { answering });
-
-const BOTH = ['ada-mac-mini', 'ada-macbook'];
-
-const OPENED = [plan('notes', BOTH), plan('todos', BOTH)];
-
-export const doorStories = [
-  story('another browser removes Ada-Mac-mini', {
-    steps: [removeComputer('Ada-Mac-mini')],
-    expect: sent(listed(computers('Ada-MacBook')), [
-      ...OPENED,
-      plan('notes', ['ada-macbook']),
-      plan('todos', ['ada-macbook']),
-    ]),
-  }),
-  story('changes its apps elsewhere', {
-    next: [
-      story('removes Notes', {
-        steps: [removeApp('notes')],
-        expect: sent(listed(tabs('Todos', 'Library')), [
-          ...OPENED,
-          plan('notes', []),
-        ]),
-      }),
-      story('turns Todos off on Ada-Mac-mini', {
-        steps: [turnOff('Ada-Mac-mini', 'todos')],
-        expect: sent(listed(), [...OPENED, plan('todos', ['ada-macbook'])]),
-      }),
-      story('the app doors stop answering, and Notes is removed', {
-        steps: [doorsAnswer('unreachable'), removeApp('notes')],
-        expect: sent(listed(), OPENED, [plan('notes', [])]),
-        next: [
-          story('the app doors answer again', {
-            steps: [doorsAnswer('answering')],
-            expect: sent(listed(), [...OPENED, plan('notes', [])]),
-          }),
-        ],
-      }),
-    ],
-  }),
-  story('goes offline, and another browser removes Ada-Mac-mini', {
-    steps: [online(false), removeComputer('Ada-Mac-mini')],
-    expect: sent(
-      listed(stale(OFFLINE), computers('Ada-MacBook', 'Ada-Mac-mini')),
-      OPENED,
-    ),
-    next: [
-      story('comes back online', {
-        steps: [online(true)],
-        expect: sent(listed(stale(null), computers('Ada-MacBook')), [
-          ...OPENED,
-          plan('notes', ['ada-macbook']),
-          plan('todos', ['ada-macbook']),
-        ]),
-      }),
-    ],
   }),
 ];
 

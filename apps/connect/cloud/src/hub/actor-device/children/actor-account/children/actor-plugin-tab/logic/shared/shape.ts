@@ -1,9 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
-import { Doors } from '../../../../../../../services/doors/contract/index.ts';
 import { Frames } from '../../../../../../../services/frames/contract/index.ts';
-import { Phone } from '../../../../../../../services/phone/contract/index.ts';
 import { Pages } from '../../../../../../../services/pages/contract/index.ts';
 
 export const Standing = Schema.Literals([
@@ -18,7 +16,7 @@ export type Standing = typeof Standing.Type;
 export const PluginTabShape = Actor.define('PluginTab', {
   description:
     'One app’s own page, drawn in a frame from its door. It shows once the page has drawn, stays while another tab shows and while the app restarts, and says why when it can’t open',
-  requires: [Pages, Doors, Phone, Frames, Cloud],
+  requires: [Pages, Frames, Cloud],
   input: Schema.Struct({ plugin: Schema.String, account: Schema.String }),
   props: {
     title: Schema.String,

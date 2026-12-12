@@ -1,5 +1,5 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { reload, rememberDoor } from './commands.ts';
+import { reload } from './commands.ts';
 import { brokenOf, type PluginTabShape } from './shared/index.ts';
 
 export const init: InitOf<typeof PluginTabShape> = (input) => ({
@@ -36,22 +36,17 @@ export const findingUpdates: UpdatesOf<typeof PluginTabShape, 'Finding'> = {
 
 export const loadingUpdates: UpdatesOf<typeof PluginTabShape, 'Loading'> = {
   PageOpening: (_, { state }) => ({ state: { ...state, heard: true } }),
-  PageDrawn: (_, { model, state }) => ({
+  PageDrawn: (_, { state }) => ({
     state: { _tag: 'Shown', url: state.url },
-    command: rememberDoor({ plugin: model.plugin, account: model.account }),
   }),
   PageFailed: ({ why }, { state }) => ({
     state: { _tag: 'Failed', url: state.url, why },
   }),
-  Loaded: (_, { model, state }) =>
+  Loaded: (_, { state }) =>
     state.heard
       ? {}
       : {
           state: { _tag: 'Shown', url: state.url },
-          command: rememberDoor({
-            plugin: model.plugin,
-            account: model.account,
-          }),
         },
 };
 

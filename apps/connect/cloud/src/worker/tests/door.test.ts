@@ -8,18 +8,11 @@ import {
   UI_VERSION_HEADER,
   verifyForward,
 } from '@kestack/connect-protocol/forward';
-import { TIDY_PATH } from '@kestack/connect-protocol/frame';
 import { Computer } from '@kestack/connect-plugin/ui';
 import { themeScript } from '@kestack/web-platform/theme/script';
 import { serveOver } from '../index.js';
-import { CODE_STORE, KEEPER } from '../door/code.js';
-import {
-  ALONE,
-  FRAME_LINE,
-  SERVED_NOW,
-  UNNAMED,
-  VERSION_WATCH,
-} from '../door/shell.js';
+import { CODE_STORE } from '../door/code.js';
+import { ALONE, SERVED_NOW, UNNAMED, VERSION_WATCH } from '../door/shell.js';
 import {
   answering,
   as,
@@ -355,22 +348,6 @@ describe("a Plugin's door", () => {
     expect((await ask(null, SESSION_PATH)).status).toBe(401);
   });
 
-  it('serves its Tidy page to anyone, framed only by the Hub, and only to read', async () => {
-    const page = await ask(null, TIDY_PATH);
-    expect(page.status).toBe(200);
-    expect(page.headers.get('content-security-policy')).toBe(
-      'frame-ancestors https://connect.kishore.test',
-    );
-    expect(page.headers.get('cache-control')).toBe('no-store');
-    expect(await page.text()).toContain(
-      'const HUB = "https://connect.kishore.test";',
-    );
-    expect(
-      (await ask(null, TIDY_PATH, { method: 'POST', body: '' })).status,
-    ).toBe(405);
-    expect(tunnels).toHaveLength(0);
-  });
-
   it('serves its page from Cloud, and its UI files from the online Computer with the newest Version', async () => {
     const ada = await signInWithTodos('ada');
     await as(ada, (m) =>
@@ -393,8 +370,9 @@ describe("a Plugin's door", () => {
     );
     const html = await page.text();
     expect(html).toContain('/ui/sw.js');
+    expect(html).toContain('const HUB = "https://connect.kishore.test";');
     expect(html).toContain(
-      'parent.postMessage(said, "https://connect.kishore.test")',
+      "parent.postMessage({ _tag: 'FrameConnect' }, HUB, [channel.port2])",
     );
     const theme = themeScript({ defaultTheme: 'dark' });
     expect(html).toContain(theme);
@@ -459,80 +437,22 @@ describe("a Plugin's door", () => {
   });
 });
 
-const frameLine = (framed: boolean) => {
-  const said: Array<unknown> = [];
-  const alone: Array<unknown> = [];
-  const root = { childElementCount: 0 };
-  let changed: (() => void) | null = null;
-  const line = (
-    new Function(`${FRAME_LINE}\nreturn lineOf;`)() as (page: object) => {
-      failed: (error: unknown) => void;
-    }
-  )({
-    framed,
-    root,
-    post: (each: unknown) => said.push(each),
-    alone: (each: unknown) => alone.push(each),
-    watch: (told: () => void) => {
-      changed = told;
-      return { stop: () => (changed = null) };
-    },
-  });
-  return {
-    said,
-    alone,
-    failed: line.failed,
-    draws: (count: number) => {
-      root.childElementCount = count;
-      changed?.();
-    },
-  };
-};
-
-describe('what a framed page tells the Hub', () => {
-  it('says it is opening, then that it has drawn, once there is something to see', () => {
-    const page = frameLine(true);
-    expect(page.said).toEqual([{ _tag: 'FrameOpening' }]);
-    page.draws(0);
-    expect(page.said).toHaveLength(1);
-    page.draws(1);
-    page.draws(2);
-    expect(page.said.slice(1)).toEqual([{ _tag: 'FrameDrawn' }]);
-  });
-
-  it('says why it failed, and tells itself instead when opened on its own', () => {
-    const page = frameLine(true);
-    page.failed(new Error('no bundle'));
-    page.draws(1);
-    expect(page.said.slice(1)).toEqual([
-      { _tag: 'FrameFailed', why: 'no bundle' },
-    ]);
-    const alone = frameLine(false);
-    alone.failed('no bundle');
-    expect(alone.said).toEqual([]);
-    expect(alone.alone).toEqual([
-      { _tag: 'FrameOpening' },
-      { _tag: 'FrameFailed', why: 'no bundle' },
-    ]);
-  });
-});
-
 describe('what a page opened on its own shows', () => {
   const opened = () => {
     const shown: Array<unknown> = [];
     let late = () => {};
-    const tell = (
-      new Function(`${ALONE}\nreturn aloneOver;`)() as (
-        page: object,
-      ) => (said: object) => void
+    const alone = (
+      new Function(`${ALONE}\nreturn aloneOver;`)() as (page: object) => {
+        ready: () => void;
+        failed: (why: string) => void;
+      }
     )({
       title: 'Library',
       after: (_: number, then: () => void) => (late = then),
       show: (each: unknown) => shown.push(each),
       hide: () => shown.push(null),
     });
-    tell({ _tag: 'FrameOpening' });
-    return { shown, tell, late: () => late() };
+    return { shown, alone, late: () => late() };
   };
 
   it('says it is opening only when that takes a while, then gets out of the way', () => {
@@ -542,13 +462,13 @@ describe('what a page opened on its own shows', () => {
     expect(page.shown).toEqual([
       { title: 'Opening Library…', text: '', again: false },
     ]);
-    page.tell({ _tag: 'FrameDrawn' });
+    page.alone.ready();
     expect(page.shown.at(-1)).toBeNull();
   });
 
   it('says why it did not open, with a way to try again, never a blank page', () => {
     const page = opened();
-    page.tell({ _tag: 'FrameFailed', why: 'No Computer is online.' });
+    page.alone.failed('No Computer is online.');
     page.late();
     expect(page.shown).toEqual([
       {
@@ -559,8 +479,6 @@ describe('what a page opened on its own shows', () => {
     ]);
   });
 });
-
-const HUB = 'https://connect.kishore.test';
 
 const device = () => {
   const stored = new Map<string, Response>();
@@ -578,102 +496,6 @@ const filed = (path: string, version: string | null) =>
   new Response(`${path} é ${version}`, {
     headers: version === null ? {} : { [UI_VERSION_HEADER]: version },
   });
-
-const tidyPage = async () => {
-  const html = await (await ask(null, TIDY_PATH)).text();
-  const script = /<script type="module">([\s\S]*?)<\/script>/.exec(html)![1]!;
-  const posted: Array<{ answer: unknown; to: string }> = [];
-  const parent = {
-    postMessage: (answer: unknown, to: string) => posted.push({ answer, to }),
-  };
-  let listener: ((event: unknown) => Promise<void>) | null = null;
-  const loaded: Array<string> = [];
-  let plugin: { tidy?: (plan: unknown) => Promise<void> } = {};
-  new Function(
-    'parent',
-    'addEventListener',
-    'removeEventListener',
-    'load',
-    'caches',
-    'fetch',
-    'URL',
-    script.replace('import(URL', 'load(URL'),
-  )(
-    parent,
-    (_: string, each: typeof listener) => {
-      listener = each;
-    },
-    (_: string, each: typeof listener) => {
-      if (listener === each) listener = null;
-    },
-    async (path: string) => {
-      loaded.push(path);
-      return { default: plugin };
-    },
-    device(),
-    async (path: string) => filed(path, '1.0.0'),
-    { createObjectURL: (blob: Blob) => blob.type },
-  );
-  return {
-    posted,
-    loaded,
-    parent,
-    uses: (next: typeof plugin) => {
-      plugin = next;
-    },
-    send: (data: unknown, origin = HUB, source: unknown = parent) =>
-      listener === null
-        ? Promise.resolve()
-        : listener({ data, origin, source }),
-    listening: () => listener !== null,
-  };
-};
-
-describe('the Tidy page', () => {
-  it("says it is ready to the Hub, hands one plan from the Hub to the Plugin's tidy, and says it tidied", async () => {
-    const page = await tidyPage();
-    expect(page.posted).toEqual([{ answer: { _tag: 'TidyReady' }, to: HUB }]);
-    const plans: Array<unknown> = [];
-    page.uses({ tidy: async (plan) => void plans.push(plan) });
-    await page.send({ _tag: 'Accounts', keep: ['ada'] }, 'https://evil.test');
-    await page.send({ _tag: 'Accounts', keep: ['ada'] }, HUB, {});
-    expect(page.loaded).toEqual([]);
-    await page.send({ _tag: 'Computers', account: 'ada', keep: ['c1'] });
-    expect(plans).toEqual([
-      { _tag: 'Computers', account: 'ada', keep: ['c1'] },
-    ]);
-    expect(page.loaded).toEqual(['text/javascript']);
-    expect(page.posted.at(-1)).toEqual({ answer: { _tag: 'Tidied' }, to: HUB });
-    expect(page.listening()).toBe(false);
-  });
-
-  it('says why it failed, and refuses what is not a plan', async () => {
-    const failing = await tidyPage();
-    failing.uses({
-      tidy: async () => {
-        throw new Error('disk full');
-      },
-    });
-    await failing.send({ _tag: 'Accounts', keep: [] });
-    expect(failing.posted.at(-1)).toEqual({
-      answer: { _tag: 'TidyFailed', why: 'disk full' },
-      to: HUB,
-    });
-    const odd = await tidyPage();
-    await odd.send({ _tag: 'Drop', ids: ['ada'] });
-    expect(odd.loaded).toEqual([]);
-    expect(odd.posted.at(-1)).toEqual({
-      answer: { _tag: 'TidyFailed', why: 'Not a Tidy plan.' },
-      to: HUB,
-    });
-  });
-
-  it('answers Tidied for a bundle with no tidy, which kept nothing in the tree', async () => {
-    const page = await tidyPage();
-    await page.send({ _tag: 'Accounts', keep: [] });
-    expect(page.posted.at(-1)).toEqual({ answer: { _tag: 'Tidied' }, to: HUB });
-  });
-});
 
 interface AppCode {
   readonly version: string | null;
@@ -757,48 +579,6 @@ describe("an app's code on this device", () => {
     const code = codeOn(storage, async (path) => filed(path, null));
     expect((await code.any()).version).toBeNull();
     expect(await code.kept()).toBeNull();
-  });
-});
-
-describe('a page asked to keep its code', () => {
-  const asks = async (
-    code: CodeStore,
-    served: () => Promise<string | null>,
-  ) => {
-    const told: Array<unknown> = [];
-    await new Function(`${KEEPER}\nreturn keepWith;`)()({
-      code,
-      served,
-      tell: (answer: unknown) => told.push(answer),
-    });
-    return told;
-  };
-
-  it('fetches the Version its door serves, and says it is kept', async () => {
-    const storage = device();
-    const code = codeOn(storage, async (path) => filed(path, '1.1.0'));
-    expect(await asks(code, async () => '1.1.0')).toEqual([{ _tag: 'Kept' }]);
-    expect((await code.kept())?.version).toBe('1.1.0');
-    const offline = codeOn(storage, async () => {
-      throw new Error('offline');
-    });
-    expect(
-      await asks(offline, async () => {
-        throw new Error('offline');
-      }),
-    ).toEqual([{ _tag: 'Kept' }]);
-  });
-
-  it('says why it is not', async () => {
-    const none = codeOn(device(), async () => {
-      throw new Error('offline');
-    });
-    expect(await asks(none, async () => null)).toEqual([
-      { _tag: 'KeepFailed', why: 'No Computer that runs it is online.' },
-    ]);
-    expect(await asks(none, async () => '1.0.0')).toEqual([
-      { _tag: 'KeepFailed', why: 'offline' },
-    ]);
   });
 });
 
@@ -899,7 +679,6 @@ describe("the Plugin door's service worker", () => {
     const sw = await serviceWorker(new Map());
     for (const path of ['/ui/ui.mjs', '/ui/ui.css', SESSION_PATH, '/computers'])
       expect(await sw.get(path)).toBeNull();
-    expect(await sw.get(TIDY_PATH, 'navigate')).toBeNull();
     expect(sw.stored.size).toBe(0);
   });
 });

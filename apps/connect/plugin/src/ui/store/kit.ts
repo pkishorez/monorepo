@@ -5,10 +5,11 @@ import {
   type ReplicaOf,
   type Store,
 } from '@kestack/std-toolkit/replica';
-import type { Phone } from '../phone/phone.js';
-import { fakePhone, phoneLayer } from '../phone/phone.js';
 import type { Here } from '../services/here/contract/index.js';
 import { fakeHere } from '../services/here/fake/index.js';
+import { Host } from '../services/host/contract/index.js';
+import { fakeHost } from '../services/host/fake/index.js';
+import { hostLayer } from '../services/host/real/index.js';
 import type { Transport } from '../shared/index.js';
 import { Account, Connect } from '../shared/index.js';
 import { type Saved, savedLayer } from '../shared/index.js';
@@ -28,7 +29,7 @@ export type IdsOf<Rs extends ReadonlyArray<AnyReplica>> =
 export type KitGives<Rs extends ReadonlyArray<AnyReplica>> =
   | Account
   | Files
-  | Phone
+  | Host
   | Saved
   | Here
   | IdsOf<readonly [typeof Connect]>
@@ -39,9 +40,9 @@ export const kitLayer = <const Rs extends ReadonlyArray<AnyReplica>>(options: {
   readonly replicas: Rs;
   readonly device: Device;
   readonly here: Layer.Layer<Here>;
-  readonly phone?: Layer.Layer<Phone>;
+  readonly host?: Layer.Layer<Host>;
 }): Layer.Layer<KitGives<Rs>, never, Transport> => {
-  const { account, replicas, device, here, phone = phoneLayer } = options;
+  const { account, replicas, device, here, host = hostLayer() } = options;
   const store = device.store(account);
   const replicasLayer = Replicas.layer(
     [Connect, ...replicas] as ReadonlyArray<AnyReplica>,
@@ -50,14 +51,17 @@ export const kitLayer = <const Rs extends ReadonlyArray<AnyReplica>>(options: {
   const pruning = Layer.effectDiscard(
     Effect.forkScoped(selfPrune(device, replicas)),
   ).pipe(Layer.provide(store));
+  const files = Layer.effect(
+    Files,
+    Effect.map(Host, (current) => device.files(account, current)),
+  );
   return Layer.mergeAll(
     (savedLayer(replicas) as Layer.Layer<Saved, never, IdsOf<Rs>>).pipe(
       Layer.provideMerge(replicasLayer),
     ),
     pruning,
-    Layer.succeed(Files, device.files(account)),
+    files.pipe(Layer.provideMerge(host)),
     here,
-    phone,
   ).pipe(Layer.provideMerge(Layer.succeed(Account, account)));
 };
 
@@ -68,7 +72,7 @@ export const layer = <
   readonly replicas?: Rs;
   readonly account?: string;
   readonly store?: Layer.Layer<Store>;
-  readonly phone?: Layer.Layer<Phone>;
+  readonly host?: Layer.Layer<Host>;
   readonly here?: Layer.Layer<Here>;
 }): Layer.Layer<KitGives<Rs> | Transport> =>
   kitLayer({
@@ -76,5 +80,5 @@ export const layer = <
     replicas: options.replicas ?? ([] as unknown as Rs),
     device: memoryDevice(options.store, 'fake'),
     here: options.here ?? fakeHere(),
-    phone: options.phone ?? fakePhone().layer,
+    host: options.host ?? fakeHost().layer,
   }).pipe(Layer.provideMerge(options.transport));

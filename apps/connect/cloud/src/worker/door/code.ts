@@ -49,7 +49,7 @@ export const CODE_STORE = `const codeOver = (device) => {
       blob: new Blob([await answer.arrayBuffer()], { type }),
     };
   };
-  const kept = () => soon(read());
+  const kept = () => read().catch(() => null);
   const fetched = async () => {
     const [script, styles] = await Promise.all([
       file('/ui/ui.mjs', 'text/javascript'),
@@ -84,16 +84,4 @@ const served = async () => {
   if (!answer.ok) return null;
   const { ui } = await answer.json();
   return typeof ui === 'string' ? ui : null;
-};`;
-
-export const KEEPER = `const keepWith = async (page) => {
-  try {
-    const version = await page.served().catch(() => null);
-    if (version !== null) await page.code.of(version);
-    if ((await page.code.kept()) === null)
-      throw new Error(version === null ? 'No Computer that runs it is online.' : 'This device could not keep it.');
-    page.tell({ _tag: 'Kept' });
-  } catch (error) {
-    page.tell({ _tag: 'KeepFailed', why: String(error?.message ?? error) });
-  }
 };`;

@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { MessageSchema } from '@kestack/ai-toolkit/projection';
 import { Actor } from '@kestack/kabuki';
-import { Phone, Plugin, Transport } from '@kestack/connect-plugin/ui';
+import { Host, Plugin, Transport } from '@kestack/connect-plugin/ui';
 import {
   ApprovalRow,
   BotRow,
@@ -101,7 +101,7 @@ export type SharedLink = typeof SharedLink.Type;
 export const BotsShape = Actor.define('Bots', {
   description:
     'Every bot on every Computer, in three places: the Inbox (what needs the person, what is running, what just finished), a bot (its job, its sessions, Run now), and a session (what the bot said and did, with its approvals); and the form that makes or edits a bot.',
-  requires: [BotReplica, Transport, Phone],
+  requires: [BotReplica, Transport, Host],
   props: Plugin.All,
   model: {
     page: Page,

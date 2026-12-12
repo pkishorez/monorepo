@@ -126,7 +126,6 @@ export const settingsPropsOf = (account: Placed) => {
     ...account.props,
     computers,
     plugins,
-    offline: account.model.offline,
   };
 };
 
@@ -134,24 +133,20 @@ const Plan = Schema.fromJsonString(
   Schema.Struct({ plugin: Schema.String, keep: Schema.Array(Schema.String) }),
 );
 
-export const doorPlansOf = ({ data = {} }: Account): ReadonlyArray<string> => {
+export const phonePlansOf = ({ data = {} }: Account): ReadonlyArray<string> => {
   const computers = resultOf(data.computers);
   const plugins = resultOf(data.plugins);
   if (!onlineOf(data) || !fresh(computers) || !fresh(plugins)) return [];
   const listed = rowsOf(plugins).map(({ name }) => name);
-  return (data.doors?.value ?? []).map((plugin) =>
+  return listed.map((plugin) =>
     Schema.encodeSync(Plan)({
       plugin,
-      keep: listed.includes(plugin)
-        ? rowsOf(computers)
-            .filter((computer) =>
-              computer.plugins.some(
-                (each) => each.plugin === plugin && each.on,
-              ),
-            )
-            .map(({ id }) => id)
-            .sort()
-        : [],
+      keep: rowsOf(computers)
+        .filter((computer) =>
+          computer.plugins.some((each) => each.plugin === plugin && each.on),
+        )
+        .map(({ id }) => id)
+        .sort(),
     }),
   );
 };
@@ -441,21 +436,6 @@ export const tabPropsOf = (account: Account, key: string) => {
     })),
   };
 };
-
-const Code = Schema.fromJsonString(
-  Schema.Struct({ plugin: Schema.String, running: Schema.Boolean }),
-);
-
-export const codesOf = (account: Account): ReadonlyArray<string> => {
-  const listing = listingOf(account);
-  return listing._tag === 'Listed'
-    ? pluginTabsOf(listing).map(({ plugin, standing }) =>
-        Schema.encodeSync(Code)({ plugin, running: standing === 'running' }),
-      )
-    : [];
-};
-
-export const codeOf = Schema.decodeSync(Code);
 
 export interface LinkApp {
   readonly plugin: string;

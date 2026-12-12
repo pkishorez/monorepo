@@ -2,7 +2,6 @@ import { Effect, Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
-import { Doors } from '../../../../../services/doors/contract/index.ts';
 import { Network } from '../../../../../services/network/contract/index.ts';
 import { Pages } from '../../../../../services/pages/contract/index.ts';
 import { Phone } from '../../../../../services/phone/contract/index.ts';
@@ -154,7 +153,7 @@ export const SETTINGS_TAB = 'settings';
 export const AccountShape = Actor.define('Account', {
   description:
     'Everything of one Account the Hub shows: its Computers, a tab per app on its list with the app’s own page, and Settings, kept on this browser so they show offline',
-  requires: [Cloud, Listing, Doors, Network, Phone],
+  requires: [Cloud, Listing, Network, Phone],
   input: Schema.Struct({ id: Schema.String }),
   props: People,
   model: Schema.Struct({
@@ -164,18 +163,15 @@ export const AccountShape = Actor.define('Account', {
     linked: Schema.Array(Schema.String),
     later: Schema.Array(Schema.String),
     filled: Schema.Array(Schema.String),
-    offline: Schema.Array(Schema.String),
   }),
   data: {
     computers: ListedComputers.result,
     plugins: ListedPlugins.result,
     tab: LastTab.result,
-    doors: { schema: Schema.Array(Schema.String), initial: [] },
     online: { schema: Schema.Boolean, initial: true },
     shared: { schema: Schema.Array(SharedLink), initial: [] },
   },
   message: {
-    CodeChecked: { plugin: Schema.String, kept: Schema.Boolean },
     TabFilled: { tab: Schema.String, fills: Schema.Boolean },
     TabChosen: Schema.Struct({ tab: Schema.String }).annotate({
       description:

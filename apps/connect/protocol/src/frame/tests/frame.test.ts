@@ -1,60 +1,66 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { FrameSaid, FrameTold, Tidy, TIDY_PATH, TidyAnswer } from '../index.js';
+import {
+  DownloadPiece,
+  FRAME_CONNECT,
+  FRAME_FAILED,
+  FrameBoot,
+  FrameRpc,
+  HostRefused,
+  HostState,
+  noPhone,
+  zeroInsets,
+} from '../index.js';
 
 describe('what the Hub and a framed app say to each other', () => {
-  it('read a page that opens, draws or fails, and one that asks for its space', () => {
-    for (const said of [
-      { _tag: 'FrameOpening' },
-      { _tag: 'FrameDrawn' },
-      { _tag: 'FrameFailed', why: 'no bundle' },
-      { _tag: 'FrameInsetsAsked' },
-      { _tag: 'FrameFills', fills: true },
-      { _tag: 'PhoneAsked', id: 'a1', ask: { _tag: 'Hello' } },
+  it('reads the two boot messages', () => {
+    for (const boot of [
+      { _tag: FRAME_CONNECT },
+      { _tag: FRAME_FAILED, why: 'no bundle' },
     ])
-      expect(Schema.decodeUnknownSync(FrameSaid)(said)).toEqual(said);
+      expect(Schema.decodeUnknownSync(FrameBoot)(boot)).toEqual(boot);
     expect(() =>
-      Schema.decodeUnknownSync(FrameSaid)({ _tag: 'FrameInsets' }),
+      Schema.decodeUnknownSync(FrameBoot)({ _tag: 'FrameOpening' }),
     ).toThrow();
   });
 
-  it('read the space the Hub gives', () => {
-    const insets = {
-      _tag: 'FrameInsets',
-      top: 0,
-      right: 0,
-      bottom: 34,
-      left: 0,
+  it('reads HostState and binary download pieces', () => {
+    const state = {
+      insets: zeroInsets,
+      offers: noPhone,
+      downloads: [
+        {
+          id: 'c1:talk',
+          state: 'done' as const,
+          received: 12,
+          total: 12,
+          error: null,
+        },
+      ],
+      links: [{ id: 'l1', url: 'https://a', at: 1 }],
     };
-    expect(Schema.decodeUnknownSync(FrameTold)(insets)).toEqual(insets);
+    expect(Schema.decodeUnknownSync(HostState)(state)).toEqual(state);
+
+    const piece = Schema.decodeUnknownSync(DownloadPiece)({
+      bytes: new Uint8Array([1, 2, 3]),
+      eof: true,
+    });
+    expect(piece.bytes).toEqual(new Uint8Array([1, 2, 3]));
+    expect(piece.eof).toBe(true);
   });
 
-  it('keep the Tidy page under /connect/', () => {
-    expect(TIDY_PATH).toBe('/connect/tidy');
-  });
-
-  it('read a Plan that only says what to keep', () => {
-    const plans = [
-      { _tag: 'Accounts', keep: ['ada'] },
-      { _tag: 'Accounts', keep: [] },
-      { _tag: 'Computers', account: 'ada', keep: ['c1'] },
-    ];
-    for (const plan of plans)
-      expect(Schema.decodeUnknownSync(Tidy)(plan)).toEqual(plan);
-    expect(() =>
-      Schema.decodeUnknownSync(Tidy)({ _tag: 'Computers', keep: [] }),
-    ).toThrow();
-    expect(() =>
-      Schema.decodeUnknownSync(Tidy)({ _tag: 'Drop', ids: ['ada'] }),
-    ).toThrow();
-  });
-
-  it("read the Tidy page's answers", () => {
-    for (const answer of [
-      { _tag: 'TidyReady' },
-      { _tag: 'Tidied' },
-      { _tag: 'TidyFailed', why: 'no bundle' },
-    ])
-      expect(Schema.decodeUnknownSync(TidyAnswer)(answer)).toEqual(answer);
+  it('defines the single one-way FrameRpc group', () => {
+    expect([...FrameRpc.requests.keys()]).toEqual([
+      'Watch',
+      'Ready',
+      'SetFills',
+      'Feel',
+      'Notify',
+      'Download',
+      'ReadDownload',
+      'RemoveDownload',
+      'TakeLink',
+    ]);
+    expect(new HostRefused({ why: 'no phone' })._tag).toBe('HostRefused');
   });
 });

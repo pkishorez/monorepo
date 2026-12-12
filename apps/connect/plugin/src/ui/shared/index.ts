@@ -10,7 +10,7 @@ export {
   pickedOf,
   sessionHere,
 } from './connect.js';
-export { buzzHere, feelHere, lineHere, lineTo } from './line.js';
+export { applyInsets, HostContext, useHost, useWholeScreen } from './host.js';
 export { Saved, savedLayer } from './saved.js';
 export {
   Computer,
@@ -22,6 +22,5 @@ export {
   usable,
 } from './transport.js';
 export { accountBytes, usageBytes } from './usage.js';
-export type { Line } from './line.js';
 export type { FakeOptions, TransportService } from './transport.js';
 export type { AccountUsage, ComputerUsage, Usage } from './usage.js';

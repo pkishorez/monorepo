@@ -1,9 +1,8 @@
 import 'fake-indexeddb/auto';
 import { Effect } from 'effect';
-import { Actor } from '@kestack/kabuki';
-import { View } from '@kestack/kabuki/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Plugin } from '../ui/index.ts';
+import { keepComputers } from '../ui/store/tree/tidy.ts';
 import { deviceHere } from '../ui/store/tree/tree.ts';
 import { BooksPlugin, watchBooks } from './books.ts';
 import { files as names, freshPool, make } from './pool.ts';
@@ -13,13 +12,6 @@ vi.mock('../ui/store/tree/pool.ts', async () => ({
 }));
 
 const Books = Plugin.replica(BooksPlugin, { books: { from: watchBooks } });
-
-const Empty = Actor.define('Empty', {}).build({});
-const page = Plugin.ui(
-  BooksPlugin,
-  View.make(Empty, () => null),
-  { shows: 'one', replicas: [Books] },
-);
 
 const indexedDBNames = async () =>
   (await indexedDB.databases()).flatMap(({ name }) =>
@@ -48,17 +40,22 @@ beforeEach(async () => {
 });
 
 describe('tidy', () => {
-  it('keeps the accounts a Plan keeps, and forgets the last one when it goes', async () => {
+  it('keeps the accounts asked, and forgets the last one when it goes', async () => {
     await Effect.runPromise(deviceHere().remember('b'));
-    await page.tidy({ _tag: 'Accounts', keep: ['a'] });
+    await Effect.runPromise(deviceHere().keepAccounts(['a']));
     expect(
       (await names()).filter((name) => name.includes(':account:')),
     ).toEqual(account('a').sort());
     expect(await Effect.runPromise(deviceHere().lastAccount)).toBeNull();
   });
 
-  it('keeps the Computers a Plan keeps, with the kit’s own Instance', async () => {
-    await page.tidy({ _tag: 'Computers', account: 'a', keep: ['c1'] });
+  it('keeps the Computers asked, with the kit’s own Instance', async () => {
+    const device = deviceHere();
+    await Effect.runPromise(
+      keepComputers(device, [Books], 'a', ['c1'], true).pipe(
+        Effect.provide(device.store('a')),
+      ),
+    );
     expect(
       (await names()).filter((name) => name.includes(':account:a:')),
     ).toEqual([
@@ -71,14 +68,19 @@ describe('tidy', () => {
   });
 
   it('empties an account that keeps no Computer', async () => {
-    await page.tidy({ _tag: 'Computers', account: 'a', keep: [] });
+    const device = deviceHere();
+    await Effect.runPromise(
+      keepComputers(device, [Books], 'a', [], false).pipe(
+        Effect.provide(device.store('a')),
+      ),
+    );
     expect(await names()).not.toContain(account('a')[0]);
     expect(
       (await names()).filter((name) => name.includes(':account:a:')),
     ).toEqual([]);
   });
 
-  it('deletes what the kit kept before the tree, IndexedDB too, and refuses what is not a Plan', async () => {
+  it('deletes what the kit kept before the tree, IndexedDB too', async () => {
     await make('connect-plugin');
     await makeIndexedDB('connect-plugin:device');
     await makeIndexedDB('connect-plugin:account:a:replica/connect');
@@ -86,9 +88,5 @@ describe('tidy', () => {
     await Effect.runPromise(deviceHere().lastAccount);
     expect(await names()).not.toContain('connect-plugin');
     expect(await indexedDBNames()).toEqual(['video-offline']);
-    await expect(page.tidy({ _tag: 'Everything' })).rejects.toThrow();
-    expect(
-      (await names()).filter((name) => name.includes(':account:')).length,
-    ).toBe(6);
   });
 });

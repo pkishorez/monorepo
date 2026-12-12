@@ -1,13 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Cloud } from '../../../../../../services/cloud/contract/index.ts';
-import { Doors } from '../../../../../../services/doors/contract/index.ts';
-
-export const rememberDoor = Command.make('rememberDoor', {
-  args: Schema.Struct({ plugin: Schema.String, account: Schema.String }),
-  run: ({ plugin, account }) =>
-    Effect.flatMap(Doors, (doors) => doors.opened(plugin, account)),
-});
 
 export const reload = Command.make('reload', {
   args: Schema.Struct({

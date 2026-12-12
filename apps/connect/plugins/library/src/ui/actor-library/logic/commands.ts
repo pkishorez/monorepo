@@ -1,6 +1,6 @@
 import { Cause, Effect, Exit, Option, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { Phone, Plugin } from '@kestack/connect-plugin/ui';
+import { Host, Plugin } from '@kestack/connect-plugin/ui';
 import {
   cancelTrim,
   type Item,
@@ -195,10 +195,10 @@ export const save = Command.make('save', {
       );
       const ended = endedOf(computer, change, exit);
       if (change.link !== null) {
-        const phone = yield* Phone;
+        const host = yield* Host;
         if (ended === undefined || ended.refused)
-          yield* phone.took(change.link);
-        yield* phone.feel(ended === undefined ? 'success' : 'failure');
+          yield* host.takeLink(change.link);
+        yield* host.feel(ended === undefined ? 'success' : 'failure');
       }
       return ended;
     }),
@@ -206,7 +206,7 @@ export const save = Command.make('save', {
 
 export const decline = Command.make('decline', {
   args: Schema.Struct({ link: Schema.String }),
-  run: ({ link }) => Effect.flatMap(Phone, (phone) => phone.took(link)),
+  run: ({ link }) => Effect.flatMap(Host, (host) => host.takeLink(link)),
 });
 
 export const move = Command.make('move', {
@@ -217,8 +217,8 @@ export const move = Command.make('move', {
       const exit = yield* Effect.exit(
         MoveItem({ computer, input: { id, next, folder } }),
       );
-      yield* Effect.flatMap(Phone, (phone) =>
-        phone.feel(Exit.isSuccess(exit) ? 'tap' : 'failure'),
+      yield* Effect.flatMap(Host, (host) =>
+        host.feel(Exit.isSuccess(exit) ? 'tap' : 'failure'),
       );
       return endedOf(computer, change, exit);
     }),

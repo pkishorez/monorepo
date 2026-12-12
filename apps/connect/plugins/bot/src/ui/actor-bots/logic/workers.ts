@@ -1,5 +1,5 @@
 import { Effect, Stream } from 'effect';
-import { Phone } from '@kestack/connect-plugin/ui';
+import { Host } from '@kestack/connect-plugin/ui';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { type BotsShape, waitingOf } from './shared/index.ts';
 
@@ -14,8 +14,8 @@ const keyOf = ({
 export const workers: WorkersOf<typeof BotsShape> = {
   hearing: {
     run: (self) =>
-      Effect.flatMap(Phone, (phone) =>
-        Stream.runForEach(phone.links, ({ id, url }) =>
+      Effect.flatMap(Host, (host) =>
+        Stream.runForEach(host.links, ({ id, url }) =>
           self.send({ _tag: 'LinkShared', id, url }),
         ),
       ),
@@ -24,13 +24,13 @@ export const workers: WorkersOf<typeof BotsShape> = {
     each: (data) => waitingOf(data).map(keyOf),
     run: (self, key) =>
       Effect.gen(function* () {
-        const phone = yield* Phone;
+        const host = yield* Host;
         const approval = waitingOf(yield* self.get).find(
           (each) => keyOf(each) === key,
         );
         if (approval === undefined) return;
         const about = approval.about === null ? '' : ` “${approval.about}”`;
-        yield* phone.notify({
+        yield* host.notify({
           title: `${approval.botName} needs you`,
           body: `${approval.action}${about} in ${approval.app}?`,
         });

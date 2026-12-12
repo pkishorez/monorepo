@@ -17,7 +17,6 @@ export const Settings = SettingsShape.build({
       props: ({ props }) => ({
         computers: props.computers,
         plugins: props.plugins,
-        offline: props.offline,
       }),
     }),
     thisDevice: Actor.child(ThisDevice, {

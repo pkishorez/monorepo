@@ -1,10 +1,11 @@
 import type { Scope } from 'effect';
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import type { RpcClient } from 'effect/rpc';
+import { HostRefused, zeroInsets } from '@kestack/connect-protocol/frame';
 import type { PluginStatus } from '@kestack/connect-protocol/heartbeat';
 import { Fake } from '@kestack/kabuki/fake';
 import type { Control } from '@kestack/kabuki/fake/types';
-import { Phone } from './phone/phone.js';
+import { Host } from './services/host/contract/index.js';
 import { Computer, Reach, Transports, usable } from './shared/index.js';
 
 const Link = Schema.Struct({
@@ -212,26 +213,51 @@ const answering = <W extends Connected>(
     ),
   );
 
-const phoneOf = <W extends Connected>(state: State<W>) =>
-  Layer.succeed(Phone, {
-    offers: Effect.succeed({
-      feel: true,
-      notify: true,
-      download: false,
-      links: true,
-    }),
-    feel: () => Effect.void,
-    notify: () => Effect.void,
-    links: SubscriptionRef.changes(state).pipe(
-      Stream.flatMap((now) =>
-        Stream.fromIterable(
-          now.shared.filter(({ id }) => !now.taken.includes(id)),
-        ),
+const offers = {
+  feel: true,
+  notify: true,
+  download: false,
+  links: true,
+};
+
+const noDownloads = Effect.fail(
+  new HostRefused({ why: 'No downloads in fake' }),
+);
+
+const hostOf = <W extends Connected>(state: State<W>) =>
+  Layer.succeed(
+    Host,
+    Host.of({
+      framed: false,
+      state: SubscriptionRef.changes(state).pipe(
+        Stream.map((now) => ({
+          insets: zeroInsets,
+          offers,
+          downloads: [],
+          links: now.shared.filter(({ id }) => !now.taken.includes(id)),
+        })),
       ),
-      Stream.changesWith((one, other) => one.id === other.id),
-    ),
-    took: (id) => changed(state, (now) => ({ taken: [...now.taken, id] })),
-  });
+      offers: Effect.succeed(offers),
+      ready: Effect.void,
+      setFills: () => Effect.void,
+      feel: () => Effect.void,
+      notify: () => Effect.void,
+      links: SubscriptionRef.changes(state).pipe(
+        Stream.flatMap((now) =>
+          Stream.fromIterable(
+            now.shared.filter(({ id }) => !now.taken.includes(id)),
+          ),
+        ),
+        Stream.changesWith((one, other) => one.id === other.id),
+      ),
+      takeLink: (id) =>
+        changed(state, (now) => ({ taken: [...now.taken, id] })),
+      downloads: Stream.make([]),
+      download: () => noDownloads,
+      readDownload: () => noDownloads,
+      removeDownload: () => Effect.void,
+    }),
+  );
 
 const serving = <W extends Connected>(
   state: State<W>,
@@ -243,7 +269,7 @@ const serving = <W extends Connected>(
     for (const { id } of computers) protocols.set(id, yield* serve(id));
     const now = SubscriptionRef.changes(state);
     return {
-      phone: phoneOf(state),
+      host: hostOf(state),
       transport: Transports.fake({
         session: now.pipe(
           Stream.filter(({ reach, slow }) => reach._tag === 'Answers' && !slow),

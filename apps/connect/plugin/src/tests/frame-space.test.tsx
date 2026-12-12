@@ -1,72 +1,55 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, expect, it, vi } from 'vitest';
-import { useWholeScreen } from '../ui/frame/fill.ts';
-import { followFrameInsets } from '../ui/frame/space.ts';
+import { Context, Effect, Layer } from 'effect';
+import { afterEach, expect, it } from 'vitest';
+import { Host } from '../ui/services/host/contract/index.ts';
+import { fakeHost } from '../ui/services/host/fake/index.ts';
+import {
+  applyInsets,
+  HostContext,
+  useWholeScreen,
+} from '../ui/shared/index.ts';
 
-const framedBy = (parent: { postMessage: (message: unknown) => void }) =>
-  Object.defineProperty(window, 'parent', {
-    configurable: true,
-    value: parent,
-  });
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 afterEach(() => {
-  framedBy(window);
   document.documentElement.removeAttribute('style');
 });
 
-it('asks the Hub for the room at its edges, and keeps only what the Hub says', () => {
-  const hub = { postMessage: vi.fn() };
-  framedBy(hub);
-  const unfollow = followFrameInsets();
-  expect(hub.postMessage).toHaveBeenCalledWith(
-    { _tag: 'FrameInsetsAsked' },
-    '*',
-  );
-  const insets = { _tag: 'FrameInsets', top: 0, right: 0, bottom: 0, left: 12 };
-  window.dispatchEvent(
-    new MessageEvent('message', { data: insets, source: window }),
-  );
-  expect(document.documentElement.style.getPropertyValue('--safe-left')).toBe(
-    '',
-  );
-  window.dispatchEvent(
-    new MessageEvent('message', {
-      data: insets,
-      source: hub as unknown as Window,
-    }),
-  );
-  expect(document.documentElement.style.getPropertyValue('--safe-bottom')).toBe(
-    '0px',
-  );
-  expect(document.documentElement.style.getPropertyValue('--safe-left')).toBe(
-    '12px',
-  );
-  unfollow();
+it('applies safe-area insets to the root CSS variables and clamps them', () => {
+  applyInsets({ top: 62, right: -4, bottom: 34, left: 999 });
+  const style = document.documentElement.style;
+  expect(style.getPropertyValue('--safe-top')).toBe('62px');
+  expect(style.getPropertyValue('--safe-right')).toBe('0px');
+  expect(style.getPropertyValue('--safe-bottom')).toBe('34px');
+  expect(style.getPropertyValue('--safe-left')).toBe('200px');
 });
 
-it('leaves a page that is not framed to the screen’s own safe areas', () => {
-  const unfollow = followFrameInsets();
-  expect(document.documentElement.style.getPropertyValue('--safe-bottom')).toBe(
-    '',
+it('asks the Host for the whole screen, and gives it back when it leaves', () => {
+  const { layer, host } = fakeHost({ framed: true });
+  const service = Effect.runSync(
+    Effect.scoped(Layer.build(layer).pipe(Effect.map(Context.get(Host)))),
   );
-  unfollow();
-});
-
-it('asks the Hub for the whole screen, and gives it back when it leaves', () => {
-  const hub = { postMessage: vi.fn() };
-  framedBy(hub);
   const Filling = ({ on }: { readonly on: boolean }) => {
     useWholeScreen(on);
     return null;
   };
   const root = createRoot(document.createElement('div'));
-  act(() => root.render(<Filling on={false} />));
-  expect(hub.postMessage).not.toHaveBeenCalled();
-  act(() => root.render(<Filling on />));
+  act(() =>
+    root.render(
+      <HostContext value={service}>
+        <Filling on={false} />
+      </HostContext>,
+    ),
+  );
+  expect(host.fills).toEqual([]);
+  act(() =>
+    root.render(
+      <HostContext value={service}>
+        <Filling on />
+      </HostContext>,
+    ),
+  );
   act(() => root.unmount());
-  expect(hub.postMessage.mock.calls.map(([said]) => said.fills)).toEqual([
-    true,
-    false,
-  ]);
+  expect(host.fills).toEqual([true, false]);
 });

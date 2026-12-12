@@ -1,4 +1,4 @@
-import { ArrowDownToLineIcon, EllipsisIcon } from 'lucide-react';
+import { EllipsisIcon } from 'lucide-react';
 import { useId } from 'react';
 import {
   List,
@@ -58,12 +58,6 @@ export function PluginCard({
           <p className="truncate text-caption text-muted-foreground">
             {row.removing ? 'Removing…' : row.source}
           </p>
-          {row.offline && (
-            <p className="flex items-center gap-1 text-caption text-muted-foreground">
-              <ArrowDownToLineIcon aria-hidden className="size-3" />
-              Opens offline
-            </p>
-          )}
         </div>
         <Menu>
           <MenuTrigger

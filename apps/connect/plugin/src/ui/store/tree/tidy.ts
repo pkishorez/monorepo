@@ -1,5 +1,4 @@
-import { Effect, Schema, Stream } from 'effect';
-import { Tidy } from '@kestack/connect-protocol/frame';
+import { Effect, Stream } from 'effect';
 import { Store } from '@kestack/std-toolkit/replica';
 import type { ReplicaOf } from '@kestack/std-toolkit/replica';
 import { Account, Connect, sessionHere } from '../../shared/index.js';
@@ -28,30 +27,6 @@ export const keepComputers = (
     yield* store.prune(keptOf(replicas, keep, connect));
     yield* device.keepComputers(account, keep);
   });
-
-const decode = Schema.decodeUnknownEffect(Tidy);
-
-export const tidyWith =
-  (device: Device, replicas: ReadonlyArray<AnyReplica>) =>
-  (given: unknown): Promise<void> =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const plan = yield* decode(given);
-        if (plan._tag === 'Accounts')
-          return yield* device.keepAccounts(plan.keep);
-        yield* keepComputers(
-          device,
-          replicas,
-          plan.account,
-          plan.keep,
-          plan.keep.length > 0,
-        ).pipe(Effect.provide(device.store(plan.account)));
-      }).pipe(
-        Effect.mapError((cause) =>
-          cause instanceof Error ? cause : new Error(String(cause)),
-        ),
-      ),
-    );
 
 export const selfPrune = (
   device: Device,

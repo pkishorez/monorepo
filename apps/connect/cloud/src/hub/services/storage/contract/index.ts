@@ -17,7 +17,7 @@ export class ClearFailed extends Schema.TaggedError<ClearFailed>()(
 
 export type Persistence = 'kept' | 'evictable' | 'refused' | 'unknown';
 
-export type KeptName = 'device' | 'doors' | 'listing';
+export type KeptName = 'device' | 'listing';
 
 export interface KeptDatabase {
   readonly name: KeptName;

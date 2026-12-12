@@ -28,13 +28,14 @@ export {
   Transports,
 } from './shared/index.js';
 export { Account } from './shared/index.js';
-export { useWholeScreen } from './frame/fill.js';
+export { HostContext, useHost, useWholeScreen } from './shared/index.js';
+export { Host } from './services/host/contract/index.js';
+export { fakeHost } from './services/host/fake/index.js';
 export { Files } from './store/tree/files.js';
 export { KeepFailed, KeptFile } from './store/tree/kept/index.js';
 export { fakeConnect } from './fake-connect.js';
-export { fakePhone, Phone } from './phone/phone.js';
 export type { Client } from './client.js';
-export type { PluginUi } from './mount.js';
+export type { PluginUi, MountOptions } from './mount.js';
 export type {
   Answered,
   MutationOptions,
@@ -43,7 +44,8 @@ export type {
 export type { Listed, PluginReplica } from './store/replica/replica.js';
 export type { FilesAt, FilesService } from './store/tree/files.js';
 export type { ToKeep } from './store/tree/kept/index.js';
-export type { FakePhone, Note, PhoneService } from './phone/phone.js';
+export type { FakeHost, FakeHostOptions } from './services/host/fake/index.js';
+export type { HostService, Note } from './services/host/contract/index.js';
 export type { SharedLink, Touch } from '@kestack/connect-protocol/frame';
 export type { PageShellProps } from './actor-page/index.js';
 export type { FakeOptions, TransportService } from './shared/index.js';

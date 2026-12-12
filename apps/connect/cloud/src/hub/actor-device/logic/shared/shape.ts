@@ -5,7 +5,6 @@ import { Replica, Store, wholeList } from '@kestack/std-toolkit/replica';
 import { Accounts } from '../../../services/accounts/contract/index.ts';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { Databases } from '../../../services/databases/contract/index.ts';
-import { Doors } from '../../../services/doors/contract/index.ts';
 import { Phone } from '../../../services/phone/contract/index.ts';
 import { Page, Router } from '@kestack/kabuki/routing';
 import { Network } from '../../../services/network/contract/index.ts';
@@ -141,7 +140,7 @@ export type Failure = typeof Failure.Type;
 export const DeviceShape = Page.define({
   render: 'client',
   metadata: { title: 'Connect' },
-  requires: [Accounts, Network, Databases, Pages, Cloud, Store, Doors, Phone],
+  requires: [Accounts, Network, Databases, Pages, Cloud, Store, Phone],
   data: {
     online: { schema: Schema.Boolean, initial: true },
   },

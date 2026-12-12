@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { updates } from '../logic/index.ts';
 import {
-  codeOf,
-  codesOf,
   type Computer,
   type ComputerPlugin,
   currentTabOf,
-  doorPlansOf,
   listingOf,
   OFFLINE,
+  phonePlansOf,
   planOf,
   pluginTabsOf,
   shownOf,
@@ -309,57 +306,26 @@ describe('listingOf', () => {
   });
 });
 
-describe('doorPlansOf', () => {
+describe('phonePlansOf', () => {
   const computers = [
     computer('mac', [plugin('todos'), plugin('diary')]),
     computer('mini', [plugin('todos', { on: false }), plugin('diary')]),
   ];
   const plans = (given: Parameters<typeof account>[3]) =>
-    doorPlansOf(account(computers, null, [], given)).map((key) => planOf(key));
+    phonePlansOf(account(computers, null, [], given)).map((key) => planOf(key));
 
-  it('keeps, on each door this account opened, the Computers it is on', () => {
-    expect(plans({ doors: ['diary', 'todos'] })).toEqual([
-      { plugin: 'diary', keep: ['mac', 'mini'] },
+  it('keeps, for each listed app, the Computers it is on', () => {
+    expect(plans({})).toEqual([
       { plugin: 'todos', keep: ['mac'] },
-    ]);
-  });
-
-  it('keeps nothing on the door of an app no longer listed', () => {
-    expect(plans({ doors: ['notes'] })).toEqual([
-      { plugin: 'notes', keep: [] },
+      { plugin: 'diary', keep: ['mac', 'mini'] },
     ]);
   });
 
   it('plans nothing from a list that is not fresh, or while offline', () => {
-    const doors = ['todos'];
     expect(
-      plans({ doors, computers: success(rows(computers), { stale: true }) }),
+      plans({ computers: success(rows(computers), { stale: true }) }),
     ).toEqual([]);
-    expect(plans({ doors, computers: failure(rows(computers)) })).toEqual([]);
-    expect(plans({ doors, online: false })).toEqual([]);
-  });
-});
-
-describe('the code this device keeps', () => {
-  it('is asked of each app with a tab, and again as the app runs', () => {
-    const codes = (running: boolean) =>
-      codesOf(
-        account([computer('mac', [plugin('todos', { running })])], null),
-      ).map((key) => codeOf(key));
-    expect(codes(true)).toEqual([{ plugin: 'todos', running: true }]);
-    expect(codes(false)).toEqual([{ plugin: 'todos', running: false }]);
-  });
-
-  it('says which apps are ready offline, as last checked', () => {
-    const checked = (offline: ReadonlyArray<string>, kept: boolean) =>
-      updates.CodeChecked!({ _tag: 'CodeChecked', plugin: 'todos', kept }, {
-        model: { offline },
-      } as never);
-    expect(checked(['diary'], true)).toEqual({
-      model: { offline: ['diary', 'todos'] },
-    });
-    expect(checked(['diary', 'todos'], false)).toEqual({
-      model: { offline: ['diary'] },
-    });
+    expect(plans({ computers: failure(rows(computers)) })).toEqual([]);
+    expect(plans({ online: false })).toEqual([]);
   });
 });
