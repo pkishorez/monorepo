@@ -143,7 +143,7 @@ Write it the way you would explain it to a friend:
   ask. Never dry.
 - Sentences of about 15 words or fewer. One idea per paragraph.
 - A term of kabuki's language is **bold** the first time a page uses it,
-  in the words of `packages/kabuki/CONTEXT.md`.
+  in the words of `foundation/kabuki/CONTEXT.md`.
 - Everything in kabuki is declarative: say what is written down, not what
   to call.
 

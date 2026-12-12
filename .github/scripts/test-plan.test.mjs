@@ -8,8 +8,8 @@ const names = [
   'apps/hybrid',
   'devtools/monoverse',
   'new/workspace',
-  'toolkits/auth-toolkit',
-  'toolkits/std-toolkit',
+  'foundation/toolkits/auth-toolkit',
+  'foundation/toolkits/std-toolkit',
 ];
 
 test('every workspace lands in exactly one shard', () => {
@@ -24,13 +24,15 @@ test('the slowest workspaces are spread across shards', () => {
   const shards = shard(names, 3);
   for (const slow of [
     'apps/connect/cli',
-    'toolkits/std-toolkit',
-    'toolkits/auth-toolkit',
+    'foundation/toolkits/std-toolkit',
+    'foundation/toolkits/auth-toolkit',
   ])
     assert.equal(shards.filter((names) => names.includes(slow)).length, 1);
   assert.notDeepEqual(
     shards.findIndex((names) => names.includes('apps/connect/cli')),
-    shards.findIndex((names) => names.includes('toolkits/std-toolkit')),
+    shards.findIndex((names) =>
+      names.includes('foundation/toolkits/std-toolkit'),
+    ),
   );
 });
 

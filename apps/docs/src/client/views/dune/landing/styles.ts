@@ -1,6 +1,6 @@
 import { MONOREPO } from '../../../../pages/index.ts';
 
-export const SOURCE = `${MONOREPO}/tree/main/packages/dune`;
+export const SOURCE = `${MONOREPO}/tree/main/foundation/web/dune`;
 
 export const COLUMN = 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8';
 

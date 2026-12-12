@@ -1,0 +1,71 @@
+{
+  "name": "@kestack/desktop-shell",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The desktop shell of a kestack app: an Electron window on its live site, with the desktop half of every plugin it depends on, made from its one shell.config.ts.",
+  "keywords": [
+    "electron",
+    "desktop",
+    "pwa",
+    "shell"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "platform/shell/desktop"
+  },
+  "type": "module",
+  "bin": {
+    "kestack-desktop": "bin/kestack-desktop.mjs"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "README.md",
+    "SKILL.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/plugin/index.ts",
+      "types": "./dist/plugin/index.d.ts",
+      "default": "./dist/plugin/index.js"
+    },
+    "./main": {
+      "@kestack/source": "./src/app/main/index.ts",
+      "types": "./dist/app/main/index.d.ts",
+      "default": "./dist/app/main/index.js"
+    },
+    "./preload": {
+      "@kestack/source": "./src/app/preload/index.ts",
+      "types": "./dist/app/preload/index.d.ts",
+      "default": "./dist/app/preload/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@electron/packager": "catalog:",
+    "tsx": "catalog:"
+  },
+  "peerDependencies": {
+    "@kestack/web-platform": "workspace:*",
+    "electron": ">=45.6.1",
+    "vite": "^8.0.0"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "@types/node": "catalog:",
+    "electron": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

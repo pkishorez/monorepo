@@ -1,0 +1,44 @@
+{
+  "name": "@kestack/opfs-files",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Raw files in the browser's Origin Private File System: chunked SyncAccessHandle writes from a Worker, cross-tab Web Locks, disk-backed File reads, and an in-memory store for tests.",
+  "keywords": [
+    "opfs",
+    "files",
+    "storage",
+    "browser",
+    "offline"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "foundation/web/opfs-files"
+  },
+  "type": "module",
+  "files": [
+    "README.md",
+    "dist/"
+  ],
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

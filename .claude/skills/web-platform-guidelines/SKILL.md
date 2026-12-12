@@ -9,11 +9,11 @@ Every app here is used on a phone and on a desktop. Both must feel made for
 it. This file says which piece to reach for and how it must feel. It is
 enough on its own; three files hold the detail, read when you need it:
 
-- [composition.md](../../../platforms/web-platform/src/ui/composition.md):
+- [composition.md](../../../platform/web-platform/src/ui/composition.md):
   how each component is used, spaced and named.
-- [touch.md](../../../platforms/web-platform/docs/touch.md): focus, the
+- [touch.md](../../../platform/web-platform/docs/touch.md): focus, the
   keyboard and gestures on a touch screen.
-- [foundations/decisions.md](../../../platforms/web-platform/src/ui/foundations/decisions.md):
+- [foundations/decisions.md](../../../platform/web-platform/src/ui/foundations/decisions.md):
   color, type, density and motion, and why.
 
 ## The words

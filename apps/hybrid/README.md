@@ -6,9 +6,9 @@ One app on the web and in three shells (Android, iOS and desktop) on the same li
 
 Hybrid is the proving ground for plugins and shells
 ([docs/plugins.md](../../docs/plugins.md)):
-[`@kestack/plugin-background-download`](../../plugins/background-download),
-[`@kestack/plugin-background-sync`](../../plugins/background-sync)
-and [`@kestack/plugin-auth-session`](../../plugins/auth-session).
+[`@kestack/plugin-background-download`](../../platform/shell/plugins/background-download),
+[`@kestack/plugin-background-sync`](../../platform/shell/plugins/background-sync)
+and [`@kestack/plugin-auth-session`](../../platform/shell/plugins/auth-session).
 Each is one Effect service, and the platform picks the code that does the
 work: Background Fetch and Background Sync in the service worker of a PWA,
 `DownloadManager` and WorkManager on Android, background `URLSession`s on
@@ -48,8 +48,8 @@ a D1 database for what it received:
 | `GET /whoami`                       | A small page naming who the Auth Worker's cookie belongs to, for the Auth page's iframe.                                |
 
 The shells are described once, in `shell.config.ts`: the Android and iOS
-apps in `android/` and `ios/` ([`@kestack/mobile-shell`](../../shells/mobile))
-and the desktop app ([`@kestack/desktop-shell`](../../shells/desktop)). Each
+apps in `android/` and `ios/` ([`@kestack/mobile-shell`](../../platform/shell/mobile))
+and the desktop app ([`@kestack/desktop-shell`](../../platform/shell/desktop)). Each
 loads the live site, as a browser does
 ([ADR 0019](../../docs/adr/0019-a-native-app-loads-the-live-site.md)): the
 same origin, so the same cookies and the same service worker, which keeps

@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../devtools/monoverse/schema.json",
+  "ignore": ["**/__tests__/**"],
+  "areas": {
+    "src": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/core",
+          "reason": "The words every layer shares, such as what a saved entity carries, belong to none of them."
+        },
+        {
+          "path": "src/eschema",
+          "reason": "A snapshot, a database and a replica all work on data an ESchema describes."
+        },
+        {
+          "path": "src/snapshot",
+          "reason": "A table checks its snapshot before it is used, and alchemy before a deploy."
+        }
+      ],
+      "exceptions": [
+        {
+          "from": "src/{alchemy,replica}/",
+          "to": "src/db/{dynamodb,idb,memory,sqlite}/**/index.ts",
+          "reason": "Each picks the one database it works with, through that database's own entry: db's front page would load every database into every app."
+        }
+      ]
+    },
+    "src/db": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/db",
+          "reason": "Alchemy creates the tables db describes, and a replica keeps its rows in one."
+        },
+        {
+          "path": "src/db/std-table",
+          "reason": "What a table is stays the same in every database, so each one builds on it."
+        },
+        {
+          "path": "src/db/migrations",
+          "reason": "SQLite and IndexedDB both move their older layouts while they set up a table."
+        }
+      ]
+    }
+  }
+}

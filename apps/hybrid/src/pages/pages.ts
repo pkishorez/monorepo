@@ -1,5 +1,9 @@
+import { Effect, Schema, Stream } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Page, Router } from '@kestack/kabuki/routing';
+import { LiveStatus } from '@kestack/plugin-live-status';
+import { Notifications } from '@kestack/plugin-notifications';
+import { parseShellPath, shellOpens } from '@kestack/web-platform/shell';
 import {
   AccountSwitcherLive,
   CurrentAccount,
@@ -21,7 +25,11 @@ import { Sync, SyncLive } from './sync.ts';
 const AUTH_WORKER_MAX_ACCOUNTS = 5;
 
 const App = Page.define({
+  requires: [LiveStatus, Notifications],
   metadata: { meta: [{ property: 'og:site_name', content: 'Hybrid' }] },
+  message: {
+    DeepLinked: { path: Schema.String },
+  },
   pages: {
     Overview,
     SelfTest,
@@ -38,6 +46,45 @@ const App = Page.define({
     Auth,
   },
 });
+
+export const router = Router.define(App, {
+  notFound: { title: 'Not found · Hybrid', robots: 'noindex' },
+  scrollRestoration: true,
+});
+
+const placeFor = (path: string) => {
+  const pathname = path.split(/[?#]/)[0] ?? '/';
+  switch (pathname) {
+    case '/':
+      return router.Overview();
+    case '/downloads':
+      return router.Downloads();
+    case '/live-status':
+      return router.LiveStatus();
+    case '/sync':
+      return router.Sync();
+    case '/haptics':
+      return router.Haptics();
+    case '/location':
+      return router.Location();
+    case '/notifications':
+      return router.Notifications();
+    case '/share':
+      return router.Share();
+    case '/desk-island':
+      return router.DeskIsland();
+    case '/live-activity':
+      return router.LiveActivity();
+    case '/live-update':
+      return router.LiveUpdate();
+    case '/self-test':
+      return router.SelfTest();
+    case '/auth':
+      return router.Auth();
+    default:
+      return null;
+  }
+};
 
 const AppLive = App.build({
   pages: {
@@ -64,11 +111,31 @@ const AppLive = App.build({
       input: () => ({ maxAccounts: AUTH_WORKER_MAX_ACCOUNTS }),
     }),
   },
-});
-
-export const router = Router.define(App, {
-  notFound: { title: 'Not found · Hybrid', robots: 'noindex' },
-  scrollRestoration: true,
+  workers: {
+    deepLinks: {
+      run: (self) =>
+        Effect.gen(function* () {
+          const liveStatus = yield* LiveStatus;
+          const notifications = yield* Notifications;
+          const incoming = Stream.mergeAll(
+            [shellOpens, liveStatus.opened, notifications.tapped],
+            { concurrency: 'unbounded' },
+          );
+          yield* Stream.runForEach(incoming, (raw) => {
+            const path = parseShellPath(raw);
+            return path === null
+              ? Effect.void
+              : self.send({ _tag: 'DeepLinked', path });
+          });
+        }),
+    },
+  },
+  on: {
+    DeepLinked: ({ path }) => {
+      const place = placeFor(path);
+      return place === null ? {} : { command: Router.push(place) };
+    },
+  },
 });
 
 export const Pages = {

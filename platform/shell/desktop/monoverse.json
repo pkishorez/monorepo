@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../devtools/monoverse/schema.json",
+  "ignore": ["**/tests/**"],
+  "areas": {
+    "src": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/plugin",
+          "reason": "Plugin packages write their desktop half with it, and app runs those halves: how one is written belongs to neither."
+        }
+      ]
+    }
+  }
+}

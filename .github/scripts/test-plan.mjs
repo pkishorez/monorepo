@@ -4,12 +4,12 @@ import { join, relative } from 'node:path';
 
 const SECONDS = {
   'apps/connect/cli': 45,
-  'toolkits/std-toolkit': 26,
-  'toolkits/auth-toolkit': 20,
+  'foundation/toolkits/std-toolkit': 26,
+  'foundation/toolkits/auth-toolkit': 20,
   'devtools/devtools': 14,
-  'packages/kabuki': 14,
-  'toolkits/ai-toolkit': 14,
-  'platforms/web-platform': 12,
+  'foundation/kabuki': 14,
+  'foundation/toolkits/ai-toolkit': 14,
+  'platform/web-platform': 12,
 };
 const DEFAULT_SECONDS = 5;
 

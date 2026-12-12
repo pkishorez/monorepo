@@ -5,7 +5,7 @@ Hybrid's own desktop-only plugin: a small pill over every app, at the top of the
 ## Big picture
 
 A browser cannot draw outside its tab, so this timer is a plugin only Hybrid's
-desktop app has, run by [`@kestack/desktop-shell`](../../../../shells/desktop).
+desktop app has, run by [`@kestack/desktop-shell`](../../../../platform/shell/desktop).
 Anywhere else the service says it is unavailable, and why. Why an app keeps a
 plugin of its own is in [docs/plugins.md](../../../../docs/plugins.md).
 

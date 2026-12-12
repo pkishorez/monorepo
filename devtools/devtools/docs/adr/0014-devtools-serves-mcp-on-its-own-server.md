@@ -7,7 +7,7 @@ DevTools Server itself: `McpServer.layerHttp` from `effect/ai`, on the same
 loopback port as the app and the RPC routes. Each Tool that has something for
 an agent registers its own Toolkit on it from its server half: Lotel's
 `server/mcp/telemetry/`, Kabuki's `server/mcp/sessions/` in
-[@kestack/devtools-kabuki](../../../devtools-kabuki/README.md). Monoverse
+[@kestack/devtools-kabuki](../../../kabuki/README.md). Monoverse
 registers none. A Toolkit lives under `server/mcp/<topic>/`, a `contract/`
 and a `real/` like an RPC group; the `kabuki` preset of
 [@kestack/monoverse](../../../monoverse/README.md) opens `mcp/*/contract`
@@ -55,7 +55,7 @@ open when it removed the Client Commands of
 ## Note
 
 Since devtools-kabuki's
-[ADR 0002](../../../devtools-kabuki/docs/adr/0002-a-step-shows-what-its-message-did.md),
+[ADR 0002](../../../kabuki/docs/adr/0002-a-step-shows-what-its-message-did.md),
 the Kabuki tools answer in compact text, not plain records, with no output
 schema. The timeline gives Chains, newest first, twenty lines a page, with
 repeats that changed nothing folded. A ninth tool, `kabuki_step`, prints

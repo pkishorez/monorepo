@@ -131,7 +131,7 @@
 				A49655EF38746F63AF5336A1 /* Info.plist */,
 			);
 			name = LiveStatusWidgets;
-			path = "../../../../../plugins/live-status/ios";
+			path = "../../../../../platform/shell/plugins/live-status/ios";
 			sourceTree = "<group>";
 		};
 		37581F5F1E5706792B644E6D /* ConnectShare */ = {
@@ -141,7 +141,7 @@
 				9B9717559EEB0928000EB9A6 /* Info.plist */,
 			);
 			name = ConnectShare;
-			path = "../../../../../plugins/share-target/ios";
+			path = "../../../../../platform/shell/plugins/share-target/ios";
 			sourceTree = "<group>";
 		};
 		504EC2FB1FED79650016851F = {
@@ -398,7 +398,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "../../../../../plugins/share-target/ios/Extension/Info.plist";
+				INFOPLIST_FILE = "../../../../../platform/shell/plugins/share-target/ios/Extension/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Connect;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -584,7 +584,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "../../../../../plugins/live-status/ios/Widget/Info.plist";
+				INFOPLIST_FILE = "../../../../../platform/shell/plugins/live-status/ios/Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Live Status";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -611,7 +611,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "../../../../../plugins/live-status/ios/Widget/Info.plist";
+				INFOPLIST_FILE = "../../../../../platform/shell/plugins/live-status/ios/Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Live Status";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -638,7 +638,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "../../../../../plugins/share-target/ios/Extension/Info.plist";
+				INFOPLIST_FILE = "../../../../../platform/shell/plugins/share-target/ios/Extension/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Connect;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (

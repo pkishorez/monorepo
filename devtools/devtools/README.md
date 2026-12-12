@@ -17,10 +17,10 @@ Single Package as its folder tree, with the imports between folders and the
 one rule they must keep; Kabuki lists the running Kabuki apps connected as
 Kabuki Sessions and opens the Inspector on one, its ten calls answered by
 that app's tab, through
-[@kestack/devtools-kabuki](../devtools-kabuki/README.md). Each Tool's folder
+[@kestack/devtools-kabuki](../kabuki/README.md). Each Tool's folder
 holds its whole slice: its RPC contract, its server half and its Actors.
 Applications send telemetry with
-[@kestack/effect-tracer](../effect-tracer/README.md). An AI agent reaches
+[@kestack/effect-tracer](../tracer/README.md). An AI agent reaches
 Lotel and Kabuki through the same server, as MCP tools at `/mcp`
 ([ADR 0014](./docs/adr/0014-devtools-serves-mcp-on-its-own-server.md)).
 
@@ -100,7 +100,7 @@ How it works:
   any origin. `/kabuki/sessions` and `/kabuki/session/:name` list them and
   pass one's ten calls to its tab, and answer only a request with no
   `Origin` or DevTools' own
-  ([@kestack/devtools-kabuki](../devtools-kabuki/README.md)).
+  ([@kestack/devtools-kabuki](../kabuki/README.md)).
 - `/mcp` is one MCP server over Streamable HTTP, for an AI agent; see
   below.
 

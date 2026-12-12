@@ -4,7 +4,7 @@ import { needsChecks } from './checks-scope.mjs';
 
 test('only changesets and changelogs need no checks', () => {
   assert.equal(
-    needsChecks(['.changeset/kabuki.md', 'packages/kabuki/CHANGELOG.md']),
+    needsChecks(['.changeset/kabuki.md', 'foundation/kabuki/CHANGELOG.md']),
     false,
   );
 });

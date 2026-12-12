@@ -11,7 +11,7 @@ make a new folder or file name.
 
 Vocabulary (Actor, Shape, Model, State, Message, Command, Worker, Operation,
 Child, Capability, Input, Props, Emit) is in
-[packages/kabuki/README.md](../../../packages/kabuki/README.md).
+[foundation/kabuki/README.md](../../../foundation/kabuki/README.md).
 
 ## Every folder is private
 
@@ -92,7 +92,7 @@ A Story is one moment of the app in fake mode: what happens, as `send`s
 to Actors and Controls run on Fakes, and what must then be true. Stories
 form a tree that follows the Actor tree; DevTools, its MCP tools and a
 test play any of them. How they are written and played is in
-[docs/stories.md](../../../packages/kabuki/docs/stories.md).
+[docs/stories.md](../../../foundation/kabuki/docs/stories.md).
 
 - Each Actor has its Stories in `stories/index.ts`: one for every State it
   can be in and every way things can go wrong, reached from its parent's.

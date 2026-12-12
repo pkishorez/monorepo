@@ -190,7 +190,7 @@
 				69BB440E7BF414457612E8AF /* Info.plist */,
 			);
 			name = LiveStatusWidgets;
-			path = "../../../../plugins/live-status/ios";
+			path = "../../../../platform/shell/plugins/live-status/ios";
 			sourceTree = "<group>";
 		};
 		F44835331A8F6CC3D67E9D84 /* HybridWidgets */ = {
@@ -399,7 +399,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "../../../../plugins/live-status/ios/Widget/Info.plist";
+				INFOPLIST_FILE = "../../../../platform/shell/plugins/live-status/ios/Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Live Status";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -579,7 +579,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "../../../../plugins/live-status/ios/Widget/Info.plist";
+				INFOPLIST_FILE = "../../../../platform/shell/plugins/live-status/ios/Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Live Status";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (

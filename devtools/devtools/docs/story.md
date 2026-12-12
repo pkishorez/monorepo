@@ -53,7 +53,7 @@ WebSocket. No Tool imports another.
   which Monoverse replaced, are still read. Its words are in
   [monoverse.md](./monoverse.md).
 - **Kabuki** is a thin page over
-  [@kestack/devtools-kabuki](../../devtools-kabuki/README.md): its server keeps
+  [@kestack/devtools-kabuki](../../kabuki/README.md): its server keeps
   the Kabuki Sessions connected now, and its page lists them and opens the
   Inspector on one. An agent drives them through the `kabuki_*` MCP tools.
 

@@ -4,11 +4,12 @@ packages:
   - apps/connect/plugins/*
   - apps/hybrid/plugins/*
   - devtools/*
-  - packages/*
-  - toolkits/*
-  - platforms/*
-  - plugins/*
-  - shells/*
+  - foundation/*
+  - foundation/toolkits/*
+  - foundation/web/*
+  - platform/*
+  - platform/shell/*
+  - platform/shell/plugins/*
 
 # Hold new releases for 24 hours (in minutes) so compromised versions have time to be reported.
 minimumReleaseAge: 1440
@@ -133,7 +134,7 @@ catalog:
   '@tailwindcss/typography': 0.5.20
   '@tailwindcss/vite': 4.3.3
   # std-toolkit's Replica reads through it. Before upgrading, run
-  # toolkits/std-toolkit/src/replica/__tests__/tanstack-rollback.test.ts and the
+  # foundation/toolkits/std-toolkit/src/replica/__tests__/tanstack-rollback.test.ts and the
   # other Replica tests (caught-up, never-synced). DB 0.8.1–0.8.7 failed the
   # rollback test; from 0.15 a live query subscribes its sources only on
   # preload, which std-toolkit's Read relies on.

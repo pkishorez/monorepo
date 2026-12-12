@@ -47,7 +47,7 @@ export default defineConfig({
         files: [
           'apps/docs/src/client/views/*/demos/**',
           'apps/docs/src/client/views/*/articles/**',
-          'packages/kabuki/src/**',
+          'foundation/kabuki/src/**',
         ],
         rules: {
           'no-restricted-imports': ['error', { paths: [noUseEffect] }],

@@ -31,7 +31,7 @@ export const PACKAGES: ReadonlyArray<Package> = [
     name: 'kabuki',
     kind: 'framework',
     pitch: 'Logic, composed as a tree of Actors.',
-    code: 'packages/kabuki',
+    code: 'foundation/kabuki',
     contents: KABUKI_CONTENTS,
   },
   {
@@ -40,7 +40,7 @@ export const PACKAGES: ReadonlyArray<Package> = [
     name: 'std-toolkit',
     kind: 'data',
     pitch: 'Sync engine built for single-table design.',
-    code: 'toolkits/std-toolkit',
+    code: 'foundation/toolkits/std-toolkit',
     contents: STD_TOOLKIT_CONTENTS,
   },
   {
@@ -49,7 +49,7 @@ export const PACKAGES: ReadonlyArray<Package> = [
     name: 'web-platform',
     kind: 'ui',
     pitch: 'Every screen, built from a few primitives.',
-    code: 'platforms/web-platform',
+    code: 'platform/web-platform',
     contents: WEB_PLATFORM_CONTENTS,
   },
   {
@@ -58,7 +58,7 @@ export const PACKAGES: ReadonlyArray<Package> = [
     name: 'dune',
     kind: 'graphics',
     pitch: 'Real, interactive HTML, lit by shaders.',
-    code: 'packages/dune',
+    code: 'foundation/web/dune',
     contents: DUNE_CONTENTS,
   },
 ];

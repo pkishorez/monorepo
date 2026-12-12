@@ -10,7 +10,7 @@ This package holds its iOS and Android apps. Each is a Capacitor shell that
 loads the live Hub as a browser does: the same origin, cookies and service
 worker, so a deploy reaches the apps at once and they work offline after the
 first launch. They are made like Hybrid's, with
-[`@kestack/mobile-shell`](../../../shells/mobile/README.md), from the one
+[`@kestack/mobile-shell`](../../../platform/shell/mobile/README.md), from the one
 [`shell.config.ts`](shell.config.ts) here
 ([ADR 0019](../../../docs/adr/0019-a-native-app-loads-the-live-site.md)).
 That file is all the TypeScript there is. What an app is called and which site
@@ -20,7 +20,7 @@ it loads go there, what only Xcode or Gradle can hold goes in `ios/` and
 The Hub reads that config too, through `@kestack/connect-app/shell`.
 Google refuses to sign in inside a web view, so inside an app the Hub signs
 in through the system's sheet
-([`@kestack/plugin-auth-session`](../../../plugins/auth-session/README.md)),
+([`@kestack/plugin-auth-session`](../../../platform/shell/plugins/auth-session/README.md)),
 which comes back on the scheme `app.kishore.connect`. The Auth Worker lists
 that scheme. An app older than the config's `minBuild` says to update.
 
@@ -37,9 +37,9 @@ App Group `group.app.kishore.connect` and opens Connect on its scheme;
 Android takes a `SEND` of text on its main activity. The link waits there
 until an app takes it, so sharing works when Connect was closed. Downloads
 run in the background session `AppDelegate` hands to
-[`@kestack/plugin-background-download`](../../../plugins/background-download/README.md).
+[`@kestack/plugin-background-download`](../../../platform/shell/plugins/background-download/README.md).
 The extension was added once with
-[`@kestack/plugin-share-target`](../../../plugins/share-target/README.md)'s
+[`@kestack/plugin-share-target`](../../../platform/shell/plugins/share-target/README.md)'s
 `scripts/add-share-extension.rb`.
 
 ## Usage

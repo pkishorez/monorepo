@@ -13,6 +13,6 @@ test('only public workspaces are published, not the root', () => {
   ];
   assert.deepEqual(published(root, list), [
     'devtools/monoverse',
-    'toolkits/std-toolkit',
+    'foundation/toolkits/std-toolkit',
   ]);
 });

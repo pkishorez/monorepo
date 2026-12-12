@@ -1,18 +1,90 @@
 # Agent instructions
 
+This monorepo is kestack: packages for building full-stack Effect apps, and
+the apps built on them. The words it uses are in [CONTEXT.md](CONTEXT.md).
+Every level folder has its own `AGENTS.md`. Read each one on the path from
+here to the code you change.
+
+## The map
+
+Four folders: three levels, and one beside them.
+
+```
+apps/          what ships: products built on everything below
+platform/      the opinionated way to build a kestack app
+foundation/    no opinions: usable in any project
+devtools/      tools for working on the code, beside the stack
+```
+
+Dependencies point down only: `apps → platform → foundation`.
+
+- `foundation/` never imports `platform/`, `apps/` or `devtools/`.
+- `platform/` imports `foundation/`, never `apps/` or `devtools/`.
+- `devtools/` may import `platform/` and `foundation/`, never `apps/`.
+- `apps/` may import all three. An app never imports another app.
+
+If code needs something from a higher level, it is in the wrong folder, or
+the thing it needs is. Move one of them down; never import upward.
+
+## Where new code goes
+
+- Useful in a project that is not kestack: `foundation/`.
+- A choice every kestack app gets without asking: `platform/`.
+- Needed by one app only: inside that app, such as `apps/hybrid/plugins/`.
+  When a second app needs it, it moves down a level as it is.
+- Helps write, check or inspect code, and never ships inside an app:
+  `devtools/`.
+
+A new package folder must match a glob in `pnpm-workspace.yaml`.
+
+## Moving a package
+
+A folder may move; a package name never changes, because it is published.
+When a package moves:
+
+- Update `repository.directory` in its `package.json`.
+- Update every relative path that crosses the package: `tsconfig.json`
+  `extends`, `vitest.config.ts`, the `lint` script, `monoverse.json`
+  `$schema`, and Markdown links.
+- Update the Xcode projects in `apps/*/ios/App/App.xcodeproj/project.pbxproj`
+  when a Shell Plugin moves. Their paths are relative to `ios/App/`.
+- Run `pnpm install`, then `pnpm lint`.
+
+## The files each folder keeps
+
+| File         | For            | Holds                                                                                                                             |
+| ------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `README.md`  | People and npm | What a package does and how to use it, in the shape of [docs/readme-conventions.md](docs/readme-conventions.md). Read that first. |
+| `CONTEXT.md` | Everyone       | The words this folder uses, and the ones to avoid.                                                                                |
+| `AGENTS.md`  | Agents         | What this level is, what belongs here, and the rules for working here.                                                            |
+| `docs/adr/`  | Everyone       | Decisions. Never rewrite an old ADR; add a new one and mark the old one replaced.                                                 |
+
+Never add a `CLAUDE.md`. Claude Code reads `AGENTS.md`. Never repeat
+`CONTEXT.md` or a README in an `AGENTS.md`; link to it.
+
+Decisions for the whole repo are in [docs/adr/](docs/adr/).
+
+## Rules
+
 - Before designing, building or reviewing a screen, use the
   `web-platform-guidelines` skill. It holds the words the user names UI by.
-- README files follow [docs/readme-conventions.md](docs/readme-conventions.md).
-  Read it before creating or changing any `README.md` in this monorepo.
+- A drawer holds nothing to type in. Anything with a field is
+  `<Dialog phone="top">`. Why is in
+  [platform/web-platform/docs/touch.md](platform/web-platform/docs/touch.md).
+- Before writing, moving or reviewing code in a Kabuki app, use the
+  `kabuki-guidelines` skill.
 - Every changeset bumps `patch`, breaking changes included: the packages are
   still on `0.x`.
-- Never name `code` (`apps/code`) in a changeset. It is private, deployed
-  rather than released, and ignored by changesets: a changeset naming it
-  beside another package fails the release. A change only to `code` needs no
-  changeset.
+- Releases go in the version groups of
+  [.changeset/config.json](.changeset/config.json). Keep each group on one
+  version.
 - Merge PRs with `gh pr merge --rebase`, never squash, so every commit lands
   on `main` as it is. Push `main` before branching from it, so a PR carries
   only its own commits.
-- A drawer holds nothing to type in. Anything with a field is
-  `<Dialog phone="top">`. Why is in
-  [platforms/web-platform/docs/touch.md](platforms/web-platform/docs/touch.md).
+
+## Before you finish
+
+- For every package you touched, `pnpm -F <package> lint` and
+  `pnpm -F <package> test` pass.
+- After a package moves or a dependency between packages changes,
+  `pnpm lint:monoverse` and `pnpm lint:syncpack` pass.

@@ -8,7 +8,7 @@ paper.
 
 Words are [CONTEXT.md](CONTEXT.md)'s and [../CONTEXT.md](../CONTEXT.md)'s.
 On screen a Plugin is an **app**. The web-platform rules in
-`platforms/web-platform/src/ui/composition.md` apply everywhere; where this
+`platform/web-platform/src/ui/composition.md` apply everywhere; where this
 file is stricter, this file wins for the Hub.
 
 ## 1. Rules

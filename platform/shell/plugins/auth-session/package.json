@@ -1,0 +1,92 @@
+{
+  "name": "@kestack/plugin-auth-session",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Signs an app's shell in through the system: opens a URL in ASWebAuthenticationSession on iOS, a Custom Tab on Android or the system browser on desktop, and returns the callback URL it ends on.",
+  "keywords": [
+    "capacitor",
+    "capacitor-plugin",
+    "effect",
+    "auth",
+    "oauth",
+    "custom-tabs",
+    "ASWebAuthenticationSession"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "platform/shell/plugins/auth-session"
+  },
+  "type": "module",
+  "files": [
+    "README.md",
+    "LICENSE",
+    "docs/",
+    "dist/",
+    "ios/Sources/",
+    "android/src/main/",
+    "android/build.gradle",
+    "Package.swift"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  },
+  "kestack": {
+    "plugin": {
+      "desktop": "./desktop"
+    }
+  },
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/service/index.ts",
+      "types": "./dist/service/index.d.ts",
+      "default": "./dist/service/index.js"
+    },
+    "./desktop": {
+      "@kestack/source": "./src/desktop/index.ts",
+      "types": "./dist/desktop/index.d.ts",
+      "default": "./dist/desktop/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && pnpm lint:tsc && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^9.1.0",
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/desktop-shell": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "^4.1.5",
+    "electron": ">=45.6.1"
+  },
+  "devDependencies": {
+    "@capacitor/core": "catalog:",
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/desktop-shell": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "catalog:",
+    "electron": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@kestack/desktop-shell": {
+      "optional": true
+    },
+    "electron": {
+      "optional": true
+    }
+  }
+}
