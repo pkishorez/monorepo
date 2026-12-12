@@ -1,6 +1,3 @@
-// Waits until test:monorepo has finished on COMMIT, and fails unless it
-// succeeded. A deploy or a release runs after it. With PULL_REQUEST, fails too
-// once that pull request is closed: its preview would outlive the cleanup.
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const WORKFLOW = 'test-monorepo.yml';
@@ -8,17 +5,12 @@ const EVERY = 15_000;
 const TO_START = 5 * 60_000;
 const TO_FINISH = 50 * 60_000;
 
-/** What the newest run says: `passed`, `failed`, `running` or `missing`. */
 export const stateOf = (run) => {
   if (run === undefined) return 'missing';
   if (run.status !== 'completed') return 'running';
   return run.conclusion === 'success' ? 'passed' : 'failed';
 };
 
-/**
- * Resolves once the checks passed, else throws why they did not. `get` reads a
- * path of this repository's API, `pause` waits, and `now` tells the time.
- */
 export const waitForChecks = async ({
   commit,
   pullRequest,

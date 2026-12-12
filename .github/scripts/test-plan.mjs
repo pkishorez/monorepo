@@ -2,8 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-// Seconds each workspace's tests took in CI (October 2026). They only balance
-// the shards: a workspace missing here still runs, weighted as DEFAULT_SECONDS.
 const SECONDS = {
   'apps/connect/cli': 45,
   'toolkits/std-toolkit': 26,
@@ -15,15 +13,11 @@ const SECONDS = {
 };
 const DEFAULT_SECONDS = 5;
 
-// Changes outside every workspace that cannot change a test's result. Any
-// other change outside one (the lockfile, a root config, these scripts) tests
-// every workspace.
 const IGNORED = [/^\.changeset\//, /^[^/]+\.md$/];
 
 const pnpm = (args, cwd) =>
   JSON.parse(execFileSync('pnpm', args, { cwd, encoding: 'utf8' }));
 
-/** Every workspace with a test script, by its path from the root. */
 export function workspaces(root) {
   return pnpm(['list', '-r', '--depth', '-1', '--json'], root)
     .filter(({ path }) => path !== root)
@@ -36,10 +30,6 @@ export function workspaces(root) {
     .sort();
 }
 
-/**
- * The workspaces a change since `base` can affect: those it touches and every
- * workspace depending on them. A change outside every workspace affects all.
- */
 export function affected(root, names, base) {
   let since;
   try {
@@ -77,10 +67,6 @@ export function affected(root, names, base) {
   return names.filter((name) => reached.has(name));
 }
 
-/**
- * Splits `names` into `count` shards of near-equal time: the slowest
- * workspace goes first, each to the shard with the least time so far.
- */
 export function shard(names, count) {
   const shards = Array.from({ length: count }, () => ({
     seconds: 0,
@@ -98,10 +84,6 @@ export function shard(names, count) {
   return shards.map(({ names }) => names.sort());
 }
 
-/**
- * The workspaces one CI job tests. TEST_SHARD is `index/count`, from 1;
- * TEST_BASE, when set, narrows them to those a change since it affects.
- */
 export function plan(root, env = process.env) {
   let names = workspaces(root);
   if (env.TEST_BASE) names = affected(root, names, env.TEST_BASE);

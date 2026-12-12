@@ -1,6 +1,6 @@
 {
   "$schema": "./devtools/monoverse/workspace.schema.json",
-  "commentsNotCleanedYet": ["public-monorepo"],
+  "commentsNotCleanedYet": [],
   "ignore": [
     "**/*.gen.ts",
     "**/__tests__/fixtures",

@@ -16,15 +16,24 @@ follows every other rule here.
 The list only shrinks. `monoverse lint` fails when a package on it holds no
 refused comment any more, so cleaning one ends with its line deleted, and from
 then on no comment comes back. It also prints how many comments are left. A
-package not on the list is strict from its first file. `apps/slides` is on the
-list for its `decks/` and `desktop/`; its `src/` is strict, set beside the list
-in `vite.config.ts`.
+package not on the list is strict from its first file. The list is empty now:
+every package is strict.
 
 The same file's `ignore` names the generated files and fixtures no lint rule
 reads.
 
 A rule is added only with its reason here. A rule that stops paying for itself
 is removed, and its section goes with it.
+
+## Where the root config differs
+
+The root `vite.config.ts` changes a few rules for some files:
+
+- The docs site's examples, the code a reader of the docs sees, keep their
+  comments: `monoverse/no-comments` is off there.
+- Kabuki apps keep state in Nodes and motion in the Frame, so the docs site's
+  demos and articles, and Kabuki itself, cannot import `useEffect`. One that
+  must says why in an `oxlint-disable` directive.
 
 ## Comments
 

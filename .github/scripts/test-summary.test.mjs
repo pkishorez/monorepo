@@ -13,7 +13,6 @@ test('labels workspace counts in one summary and preserves failed commands', () 
 `;
   const summary = renderSummary([
     { name: 'apps/console', passed: true, report },
-    // A smoke test or unhandled error may fail after Vitest reports passing tests.
     { name: 'devtools/server', passed: false, report },
     { name: 'toolkits/broken', passed: false, report: '' },
   ]);

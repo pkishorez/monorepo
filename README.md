@@ -80,6 +80,7 @@ entry-point documentation.
 - Vite+ for repository-wide tasks
 - Vitest for tests
 - Changesets for package versioning and npm releases
+- GitHub Actions, with the scripts in [docs/ci.md](./docs/ci.md)
 
 ## Getting started
 

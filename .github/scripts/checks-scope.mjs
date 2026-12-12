@@ -1,11 +1,8 @@
-// Says whether a pull request changes anything the checks read, as `needed`
-// in $GITHUB_OUTPUT. Any other event checks everything.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
 const UNCHECKED = [/^\.changeset\//, /(^|\/)CHANGELOG\.md$/];
 
-/** Whether any of these changed files can change a check's result. */
 export const needsChecks = (files) =>
   files.some((file) => !UNCHECKED.some((pattern) => pattern.test(file)));
 

@@ -8,8 +8,6 @@ import { renderSummary } from './test-summary.mjs';
 const root = process.cwd();
 const names = plan(root);
 console.log(`Testing ${names.length} workspaces:\n  ${names.join('\n  ')}`);
-// With --plan, only report how many there are, so CI can skip a job's setup,
-// and the filter that builds just them and what they depend on.
 if (process.argv.includes('--plan')) {
   const filters = names.map((name) => `--filter '{${name}}...'`).join(' ');
   appendFileSync(
@@ -24,8 +22,6 @@ try {
   for (const name of names) {
     const summaryPath = join(directory, `${results.length}.md`);
     console.log(`::group::${name}`);
-    // Keep native annotations, but collect each report separately so concurrent
-    // reporters cannot append unnamed summaries to the job summary.
     const result = spawnSync('pnpm', ['run', 'test'], {
       cwd: join(root, name),
       stdio: 'inherit',
@@ -40,7 +36,6 @@ try {
       if (error.code !== 'ENOENT') throw error;
     }
     results.push({ name, passed: result.status === 0, report });
-    // Continue after failures so every workspace appears in the report.
   }
 } finally {
   const summary = renderSummary(results);

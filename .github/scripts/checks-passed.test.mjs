@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { waitForChecks } from './checks-passed.mjs';
 
-/** Answers each read of the runs with the next of `answers`, the last for good. */
 const wait = (answers, { pullRequest, state = 'open' } = {}) => {
   let time = 0;
   let at = 0;

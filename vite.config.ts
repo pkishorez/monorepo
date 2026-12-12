@@ -32,7 +32,6 @@ export default defineConfig({
     ignorePatterns: ['.claude/worktrees/**', 'dist/**', ...workspace.ignore],
     overrides: [
       {
-        // Examples a reader of the docs sees, comments included.
         files: [
           'apps/docs/src/client/views/*/articles/**/components/**',
           'apps/docs/src/client/views/*/articles/**/run/**',
@@ -45,12 +44,6 @@ export default defineConfig({
         rules: { 'monoverse/no-comments': 'off' },
       },
       {
-        files: ['apps/slides/src/**'],
-        rules: { 'monoverse/no-comments': ['error', { exempt: [] }] },
-      },
-      {
-        // Kabuki apps keep state in Nodes and motion in the Frame. A
-        // useEffect there needs a disable comment that says why.
         files: [
           'apps/docs/src/client/views/*/demos/**',
           'apps/docs/src/client/views/*/articles/**',
