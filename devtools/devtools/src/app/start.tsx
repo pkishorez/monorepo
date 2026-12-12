@@ -5,7 +5,7 @@ import { View } from '@kestack/kabuki/react';
 import { Router, browser } from '@kestack/kabuki/routing';
 import { DevTools } from './actor.js';
 import { sessionsLayer } from './kabuki/services/sessions/real/index.js';
-import { preferencesLayer } from './services/preferences/real/index.js';
+import { preferencesLayer } from './lotel/services/preferences/real/index.js';
 import { telemetryLayer } from './lotel/services/telemetry/real/index.js';
 import { toastsLayer } from './lotel/services/toasts/real/index.js';
 import { projectsLayer } from './monoverse/services/projects/real/index.js';

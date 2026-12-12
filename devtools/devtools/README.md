@@ -24,7 +24,8 @@ Applications send telemetry with
 Lotel and Kabuki through the same server, as MCP tools at `/mcp`
 ([ADR 0014](./docs/adr/0014-devtools-serves-mcp-on-its-own-server.md)).
 
-Terms are defined in [CONTEXT.md](./CONTEXT.md) and, per Tool, in
+How the parts fit together, and where a change goes, is in
+[docs/story.md](./docs/story.md). Terms are defined in [CONTEXT.md](./CONTEXT.md) and, per Tool, in
 [docs/lotel.md](./docs/lotel.md) and [docs/monoverse.md](./docs/monoverse.md).
 Decisions are in [docs/adr/](./docs/adr/); how the app is put together is
 [ADR 0013](./docs/adr/0013-the-app-is-one-kabuki-tree-of-composable-tools.md).

@@ -13,6 +13,7 @@ import {
   makeDevtoolsServer,
   pagePaths,
 } from '../src/cli/serve/index.js';
+import { tools } from '../src/cli/tools.js';
 
 const port = 14400;
 const db = process.env.DEVTOOLS_DB ?? defaultDbPath;
@@ -64,6 +65,7 @@ Effect.gen(function* () {
 }).pipe(
   Effect.provide(
     makeDevtoolsServer({
+      tools,
       port,
       db,
       version,

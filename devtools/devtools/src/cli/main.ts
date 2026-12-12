@@ -6,6 +6,7 @@ import { Config, Effect, References } from 'effect';
 import { Command, Flag } from 'effect/cli';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { defaultDbPath, makeDevtoolsServer } from './serve/index.js';
+import { tools } from './tools.js';
 
 const HOST = '127.0.0.1';
 const { version: VERSION } = createRequire(import.meta.url)(
@@ -54,7 +55,9 @@ const command = Command.make(
       console.log(`open: ${devtoolsUrl}`);
       if (open) openInBrowser(devtoolsUrl);
       yield* Effect.never;
-    }).pipe(Effect.provide(makeDevtoolsServer({ port, db, version: VERSION })));
+    }).pipe(
+      Effect.provide(makeDevtoolsServer({ tools, port, db, version: VERSION })),
+    );
   }),
 ).pipe(
   Command.withDescription(

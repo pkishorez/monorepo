@@ -4,7 +4,7 @@ import type { Effect, Option, Schema } from 'effect';
 export class Preferences extends Context.Service<
   Preferences,
   PreferencesService
->()('DevTools/service/Preferences') {}
+>()('Lotel/service/Preferences') {}
 
 export interface PreferencesService {
   readonly load: <A, I>(
