@@ -1,6 +1,6 @@
 import { CheckIcon, ListPlusIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { SwipeRow } from '@kestack/web-platform/recipes/swipe-row';
+import { SwipeRow } from '@kestack/web-platform/ui/blocks/swipe-row';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
 import {

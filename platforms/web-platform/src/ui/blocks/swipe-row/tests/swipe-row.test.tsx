@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
-import { SwipeRow, type SwipeRowProps } from './swipe-row.tsx';
+import { SwipeRow, type SwipeRowProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
 import { RotateCwIcon } from 'lucide-react';
-import { SwipeRow } from '@kestack/web-platform/recipes/swipe-row';
+import { SwipeRow } from '@kestack/web-platform/ui/blocks/swipe-row';
 import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
 import type { Shown } from '../logic/shared/index.ts';
 

@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GestureProvider } from '@kestack/use-gesture';
-import { SwipeRow } from '../../../../recipes/swipe-row/index.ts';
+import { SwipeRow } from '../../../blocks/swipe-row/index.ts';
 import { Button } from '../../button/index.ts';
 import { MenuItem, MenuTrigger } from '../../menu/index.ts';
 import { ContextMenu } from '../index.ts';

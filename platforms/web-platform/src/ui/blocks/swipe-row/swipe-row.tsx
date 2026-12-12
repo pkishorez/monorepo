@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react';
-import { cn } from '#kit/class-names';
+import { cn } from '../../foundations/index.ts';
 import { GestureZone, useSwipe } from '@kestack/use-gesture';
 import {
   animate,
