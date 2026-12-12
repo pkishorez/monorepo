@@ -73,7 +73,7 @@ The pool's worker module. It exports nothing: bundle it as a worker, such as Vit
 
 ### Run a program on SQLite in Node
 
-The same program on Memory and SQLite is compared in [the-same-code-runs-on-memory-and-sqlite.proof.ts](../../../stories/adapters/the-same-code-runs-on-memory-and-sqlite.proof.ts).
+The same program on Memory and SQLite is compared in [the-same-code-runs-on-memory-and-sqlite.test.ts](../__tests__/promises/adapters/the-same-code-runs-on-memory-and-sqlite.test.ts).
 
 ```ts
 import { Effect } from 'effect';

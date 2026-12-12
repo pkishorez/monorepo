@@ -291,7 +291,7 @@ once.
 The only way past a persistent table's refusal is honest about the data: a new
 physical table name, leaving the old data in place. There is no override.
 
-Every edge case above is a runnable Story under
-[`stories/evolving-schema/`](../stories/evolving-schema/),
-[`stories/migrations/`](../stories/evolving-schema/migrations/), and
-[`stories/snapshot/`](../stories/evolving-schema/snapshot/).
+Every edge case above is a test under
+[`src/eschema/__tests__/promises/`](../src/eschema/__tests__/promises/),
+[`src/db/__tests__/promises/evolving-schema/`](../src/db/__tests__/promises/evolving-schema/), and
+[`src/snapshot/__tests__/promises/`](../src/snapshot/__tests__/promises/).

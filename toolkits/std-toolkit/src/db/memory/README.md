@@ -22,7 +22,7 @@ See the [top README](../../../README.md).
 
 ### Run a program in memory
 
-A Memory table needs no setup and no config: bind it, provide its layer, and the program runs. Every Story in [stories/](../../../stories/) starts this way.
+A Memory table needs no setup and no config: bind it, provide its layer, and the program runs. Every test in [the promises](../__tests__/promises/) starts this way.
 
 ```ts
 import { Effect, Schema, Stream } from 'effect';

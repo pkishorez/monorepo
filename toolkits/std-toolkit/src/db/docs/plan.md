@@ -137,7 +137,7 @@ std-table/error                   ▲
                   native/, setup/, and the IO edge)
 ```
 
-Enforce these rules with Laymos:
+Enforce these rules with Monoverse:
 
 - `std-table/*` cannot import the DynamoDB, SQLite, or IndexedDB modules.
 - `std-table/definition` cannot import entity, table, or contract modules.
@@ -347,7 +347,7 @@ Each phase should leave the package buildable and should be committed independen
 - [ ] Add `src/db/index.ts` and `src/db/db.ts`.
 - [ ] Create the `portable` and `adapters` deep-module skeletons.
 - [ ] Add the new `@kestack/std-toolkit/db*` package exports.
-- [ ] Add initial Laymos boundaries for the new modules while leaving old boundaries intact.
+- [ ] Add initial Monoverse boundaries for the new modules while leaving old boundaries intact.
 - [ ] Add compile-only package-entrypoint tests.
 - [ ] Confirm that importing the base SQLite entrypoint does not resolve an environment driver.
 
@@ -355,7 +355,7 @@ Exit criteria:
 
 - New entrypoints compile but may expose only the initial definition API.
 - Every new `index.ts` is a pure barrel.
-- Both the old and new module trees pass TypeScript and Laymos temporarily.
+- Both the old and new module trees pass TypeScript and Monoverse temporarily.
 
 ### Phase 2: Implement logical definitions
 
@@ -505,7 +505,7 @@ Exit criteria:
 - [ ] Delete duplicate mutation, query, transaction, and snapshot implementations.
 - [ ] Delete obsolete binding registries and adapter-specific Table builders.
 - [ ] Remove old package exports.
-- [ ] Replace the transitional Laymos configuration with final boundaries.
+- [ ] Replace the transitional Monoverse configuration with final boundaries.
 - [ ] Remove obsolete tests only after equivalent shared or adapter tests exist.
 - [ ] Update adapter READMEs and CONTEXT glossaries.
 
@@ -519,7 +519,7 @@ Exit criteria:
 
 - [ ] Run formatting.
 - [ ] Run TypeScript checking.
-- [ ] Run Laymos boundary checking.
+- [ ] Run Monoverse boundary checking.
 - [ ] Run the complete unit and conformance test suite.
 - [ ] Run SQLite tests for every supported driver environment available in CI.
 - [ ] Run IndexedDB tests with `fake-indexeddb`.
@@ -541,7 +541,7 @@ Earlier phases were written and executed with the pre-revision vocabulary (`port
 - [x] Replace each adapter's `item-codec/` encode/decode pairs with a `item-schema/` two-way Effect Schema `itemSchema(table): Schema<DecodedItem, EncodedItem>`; map ParseErrors into `OperationFailure`.
 - [x] Rename `Idb` → `IDB`, `IdbConfiguration` → `IDBConfig`, `SQLiteConfiguration` → `SQLiteConfig`, `DynamoDBConfiguration` → `DynamoDBConfig`, `ConfiguredSQLite` → `SQLiteTable`; name the make results `DynamoDBTable`/`SQLiteTable`/`IDBTable`.
 - [x] Rename `SQLiteDatabaseRuntime` → `SQLiteDriver`; keep `IdbDatabaseRuntime`'s replacement consistent with the IDB `database/` module.
-- [x] Update Laymos boundaries to the revised dependency rules, including domain-purity rules per adapter.
+- [x] Update Monoverse boundaries to the revised dependency rules, including domain-purity rules per adapter.
 - [x] Update adapter CONTEXT glossaries and READMEs to the revised vocabulary.
 
 Exit criteria:

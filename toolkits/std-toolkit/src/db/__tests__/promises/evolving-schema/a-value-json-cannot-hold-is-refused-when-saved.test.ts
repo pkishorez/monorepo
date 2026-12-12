@@ -1,0 +1,51 @@
+import { Effect } from 'effect';
+import { check, promise } from '../../../../core/__tests__/promise.ts';
+import { StdTable } from '@kestack/std-toolkit/db';
+import { Memory } from '@kestack/std-toolkit/db/memory';
+import { ESchema, EntityESchema } from '@kestack/std-toolkit/eschema';
+
+const Reading = EntityESchema.make('Reading', 'readingId', {
+  sample: ESchema.fromType<{ readonly value: number }>(),
+}).build();
+
+const table = StdTable.define('readings').primary('pk', 'sk').build();
+const readings = table.entity(Reading).primary().build();
+const App = StdTable.make(table, { readings });
+
+promise({
+  title: 'A value JSON cannot hold is refused when it is saved',
+  description:
+    'JSON stores NaN as null, so a row holding it would never read again. Every save checks the stored form first, on every database, and names the field.',
+  prepare: Effect.gen(function* () {
+    const db = Memory.bind(App);
+    const saved = yield* App.entities.readings
+      .insert({ readingId: 'r1', sample: { value: 21.5 } })
+      .pipe(Effect.provide(db.layer));
+    yield* check('a finite reading saves', saved.value.sample.value === 21.5);
+    return { db };
+  }),
+  act: ({ db }) =>
+    Effect.gen(function* () {
+      const refused = yield* App.entities.readings
+        .insert({ readingId: 'r2', sample: { value: NaN } })
+        .pipe(
+          Effect.match({
+            onFailure: (error) =>
+              `${error.reason._tag}: ${String(error.reason.cause ?? error)}`,
+            onSuccess: () => null,
+          }),
+        );
+      const stored = yield* App.entities.readings.get({ readingId: 'r2' });
+      return { refused, stored };
+    }).pipe(Effect.provide(db.layer)),
+  verify: ({ refused, stored }) =>
+    Effect.gen(function* () {
+      yield* check(
+        'the save fails as an encode failure, naming the field',
+        refused?.startsWith('EncodeFailed:') === true &&
+          refused.includes('/sample/value') &&
+          refused.includes('NaN is not a JSON number'),
+      );
+      yield* check('nothing was stored', stored === null);
+    }),
+});

@@ -49,7 +49,7 @@
     },
     "rootDir": "."
   },
-  "include": ["src/**/*", "stories/**/*", "docs/**/*"],
+  "include": ["src/**/*", "docs/**/*"],
   "exclude": [
     "dist",
     "node_modules",

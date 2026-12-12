@@ -44,7 +44,7 @@ std-toolkit will let users change ESchemas and database tables confidently by em
 - src/eschema/types.ts, src/eschema/schema.ts, and src/eschema/index.ts — current type vocabulary and public barrel.
 - src/eschema/**tests**/composition.test.ts, src/eschema/**tests**/value-eschema.test.ts, and src/eschema/**tests**/descriptor.test.ts — nesting, value envelopes, transforms, and test style.
 - node_modules/effect/src/SchemaRepresentation.ts, node_modules/effect/src/SchemaTransformation.ts, node_modules/effect/src/SchemaAST.ts, and node_modules/effect/src/Schema.ts — representation JSON encoding, stable transformation singletons, AST links, and encoded/type projection.
-- package.json, vite.config.ts, depcruise.config.ts, and laymos.config.ts — subpath export, test discovery, and module-boundary configuration.
+- package.json, vite.config.ts, and depcruise.config.ts — subpath export, test discovery, and module-boundary configuration.
 
 **Interface produced.**
 
@@ -320,7 +320,7 @@ std-toolkit will let users change ESchemas and database tables confidently by em
 - docs/adr/0001-semantic-contract-snapshots.md — why the CLI is deliberately removed rather than wrapped.
 - src/eschema/cli/main.ts, src/eschema/cli/index.ts, and src/eschema/cli/shared/schema-snapshots/index.ts — old entry point, commands, and source-tracking model being deleted.
 - package.json and tsconfig.json — bin, dependencies, exports, and fixture exclusion.
-- depcruise.config.ts and laymos.config.ts — obsolete CLI ignore/module entries.
+- depcruise.config.ts — obsolete CLI ignore/module entries.
 - README.md and src/eschema/README.md — current CLI claims and new public workflow location.
 - scripts/dynamodb/generate.ts — remaining @effect/platform-node use that prevents deleting the dependency entirely.
 
@@ -337,7 +337,7 @@ std-toolkit will let users change ESchemas and database tables confidently by em
 - Remove package.json bin.eschema and the kleur dependency.
 - Keep @effect/platform-node because scripts/dynamodb/generate.ts imports it, but move it from dependencies to devDependencies.
 - Remove src/eschema/cli/**tests**/fixtures/** from tsconfig.json exclusions.
-- Remove every src/eschema/cli ignore, boundary, or module entry from depcruise.config.ts and laymos.config.ts.
+- Remove every src/eschema/cli ignore, boundary, or module entry from depcruise.config.ts.
 - Do not edit the parent workspace's pnpm-lock.yaml or catalog files from this std-toolkit-scoped task. The parent workspace still uses @effect/platform-node.
 - Add a CHANGELOG.md breaking-change entry for removal of the binary and wildcard-importable @kestack/std-toolkit/eschema/cli path.
 - Vitest examples snapshot Snapshot.render output. Canonical baseline examples store JSON.stringify(schema.snapshot(), null, 2) output and load parsed JSON through Snapshot.decode; no library approval helper is introduced.
@@ -355,7 +355,7 @@ std-toolkit will let users change ESchemas and database tables confidently by em
 
 - [ ] src/eschema/cli no longer exists and package.json has no bin field or kleur dependency.
 - [ ] @effect/platform-node is present only in devDependencies and pnpm build still compiles scripts/dynamodb/generate.ts.
-- [ ] tsconfig.json, depcruise.config.ts, and laymos.config.ts contain no stale CLI paths.
+- [ ] tsconfig.json and depcruise.config.ts contain no stale CLI paths.
 - [ ] README.md and src/eschema/README.md contain no npx eschema, schema evolution CLI, generated folder, manifest, source snapshot, or approval-command instructions.
 - [ ] The documented Vitest, JSON persistence, decode, inspect, diff, render, and renderChanges examples use the exact public API shipped by task 1.
 - [ ] CHANGELOG.md calls out the intentional breaking removal.
