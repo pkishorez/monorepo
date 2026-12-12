@@ -236,6 +236,33 @@ describe('foreground fallback (no Background Fetch)', () => {
     await page.remove({ id: 'unknown' });
   });
 
+  it('lists the newest download first', async () => {
+    const { page } = setup();
+    const other = openStore();
+    for (const [id, createdAt] of [
+      ['old', 1],
+      ['new', 3],
+      ['middle', 2],
+    ] as const)
+      await other.create({
+        ...request(id),
+        state: 'done',
+        received: 0,
+        total: null,
+        error: null,
+        headers: {},
+        mode: 'foreground',
+        createdAt,
+      });
+    other.close();
+    const { downloads } = await page.list();
+    expect(downloads.map((download) => download.id)).toEqual([
+      'new',
+      'middle',
+      'old',
+    ]);
+  });
+
   it('hears what another tab changes', async () => {
     const { page } = setup();
     const heard = record(page);

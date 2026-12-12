@@ -61,7 +61,7 @@ final class Store {
         }
     }
 
-    var sorted: [Record] { records.values.sorted { $0.createdAt < $1.createdAt } }
+    var sorted: [Record] { records.values.sorted { $0.createdAt > $1.createdAt } }
 
     subscript(id: String) -> Record? { records[id] }
 

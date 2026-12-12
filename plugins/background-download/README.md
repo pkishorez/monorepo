@@ -126,6 +126,7 @@ Effect.runPromise(
   download again.
 - `changes` adds one plugin listener per run and removes it when the stream
   ends, so taking until the end leaves nothing behind.
+- `list` gives the newest download first, on every platform.
 - `total` is `null` while the server has not said how big the file is.
 - `src` gives a `blob:` URL on the web and the Capacitor file URL in the
   apps. An iOS app that loads a live site (`server.url`) cannot load that

@@ -78,7 +78,7 @@ export const readAll = (): Promise<Entry[]> =>
     const request = store.getAll();
     request.onsuccess = () =>
       done(
-        (request.result as Entry[]).sort((a, b) => a.createdAt - b.createdAt),
+        (request.result as Entry[]).sort((a, b) => b.createdAt - a.createdAt),
       );
   });
 

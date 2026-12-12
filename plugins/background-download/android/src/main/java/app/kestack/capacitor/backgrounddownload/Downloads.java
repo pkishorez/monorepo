@@ -204,7 +204,7 @@ final class Downloads {
             if (!record.isFinished()) refresh(record);
             all.add(record);
         }
-        all.sort((a, b) -> Long.compare(a.createdAt, b.createdAt));
+        all.sort((a, b) -> Long.compare(b.createdAt, a.createdAt));
         return all;
     }
 
