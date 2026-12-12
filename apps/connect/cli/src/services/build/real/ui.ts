@@ -159,7 +159,9 @@ export const buildUi = async (options: {
   writeFileSync(join(tmp, 'component.ts'), componentEntry(entry));
   const base = baseOf(root);
   const mode = process.env['NODE_ENV'];
+  const from = process.cwd();
   process.env['NODE_ENV'] = 'production';
+  process.chdir(root);
   try {
     await build({
       ...base,
@@ -184,6 +186,7 @@ export const buildUi = async (options: {
       },
     });
   } finally {
+    process.chdir(from);
     if (mode === undefined) delete process.env['NODE_ENV'];
     else process.env['NODE_ENV'] = mode;
     rmSync(tmp, { recursive: true, force: true });

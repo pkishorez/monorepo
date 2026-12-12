@@ -14,7 +14,8 @@
     "build": "ke-connect build",
     "check": "ke-connect check",
     "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint": "vp check && pnpm lint:tsc && pnpm lint:release && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:release": "ke-connect release --check",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },
