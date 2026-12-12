@@ -5,8 +5,11 @@ import type {
   LiveStatusEntry,
   LiveStatusInput,
   LiveStatusPlugin,
+  LiveStatusTheme,
+  LiveStatusThemeName,
   RawSupport,
 } from '../contract/index.ts';
+import { themeByName } from '../shared/index.ts';
 import { type LiveStatusError, toLiveStatusError } from './error.ts';
 import { type LiveStatusSupport, supportOf } from './support.ts';
 
@@ -39,6 +42,13 @@ export const bridge = (plugin: LiveStatusPlugin, on: Platform = here()) => {
 
   return {
     support: Effect.suspend(() => resolveSupport(() => plugin.support())),
+
+    setTheme: (
+      theme: LiveStatusThemeName | LiveStatusTheme,
+    ): Effect.Effect<void> =>
+      attempt(() =>
+        plugin.setTheme(typeof theme === 'string' ? themeByName(theme) : theme),
+      ).pipe(Effect.ignore),
 
     upsert: (
       input: LiveStatusInput,

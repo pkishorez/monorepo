@@ -62,6 +62,12 @@ public class LiveStatusPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setTheme(PluginCall call) {
+        manager.setTheme(call.getData());
+        call.resolve();
+    }
+
+    @PluginMethod
     public void upsert(PluginCall call) {
         String id = call.getString("id");
         String title = call.getString("title");

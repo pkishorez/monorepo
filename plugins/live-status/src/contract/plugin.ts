@@ -12,6 +12,24 @@ export type LiveStatusIcon =
   | 'check'
   | 'alert';
 
+export type LiveStatusThemeName =
+  | 'light'
+  | 'dark'
+  | 'paper'
+  | 'midnight'
+  | 'forest';
+
+export interface LiveStatusTheme {
+  readonly name: LiveStatusThemeName;
+  readonly scheme: 'light' | 'dark';
+  readonly accent: string;
+  readonly lockBackground: string;
+  readonly lockForeground: string;
+  readonly lockMuted: string;
+  readonly lockSurface: string;
+  readonly islandAccent: string;
+}
+
 export type LiveStatusUnit = 'bytes' | 'items' | 'percent';
 
 export interface LiveStatusListItem {
@@ -91,6 +109,7 @@ export type Reason = 'Denied' | 'Failed';
 export interface LiveStatusPlugin {
   support(): Promise<RawSupport>;
   requestPermission(): Promise<RawSupport>;
+  setTheme(theme: LiveStatusTheme): Promise<void>;
   upsert(input: LiveStatusInput): Promise<LiveStatusEntry>;
   end(options: LiveStatusEndOptions): Promise<void>;
   list(): Promise<{ entries: LiveStatusEntry[] }>;

@@ -4,6 +4,7 @@ import type {
   LiveStatusEntry,
   LiveStatusInput,
   LiveStatusPlugin,
+  LiveStatusTheme,
   RawSupport,
 } from '../../contract/index.ts';
 import { formatBodySummary, normalizeEntry } from '../../shared/index.ts';
@@ -66,6 +67,8 @@ export class LiveStatusWeb extends WebPlugin implements LiveStatusPlugin {
   async requestPermission(): Promise<RawSupport> {
     return this.support();
   }
+
+  async setTheme(_theme: LiveStatusTheme): Promise<void> {}
 
   async upsert(input: LiveStatusInput): Promise<LiveStatusEntry> {
     this.clearTimer(input.id);

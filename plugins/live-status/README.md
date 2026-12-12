@@ -25,17 +25,19 @@ pnpm add @kestack/plugin-live-status @kestack/web-platform @capacitor/core effec
 
 ### `@kestack/plugin-live-status`
 
-| Export                 | What it does                                                                                                      |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `LiveStatus`           | The service: read `support`, `upsert` or `end` ongoing statuses, `list` active entries, and watch `changes`.      |
-| `LiveStatus.layer`     | Provides the service over the platform's LiveStatus implementation.                                               |
-| `LiveStatusError`      | The tagged error failed calls return (`Denied` or `Failed`).                                                      |
-| `LiveStatusViaSchema`  | Schema of the active live surface (`LiveActivity`, `AndroidLiveUpdate`, `AndroidOngoing`, `DeskIsland`, `InApp`). |
-| `FallbackReasonSchema` | Schema of why a platform fell back (`IosTooOld`, `ActivitiesTurnedOff`, `NotificationsDenied`).                   |
-| `foldGroups`           | Folds entries sharing a `group` key into a single summary `list` entry when more than one is active.              |
-| `formatBodySummary`    | Formats a concise one-line summary for any `LiveStatusEntry`.                                                     |
-| `formatBytes`          | Formats byte counts into human-readable units.                                                                    |
-| `progressRatio`        | Clamps a progress pair into a `0..1` ratio or `null` when indeterminate.                                          |
+| Export                 | What it does                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `LiveStatus`           | The service: read `support`, `setTheme`, `upsert` or `end` ongoing statuses, `list` active entries, and watch `changes`. |
+| `LiveStatus.layer`     | Provides the service over the platform's LiveStatus implementation and mirrors `<html data-ui-theme>` automatically.     |
+| `LiveStatusError`      | The tagged error failed calls return (`Denied` or `Failed`).                                                             |
+| `LiveStatusViaSchema`  | Schema of the active live surface (`LiveActivity`, `AndroidLiveUpdate`, `AndroidOngoing`, `DeskIsland`, `InApp`).        |
+| `FallbackReasonSchema` | Schema of why a platform fell back (`IosTooOld`, `ActivitiesTurnedOff`, `NotificationsDenied`).                          |
+| `LIVE_STATUS_THEMES`   | Palette definitions for all five Web Platform themes (`light`, `dark`, `paper`, `midnight`, `forest`).                   |
+| `themeByName`          | Resolves a theme name to its `LiveStatusTheme` palette, defaulting to `dark`.                                            |
+| `foldGroups`           | Folds entries sharing a `group` key into a single summary `list` entry when more than one is active.                     |
+| `formatBodySummary`    | Formats a concise one-line summary for any `LiveStatusEntry`.                                                            |
+| `formatBytes`          | Formats byte counts into human-readable units.                                                                           |
+| `progressRatio`        | Clamps a progress pair into a `0..1` ratio or `null` when indeterminate.                                                 |
 
 ### `@kestack/plugin-live-status/desktop`
 

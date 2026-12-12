@@ -8,6 +8,8 @@ export type {
   LiveStatusListItem,
   LiveStatusPlugin,
   LiveStatusState,
+  LiveStatusTheme,
+  LiveStatusThemeName,
   LiveStatusUnit,
   RawSupport,
   Reason,

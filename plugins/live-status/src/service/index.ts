@@ -2,9 +2,11 @@ export {
   foldGroups,
   formatBodySummary,
   formatBytes,
+  LIVE_STATUS_THEMES,
   LiveStatus,
   LiveStatusError,
   progressRatio,
+  themeByName,
 } from './service.ts';
 export {
   FallbackReason as FallbackReasonSchema,
@@ -20,6 +22,8 @@ export type {
   LiveStatusListItem,
   LiveStatusState,
   LiveStatusSupport,
+  LiveStatusTheme,
+  LiveStatusThemeName,
   LiveStatusUnit,
   LiveStatusVia,
 } from './service.ts';

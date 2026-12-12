@@ -15,6 +15,7 @@ import {
   type Download,
 } from '@kestack/plugin-background-download';
 import { Haptics } from '@kestack/plugin-haptics';
+import { LiveStatus } from '@kestack/plugin-live-status';
 import { Notifications } from '@kestack/plugin-notifications';
 import { ShareTarget } from '@kestack/plugin-share-target';
 import { platform } from '@kestack/web-platform/plugins';
@@ -80,6 +81,7 @@ const phoneLayer = Layer.effect(
   Effect.gen(function* () {
     const downloads = yield* BackgroundDownload;
     const haptics = yield* Haptics;
+    yield* LiveStatus;
     const notifications = yield* Notifications;
     const target = yield* ShareTarget;
     const feel = feelOver(yield* haptics.support);
@@ -317,6 +319,7 @@ export const phoneLayerReal: Layer.Layer<Phone> = Layer.unwrap(
             Layer.mergeAll(
               BackgroundDownload.layer,
               Haptics.layer,
+              LiveStatus.layer,
               Notifications.layer,
               ShareTarget.layer,
             ),

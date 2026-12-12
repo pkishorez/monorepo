@@ -5,7 +5,8 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
+import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.core.app.NotificationCompat;
@@ -33,7 +34,9 @@ public final class LiveStatusManager {
 
     private static final String CHANNEL_ONGOING = "kestack-live-status";
     private static final String CHANNEL_ALERTS = "kestack-live-status-alerts";
-    private static final int ID_BASE = 41000;
+    private static final int APP_NOTIFICATION_ID = 41001;
+    private static final String PREFS = "kestack-live-status";
+    private static final String KEY_ACCENT = "accent";
 
     public interface Listener {
         void changed(JSArray entries);
@@ -49,15 +52,38 @@ public final class LiveStatusManager {
     }
 
     private final Context context;
+    private final SharedPreferences prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Map<String, JSObject> entries = new LinkedHashMap<>();
     private final Map<String, Runnable> dismissTasks = new HashMap<>();
-    private final Set<String> postedSlots = new HashSet<>();
     private volatile Listener listener;
+    private Integer accentColor;
 
     private LiveStatusManager(Context context) {
         this.context = context;
+        this.prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String savedAccent = prefs.getString(KEY_ACCENT, null);
+        this.accentColor = parseColor(savedAccent);
         ensureChannels(context);
+    }
+
+    public synchronized void setTheme(JSObject theme) {
+        String accent = theme == null ? null : theme.optString("accent", null);
+        Integer parsed = parseColor(accent);
+        if (parsed != null) {
+            this.accentColor = parsed;
+            prefs.edit().putString(KEY_ACCENT, accent).apply();
+            if (!entries.isEmpty()) syncNotifications();
+        }
+    }
+
+    private static Integer parseColor(String hex) {
+        if (hex == null || hex.isEmpty()) return null;
+        try {
+            return Color.parseColor(hex);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public void setListener(Listener listener) {
@@ -140,30 +166,52 @@ public final class LiveStatusManager {
     private void syncNotifications() {
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
         List<JSObject> slots = foldSlots();
-        Set<String> activeSlotIds = new HashSet<>();
-
-        for (JSObject slot : slots) {
-            String slotId = slot.optString("id", "");
-            if (slotId.isEmpty()) continue;
-            activeSlotIds.add(slotId);
-            postSlot(manager, slotId, slot);
+        if (slots.isEmpty()) {
+            manager.cancel(APP_NOTIFICATION_ID);
+            return;
         }
-
-        for (String oldSlot : new ArrayList<>(postedSlots)) {
-            if (!activeSlotIds.contains(oldSlot)) {
-                manager.cancel(notificationId(oldSlot));
-                postedSlots.remove(oldSlot);
-            }
-        }
-        postedSlots.addAll(activeSlotIds);
+        JSObject composed = slots.size() == 1 ? slots.get(0) : composeHub(slots);
+        postSlot(manager, composed);
     }
 
-    private void postSlot(NotificationManagerCompat manager, String slotId, JSObject entry) {
+    private JSObject composeHub(List<JSObject> slots) {
+        int active = 0;
+        boolean allDone = true;
+        boolean allFailed = true;
+        JSArray items = new JSArray();
+        for (int i = 0; i < slots.size(); i++) {
+            JSObject s = slots.get(i);
+            String st = s.optString("state", "active");
+            if ("active".equals(st) || "paused".equals(st)) active++;
+            if (!"done".equals(st)) allDone = false;
+            if (!"failed".equals(st)) allFailed = false;
+            if (i < 4) {
+                JSObject row = new JSObject();
+                row.put("id", s.optString("id", ""));
+                row.put("label", s.optString("title", ""));
+                row.put("detail", s.isNull("subtitle") ? st : s.optString("subtitle", st));
+                items.put(row);
+            }
+        }
+        String state = active > 0 ? "active" : (allFailed ? "failed" : (allDone ? "done" : "active"));
+        JSObject hub = new JSObject();
+        hub.put("id", "app");
+        hub.put("title", slots.size() + " activities");
+        hub.put("subtitle", active > 0 ? (active + " in progress") : (slots.size() + " items"));
+        hub.put("state", state);
+        JSObject body = new JSObject();
+        body.put("kind", "list");
+        body.put("items", items);
+        hub.put("body", body);
+        return hub;
+    }
+
+    private void postSlot(NotificationManagerCompat manager, JSObject entry) {
         if (!manager.areNotificationsEnabled()) return;
         String state = entry.optString("state", "active");
         boolean ongoing = "active".equals(state) || "paused".equals(state);
         String channel = ongoing ? CHANNEL_ONGOING : CHANNEL_ALERTS;
-        String title = entry.optString("title", slotId);
+        String title = entry.optString("title", "Activity");
         String subtitle = entry.isNull("subtitle") ? null : entry.optString("subtitle", null);
         JSONObject body = entry.optJSONObject("body");
         String kind = body == null ? "status" : body.optString("kind", "status");
@@ -173,7 +221,7 @@ public final class LiveStatusManager {
             ? null
             : PendingIntent.getActivity(
                 context,
-                notificationId(slotId),
+                APP_NOTIFICATION_ID,
                 launch,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT
             );
@@ -186,6 +234,7 @@ public final class LiveStatusManager {
             .setSilent(ongoing)
             .setAutoCancel(!ongoing);
 
+        if (accentColor != null) builder.setColor(accentColor);
         if (open != null) builder.setContentIntent(open);
         if (ongoing) builder.setRequestPromotedOngoing(true);
 
@@ -250,7 +299,7 @@ public final class LiveStatusManager {
         }
 
         try {
-            manager.notify(notificationId(slotId), builder.build());
+            manager.notify(APP_NOTIFICATION_ID, builder.build());
         } catch (SecurityException ignored) {
             // Permission revoked mid-flight; state remains available in-app.
         }
@@ -309,10 +358,6 @@ public final class LiveStatusManager {
             slots.add(summary);
         }
         return slots;
-    }
-
-    private static int notificationId(String slotId) {
-        return ID_BASE + (Math.abs(slotId.hashCode()) % 20000);
     }
 
     private static JSObject copy(JSObject source) {

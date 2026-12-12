@@ -6,11 +6,13 @@ import {
   type LiveStatusEntry,
   type LiveStatusInput,
   type LiveStatusPlugin,
+  type LiveStatusTheme,
   type RawSupport,
 } from '../contract/index.ts';
 import {
   foldGroups,
   formatBodySummary,
+  LIVE_STATUS_THEMES,
   normalizeEntry,
   progressRatio,
 } from '../shared/index.ts';
@@ -23,21 +25,24 @@ const CLICKED_TITLE = 'open';
 const escape = (text: string) =>
   text.replace(/[&<>"']/g, (each) => `&#${each.codePointAt(0)!.toString()};`);
 
-const accentOf = (state: LiveStatusEntry['state']) => {
+const accentOf = (state: LiveStatusEntry['state'], theme: LiveStatusTheme) => {
   switch (state) {
     case 'done':
-      return '#30d158';
+      return '#34d399';
     case 'failed':
-      return '#ff453a';
+      return '#f87171';
     case 'paused':
-      return '#ffd60a';
+      return '#fbbf24';
     case 'active':
-      return '#ff9f0a';
+      return theme.islandAccent;
   }
 };
 
-export const islandPage = (entry: LiveStatusEntry) => {
-  const accent = accentOf(entry.state);
+export const islandPage = (
+  entry: LiveStatusEntry,
+  theme: LiveStatusTheme = LIVE_STATUS_THEMES.dark,
+) => {
+  const accent = accentOf(entry.state, theme);
   const ratio =
     entry.body.kind === 'progress'
       ? progressRatio(entry.body.current, entry.body.total)
@@ -93,6 +98,7 @@ export default desktopPlugin<LiveStatusPlugin>(
     const entries = new Map<string, LiveStatusEntry>();
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
     let island: BrowserWindow | undefined;
+    let theme: LiveStatusTheme = LIVE_STATUS_THEMES.dark;
 
     const sorted = (): LiveStatusEntry[] =>
       [...entries.values()].sort((a, b) => b.updatedAt - a.updatedAt);
@@ -174,7 +180,7 @@ export default desktopPlugin<LiveStatusPlugin>(
         island = shown;
       }
       await island.loadURL(
-        `data:text/html;charset=utf-8,${encodeURIComponent(islandPage(primary))}`,
+        `data:text/html;charset=utf-8,${encodeURIComponent(islandPage(primary, theme))}`,
       );
     };
 
@@ -192,6 +198,10 @@ export default desktopPlugin<LiveStatusPlugin>(
     return {
       support: async () => support,
       requestPermission: async () => support,
+      setTheme: async (next: LiveStatusTheme) => {
+        theme = next;
+        if (entries.size > 0) await render();
+      },
       upsert: async (input: LiveStatusInput) => {
         clearTimer(input.id);
         const entry = normalizeEntry(input);

@@ -11,6 +11,7 @@ public class LiveStatusPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "support", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestPermission", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setTheme", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "upsert", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "list", returnType: CAPPluginReturnPromise)
@@ -30,6 +31,12 @@ public class LiveStatusPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func requestPermission(_ call: CAPPluginCall) {
         call.resolve(manager.support())
+    }
+
+    @objc func setTheme(_ call: CAPPluginCall) {
+        manager.setTheme(call.options as? [String: Any] ?? [:]) {
+            call.resolve()
+        }
     }
 
     @objc func upsert(_ call: CAPPluginCall) {

@@ -15,10 +15,13 @@ import {
 import { bridge } from '../bridge.ts';
 import { LiveStatusWeb } from '../browser/index.ts';
 
-const fakePlugin = (support: RawSupport): LiveStatusPlugin => {
+const fakePlugin = (
+  support: RawSupport,
+): LiveStatusPlugin & { readonly themes: string[] } => {
   const entries = new Map<string, LiveStatusEntry>();
   const listeners = new Set<(event: { entries: LiveStatusEntry[] }) => void>();
   let currentSupport = support;
+  const themes: string[] = [];
   const emit = () => {
     const list = [...entries.values()].sort(
       (a, b) => b.updatedAt - a.updatedAt,
@@ -26,10 +29,14 @@ const fakePlugin = (support: RawSupport): LiveStatusPlugin => {
     for (const listener of listeners) listener({ entries: list });
   };
   return {
+    themes,
     support: async () => currentSupport,
     requestPermission: async () => {
       currentSupport = { ...currentSupport, permission: 'granted' };
       return currentSupport;
+    },
+    setTheme: async (theme) => {
+      themes.push(theme.name);
     },
     upsert: async (input: LiveStatusInput) => {
       const entry = normalizeEntry(input);
@@ -175,5 +182,13 @@ describe('@kestack/plugin-live-status', () => {
       expect(folded[1].body.items[0]?.label).toBe('Film A');
     }
     expect(formatBodySummary(a)).toBe('5.0 MB / 10.0 MB');
+  });
+
+  it('forwards theme updates to the platform plugin', async () => {
+    const raw = fakePlugin({ surface: 'live-activity', permission: 'granted' });
+    const service = bridge(raw, { shell: 'ios', os: 'ios' });
+    await Effect.runPromise(service.setTheme('paper'));
+    await Effect.runPromise(service.setTheme('forest'));
+    expect(raw.themes).toEqual(['paper', 'forest']);
   });
 });
