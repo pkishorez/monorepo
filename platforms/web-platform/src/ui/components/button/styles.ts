@@ -158,6 +158,13 @@ export const BUTTON_SIZES = [
     uses: ['Actions under a message', 'Row actions', 'Dense toolbars'],
   },
   {
+    name: 'icon-xs',
+    title: 'Extra small icon',
+    className: cn('size-control-xs [&_svg]:size-3.5', BAND),
+    what: 'The smallest square for an icon alone, inline beside text or in a dense desktop tool: 28px everywhere, with a band that makes the target 44px tall on touch. It needs an `aria-label`.',
+    uses: ['A row’s inline action', 'A panel’s close', 'Dense toolbars'],
+  },
+  {
     name: 'title',
     title: 'Title',
     className:
@@ -203,6 +210,7 @@ export const BUTTON_FLUSH: Record<ButtonSize, Record<ButtonFlush, string>> = {
     start: '-ms-3 pointer-fine:-ms-2',
     end: '-me-3 pointer-fine:-me-2',
   },
+  'icon-xs': { start: '-ms-1.75', end: '-me-1.75' },
   title: { start: '-ms-2', end: '-me-2' },
 };
 

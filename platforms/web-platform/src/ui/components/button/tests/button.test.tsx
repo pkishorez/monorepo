@@ -76,6 +76,7 @@ describe('Button', () => {
       xs: 'h-control-xs',
       icon: 'size-control',
       'icon-sm': 'size-control-sm',
+      'icon-xs': 'size-control-xs',
       title: 'h-11',
     });
   });
@@ -86,7 +87,7 @@ describe('Button', () => {
   });
 
   it('gives a small button a 44px target on touch, a band up and down that a mouse drops', () => {
-    for (const name of ['sm', 'xs', 'icon-sm'] as const) {
+    for (const name of ['sm', 'xs', 'icon-sm', 'icon-xs'] as const) {
       const drawn = classes(draw({ size: name, children: 'Go' }));
       expect(drawn).toContain('after:h-11');
       expect(drawn).toContain('after:inset-x-0');

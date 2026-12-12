@@ -162,7 +162,8 @@ Apps compose web-platform's components; they never restyle them.
   a toolbar.
 - **Pick a size by how close buttons sit.** `default` for a form, a
   dialog or a page; `sm` and `icon-sm` where several sit in a row, as in a
-  toolbar or a card; `xs` inline beside text. A dock's button fills the
+  toolbar or a card; `xs` and `icon-xs` inline beside text, or in a
+  dense desktop tool such as DevTools. A dock's button fills the
   dock by itself: never `w-full` on it.
 - **Actions under content are `quiet`.** Copy, Retry, Like under a
   message: `variant="quiet" size="icon-sm"`, muted until the pointer is on
