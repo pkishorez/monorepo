@@ -666,7 +666,14 @@ public final class LiveStatusManager {
         guard !rows.isEmpty else { return (nil, nil) }
         let preview = rows.prefix(2).map { row -> String in
             let shortLabel = row.label.count > 16 ? String(row.label.prefix(15)) + "…" : row.label
-            return row.detail.isEmpty ? shortLabel : "\(shortLabel) \(row.detail)"
+            guard !row.detail.isEmpty else { return shortLabel }
+            let labelWords = Set(shortLabel.lowercased().split(separator: " ").map(String.init))
+            let cleanedDetail = row.detail
+                .split(separator: " ")
+                .filter { !labelWords.contains($0.lowercased()) }
+                .joined(separator: " ")
+            if cleanedDetail.isEmpty { return shortLabel }
+            return "\(shortLabel) \(cleanedDetail)"
         }
         let left = preview.joined(separator: " · ")
         let remaining = rows.count - preview.count

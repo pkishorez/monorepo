@@ -55,7 +55,7 @@ private func palette(for theme: String, state: String) -> Palette {
     switch theme {
     case "light":
         base = Palette(
-            lockBg: hex(0xFFFFFF, alpha: 0.96),
+            lockBg: hex(0xFFFFFF),
             lockFg: hex(0x1F1F1F),
             lockMuted: hex(0x737373),
             lockHairline: Color.black.opacity(0.08),
@@ -70,12 +70,12 @@ private func palette(for theme: String, state: String) -> Palette {
         )
     case "paper":
         base = Palette(
-            lockBg: hex(0xFBF9F3, alpha: 0.97),
-            lockFg: hex(0x3B332B),
-            lockMuted: hex(0x786E63),
-            lockHairline: hex(0x3B332B, alpha: 0.12),
-            lockAccent: hex(0x9B6446),
-            lockTrack: hex(0xE3DACB),
+            lockBg: hex(0xFAF8F2),
+            lockFg: hex(0x2B251F),
+            lockMuted: hex(0x6F655B),
+            lockHairline: hex(0x2B251F, alpha: 0.11),
+            lockAccent: hex(0xA45B37),
+            lockTrack: hex(0xE6DFD1),
             isLightLock: true,
             islandInk: hex(0xF5F0E6),
             islandMuted: hex(0xB5AA9B),
@@ -85,7 +85,7 @@ private func palette(for theme: String, state: String) -> Palette {
         )
     case "midnight":
         base = Palette(
-            lockBg: hex(0x181E30, alpha: 0.96),
+            lockBg: hex(0x161C2E),
             lockFg: hex(0xEEF2F9),
             lockMuted: hex(0x929EB8),
             lockHairline: hex(0xEEF2F9, alpha: 0.10),
@@ -100,7 +100,7 @@ private func palette(for theme: String, state: String) -> Palette {
         )
     case "forest":
         base = Palette(
-            lockBg: hex(0x1C2922, alpha: 0.96),
+            lockBg: hex(0x19261F),
             lockFg: hex(0xECF2E8),
             lockMuted: hex(0x99AB9B),
             lockHairline: hex(0xECF2E8, alpha: 0.10),
@@ -115,7 +115,7 @@ private func palette(for theme: String, state: String) -> Palette {
         )
     default: // "dark" — calm neutral near-black & near-white
         base = Palette(
-            lockBg: hex(0x202022, alpha: 0.96),
+            lockBg: hex(0x1E1E20),
             lockFg: hex(0xFAFAFA),
             lockMuted: hex(0xA3A3A3),
             lockHairline: Color.white.opacity(0.09),
@@ -349,17 +349,20 @@ private struct LedgerRowsView: View {
     let accent: Color
     let track: Color
     let isLight: Bool
+    let compact: Bool
 
     var body: some View {
         let hasBar = items.contains { $0.progress != nil }
         let visible = Array(items.prefix(hasBar ? 2 : 3))
+        let rowSpacing: CGFloat = compact ? 3 : 5
+        let barHeight: CGFloat = compact ? 2.5 : 3.5
 
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(visible.enumerated()), id: \.element.id) { index, item in
                 let rowTint = semanticColor(for: item.state, isLight: isLight, fallback: accent)
                 let isNormalDetail = item.state == "active" && item.progress == nil && item.detail == "Queued"
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: rowSpacing) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(item.label)
                             .font(.caption.weight(.medium))
@@ -378,11 +381,12 @@ private struct LedgerRowsView: View {
                             indeterminate: false,
                             fill: rowTint,
                             track: track,
-                            height: 3
+                            height: barHeight
                         )
                     }
                 }
-                .padding(.vertical, hasBar ? 5 : 4.5)
+                .padding(.top, index == 0 ? (compact ? 0 : 2) : (compact ? 3.5 : 6))
+                .padding(.bottom, compact ? 3.5 : 6)
 
                 if index < visible.count - 1 || footerLeft != nil || footerRight != nil {
                     Rectangle()
@@ -408,7 +412,8 @@ private struct LedgerRowsView: View {
                             .fixedSize(horizontal: true, vertical: false)
                     }
                 }
-                .padding(.top, 5)
+                .padding(.top, compact ? 3.5 : 6)
+                .padding(.bottom, compact ? 5 : 0)
             }
         }
     }
@@ -508,7 +513,8 @@ struct LiveStatusActivityWidget: Widget {
                         hairline: p.lockHairline,
                         accent: p.lockAccent,
                         track: p.lockTrack,
-                        isLight: p.isLightLock
+                        isLight: p.isLightLock,
+                        compact: false
                     )
                 } else {
                     SingleTaskBody(
@@ -520,9 +526,12 @@ struct LiveStatusActivityWidget: Widget {
                     )
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
-            .activityBackgroundTint(p.lockBg)
+            .background(p.lockBg)
+            .environment(\.colorScheme, p.isLightLock ? .light : .dark)
+            .activityBackgroundTint(p.isLightLock ? Color.white : p.lockBg)
             .activitySystemActionForegroundColor(p.lockFg)
         } dynamicIsland: { context in
             let p = palette(for: context.state.theme, state: context.state.state)
@@ -538,8 +547,8 @@ struct LiveStatusActivityWidget: Widget {
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
                     }
-                    .padding(.leading, 4)
-                    .padding(.top, 2)
+                    .padding(.leading, 6)
+                    .padding(.top, 1)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     MetricView(
@@ -550,8 +559,8 @@ struct LiveStatusActivityWidget: Widget {
                         mutedColor: p.islandMuted
                     )
                     .font(.system(.subheadline, design: .rounded).weight(.bold))
-                    .padding(.trailing, 4)
-                    .padding(.top, 2)
+                    .padding(.trailing, 6)
+                    .padding(.top, 1)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     Group {
@@ -565,7 +574,8 @@ struct LiveStatusActivityWidget: Widget {
                                 hairline: p.islandHairline,
                                 accent: p.islandAccent,
                                 track: p.islandTrack,
-                                isLight: false
+                                isLight: false,
+                                compact: true
                             )
                         } else {
                             SingleTaskBody(
@@ -575,10 +585,11 @@ struct LiveStatusActivityWidget: Widget {
                                 accent: p.islandAccent,
                                 track: p.islandTrack
                             )
+                            .padding(.bottom, 4)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 6)
                 }
             } compactLeading: {
                 if context.state.isMixed && context.state.itemCount > 1 && context.state.state == "active" {
