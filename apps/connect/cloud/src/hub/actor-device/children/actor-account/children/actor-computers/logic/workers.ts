@@ -14,16 +14,6 @@ export const workers: WorkersOf<typeof ComputersShape> = {
         yield* cloud.awaitComputer(model.account);
       }),
   },
-  waiting: {
-    while: ({ model, props }) =>
-      !model.awaiting && props.computers.length === 0,
-    run: (self) => self.send({ _tag: 'Waited' }),
-  },
-  arriving: {
-    each: ({ model, props }) =>
-      model.awaiting ? props.computers.slice(0, 1).map(({ id }) => id) : [],
-    run: (self, computer) => self.send({ _tag: 'Arrived', computer }),
-  },
 };
 
 export const data = {

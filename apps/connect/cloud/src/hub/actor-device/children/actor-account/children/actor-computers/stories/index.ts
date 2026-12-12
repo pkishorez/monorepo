@@ -1,7 +1,12 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance } from '@kestack/kabuki/types';
 import { Computers } from '../index.ts';
-import { addRowsOf, computerRowsOf, openedOf } from '../logic/shared/index.ts';
+import {
+  computerRowsOf,
+  pickedOf,
+  screenOf,
+  summaryOf,
+} from '../logic/shared/index.ts';
 
 const story = Story.for(Computers);
 
@@ -19,29 +24,38 @@ const rowsOf = ({ model, props, data }: Seen) =>
   props === undefined ? [] : computerRowsOf({ model, props, data });
 
 const pageOf = ({ model, props, data }: Seen) =>
-  props === undefined ? null : openedOf({ model, props, data });
+  props === undefined ? null : pickedOf({ model, props, data });
 
-const addsOf = ({ model, props, data }: Seen) =>
-  props === undefined || model.opened === null
-    ? null
-    : addRowsOf({ model, props, data }, model.opened);
+const shown = ({ model, props, data }: Seen) =>
+  props === undefined ? null : screenOf({ model, props, data });
+
+const addsOf = (computers: Seen) => {
+  const seen = shown(computers);
+  return seen?._tag === 'One' ? seen.adds : null;
+};
 
 const all =
   (...checks: ReadonlyArray<Check>): Check =>
   (computers) =>
     checks.every((check) => check(computers));
 
-const open = (computer: string) =>
-  story.send({ _tag: 'ComputerOpened', computer });
+const pick = (computer: string | null) =>
+  story.send({ _tag: 'ComputerPicked', computer });
 
-const back = story.send({ _tag: 'ComputerClosed' });
+const list = (open: boolean) => story.send({ _tag: 'PickerOpened', open });
+
+const remove = (computer: string) =>
+  story.send({
+    _tag: 'ChangeChosen',
+    change: { _tag: 'RemoveComputer', computer },
+  });
 
 const dismiss = (id: string) => story.send({ _tag: 'FailureDismissed', id });
 
 const online = (value: boolean) =>
   Story.control('network', 'SetOnline', { online: value });
 
-const cloud = (state: 'answering' | 'unreachable') =>
+const cloud = (state: 'answering' | 'slow' | 'unreachable') =>
   Story.control('cloud', 'SetCloud', { cloud: state });
 
 const installing = (install: 'quick' | 'held' | 'refused') =>
@@ -74,13 +88,38 @@ const macbook = on(MACBOOK);
 
 const buildBox = on(BUILD_BOX);
 
-const listed =
+const together =
   (...expected: ReadonlyArray<string>): Check =>
+  (computers) => {
+    const seen = shown(computers);
+    return (
+      seen?._tag === 'All' &&
+      seen.sections
+        .map(
+          ({ computer }) =>
+            `${computer.name} ${computer.online ? 'online' : 'offline'}`,
+        )
+        .join() === expected.join()
+    );
+  };
+
+const summary =
+  (expected: string | null): Check =>
   (computers) =>
-    computers.model.opened === null &&
-    rowsOf(computers)
-      .map(({ name, online: up }) => `${name} ${up ? 'online' : 'offline'}`)
-      .join() === expected.join();
+    summaryOf(rowsOf(computers)) === expected;
+
+const addable =
+  (...expected: ReadonlyArray<string>): Check =>
+  (computers) => {
+    const seen = shown(computers);
+    return (
+      seen?._tag === 'All' &&
+      seen.sections
+        .filter((section) => section.addable)
+        .map(({ computer }) => computer.name)
+        .join() === expected.join()
+    );
+  };
 
 const showing =
   (computer: string): Check =>
@@ -280,18 +319,40 @@ const changesTheComputer = story('changes the Computer itself', {
         }),
       ],
     }),
-    story('removes it', {
-      steps: [
-        story.send({
-          _tag: 'ChangeChosen',
-          change: { _tag: 'RemoveComputer', computer: MACBOOK },
+    story('removes it from Connect', {
+      next: [
+        story('Cloud takes it at once', {
+          steps: [remove(MACBOOK)],
+          expect: together('Ada-Mac-mini online', 'Build-box offline'),
+        }),
+        story('Cloud is slow to take it', {
+          steps: [cloud('slow'), remove(MACBOOK)],
+          expect: (computers) => pageOf(computers)?.removing === true,
+          next: [
+            story('Cloud takes it', {
+              steps: [cloud('answering')],
+              expect: together('Ada-Mac-mini online', 'Build-box offline'),
+            }),
+          ],
+        }),
+        story('Cloud is down', {
+          steps: [cloud('unreachable'), remove(MACBOOK)],
+          expect: (computers) =>
+            pageOf(computers)?.failure?.reason === UNREACHABLE,
+          next: [
+            story('puts the failure away', {
+              steps: [dismiss(`${MACBOOK}#remove`)],
+              expect: (computers) =>
+                pageOf(computers)?.failure === null &&
+                computers.model.writes.length === 0,
+            }),
+          ],
         }),
       ],
-      expect: listed('Ada-Mac-mini online', 'Build-box offline'),
     }),
-    story('goes back to the list', {
-      steps: [back],
-      expect: listed(
+    story('picks All Computers again', {
+      steps: [pick(null)],
+      expect: together(
         'Ada-MacBook online',
         'Ada-Mac-mini online',
         'Build-box offline',
@@ -300,64 +361,136 @@ const changesTheComputer = story('changes the Computer itself', {
   ],
 });
 
+const picksOne = story('opens the list of Computers', {
+  steps: [list(true)],
+  expect: (computers) => computers.model.picking,
+  next: [
+    story('picks the MacBook', {
+      steps: [pick(MACBOOK)],
+      expect: all(
+        showing(MACBOOK),
+        (computers) => !computers.model.picking,
+        apps('Todos', 'Notes', 'Library'),
+        toAdd(),
+      ),
+      next: [runsItsApps, changesItsApps, changesTheComputer],
+    }),
+    story('picks the Build box, which is offline', {
+      steps: [pick(BUILD_BOX)],
+      expect: all(
+        showing(BUILD_BOX),
+        (computers) => pageOf(computers)?.usable === false,
+        line('todos', 'Last known: Ready'),
+      ),
+      next: [
+        story('removes Notes from it, then adds it again', {
+          steps: [buildBox.run('TurnOff', 'notes'), buildBox.add('notes')],
+          expect: line('notes', 'Starts when this Computer is back'),
+        }),
+        story('Cloud stops taking the Connect it runs', {
+          steps: [
+            Story.control('cloud', 'RaiseMinimum', {
+              email: ADA,
+              name: 'Build-box',
+            }),
+          ],
+          expect: (computers) =>
+            pageOf(computers)?.outdated === true &&
+            pageOf(computers)?.tone === 'failed',
+          next: [
+            story('runs the newest Connect on it', {
+              steps: [connect('Build-box')],
+              expect: (computers) =>
+                pageOf(computers)?.outdated === false &&
+                pageOf(computers)?.usable === true,
+            }),
+          ],
+        }),
+        story('another browser removes the Build box', {
+          steps: [
+            Story.control('cloud', 'RemoveComputer', {
+              email: ADA,
+              name: 'Build-box',
+            }),
+          ],
+          expect: together('Ada-MacBook online', 'Ada-Mac-mini online'),
+        }),
+      ],
+    }),
+    story('asks to connect another Computer', {
+      steps: [story.send({ _tag: 'ConnectOpened', open: true })],
+      expect: (computers) =>
+        computers.model.connecting && !computers.model.picking,
+      next: [
+        story('connects a fourth, which joins the others', {
+          steps: [connect('Ada-Studio')],
+          expect: all(
+            together(
+              'Ada-MacBook online',
+              'Ada-Mac-mini online',
+              'Build-box offline',
+              'Ada-Studio online',
+            ),
+            summary('3 of 4 online'),
+          ),
+        }),
+      ],
+    }),
+  ],
+});
+
+const changesThemTogether = story('changes a Computer among the others', {
+  next: [
+    story('removes Notes from the Mac mini', {
+      steps: [on('ada-mac-mini').run('TurnOff', 'notes')],
+      expect: addable('Ada-Mac-mini'),
+    }),
+    story('removes the Mac mini while Cloud is slow', {
+      steps: [cloud('slow'), remove('ada-mac-mini')],
+      expect: (computers) =>
+        rowsOf(computers).find(({ id }) => id === 'ada-mac-mini')?.removing ===
+        true,
+      next: [
+        story('Cloud takes it', {
+          steps: [cloud('answering')],
+          expect: all(
+            together('Ada-MacBook online', 'Build-box offline'),
+            summary('1 of 2 online'),
+          ),
+        }),
+      ],
+    }),
+    story('removes the Mac mini while Cloud is down', {
+      steps: [cloud('unreachable'), remove('ada-mac-mini')],
+      expect: (computers) =>
+        rowsOf(computers).find(({ id }) => id === 'ada-mac-mini')?.failure
+          ?.reason === UNREACHABLE,
+    }),
+  ],
+});
+
 export const stories = [
-  story('lists its Computers', {
-    expect: listed(
-      'Ada-MacBook online',
-      'Ada-Mac-mini online',
-      'Build-box offline',
+  story('shows every Computer', {
+    expect: all(
+      together(
+        'Ada-MacBook online',
+        'Ada-Mac-mini online',
+        'Build-box offline',
+      ),
+      summary('2 of 3 online'),
+      addable(),
     ),
     next: [
-      story('opens the MacBook', {
-        steps: [open(MACBOOK)],
-        expect: all(
-          showing(MACBOOK),
-          apps('Todos', 'Notes', 'Library'),
-          toAdd(),
-        ),
-        next: [runsItsApps, changesItsApps, changesTheComputer],
-      }),
-      story('opens the Build box, which is offline', {
-        steps: [open(BUILD_BOX)],
-        expect: all(
-          showing(BUILD_BOX),
-          (computers) => pageOf(computers)?.usable === false,
-          line('todos', 'Last known: Ready'),
-        ),
-        next: [
-          story('removes Notes from it, then adds it again', {
-            steps: [buildBox.run('TurnOff', 'notes'), buildBox.add('notes')],
-            expect: line('notes', 'Starts when this Computer is back'),
-          }),
-          story('Cloud stops taking the Connect it runs', {
-            steps: [
-              Story.control('cloud', 'RaiseMinimum', {
-                email: ADA,
-                name: 'Build-box',
-              }),
-            ],
-            expect: (computers) =>
-              pageOf(computers)?.outdated === true &&
-              pageOf(computers)?.tone === 'failed',
-            next: [
-              story('runs the newest Connect on it', {
-                steps: [connect('Build-box')],
-                expect: (computers) =>
-                  pageOf(computers)?.outdated === false &&
-                  pageOf(computers)?.usable === true,
-              }),
-            ],
-          }),
-        ],
-      }),
+      picksOne,
+      changesThemTogether,
       story('goes offline', {
         steps: [online(false)],
         expect: (computers) =>
           computers.props?.stale === OFFLINE &&
           rowsOf(computers).every(({ online: up }) => !up),
         next: [
-          story('opens the MacBook while offline', {
-            steps: [open(MACBOOK)],
+          story('picks the MacBook while offline', {
+            steps: [pick(MACBOOK)],
             expect: all(
               showing(MACBOOK),
               line('todos', 'Last known: Ready'),
@@ -409,15 +542,61 @@ const addingGoesWrong = story(
   },
 );
 
+const theOnlyComputer = story('the only Computer changes', {
+  next: [
+    story('its CLI stops', {
+      steps: [
+        Story.control('cloud', 'StopComputer', {
+          email: ADA,
+          name: 'Ada-MacBook',
+        }),
+      ],
+      expect: all(
+        showing(MACBOOK),
+        (computers) => pageOf(computers)?.tone === 'idle',
+      ),
+    }),
+    story('Cloud stops taking the Connect it runs', {
+      steps: [
+        Story.control('cloud', 'RaiseMinimum', {
+          email: ADA,
+          name: 'Ada-MacBook',
+        }),
+      ],
+      expect: all(
+        showing(MACBOOK),
+        (computers) => pageOf(computers)?.outdated === true,
+      ),
+    }),
+    story('connects a second Computer, and both show', {
+      steps: [connect('Ada-Mac-mini')],
+      expect: all(
+        together('Ada-MacBook online', 'Ada-Mac-mini online'),
+        summary('2 of 2 online'),
+        addable('Ada-MacBook', 'Ada-Mac-mini'),
+      ),
+      next: [
+        story('picks the Mac mini to add an app', {
+          steps: [pick('ada-mac-mini')],
+          expect: all(
+            showing('ada-mac-mini'),
+            toAdd('Todos', 'Notes', 'Library'),
+          ),
+        }),
+      ],
+    }),
+  ],
+});
+
 export const emptyStories = [
   story('waits for its first Computer', {
-    expect: (computers) =>
-      rowsOf(computers).length === 0 && computers.model.awaiting,
+    expect: (computers) => shown(computers)?._tag === 'None',
     next: [
-      story('connects a Computer, and its page opens', {
+      story('connects a Computer, and it shows alone', {
         steps: [connect('Ada-MacBook')],
         expect: all(
           showing(MACBOOK),
+          summary(null),
           apps(),
           toAdd('Todos', 'Notes', 'Library'),
         ),
@@ -448,17 +627,10 @@ export const emptyStories = [
                 ],
                 expect: all(apps(), toAdd('Todos', 'Notes', 'Library')),
               }),
-              story('goes back to the list', {
-                steps: [back],
-                expect: listed('Ada-MacBook online'),
-              }),
             ],
           }),
           addingGoesWrong,
-          story('goes back, then connects a second Computer', {
-            steps: [back, connect('Ada-Mac-mini')],
-            expect: listed('Ada-MacBook online', 'Ada-Mac-mini online'),
-          }),
+          theOnlyComputer,
         ],
       }),
     ],

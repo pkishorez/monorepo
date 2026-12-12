@@ -9,7 +9,7 @@ export function Body(self: ViewPropsOf<typeof PluginsShape>) {
     <div className="flex flex-col gap-6 pb-6">
       {rows.length === 0 && (
         <p className="text-body text-pretty text-muted-foreground">
-          No apps yet. Add one from a Computer’s page.
+          No apps yet. Add one from Computers.
         </p>
       )}
       {rows.map((row) => (

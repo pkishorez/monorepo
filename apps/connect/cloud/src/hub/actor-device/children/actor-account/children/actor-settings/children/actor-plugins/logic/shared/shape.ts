@@ -10,7 +10,7 @@ import {
 
 export const PluginsShape = Actor.define('Plugins', {
   description:
-    'The Account’s apps, each an official one added from a Computer’s page or a folder of the User’s own added with `ke-connect add`, turned on or off on every Computer; remove one',
+    'The Account’s apps, each an official one added from Computers or a folder of the User’s own added with `ke-connect add`, turned on or off on every Computer; remove one',
   requires: [Cloud],
   input: Schema.Struct({ account: Schema.String }),
   props: {

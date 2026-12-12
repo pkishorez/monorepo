@@ -11,25 +11,22 @@ import type { ComputersShape } from './shared/index.ts';
 export const init: InitOf<typeof ComputersShape> = ({ account }) => ({
   model: {
     account,
-    opened: null,
-    awaiting: false,
+    picked: null,
+    picking: false,
     writes: [],
     connecting: false,
   },
 });
 
 export const updates: UpdatesOf<typeof ComputersShape> = {
-  ComputerOpened: ({ computer }, { props }) =>
-    props.computers.some(({ id }) => id === computer)
-      ? { model: { opened: computer } }
+  ComputerPicked: ({ computer }, { props }) =>
+    computer === null || props.computers.some(({ id }) => id === computer)
+      ? { model: { picked: computer, picking: false } }
       : {},
-  ComputerClosed: () => ({ model: { opened: null } }),
-  Waited: () => ({ model: { awaiting: true, opened: null } }),
-  Arrived: ({ computer }, { model }) =>
-    model.awaiting
-      ? { model: { awaiting: false, opened: computer, connecting: false } }
-      : {},
-  ConnectOpened: ({ open }) => ({ model: { connecting: open } }),
+  PickerOpened: ({ open }) => ({ model: { picking: open } }),
+  ConnectOpened: ({ open }) => ({
+    model: { connecting: open, picking: false },
+  }),
   ChangeChosen: ({ change: chosen }, { model }) => {
     const writes = writesChosen(model.writes, chosen);
     return writes === null
@@ -46,10 +43,10 @@ export const updates: UpdatesOf<typeof ComputersShape> = {
   ChangeEnded: ({ id, reason }, { model }) => ({
     model: {
       writes: writesEnded(model.writes, id, reason),
-      opened:
-        reason === null && id === `${model.opened}#remove`
+      picked:
+        reason === null && id === `${model.picked}#remove`
           ? null
-          : model.opened,
+          : model.picked,
     },
   }),
   FailureDismissed: ({ id }, { model }) => ({

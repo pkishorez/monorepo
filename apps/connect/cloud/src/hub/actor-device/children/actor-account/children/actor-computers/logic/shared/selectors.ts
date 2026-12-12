@@ -69,6 +69,20 @@ export interface ComputerRow {
   readonly apps: ReadonlyArray<AppRow>;
 }
 
+export interface Section {
+  readonly computer: ComputerRow;
+  readonly addable: boolean;
+}
+
+type Screen =
+  | { readonly _tag: 'None' }
+  | { readonly _tag: 'All'; readonly sections: ReadonlyArray<Section> }
+  | {
+      readonly _tag: 'One';
+      readonly computer: ComputerRow;
+      readonly adds: ReadonlyArray<AddRow> | null;
+    };
+
 const KIND = { mac: 'Mac', linux: 'Linux', windows: 'Windows' } as const;
 
 const failedOf = (write: Write | null): Failed | null =>
@@ -215,9 +229,6 @@ export const computerRowsOf = (self: Self): ReadonlyArray<ComputerRow> =>
     };
   });
 
-export const openedOf = (self: Self): ComputerRow | null =>
-  computerRowsOf(self).find(({ id }) => id === self.model.opened) ?? null;
-
 export const addRowsOf = (
   { model, props, data }: Self,
   computer: string,
@@ -241,4 +252,39 @@ export const addRowsOf = (
         failure: failure?.change._tag === 'Install' ? failedOf(failure) : null,
       };
     });
+};
+
+export const summaryOf = (
+  computers: ReadonlyArray<ComputerRow>,
+): string | null =>
+  computers.length < 2
+    ? null
+    : `${computers.filter(({ online }) => online).length} of ${computers.length} online`;
+
+export const pickedOf = (self: Self): ComputerRow | null => {
+  const computers = computerRowsOf(self);
+  const [only] = computers;
+  return computers.length === 1 && only !== undefined
+    ? only
+    : (computers.find(({ id }) => id === self.model.picked) ?? null);
+};
+
+export const screenOf = (self: Self): Screen => {
+  const picked = pickedOf(self);
+  if (picked !== null)
+    return {
+      _tag: 'One',
+      computer: picked,
+      adds: addRowsOf(self, picked.id),
+    };
+  const computers = computerRowsOf(self);
+  return computers.length === 0
+    ? { _tag: 'None' }
+    : {
+        _tag: 'All',
+        sections: computers.map((computer) => ({
+          computer,
+          addable: (addRowsOf(self, computer.id)?.length ?? 0) > 0,
+        })),
+      };
 };

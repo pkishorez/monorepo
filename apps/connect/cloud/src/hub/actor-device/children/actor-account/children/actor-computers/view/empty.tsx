@@ -3,7 +3,7 @@ import { ConnectCommand } from '../../../view/shared/index.ts';
 
 export function Empty({ email }: { readonly email: string }) {
   return (
-    <div className="flex flex-col gap-6 pt-6">
+    <div className="flex flex-col gap-6 pt-3">
       <div className="flex flex-col gap-3">
         <h2 className="text-title text-balance">Connect your first Computer</h2>
         <p className="text-body text-pretty text-muted-foreground">

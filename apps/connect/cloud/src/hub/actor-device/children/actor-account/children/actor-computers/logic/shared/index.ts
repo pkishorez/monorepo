@@ -1,3 +1,15 @@
-export { addRowsOf, computerRowsOf, openedOf } from './selectors.ts';
+export {
+  addRowsOf,
+  computerRowsOf,
+  pickedOf,
+  screenOf,
+  summaryOf,
+} from './selectors.ts';
 export { ComputersShape, Release } from './shape.ts';
-export type { AddRow, AppRow, ComputerRow, Failed } from './selectors.ts';
+export type {
+  AddRow,
+  AppRow,
+  ComputerRow,
+  Failed,
+  Section,
+} from './selectors.ts';

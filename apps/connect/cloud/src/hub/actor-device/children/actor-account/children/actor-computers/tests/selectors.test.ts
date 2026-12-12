@@ -8,8 +8,10 @@ import type {
 import {
   addRowsOf,
   computerRowsOf,
-  openedOf,
+  pickedOf,
   type Release,
+  screenOf,
+  summaryOf,
 } from '../logic/shared/index.ts';
 
 const plugin = (
@@ -62,14 +64,14 @@ const self = (
   computers: ReadonlyArray<Computer>,
   given: {
     readonly writes?: ReadonlyArray<Write>;
-    readonly opened?: string | null;
+    readonly picked?: string | null;
     readonly releases?: ReadonlyArray<Release> | null;
   } = {},
 ) => ({
   model: {
     account: 'ada',
-    opened: given.opened ?? null,
-    awaiting: false,
+    picked: given.picked ?? null,
+    picking: false,
     connecting: false,
     writes: given.writes ?? [],
   },
@@ -228,12 +230,58 @@ describe('computerRowsOf', () => {
   });
 });
 
-describe('openedOf', () => {
-  it('is the Computer whose page is open, and none once it is gone', () => {
+describe('pickedOf', () => {
+  it('is the picked Computer, none once it is gone, and always the only one', () => {
     const computers = [computer('mac', []), computer('box', [])];
-    expect(openedOf(self(computers, { opened: 'box' }))?.id).toBe('box');
-    expect(openedOf(self(computers))).toBeNull();
-    expect(openedOf(self(computers, { opened: 'gone' }))).toBeNull();
+    expect(pickedOf(self(computers, { picked: 'box' }))?.id).toBe('box');
+    expect(pickedOf(self(computers))).toBeNull();
+    expect(pickedOf(self(computers, { picked: 'gone' }))).toBeNull();
+    expect(pickedOf(self([computer('mac', [])]))?.id).toBe('mac');
+    expect(pickedOf(self([computer('mac', [])], { picked: 'gone' }))?.id).toBe(
+      'mac',
+    );
+    expect(pickedOf(self([]))).toBeNull();
+  });
+});
+
+describe('summaryOf', () => {
+  it('counts the Computers online, once there is more than one', () => {
+    const rows = (...online: ReadonlyArray<boolean>) =>
+      computerRowsOf(
+        self(online.map((up, at) => computer(`c${at}`, [], { online: up }))),
+      );
+    expect(summaryOf(rows(true, false, true))).toBe('2 of 3 online');
+    expect(summaryOf(rows(false, false))).toBe('0 of 2 online');
+    expect(summaryOf(rows(true))).toBeNull();
+    expect(summaryOf(rows())).toBeNull();
+  });
+});
+
+describe('screenOf', () => {
+  it('shows nothing, every Computer, or the one picked with what it can add', () => {
+    const computers = [
+      computer('mac', [plugin('todos'), plugin('notes')]),
+      computer('box', [plugin('todos')]),
+    ];
+    expect(screenOf(self([]))).toEqual({ _tag: 'None' });
+    const all = screenOf(self(computers));
+    expect(
+      all._tag === 'All' &&
+        all.sections.map(({ computer: each, addable }) => [each.id, addable]),
+    ).toEqual([
+      ['mac', false],
+      ['box', true],
+    ]);
+    const one = screenOf(self(computers, { picked: 'box' }));
+    expect(
+      one._tag === 'One' && [
+        one.computer.id,
+        one.adds?.map(({ plugin: name }) => name),
+      ],
+    ).toEqual(['box', ['notes']]);
+    expect(screenOf(self(computers, { releases: null }))).toMatchObject({
+      sections: [{ addable: false }, { addable: false }],
+    });
   });
 });
 

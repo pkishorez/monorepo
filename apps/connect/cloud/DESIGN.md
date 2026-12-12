@@ -88,17 +88,32 @@ isn’t answering", why, and that Connect keeps trying.
 
 ### Computers
 
-A list, and a page per Computer.
+Every Computer on one screen, or one picked from the list under the title.
 
-**No Computer yet**: "Connect your first Computer", one line that says to
-run the command in a terminal, that it needs Node, and the email to sign in
-as, then `npx @kestack/connect@latest` to copy and "Waiting for your
-Computer…". When the first Computer arrives, its page opens by itself,
-once.
+**The title** is the Plugin kit's, built from web-platform: top left, one
+button with a chevron and one fixed 20px line under it, in caption. On a
+screen wide enough for the rail it starts where the content does.
 
-**The list**: header "Computers" with a `+` that opens the connect command
-in a sheet. Then the stale banner if Cloud stopped answering, and a row per
-Computer: a dot, its name, one caption, a chevron. A tap opens its page.
+| Showing                      | Title               | Line                      | Top right    |
+| ---------------------------- | ------------------- | ------------------------- | ------------ |
+| Every Computer, of 2 or more | "Computers"         | "2 of 3 online"           | nothing      |
+| One Computer                 | its name, cut short | its dot and its caption   | its `⋯` menu |
+| No Computer yet              | "Computers", plain  | empty, at the same height | nothing      |
+
+An Account with one Computer always shows that one. With two or more it
+shows them all until one is picked, and again when the picked one is
+removed, here or from another browser.
+
+**The list** opens from the title: under it on a wider screen, a drawer
+from the bottom on a phone (640px and a coarse pointer, as the kit's). It
+scrolls past 28rem, with its last row held in sight.
+
+- "All Computers", with "2 of 3 online" under it, only with two or more.
+- A row per Computer: its dot, its name, its caption. One being removed
+  dims.
+- A check on the row that shows. A tap picks it and closes the list.
+- Under a hairline, "Connect another Computer", which closes the list and
+  opens the connect command in a sheet. Nothing else connects one.
 
 | The Computer       | Dot    | Caption                            |
 | ------------------ | ------ | ---------------------------------- |
@@ -106,12 +121,35 @@ Computer: a dot, its name, one caption, a chevron. A tap opens its page.
 | Online, nothing on | green  | "Online · Mac · No apps yet"       |
 | Offline            | hollow | "Offline · seen 3 min ago · Linux" |
 | Its CLI is too old | red    | "Needs an update · Mac"            |
-| Being removed      | amber  | "Removing…", and the row dims      |
+| Being removed      | amber  | "Removing…"                        |
 
-**A Computer's page**: a header with Back, its name, the same caption under
-it, and a `⋯` menu: **Rename…** (a dialog; empty brings back the name the
-Computer gives itself) and **Remove from Connect…** (confirm: Cloud forgets
-it, its apps and data stay on it). Then, in this order:
+**A Computer's `⋯` menu**: **Rename…** (a dialog; empty brings back the
+name the Computer gives itself) and **Remove from Connect…** (confirm:
+Cloud forgets it, its apps and data stay on it). A refusal says why under
+the Computer's name, with Retry and Dismiss.
+
+**No Computer yet**: "Connect your first Computer", one line that says to
+run the command in a terminal, that it needs Node, and the email to sign in
+as, then `npx @kestack/connect@latest` to copy and "Waiting for your
+Computer…". The first Computer to arrive shows by itself.
+
+**Every Computer**: the stale banner if Cloud stopped answering, then a
+section per Computer in one scroll, 28px apart. A section being removed
+dims. In each, in this order:
+
+- Its head: its name in `text-bar`, its dot and caption under it without
+  the count of apps, which are right below, and its `⋯` menu at the end, in
+  line with its apps' own.
+- The failure block when it needs an update, as below.
+- A row per app, as capable as on the Computer alone.
+- One quiet last row, "Add an app", which picks this Computer, where the
+  apps to add are. It shows only while Cloud offers an app that is not on
+  this Computer. The apps to add are never listed here: they would repeat
+  under every Computer.
+- With nothing on it: "No apps yet", with **Add an app** at the end of the
+  line.
+
+**One Computer**: the stale banner, then, in this order:
 
 - **When it needs an update**, one failure block: "This Computer’s Connect
   is too old to use. Run this on it:" and the connect command to copy. Its
@@ -136,9 +174,6 @@ it, its apps and data stay on it). Then, in this order:
   "Add your first app". With nothing on it and nothing to add: "No apps to
   add yet."
 - One caption at the end: "Your own app: `ke-connect add ./local-<name>`".
-
-The page goes back to the list with Back, and by itself when its Computer
-is removed.
 
 ### An app's tab
 
@@ -170,8 +205,7 @@ Header "Settings" and pill tabs **Apps**, **Account**, **Device**.
 - **Apps**: a card per app on the account's list. Under its title,
   "Official" for an official app, and its folder for an app of the User's
   own. Then a switch per Computer, and a `⋯` with **Remove…** (confirm). A
-  new account has none, and says "No apps yet. Add one from a Computer’s
-  page."
+  new account has none, and says "No apps yet. Add one from Computers."
 - **Account**: the Accounts on this browser to switch to, add one,
   **Sign out** and **Sign out of every Account**.
 - **Device**: "Appearance", the theme. The build this page runs and where
