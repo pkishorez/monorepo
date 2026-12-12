@@ -9,7 +9,7 @@ set up for a kestack app, and why.
 paint needs is in the head, in this order:
 
 1. **Font.** Inter preloaded, with a fallback sized to match it, so text
-   never moves when Inter arrives. See `theme/font`.
+   never moves when Inter arrives. See `ui/foundations/theme/font.tsx`.
 2. **Theme.** The Theme's script puts the kept theme on `<html>` before the
    body paints. React is told to expect what it puts there.
 3. **Device.** `DEVICE_SCRIPT` marks `<html>` with `data-keyboard` and

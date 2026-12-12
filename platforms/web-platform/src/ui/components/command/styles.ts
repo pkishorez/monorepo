@@ -1,5 +1,5 @@
 import { cn } from '../../foundations/index.ts';
-import { ITEM } from '../../shared/index.ts';
+import { ITEM } from '../shared/index.ts';
 
 export const COMMAND_CLASS =
   'flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground';

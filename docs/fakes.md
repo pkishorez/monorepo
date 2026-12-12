@@ -108,7 +108,7 @@ drives it, beside the app or in DevTools:
 
 Every fake module carries the mark `kestack-fake` in its code (a log line
 its Layer writes). The Web Platform's `noFake`
-(`platforms/web-platform/src/app/no-fake/`) fails a production build any of
+(`platforms/web-platform/src/app/build/no-fake/`) fails a production build any of
 whose chunks carries the mark, a lazy one too. It cannot be turned off, so
 an app imports its fake wiring only behind `import.meta.env.DEV` and its
 fake mode flag, and a production build drops it.

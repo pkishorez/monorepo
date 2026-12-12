@@ -24,14 +24,14 @@
   ],
   "exports": {
     "./theme": {
-      "@kestack/source": "./src/theme/index.ts",
-      "types": "./dist/theme/index.d.ts",
-      "default": "./dist/theme/index.js"
+      "@kestack/source": "./src/ui/foundations/theme/index.ts",
+      "types": "./dist/ui/foundations/theme/index.d.ts",
+      "default": "./dist/ui/foundations/theme/index.js"
     },
     "./theme/script": {
-      "@kestack/source": "./src/theme/script/index.ts",
-      "types": "./dist/theme/script/index.d.ts",
-      "default": "./dist/theme/script/index.js"
+      "@kestack/source": "./src/ui/foundations/theme/script.ts",
+      "types": "./dist/ui/foundations/theme/script.d.ts",
+      "default": "./dist/ui/foundations/theme/script.js"
     },
     "./ui/foundations": {
       "@kestack/source": "./src/ui/foundations/index.ts",
@@ -47,55 +47,56 @@
       "types": "./dist/ui/components/*/index.d.ts",
       "default": "./dist/ui/components/*/index.js"
     },
+    "./ui/components/shared": null,
     "./ui/blocks/*": {
       "@kestack/source": "./src/ui/blocks/*/index.ts",
       "types": "./dist/ui/blocks/*/index.d.ts",
       "default": "./dist/ui/blocks/*/index.js"
     },
     "./plugins": {
-      "@kestack/source": "./src/plugins/index.ts",
-      "types": "./dist/plugins/index.d.ts",
-      "default": "./dist/plugins/index.js"
+      "@kestack/source": "./src/native/plugins/index.ts",
+      "types": "./dist/native/plugins/index.d.ts",
+      "default": "./dist/native/plugins/index.js"
     },
     "./plugins/node": {
-      "@kestack/source": "./src/plugins/node/index.ts",
-      "types": "./dist/plugins/node/index.d.ts",
-      "default": "./dist/plugins/node/index.js"
+      "@kestack/source": "./src/native/plugins/node/index.ts",
+      "types": "./dist/native/plugins/node/index.d.ts",
+      "default": "./dist/native/plugins/node/index.js"
     },
     "./shell": {
-      "@kestack/source": "./src/shell/index.ts",
-      "types": "./dist/shell/index.d.ts",
-      "default": "./dist/shell/index.js"
+      "@kestack/source": "./src/native/shell/index.ts",
+      "types": "./dist/native/shell/index.d.ts",
+      "default": "./dist/native/shell/index.js"
     },
     "./shell/config": {
-      "@kestack/source": "./src/shell/config.ts",
-      "types": "./dist/shell/config.d.ts",
-      "default": "./dist/shell/config.js"
+      "@kestack/source": "./src/native/shell/config.ts",
+      "types": "./dist/native/shell/config.d.ts",
+      "default": "./dist/native/shell/config.js"
     },
     "./pwa": {
-      "@kestack/source": "./src/pwa/page/index.ts",
-      "types": "./dist/pwa/page/index.d.ts",
-      "default": "./dist/pwa/page/index.js"
+      "@kestack/source": "./src/app/pwa/page/index.ts",
+      "types": "./dist/app/pwa/page/index.d.ts",
+      "default": "./dist/app/pwa/page/index.js"
     },
     "./pwa/splash": {
-      "@kestack/source": "./src/pwa/page/head/splash/index.ts",
-      "types": "./dist/pwa/page/head/splash/index.d.ts",
-      "default": "./dist/pwa/page/head/splash/index.js"
+      "@kestack/source": "./src/app/pwa/page/head/splash/index.ts",
+      "types": "./dist/app/pwa/page/head/splash/index.d.ts",
+      "default": "./dist/app/pwa/page/head/splash/index.js"
     },
     "./pwa/vite": {
-      "@kestack/source": "./src/pwa/vite/index.ts",
-      "types": "./dist/pwa/vite/index.d.ts",
-      "default": "./dist/pwa/vite/index.js"
+      "@kestack/source": "./src/app/pwa/vite/index.ts",
+      "types": "./dist/app/pwa/vite/index.d.ts",
+      "default": "./dist/app/pwa/vite/index.js"
     },
     "./pwa/worker": {
-      "@kestack/source": "./src/pwa/worker/index.ts",
-      "types": "./dist/pwa/worker/index.d.ts",
-      "default": "./dist/pwa/worker/index.js"
+      "@kestack/source": "./src/app/pwa/worker/index.ts",
+      "types": "./dist/app/pwa/worker/index.d.ts",
+      "default": "./dist/app/pwa/worker/index.js"
     },
     "./pwa/fake": {
-      "@kestack/source": "./src/pwa/fake/index.ts",
-      "types": "./dist/pwa/fake/index.d.ts",
-      "default": "./dist/pwa/fake/index.js"
+      "@kestack/source": "./src/app/pwa/page/status/fake/index.ts",
+      "types": "./dist/app/pwa/page/status/fake/index.d.ts",
+      "default": "./dist/app/pwa/page/status/fake/index.js"
     },
     "./app/document": {
       "@kestack/source": "./src/app/document/index.ts",
@@ -103,14 +104,14 @@
       "default": "./dist/app/document/index.js"
     },
     "./app/vite": {
-      "@kestack/source": "./src/app/vite/index.ts",
-      "types": "./dist/app/vite/index.d.ts",
-      "default": "./dist/app/vite/index.js"
+      "@kestack/source": "./src/app/build/vite/index.ts",
+      "types": "./dist/app/build/vite/index.d.ts",
+      "default": "./dist/app/build/vite/index.js"
     },
     "./app/alchemy": {
-      "@kestack/source": "./src/app/alchemy/index.ts",
-      "types": "./dist/app/alchemy/index.d.ts",
-      "default": "./dist/app/alchemy/index.js"
+      "@kestack/source": "./src/app/build/alchemy/index.ts",
+      "types": "./dist/app/build/alchemy/index.d.ts",
+      "default": "./dist/app/build/alchemy/index.js"
     }
   },
   "scripts": {

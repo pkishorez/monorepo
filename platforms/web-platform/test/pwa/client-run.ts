@@ -1,7 +1,7 @@
 import { Effect, SubscriptionRef } from 'effect';
 import { TestClock } from 'effect/testing';
-import { Pwa } from '../../src/pwa/page/status/client/index.js';
-import type { ClientBuildInfo } from '../../src/pwa/contract/config/index.js';
+import { Pwa } from '../../src/app/pwa/page/status/client/index.js';
+import type { ClientBuildInfo } from '../../src/app/pwa/shared/config/index.js';
 
 export const config = (
   overrides: Partial<ClientBuildInfo> = {},

@@ -6,7 +6,7 @@ import {
   SHEET,
   SHEET_BODY,
   SHEET_GRIP,
-} from '../../shared/index.ts';
+} from '../shared/index.ts';
 
 const PARTS =
   '[&>[data-slot=dialog-actions]]:mt-2 [&>[data-slot=dialog-description]]:-mt-2 [&>[data-slot=drawer-description]]:-mt-2';

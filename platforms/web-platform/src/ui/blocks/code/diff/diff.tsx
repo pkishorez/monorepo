@@ -7,8 +7,8 @@ import {
   useHighlight,
   useSeen,
   Words,
-} from '../highlight/index.ts';
-import type { Line } from '../highlight/index.ts';
+} from '../shared/index.ts';
+import type { Line } from '../shared/index.ts';
 import {
   DIFF_CLASS,
   GAP_CLASS,

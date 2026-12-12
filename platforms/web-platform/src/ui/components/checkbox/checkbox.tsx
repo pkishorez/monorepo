@@ -6,7 +6,7 @@ import {
 import { CheckIcon, MinusIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { cn } from '../../foundations/index.ts';
-import { refuseWhenDisabled } from '../../shared/index.ts';
+import { refuseWhenDisabled } from '../shared/index.ts';
 import { CHECKBOX_CLASS, GROUP_CLASS, INDICATOR_CLASS } from './styles.ts';
 
 export type CheckboxProps = Omit<

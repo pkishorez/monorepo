@@ -9,7 +9,7 @@ import type { PopoverProps as PrimitiveProps } from '@ui-sdk/react/popover';
 import { createContext, useContext, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { cn } from '../../foundations/index.ts';
-import { Overlay } from '../../shared/index.ts';
+import { Overlay } from '../shared/index.ts';
 import {
   CONTENT_CLASS,
   DESCRIPTION_CLASS,

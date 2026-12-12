@@ -1,6 +1,6 @@
 import { Button as Primitive } from '@ui-sdk/react/button';
 import type { ComponentProps, ReactNode } from 'react';
-import { refuseWhenDisabled } from '../../shared/index.ts';
+import { refuseWhenDisabled } from '../shared/index.ts';
 import { Spinner } from '../spinner/index.ts';
 import {
   CONTENT_CLASS,

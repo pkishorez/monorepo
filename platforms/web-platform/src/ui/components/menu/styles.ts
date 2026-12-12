@@ -1,5 +1,5 @@
 import { cn } from '../../foundations/index.ts';
-import { ITEM, POPUP } from '../../shared/index.ts';
+import { ITEM, POPUP } from '../shared/index.ts';
 
 export const CONTENT_CLASS = POPUP;
 

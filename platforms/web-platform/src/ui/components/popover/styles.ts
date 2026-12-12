@@ -1,5 +1,5 @@
 import { cn } from '../../foundations/index.ts';
-import { POPUP } from '../../shared/index.ts';
+import { POPUP } from '../shared/index.ts';
 
 export const TRIGGER_LIFT_CLASS = 'relative data-open:z-lifted';
 

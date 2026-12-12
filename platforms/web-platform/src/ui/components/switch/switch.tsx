@@ -1,7 +1,7 @@
 import { Switch as Primitive, SwitchThumb } from '@ui-sdk/react/switch';
 import type { ComponentProps } from 'react';
 import { cn } from '../../foundations/index.ts';
-import { refuseWhenDisabled } from '../../shared/index.ts';
+import { refuseWhenDisabled } from '../shared/index.ts';
 import { SWITCH_CLASS, THUMB_CLASS } from './styles.ts';
 
 export type SwitchProps = Omit<

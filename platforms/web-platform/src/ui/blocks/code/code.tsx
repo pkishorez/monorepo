@@ -7,7 +7,7 @@ import {
   useHighlight,
   useSeen,
   Words,
-} from './highlight/index.ts';
+} from './shared/index.ts';
 import { COPY_CLASS, PRE_CLASS } from './styles.ts';
 
 export type CodeProps = {

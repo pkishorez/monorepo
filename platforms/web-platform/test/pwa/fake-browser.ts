@@ -1,10 +1,10 @@
 import { Effect } from 'effect';
 import { vi } from 'vitest';
-import { BUILD_ID_META_NAME } from '../../src/pwa/contract/build/index.js';
+import { BUILD_ID_META_NAME } from '../../src/app/pwa/shared/build/index.js';
 import {
   commandReply,
   type CommandReply,
-} from '../../src/pwa/contract/commands/index.js';
+} from '../../src/app/pwa/shared/commands/index.js';
 
 export class FakeWorker extends EventTarget {
   state: ServiceWorkerState = 'installed';

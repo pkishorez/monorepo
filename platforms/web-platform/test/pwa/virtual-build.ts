@@ -1,9 +1,9 @@
-import { BuildId } from '../../src/pwa/contract/build/index.js';
+import { BuildId } from '../../src/app/pwa/shared/build/index.js';
 import {
   resolvePwaConfig,
   type WorkerBuildInfo,
   workerConfigOf,
-} from '../../src/pwa/contract/config/index.js';
+} from '../../src/app/pwa/shared/config/index.js';
 
 const info: WorkerBuildInfo = {
   buildId: BuildId.make('test-build'),

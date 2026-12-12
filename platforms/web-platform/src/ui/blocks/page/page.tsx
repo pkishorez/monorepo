@@ -11,7 +11,10 @@ import {
 import { createPortal } from 'react-dom';
 import type { ReactNode, RefObject } from 'react';
 import { cn } from '../../foundations/index.ts';
-import { DockSlotContext, UnderContext } from '../../shared/index.ts';
+import {
+  DockSlotContext,
+  UnderContext,
+} from '../../components/shared/index.ts';
 import {
   BAR_ACTION_CLASS,
   BAR_ACTION_REASON_CLASS,

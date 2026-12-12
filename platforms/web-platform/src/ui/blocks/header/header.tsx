@@ -1,7 +1,10 @@
 import { useContext } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../../foundations/index.ts';
-import { DockSlotContext, UnderContext } from '../../shared/index.ts';
+import {
+  DockSlotContext,
+  UnderContext,
+} from '../../components/shared/index.ts';
 import {
   ACTIONS_CLASS,
   DOCK_SLOT_CLASS,

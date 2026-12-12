@@ -1,5 +1,5 @@
 import { cn } from '../../foundations/index.ts';
-import { DIM } from '../../shared/index.ts';
+import { DIM } from '../../components/shared/index.ts';
 
 export const LAYER_CLASS =
   'pointer-events-none fixed inset-0 m-0 size-full max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-popover-foreground';

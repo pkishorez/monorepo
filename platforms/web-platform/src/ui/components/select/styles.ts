@@ -1,5 +1,5 @@
 import { cn } from '../../foundations/index.ts';
-import { CONTROL, ITEM, POPUP } from '../../shared/index.ts';
+import { CONTROL, ITEM, POPUP } from '../shared/index.ts';
 
 export const TRIGGER_CLASS = cn(
   CONTROL,

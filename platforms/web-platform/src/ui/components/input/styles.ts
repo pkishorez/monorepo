@@ -1,5 +1,5 @@
 import { cn } from '../../foundations/index.ts';
-import { CONTROL } from '../../shared/index.ts';
+import { CONTROL } from '../shared/index.ts';
 
 const NO_NATIVE_CLEAR = '[&::-webkit-search-cancel-button]:appearance-none';
 

@@ -4,7 +4,7 @@ import {
 } from '@ui-sdk/react/radio';
 import type { ComponentProps } from 'react';
 import { cn } from '../../foundations/index.ts';
-import { refuseWhenDisabled } from '../../shared/index.ts';
+import { refuseWhenDisabled } from '../shared/index.ts';
 import { GROUP_CLASS, RADIO_CLASS } from './styles.ts';
 
 export type RadioGroupProps<T extends string = string> = Omit<

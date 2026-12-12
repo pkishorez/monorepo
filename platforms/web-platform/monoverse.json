@@ -5,7 +5,7 @@
     "src/ui": {
       "rules": {
         "imports": {
-          "doors": ["shared", "foundations", "components/*", "blocks/*"]
+          "doors": ["ui/foundations", "ui/components/*", "blocks/*"]
         }
       },
       "restrictions": [
@@ -23,6 +23,30 @@
           "from": "src/ui/components/",
           "to": "src/ui/blocks/",
           "reason": "Components sit below blocks and never import them."
+        },
+        {
+          "from": "src/ui/",
+          "to": "src/app/",
+          "reason": "The UI is what an app is drawn with; it never reaches for the app around it."
+        },
+        {
+          "from": "src/ui/",
+          "to": "src/native/",
+          "reason": "The UI draws the same on every device; only the app and native code ask the device."
+        }
+      ]
+    },
+    "src": {
+      "rules": {
+        "imports": {
+          "doors": ["native/*", "app/*/*"]
+        }
+      },
+      "restrictions": [
+        {
+          "from": "src/native/",
+          "to": "src/app/",
+          "reason": "Native code answers the app and never imports it."
         }
       ]
     }

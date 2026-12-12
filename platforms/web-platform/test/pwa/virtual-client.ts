@@ -1,4 +1,4 @@
-import type { ClientBuildInfo } from '../../src/pwa/contract/config/index.js';
+import type { ClientBuildInfo } from '../../src/app/pwa/shared/config/index.js';
 
 const info: ClientBuildInfo = {
   enabled: true,

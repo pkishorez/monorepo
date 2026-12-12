@@ -4,7 +4,7 @@ import {
   languageOf,
   parserOf,
   plainLines,
-} from '../highlight/highlight.ts';
+} from '../shared/highlight.ts';
 
 describe('languageOf', () => {
   it('finds a language by its name, an alias, an extension or a file', () => {

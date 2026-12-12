@@ -1,9 +1,9 @@
 import type { ComponentType, ReactNode } from 'react';
 import { Start } from '@kestack/kabuki/start';
 import type { DocumentProps } from '@kestack/kabuki/start/types';
-import { Pwa, PwaHead, type PwaPrompts } from '../../pwa/page/index.ts';
+import { Pwa, PwaHead, type PwaPrompts } from '../pwa/page/index.ts';
 import { DEVICE_SCRIPT } from '../../ui/foundations/device/index.ts';
-import { FontPreload } from '../../theme/font/index.ts';
+import { FontPreload } from '../../ui/foundations/theme/index.ts';
 
 const VIEWPORT =
   'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content';

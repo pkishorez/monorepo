@@ -1,5 +1,5 @@
 import { cn } from '../../foundations/index.ts';
-import { ITEM } from '../../shared/index.ts';
+import { ITEM } from '../../components/shared/index.ts';
 
 export const HOST_CLASS =
   'relative flex min-h-control min-w-0 flex-col rounded-2xl text-body text-foreground [--prompt-x:0.75rem] [--prompt-y:0.625rem] pointer-fine:[--prompt-x:0.625rem] pointer-fine:[--prompt-y:0.375rem] data-dropping:bg-foreground/5';

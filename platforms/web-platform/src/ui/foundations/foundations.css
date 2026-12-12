@@ -18,7 +18,7 @@
 @import './device/device.css';
 @import './page/page.css';
 @source '../components';
-@source '../shared';
+@source '../components/shared';
 @source '../blocks';
-@source '../../pwa';
+@source '../../app/pwa';
 @source '../../app';
