@@ -3,6 +3,8 @@ export {
   failedUpdates,
   findingUpdates,
   init,
+  installingUpdates,
+  notInstalledUpdates,
   loadingUpdates,
   shownUpdates,
   updates,
@@ -10,6 +12,8 @@ export {
 export {
   failedWorkers,
   findingWorkers,
+  installingWorkers,
   loadingWorkers,
+  shownWorkers,
   workers,
 } from './workers.ts';

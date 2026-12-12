@@ -1,7 +1,11 @@
 import type { Scope } from 'effect';
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import type { RpcClient } from 'effect/rpc';
-import { HostRefused, zeroInsets } from '@kestack/connect-protocol/frame';
+import {
+  HostRefused,
+  InstalledPage,
+  zeroInsets,
+} from '@kestack/connect-protocol/frame';
 import type { PluginStatus } from '@kestack/connect-protocol/heartbeat';
 import { Fake } from '@kestack/kabuki/fake';
 import type { Control } from '@kestack/kabuki/fake/types';
@@ -22,6 +26,8 @@ const fields = {
   reloadFails: Schema.NullOr(Schema.String),
   shared: Schema.Array(Link),
   taken: Schema.Array(Schema.String),
+  installed: Schema.NullOr(InstalledPage),
+  door: Schema.NullOr(Schema.String),
 };
 
 const Connected = Schema.Struct(fields);
@@ -41,6 +47,8 @@ const initial: Connected = {
   reloadFails: null,
   shared: [],
   taken: [],
+  installed: null,
+  door: null,
 };
 
 const same = <A>(one: A, other: A) =>
@@ -193,6 +201,32 @@ const controls = <W extends Connected>(
           ],
         })),
     ),
+    OpensOnPhone: Fake.control(
+      World,
+      asked(
+        { version: Schema.String },
+        'The app runs from a copy of its page the phone downloaded and keeps',
+      ),
+      ({ version }, state) =>
+        changed(state, () => ({
+          installed: {
+            version,
+            installedAt: Date.parse('2026-12-01T09:30:00Z'),
+            newer: null,
+            busy: null,
+            failed: null,
+          },
+          door: version,
+        })),
+    ),
+    DoorServesVersion: Fake.control(
+      World,
+      asked(
+        { version: Schema.String },
+        'The app’s door now serves a newer page than the phone keeps',
+      ),
+      ({ version }, state) => changed(state, () => ({ door: version })),
+    ),
   }) satisfies Record<string, Control<W>>;
 
 type Protocol = Layer.Layer<RpcClient.Protocol>;
@@ -224,6 +258,22 @@ const noDownloads = Effect.fail(
   new HostRefused({ why: 'No downloads in fake' }),
 );
 
+const noUpdates = Effect.fail(
+  new HostRefused({ why: 'Fake Connect keeps no page to update' }),
+);
+
+const kept = <W extends Connected>(
+  state: State<W>,
+  change: (installed: InstalledPage, door: string) => InstalledPage,
+) =>
+  Effect.flatMap(SubscriptionRef.get(state), ({ installed, door }) =>
+    installed === null
+      ? noUpdates
+      : changed(state, () => ({
+          installed: change(installed, door ?? installed.version),
+        })),
+  );
+
 const hostOf = <W extends Connected>(state: State<W>) =>
   Layer.succeed(
     Host,
@@ -241,6 +291,7 @@ const hostOf = <W extends Connected>(state: State<W>) =>
           offers,
           downloads: [],
           links: now.shared.filter(({ id }) => !now.taken.includes(id)),
+          installed: now.installed,
         })),
       ),
       offers: Effect.succeed(offers),
@@ -262,6 +313,20 @@ const hostOf = <W extends Connected>(state: State<W>) =>
       download: () => noDownloads,
       readDownload: () => noDownloads,
       removeDownload: () => Effect.void,
+      installed: SubscriptionRef.changes(state).pipe(
+        Stream.map((now) => now.installed),
+        Stream.changesWith(same),
+      ),
+      checkForUpdate: kept(state, (installed, door) => ({
+        ...installed,
+        newer: door === installed.version ? null : door,
+      })),
+      updateNow: kept(state, (installed, door) => ({
+        ...installed,
+        version: door,
+        installedAt: Date.parse('2026-12-12T10:00:00Z'),
+        newer: null,
+      })),
     }),
   );
 

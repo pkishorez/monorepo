@@ -9,6 +9,7 @@ import {
   type Session,
   Transports,
 } from '../ui/index.ts';
+import { fakeHost } from '../ui/services/host/fake/index.ts';
 import { deviceHere } from '../ui/store/tree/tree.ts';
 import { BooksPlugin, watchBooks } from './books.ts';
 import { files as names, freshPool, keepRows as make } from './pool.ts';
@@ -62,6 +63,7 @@ const ADA: Session = {
 const mounted = (
   session: Stream.Stream<Session>,
   reach: Reach = { _tag: 'Answers' },
+  host?: ReturnType<typeof fakeHost>['layer'],
 ) => {
   const reload = vi.fn();
   const root = document.createElement('div');
@@ -73,6 +75,7 @@ const mounted = (
       protocol: () => Layer.empty as never,
     }),
     reload,
+    host,
   });
   return { root, reload, unmount };
 };
@@ -139,6 +142,37 @@ describe('the page every app sits in', () => {
       expect(text()).not.toContain('The browser may clear it'),
     );
     expect(persist).toHaveBeenCalledOnce();
+    unmount();
+  });
+
+  it('says which page this phone keeps, checks for a newer one, and updates to it', async () => {
+    const { layer, host } = fakeHost({
+      installed: {
+        version: '1.2.0',
+        installedAt: Date.UTC(2026, 11, 1, 12),
+        newer: null,
+        busy: null,
+        failed: null,
+      },
+    });
+    const { unmount } = mounted(Stream.make(ADA), { _tag: 'Answers' }, layer);
+    await shows('A shelf');
+    await about();
+    await shows('Version 1.2.0Installed Dec 1, 2026');
+    await press('Check for updates');
+    await vi.waitFor(() => expect(host.asked).toEqual(['check']));
+    await Effect.runPromise(
+      host.setInstalled({
+        version: '1.2.0',
+        installedAt: Date.UTC(2026, 11, 1, 12),
+        newer: '1.3.0',
+        busy: null,
+        failed: null,
+      }),
+    );
+    await shows('Version 1.3.0 is ready');
+    await press('Update now');
+    await vi.waitFor(() => expect(host.asked).toEqual(['check', 'update']));
     unmount();
   });
 

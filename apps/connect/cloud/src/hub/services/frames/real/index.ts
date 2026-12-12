@@ -8,14 +8,17 @@ import {
   Schema,
   Scope,
   Stream,
+  SubscriptionRef,
 } from 'effect';
 import {
   FrameBoot,
   HostRefused,
   HostRpc,
   type HostState,
+  type InstalledPage,
 } from '@kestack/connect-protocol/frame';
 import { server as portServer } from '@kestack/rpc-toolkit/rpc/message-port';
+import { type Kept, Pages } from '../../pages/contract/index.ts';
 import { Phone } from '../../phone/contract/index.ts';
 import { type FrameAt, type FrameEvent, Frames } from '../contract/index.ts';
 import { frameOf } from './elements.ts';
@@ -30,10 +33,31 @@ const keyOf = ({ plugin, account }: FrameAt) => `${plugin}/${account}`;
 const sameAt = (one: FrameAt, other: FrameAt) =>
   one.plugin === other.plugin && one.account === other.account;
 
+interface Asked {
+  readonly newer: string | null;
+  readonly busy: InstalledPage['busy'];
+  readonly failed: string | null;
+}
+
+const NOTHING_ASKED: Asked = { newer: null, busy: null, failed: null };
+
+const installedOf = (kept: Kept | null, asked: Asked): InstalledPage | null =>
+  kept === null
+    ? null
+    : {
+        version: kept.version,
+        installedAt: kept.installedAt,
+        newer: asked.newer === kept.version ? null : asked.newer,
+        busy: asked.busy,
+        failed: asked.failed,
+      };
+
 export const framesLayer = Layer.effect(
   Frames,
   Effect.gen(function* () {
     const phone = yield* Phone;
+    const pages = yield* Pages;
+    const local = yield* pages.local;
     const bus = yield* PubSub.unbounded<{
       readonly at: FrameAt;
       readonly event: FrameEvent;
@@ -63,14 +87,58 @@ export const framesLayer = Layer.effect(
         }
         const scope = yield* Scope.make();
         scopes.set(key, scope);
+        const asked = yield* SubscriptionRef.make(NOTHING_ASKED);
+        const page = pages.page(at.plugin);
+        const ask = <A, E>(
+          busy: NonNullable<Asked['busy']>,
+          work: Effect.Effect<A, E>,
+          done: (value: A) => Asked,
+          whyOf: (error: E) => string,
+        ) =>
+          Effect.gen(function* () {
+            if ((yield* SubscriptionRef.get(asked)).busy !== null)
+              return yield* new HostRefused({ why: 'It is busy already.' });
+            yield* SubscriptionRef.update(asked, (now) => ({
+              ...now,
+              busy,
+              failed: null,
+            }));
+            const exit = yield* Effect.exit(work);
+            if (Exit.isSuccess(exit)) {
+              yield* SubscriptionRef.set(asked, done(exit.value));
+              return exit.value;
+            }
+            const failure = Exit.findErrorOption(exit);
+            const why = Option.isSome(failure)
+              ? whyOf(failure.value)
+              : 'It stopped.';
+            yield* SubscriptionRef.update(asked, (now) => ({
+              ...now,
+              busy: null,
+              failed: why,
+            }));
+            return yield* new HostRefused({ why });
+          });
         const handlers = HostRpc.toLayer({
           Watch: () =>
-            Stream.zipLatestAll(insetsStream(frame), phone.state(at)).pipe(
-              Stream.map(([insets, state]): HostState => ({
+            Stream.zipLatestAll(
+              insetsStream(frame),
+              phone.state(at),
+              local ? pages.kept(at.plugin) : Stream.make(null),
+              SubscriptionRef.changes(asked),
+            ).pipe(
+              Stream.map(([insets, state, kept, now]): HostState => ({
                 insets,
                 offers: state.offers,
                 downloads: state.downloads,
                 links: state.links,
+                ...(local
+                  ? {
+                      page,
+                      calls: 'relay' as const,
+                      installed: installedOf(kept, now),
+                    }
+                  : {}),
               })),
             ),
           Ready: () => Effect.asVoid(emit(at, { _tag: 'Ready' })),
@@ -82,9 +150,23 @@ export const framesLayer = Layer.effect(
           ReadDownload: (input) => phone.readDownload(at, input),
           RemoveDownload: ({ id }) => phone.removeDownload(at, id),
           TakeLink: ({ id }) => phone.takeLink(at, id),
-          Fetch: () =>
-            Stream.fail(
-              new HostRefused({ why: 'This Hub does not relay calls.' }),
+          Fetch: (fetched) => pages.relay(at, fetched),
+          CheckForUpdate: () =>
+            ask(
+              'checking',
+              pages.check(at),
+              (newer) => ({ ...NOTHING_ASKED, newer }),
+              ({ why }) => why,
+            ).pipe(Effect.asVoid),
+          UpdateNow: () =>
+            ask(
+              'updating',
+              pages.update(at),
+              () => NOTHING_ASKED,
+              ({ why }) => why,
+            ).pipe(
+              Effect.flatMap(({ url }) => emit(at, { _tag: 'Updated', url })),
+              Effect.asVoid,
             ),
         });
         yield* Layer.buildWithScope(

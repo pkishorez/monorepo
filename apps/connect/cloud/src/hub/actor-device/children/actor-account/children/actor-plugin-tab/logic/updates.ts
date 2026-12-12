@@ -26,12 +26,27 @@ export const updates: UpdatesOf<typeof PluginTabShape> = {
 };
 
 export const findingUpdates: UpdatesOf<typeof PluginTabShape, 'Finding'> = {
-  Found: ({ url }) => ({
+  Found: ({ url, local }) => ({
     state:
       url === null
         ? { _tag: 'Unreachable' }
-        : { _tag: 'Loading', url, heard: false },
+        : local
+          ? { _tag: 'Installing' }
+          : { _tag: 'Loading', url, heard: false },
   }),
+};
+
+export const installingUpdates: UpdatesOf<typeof PluginTabShape, 'Installing'> =
+  {
+    Installed: ({ url }) => ({ state: { _tag: 'Loading', url, heard: false } }),
+    InstallFailed: ({ why }) => ({ state: { _tag: 'NotInstalled', why } }),
+  };
+
+export const notInstalledUpdates: UpdatesOf<
+  typeof PluginTabShape,
+  'NotInstalled'
+> = {
+  Retried: () => ({ state: { _tag: 'Installing' } }),
 };
 
 export const loadingUpdates: UpdatesOf<typeof PluginTabShape, 'Loading'> = {
@@ -48,6 +63,7 @@ export const loadingUpdates: UpdatesOf<typeof PluginTabShape, 'Loading'> = {
       : {
           state: { _tag: 'Shown', url: state.url },
         },
+  Reframed: ({ url }) => ({ state: { _tag: 'Loading', url, heard: false } }),
 };
 
 export const shownUpdates: UpdatesOf<typeof PluginTabShape, 'Shown'> = {
@@ -56,10 +72,15 @@ export const shownUpdates: UpdatesOf<typeof PluginTabShape, 'Shown'> = {
     emit: { _tag: 'Filled', fills: false },
   }),
   PageFills: ({ fills }) => ({ emit: { _tag: 'Filled', fills } }),
+  Reframed: ({ url }) => ({
+    state: { _tag: 'Loading', url, heard: false },
+    emit: { _tag: 'Filled', fills: false },
+  }),
 };
 
 export const failedUpdates: UpdatesOf<typeof PluginTabShape, 'Failed'> = {
   Retried: (_, { state }) => ({
     state: { _tag: 'Loading', url: state.url, heard: false },
   }),
+  Reframed: ({ url }) => ({ state: { _tag: 'Loading', url, heard: false } }),
 };

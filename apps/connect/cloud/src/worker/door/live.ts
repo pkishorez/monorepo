@@ -6,6 +6,7 @@ import {
   HUB_LIVE_PATH,
   LIVE_PATH,
 } from '@kestack/connect-protocol/live';
+import { isHubOnPhone } from '@kestack/connect-protocol/frame';
 import { nameOf, problem, signedOut } from './answers.js';
 import { type DoorComputer, forward, reachable } from './forward.js';
 
@@ -29,9 +30,11 @@ export const hubLiveOver =
   }) =>
   async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
+    const origin = request.headers.get('origin');
     if (
       request.method !== 'POST' ||
-      request.headers.get('origin') !== url.origin
+      origin === null ||
+      (origin !== url.origin && !isHubOnPhone(origin))
     )
       return problem(403, 'NotTheHub', 'Only the Hub may follow a Computer.');
     const id = url.pathname.slice(HUB_LIVE_PATH.length);

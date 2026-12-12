@@ -7,6 +7,7 @@ import {
   stories as accountStories,
   checkingVersionStories,
   furnishedStories,
+  phoneStories,
   slowDoorStories,
 } from '../children/actor-account/stories/index.ts';
 import { Device } from '../index.ts';
@@ -488,6 +489,17 @@ export const stories = [
     ],
     expect: onAccount('Listed', signedIn(ada)),
     next: [story.child('account', slowDoorStories)],
+  }),
+  story('Opens Connect in the phone app, already signed in', {
+    steps: [
+      Story.control('pages', 'RunOnPhone', {}),
+      Story.control('pages', 'SetDownload', { download: 'slow' }),
+      inAnotherTab(ada),
+      ...addApps(ada),
+      connectComputer(ada, 'Ada-MacBook'),
+    ],
+    expect: onAccount('Listed', signedIn(ada)),
+    next: [story.child('account', phoneStories)],
   }),
   story('Opens Connect already signed in while Cloud is slow', {
     steps: [inAnotherTab(ada), cloud('slow')],

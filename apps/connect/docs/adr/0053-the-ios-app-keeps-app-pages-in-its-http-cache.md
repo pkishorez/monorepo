@@ -1,6 +1,6 @@
 # The iOS app keeps app pages in its HTTP cache
 
-Replaced by ADR 0055.
+Replaced by ADR 0055, and in Connect's phone apps by ADR 0061.
 
 An app's page opens offline because its door's service worker keeps the page
 and its UI files (ADR 0047). In a `WKWebView` that lists App-Bound Domains,

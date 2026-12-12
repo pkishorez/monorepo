@@ -1,22 +1,46 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import { HostRefused } from '@kestack/connect-protocol/frame';
 import { Fake } from '@kestack/kabuki/fake';
-import { Pages } from '../contract/index.ts';
+import {
+  type Kept,
+  type PageAt,
+  PageRefused,
+  Pages,
+} from '../contract/index.ts';
 
 const HUB = 'https://connect.kishore.app';
 
 const Host = Schema.Literals(['answering', 'slow', 'unreachable']);
 
+const Download = Schema.Literals(['works', 'slow', 'fails']);
+
+const FIRST_VERSION = '1.0.0';
+
 const PagesFakeState = Schema.Struct({
   host: Host,
   back: Schema.NullOr(Schema.String),
   opened: Schema.NullOr(Schema.String),
+  phone: Schema.Boolean,
+  download: Download,
+  doors: Schema.Record(Schema.String, Schema.String),
+  kept: Schema.Record(
+    Schema.String,
+    Schema.Struct({ version: Schema.String, installedAt: Schema.Finite }),
+  ),
 });
+type PagesFakeState = typeof PagesFakeState.Type;
+
+type Ref = SubscriptionRef.SubscriptionRef<PagesFakeState>;
 
 const escaped = (text: string) =>
   text.replace(/[&<>"]/g, (found) => `&#${found.charCodeAt(0)};`);
 
-const placeholderOf = (plugin: string) => {
+const placeholderOf = (plugin: string, version: string | null = null) => {
   const name = escaped(plugin);
+  const kept =
+    version === null
+      ? ''
+      : `<p>Version ${escaped(version)}, kept on this phone.</p>`;
   const html = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -36,15 +60,81 @@ const placeholderOf = (plugin: string) => {
 <main>
   <h1>${name}</h1>
   <p>In fake mode no app runs. The real one draws here, from <code>${name}-plugin.&lt;zone&gt;</code>.</p>
+  ${kept}
 </main>
 </html>`;
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 };
 
+const keptOf = (now: PagesFakeState, plugin: string): Kept | null => {
+  const found = now.kept[plugin];
+  return found === undefined
+    ? null
+    : { url: placeholderOf(plugin, found.version), ...found };
+};
+
+const downloaded = (state: Ref, { plugin }: PageAt) =>
+  Effect.gen(function* () {
+    const now = yield* Stream.runHead(
+      Stream.filter(
+        SubscriptionRef.changes(state),
+        ({ download }) => download !== 'slow',
+      ),
+    );
+    if (now._tag === 'None' || now.value.download === 'fails')
+      return yield* new PageRefused({
+        why: `Couldn’t download ${plugin}: the phone is offline.`,
+      });
+    const version = now.value.doors[plugin] ?? FIRST_VERSION;
+    const after = yield* SubscriptionRef.updateAndGet(state, (latest) => ({
+      ...latest,
+      kept: {
+        ...latest.kept,
+        [plugin]: { version, installedAt: Date.now() },
+      },
+    }));
+    return keptOf(after, plugin)!;
+  });
+
+const phoneOf = (state: Ref) => ({
+  local: Effect.map(SubscriptionRef.get(state), ({ phone }) => phone),
+  page: (plugin: string) => ({ stage: null, plugin, zone: 'kishore.app' }),
+  prepare: (at: PageAt) =>
+    Effect.flatMap(SubscriptionRef.get(state), (now) => {
+      const kept = keptOf(now, at.plugin);
+      return kept === null ? downloaded(state, at) : Effect.succeed(kept);
+    }),
+  update: (at: PageAt) => downloaded(state, at),
+  check: ({ plugin }: PageAt) =>
+    Effect.map(SubscriptionRef.get(state), (now) => {
+      const door = now.doors[plugin] ?? FIRST_VERSION;
+      return now.kept[plugin]?.version === door ? null : door;
+    }),
+  kept: (plugin: string) =>
+    SubscriptionRef.changes(state).pipe(
+      Stream.map((now) => keptOf(now, plugin)),
+      Stream.changesWith(
+        (one, other) =>
+          one?.version === other?.version &&
+          one?.installedAt === other?.installedAt,
+      ),
+    ),
+  relay: () =>
+    Stream.fail(new HostRefused({ why: 'In fake mode no door answers.' })),
+});
+
 export const pages = Fake.make({
   name: 'pages',
   state: PagesFakeState,
-  initial: { host: 'answering', back: null, opened: null },
+  initial: {
+    host: 'answering',
+    back: null,
+    opened: null,
+    phone: false,
+    download: 'works',
+    doors: {},
+    kept: {},
+  },
   controls: {
     SetPageHost: Fake.control(
       PagesFakeState,
@@ -54,6 +144,36 @@ export const pages = Fake.make({
       }),
       ({ host }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, host })),
+    ),
+    RunOnPhone: Fake.control(
+      PagesFakeState,
+      Schema.Struct({}).annotate({
+        description:
+          'The Hub runs in Connect’s phone app, which downloads each app’s page and keeps it before it frames it.',
+      }),
+      (_, state) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, phone: true })),
+    ),
+    SetDownload: Fake.control(
+      PagesFakeState,
+      Schema.Struct({ download: Download }).annotate({
+        description:
+          'How the phone downloads an app’s page: works at once, slow until set to works, or fails as with no network.',
+      }),
+      ({ download }, state) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, download })),
+    ),
+    DoorServes: Fake.control(
+      PagesFakeState,
+      Schema.Struct({ app: Schema.String, version: Schema.String }).annotate({
+        description:
+          'An app’s door now serves the page of another Version, as when its Computer took a new one.',
+      }),
+      ({ app, version }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          doors: { ...now.doors, [app]: version },
+        })),
     ),
     OpenFrom: Fake.control(
       PagesFakeState,
@@ -68,6 +188,7 @@ export const pages = Fake.make({
     Layer.succeed(
       Pages,
       Pages.of({
+        ...phoneOf(state),
         url: (plugin) =>
           Stream.runHead(
             Stream.filter(

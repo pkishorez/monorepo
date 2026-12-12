@@ -84,6 +84,13 @@ export const messageOf = (tab: Tab): Message | null => {
         text: 'One of its Computers must be online the first time.',
         offers: 'retry',
       };
+    case 'NotInstalled':
+      return {
+        about: 'page',
+        title: `${tab.props.title} didn’t download`,
+        text: 'It downloads once, then opens on this phone even offline.',
+        offers: 'retry',
+      };
     case 'Unreachable':
       return {
         about: 'nowhere',
@@ -103,7 +110,9 @@ export const noteOf = (tab: Tab & Pick<Full, 'model'>): string | null => {
         ? null
         : `Couldn’t reload it. ${tab.model.refused}`;
     case 'retry':
-      return tab.state._tag === 'Failed' ? tab.state.why : null;
+      return tab.state._tag === 'Failed' || tab.state._tag === 'NotInstalled'
+        ? tab.state.why
+        : null;
     default:
       return null;
   }

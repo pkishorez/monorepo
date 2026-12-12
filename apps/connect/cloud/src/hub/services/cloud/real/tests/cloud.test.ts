@@ -1,4 +1,4 @@
-import { Effect, Stream } from 'effect';
+import { Effect, Layer, Stream } from 'effect';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { HUB_PATH } from '@kestack/connect-protocol/hub';
 import {
@@ -18,6 +18,13 @@ import {
 } from '../../../../../worker/tests/world.ts';
 import { Cloud, type Listing } from '../../contract/index.ts';
 import { cloudLayer } from '../index.ts';
+import { Place } from '../../../place/contract/index.ts';
+import { SignIns } from '../../../sign-ins/contract/index.ts';
+
+const inBrowser = Layer.mergeAll(
+  Layer.succeed(Place, Place.of({ phone: null, connect: CLOUD })),
+  Layer.succeed(SignIns, SignIns.of({ bearer: () => Effect.succeed(null) })),
+);
 
 let asked: Array<string> = [];
 
@@ -95,7 +102,10 @@ const listing = (
         ),
       );
       yield* Effect.promise(() => use({ cloud, now: () => last }));
-    }).pipe(Effect.provide(cloudLayer), Effect.scoped),
+    }).pipe(
+      Effect.provide(cloudLayer.pipe(Layer.provide(inBrowser))),
+      Effect.scoped,
+    ),
   );
 
 const computersIn = (now: Listing | undefined) =>

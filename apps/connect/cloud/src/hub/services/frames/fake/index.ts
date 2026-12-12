@@ -1,6 +1,6 @@
 import { Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { type FrameEvent, Frames } from '../contract/index.ts';
+import { Frames } from '../contract/index.ts';
 
 const Event = Schema.Union([
   Schema.TaggedStruct('Connected', {}),
@@ -20,7 +20,7 @@ const App = Schema.Struct({ app: Schema.String });
 const says = (
   state: SubscriptionRef.SubscriptionRef<FramesFakeState>,
   app: string,
-  event: FrameEvent,
+  event: typeof Event.Type,
 ) =>
   SubscriptionRef.update(state, ({ count }) => ({
     count: count + 1,

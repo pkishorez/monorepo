@@ -2,6 +2,7 @@ import { Effect, Stream } from 'effect';
 import type { SharedLink } from '@kestack/connect-protocol/frame';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Network } from '../../../../services/network/contract/index.ts';
+import { Pages } from '../../../../services/pages/contract/index.ts';
 import { Phone } from '../../../../services/phone/contract/index.ts';
 import {
   type AccountShape,
@@ -44,6 +45,10 @@ export const data = {
   online: {
     read: ({ set }: Setter<boolean>) =>
       Effect.flatMap(Network, ({ online }) => Stream.runForEach(online, set)),
+  },
+  local: {
+    read: ({ set }: Setter<boolean>) =>
+      Effect.flatMap(Pages, ({ local }) => Effect.flatMap(local, set)),
   },
   shared: {
     read: ({ set }: Setter<ReadonlyArray<SharedLink>>) =>

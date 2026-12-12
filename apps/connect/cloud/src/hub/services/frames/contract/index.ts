@@ -12,7 +12,8 @@ export type FrameEvent =
   | { readonly _tag: 'Connected' }
   | { readonly _tag: 'Ready' }
   | { readonly _tag: 'Failed'; readonly why: string }
-  | { readonly _tag: 'Fills'; readonly fills: boolean };
+  | { readonly _tag: 'Fills'; readonly fills: boolean }
+  | { readonly _tag: 'Updated'; readonly url: string };
 
 export interface FrameMark {
   readonly 'data-app-frame': `${FrameAt['plugin']}/${FrameAt['account']}`;

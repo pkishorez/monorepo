@@ -1,6 +1,7 @@
 import { cloudflare } from '@kestack/kabuki/start/vite';
 import { app } from '@kestack/web-platform/app/vite';
 import { defineConfig } from 'vite';
+import { hubFiles } from './infra/hub-files.ts';
 
 export default defineConfig({
   server: {
@@ -18,5 +19,6 @@ export default defineConfig({
           : {}),
       },
     }),
+    hubFiles(),
   ],
 });

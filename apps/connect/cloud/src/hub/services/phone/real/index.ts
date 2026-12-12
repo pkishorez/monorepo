@@ -20,6 +20,7 @@ import { Notifications } from '@kestack/plugin-notifications';
 import { ShareTarget } from '@kestack/plugin-share-target';
 import { platform } from '@kestack/web-platform/plugins';
 import { type AppAt, Phone } from '../contract/index.ts';
+import { Place } from '../../place/contract/index.ts';
 import { feelOver } from './feel.ts';
 
 const prefixOf = ({ plugin, account }: AppAt) => `${plugin}/${account}/`;
@@ -40,11 +41,8 @@ const refused = (why: string) => Effect.fail(new HostRefused({ why }));
 const hidden = () =>
   typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
-const fromOwnDoor = (url: string, plugin: string) => {
-  const origin =
-    typeof location === 'undefined'
-      ? null
-      : pageOrigin(location.origin, plugin);
+const fromOwnDoor = (connect: string, url: string, plugin: string) => {
+  const origin = connect === '' ? null : pageOrigin(connect, plugin);
   return origin === null || url.startsWith(`${origin}${FILE_LINK_PREFIX}`);
 };
 
@@ -84,6 +82,7 @@ const phoneLayer = Layer.effect(
     yield* LiveStatus;
     const notifications = yield* Notifications;
     const target = yield* ShareTarget;
+    const { connect } = yield* Place;
     const feel = feelOver(yield* haptics.support);
     const shareSupport = yield* target.support;
     const downloadSupport = yield* downloads.support;
@@ -212,7 +211,7 @@ const phoneLayer = Layer.effect(
       notify: (at, { title, body }) => notify(title, body, at.plugin),
       download: (at, input) => {
         if (!offers.download) return refused('This phone keeps no downloads');
-        if (!fromOwnDoor(input.url, at.plugin))
+        if (!fromOwnDoor(connect, input.url, at.plugin))
           return refused('Only a link from this app’s door');
         const id = idOf(at, input.id);
         return Effect.gen(function* () {
@@ -311,7 +310,7 @@ const phoneLayer = Layer.effect(
   }),
 );
 
-export const phoneLayerReal: Layer.Layer<Phone> = Layer.unwrap(
+export const phoneLayerReal: Layer.Layer<Phone, never, Place> = Layer.unwrap(
   Effect.sync(() =>
     inApp()
       ? phoneLayer.pipe(

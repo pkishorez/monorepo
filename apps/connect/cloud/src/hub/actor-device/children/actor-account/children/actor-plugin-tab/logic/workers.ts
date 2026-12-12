@@ -1,9 +1,10 @@
-import { Effect, Stream } from 'effect';
+import { Effect, Option, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import {
   type FrameEvent,
   Frames,
 } from '../../../../../../services/frames/contract/index.ts';
+import { Cloud } from '../../../../../../services/cloud/contract/index.ts';
 import { Pages } from '../../../../../../services/pages/contract/index.ts';
 import { isOpen, type PluginTabShape } from './shared/index.ts';
 
@@ -14,10 +15,86 @@ export const findingWorkers: WorkersOf<typeof PluginTabShape, 'Finding'> = {
     run: (self) =>
       Effect.gen(function* () {
         const { model } = yield* self.get;
-        const url = yield* Effect.flatMap(Pages, (pages) =>
-          pages.url(model.plugin),
+        const pages = yield* Pages;
+        const url = yield* pages.url(model.plugin);
+        const local = yield* pages.local;
+        yield* self.send({ _tag: 'Found', url, local });
+      }),
+  },
+};
+
+export const installingWorkers: WorkersOf<typeof PluginTabShape, 'Installing'> =
+  {
+    install: {
+      run: (self) =>
+        Effect.gen(function* () {
+          const { model } = yield* self.get;
+          const pages = yield* Pages;
+          const kept = yield* Effect.result(pages.prepare(model));
+          yield* self.send(
+            kept._tag === 'Success'
+              ? { _tag: 'Installed', url: kept.success.url }
+              : { _tag: 'InstallFailed', why: kept.failure.why },
+          );
+        }),
+    },
+  };
+
+const sameVersions = (
+  one: ReadonlyArray<string>,
+  other: ReadonlyArray<string>,
+) => one.join('\n') === other.join('\n');
+
+const onlineVersions = (account: string, plugin: string) =>
+  Stream.unwrap(
+    Effect.map(Cloud, (cloud) =>
+      cloud.listing(account).pipe(
+        Stream.map((listing) =>
+          listing._tag === 'Listed'
+            ? [
+                ...new Set(
+                  listing.computers.flatMap(({ online, plugins }) =>
+                    online
+                      ? plugins.flatMap(({ plugin: name, on, version }) =>
+                          name === plugin && on && version ? [version] : [],
+                        )
+                      : [],
+                  ),
+                ),
+              ].toSorted()
+            : [],
+        ),
+        Stream.changesWith(sameVersions),
+      ),
+    ),
+  );
+
+export const shownWorkers: WorkersOf<typeof PluginTabShape, 'Shown'> = {
+  follow: {
+    run: (self) =>
+      Effect.gen(function* () {
+        const pages = yield* Pages;
+        if (!(yield* pages.local)) return;
+        const { model } = yield* self.get;
+        yield* Stream.zipLatest(
+          onlineVersions(model.account, model.plugin),
+          pages.kept(model.plugin).pipe(
+            Stream.map((kept) => kept?.version ?? null),
+            Stream.changes,
+          ),
+        ).pipe(
+          Stream.filter(
+            ([versions, kept]) =>
+              kept !== null && versions.length > 0 && !versions.includes(kept),
+          ),
+          Stream.runForEach(([, kept]) =>
+            Effect.gen(function* () {
+              const now = yield* Effect.option(pages.update(model));
+              if (Option.isSome(now) && now.value.version !== kept)
+                yield* self.send({ _tag: 'Reframed', url: now.value.url });
+            }),
+          ),
         );
-        yield* self.send({ _tag: 'Found', url });
       }),
   },
 };
@@ -58,6 +135,8 @@ const hear =
         return self.send({ _tag: 'PageFailed', why: event.why });
       case 'Fills':
         return self.send({ _tag: 'PageFills', fills: event.fills });
+      case 'Updated':
+        return self.send({ _tag: 'Reframed', url: event.url });
     }
   };
 

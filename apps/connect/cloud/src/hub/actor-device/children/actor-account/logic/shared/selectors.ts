@@ -400,13 +400,28 @@ export const currentTabOf = (account: Account): string => {
 export const isFilled = (account: Account) =>
   account.model.filled.includes(currentTabOf(account));
 
+const FRAMES_ON_PHONE = 3;
+
+const recentOf = (account: Account, current: string) => {
+  const visited = account.model.visited.filter((tab) =>
+    tab.startsWith(PLUGIN_TAB),
+  );
+  const kept = account.data?.local?.value
+    ? [...visited.filter((tab) => tab !== current), current]
+        .filter((tab) => tab.startsWith(PLUGIN_TAB))
+        .slice(-FRAMES_ON_PHONE)
+    : visited;
+  return new Set(kept);
+};
+
 export const tabKeysOf = (account: Account): ReadonlyArray<string> => {
   const listing = listingOf(account);
   if (listing._tag !== 'Listed') return [];
   const current = currentTabOf(account);
+  const recent = recentOf(account, current);
   return pluginTabsOf(listing)
     .map(({ id }) => id)
-    .filter((id) => id === current || account.model.visited.includes(id));
+    .filter((id) => id === current || recent.has(id));
 };
 
 const tabOf = (account: Account, key: string) => {

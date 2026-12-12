@@ -384,6 +384,20 @@ and size, at paths relative to that list (ADR 0060).
 _Avoid_: package (that is what a Computer installs), App code (that is the
 Browser's cache)
 
+**Hub bundle**:
+The Hub's own Bundle, `/connect/hub-bundle.json` on Cloud: its built files
+and its App Shell as `index.html`, with a `version` made from their sha256s.
+The phone app installs it as the Local page `hub` and serves it at a Phone
+origin; the Hub then updates itself from it (ADR 0061).
+_Avoid_: Hub build, Hub release
+
+**Phone origin**:
+Where the phone app serves the Hub: `capacitor://localhost` on iOS,
+`https://localhost` on Android (`HUB_ORIGINS_ON_PHONE`). Cloud answers the Hub
+API, the Live line and a door's `/c/…` and `/connect/…` from these with CORS
+and a Device's token, never a cookie (ADR 0061).
+_Avoid_: app origin, native origin
+
 **Kept file**:
 A file `Files.at(computer).keep` copies into the app's OPFS folder for that
 Computer, by key, with its record beside it: streamed in a browser,

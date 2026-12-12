@@ -56,6 +56,7 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
       main: './src/worker.ts',
       env: {
         VITE_AUTH_URL: at.authUrl,
+        ...(at.url() === undefined ? {} : { VITE_CONNECT_URL: at.url()! }),
         AUTH_URL: at.authUrl,
         ...(deployed ? { AUTH: yield* AuthWorker } : {}),
         ALLOWED_ORIGINS: at.origins,
@@ -75,7 +76,15 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
           }
         : {}),
       assets: {
-        runWorkerFirst: ['/', '/rpc/*', '/auth', '/c/*', '/computers', '/ui/*'],
+        runWorkerFirst: [
+          '/',
+          '/rpc/*',
+          '/auth',
+          '/c/*',
+          '/computers',
+          '/ui/*',
+          '/connect/*',
+        ],
       },
       tag: Output.map(table.snapshot, () => 'connections'),
     };

@@ -5,7 +5,10 @@ const MARK: keyof FrameMark = 'data-app-frame';
 const framesHere = () =>
   document.querySelectorAll<HTMLIFrameElement>(`iframe[${MARK}]`);
 
-const originOf = (frame: HTMLIFrameElement) => new URL(frame.src).origin;
+const originOf = (frame: HTMLIFrameElement) => {
+  const url = new URL(frame.src);
+  return url.origin === 'null' ? `${url.protocol}//${url.host}` : url.origin;
+};
 
 const isFrom = (event: MessageEvent, frame: HTMLIFrameElement) =>
   event.source === frame.contentWindow && event.origin === originOf(frame);

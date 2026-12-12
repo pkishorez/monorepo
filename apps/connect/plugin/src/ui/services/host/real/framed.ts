@@ -149,6 +149,12 @@ export const framedHost = (port: Port): Layer.Layer<Host> =>
         readDownload: (input) =>
           rpc.ReadDownload(input).pipe(Effect.mapError(refusedOf)),
         removeDownload: (id) => Effect.ignore(rpc.RemoveDownload({ id })),
+        installed: state.pipe(
+          Stream.map((each) => each.installed ?? null),
+          Stream.changes,
+        ),
+        checkForUpdate: rpc.CheckForUpdate().pipe(Effect.mapError(refusedOf)),
+        updateNow: rpc.UpdateNow().pipe(Effect.mapError(refusedOf)),
       });
     }),
   );

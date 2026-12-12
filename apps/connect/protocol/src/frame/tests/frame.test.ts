@@ -150,6 +150,8 @@ describe('what the Hub and a framed app say to each other', () => {
       'RemoveDownload',
       'TakeLink',
       'Fetch',
+      'CheckForUpdate',
+      'UpdateNow',
     ]);
     expect(new HostRefused({ why: 'no phone' })._tag).toBe('HostRefused');
   });

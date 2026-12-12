@@ -21,7 +21,7 @@ import {
   sourceText,
 } from '@kestack/connect-protocol/package';
 import { CloudClient } from '../../client/index.js';
-import { cloudTable, serveOver } from '../index.js';
+import { cloudTable, type Hub, type HubFiles, serveOver } from '../index.js';
 
 export const CLOUD = 'https://connect.kishore.test';
 export const SITE = 'https://connect.kishore.test';
@@ -48,6 +48,7 @@ export const signIn = (name: string) => {
   return {
     id,
     cookie: `session=${id}`,
+    bearer: `Bearer device-${id}`,
     principal: {
       kind: 'session',
       user: { id, name, email: `${id}@demo.test` },
@@ -90,15 +91,24 @@ export const setNow = (at: number) => {
 
 export const cloudAs = (
   user: User | null,
-  options: { readonly minCli?: string; readonly stage?: string | null } = {
+  options: {
+    readonly minCli?: string;
+    readonly stage?: string | null;
+    readonly hub?: HubFiles;
+  } = {
     minCli: MIN_CLI,
   },
 ) => {
-  if (user !== null) known.set(user.cookie, user.principal);
+  if (user !== null) {
+    known.set(user.cookie, user.principal);
+    known.set(user.bearer, user.principal);
+  }
   const serve = serveOver({
     guard: fakeGuard.rpc({ as: user?.principal ?? null }),
     whoIs: async (request) =>
-      known.get(request.headers.get('cookie') ?? '') ?? null,
+      known.get(request.headers.get('cookie') ?? '') ??
+      known.get(request.headers.get('authorization') ?? '') ??
+      null,
     authInfo: { url: 'https://auth.test' },
     origins: ORIGINS,
     driver,
@@ -107,8 +117,9 @@ export const cloudAs = (
     fetch: tunnel,
     now: () => now,
     ...(options.minCli === undefined ? {} : { minCli: options.minCli }),
+    ...(options.hub === undefined ? {} : { hub: options.hub }),
   });
-  return (request: Request) => serve(request);
+  return (request: Request, hub?: Hub) => serve(request, hub);
 };
 
 type Calls = CloudClient['Service'] &

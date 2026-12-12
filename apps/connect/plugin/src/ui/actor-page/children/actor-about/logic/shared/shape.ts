@@ -1,6 +1,8 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { InstalledPage } from '@kestack/connect-protocol/frame';
 import { UiUpdate } from '@kestack/connect-protocol/forward';
+import { Host } from '../../../../../services/host/contract/index.js';
 import { Here } from '../../../../../services/here/contract/index.js';
 import { Account } from '../../../../../shared/index.js';
 
@@ -22,7 +24,7 @@ const asked = (description: string) =>
 export const AboutShape = Actor.define('About', {
   description:
     'The app’s version here, what this device keeps of it for each Computer, and clearing that',
-  requires: [Here, Account],
+  requires: [Here, Account, Host],
   props: {
     title: Schema.String,
     device: Schema.Literals(['phone', 'device']),
@@ -46,6 +48,7 @@ export const AboutShape = Actor.define('About', {
       }),
     },
     kept: { schema: Kept },
+    installed: { schema: Schema.NullOr(InstalledPage) },
   },
   message: {
     ClearAsked: asked('Ask to clear what this device keeps of the app'),
@@ -54,6 +57,12 @@ export const AboutShape = Actor.define('About', {
       'Clear every account’s copy of the app on this device, then reload; nothing on a Computer changes',
     ),
     KeepAsked: asked('Ask the browser never to clear it by itself'),
+    UpdateCheckAsked: asked(
+      'Ask Connect whether the app’s door serves a newer page than this phone keeps',
+    ),
+    UpdateAsked: asked(
+      'Download the newer page now and reload the app into it',
+    ),
     PersistedKnown: { persisted: Schema.NullOr(Schema.Boolean) },
     KeepAnswered: { granted: Schema.Boolean },
   },

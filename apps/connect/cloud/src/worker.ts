@@ -1,5 +1,6 @@
 import { pwaVersion } from '@kestack/web-platform/pwa';
 import start from 'virtual:kabuki-start/worker';
+import hubFiles from 'virtual:connect/hub-files';
 import { serve } from './worker/index.ts';
 
 interface Env {
@@ -12,6 +13,7 @@ interface Env {
   readonly LINK_KEY: string;
   readonly COMMIT?: string;
   readonly DEPLOYED_AT?: string;
+  readonly ASSETS?: Fetcher;
 }
 
 const VERSION_PATH = '/rpc/version';
@@ -28,6 +30,17 @@ const make = (env: Env) => {
     linkKey: env.LINK_KEY,
     stage: env.HOST_STAGE || null,
     ...(env.MIN_CLI ? { minCli: env.MIN_CLI } : {}),
+    hub: {
+      files: hubFiles,
+      file: async (path, request) => {
+        const answer = await env.ASSETS?.fetch(
+          new Request(new URL(`/${path}`, request.url), {
+            method: request.method,
+          }),
+        );
+        return answer?.ok ? new Response(answer.body, answer) : null;
+      },
+    },
   });
 };
 

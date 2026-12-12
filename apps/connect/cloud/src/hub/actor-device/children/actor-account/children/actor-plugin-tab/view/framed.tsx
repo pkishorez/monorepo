@@ -26,18 +26,24 @@ export function Framed({
       {...mark}
       allow="clipboard-read; clipboard-write; fullscreen"
       ready={ready}
-      fallback={<Opening title={title} />}
+      fallback={<Opening title={title} doing="Opening" />}
       onLoad={onLoad}
       className="min-h-0 w-full flex-1"
     />
   );
 }
 
-export function Opening({ title }: { readonly title: string }) {
+export function Opening({
+  title,
+  doing,
+}: {
+  readonly title: string;
+  readonly doing: 'Opening' | 'Downloading';
+}) {
   return (
     <div
       role="status"
-      aria-label={`Opening ${title}`}
+      aria-label={`${doing} ${title}`}
       className="relative grid place-items-center"
     >
       <Logo state="busy" size="bar" />
@@ -45,7 +51,7 @@ export function Opening({ title }: { readonly title: string }) {
         aria-hidden
         className="absolute top-full animate-arrive pt-2 text-caption whitespace-nowrap text-muted-foreground [animation-delay:2s] motion-reduce:animate-none"
       >
-        Opening {title}…
+        {doing} {title}…
       </p>
     </div>
   );

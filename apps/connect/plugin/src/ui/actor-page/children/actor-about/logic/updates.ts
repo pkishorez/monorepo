@@ -1,6 +1,6 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { clear, keep } from './commands.js';
-import type { AboutShape } from './shared/index.js';
+import { checkForUpdate, clear, keep, updateNow } from './commands.js';
+import { type AboutShape, idle } from './shared/index.js';
 
 export const init: InitOf<typeof AboutShape> = () => ({
   model: {
@@ -24,6 +24,12 @@ export const updates: UpdatesOf<typeof AboutShape> = {
     model.asking || model.persisted !== false
       ? {}
       : { model: { asking: true, refused: false }, command: keep({}) },
+  UpdateCheckAsked: (_, { data }) =>
+    idle(data.installed.value) ? { command: checkForUpdate({}) } : {},
+  UpdateAsked: (_, { data }) =>
+    idle(data.installed.value) && data.installed.value?.newer !== null
+      ? { command: updateNow({}) }
+      : {},
   PersistedKnown: ({ persisted }) => ({ model: { persisted } }),
   KeepAnswered: ({ granted }) => ({
     model: { asking: false, persisted: granted, refused: !granted },

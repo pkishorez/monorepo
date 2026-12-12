@@ -1,5 +1,7 @@
 # An app keeps its own code, and the Hub has it kept before it is opened
 
+Replaced by ADR 0061 in Connect's phone apps; it stands for the Browser.
+
 Replaces ADR 0053. Changes how ADR 0047 and ADR 0048 keep `ui.mjs` and
 `ui.css`.
 

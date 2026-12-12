@@ -23,6 +23,11 @@ const starts = control('PluginGetsReady', {
 
 const shows = (page: Seen) => page._tag === 'Shown';
 
+const keptOf = (page: Seen) =>
+  page.children.about?.data?.installed?.value ?? null;
+
+const keptVersion = (page: Seen) => keptOf(page)?.version ?? null;
+
 const blank = (page: Seen) => page._tag === 'Blank';
 
 export const oneStories = (Page: Page) => {
@@ -65,6 +70,25 @@ export const oneStories = (Page: Page) => {
                   ],
                   expect: (page) =>
                     page.children.about?.model.confirming === false,
+                }),
+                story('runs from a page this phone downloaded', {
+                  steps: [control('OpensOnPhone', { version: '1.2.0' })],
+                  expect: (page) => keptVersion(page) === '1.2.0',
+                  next: [
+                    story('checks for updates while its door serves 1.3.0', {
+                      steps: [
+                        control('DoorServesVersion', { version: '1.3.0' }),
+                        story.send('about', { _tag: 'UpdateCheckAsked' }),
+                      ],
+                      expect: (page) => keptOf(page)?.newer === '1.3.0',
+                      next: [
+                        story('updates now', {
+                          steps: [story.send('about', { _tag: 'UpdateAsked' })],
+                          expect: (page) => keptVersion(page) === '1.3.0',
+                        }),
+                      ],
+                    }),
+                  ],
                 }),
               ],
             }),

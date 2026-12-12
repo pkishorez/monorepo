@@ -39,6 +39,7 @@
     "@kestack/plugin-background-download": "workspace:*",
     "@kestack/plugin-haptics": "workspace:*",
     "@kestack/plugin-live-status": "workspace:*",
+    "@kestack/plugin-local-pages": "workspace:*",
     "@kestack/plugin-notifications": "workspace:*",
     "@kestack/plugin-share-target": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",

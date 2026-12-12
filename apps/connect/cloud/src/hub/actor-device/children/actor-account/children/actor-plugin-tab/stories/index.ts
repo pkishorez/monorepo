@@ -115,3 +115,54 @@ export const brokenStories = [
     ],
   }),
 ];
+
+const download = (state: 'works' | 'slow' | 'fails') =>
+  Story.control('pages', 'SetDownload', { download: state });
+
+const NEWER = '1.1.0';
+
+const keeps = (version: string) => (tab: Seen) =>
+  tab._tag === 'Loading' &&
+  decodeURIComponent(tab.state.url).includes(`Version ${version}`);
+
+export const phoneStories = [
+  story('its page is still downloading', {
+    expect: is('Installing'),
+    next: [
+      story('the download ends, and its page draws', {
+        steps: [download('works'), draws],
+        expect: is('Shown'),
+        next: [
+          story(
+            'its Computer takes a new Version, and the phone downloads it',
+            {
+              steps: [
+                Story.control('pages', 'DoorServes', {
+                  app: APP,
+                  version: NEWER,
+                }),
+                Story.control('cloud', 'TakeVersion', {
+                  email: 'ada@kestack.test',
+                  computer: 'Ada-MacBook',
+                  plugin: APP,
+                  version: NEWER,
+                }),
+              ],
+              expect: keeps(NEWER),
+            },
+          ),
+        ],
+      }),
+      story('the download fails', {
+        steps: [download('fails')],
+        expect: is('NotInstalled'),
+        next: [
+          story('the network comes back, and tries again', {
+            steps: [download('works'), story.send({ _tag: 'Retried' })],
+            expect: keeps('1.0.0'),
+          }),
+        ],
+      }),
+    ],
+  }),
+];

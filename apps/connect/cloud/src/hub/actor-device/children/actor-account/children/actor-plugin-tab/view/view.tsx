@@ -37,7 +37,10 @@ export function Body(self: ViewPropsOf<typeof PluginTabShape>) {
     );
   return (
     <div className="grid min-h-0 flex-1 place-items-center">
-      <Opening title={props.title} />
+      <Opening
+        title={props.title}
+        doing={self._tag === 'Installing' ? 'Downloading' : 'Opening'}
+      />
     </div>
   );
 }

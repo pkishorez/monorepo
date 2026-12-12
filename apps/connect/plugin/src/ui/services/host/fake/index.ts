@@ -3,6 +3,7 @@ import {
   type DownloadPiece,
   HostRefused,
   type HostState,
+  type InstalledPage,
   type Insets,
   type PhoneDownload,
   type PhoneOffers,
@@ -17,6 +18,17 @@ const noDoor: DoorFetch = async (path) =>
   Response.json(
     { why: `The fake host has no door for ${path}.` },
     { status: 503 },
+  );
+
+const askedOf = (
+  state: SubscriptionRef.SubscriptionRef<HostState>,
+  asked: Array<'check' | 'update'>,
+  what: 'check' | 'update',
+) =>
+  Effect.flatMap(SubscriptionRef.get(state), (now) =>
+    (now.installed ?? null) === null
+      ? Effect.fail(new HostRefused({ why: 'No page is installed here' }))
+      : Effect.sync(() => void asked.push(what)),
   );
 
 export const fakeHost = (
@@ -35,6 +47,7 @@ export const fakeHost = (
       offers,
       downloads: [],
       links: [],
+      installed: options.installed ?? null,
     }),
   );
   const felt: Array<Touch> = [];
@@ -42,6 +55,7 @@ export const fakeHost = (
   const taken: Array<string> = [];
   const fills: Array<boolean> = [];
   const removed: Array<string> = [];
+  const asked: Array<'check' | 'update'> = [];
   let readyCount = 0;
   let shared = 0;
 
@@ -52,6 +66,9 @@ export const fakeHost = (
       taken,
       fills,
       removed,
+      asked,
+      setInstalled: (installed) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, installed })),
       readied: () => readyCount,
       share: (url) =>
         SubscriptionRef.update(state, (now) => ({
@@ -124,6 +141,12 @@ export const fakeHost = (
               downloads: now.downloads.filter((each) => each.id !== id),
             })),
           ),
+        installed: SubscriptionRef.changes(state).pipe(
+          Stream.map((now) => now.installed ?? null),
+          Stream.changes,
+        ),
+        checkForUpdate: askedOf(state, asked, 'check'),
+        updateNow: askedOf(state, asked, 'update'),
       }),
     ),
   };
@@ -139,6 +162,10 @@ export interface FakeHost {
   readonly setInsets: (insets: Insets) => Effect.Effect<void>;
   readonly setDownload: (download: PhoneDownload) => Effect.Effect<void>;
   readonly removed: ReadonlyArray<string>;
+  readonly asked: ReadonlyArray<'check' | 'update'>;
+  readonly setInstalled: (
+    installed: InstalledPage | null,
+  ) => Effect.Effect<void>;
 }
 
 export interface FakeHostOptions {
@@ -147,6 +174,7 @@ export interface FakeHostOptions {
   readonly page?: PageAt | null;
   readonly offers?: Partial<PhoneOffers>;
   readonly insets?: Insets;
+  readonly installed?: InstalledPage | null;
   readonly onDownload?: (input: {
     readonly id: string;
     readonly url: string;

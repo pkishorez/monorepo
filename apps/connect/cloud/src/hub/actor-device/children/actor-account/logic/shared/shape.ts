@@ -153,7 +153,7 @@ export const SETTINGS_TAB = 'settings';
 export const AccountShape = Actor.define('Account', {
   description:
     'Everything of one Account the Hub shows: its Computers, a tab per app on its list with the app’s own page, and Settings, kept on this browser so they show offline',
-  requires: [Cloud, Listing, Network, Phone],
+  requires: [Cloud, Listing, Network, Phone, Pages],
   input: Schema.Struct({ id: Schema.String }),
   props: People,
   model: Schema.Struct({
@@ -169,6 +169,7 @@ export const AccountShape = Actor.define('Account', {
     plugins: ListedPlugins.result,
     tab: LastTab.result,
     online: { schema: Schema.Boolean, initial: true },
+    local: { schema: Schema.Boolean, initial: false },
     shared: { schema: Schema.Array(SharedLink), initial: [] },
   },
   message: {

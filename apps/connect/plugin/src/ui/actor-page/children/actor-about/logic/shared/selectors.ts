@@ -110,3 +110,46 @@ export const totalOf = ({ data }: Data): string | null => {
   if (kept === null) return null;
   return kept._tag === 'Unmeasured' ? 'Unknown' : bytesText(kept.total);
 };
+
+type Installed = Data['data']['installed']['value'];
+
+export const idle = (installed: Installed): boolean =>
+  installed !== null && installed.busy === null;
+
+export interface InstalledFact extends Fact {
+  readonly action: 'check' | 'update' | null;
+}
+
+const dayOf = (at: number) =>
+  new Date(at).toLocaleDateString('en', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+
+const captionOf = (installed: NonNullable<Installed>): string => {
+  if (installed.busy === 'checking') return 'Checking for updates…';
+  if (installed.busy === 'updating')
+    return installed.newer === null
+      ? 'Updating…'
+      : `Updating to ${installed.newer}…`;
+  if (installed.failed !== null) return installed.failed;
+  if (installed.newer !== null) return `Version ${installed.newer} is ready`;
+  return `Installed ${dayOf(installed.installedAt)}`;
+};
+
+export const installedOf = ({ data }: Data): InstalledFact | null => {
+  const installed = data.installed.value;
+  if (installed === null) return null;
+  return {
+    title: `Version ${installed.version}`,
+    caption: captionOf(installed),
+    busy: installed.busy !== null,
+    action:
+      installed.busy !== null
+        ? null
+        : installed.newer === null
+          ? 'check'
+          : 'update',
+  };
+};

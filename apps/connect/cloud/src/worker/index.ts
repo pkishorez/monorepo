@@ -7,6 +7,7 @@ import {
   makeD1SQLite,
 } from '@kestack/std-toolkit/db/sqlite/d1';
 import type { AuthInfo } from '@kestack/connect-protocol/heartbeat';
+import type { BundleFile } from '@kestack/connect-protocol/forward';
 import {
   allowsOrigin,
   pageOfHost,
@@ -14,6 +15,8 @@ import {
 } from '@kestack/connect-protocol/forward';
 import { MCP_PATH } from '@kestack/connect-protocol/heartbeat';
 import { apiOver } from './api/index.js';
+import { hubBundleOver } from './hub-bundle/index.js';
+import { fromPhone, phoneOriginOf } from './phone.js';
 import { cloudTable, storeOver } from './db/index.js';
 import { HUB_LIVE_PATH } from '@kestack/connect-protocol/live';
 import {
@@ -27,6 +30,8 @@ import {
 export { cloudTable };
 
 const notFound = () => new Response('Not found', { status: 404 });
+
+const APP_SHELL_PATH = '/_kabuki/shell';
 
 export const serveOver = (options: ServeOptions) => {
   const table = SQLite.bind(cloudTable, {
@@ -70,24 +75,43 @@ export const serveOver = (options: ServeOptions) => {
     fetch: fetched,
     now,
   });
+  const hubBundle = hubBundleOver({
+    files: options.hub?.files ?? [],
+    file: options.hub?.file ?? (() => Promise.resolve(null)),
+  });
   const allowed = allowsOrigin(options.origins);
+  const answer =
+    (hub: Hub) =>
+    (request: Request): Promise<Response> => {
+      const url = new URL(request.url);
+      const pathname = url.pathname.replace(/\/+$/, '');
+      const page = pageOfHost(url.hostname);
+      if (page !== null)
+        return page.stage !== options.stage || !allowed(url.origin)
+          ? Promise.resolve(notFound())
+          : door(request, page);
+      if (pathname.startsWith(HUB_LIVE_PATH)) return hubLive(request);
+      return Promise.resolve(
+        api(request) ??
+          hubBundle(request, () =>
+            hub(new Request(new URL(APP_SHELL_PATH, request.url))),
+          ) ??
+          hub(request),
+      );
+    };
   return (request: Request, hub: Hub = () => Promise.resolve(notFound())) => {
     const url = new URL(request.url);
-    const pathname = url.pathname.replace(/\/+$/, '');
-    const page = pageOfHost(url.hostname);
-    if (page !== null)
-      return page.stage !== options.stage || !allowed(url.origin)
-        ? Promise.resolve(notFound())
-        : door(request, page);
     const place = placeOfConnect(url.hostname);
     if (
       place !== null &&
       place.stage === options.stage &&
-      pathname === MCP_PATH
+      url.pathname.replace(/\/+$/, '') === MCP_PATH
     )
       return mcp(request);
-    if (pathname.startsWith(HUB_LIVE_PATH)) return hubLive(request);
-    return Promise.resolve(api(request) ?? hub(request));
+    const phone = phoneOriginOf(request);
+    return phone === null
+      ? answer(hub)(request)
+      : fromPhone(request, phone, answer(hub));
   };
 };
 
@@ -98,6 +122,7 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
   readonly stage: string | null;
   readonly minCli?: string;
   readonly linkKey: string;
+  readonly hub?: HubFiles;
 }) => {
   const { auth: authOptions, database, ...rest } = options;
   return serveOver({
@@ -120,6 +145,12 @@ export interface ServeOptions {
   readonly linkKey: string;
   readonly fetch?: typeof globalThis.fetch;
   readonly now?: () => number;
+  readonly hub?: HubFiles;
+}
+
+export interface HubFiles {
+  readonly files: ReadonlyArray<BundleFile>;
+  readonly file: (path: string, request: Request) => Promise<Response | null>;
 }
 
 export type Hub = (request: Request) => Promise<Response>;

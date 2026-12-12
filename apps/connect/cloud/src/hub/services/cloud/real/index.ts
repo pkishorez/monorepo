@@ -26,6 +26,8 @@ import {
   type Plugin,
   Refused,
 } from '../contract/index.ts';
+import { Place } from '../../place/contract/index.ts';
+import { SignIns } from '../../sign-ins/contract/index.ts';
 
 const AWAIT_EVERY = '5 seconds';
 
@@ -73,8 +75,6 @@ const pinned = (protocol: Layer.Layer<RpcClient.Protocol>) =>
 
 const as = (account: string) => ({ headers: { [ACCOUNT]: account } });
 
-const origin = () => (typeof location === 'undefined' ? '' : location.origin);
-
 type Listed = Extract<Listing, { _tag: 'Listed' }>;
 
 const sameListing = (one: Listing, other: Listing) =>
@@ -89,7 +89,7 @@ const computerOf = (connection: Connection, now: number): Computer => ({
   lastSeen: connection.lastSeen,
   outdated: connection.outdated,
   plugins: connection.plugins.map(
-    ({ plugin, title, on, runner, running, status, update, takesLinks }) => ({
+    ({
       plugin,
       title,
       on,
@@ -98,6 +98,17 @@ const computerOf = (connection: Connection, now: number): Computer => ({
       status,
       update,
       takesLinks,
+      version,
+    }) => ({
+      plugin,
+      title,
+      on,
+      runner,
+      running,
+      status,
+      update,
+      takesLinks,
+      version,
     }),
   ),
 });
@@ -144,13 +155,23 @@ const refused =
   <A, E extends Problem, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.mapError(effect, (error) => new Refused({ reason: reason(error) }));
 
-const lineTo = (computer: string) => (signal: AbortSignal) =>
-  fetch(`${origin()}${HUB_LIVE_PATH}${encodeURIComponent(computer)}`, {
-    method: 'POST',
-    credentials: 'include',
-    cache: 'no-store',
-    signal,
-  });
+const lineTo =
+  (
+    connect: string,
+    bearer: Effect.Effect<string | null>,
+  ): ((computer: string) => (signal: AbortSignal) => Promise<Response>) =>
+  (computer) =>
+  async (signal) => {
+    const token = await Effect.runPromise(bearer);
+    return fetch(`${connect}${HUB_LIVE_PATH}${encodeURIComponent(computer)}`, {
+      method: 'POST',
+      cache: 'no-store',
+      signal,
+      ...(token === null
+        ? { credentials: 'include' }
+        : { headers: { authorization: `Bearer ${token}` } }),
+    });
+  };
 
 const shownLive = (computer: Computer, live: Live | undefined): Computer => {
   if (live?._tag === 'Down') return { ...computer, online: false };
@@ -173,6 +194,7 @@ const shownLive = (computer: Computer, live: Live | undefined): Computer => {
             status: now.status,
             update: now.update,
             takesLinks: now.takesLinks === true,
+            version: now.version || plugin.version,
           };
     }),
   };
@@ -210,6 +232,8 @@ export const cloudLayer = Layer.effect(
   Effect.gen(function* () {
     const cloud = yield* versionedClient(HubApi);
     const sight = yield* sightHere;
+    const { connect } = yield* Place;
+    const signIns = yield* SignIns;
     const listed = (account: string) =>
       cloud.Listing(undefined, as(account)).pipe(
         Effect.map(({ computers, plugins }) => ({
@@ -227,7 +251,7 @@ export const cloudLayer = Layer.effect(
           ask: listed(account),
           computers: ({ computers }) => computers.map(({ id }) => id),
           isStale,
-          open: lineTo,
+          open: lineTo(connect, signIns.bearer(account)),
           sight,
         }),
     });
@@ -316,5 +340,11 @@ export const cloudLayer = Layer.effect(
     });
   }),
 ).pipe(
-  Layer.provide(pinned(client(HubApi, { url: `${origin()}${HUB_PATH}` }))),
+  Layer.provide(
+    Layer.unwrap(
+      Effect.map(Place, ({ connect }) =>
+        pinned(client(HubApi, { url: `${connect}${HUB_PATH}` })),
+      ),
+    ),
+  ),
 );

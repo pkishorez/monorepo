@@ -84,6 +84,13 @@ _Avoid_: cache, snapshot
 A Plugin door an account opened from this Hub, kept in `connect:doors` with the Plans it is still owed. The Hub sends a door a Plan only from a fresh Listing, never offline, and names in it only the accounts that opened that door. A door told to keep no account is forgotten.
 _Avoid_: visited plugin, door list
 
+**Installed page**:
+On the phone, a Plugin UI the Hub had the phone app download before it frames
+it, one per Plugin: its Version and when it was installed. A Plugin tab shows
+"Downloading" until it is there, and installs the next Version by itself when
+a Computer takes one. At most three Plugin frames stay mounted.
+_Avoid_: cached page, offline copy
+
 **Kept on this device**:
 What the Hub keeps in this browser, measured for Settings' Device tab: `connect:device` (who is signed in, and the last), `connect:doors` (the Known doors) and each account's Listing, beside the browser's estimate and whether it keeps them for good. Clearing it deletes every Listing and reloads; `connect:device` and `connect:doors` stay, so a later sign-out still tidies each app. Each app's own data is cleared from its own About.
 _Avoid_: cache size, quota

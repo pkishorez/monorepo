@@ -12,6 +12,7 @@ import {
 } from '@kestack/connect-protocol/frame';
 import { client as portClient } from '@kestack/rpc-toolkit/rpc/message-port';
 import { Framed } from '../../../actor-device/children/actor-account/children/actor-plugin-tab/view/framed.tsx';
+import { type Kept, PageRefused, Pages } from '../../pages/contract/index.ts';
 import { Phone } from '../../phone/contract/index.ts';
 import { Frames } from '../contract/index.ts';
 import { framesLayer } from '../real/index.ts';
@@ -44,14 +45,14 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const draw = () => {
+const draw = (url = `${ORIGIN}/`) => {
   const host = document.createElement('div');
   document.body.appendChild(host);
   const root = createRoot(host);
   act(() =>
     root.render(
       <Framed
-        url={`${ORIGIN}/`}
+        url={url}
         title="Todos"
         at={AT}
         ready={false}
@@ -109,7 +110,44 @@ const quietPhone = Layer.succeed(
   }),
 );
 
-const testLayer = framesLayer.pipe(Layer.provide(quietPhone));
+const pagesOf = (local: boolean, kept: Kept | null = null) =>
+  Layer.succeed(
+    Pages,
+    Pages.of({
+      url: () => Effect.succeed(null),
+      back: Effect.succeed(null),
+      open: () => Effect.void,
+      local: Effect.succeed(local),
+      page: (plugin) => ({ stage: null, plugin, zone: 'kishore.test' }),
+      prepare: () => Effect.fail(new PageRefused({ why: 'unused' })),
+      update: () =>
+        Effect.succeed({
+          url: `${LOCAL}?connect-version=2`,
+          version: '2',
+          installedAt: 2,
+        }),
+      check: () => Effect.succeed('2'),
+      kept: () => Stream.make(kept),
+      relay: (at, asked) =>
+        Stream.make(
+          {
+            _tag: 'Head' as const,
+            status: 200,
+            headers: { 'x-plugin': at.plugin },
+          },
+          {
+            _tag: 'Bytes' as const,
+            bytes: Uint8Array.from(new TextEncoder().encode(asked.path)),
+          },
+        ),
+    }),
+  );
+
+const LOCAL = 'kestack-page://todos/';
+
+const testLayer = framesLayer.pipe(
+  Layer.provide(Layer.merge(quietPhone, pagesOf(false))),
+);
 
 it('connects a MessagePort from the app’s own frame and runs HostRpc over it', async () => {
   const page = draw();
@@ -175,5 +213,84 @@ it('hears boot failure from the app’s frame and ignores strangers', async () =
   ).pipe(Effect.provide(testLayer), Effect.runPromise);
   expect([...events]).toEqual([{ _tag: 'Failed', why: 'no bundle' }]);
   expect(typeof resized).toBe('function');
+  page.done();
+});
+
+it('relays a Local page’s calls to its door, tells it which Plugin it is, and updates it when asked', async () => {
+  const page = draw(`${LOCAL}?connect-version=1`);
+  page.sized(700);
+  const channel = new MessageChannel();
+  const result = await Effect.scoped(
+    Effect.gen(function* () {
+      const frames = yield* Frames;
+      const listening = yield* Effect.forkChild(
+        frames.events(AT).pipe(Stream.take(2), Stream.runCollect),
+      );
+      yield* Effect.sleep('10 millis');
+      page.say({ _tag: FRAME_CONNECT }, 'kestack-page://todos', [
+        channel.port2,
+      ]);
+      const clientContext = yield* Layer.build(
+        portClient(HostRpc, channel.port1),
+      );
+      const rpc = yield* RpcClient.make(HostRpc).pipe(
+        Effect.provideContext(clientContext),
+      );
+      const [state] = yield* rpc
+        .Watch()
+        .pipe(Stream.take(1), Stream.runCollect);
+      const parts = yield* rpc
+        .Fetch({ method: 'GET', path: '/connect/computers', headers: {} })
+        .pipe(Stream.runCollect);
+      yield* rpc.CheckForUpdate();
+      const [checked] = yield* rpc
+        .Watch()
+        .pipe(Stream.take(1), Stream.runCollect);
+      yield* rpc.UpdateNow();
+      const events = yield* Fiber.join(listening);
+      return { state, parts: [...parts], checked, events: [...events] };
+    }),
+  ).pipe(
+    Effect.provide(
+      framesLayer.pipe(
+        Layer.provide(
+          Layer.merge(
+            quietPhone,
+            pagesOf(true, {
+              url: `${LOCAL}?connect-version=1`,
+              version: '1',
+              installedAt: 1,
+            }),
+          ),
+        ),
+      ),
+    ),
+    Effect.runPromise,
+  );
+  expect(result.state).toMatchObject({
+    page: { stage: null, plugin: 'todos', zone: 'kishore.test' },
+    calls: 'relay',
+    installed: {
+      version: '1',
+      installedAt: 1,
+      newer: null,
+      busy: null,
+      failed: null,
+    },
+  });
+  expect(result.parts).toEqual([
+    { _tag: 'Head', status: 200, headers: { 'x-plugin': 'todos' } },
+    {
+      _tag: 'Bytes',
+      bytes: Uint8Array.from(new TextEncoder().encode('/connect/computers')),
+    },
+  ]);
+  expect(result.checked?.installed?.newer).toBe('2');
+  expect(result.events).toEqual([
+    { _tag: 'Connected' },
+    { _tag: 'Updated', url: `${LOCAL}?connect-version=2` },
+  ]);
+  channel.port1.close();
+  channel.port2.close();
   page.done();
 });

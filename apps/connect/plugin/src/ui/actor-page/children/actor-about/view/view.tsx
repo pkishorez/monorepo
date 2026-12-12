@@ -5,6 +5,7 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import {
   type AboutShape,
+  installedOf,
   keptRowsOf,
   totalOf,
   versionOf,
@@ -102,6 +103,35 @@ function Confirm({ self }: { readonly self: BodyProps }) {
   );
 }
 
+function Version({ self }: { readonly self: BodyProps }) {
+  const installed = installedOf(self);
+  const version = installed ?? versionOf(self);
+  const action = installed?.action ?? null;
+  return (
+    <Row
+      title={version.title}
+      caption={version.caption}
+      end={
+        version.busy ? (
+          <Spinner aria-hidden />
+        ) : action === 'update' ? (
+          <Button size="sm" onClick={() => self.send({ _tag: 'UpdateAsked' })}>
+            Update now
+          </Button>
+        ) : action === 'check' ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => self.send({ _tag: 'UpdateCheckAsked' })}
+          >
+            Check for updates
+          </Button>
+        ) : undefined
+      }
+    />
+  );
+}
+
 export function Body(self: BodyProps) {
   const opener = useRef<HTMLButtonElement>(null);
   const asked = useRef(false);
@@ -111,15 +141,10 @@ export function Body(self: BodyProps) {
     asked.current = confirming;
   }, [confirming]);
   if (confirming) return <Confirm self={self} />;
-  const version = versionOf(self);
   return (
     <>
       <ul aria-label={`About ${self.props.title}`}>
-        <Row
-          title={version.title}
-          caption={version.caption}
-          end={version.busy ? <Spinner aria-hidden /> : undefined}
-        />
+        <Version self={self} />
         <Row
           title={`Saved on this ${self.props.device}`}
           caption="Opens offline"

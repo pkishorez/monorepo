@@ -18,9 +18,7 @@ export const init: InitOf<typeof AccountShape> = ({ id }) => ({
 
 const shown = (model: Model, tab: string) => ({
   tab,
-  visited: model.visited.includes(tab)
-    ? model.visited
-    : [...model.visited, tab],
+  visited: [...model.visited.filter((each) => each !== tab), tab],
 });
 
 export const updates: UpdatesOf<typeof AccountShape> = {

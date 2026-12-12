@@ -123,6 +123,8 @@ const hubOf = (
     Download: () => Effect.fail(new HostRefused({ why: 'none' })),
     ReadDownload: () => Effect.fail(new HostRefused({ why: 'none' })),
     RemoveDownload: () => Effect.void,
+    CheckForUpdate: () => Effect.void,
+    UpdateNow: () => Effect.void,
     TakeLink: () => Effect.void,
     Fetch: ({ method, path, headers, body }) =>
       Stream.unwrap(

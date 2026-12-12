@@ -12,6 +12,7 @@ import {
 } from '@kestack/connect-protocol/heartbeat';
 import { HUB_PATH, HubApi } from '@kestack/connect-protocol/hub';
 import { allowsOrigin, pageOfHost } from '@kestack/connect-protocol/forward';
+import { isHubOnPhone } from '@kestack/connect-protocol/frame';
 import { heartbeatHandlers } from './heartbeat.js';
 import { hubHandlers } from './hub.js';
 import type { ApiStore, Nudge, Restart } from './store.js';
@@ -74,6 +75,7 @@ export const apiOver = (options: ApiOptions) => {
 
   const hubCall = async (request: Request) => {
     const origin = request.headers.get('origin');
+    if (origin !== null && isHubOnPhone(origin)) return hub(request);
     if (origin !== null && (!allowed(origin) || isPageOrigin(origin)))
       return forbidden({ vary: 'Origin' });
     const cors: Record<string, string> =

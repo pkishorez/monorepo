@@ -6,6 +6,7 @@ import {
 } from '../children/actor-computers/stories/index.ts';
 import {
   brokenStories as tabBroken,
+  phoneStories as phoneTabStories,
   stories as tabStories,
 } from '../children/actor-plugin-tab/stories/index.ts';
 import {
@@ -340,6 +341,14 @@ export const slowDoorStories = [
     steps: [tab('plugin:todos')],
     expect: listed(showing('plugin:todos')),
     next: [story.child('tabs', 'plugin:todos', tabStories)],
+  }),
+];
+
+export const phoneStories = [
+  story('opens Todos', {
+    steps: [tab('plugin:todos')],
+    expect: listed(showing('plugin:todos')),
+    next: [story.child('tabs', 'plugin:todos', phoneTabStories)],
   }),
 ];
 

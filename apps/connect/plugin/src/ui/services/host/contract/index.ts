@@ -4,6 +4,7 @@ import type {
   DownloadPiece,
   HostRefused,
   HostState,
+  InstalledPage,
   PhoneDownload,
   PhoneOffers,
   SharedLink,
@@ -46,4 +47,7 @@ export interface HostService {
     readonly length: number;
   }) => Effect.Effect<DownloadPiece, HostRefused>;
   readonly removeDownload: (id: string) => Effect.Effect<void>;
+  readonly installed: Stream.Stream<InstalledPage | null>;
+  readonly checkForUpdate: Effect.Effect<void, HostRefused>;
+  readonly updateNow: Effect.Effect<void, HostRefused>;
 }

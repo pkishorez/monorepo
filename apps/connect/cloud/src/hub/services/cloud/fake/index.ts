@@ -39,6 +39,7 @@ const FakeRun = Schema.Struct({
   line: Schema.NullOr(Schema.String),
   update: Schema.NullOr(Schema.String),
   missing: Schema.NullOr(Schema.String),
+  version: Schema.String,
 });
 type FakeRun = typeof FakeRun.Type;
 
@@ -56,6 +57,8 @@ type FakeComputer = typeof FakeComputer.Type;
 const FakeAdded = Schema.Struct({ name: Schema.String, source: Schema.String });
 
 const Answering = Schema.Literals(['answering', 'slow', 'unreachable']);
+
+const FIRST_VERSION = '1.0.0';
 
 const Pace = Schema.Literals(['quick', 'held']);
 type Pace = typeof Pace.Type;
@@ -100,6 +103,7 @@ const runOf = (plugin: string, pace: Pace, online: boolean): FakeRun => ({
   line: null,
   update: null,
   missing: null,
+  version: FIRST_VERSION,
 });
 
 const onAccount = (
@@ -251,6 +255,7 @@ const listingOf = (now: CloudFakeState, account: string): Listing =>
             status: run.on ? listedStatus(run) : null,
             update: run.update,
             takesLinks: TAKES_LINKS.includes(run.plugin),
+            version: run.version,
           })),
         })),
       };
@@ -548,6 +553,24 @@ export const cloud = Fake.make({
         onAccount(state, email, (now, account) =>
           onComputer(now, account, idOf(computer), (found) =>
             onRun(found, plugin, (run) => ({ ...run, update })),
+          ),
+        ),
+    ),
+    TakeVersion: Fake.control(
+      CloudFakeState,
+      Schema.Struct({
+        email: Schema.String,
+        computer: Schema.String,
+        plugin: Schema.String,
+        version: Schema.String,
+      }).annotate({
+        description:
+          'The CLI on a Computer takes a new Version of an app and reports it on its live line, so its door serves that Version’s page.',
+      }),
+      ({ email, computer, plugin, version }, state) =>
+        onAccount(state, email, (now, account) =>
+          onComputer(now, account, idOf(computer), (found) =>
+            onRun(found, plugin, (run) => ({ ...run, version })),
           ),
         ),
     ),

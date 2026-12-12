@@ -71,6 +71,15 @@ export type HostPage = typeof HostPage.Type;
 export const Calls = Schema.Literals(['direct', 'relay']);
 export type Calls = typeof Calls.Type;
 
+export const InstalledPage = Schema.Struct({
+  version: Schema.String,
+  installedAt: Schema.Finite,
+  newer: Schema.NullOr(Schema.String),
+  busy: Schema.NullOr(Schema.Literals(['checking', 'updating'])),
+  failed: Schema.NullOr(Schema.String),
+});
+export type InstalledPage = typeof InstalledPage.Type;
+
 export const HostState = Schema.Struct({
   insets: Insets,
   offers: PhoneOffers,
@@ -78,6 +87,7 @@ export const HostState = Schema.Struct({
   links: Schema.Array(SharedLink),
   page: Schema.optionalKey(Schema.NullOr(HostPage)),
   calls: Schema.optionalKey(Calls),
+  installed: Schema.optionalKey(Schema.NullOr(InstalledPage)),
 });
 export type HostState = typeof HostState.Type;
 
@@ -189,5 +199,13 @@ export const HostRpc = RpcGroup.make(
     success: FetchPart,
     error: HostRefused,
     stream: true,
+  }),
+  Rpc.make('CheckForUpdate', {
+    success: Schema.Void,
+    error: HostRefused,
+  }),
+  Rpc.make('UpdateNow', {
+    success: Schema.Void,
+    error: HostRefused,
   }),
 );

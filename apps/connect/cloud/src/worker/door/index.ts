@@ -23,6 +23,7 @@ import {
   UI_PATH,
   UI_VERSION_HEADER,
 } from '@kestack/connect-protocol/forward';
+import { isHubOnPhone } from '@kestack/connect-protocol/frame';
 import { LIVE_PATH } from '@kestack/connect-protocol/live';
 import { statusOf } from '@kestack/connect-protocol/heartbeat';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
@@ -74,9 +75,12 @@ const doorOf = (rest: string): Door =>
 
 const reads = (method: string) => method === 'GET' || method === 'HEAD';
 
+const ownOrHub = (origin: string, url: URL) =>
+  origin === url.origin || isHubOnPhone(origin);
+
 const fromItself = (request: Request, url: URL) => {
   const origin = request.headers.get('origin');
-  return origin === null ? reads(request.method) : origin === url.origin;
+  return origin === null ? reads(request.method) : ownOrHub(origin, url);
 };
 
 const decodeAsked = Schema.decodeUnknownOption(
@@ -484,7 +488,8 @@ export const doorOver = (options: DoorOptions) => {
             headers: { allow: 'POST' },
           }),
         );
-      if (request.headers.get('origin') !== url.origin)
+      const origin = request.headers.get('origin');
+      if (origin === null || !ownOrHub(origin, url))
         return Effect.succeed(
           problem(403, 'NotThisPlugin', 'Only this Plugin may ask for a link.'),
         );

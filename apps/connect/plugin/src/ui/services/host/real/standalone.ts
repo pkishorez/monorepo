@@ -44,5 +44,8 @@ export const standaloneHost = (onReady?: () => void): Layer.Layer<Host> =>
       download: () => notFramed,
       readDownload: () => notFramed,
       removeDownload: () => Effect.void,
+      installed: Stream.make(null),
+      checkForUpdate: notFramed,
+      updateNow: notFramed,
     }),
   );
