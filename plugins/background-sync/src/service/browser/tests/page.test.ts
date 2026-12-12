@@ -1,5 +1,5 @@
 import { IDBFactory } from 'fake-indexeddb';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Job } from '../../../contract/index.ts';
 import { fakeFetch } from '../outbox/tests/fakes.ts';
 import type { PageEnv, Registration } from '../browser.ts';
@@ -101,15 +101,21 @@ describe('without SyncManager', () => {
   });
 
   it('sets no retry timer while offline, so it does not spin', async () => {
-    const page = fakePage();
-    page.goOffline();
-    const plugin = new BackgroundSyncWeb(page.env);
-    await plugin.enqueue({ id: 'a', url: url('a') });
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    const settled = page.checks();
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(page.checks()).toBe(settled);
-    expect(page.server.calls).toHaveLength(0);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const page = fakePage();
+      page.goOffline();
+      const plugin = new BackgroundSyncWeb(page.env);
+      await plugin.enqueue({ id: 'a', url: url('a') });
+      await plugin.flush();
+      const settled = page.checks();
+      expect(vi.getTimerCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(page.checks()).toBe(settled);
+      expect(page.server.calls).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('flush tries a job before its backoff ends', async () => {
