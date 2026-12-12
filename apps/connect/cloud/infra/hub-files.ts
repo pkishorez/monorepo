@@ -79,7 +79,7 @@ export const hubFiles = (): Plugin => {
         );
       return `export default ${JSON.stringify(files ?? [])};\n`;
     },
-    async generateBundle(_options, bundle) {
+    async writeBundle(_options, bundle) {
       if (this.environment.name !== 'client') return;
       const { publicDir, build } = this.environment.config;
       const fromPublic =
