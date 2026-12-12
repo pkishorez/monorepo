@@ -5,7 +5,7 @@ export {
   matches,
   parseConfig,
   presets,
-} from './shared/config/index.ts';
+} from './project/rules/index.ts';
 export {
   checkProject,
   isSource,
@@ -30,9 +30,9 @@ export type {
   Pass,
   PresetName,
   Rules,
-} from './shared/config/index.ts';
-export { type ContractsRule } from './shared/contracts/index.ts';
-export { type ImportsRule } from './shared/imports/index.ts';
+} from './project/rules/index.ts';
+export { type ContractsRule } from './project/rules/contracts/index.ts';
+export { type ImportsRule } from './project/rules/imports/index.ts';
 export type {
   CheckOptions,
   CommentOptions,

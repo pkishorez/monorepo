@@ -8,7 +8,7 @@ import {
   joinPath,
   parentOf,
   relativeTo,
-} from '../tree/index.ts';
+} from '../../../shared/tree/index.ts';
 
 const contractClass =
   /^(Context\.(Service|Reference)|Data\.TaggedError|Schema\.TaggedError(Class)?)\b/;

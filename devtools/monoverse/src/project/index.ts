@@ -1,4 +1,4 @@
-import { configFile } from '../shared/config/index.ts';
+import { configFile } from './rules/index.ts';
 import { joinPath, listTree, parentOf } from '../shared/tree/index.ts';
 import { type PackageReport, checkPackage } from './check.ts';
 import { type CommentReport, checkComments } from './comments.ts';

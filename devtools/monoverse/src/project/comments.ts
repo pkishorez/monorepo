@@ -7,7 +7,7 @@ import {
   isPublished,
   surfaceOf,
 } from '../shared/comments/index.ts';
-import { matches } from '../shared/config/index.ts';
+import { matches } from './rules/index.ts';
 import {
   type Tree,
   joinPath,

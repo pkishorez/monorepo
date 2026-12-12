@@ -4,7 +4,7 @@ import {
   type OpenDoors,
   importMessage,
   judgeImport as judgeThrough,
-} from '../shared/imports/index.ts';
+} from '../project/rules/imports/index.ts';
 
 const judgeImport = (
   tree: Tree,

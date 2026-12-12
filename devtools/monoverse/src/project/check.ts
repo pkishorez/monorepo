@@ -10,14 +10,14 @@ import {
   isChecked,
   matches,
   parseConfig,
-} from '../shared/config/index.ts';
-import { contractFindings } from '../shared/contracts/index.ts';
+} from './rules/index.ts';
+import { contractFindings } from './rules/contracts/index.ts';
 import {
   type OpenDoors,
   importMessage,
   isDoor,
   judgeImport,
-} from '../shared/imports/index.ts';
+} from './rules/imports/index.ts';
 import {
   type Tree,
   isInside,

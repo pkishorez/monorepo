@@ -54,6 +54,9 @@ thing a documentation comment is on. DevTools does not show that check. Why each
 weighed and left off, is in
 [docs/lint-rules.md](docs/lint-rules.md).
 
+How the parts of this package fit together is in
+[docs/story.md](docs/story.md).
+
 ## Install
 
 ```sh

@@ -8,7 +8,7 @@ import {
   ownerThrough,
   parentOf,
   relativeTo,
-} from '../tree/index.ts';
+} from '../../../shared/tree/index.ts';
 
 export const judgeImport = (
   tree: Tree,

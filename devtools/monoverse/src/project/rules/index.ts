@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
-import type { ContractsRule } from '../contracts/index.ts';
-import type { ImportsRule } from '../imports/index.ts';
-import { isInside } from '../tree/index.ts';
+import type { ContractsRule } from './contracts/index.ts';
+import type { ImportsRule } from './imports/index.ts';
+import { isInside } from '../../shared/tree/index.ts';
 
 export const configFile = 'monoverse.json';
 

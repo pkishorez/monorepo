@@ -2,7 +2,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { type Directive, type Statement, parseSync } from 'oxc-parser';
 import { ResolverFactory } from 'oxc-resolver';
-import { type Export, exportsOf } from '../shared/contracts/index.ts';
+import { type Export, exportsOf } from './rules/contracts/index.ts';
 
 export interface Project {
   readonly root: string;
