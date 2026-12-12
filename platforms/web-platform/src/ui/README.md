@@ -1,8 +1,7 @@
 # UI
 
 The Web Platform's UI, rebuilt from first principles: foundations first,
-structure second, beauty third. The UI it replaces is in
-`src/ui-deprecated`, and is deleted once every app has moved over.
+structure second, beauty third.
 
 Every piece is shown working on the docs site, under web-platform.
 
@@ -127,9 +126,8 @@ The lists behind the CSS, for code that draws or checks them, are
 ```
 ui/
   styles.css             what an app on the new UI imports: the fonts, Tailwind and its typography plugin, then the foundations
-  fonts.css              the two families alone, for a page whose Tailwind comes from the deprecated UI
+  fonts.css              the two families alone, for a page that brings its own Tailwind
   composition.md         how components combine into a screen
-  shared/                the surfaces several components draw: the field box, the popup, a popup's row, the sheet
   foundations/
     index.ts             the foundations' one way in
     foundations.css      every generated stylesheet, in order, and where Tailwind finds the components
@@ -141,7 +139,9 @@ ui/
     motion/              the curves, the durations and the spring
     layers/              which thing sits over which: the only z-index values
     cn/                  joins class names, told the text roles and the sizes
+    theme/               the theme a page shows, kept in one cookie, and its script for the head
   components/
+    shared/              the surfaces several components draw: the field box, the popup, a popup's row, the sheet
     button/
       index.ts           the component's one way in
       button.tsx         UI SDK's Button, drawn in the tokens
@@ -150,7 +150,7 @@ ui/
     menu/ context-menu/ command/ copy-button/ tabs/ field/ input/ select/ checkbox/
     radio-group/ switch/ segmented-control/ popover/ dialog/ drawer/
     tooltip/ collapsible/ toast/ spinner/ iframe/ skeleton/ empty/ badge/ kbd/
-    scroll-area/         the same shape, one folder each
+    scroll-area/ resizable/  the same shape, one folder each
   blocks/
     gallery/
       index.ts           the block's one way in
@@ -160,7 +160,7 @@ ui/
       tests/
     code/
       code.tsx           Code: source in a quiet box, highlighted, with a copy button
-      highlight/         how code looks: its box, GitHub's colors, and Lezer cutting it into words
+      shared/            how code looks: its box, GitHub's colors, and Lezer cutting it into words
       diff/              Diff: the lines that changed, as data and drawn a row per line
     markdown/
       markdown.tsx       Markdown: calm prose, a block at a time, its code through Code
@@ -219,6 +219,3 @@ generator is `scripts/generate-css.ts`, outside `src`.
 | `@kestack/web-platform/ui/components/<name>` | One component, such as `button`                                           |
 | `@kestack/web-platform/ui/blocks/<name>`     | One block, such as `gallery`                                              |
 | `@kestack/web-platform/ui/composition.md`    | The composition principles, for the docs site                             |
-
-None of these overlaps an `@kestack/web-platform/ui-deprecated/...` path,
-so both UIs can be imported at once while apps move over.

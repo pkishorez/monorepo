@@ -24,8 +24,9 @@ replaced it and why.
   lists, so they can't drift from the code.
 - **Generated CSS is written the way the formatter writes it,** so
   formatting it on commit changes nothing.
-- **Nothing leaks.** Everything that could clash with the deprecated UI applies
-  only to an element marked `data-ui-theme` and what is inside it. New
+- **Nothing leaks.** Everything that could clash with another stylesheet
+  applies only to an element marked `data-ui-theme` and what is inside it,
+  as it had to while the deprecated UI shared pages with this one. New
   names, such as `text-body`, are global, because nothing else uses them.
 
 ## Colors
@@ -50,7 +51,7 @@ replaced it and why.
   `tokens/themes/`, listed in `themes.ts` in the order a switcher shows
   them, so adding one is a file there and a line in the list.
 - **Themes apply through `data-ui-theme`,** not `.dark` or `data-theme`,
-  which the deprecated UI already sets on `<html>`.
+  which the deprecated UI set on `<html>` while both lived on one page.
 - **No `dark:` in a component.** The theme decides colors through the
   tokens, so a component draws the same classes in every theme.
 - **`dark:` follows the scheme, for an app's own drawing.** Inside any
@@ -143,7 +144,7 @@ replaced it and why.
   blur.
 - **Nothing below 12px;** caption, at 13px, is the smallest. Body is
   16px, the web's default.
-- **Two families: Inter and JetBrains Mono,** the same the deprecated UI uses.
+- **Two families: Inter and JetBrains Mono,** the same the deprecated UI used.
   Roles differ by size and weight, never by a second sans.
 - **Every theme uses the same families.** A theme is colors and corners;
   a font per theme can come later if one needs it.
@@ -191,7 +192,7 @@ replaced it and why.
   `ease-out` is the Emil skill's default for entrances and `ease-in-out`
   its cubic curve. The skill lists no `ease-in`, as it allows one only
   for short exits; ours is the standard cubic one. They apply only inside a marked element,
-  so the deprecated UI keeps Tailwind's own outside it.
+  so a page's own Tailwind keeps its curves outside it.
 
 - **A pressed tab moves its panels on a spring.** The browser's smooth
   scroll keeps its own slow pace, and `ease-out` and `ease-in-out` were
@@ -285,7 +286,7 @@ replaced it and why.
   of it. A control inside a context of its own can't be lifted, and is
   dimmed with the rest: the safe way to fail.
 - **The layers are utilities, not theme values,** so they exist only where
-  a class names them and never reach the deprecated UI's own z-index
+  a class names them and never reach a page's own z-index
   classes.
 - **One order inside a component: a pile.** A component that piles its
   parts, like toasts, isolates itself, and each part gives its place as
@@ -440,5 +441,3 @@ Each waits until components show what they share:
 - **Spacing** beyond Tailwind's 4px steps.
 - **Input:** gestures, keys, device and sound move in from `ui/input`
   when the first component needs them.
-- **Preloading Inter** for an app on the new UI alone. The deprecated UI's
-  `FontPreload` does it for now.
