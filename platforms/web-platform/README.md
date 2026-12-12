@@ -10,7 +10,7 @@ It has five modules, each depending only on the ones before it:
 
 - `ui`: the new UI, foundations first, then components, then blocks; see [src/ui/README.md](./src/ui/README.md).
 - `theme`: the theme a page shows, kept in one cookie for the whole site and followed by every page and frame on it. `theme` is `createTheme` for a React app; `theme/script` is the script alone, for any page.
-- `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
+- `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme` and `ui-deprecated/components/*`.
 - `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras. `pwa/fake` is the New build fake, for fake mode.
 - `recipes/*`: whole features built from `ui-deprecated`: the Account Switcher, Kabuki's Devtools and swipe rows.
 - `app`: putting it together: `app/vite` is the one Vite plugin an app lists, `app/document` the Document it passes to `Start.app`, and `app/alchemy` how it is deployed on its Stages.
@@ -31,11 +31,10 @@ An app's stylesheet imports `@kestack/web-platform/ui-deprecated/theme/global.cs
 - `@kestack/auth-toolkit`: `./recipes/account-switcher` follows its `Accounts`, by the sign-in service's cookie, or over its Sign-in fake.
 - `react`, `react-dom`: every component, Recipe and the Document render with React 19.
 - `@kestack/use-gesture`: the touch gestures `./ui-deprecated/input` passes through, and that swipe rows, the image viewer, the touch layers and the Sidebar, Tab Bar, Gallery and Thumb Picker blocks are built on.
-- `effect` (optional): the PWA subpaths and the diff and source viewers are built on it.
+- `effect` (optional): the PWA subpaths are built on it.
 - `vite` (optional): needed by `./pwa/vite` and `./app/vite`.
 - `@tailwindcss/vite`, `@vitejs/plugin-react` (optional): the Tailwind and React plugins `./app/vite` adds.
 - `alchemy` and `@alchemy.run/cloudflare` (optional): the Cloudflare Website and state `./app/alchemy` deploys with.
-- `use-effect-ts` (optional): runs `./ui-deprecated/viewers/source-explorer`'s loaders inside React.
 - `@kestack/kabuki` (optional): the Start parts `./app/document`'s Document draws, the Start app `./pwa/vite` builds beside, the Actor and View `./recipes/account-switcher` is, and `./pwa/fake`'s Fake, made with its `Fake.make`.
 - `@kestack/std-toolkit` (optional): `OnOutdated`, which `./pwa/fake` serves.
 
@@ -55,7 +54,6 @@ An app's stylesheet imports `@kestack/web-platform/ui-deprecated/theme/global.cs
 | `theme.css`      | The design tokens as Tailwind theme variables; included by `global.css`.                                                  |
 | `sources.css`    | Points Tailwind at the Package's built components, form, Recipes, client and PWA; included by `global.css`.               |
 | `typography.css` | The Tailwind typography plugin; included by `global.css`.                                                                 |
-| `shiki.css`      | Dark-theme colors and diff line marks for highlighted code; included by `global.css`.                                     |
 | `font-inter.css` | Inter and JetBrains Mono as variable fonts, and `Inter Fallback` sized to Inter's metrics; import it beside `global.css`. |
 
 ### `@kestack/web-platform/ui-deprecated/components/*`
@@ -124,55 +122,6 @@ Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-plat
 | `toggle-group`: `ToggleGroup`, `ToggleGroupItem`                                                                                                                                                                                                                                                         | Toggle buttons where one or several are on.                                                    |
 | `toggle`: `Toggle`, `toggleVariants`                                                                                                                                                                                                                                                                     | A button that stays pressed.                                                                   |
 | `tooltip`: `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider`                                                                                                                                                                                                                              | A short hint shown on hover or focus.                                                          |
-
-### `@kestack/web-platform/ui-deprecated/viewers/diff-viewer`
-
-| Export               | What it does                                                                                   |
-| -------------------- | ---------------------------------------------------------------------------------------------- |
-| `DiffViewer`         | Shows one file's diff, side by side or unified; its options can be held by the caller to keep. |
-| `defaultDiffOptions` | The options a diff opens with: split, unwrapped, both sides, folded.                           |
-
-### `@kestack/web-platform/ui-deprecated/viewers/file-tree`
-
-| Export          | What it does                                                    |
-| --------------- | --------------------------------------------------------------- |
-| `FileTree`      | Shows a list of file paths as a tree of folders.                |
-| `expandAll`     | Every folder path in a list of files, to open the whole tree.   |
-| `expandToDepth` | The folder paths no deeper than a given depth.                  |
-| `expandTo`      | The folder paths that lead to one file, to reveal it.           |
-| `toggleSubtree` | Opens or closes one folder together with every folder under it. |
-
-### `@kestack/web-platform/ui-deprecated/viewers/git-changes`
-
-| Export               | What it does                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------ |
-| `ChangeBadge`        | The `new` or `mod` mark for an added or modified item.                               |
-| `ChangesMenu`        | The menu that shows or hides changes and picks the branch they are measured against. |
-| `changeSurfaceClass` | Border classes that mark an added or modified surface.                               |
-| `defaultGitOptions`  | Changes shown, unchanged items kept.                                                 |
-| `uncommittedBaseRef` | The base ref, `HEAD`, that means the working tree's uncommitted changes.             |
-| `rollUpChanges`      | Each owner's change status from the files it owns.                                   |
-| `changedPathsUnder`  | The changed files under one or more path prefixes.                                   |
-
-### `@kestack/web-platform/ui-deprecated/viewers/json`
-
-| Export       | What it does                              |
-| ------------ | ----------------------------------------- |
-| `JsonViewer` | Shows a JSON value as a collapsible view. |
-| `JsonTree`   | Shows a JSON value as an expandable tree. |
-| `JsonEditor` | Edits JSON text in CodeMirror.            |
-
-### `@kestack/web-platform/ui-deprecated/viewers/source-explorer`
-
-| Export           | What it does                                                               |
-| ---------------- | -------------------------------------------------------------------------- |
-| `SourceExplorer` | A dialog that opens one scope's documentation and files, with their diffs. |
-
-### `@kestack/web-platform/ui-deprecated/viewers/source-viewer`
-
-| Export         | What it does                                                       |
-| -------------- | ------------------------------------------------------------------ |
-| `SourceViewer` | Shows highlighted source with line numbers, ranges and diff lines. |
 
 ### `@kestack/web-platform/ui-deprecated/components/hooks/use-element-width`
 

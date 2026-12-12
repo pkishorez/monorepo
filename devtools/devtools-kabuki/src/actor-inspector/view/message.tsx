@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '@kestack/web-platform/ui-deprecated/components/dialog';
 import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
-import { JsonViewer } from '@kestack/web-platform/ui-deprecated/viewers/json';
+import { JsonViewer } from './shared/json/index.ts';
 import { instanceLabel } from '../logic/shared/index.ts';
 import type {
   Effect,

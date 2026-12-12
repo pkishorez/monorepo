@@ -1,4 +1,4 @@
-import type { DiffHunk, DiffLine } from './file-diff';
+import type { DiffHunk, DiffLine } from './file-diff.ts';
 
 export type DiffCell =
   | { readonly kind: 'context' | 'added' | 'removed'; readonly line: DiffLine }
@@ -60,7 +60,6 @@ function alignLines(lines: readonly DiffLine[]): readonly DiffRow[] {
       added.push(lines[index] as DiffLine);
       index += 1;
     }
-    // A lone added run at the start of a block has no removals to pair with.
     if (removed.length === 0 && added.length === 0) {
       index += 1;
       continue;

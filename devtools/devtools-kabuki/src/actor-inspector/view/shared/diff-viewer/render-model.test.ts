@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import type { DiffHunk } from './file-diff';
+import type { DiffHunk } from './file-diff.ts';
 
-import { fullSide } from './render-model';
+import { fullSide } from './render-model.ts';
 
 const hunks: DiffHunk[] = [
   {

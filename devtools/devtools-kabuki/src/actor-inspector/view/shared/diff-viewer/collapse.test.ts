@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import type { DiffRow } from './align';
-import { collapseRows, collapseRuns } from './collapse';
+import type { DiffRow } from './align.ts';
+import { collapseRows, collapseRuns } from './collapse.ts';
 
 function context(line: number): DiffRow {
   const cell = {

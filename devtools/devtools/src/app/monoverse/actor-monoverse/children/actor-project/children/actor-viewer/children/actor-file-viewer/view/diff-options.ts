@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import {
   defaultDiffOptions,
   type DiffOptions,
-} from '@kestack/web-platform/ui-deprecated/viewers/diff-viewer';
+} from '@kestack/devtools-kabuki/viewers/diff-viewer';
 
 const key = 'monoverse:diff-options';
 const initial: DiffOptions = {

@@ -17,40 +17,39 @@ import {
   Rows3,
   WrapText,
 } from 'lucide-react';
-import type { FileDiff } from './file-diff';
+import type { FileDiff } from './file-diff.ts';
 
-import { SourceViewer } from '../source-viewer';
-import { Button } from '#components/button';
+import { SourceViewer } from '../source-viewer/index.ts';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from '#components/dropdown-menu';
-import { useIsMobile } from '#hooks/use-mobile';
-import { Switch } from '#components/switch';
-import { scrollbarStyles } from '#kit/scroll-styles';
-import { cn } from '#kit/class-names';
+} from '@kestack/web-platform/ui-deprecated/components/dropdown-menu';
+import { useIsMobile } from '@kestack/web-platform/ui-deprecated/components/hooks/use-mobile';
+import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
+import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 
-import { collapseRows } from './collapse';
+import { collapseRows } from './collapse.ts';
 import {
   fullSide,
   sideOfRows,
   splitRows,
   unifiedChunks,
   type SideContent,
-} from './render-model';
-import { clearRowHeights, equalizeRowHeights, syncScroll } from './sync-rows';
+} from './render-model.ts';
+import {
+  clearRowHeights,
+  equalizeRowHeights,
+  syncScroll,
+} from './sync-rows.ts';
 
 export type DiffLayout = 'split' | 'unified';
 
 export type PaneMode = 'both' | 'before' | 'after';
 
-/**
- * How a diff is read: split or unified, wrapped or not, which sides show,
- * and whether every folded region opens. A caller that keeps these hands
- * them in with `onOptionsChange`, so they hold from one file to the next.
- */
 export interface DiffOptions {
   readonly layout: DiffLayout;
   readonly wrap: boolean;
@@ -99,20 +98,10 @@ const paneModes: Readonly<
 export interface DiffViewerProps {
   readonly diff: FileDiff;
   readonly defaultLayout?: DiffLayout;
-  /** Controlled options; without them the viewer keeps its own. */
   readonly options?: DiffOptions;
   readonly onOptionsChange?: (options: DiffOptions) => void;
   readonly fallbackContent?: string;
-  /**
-   * Grow to the diff's full height and leave scrolling up and down to the
-   * parent, which may then hold things that stick beside it. The toolbar
-   * sticks to the top.
-   */
   readonly autoHeight?: boolean;
-  /**
-   * Draw the toolbar; without it the caller offers the options itself,
-   * through `options`, and a phone wraps as `options.wrap` says.
-   */
   readonly showToolbar?: boolean;
   readonly className?: string;
 }
@@ -144,8 +133,6 @@ export function DiffViewer({
     if (controlled === undefined) setOwn(merged);
     onOptionsChange?.(merged);
   };
-  // A phone reads one column, wrapped by default: Unified always, and its
-  // own Wrap that leaves the kept option alone.
   const phone = useIsMobile();
   const [phoneWrap, setPhoneWrap] = useState(true);
   const layout: DiffLayout = phone ? 'unified' : options.layout;
@@ -155,15 +142,11 @@ export function DiffViewer({
   const setWrap = (next: boolean) =>
     phone ? setPhoneWrap(next) : setOptions({ wrap: next });
   const setPanes = (next: PaneMode) => setOptions({ panes: next });
-  // Keyed by layout: split and unified fold different sequences, so an index
-  // expanded in one must not silently expand a different region in the other.
   const [opened, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const leftRef = useRef<HTMLDivElement>(null);
   const rightRef = useRef<HTMLDivElement>(null);
   const scrollLock = useRef(false);
 
-  // Built once per diff: SourceViewer compares lineStatuses by identity, so
-  // rebuilding these during render would re-highlight on every pass.
   const chunks = useMemo<readonly ViewChunk[]>(
     () =>
       collapseRows(splitRows(diff.hunks)).map((chunk) => ({
@@ -183,8 +166,6 @@ export function DiffViewer({
       ),
     [activeChunks, layout],
   );
-  // Expand all holds as an option, for every file; a region opened by hand
-  // stays open for this file only.
   const expanded = useMemo(
     () => (options.expandAll ? new Set(collapsibleKeys) : opened),
     [options.expandAll, collapsibleKeys, opened],
@@ -199,7 +180,6 @@ export function DiffViewer({
     const left = leftRef.current;
     const right = rightRef.current;
     if (left === null || right === null) {
-      // With one side hidden there is nothing to pair rows against.
       if (left !== null) clearRowHeights(left);
       if (right !== null) clearRowHeights(right);
       return;
@@ -267,7 +247,6 @@ export function DiffViewer({
   return (
     <div className={cn('flex flex-col', !autoHeight && 'min-h-0', className)}>
       {!showToolbar ? null : phone ? (
-        // The file is named above it on a phone: here only what changed.
         <header
           className={cn(
             'flex shrink-0 items-center gap-2 border-b border-border py-0.5 ps-3 pe-1.5',
@@ -406,8 +385,6 @@ export function DiffViewer({
           {panes === 'after' ? (
             <CollapsedPane label="Before" onExpand={() => setPanes('both')} />
           ) : panes === 'before' ? (
-            // One side alone is the whole file, not a diff with its padding
-            // stripped out.
             <WholeFile
               filePath={diff.path}
               side={beforeFile}
@@ -455,8 +432,6 @@ export function DiffViewer({
   );
 }
 
-// Both panes render the same sequence of chunks and separators, so their rows
-// stay paired by position no matter which side is taller.
 function Pane({
   paneRef,
   filePath,
@@ -475,15 +450,12 @@ function Pane({
   readonly wrap: boolean;
   readonly expanded: ReadonlySet<string>;
   readonly onExpand: (key: string) => void;
-  /** Full height, scrolling only sideways. */
   readonly grow: boolean;
   readonly className?: string;
 }) {
   return (
     <div
       ref={paneRef}
-      // Own the background: content shorter than the pane would otherwise let
-      // the parent's colour show through below the last line.
       className={cn(
         grow
           ? 'overflow-x-auto bg-background'
@@ -492,8 +464,6 @@ function Pane({
         className,
       )}
     >
-      {/* One shared width for every chunk, so no row's background stops short
-          of the widest line once the pane is scrolled sideways. */}
       <div className={cn('min-w-full', wrap ? 'w-full' : 'w-max')}>
         {chunks.map((chunk, index) =>
           chunk.collapsible && !expanded.has(`split-${index}`) ? (
@@ -529,7 +499,6 @@ function WholeFile({
   readonly filePath: string;
   readonly side: SideContent;
   readonly wrap: boolean;
-  /** Full height, scrolling only sideways. */
   readonly grow: boolean;
 }) {
   return (
@@ -552,8 +521,6 @@ function WholeFile({
   );
 }
 
-// Collapsing to a labelled strip rather than hiding outright, so it stays
-// obvious which side was minimised and how to bring it back.
 function CollapsedRegion({
   count,
   silent = false,

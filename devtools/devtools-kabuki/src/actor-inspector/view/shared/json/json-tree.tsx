@@ -18,8 +18,6 @@ const baseJsonViewStyle = {
   '--w-rjv-curlybraces-color': 'var(--muted-foreground)',
   '--w-rjv-brackets-color': 'var(--muted-foreground)',
   '--w-rjv-quotes-color': 'var(--muted-foreground)',
-  // Values are content: full foreground in both themes. Only nothing-values
-  // are dimmed, and only the broken ones are red.
   '--w-rjv-quotes-string-color': 'var(--foreground)',
   '--w-rjv-type-string-color': 'var(--foreground)',
   '--w-rjv-type-int-color': 'var(--foreground)',
@@ -33,8 +31,6 @@ const baseJsonViewStyle = {
   '--w-rjv-type-nan-color': 'var(--destructive)',
 } as React.CSSProperties;
 
-// Code-like colors, for reading data structure at a glance: keys muted, each
-// kind of value its own hue.
 const syntaxJsonViewStyle = {
   '--w-rjv-quotes-string-color': 'var(--positive)',
   '--w-rjv-type-string-color': 'var(--positive)',
@@ -77,7 +73,6 @@ interface JsonTreeProps {
   value: object;
   collapsed?: number | boolean;
   size?: 'compact' | 'roomy';
-  /** `plain` keeps values in the text color; `syntax` colors them by kind. */
   tone?: 'plain' | 'syntax';
 }
 

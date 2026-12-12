@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import type { DiffHunk } from './file-diff';
+import type { DiffHunk } from './file-diff.ts';
 
-import { alignHunks, unifiedLines } from './align';
+import { alignHunks, unifiedLines } from './align.ts';
 
 function hunk(lines: DiffHunk['lines']): DiffHunk {
   return { header: '@@ -1,3 +1,3 @@', oldStart: 1, newStart: 1, lines };

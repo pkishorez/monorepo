@@ -102,11 +102,24 @@ too.
 | `ControlRefused`        | The error for a control the FakeWorld would not run: no FakeWorld, no such Fake or control, a payload refused, or its own reason.                                                                    |
 | `StoryRefused`          | The error for a Story `play` cannot play: no FakeWorld, no Stories, or no Story with the id.                                                                                                         |
 
+### `@kestack/devtools-kabuki/viewers/*`
+
+The viewers the Inspector and DevTools show values and sources in, one subpath each: `viewers/json`, `viewers/diff-viewer` and `viewers/source-viewer`.
+
+| Export               | What it does                                                                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| `JsonViewer`         | Shows a JSON value as a collapsible view.                                                      |
+| `JsonTree`           | Shows a JSON value as an expandable tree.                                                      |
+| `JsonEditor`         | Edits JSON text in CodeMirror.                                                                 |
+| `DiffViewer`         | Shows one file's diff, side by side or unified; its options can be held by the caller to keep. |
+| `defaultDiffOptions` | The options a diff opens with: split, unwrapped, both sides, folded.                           |
+| `SourceViewer`       | Shows highlighted source with line numbers, ranges and diff lines.                             |
+
 ### `@kestack/devtools-kabuki/inspector/sources.css`
 
-| Export        | What it does                                                                                              |
-| ------------- | --------------------------------------------------------------------------------------------------------- |
-| `sources.css` | A Tailwind `@source` for the classes of this package's panel, to `@import` beside the Web Platform Theme. |
+| Export        | What it does                                                                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sources.css` | A Tailwind `@source` for the classes of this package's panel, and the viewers' code colours, to `@import` beside the Web Platform's stylesheet. |
 
 ## Usage
 

@@ -1,8 +1,13 @@
-import type { DiffHunk } from './file-diff';
-import type { SourceViewerLine } from '../source-viewer';
+import type { DiffHunk } from './file-diff.ts';
+import type { SourceViewerLine } from '../source-viewer/index.ts';
 
-import { alignHunks, unifiedLines, type DiffCell, type DiffRow } from './align';
-import { collapseRuns } from './collapse';
+import {
+  alignHunks,
+  unifiedLines,
+  type DiffCell,
+  type DiffRow,
+} from './align.ts';
+import { collapseRuns } from './collapse.ts';
 
 export interface SplitSection {
   readonly header: string;
@@ -79,8 +84,6 @@ function side(cells: readonly DiffCell[]): SideContent {
   };
 }
 
-// One side on its own is just that file: every line it contains, in order,
-// numbered as it is numbered there, with no alignment padding and no marks.
 export function fullSide(
   hunks: readonly DiffHunk[],
   side: 'left' | 'right',

@@ -4,13 +4,6 @@ import githubLight from '@shikijs/themes/github-light';
 import type { ThemeRegistration } from 'shiki/core';
 import { describe, expect, it } from 'vitest';
 
-/*
- * The one theme stands for both of GitHub's: they hold the same rules in
- * the same order, and `shiki.css` gives each rule's variable its light and
- * its dark colour, as the themes have them.
- */
-
-/** What each variable stands for in a GitHub theme, as CSS declarations. */
 const declarationsOf = (source: ThemeRegistration) =>
   (source.tokenColors ?? [])
     .flatMap(({ settings }, at) => [
@@ -48,10 +41,7 @@ describe('the one GitHub theme', () => {
   });
 
   it('has each rule’s light and dark colour in shiki.css', () => {
-    const css = readFileSync(
-      new URL('../../../theme/css/shiki.css', import.meta.url),
-      'utf8',
-    );
+    const css = readFileSync(new URL('./shiki.css', import.meta.url), 'utf8');
     expect(css).toContain(cssOf());
   });
 });

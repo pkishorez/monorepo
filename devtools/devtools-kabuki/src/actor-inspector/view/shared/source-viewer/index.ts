@@ -1,7 +1,7 @@
-export { SourceViewer } from './source-viewer';
+export { SourceViewer } from './source-viewer.tsx';
 export type {
   SourceViewerLine,
   SourceViewerProps,
   SourceViewerRange,
   SourceViewerSection,
-} from './source-viewer';
+} from './source-viewer.tsx';

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '#components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { CheckIcon, CopyIcon } from 'lucide-react';
-import { JsonEditor } from './json-editor';
+import { JsonEditor } from './json-editor.tsx';
 
 export type JsonViewerProps = {
   value: unknown;
@@ -9,7 +9,6 @@ export type JsonViewerProps = {
   maxHeight?: string;
 };
 
-/** Read-only JSON view with a copy-to-clipboard button. */
 export function JsonViewer({
   value,
   label,

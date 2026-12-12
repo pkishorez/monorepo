@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import CodeMirror, { EditorView, Prec } from '@uiw/react-codemirror';
 import { json } from '@codemirror/lang-json';
 import { xcodeDark, xcodeLight } from '@uiw/codemirror-theme-xcode';
-import { cn } from '#kit/class-names';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 
 export type JsonEditorProps = {
   value: string;
@@ -49,7 +49,6 @@ function useDarkMode(): boolean {
   return dark;
 }
 
-/** Controlled JSON editor backed by CodeMirror. */
 export function JsonEditor({
   value,
   onChange,

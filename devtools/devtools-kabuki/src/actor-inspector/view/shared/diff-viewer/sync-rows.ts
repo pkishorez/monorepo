@@ -1,5 +1,3 @@
-// Both panes scroll independently, so their rows must be kept level by hand:
-// a wrapped line on one side is taller than its partner on the other.
 export function equalizeRowHeights(
   left: HTMLElement,
   right: HTMLElement,

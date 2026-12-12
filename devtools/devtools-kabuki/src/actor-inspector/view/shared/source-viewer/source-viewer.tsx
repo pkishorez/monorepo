@@ -13,9 +13,9 @@ import {
 } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 
-import { cn } from '#kit/class-names';
-import { THEME, theme } from './theme';
-import { scrollbarStyles } from '#kit/scroll-styles';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { THEME, theme } from './theme.ts';
+import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
 
 export interface SourceViewerRange {
   readonly startLine: number;
@@ -77,8 +77,6 @@ const languageByExtension: Readonly<Record<string, SourceLanguage>> = {
   yml: 'yaml',
 };
 
-// JavaScript's own regular expressions, not Oniguruma's WebAssembly: the
-// same colours for these languages, without a large download.
 const highlighter = createHighlighterCore({
   themes: [theme],
   langs: [],
@@ -152,22 +150,12 @@ function paintSourceLine(line: HTMLElement, hovered = false) {
     : '';
 }
 
-/*
- * Highlighting runs off the main path, so until it is done the source is
- * drawn plain, in the same lines, so it is as tall as it will be. What was
- * highlighted is kept, the most recent few hundred, so the same source
- * drawn again, as when a page is left and come back to, is highlighted at
- * once.
- */
-
 const NO_SECTIONS: readonly SourceViewerSection[] = [];
 
-/** How many highlighted sources are kept. */
 const KEPT = 400;
 
 const highlighted = new Map<string, string>();
 
-/** The key a source's highlighting is kept under; null when it is not kept, as with line statuses. */
 const keyOf = (
   language: SourceLanguage,
   lineOffset: number,
@@ -183,10 +171,6 @@ const keep = (key: string, html: string) => {
     highlighted.delete(highlighted.keys().next().value!);
 };
 
-/**
- * Each highlighting waits its turn, one source a task, so a page drawing
- * many at once never holds the main thread for all of them together.
- */
 const waiting: Array<() => void> = [];
 let draining = false;
 
@@ -207,7 +191,6 @@ const inTurn = () =>
 const escaped = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** The source unhighlighted, line for line as Shiki draws it. */
 const plainOf = (
   content: string,
   lineOffset: number,
@@ -277,7 +260,6 @@ export function SourceViewer({
       .then(async (instance) => {
         await loadLanguage(instance, language);
         await inTurn();
-        // Taken down while it waited: nothing to highlight for.
         if (!active) return null;
         return instance.codeToHtml(content, {
           lang: language,
@@ -341,9 +323,6 @@ export function SourceViewer({
     });
   }, [filePath, html, sections]);
 
-  // The highlighted HTML is injected into the DOM. Reapply focus after every
-  // render because settings changes can refresh those nodes without changing
-  // the source text or requested range.
   useLayoutEffect(() => {
     if (!html) return;
     for (const line of focusedLinesRef.current) {
@@ -502,11 +481,7 @@ export function SourceViewer({
           wrap
             ? 'overflow-x-hidden [&_.shiki]:w-full [&_.shiki]:min-w-0 [&_code]:w-full [&_.source-line]:break-words [&_.source-line]:whitespace-pre-wrap'
             : cn(
-                // Lines must span the scrollable width, not the visible width,
-                // or their backgrounds stop short once scrolled sideways.
                 '[&_.shiki]:min-w-max [&_code]:w-max [&_code]:min-w-full',
-                // autoHeight hands scrolling to the parent, so it must not also
-                // scroll here: a nested overflow-x forces overflow-y to scroll.
                 !autoHeight && 'overflow-x-auto',
               ),
         )}

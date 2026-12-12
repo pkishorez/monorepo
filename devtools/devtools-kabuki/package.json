@@ -21,6 +21,11 @@
       "types": "./dist/devtools.d.ts",
       "default": "./dist/devtools.js"
     },
+    "./viewers/*": {
+      "@kestack/source": "./src/actor-inspector/view/shared/*/index.ts",
+      "types": "./dist/actor-inspector/view/shared/*/index.d.ts",
+      "default": "./dist/actor-inspector/view/shared/*/index.js"
+    },
     "./inspector/sources.css": "./src/actor-inspector/view/sources.css"
   },
   "files": [
@@ -29,7 +34,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "rm -rf ./dist && tsc -p tsconfig.build.json && mkdir -p dist/actor-inspector/view && cp src/actor-inspector/view/sources.css dist/actor-inspector/view/",
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json && mkdir -p dist/actor-inspector/view/shared/source-viewer && cp src/actor-inspector/view/sources.css dist/actor-inspector/view/ && cp src/actor-inspector/view/shared/source-viewer/shiki.css dist/actor-inspector/view/shared/source-viewer/",
     "build:watch": "tsc -p tsconfig.build.json --watch",
     "fmt": "vp fmt",
     "lint": "vp check src package.json tsconfig.json tsconfig.build.json monoverse.json && pnpm lint:tsc && monoverse lint",
@@ -38,8 +43,15 @@
     "test:watch": "vp test src --watch"
   },
   "dependencies": {
+    "@codemirror/lang-json": "catalog:",
+    "@shikijs/langs": "catalog:",
+    "@shikijs/themes": "catalog:",
+    "@uiw/codemirror-theme-xcode": "catalog:",
+    "@uiw/react-codemirror": "catalog:",
+    "@uiw/react-json-view": "catalog:",
     "lucide-react": "catalog:",
-    "motion": "catalog:"
+    "motion": "catalog:",
+    "shiki": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",

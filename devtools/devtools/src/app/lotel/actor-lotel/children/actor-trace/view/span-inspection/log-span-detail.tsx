@@ -6,7 +6,7 @@ import type {
   OtelSpan,
 } from '../../../../../services/telemetry/contract/index.js';
 import { formatDuration } from '../../logic/shared/index.js';
-import { JsonTree } from '@kestack/web-platform/ui-deprecated/viewers/json';
+import { JsonTree } from '@kestack/devtools-kabuki/viewers/json';
 
 const BODY_KEYS = ['body', 'message', 'log.message'] as const;
 const META_KEYS = new Set([

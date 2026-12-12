@@ -1,4 +1,4 @@
-import type { DiffRow } from './align';
+import type { DiffRow } from './align.ts';
 
 export type DiffChunk =
   | { readonly kind: 'changed'; readonly rows: readonly DiffRow[] }
@@ -65,8 +65,6 @@ export interface Run<T> {
   readonly collapsible: boolean;
 }
 
-// The same folding as collapseRows, over any sequence that knows which of its
-// items are unchanged.
 export function collapseRuns<T>(
   items: readonly T[],
   isUnchanged: (item: T) => boolean,

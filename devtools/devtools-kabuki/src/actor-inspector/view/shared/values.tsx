@@ -9,8 +9,8 @@ import {
   DialogTitle,
 } from '@kestack/web-platform/ui-deprecated/components/dialog';
 import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
-import { DiffViewer } from '@kestack/web-platform/ui-deprecated/viewers/diff-viewer';
-import { JsonViewer } from '@kestack/web-platform/ui-deprecated/viewers/json';
+import { DiffViewer } from './diff-viewer/index.ts';
+import { JsonViewer } from './json/index.ts';
 import { jsonDiff } from '../../logic/shared/index.ts';
 import type { BeforeAfter } from '../../logic/shared/index.ts';
 

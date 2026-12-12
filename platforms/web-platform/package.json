@@ -60,11 +60,6 @@
       "types": "./dist/ui-deprecated/components/primitives/*.d.ts",
       "default": "./dist/ui-deprecated/components/primitives/*.js"
     },
-    "./ui-deprecated/viewers/*": {
-      "@kestack/source": "./src/ui-deprecated/components/viewers/*/index.ts",
-      "types": "./dist/ui-deprecated/components/viewers/*/index.d.ts",
-      "default": "./dist/ui-deprecated/components/viewers/*/index.js"
-    },
     "./theme": {
       "@kestack/source": "./src/theme/index.ts",
       "types": "./dist/theme/index.d.ts",
@@ -174,7 +169,6 @@
     "@base-ui/react": "catalog:",
     "@capacitor/core": "catalog:",
     "@codemirror/commands": "catalog:",
-    "@codemirror/lang-json": "catalog:",
     "@codemirror/language": "catalog:",
     "@codemirror/language-data": "catalog:",
     "@codemirror/state": "catalog:",
@@ -183,14 +177,9 @@
     "@fontsource-variable/jetbrains-mono": "catalog:",
     "@lezer/highlight": "catalog:",
     "@shadcn/react": "catalog:",
-    "@shikijs/langs": "catalog:",
-    "@shikijs/themes": "catalog:",
     "@tailwindcss/typography": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/react": "catalog:",
-    "@uiw/codemirror-theme-xcode": "catalog:",
-    "@uiw/react-codemirror": "catalog:",
-    "@uiw/react-json-view": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "cmdk": "catalog:",
@@ -205,7 +194,6 @@
     "recharts": "catalog:",
     "remark-gfm": "catalog:",
     "shadcn": "catalog:",
-    "shiki": "catalog:",
     "tailwind-merge": "catalog:",
     "tailwindcss": "catalog:",
     "tw-animate-css": "catalog:",
@@ -232,7 +220,6 @@
     "react-cosmos-plugin-vite": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:typescript6",
-    "use-effect-ts": "workspace:*",
     "vite": "catalog:",
     "vitest": "catalog:"
   },
@@ -245,7 +232,6 @@
     "@kestack/std-toolkit": "workspace:*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "use-effect-ts": "workspace:*",
     "vite": "^8.0.0",
     "@tailwindcss/vite": "4.3.3",
     "@vitejs/plugin-react": "6.1.2",
@@ -262,9 +248,6 @@
       "optional": true
     },
     "@kestack/std-toolkit": {
-      "optional": true
-    },
-    "use-effect-ts": {
       "optional": true
     },
     "vite": {

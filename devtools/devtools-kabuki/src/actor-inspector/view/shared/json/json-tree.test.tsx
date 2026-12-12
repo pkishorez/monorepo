@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { JsonTree } from './json-tree';
+import { JsonTree } from './json-tree.tsx';
 
 it('renders string values with foreground contrast', () => {
   const markup = renderToStaticMarkup(
