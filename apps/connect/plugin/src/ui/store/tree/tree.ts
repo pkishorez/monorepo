@@ -51,6 +51,7 @@ export type ReachableOf = (computer: string) => Stream.Stream<boolean>;
 
 export interface Device {
   readonly lastAccount: Effect.Effect<string | null>;
+  readonly tidy: Effect.Effect<void>;
   readonly remember: (account: string | null) => Effect.Effect<void>;
   readonly store: (account: string) => Layer.Layer<Store>;
   readonly files: (
@@ -187,6 +188,7 @@ export const poolDevice = (pool: SQLitePool): Device => {
       .pipe(Effect.provide(device), Effect.ignore);
   return {
     lastAccount,
+    tidy: tidied,
     remember,
     store: once((account) =>
       SqliteStore.make({
@@ -225,6 +227,7 @@ export const memoryDevice = (
   };
   return {
     lastAccount: Effect.sync(() => last),
+    tidy: Effect.void,
     remember: (account) => Effect.sync(() => void (last = account)),
     store: storeOf,
     files: (account, host = null, reachable) =>

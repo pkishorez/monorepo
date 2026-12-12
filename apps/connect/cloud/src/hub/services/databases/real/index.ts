@@ -21,6 +21,15 @@ const signIns = Layer.unwrap(
   ),
 );
 
-export const databasesLayer = Layer.merge(store, signIns).pipe(
-  Layer.provideMerge(IDB.under(Databases, 'connect', { tidy: true })),
+const tidy = Layer.effectDiscard(
+  Effect.forkScoped(
+    Layer.build(IDB.under(Databases, 'connect', { tidy: true })).pipe(
+      Effect.scoped,
+      Effect.ignore,
+    ),
+  ),
+);
+
+export const databasesLayer = Layer.mergeAll(store, signIns, tidy).pipe(
+  Layer.provideMerge(IDB.under(Databases, 'connect')),
 );

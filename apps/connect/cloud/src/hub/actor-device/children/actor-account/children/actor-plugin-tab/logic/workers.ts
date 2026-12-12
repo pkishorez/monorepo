@@ -19,6 +19,15 @@ export const findingWorkers: WorkersOf<typeof PluginTabShape, 'Finding'> = {
         const pages = yield* Pages;
         const url = yield* pages.url(model.plugin);
         const local = yield* pages.local;
+        if (url !== null && local) {
+          const kept = yield* Stream.runHead(pages.kept(model.plugin)).pipe(
+            Effect.map(Option.getOrNull),
+          );
+          if (kept !== null) {
+            yield* self.send({ _tag: 'Found', url: kept.url, local: false });
+            return;
+          }
+        }
         yield* self.send({ _tag: 'Found', url, local });
       }),
   },

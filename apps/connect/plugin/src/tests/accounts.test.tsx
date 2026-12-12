@@ -3,6 +3,7 @@ import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { Account, Plugin, type Session, Transports } from '../ui/index.ts';
+import { fakeHost } from '../ui/services/host/fake/index.ts';
 import { deviceHere } from '../ui/store/tree/tree.ts';
 import { BooksPlugin } from './books.ts';
 import { countOf, files as names, freshPool } from './pool.ts';
@@ -116,4 +117,45 @@ it('lists the Computers it kept, offline, when it is opened offline', async () =
   const offline = mounted(Stream.never);
   await seen(offline.root, '2 Computers');
   offline.unmount();
+});
+
+it('mounts at once from the Host’s account when framed, without waiting for Session', async () => {
+  const first = mounted(
+    Stream.concat(
+      Stream.make({
+        account: 'ada',
+        computers: [
+          { id: 'mac', name: 'Mac', online: true },
+          { id: 'nas', name: 'NAS', online: false },
+        ],
+      }),
+      Stream.never,
+    ),
+  );
+  await seen(first.root, 'ada: Mac online, NAS away');
+  await vi.waitFor(
+    async () =>
+      expect(
+        await countOf(
+          'connect-plugin:account:ada:replica/connect',
+          'connect',
+          'Computer',
+        ),
+      ).toBe(2),
+    { timeout: 5_000 },
+  );
+  first.unmount();
+  await Effect.runPromise(deviceHere().remember(null));
+  const root = document.createElement('div');
+  document.body.append(root);
+  const unmount = page.mount(root, {
+    host: fakeHost({ framed: true, account: 'ada' }).layer,
+    transport: Transports.fake({
+      session: Stream.never,
+      protocol: () => Layer.empty as never,
+    }),
+  });
+  await seen(root, '2 Computers');
+  unmount();
+  root.remove();
 });

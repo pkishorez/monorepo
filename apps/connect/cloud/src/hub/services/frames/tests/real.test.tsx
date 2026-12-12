@@ -191,6 +191,7 @@ it('connects a MessagePort from the app’s own frame and runs HostRpc over it',
       offers: { feel: false, notify: false, download: false, links: false },
       downloads: [],
       links: [],
+      account: 'ada',
     },
   ]);
   channel.port1.close();

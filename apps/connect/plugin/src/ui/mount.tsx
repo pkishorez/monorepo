@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Context, Effect, Exit, Fiber, Layer, Scope, Stream } from 'effect';
+import {
+  Context,
+  Deferred,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Scope,
+  Stream,
+} from 'effect';
 import {
   CircleAlertIcon,
   CloudOffIcon,
@@ -174,10 +183,21 @@ const follow = (
   device: Device,
   set: (account: string) => void,
   reached: (reach: Reach) => void,
+  initial: string | null = null,
 ) =>
   Effect.gen(function* () {
-    let current = yield* device.lastAccount;
-    if (current !== null) set(current);
+    let current = initial;
+    if (current !== null) {
+      set(current);
+      yield* Effect.forkScoped(
+        Effect.andThen(device.tidy, device.remember(current)).pipe(
+          Effect.ignore,
+        ),
+      );
+    } else {
+      current = yield* device.lastAccount;
+      if (current !== null) set(current);
+    }
     const transport = yield* Transport;
     yield* Effect.forkScoped(
       Stream.runForEach(transport.reach, (reach) =>
@@ -245,19 +265,31 @@ function Accounts({
         setGiven(transportContext);
         setHostService(currentHost);
         let first = true;
+        const firstAccount = yield* Deferred.make<string | null>();
         yield* Effect.forkIn(
           Stream.runForEach(currentHost.state, (next) =>
-            Effect.sync(() => {
+            Effect.gen(function* () {
               if (currentHost.framed) applyInsets(next.insets);
               if (first) {
                 first = false;
                 setInsetsReady(true);
+                yield* Deferred.succeed(
+                  firstAccount,
+                  currentHost.framed ? (next.account ?? null) : null,
+                );
               }
             }),
+          ).pipe(
+            Effect.ensuring(
+              Effect.ignore(Deferred.succeed(firstAccount, null)),
+            ),
           ),
           scope,
         );
-        yield* follow(device, setAccount, setReach).pipe(
+        const initial = currentHost.framed
+          ? yield* Deferred.await(firstAccount)
+          : null;
+        yield* follow(device, setAccount, setReach, initial).pipe(
           Effect.provide(transportContext),
           Effect.scoped,
         );

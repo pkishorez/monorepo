@@ -85,6 +85,7 @@ export const HostState = Schema.Struct({
   offers: PhoneOffers,
   downloads: Schema.Array(PhoneDownload),
   links: Schema.Array(SharedLink),
+  account: Schema.optionalKey(Schema.String),
   page: Schema.optionalKey(Schema.NullOr(HostPage)),
   calls: Schema.optionalKey(Calls),
   installed: Schema.optionalKey(Schema.NullOr(InstalledPage)),

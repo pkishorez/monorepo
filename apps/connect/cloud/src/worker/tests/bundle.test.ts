@@ -92,6 +92,7 @@ describe('the bundle a door gives the phone', () => {
     expect(page.headers.get(UI_VERSION_HEADER)).toBe('beef');
     const html = await page.text();
     expect(html).toContain('<link rel="stylesheet" href="./ui.css">');
+    expect(html).toContain('<link rel="modulepreload" href="./ui.mjs">');
     expect(html).toContain("await import('./ui.mjs')");
     expect(html).toContain('["capacitor://localhost","https://localhost"]');
     expect(html).toContain("_tag: 'FrameConnect'");

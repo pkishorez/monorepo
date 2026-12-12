@@ -99,6 +99,7 @@ export const nativeHtml = (plugin: string, version: string) => {
 <script>${themeScript({ defaultTheme: 'dark' })}</script>
 <title>${title}</title>
 <link rel="stylesheet" href="./${UI_CSS_FILE}">
+<link rel="modulepreload" href="./${UI_FILE}">
 <style>html,body,#root{height:100%;margin:0}html[data-framed]{--safe-top:0px;--safe-right:0px;--safe-bottom:0px;--safe-left:0px}${MESSAGE_STYLES}</style>
 <script type="module">${boot(version)}</script>
 </head>

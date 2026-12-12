@@ -47,6 +47,7 @@ export const fakeHost = (
       offers,
       downloads: [],
       links: [],
+      ...(options.account === undefined ? {} : { account: options.account }),
       installed: options.installed ?? null,
     }),
   );
@@ -170,6 +171,7 @@ export interface FakeHost {
 
 export interface FakeHostOptions {
   readonly framed?: boolean;
+  readonly account?: string;
   readonly fetch?: DoorFetch;
   readonly page?: PageAt | null;
   readonly offers?: Partial<PhoneOffers>;

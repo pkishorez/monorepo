@@ -1,4 +1,5 @@
 import {
+  type Duration,
   Effect,
   Layer,
   Option,
@@ -19,6 +20,8 @@ export { PwaReport } from './report.tsx';
 const VERSION_PATH = '/rpc/version';
 
 const CHECK_EVERY = '1 minute';
+
+const FIRST_CHECK_AFTER = '10 seconds';
 
 const LiveVersion = Schema.Struct({
   build: Schema.optionalKey(Schema.NullOr(Schema.String)),
@@ -111,7 +114,11 @@ const hidden = Effect.callback<void>((resume) => {
   );
 });
 
-export const onPhone = (connect: string, local: Local) =>
+export const onPhone = (
+  connect: string,
+  local: Local,
+  firstCheckAfter: Duration.Input = 0,
+) =>
   Effect.gen(function* () {
     const pages = yield* local.list.pipe(Effect.orElseSucceed(() => []));
     const hub = pages.find(({ name }) => name === HUB_PAGE);
@@ -165,7 +172,10 @@ export const onPhone = (connect: string, local: Local) =>
       ),
     );
     yield* Effect.forkScoped(
-      look.pipe(Effect.repeat(Schedule.spaced(CHECK_EVERY))),
+      look.pipe(
+        Effect.repeat(Schedule.spaced(CHECK_EVERY)),
+        Effect.delay(firstCheckAfter),
+      ),
     );
     yield* Effect.forkScoped(reload);
     return Versions.of({
@@ -177,6 +187,8 @@ export const versionsLayer = Layer.effect(
   Versions,
   Effect.gen(function* () {
     const { phone, connect } = yield* Place;
-    return phone === null ? inBrowser : yield* onPhone(connect, phone);
+    return phone === null
+      ? inBrowser
+      : yield* onPhone(connect, phone, FIRST_CHECK_AFTER);
   }),
 );

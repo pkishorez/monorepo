@@ -132,6 +132,7 @@ export const framesLayer = Layer.effect(
                 offers: state.offers,
                 downloads: state.downloads,
                 links: state.links,
+                account: at.account,
                 ...(local
                   ? {
                       page,

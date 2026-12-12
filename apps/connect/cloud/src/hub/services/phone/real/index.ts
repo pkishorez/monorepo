@@ -84,10 +84,17 @@ const phoneLayer = Layer.effect(
     const notifications = yield* Notifications;
     const target = yield* ShareTarget;
     const { connect, phone } = yield* Place;
-    const feel = feelOver(yield* haptics.support);
-    const shareSupport = yield* target.support;
-    const downloadSupport = yield* downloads.support;
-    const notifySupport = yield* notifications.support;
+    const [hapticsSupport, shareSupport, downloadSupport, notifySupport] =
+      yield* Effect.all(
+        [
+          haptics.support,
+          target.support,
+          downloads.support,
+          notifications.support,
+        ],
+        { concurrency: 'unbounded' },
+      );
+    const feel = feelOver(hapticsSupport);
     const offers: PhoneOffers = {
       feel: feel !== null,
       notify: notifySupport._tag !== 'Unavailable',
@@ -95,7 +102,7 @@ const phoneLayer = Layer.effect(
       links: shareSupport._tag === 'Receives',
     };
     const allDownloads = yield* SubscriptionRef.make<ReadonlyArray<Download>>(
-      offers.download ? yield* downloads.list : [],
+      [],
     );
     const handed = yield* SubscriptionRef.make<
       ReadonlyArray<{ readonly link: SharedLink; readonly at: AppAt }>
@@ -103,13 +110,25 @@ const phoneLayer = Layer.effect(
     const waiting = yield* SubscriptionRef.make<ReadonlyArray<SharedLink>>([]);
 
     if (offers.download) {
+      const seen = new Set<string>();
       yield* Effect.forkScoped(
         Stream.runForEach(downloads.changes, (changed) =>
-          SubscriptionRef.update(allDownloads, (now) => [
-            ...now.filter(({ id }) => id !== changed.id),
-            changed,
-          ]),
+          Effect.andThen(
+            Effect.sync(() => void seen.add(changed.id)),
+            SubscriptionRef.update(allDownloads, (now) => [
+              ...now.filter(({ id }) => id !== changed.id),
+              changed,
+            ]),
+          ),
         ),
+      );
+      yield* Effect.forkScoped(
+        Effect.flatMap(downloads.list, (fresh) =>
+          SubscriptionRef.update(allDownloads, (now) => [
+            ...fresh.filter(({ id }) => !seen.has(id)),
+            ...now,
+          ]),
+        ).pipe(Effect.ignore),
       );
       if (typeof document !== 'undefined') {
         yield* Effect.acquireRelease(
