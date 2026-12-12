@@ -11,6 +11,7 @@ import {
   foldGroups,
   formatBodySummary,
   normalizeEntry,
+  parseDeepLinkPath,
 } from '../../shared/index.ts';
 import { bridge } from '../bridge.ts';
 import { LiveStatusWeb } from '../browser/index.ts';
@@ -51,9 +52,15 @@ const fakePlugin = (
     list: async () => ({
       entries: [...entries.values()].sort((a, b) => b.updatedAt - a.updatedAt),
     }),
-    addListener: async (_event, listener) => {
-      listeners.add(listener);
-      return { remove: async () => void listeners.delete(listener) };
+    addListener: async (event, listener) => {
+      if (event === 'change') {
+        const changeListener = listener as (event: {
+          entries: LiveStatusEntry[];
+        }) => void;
+        listeners.add(changeListener);
+        return { remove: async () => void listeners.delete(changeListener) };
+      }
+      return { remove: async () => {} };
     },
   };
 };
@@ -190,5 +197,23 @@ describe('@kestack/plugin-live-status', () => {
     await Effect.runPromise(service.setTheme('paper'));
     await Effect.runPromise(service.setTheme('forest'));
     expect(raw.themes).toEqual(['paper', 'forest']);
+  });
+
+  it('parses internal deep links while ignoring auth and external URLs', () => {
+    expect(parseDeepLinkPath('/downloads')).toBe('/downloads');
+    expect(parseDeepLinkPath('/live-status?tab=try#top')).toBe(
+      '/live-status?tab=try#top',
+    );
+    expect(parseDeepLinkPath('app.kishore.hybrid://open/downloads')).toBe(
+      '/downloads',
+    );
+    expect(parseDeepLinkPath('app.kishore.connect://open/sync?run=1#now')).toBe(
+      '/sync?run=1#now',
+    );
+    expect(
+      parseDeepLinkPath('app.kishore.hybrid://signed-in?code=abc'),
+    ).toBeNull();
+    expect(parseDeepLinkPath('//evil.example/phish')).toBeNull();
+    expect(parseDeepLinkPath('https://evil.example/downloads')).toBeNull();
   });
 });

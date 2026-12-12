@@ -1,3 +1,4 @@
+export { navigateDeepLink, parseDeepLinkPath } from './deep-link.ts';
 export {
   defaultIconFor,
   foldGroups,

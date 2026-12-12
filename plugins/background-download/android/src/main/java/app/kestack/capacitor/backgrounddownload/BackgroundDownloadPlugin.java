@@ -74,12 +74,15 @@ public class BackgroundDownloadPlugin extends Plugin {
         }
         boolean liveStatus = false;
         String liveStatusGroup = null;
+        String liveStatusDeepLink = null;
         Object rawLiveStatus = call.getData().opt("liveStatus");
         if (rawLiveStatus instanceof Boolean) {
             liveStatus = (Boolean) rawLiveStatus;
         } else if (rawLiveStatus instanceof org.json.JSONObject) {
             liveStatus = true;
-            liveStatusGroup = ((org.json.JSONObject) rawLiveStatus).optString("group", null);
+            org.json.JSONObject obj = (org.json.JSONObject) rawLiveStatus;
+            liveStatusGroup = obj.optString("group", null);
+            liveStatusDeepLink = obj.optString("deepLink", null);
         }
         try {
             Downloads.Record record = downloads.start(
@@ -88,7 +91,8 @@ public class BackgroundDownloadPlugin extends Plugin {
                 call.getString("title", id),
                 call.getObject("headers"),
                 liveStatus,
-                liveStatusGroup
+                liveStatusGroup,
+                liveStatusDeepLink
             );
             call.resolve(record.toDownload());
             poll();

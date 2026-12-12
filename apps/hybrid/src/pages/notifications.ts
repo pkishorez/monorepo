@@ -12,6 +12,26 @@ import { SupportShown } from './shared/records/index.ts';
 export const DELAYS = [0, 10, 60] as const;
 const Delay = Schema.Literals(DELAYS);
 
+export const NOTIFICATION_TARGETS = [
+  { path: '/notifications', label: 'Notifications' },
+  { path: '/downloads', label: 'Downloads' },
+  { path: '/live-status', label: 'Live Status' },
+  { path: '/sync', label: 'Sync' },
+  { path: '/haptics', label: 'Haptics' },
+  { path: '/location', label: 'Location' },
+] as const;
+
+export const NOTIFICATION_TARGET_PATHS = [
+  '/notifications',
+  '/downloads',
+  '/live-status',
+  '/sync',
+  '/haptics',
+  '/location',
+] as const;
+
+const TargetPath = Schema.Literals(NOTIFICATION_TARGET_PATHS);
+
 const shown = (support: NotificationsSupport): SupportShown => {
   switch (support._tag) {
     case 'Ready':
@@ -62,13 +82,24 @@ const allow = Command.make('allow', {
 });
 
 const send = Command.make('send', {
-  args: Schema.Struct({ title: Schema.String, delay: Delay }),
-  run: ({ title, delay }) =>
+  args: Schema.Struct({
+    title: Schema.String,
+    delay: Delay,
+    deepLink: TargetPath,
+  }),
+  run: ({ title, delay, deepLink }) =>
     Effect.gen(function* () {
       const support = yield* read;
+      const target = NOTIFICATION_TARGETS.find(
+        (each) => each.path === deepLink,
+      );
       const note = {
         title,
-        body: delay === 0 ? 'Sent just now.' : `Sent ${delay} seconds ago.`,
+        body:
+          delay === 0
+            ? `Tap to open ${target?.label ?? deepLink}.`
+            : `Scheduled ${delay}s ago · opens ${target?.label ?? deepLink}.`,
+        deepLink,
       };
       if (support._tag === 'Ready' && delay > 0)
         yield* support.schedule(note, new Date(Date.now() + delay * 1000));
@@ -104,6 +135,7 @@ export const NotificationsPage = Page.define({
     support: Schema.NullOr(SupportShown),
     title: Schema.String,
     delay: Delay,
+    deepLink: TargetPath,
     sent: Schema.Number,
     pending: Schema.Array(Pending),
     failure: Schema.NullOr(Schema.String),
@@ -119,6 +151,9 @@ export const NotificationsPage = Page.define({
     DelayPicked: Schema.Struct({ delay: Delay }).annotate({
       description:
         'Pick how many seconds from now the next notification shows; 0 for at once',
+    }),
+    TargetPicked: Schema.Struct({ deepLink: TargetPath }).annotate({
+      description: 'Pick which screen opens when the notification is tapped',
     }),
     SendPressed: Schema.Struct({}).annotate({
       description: 'Send the notification typed, after the delay picked',
@@ -136,7 +171,8 @@ export const NotificationsLive = NotificationsPage.build({
     model: {
       support: null,
       title: 'Hello from Hybrid',
-      delay: 0,
+      delay: 10,
+      deepLink: '/downloads',
       sent: 0,
       pending: [],
       failure: null,
@@ -160,9 +196,14 @@ export const NotificationsLive = NotificationsPage.build({
     AllowPressed: () => ({ command: allow() }),
     TitleTyped: ({ title }) => ({ model: { title } }),
     DelayPicked: ({ delay }) => ({ model: { delay } }),
+    TargetPicked: ({ deepLink }) => ({ model: { deepLink } }),
     SendPressed: (_, { model }) => ({
       model: { failure: null },
-      command: send({ title: model.title, delay: model.delay }),
+      command: send({
+        title: model.title,
+        delay: model.delay,
+        deepLink: model.deepLink,
+      }),
     }),
     CancelPressed: ({ id }) => ({ command: cancel({ id }) }),
     Sent: ({ pending }, { model }) => ({

@@ -30,6 +30,14 @@
                 <data android:scheme="app.kishore.hybrid" android:host="signed-in" />
             </intent-filter>
 
+            <!-- Deep links from Live Status / notifications: app.kishore.hybrid://open/<path> -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="app.kishore.hybrid" android:host="open" />
+            </intent-filter>
+
         </activity>
 
         <provider

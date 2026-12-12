@@ -73,7 +73,8 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
         headers: [String: String],
         whenDone: Record.Notice?,
         liveStatus: Bool,
-        liveStatusGroup: String?
+        liveStatusGroup: String?,
+        liveStatusDeepLink: String? = nil
     ) -> Result<Record, Failure> {
         if store[id] != nil {
             return .failure(Failure(code: "Exists", message: "A download with id \"\(id)\" already exists. Remove it first."))
@@ -88,7 +89,8 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
             id: id, url: target.absoluteString, title: title, state: "running",
             received: 0, total: nil, error: nil, headers: headers, createdAt: Date(),
             fileName: nil, resumes: 0, whenDone: whenDone,
-            liveStatus: liveStatus, liveStatusGroup: liveStatusGroup)
+            liveStatus: liveStatus, liveStatusGroup: liveStatusGroup,
+            liveStatusDeepLink: liveStatusDeepLink)
         store.clearResumeData(for: id)
         store.put(record)
         let task = session.downloadTask(with: request)
@@ -352,6 +354,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
             ]
         ]
         if let group = record.liveStatusGroup { entry["group"] = group }
+        if let deepLink = record.liveStatusDeepLink { entry["deepLink"] = deepLink }
         NotificationCenter.default.post(name: Self.liveStatusUpsert, object: nil, userInfo: ["entry": entry])
 
         if record.state == "done" || record.state == "failed" {

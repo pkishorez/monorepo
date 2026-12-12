@@ -62,7 +62,7 @@ export const SCENARIOS: ReadonlyArray<ScenarioSpec> = [
             total: totalBytes,
             unit: 'bytes',
           },
-          deepLink: '/live-status',
+          deepLink: '/downloads',
         },
       ];
     },
@@ -132,7 +132,7 @@ export const SCENARIOS: ReadonlyArray<ScenarioSpec> = [
             total: totalBytes,
             unit: 'bytes',
           },
-          deepLink: '/live-status',
+          deepLink: '/downloads',
         };
       });
     },
@@ -162,7 +162,7 @@ export const SCENARIOS: ReadonlyArray<ScenarioSpec> = [
             total: done ? current : null,
             unit: 'bytes',
           },
-          deepLink: '/live-status',
+          deepLink: '/sync',
         },
       ];
     },
@@ -320,7 +320,7 @@ export const SCENARIOS: ReadonlyArray<ScenarioSpec> = [
           total: mb * MB,
           unit: 'bytes' as const,
         },
-        deepLink: '/live-status',
+        deepLink: '/downloads',
       });
       return [
         dl(
@@ -407,7 +407,7 @@ export const SCENARIOS: ReadonlyArray<ScenarioSpec> = [
             total: 30 * MB,
             unit: 'bytes',
           },
-          deepLink: '/live-status',
+          deepLink: '/downloads',
         },
         {
           id: 'demo:state-2',
@@ -424,7 +424,7 @@ export const SCENARIOS: ReadonlyArray<ScenarioSpec> = [
             total: 60 * MB,
             unit: 'bytes',
           },
-          deepLink: '/live-status',
+          deepLink: '/downloads',
         },
         {
           id: 'demo:state-3',
@@ -441,7 +441,7 @@ export const SCENARIOS: ReadonlyArray<ScenarioSpec> = [
             total: 25 * MB,
             unit: 'bytes',
           },
-          deepLink: '/live-status',
+          deepLink: '/downloads',
         },
       ];
     },

@@ -5,6 +5,8 @@ export {
   LIVE_STATUS_THEMES,
   LiveStatus,
   LiveStatusError,
+  navigateDeepLink,
+  parseDeepLinkPath,
   progressRatio,
   themeByName,
 } from './service.ts';

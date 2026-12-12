@@ -64,6 +64,7 @@ final class Downloads {
         String headersJson;
         boolean liveStatus;
         String liveStatusGroup;
+        String liveStatusDeepLink;
 
         boolean isFinished() {
             return "done".equals(state) || "failed".equals(state) || "cancelled".equals(state);
@@ -97,6 +98,7 @@ final class Downloads {
             json.put("headersJson", headersJson == null ? JSONObject.NULL : headersJson);
             json.put("liveStatus", liveStatus);
             json.put("liveStatusGroup", liveStatusGroup == null ? JSONObject.NULL : liveStatusGroup);
+            json.put("liveStatusDeepLink", liveStatusDeepLink == null ? JSONObject.NULL : liveStatusDeepLink);
             return json.toString();
         }
 
@@ -116,6 +118,7 @@ final class Downloads {
             record.headersJson = json.isNull("headersJson") ? null : json.optString("headersJson", null);
             record.liveStatus = json.optBoolean("liveStatus", false);
             record.liveStatusGroup = json.isNull("liveStatusGroup") ? null : json.optString("liveStatusGroup", null);
+            record.liveStatusDeepLink = json.isNull("liveStatusDeepLink") ? null : json.optString("liveStatusDeepLink", null);
             return record;
         }
     }
@@ -148,7 +151,8 @@ final class Downloads {
         String title,
         JSObject headers,
         boolean liveStatus,
-        String liveStatusGroup
+        String liveStatusGroup,
+        String liveStatusDeepLink
     ) throws Failure {
         if (records.contains(id)) {
             throw new Failure("Exists", "A download with id \"" + id + "\" already exists. Remove it first.");
@@ -168,6 +172,7 @@ final class Downloads {
         record.headersJson = headers == null ? null : headers.toString();
         record.liveStatus = liveStatus;
         record.liveStatusGroup = liveStatusGroup;
+        record.liveStatusDeepLink = liveStatusDeepLink;
         enqueueRecord(record, headers);
         save(record);
         tell(record);
@@ -437,6 +442,7 @@ final class Downloads {
             JSObject entry = new JSObject();
             entry.put("id", statusId);
             if (record.liveStatusGroup != null) entry.put("group", record.liveStatusGroup);
+            if (record.liveStatusDeepLink != null) entry.put("deepLink", record.liveStatusDeepLink);
             entry.put("title", record.title);
             entry.put("subtitle", subtitle);
             entry.put("icon", "download");

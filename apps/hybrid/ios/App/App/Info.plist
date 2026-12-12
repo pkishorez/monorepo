@@ -58,5 +58,16 @@
 		<string>kishore.computer</string>
 		<string>localhost</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.kishore.hybrid</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>app.kishore.hybrid</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

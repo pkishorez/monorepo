@@ -337,6 +337,11 @@ private struct MetricView: View {
     }
 }
 
+private func deepLinkURL(for raw: String?) -> URL? {
+    guard let raw, !raw.isEmpty else { return nil }
+    return URL(string: raw)
+}
+
 /// Hairline-separated editorial ledger rows — zero nested boxes, single left & right rail.
 @available(iOS 16.1, *)
 private struct LedgerRowsView: View {
@@ -364,7 +369,7 @@ private struct LedgerRowsView: View {
                 let isNormalDetail = item.state == "active" && item.progress == nil && item.detail == "Queued"
                 let isLast = index == visible.count - 1 && footerLeft == nil && footerRight == nil
 
-                VStack(alignment: .leading, spacing: rowSpacing) {
+                let rowContent = VStack(alignment: .leading, spacing: rowSpacing) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(item.label)
                             .font(.caption.weight(.medium))
@@ -389,6 +394,15 @@ private struct LedgerRowsView: View {
                 }
                 .padding(.top, index == 0 ? 0 : rowPad)
                 .padding(.bottom, isLast ? (compact ? 2 : 0) : rowPad)
+
+                if let rowUrl = deepLinkURL(for: item.deepLink) {
+                    Link(destination: rowUrl) {
+                        rowContent
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    rowContent
+                }
 
                 if index < visible.count - 1 || footerLeft != nil || footerRight != nil {
                     Rectangle()
@@ -535,6 +549,7 @@ struct LiveStatusActivityWidget: Widget {
             .environment(\.colorScheme, p.isLightLock ? .light : .dark)
             .activityBackgroundTint(p.isLightLock ? Color.white : p.lockBg)
             .activitySystemActionForegroundColor(p.lockFg)
+            .widgetURL(deepLinkURL(for: context.state.deepLink))
         } dynamicIsland: { context in
             let p = palette(for: context.state.theme, state: context.state.state)
             let symbol = symbolName(for: context.state.icon, state: context.state.state)
@@ -635,6 +650,7 @@ struct LiveStatusActivityWidget: Widget {
                         .foregroundStyle(p.islandAccent)
                 }
             }
+            .widgetURL(deepLinkURL(for: context.state.deepLink))
         }
     }
 }

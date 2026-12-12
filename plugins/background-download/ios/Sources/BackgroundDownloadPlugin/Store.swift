@@ -23,6 +23,8 @@ struct Record: Codable {
     var liveStatus: Bool?
     /// Optional group key for LiveStatus (e.g. "downloads").
     var liveStatusGroup: String?
+    /// Optional deep-link route opened when tapping the LiveStatus surface.
+    var liveStatusDeepLink: String?
 
     struct Notice: Codable {
         let title: String

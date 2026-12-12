@@ -17,6 +17,8 @@ public struct LiveStatusAttributes: ActivityAttributes {
         public var state: String
         /// True when the label is a filename so SwiftUI preserves both prefix and extension.
         public var middleTruncate: Bool
+        /// Optional resolved deep-link URL opened when tapping this specific row.
+        public var deepLink: String?
 
         public init(
             id: String,
@@ -25,7 +27,8 @@ public struct LiveStatusAttributes: ActivityAttributes {
             detail: String,
             progress: Double? = nil,
             state: String = "active",
-            middleTruncate: Bool = false
+            middleTruncate: Bool = false,
+            deepLink: String? = nil
         ) {
             self.id = id
             self.icon = icon
@@ -34,6 +37,7 @@ public struct LiveStatusAttributes: ActivityAttributes {
             self.progress = progress
             self.state = state
             self.middleTruncate = middleTruncate
+            self.deepLink = deepLink
         }
     }
 

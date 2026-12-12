@@ -1,3 +1,4 @@
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { plugin as pluginFor } from '@kestack/web-platform/plugins';
 import { Context, Effect, Layer, type Stream } from 'effect';
 import {
@@ -9,7 +10,7 @@ import {
   type LiveStatusTheme,
   type LiveStatusThemeName,
 } from '../contract/index.ts';
-import { themeByName } from '../shared/index.ts';
+import { navigateDeepLink, themeByName } from '../shared/index.ts';
 import { bridge } from './bridge.ts';
 import { LiveStatusError } from './error.ts';
 import type { LiveStatusSupport } from './support.ts';
@@ -20,6 +21,8 @@ export {
   formatBodySummary,
   formatBytes,
   LIVE_STATUS_THEMES,
+  navigateDeepLink,
+  parseDeepLinkPath,
   progressRatio,
   themeByName,
 } from '../shared/index.ts';
@@ -79,6 +82,60 @@ const watchDocumentTheme = (
   return () => observer.disconnect();
 };
 
+interface NativeAppPlugin {
+  getLaunchUrl?: () => Promise<{ url?: string } | undefined>;
+  addListener?: (
+    eventName: 'appUrlOpen',
+    listener: (event: { url?: string }) => void,
+  ) => Promise<PluginListenerHandle>;
+}
+
+const watchDeepLinks = (target: LiveStatusPlugin): (() => void) => {
+  if (typeof window === 'undefined') return () => {};
+  const handles: Array<Promise<PluginListenerHandle>> = [];
+
+  if (typeof target.addListener === 'function') {
+    const openListener = (
+      target.addListener as (
+        eventName: 'open',
+        listener: (event: { deepLink: string }) => void,
+      ) => Promise<PluginListenerHandle>
+    )('open', ({ deepLink }) => {
+      navigateDeepLink(deepLink);
+    });
+    handles.push(openListener);
+  }
+
+  if (Capacitor.isPluginAvailable('App')) {
+    const nativeApp = (
+      Capacitor as unknown as {
+        readonly Plugins?: { readonly App?: NativeAppPlugin };
+      }
+    ).Plugins?.App;
+    if (nativeApp?.getLaunchUrl !== undefined) {
+      void nativeApp
+        .getLaunchUrl()
+        .then((result) => {
+          if (result?.url !== undefined) navigateDeepLink(result.url);
+        })
+        .catch(() => undefined);
+    }
+    if (nativeApp?.addListener !== undefined) {
+      handles.push(
+        nativeApp.addListener('appUrlOpen', ({ url }) => {
+          if (url !== undefined) navigateDeepLink(url);
+        }),
+      );
+    }
+  }
+
+  return () => {
+    for (const pending of handles) {
+      void pending.then((handle) => handle.remove()).catch(() => undefined);
+    }
+  };
+};
+
 export class LiveStatus extends Context.Service<
   LiveStatus,
   {
@@ -102,11 +159,16 @@ export class LiveStatus extends Context.Service<
       const target = plugin();
       const service = bridge(target);
       yield* Effect.acquireRelease(
-        Effect.sync(() =>
-          watchDocumentTheme((theme) => {
+        Effect.sync(() => {
+          const stopTheme = watchDocumentTheme((theme) => {
             void target.setTheme(theme).catch(() => undefined);
-          }),
-        ),
+          });
+          const stopLinks = watchDeepLinks(target);
+          return () => {
+            stopTheme();
+            stopLinks();
+          };
+        }),
         (stop) => Effect.sync(stop),
       );
       return service;

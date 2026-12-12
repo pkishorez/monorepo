@@ -99,6 +99,7 @@ export default desktopPlugin<LiveStatusPlugin>(
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
     let island: BrowserWindow | undefined;
     let theme: LiveStatusTheme = LIVE_STATUS_THEMES.dark;
+    let activeDeepLink: string | null = null;
 
     const sorted = (): LiveStatusEntry[] => [...entries.values()];
 
@@ -133,6 +134,7 @@ export default desktopPlugin<LiveStatusPlugin>(
       emit('change', { entries: list });
       const folded = foldGroups(list);
       const primary = folded[0];
+      activeDeepLink = primary?.deepLink ?? null;
       updateDockProgress(primary);
       if (primary === undefined) {
         closeIsland();
@@ -171,7 +173,12 @@ export default desktopPlugin<LiveStatusPlugin>(
         shown.once('ready-to-show', () => shown.showInactive());
         shown.on('page-title-updated', (event, title) => {
           event.preventDefault();
-          if (title.startsWith(`${CLICKED_TITLE}:`)) focus();
+          if (title.startsWith(`${CLICKED_TITLE}:`)) {
+            focus();
+            if (activeDeepLink !== null) {
+              emit('open', { deepLink: activeDeepLink });
+            }
+          }
         });
         shown.on('closed', () => {
           if (island === shown) island = undefined;

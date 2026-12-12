@@ -51,7 +51,7 @@ const start = Command.make('start', {
         id: yield* freshId(`${size}mb`),
         url: api.file(size * MB, kbps === 0 ? null : kbps),
         title: `${size} MB${kbps === 0 ? '' : ` at ${kbps / 1000} Mbit/s`}`,
-        liveStatus: { group: 'downloads' },
+        liveStatus: { group: 'downloads', deepLink: '/downloads' },
       });
       return { _tag: 'Changed' as const, download };
     }).pipe(Effect.catch((error) => Effect.succeed(refusal(error)))),

@@ -5,6 +5,7 @@ import type { NotificationError } from './error.ts';
 export interface Note {
   readonly title: string;
   readonly body: string;
+  readonly deepLink?: string;
   readonly data?: string;
 }
 
@@ -32,6 +33,7 @@ export interface ShowOnly {
   readonly _tag: 'ShowOnly';
   readonly via: 'Browser' | 'DesktopApp';
   readonly show: (note: Note) => Effect.Effect<void, NotificationError>;
+  readonly tapped: Stream.Stream<string>;
 }
 
 export interface NeedsPermission {

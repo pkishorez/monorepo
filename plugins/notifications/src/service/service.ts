@@ -27,23 +27,67 @@ const toPending = ({
   return { id, title, body, at: Number.isNaN(at) ? null : at };
 };
 
-const showWith =
-  (plugin: LocalNotificationsPlugin) =>
-  ({ title, body, data }: Note) =>
-    Effect.tryPromise({
-      try: () =>
-        plugin.schedule({
-          notifications: [
-            {
-              id: freshId(),
-              title,
-              body,
-              ...(data === undefined ? {} : { extra: { data } }),
-            },
-          ],
-        }),
-      catch: toNotificationError,
-    }).pipe(Effect.asVoid);
+const payloadOf = (note: Note): string | undefined =>
+  note.deepLink ?? note.data;
+
+const parseRoute = (raw: string): string | null => {
+  const trimmed = raw.trim();
+  if (trimmed === '') return null;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.hostname === 'open') {
+      return `${parsed.pathname || '/'}${parsed.search}${parsed.hash}`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+const navigateToRoute = (raw: string) => {
+  if (typeof window === 'undefined') return;
+  const path = parseRoute(raw);
+  if (path === null) return;
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  if (current === path) return;
+  window.history.pushState(null, '', path);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+};
+
+const tappedOf = (plugin: LocalNotificationsPlugin) =>
+  Stream.callback<string>((queue) =>
+    Effect.acquireRelease(
+      Effect.promise(() =>
+        plugin.addListener(
+          'localNotificationActionPerformed',
+          ({ notification }) => {
+            const data = notification.extra?.data;
+            if (data !== undefined) Queue.offerUnsafe(queue, data);
+          },
+        ),
+      ),
+      (handle) => Effect.promise(() => handle.remove()),
+    ),
+  );
+
+const showWith = (plugin: LocalNotificationsPlugin) => (note: Note) => {
+  const data = payloadOf(note);
+  return Effect.tryPromise({
+    try: () =>
+      plugin.schedule({
+        notifications: [
+          {
+            id: freshId(),
+            title: note.title,
+            body: note.body,
+            ...(data === undefined ? {} : { extra: { data } }),
+          },
+        ],
+      }),
+    catch: toNotificationError,
+  }).pipe(Effect.asVoid);
+};
 
 export interface Here {
   readonly on: Platform;
@@ -73,13 +117,20 @@ export const supportOf = (
       ? {
           _tag: 'Ready',
           show: showWith(plugin),
-          schedule: ({ title, body }, at) => {
+          schedule: (note, at) => {
             const id = freshId();
+            const data = payloadOf(note);
             return Effect.tryPromise({
               try: () =>
                 plugin.schedule({
                   notifications: [
-                    { id, title, body, schedule: { at, allowWhileIdle: true } },
+                    {
+                      id,
+                      title: note.title,
+                      body: note.body,
+                      ...(data === undefined ? {} : { extra: { data } }),
+                      schedule: { at, allowWhileIdle: true },
+                    },
                   ],
                 }),
               catch: toNotificationError,
@@ -93,25 +144,13 @@ export const supportOf = (
             Effect.tryPromise(() =>
               plugin.cancel({ notifications: [{ id }] }),
             ).pipe(Effect.ignore),
-          tapped: Stream.callback<string>((queue) =>
-            Effect.acquireRelease(
-              Effect.promise(() =>
-                plugin.addListener(
-                  'localNotificationActionPerformed',
-                  ({ notification }) => {
-                    const data = notification.extra?.data;
-                    if (data !== undefined) Queue.offerUnsafe(queue, data);
-                  },
-                ),
-              ),
-              (handle) => Effect.promise(() => handle.remove()),
-            ),
-          ),
+          tapped: tappedOf(plugin),
         }
       : {
           _tag: 'ShowOnly',
           via: on.shell === 'desktop' ? 'DesktopApp' : 'Browser',
           show: showWith(plugin),
+          tapped: tappedOf(plugin),
         };
   const read = (
     asked: () => Promise<{ display: string }>,
@@ -149,17 +188,39 @@ export class Notifications extends Context.Service<
     readonly support: Effect.Effect<NotificationsSupport>;
   }
 >()('@kestack/plugin-notifications/Notifications') {
-  static readonly layer: Layer.Layer<Notifications> = Layer.sync(
+  static readonly layer: Layer.Layer<Notifications> = Layer.effect(
     Notifications,
-    () => ({
-      support: Effect.suspend(() =>
-        supportOf(plugin(), {
-          on: here(),
-          native: hasNativeVersion(PLUGIN_NAME),
-          notifies: typeof globalThis.Notification === 'function',
-          installed: installed(),
-        }),
-      ),
+    Effect.gen(function* () {
+      const target = plugin();
+      if (typeof window !== 'undefined') {
+        yield* Effect.acquireRelease(
+          Effect.sync(() =>
+            target.addListener(
+              'localNotificationActionPerformed',
+              ({ notification }) => {
+                const data = notification.extra?.data;
+                if (data !== undefined) navigateToRoute(data);
+              },
+            ),
+          ),
+          (pending) =>
+            Effect.sync(() => {
+              void pending
+                .then((handle) => handle.remove())
+                .catch(() => undefined);
+            }),
+        );
+      }
+      return {
+        support: Effect.suspend(() =>
+          supportOf(target, {
+            on: here(),
+            native: hasNativeVersion(PLUGIN_NAME),
+            notifies: typeof globalThis.Notification === 'function',
+            installed: installed(),
+          }),
+        ),
+      };
     }),
   );
 }

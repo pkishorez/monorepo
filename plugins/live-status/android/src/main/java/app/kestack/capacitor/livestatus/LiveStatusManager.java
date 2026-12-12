@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.core.app.NotificationCompat;
@@ -197,6 +198,8 @@ public final class LiveStatusManager {
         hub.put("title", slots.size() + " activities");
         hub.put("subtitle", active > 0 ? (active + " in progress") : (slots.size() + " items"));
         hub.put("state", state);
+        String leadLink = slots.get(0).isNull("deepLink") ? null : slots.get(0).optString("deepLink", null);
+        if (leadLink != null && !leadLink.isEmpty()) hub.put("deepLink", leadLink);
         JSObject body = new JSObject();
         body.put("kind", "list");
         body.put("items", items);
@@ -214,7 +217,8 @@ public final class LiveStatusManager {
         JSONObject body = entry.optJSONObject("body");
         String kind = body == null ? "status" : body.optString("kind", "status");
 
-        Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+        String deepLink = entry.isNull("deepLink") ? null : entry.optString("deepLink", null);
+        Intent launch = buildLaunchIntent(deepLink);
         PendingIntent open = launch == null
             ? null
             : PendingIntent.getActivity(
@@ -349,6 +353,8 @@ public final class LiveStatusManager {
             summary.put("title", group.substring(0, 1).toUpperCase() + group.substring(1) + " (" + members.size() + ")");
             summary.put("subtitle", active > 0 ? (active + " in progress") : (members.size() + " items"));
             summary.put("state", state);
+            String memberLink = members.get(0).isNull("deepLink") ? null : members.get(0).optString("deepLink", null);
+            if (memberLink != null && !memberLink.isEmpty()) summary.put("deepLink", memberLink);
             JSObject body = new JSObject();
             body.put("kind", "list");
             body.put("items", items);
@@ -356,6 +362,21 @@ public final class LiveStatusManager {
             slots.add(summary);
         }
         return slots;
+    }
+
+    private Intent buildLaunchIntent(String deepLink) {
+        if (deepLink != null && !deepLink.isEmpty()) {
+            String resolved = deepLink.contains("://")
+                ? deepLink
+                : context.getPackageName() + "://open" + (deepLink.startsWith("/") ? deepLink : "/" + deepLink);
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(resolved));
+            intent.setPackage(context.getPackageName());
+            intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            if (intent.resolveActivity(context.getPackageManager()) != null) {
+                return intent;
+            }
+        }
+        return context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
     }
 
     private static JSObject copy(JSObject source) {

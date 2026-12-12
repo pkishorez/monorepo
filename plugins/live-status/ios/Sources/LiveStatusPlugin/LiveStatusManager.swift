@@ -42,6 +42,26 @@ public final class LiveStatusManager {
         return "App"
     }
 
+    private static var hostUrlScheme: String? {
+        if let types = Bundle.main.infoDictionary?["CFBundleURLTypes"] as? [[String: Any]] {
+            for entry in types {
+                if let schemes = entry["CFBundleURLSchemes"] as? [String],
+                   let first = schemes.first(where: { !$0.isEmpty }) {
+                    return first
+                }
+            }
+        }
+        return Bundle.main.bundleIdentifier
+    }
+
+    private static func resolveDeepLinkUrl(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        if raw.contains("://") { return raw }
+        guard let scheme = hostUrlScheme, !scheme.isEmpty else { return nil }
+        let normalized = raw.hasPrefix("/") ? raw : "/\(raw)"
+        return "\(scheme)://open\(normalized)"
+    }
+
     private init() {
         self.themeName = UserDefaults.standard.string(forKey: Self.themeKey) ?? "dark"
         NotificationCenter.default.addObserver(
@@ -383,7 +403,8 @@ public final class LiveStatusManager {
                         detail: st == "failed" ? "Failed" : (st == "paused" ? "Paused" : pct),
                         progress: agg,
                         state: st,
-                        middleTruncate: false
+                        middleTruncate: false,
+                        deepLink: resolveDeepLinkUrl(members.first?["deepLink"] as? String)
                     )
                 )
             }
@@ -444,7 +465,7 @@ public final class LiveStatusManager {
                 items: visibleRows,
                 footerLeft: footerLeft,
                 footerRight: footerRight,
-                deepLink: entries.first?["deepLink"] as? String
+                deepLink: resolveDeepLinkUrl(entries.first?["deepLink"] as? String)
             ),
             staleDate: nil
         )
@@ -523,7 +544,7 @@ public final class LiveStatusManager {
                 items: visibleRows,
                 footerLeft: footerLeft,
                 footerRight: footerRight,
-                deepLink: members.first?["deepLink"] as? String
+                deepLink: resolveDeepLinkUrl(members.first?["deepLink"] as? String)
             ),
             staleDate: nil
         )
@@ -554,6 +575,8 @@ public final class LiveStatusManager {
         var footerLeft: String?
         var footerRight: String?
 
+        let entryDeepLink = resolveDeepLinkUrl(entry["deepLink"] as? String)
+
         if kind == "list", let rawItems = body["items"] as? [[String: Any]] {
             let mapped = rawItems.map { each in
                 LiveStatusAttributes.ListRow(
@@ -563,7 +586,8 @@ public final class LiveStatusManager {
                     detail: each["detail"] as? String ?? "",
                     progress: each["progress"] as? Double,
                     state: state,
-                    middleTruncate: icon == "download"
+                    middleTruncate: icon == "download",
+                    deepLink: resolveDeepLinkUrl(each["deepLink"] as? String) ?? entryDeepLink
                 )
             }
             let maxVisible = mapped.contains { $0.progress != nil } ? 2 : 3
@@ -593,7 +617,8 @@ public final class LiveStatusManager {
                     detail: detail,
                     progress: nil,
                     state: idx < 2 ? state : "paused",
-                    middleTruncate: false
+                    middleTruncate: false,
+                    deepLink: entryDeepLink
                 )
             }
             let hidden = max(0, lines.count - rows.count)
@@ -647,7 +672,7 @@ public final class LiveStatusManager {
                 items: rows,
                 footerLeft: footerLeft,
                 footerRight: footerRight,
-                deepLink: entry["deepLink"] as? String
+                deepLink: entryDeepLink
             ),
             staleDate: staleDate
         )
@@ -678,7 +703,8 @@ public final class LiveStatusManager {
             detail: detail,
             progress: ratioOf(body: body),
             state: state,
-            middleTruncate: icon == "download" || looksLikeFilename(entry["title"] as? String ?? "")
+            middleTruncate: icon == "download" || looksLikeFilename(entry["title"] as? String ?? ""),
+            deepLink: resolveDeepLinkUrl(entry["deepLink"] as? String)
         )
     }
 

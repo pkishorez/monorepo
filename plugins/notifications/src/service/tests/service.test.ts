@@ -76,6 +76,13 @@ describe('Notifications support', () => {
       ready.show({ title: 'Kept', body: 'Talk', data: 'video' }),
     );
     expect(scheduled[0]?.extra).toEqual({ data: 'video' });
+    await Effect.runPromise(
+      ready.schedule(
+        { title: 'Later', body: 'Open downloads', deepLink: '/downloads' },
+        new Date(Date.UTC(2030, 0, 1)),
+      ),
+    );
+    expect(scheduled[1]?.extra).toEqual({ data: '/downloads' });
     const tapped = Effect.runPromise(
       ready.tapped.pipe(Stream.take(1), Stream.runCollect),
     );

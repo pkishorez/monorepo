@@ -12,13 +12,21 @@ const stateOf = (permission: NotificationPermission): Permissions => ({
   display: permission === 'default' ? 'prompt' : permission,
 });
 
-const show = async ({ title, body }: LocalNotification) => {
+const show = async (
+  notification: LocalNotification,
+  onClick: (extra: LocalNotification['extra']) => void,
+) => {
+  const { title, body, extra } = notification;
   try {
-    new Notification(title, { body });
+    const shown = new Notification(title, { body });
+    shown.onclick = () => {
+      if (typeof window !== 'undefined') window.focus();
+      onClick(extra);
+    };
   } catch (error) {
     const worker = await navigator.serviceWorker?.getRegistration();
     if (worker === undefined) throw error;
-    await worker.showNotification(title, { body });
+    await worker.showNotification(title, { body, data: extra?.data });
   }
 };
 
@@ -41,14 +49,19 @@ export class LocalNotificationsWeb
   }: {
     notifications: LocalNotification[];
   }): Promise<{ notifications: { id: number }[] }> {
+    const dispatchTap = (extra: LocalNotification['extra']) => {
+      this.notifyListeners('localNotificationActionPerformed', {
+        notification: { extra },
+      });
+    };
     for (const notification of notifications) {
       const at = notification.schedule?.at;
-      if (at === undefined) await show(notification);
+      if (at === undefined) await show(notification, dispatchTap);
       else
         this.timers.set(
           notification.id,
           setTimeout(
-            () => void show(notification),
+            () => void show(notification, dispatchTap),
             Math.max(0, at.getTime() - Date.now()),
           ),
         );

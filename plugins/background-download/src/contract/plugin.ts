@@ -32,7 +32,9 @@ export interface StartRequest {
     readonly body: string;
     readonly data?: string;
   };
-  readonly liveStatus?: boolean | { readonly group?: string };
+  readonly liveStatus?:
+    | boolean
+    | { readonly group?: string; readonly deepLink?: string };
 }
 
 export interface Source {

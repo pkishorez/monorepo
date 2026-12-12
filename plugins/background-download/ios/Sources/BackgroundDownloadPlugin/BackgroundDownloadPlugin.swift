@@ -75,11 +75,13 @@ public class BackgroundDownloadPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         var liveStatus = false
         var liveStatusGroup: String?
+        var liveStatusDeepLink: String?
         if let enabled = call.getBool("liveStatus") {
             liveStatus = enabled
         } else if let obj = call.getObject("liveStatus") {
             liveStatus = true
             liveStatusGroup = obj["group"] as? String
+            liveStatusDeepLink = obj["deepLink"] as? String
         }
         downloader.run {
             switch self.downloader.start(
@@ -89,7 +91,8 @@ public class BackgroundDownloadPlugin: CAPPlugin, CAPBridgedPlugin {
                 headers: headers,
                 whenDone: whenDone,
                 liveStatus: liveStatus,
-                liveStatusGroup: liveStatusGroup
+                liveStatusGroup: liveStatusGroup,
+                liveStatusDeepLink: liveStatusDeepLink
             ) {
             case .success(let record): call.resolve(record.json)
             case .failure(let failure): call.reject(failure.message, failure.code)

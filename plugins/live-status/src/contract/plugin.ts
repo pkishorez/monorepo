@@ -117,6 +117,10 @@ export interface LiveStatusPlugin {
     eventName: 'change',
     listener: (event: { entries: LiveStatusEntry[] }) => void,
   ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'open',
+    listener: (event: { deepLink: string }) => void,
+  ): Promise<PluginListenerHandle>;
 }
 
 export class PluginError extends Error {
