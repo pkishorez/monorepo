@@ -2,12 +2,7 @@
   "$schema": "./devtools/monoverse/workspace.schema.json",
   "commentsNotCleanedYet": [
     "@kestack/auth-toolkit",
-    "@kestack/brand",
-    "@kestack/cli-platform",
-    "@kestack/desktop-shell",
-    "@kestack/effect-tracer",
     "@kestack/kabuki",
-    "@kestack/mobile-shell",
     "@kestack/std-toolkit",
     "@kestack/use-gesture",
     "@kestack/web-platform",
