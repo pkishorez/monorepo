@@ -178,11 +178,11 @@ describe('the desktop download', () => {
       title: 'P',
     });
     await until(() => (changes.at(-1)?.received ?? 0) >= 1024);
+    const file = join(dataDir, 'files', 'p');
+    await until(() => existsSync(file) && statSync(file).size >= 1024);
     await methods.pause({ id: 'p' });
     expect((await methods.get({ id: 'p' })).download?.state).toBe('paused');
-    expect(statSync(join(dataDir, 'files', 'p')).size).toBeGreaterThanOrEqual(
-      1024,
-    );
+    expect(statSync(file).size).toBeGreaterThanOrEqual(1024);
     await methods.resume({ id: 'p' });
     await until(() => ranges.includes('bytes=1024-'));
     await methods.cancel({ id: 'p' });
