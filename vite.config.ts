@@ -73,7 +73,6 @@ export default defineConfig({
       '*.gen.ts',
       '**/__tests__/fixtures/**',
       '**/test/fixtures/**',
-      'platforms/web-platform/src/ui-deprecated/components/primitives/*.tsx',
       '**/package.json',
     ],
   },

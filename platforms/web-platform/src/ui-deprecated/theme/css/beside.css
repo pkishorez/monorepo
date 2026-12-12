@@ -1,9 +1,0 @@
-/*
- * For a page on the new UI (`ui/styles.css`) that still draws a few
- * deprecated parts, as DevTools' Inspector does: their animations, shadcn's
- * variants and the sources Tailwind makes their classes from. Their colors
- * are the new tokens, which share shadcn's names.
- */
-@import 'tw-animate-css';
-@import 'shadcn/tailwind.css';
-@import './sources.css';

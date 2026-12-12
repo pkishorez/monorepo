@@ -22,44 +22,7 @@
     "README.md",
     "LICENSE"
   ],
-  "imports": {
-    "#components/*": "./src/ui-deprecated/components/primitives/*.tsx",
-    "#kit/shadow-dom": "./src/ui-deprecated/components/primitives/kit/shadow-dom.tsx",
-    "#kit/*": "./src/ui-deprecated/components/primitives/kit/*.ts",
-    "#hooks/*": "./src/ui-deprecated/components/primitives/hooks/*.ts"
-  },
   "exports": {
-    "./ui-deprecated/theme": {
-      "@kestack/source": "./src/ui-deprecated/theme/index.ts",
-      "types": "./dist/ui-deprecated/theme/index.d.ts",
-      "default": "./dist/ui-deprecated/theme/index.js"
-    },
-    "./ui-deprecated/theme/*.css": "./src/ui-deprecated/theme/css/*.css",
-    "./ui-deprecated/components/utils": {
-      "@kestack/source": "./src/ui-deprecated/components/primitives/kit/class-names.ts",
-      "types": "./dist/ui-deprecated/components/primitives/kit/class-names.d.ts",
-      "default": "./dist/ui-deprecated/components/primitives/kit/class-names.js"
-    },
-    "./ui-deprecated/components/scroll-styles": {
-      "@kestack/source": "./src/ui-deprecated/components/primitives/kit/scroll-styles.ts",
-      "types": "./dist/ui-deprecated/components/primitives/kit/scroll-styles.d.ts",
-      "default": "./dist/ui-deprecated/components/primitives/kit/scroll-styles.js"
-    },
-    "./ui-deprecated/components/shadow-dom": {
-      "@kestack/source": "./src/ui-deprecated/components/primitives/kit/shadow-dom.tsx",
-      "types": "./dist/ui-deprecated/components/primitives/kit/shadow-dom.d.ts",
-      "default": "./dist/ui-deprecated/components/primitives/kit/shadow-dom.js"
-    },
-    "./ui-deprecated/components/hooks/*": {
-      "@kestack/source": "./src/ui-deprecated/components/primitives/hooks/*.ts",
-      "types": "./dist/ui-deprecated/components/primitives/hooks/*.d.ts",
-      "default": "./dist/ui-deprecated/components/primitives/hooks/*.js"
-    },
-    "./ui-deprecated/components/*": {
-      "@kestack/source": "./src/ui-deprecated/components/primitives/*.tsx",
-      "types": "./dist/ui-deprecated/components/primitives/*.d.ts",
-      "default": "./dist/ui-deprecated/components/primitives/*.js"
-    },
     "./theme": {
       "@kestack/source": "./src/theme/index.ts",
       "types": "./dist/theme/index.d.ts",
@@ -151,9 +114,8 @@
     }
   },
   "scripts": {
-    "addcomp": "./scripts/addcomp.sh",
     "generate": "node scripts/generate-css.ts",
-    "build": "pnpm generate && vp pack && cp -R src/ui-deprecated/theme/css dist/ui-deprecated/theme/",
+    "build": "pnpm generate && vp pack",
     "dev": "cosmos",
     "fmt": "vp fmt",
     "lint": "vp check && pnpm lint:tsc",
@@ -161,7 +123,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@base-ui/react": "catalog:",
     "@capacitor/core": "catalog:",
     "@codemirror/commands": "catalog:",
     "@codemirror/language": "catalog:",
@@ -171,28 +132,16 @@
     "@fontsource-variable/inter": "catalog:",
     "@fontsource-variable/jetbrains-mono": "catalog:",
     "@lezer/highlight": "catalog:",
-    "@shadcn/react": "catalog:",
     "@tailwindcss/typography": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/react": "catalog:",
-    "class-variance-authority": "catalog:",
-    "clsx": "catalog:",
-    "cmdk": "catalog:",
     "cn": "catalog:",
-    "embla-carousel-react": "catalog:",
-    "input-otp": "catalog:",
     "lucide-react": "catalog:",
     "motion": "catalog:",
-    "react-day-picker": "catalog:",
     "react-markdown": "catalog:",
     "react-resizable-panels": "catalog:",
-    "recharts": "catalog:",
     "remark-gfm": "catalog:",
-    "shadcn": "catalog:",
-    "tailwind-merge": "catalog:",
-    "tailwindcss": "catalog:",
-    "tw-animate-css": "catalog:",
-    "zustand": "catalog:"
+    "tailwindcss": "catalog:"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",
