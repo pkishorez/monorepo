@@ -37,10 +37,7 @@ const connect = (name: string, kind: 'mac' | 'linux' = 'mac') =>
   Story.control('cloud', 'ConnectComputer', { email: ADA, name, kind });
 
 const addApps = ['todos', 'notes', 'library'].map((app) =>
-  Story.control('cloud', 'AddApp', {
-    email: ADA,
-    source: `github.com/pkishorez/monorepo#${app}`,
-  }),
+  Story.control('cloud', 'AddApp', { email: ADA, app }),
 );
 
 const stop = (name: string) =>
@@ -144,10 +141,7 @@ export const stories = [
       story.child('computers', computersEmpty),
       story('only Notes takes links when one is shared', {
         steps: [
-          Story.control('cloud', 'AddApp', {
-            email: ADA,
-            source: 'github.com/pkishorez/monorepo#notes',
-          }),
+          Story.control('cloud', 'AddApp', { email: ADA, app: 'notes' }),
           connect('Ada-MacBook'),
           inApp,
           share(LINK),

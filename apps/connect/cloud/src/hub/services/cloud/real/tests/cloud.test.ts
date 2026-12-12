@@ -12,6 +12,7 @@ import {
   CLOUD,
   cloudAs,
   reportOf,
+  runningAll,
   setUp,
   signInWithTodos,
   type User,
@@ -113,7 +114,9 @@ const computersIn = (now: Listing | undefined) =>
 
 it('asks Cloud once, then shows each app as its Computer says it is, live', async () => {
   const ada = await signInWithTodos('ada');
-  await as(ada, (m) => m.Report(reportOf('hub1', { ready: ['todos'] })));
+  await runningAll(ada, (m) =>
+    m.Report(reportOf('hub1', { ready: ['todos'] })),
+  );
   const line = lineOf('hub1.tunnel.test');
   hubOf(ada);
   await listing(ada, async ({ now }) => {
@@ -136,7 +139,9 @@ it('asks Cloud once, then shows each app as its Computer says it is, live', asyn
 
 it('shows a Computer whose line does not answer as offline, though Cloud heard from it lately', async () => {
   const ada = await signInWithTodos('ada');
-  await as(ada, (m) => m.Report(reportOf('down-hub', { ready: ['todos'] })));
+  await runningAll(ada, (m) =>
+    m.Report(reportOf('down-hub', { ready: ['todos'] })),
+  );
   hubOf(ada);
   await listing(ada, async ({ now }) => {
     await vi.waitFor(() =>
@@ -147,7 +152,9 @@ it('shows a Computer whose line does not answer as offline, though Cloud heard f
 
 it('has the list again by the time a change ends, and has told the Computer', async () => {
   const ada = await signInWithTodos('ada');
-  await as(ada, (m) => m.Report(reportOf('hub2', { ready: ['todos'] })));
+  await runningAll(ada, (m) =>
+    m.Report(reportOf('hub2', { ready: ['todos'] })),
+  );
   const line = lineOf('hub2.tunnel.test');
   hubOf(ada);
   await listing(ada, async ({ cloud, now }) => {
@@ -171,12 +178,16 @@ it('has the list again by the time a change ends, and has told the Computer', as
 
 it('asks again when a Computer runs an app its list does not have', async () => {
   const ada = await signInWithTodos('ada');
-  await as(ada, (m) => m.Report(reportOf('hub3', { ready: ['todos'] })));
+  await runningAll(ada, (m) =>
+    m.Report(reportOf('hub3', { ready: ['todos'] })),
+  );
   const line = lineOf('hub3.tunnel.test');
   hubOf(ada);
   await listing(ada, async ({ now }) => {
     await vi.waitFor(() => expect(computersIn(now())).toHaveLength(1));
-    await as(ada, (m) => m.AddPlugin({ source: 'github.com/ada/p#notes' }));
+    await as(ada, (m) =>
+      m.AddPlugin({ source: 'github.com/ada/p#notes', computer: null }),
+    );
     line.say({
       ...todos({ _tag: 'Ready' }),
       notes: {
@@ -190,5 +201,31 @@ it('asks again when a Computer runs an app its list does not have', async () => 
       () => expect(computersIn(now())[0]?.plugins).toHaveLength(2),
       { timeout: 4_000 },
     );
+  });
+});
+
+it('says which apps Cloud offers, and why one it does not offer was not added', async () => {
+  const ada = await signInWithTodos('ada');
+  await runningAll(ada, (m) =>
+    m.Report(reportOf('hub4', { ready: ['todos'] })),
+  );
+  lineOf('hub4.tunnel.test');
+  hubOf(ada);
+  await listing(ada, async ({ cloud }) => {
+    const offered = await Effect.runPromise(
+      Stream.runCollect(Stream.take(cloud.releases(ada.id), 1)),
+    );
+    expect(Array.from(offered)).toEqual([[]]);
+    const refused = await Effect.runPromise(
+      Effect.flip(
+        cloud.change(ada.id, {
+          _tag: 'Install',
+          computer: 'hub4',
+          plugin: 'notes',
+          runner: 'process',
+        }),
+      ),
+    );
+    expect(refused.reason).toBe('Connect doesn’t offer this app any more.');
   });
 });

@@ -21,14 +21,3 @@ export const change = Command.make('change', {
       ),
     ),
 });
-
-export const add = Command.make('add', {
-  args: Schema.Struct({ account: Schema.String, source: Schema.String }),
-  run: ({ account, source }) =>
-    Effect.flatMap(Cloud, (cloud) => cloud.add(account, source)).pipe(
-      Effect.as({ _tag: 'AddEnded' as const, reason: null }),
-      Effect.catch((refused) =>
-        Effect.succeed({ _tag: 'AddEnded' as const, reason: refused.reason }),
-      ),
-    ),
-});

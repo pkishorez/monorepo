@@ -1,6 +1,6 @@
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 
-export const CONNECT_COMMAND = 'npx @kestack/connect';
+const CONNECT_COMMAND = 'npx @kestack/connect@latest';
 
 export function ConnectCommand() {
   return (

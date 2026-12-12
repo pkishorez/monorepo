@@ -29,6 +29,7 @@ const plugin = (
   status: { _tag: 'Ready' },
   update: null,
   takesLinks: false,
+  version: null,
   ...overrides,
 });
 
@@ -49,8 +50,8 @@ const computer = (
 });
 
 const LIST = [
-  { name: 'todos', source: 'github.com/a/b#todos' },
-  { name: 'diary', source: 'github.com/a/b#diary' },
+  { name: 'todos', source: 'the official todos', kind: 'official' as const },
+  { name: 'diary', source: 'github.com/a/b#diary', kind: 'other' as const },
 ];
 
 const listed = (computers: ReadonlyArray<Computer>) => ({

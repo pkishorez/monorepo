@@ -1,39 +1,15 @@
-import { Effect, Result } from 'effect';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { nameOfSource, parseSource } from '@kestack/connect-protocol/package';
 import {
   attemptOf,
   type Change,
   failureOf,
   pendingOf,
-  type Plugin,
   type Runner,
   titleOf,
 } from '../../../../../../logic/shared/index.ts';
 import type { PluginsShape } from './shape.ts';
 
 type Self = Pick<InstanceOf<typeof PluginsShape>, 'model' | 'props'>;
-
-export const problemOf = (
-  draft: string,
-  plugins: ReadonlyArray<Plugin>,
-): string | null => {
-  const parsed = Effect.runSync(Effect.result(parseSource(draft)));
-  const source = Result.isSuccess(parsed) ? parsed.success : null;
-  const name = source === null ? null : nameOfSource(source);
-  if (source === null || source._tag !== 'GitHub' || name === null)
-    return 'Use a GitHub address: github.com/<owner>/<repo>#<app>.';
-  const taken = plugins.find((plugin) => plugin.name === name);
-  if (taken !== undefined) return `You already have an app named ${name}.`;
-  return null;
-};
-
-export const shownProblemOf = ({ model, props }: Self): string | null =>
-  model.problem ??
-  (model.draft.includes('#') ? problemOf(model.draft, props.plugins) : null);
-
-export const canAddOf = ({ model }: Self) =>
-  !model.adding && model.draft.trim() !== '';
 
 export interface Failed {
   readonly id: string;
@@ -54,7 +30,7 @@ export interface Place {
 export interface PluginRow {
   readonly plugin: string;
   readonly title: string;
-  readonly source: string;
+  readonly origin: string;
   readonly removing: boolean;
   readonly failure: Failed | null;
   readonly places: ReadonlyArray<Place>;
@@ -79,7 +55,7 @@ export const pluginRowsOf = ({
     return {
       plugin: plugin.name,
       title: titleOf(props.computers, plugin.name),
-      source: plugin.source,
+      origin: plugin.kind === 'official' ? 'Official' : plugin.source,
       removing: pendingOf(model.writes, removal) !== null,
       failure: failedOf(failureOf(model.writes, removal)),
       places: props.computers.map((computer) => {

@@ -11,10 +11,9 @@ export class Cloud extends Context.Service<
       account: string,
       change: Change,
     ) => Effect.Effect<void, Refused>;
-    readonly add: (
+    readonly releases: (
       account: string,
-      source: string,
-    ) => Effect.Effect<void, Refused>;
+    ) => Stream.Stream<ReadonlyArray<Release>>;
   }
 >()('Device/service/Cloud') {}
 
@@ -49,9 +48,19 @@ export interface Computer {
   readonly plugins: ReadonlyArray<ComputerPlugin>;
 }
 
+export type PluginKind = 'official' | 'local' | 'other';
+
 export interface Plugin {
   readonly name: string;
   readonly source: string;
+  readonly kind: PluginKind;
+}
+
+export interface Release {
+  readonly name: string;
+  readonly title: string;
+  readonly about: string;
+  readonly version: string | null;
 }
 
 export type Listing =
@@ -69,6 +78,7 @@ interface PluginAt {
 
 export type Change =
   | ({ readonly _tag: 'TurnOn'; readonly runner: Runner } & PluginAt)
+  | ({ readonly _tag: 'Install'; readonly runner: Runner } & PluginAt)
   | ({ readonly _tag: 'TurnOff' } & PluginAt)
   | ({ readonly _tag: 'Stop' } & PluginAt)
   | ({ readonly _tag: 'Start' } & PluginAt)

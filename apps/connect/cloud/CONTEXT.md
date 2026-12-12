@@ -37,11 +37,15 @@ Streamable HTTP, POST only, at `connect.<zone>/mcp`: every Plugin's tools, named
 _Avoid_: MCP proxy, Reach
 
 **Plugin list**:
-Each User's Plugins, one D1 row per name: its Source, whether it is official, and the Computers it is turned off on. Only the Plugins the User added are on it, so a new User's list is empty (ADR 0046).
+Each User's Plugins, one D1 row per name: its Source, whether it is official, and the Computers it is turned off on. Only the Plugins the User installed or added are on it, so a new User's list is empty (ADR 0046). An address is refused the name of an app on the Release list and any `local-` name; a folder is taken only under a `local-` name. A row off on every Computer the User has is removed.
 _Avoid_: Collection, Yours, Catalog
 
 **Official**:
-Whether a Plugin is Connect's own `bot`, the only one that may be the Bot. Cloud works it out from the Source each time, `isOfficial`, and never reads the stored field: `bot` from `github.com/pkishorez/monorepo`, or from a folder (ADR 0051).
+Whether a Plugin was installed from the Release list: its Source is `Official`. Cloud works it out from the Source each time, `isOfficial`, and never reads the stored field. Only the official `bot` may be the Bot (ADR 0051).
+
+**Release list**:
+The official apps one stage of Cloud was deployed with: for each its name, title, about, note, build time and where it comes from, an archive (its URL and hash) or, on a dev machine, a folder. The build reads it from the file `CONNECT_RELEASES` names; `vite dev` without one lists each folder of `plugins/`. `Releases` shows it to the Hub, `Install` puts one app on one Computer, and each Heartbeat answer names the real place of an `Official` Source. An archive may be the Worker's own file under `/releases/`, which the Hub neither lists in its bundle nor caches.
+_Avoid_: catalog, store, registry
 _Avoid_: Catalog, manifest, built-in
 
 **Credential**:
@@ -49,7 +53,7 @@ What the Heartbeat hands a Computer for each Plugin it runs: the User, Computer,
 _Avoid_: token, plugin key
 
 **On**:
-A Plugin on the Plugin list that a Computer runs, with its Runner, Process or Docker, and whether it runs or is stopped. It is on every Computer unless its User turned it off there.
+A Plugin on the Plugin list that a Computer runs, with its Runner, Process or Docker, and whether it runs or is stopped. It is on every Computer unless it is off there: a Computer starts with every Plugin of the list off, an installed app is on only where it was installed, and so is an app a Computer added for itself.
 _Avoid_: Instance, Enabled Plugin, installed, active, wanted
 
 **Version**:
@@ -77,7 +81,7 @@ A Computer with an address, Last Seen within the last 11 minutes by Cloud's cloc
 _Avoid_: online, up, alive
 
 **Listing**:
-What the Hub keeps of one account in this browser, a Replica under `connect:replica`: its Computers, each with the apps on it, its Plugin list, the tab it last left open, and how its Computers tab is grouped (by app or by Computer). It is fetched only for the Active Account while it is verified and the browser is online; otherwise the Hub shows the last one kept, under the stale banner. The Device deletes an account's Listing once that account is no longer signed in here.
+What the Hub keeps of one account in this browser, a Replica under `connect:replica`: its Computers, each with the apps on it and the Version each runs, its Plugin list with where each Plugin is from, and the tab it last left open. It is fetched only for the Active Account while it is verified and the browser is online; otherwise the Hub shows the last one kept, under the stale banner. The Device deletes an account's Listing once that account is no longer signed in here.
 _Avoid_: cache, snapshot
 
 **Known door**:

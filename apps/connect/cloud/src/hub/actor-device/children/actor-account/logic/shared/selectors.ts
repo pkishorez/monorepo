@@ -101,7 +101,11 @@ export const listingOf = ({ data = {} }: Account): Listing => {
       outdated: row.outdated,
       plugins: row.plugins,
     })),
-    plugins: pluginRows.map(({ name, source }) => ({ name, source })),
+    plugins: pluginRows.map(({ name, source, kind }) => ({
+      name,
+      source,
+      kind,
+    })),
   };
 };
 
@@ -285,6 +289,8 @@ export const attemptOf = (change: Change): string => {
   switch (change._tag) {
     case 'TurnOn':
       return 'Couldn’t turn it on.';
+    case 'Install':
+      return 'Couldn’t add it.';
     case 'TurnOff':
       return 'Couldn’t turn it off.';
     case 'Stop':

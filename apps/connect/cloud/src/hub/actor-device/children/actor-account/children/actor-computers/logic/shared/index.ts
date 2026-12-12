@@ -1,9 +1,3 @@
-export { appGroupsOf, computerRowsOf, groupingOf } from './selectors.ts';
-export { ComputersShape, Grouping, LastGrouping } from './shape.ts';
-export type {
-  AppGroup,
-  AppPlace,
-  ComputerRow,
-  Failed,
-  PluginRow,
-} from './selectors.ts';
+export { addRowsOf, computerRowsOf, openedOf } from './selectors.ts';
+export { ComputersShape, Release } from './shape.ts';
+export type { AddRow, AppRow, ComputerRow, Failed } from './selectors.ts';

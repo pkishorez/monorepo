@@ -1,7 +1,7 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance } from '@kestack/kabuki/types';
 import { Plugins } from '../index.ts';
-import { pluginRowsOf, shownProblemOf } from '../logic/shared/index.ts';
+import { pluginRowsOf } from '../logic/shared/index.ts';
 
 const story = Story.for(Plugins);
 
@@ -12,11 +12,12 @@ const MACBOOK = 'ada-macbook';
 const rowsOf = ({ model, props }: Seen) =>
   props === undefined ? [] : pluginRowsOf({ model, props });
 
-const DIARY = 'github.com/ada/tools#diary';
+const ADA = 'ada@kestack.test';
 
-const typed = (text: string) => story.send({ _tag: 'DraftChanged', text });
+const DIARY = './local-diary';
 
-const added = story.send({ _tag: 'AddChosen' });
+const origin = (plugin: string, expected: string) => (plugins: Seen) =>
+  rowsOf(plugins).find((row) => row.plugin === plugin)?.origin === expected;
 
 const listed =
   (...names: ReadonlyArray<string>) =>
@@ -24,10 +25,6 @@ const listed =
     rowsOf(plugins)
       .map(({ plugin }) => plugin)
       .join() === names.join();
-
-const problem = (expected: string | null) => (plugins: Seen) =>
-  plugins.props !== undefined &&
-  shownProblemOf({ model: plugins.model, props: plugins.props }) === expected;
 
 const onMacBook = (plugin: string, on: boolean) => (plugins: Seen) =>
   rowsOf(plugins)
@@ -54,39 +51,28 @@ export const stories = [
       }),
     ],
   }),
-  story('adds an app by its GitHub address', {
-    steps: [typed(DIARY), added],
+  story('shows where each app is from', {
     expect: (plugins) =>
-      listed('todos', 'notes', 'library', 'diary')(plugins) &&
-      plugins.model.draft === '' &&
-      onMacBook('diary', true)(plugins),
+      listed('todos', 'notes', 'library')(plugins) &&
+      origin('todos', 'Official')(plugins),
     next: [
-      story('adds it again', {
-        steps: [typed(DIARY)],
-        expect: problem('You already have an app named diary.'),
-      }),
-      story('removes it', {
-        steps: [
-          story.send({
-            _tag: 'ChangeChosen',
-            change: { _tag: 'RemovePlugin', plugin: 'diary' },
+      story('adds a folder of its own from a terminal', {
+        steps: [Story.control('cloud', 'AddApp', { email: ADA, app: DIARY })],
+        expect: (plugins) =>
+          listed('todos', 'notes', 'library', 'local-diary')(plugins) &&
+          origin('local-diary', DIARY)(plugins) &&
+          onMacBook('local-diary', true)(plugins),
+        next: [
+          story('removes it', {
+            steps: [
+              story.send({
+                _tag: 'ChangeChosen',
+                change: { _tag: 'RemovePlugin', plugin: 'local-diary' },
+              }),
+            ],
+            expect: listed('todos', 'notes', 'library'),
           }),
         ],
-        expect: listed('todos', 'notes', 'library'),
-      }),
-    ],
-  }),
-  story('types an address that won’t do', {
-    next: [
-      story('types a folder', {
-        steps: [typed('./plugins/diary'), added],
-        expect: problem(
-          'Use a GitHub address: github.com/<owner>/<repo>#<app>.',
-        ),
-      }),
-      story('types the name of an app it has', {
-        steps: [typed('github.com/ada/tools#todos')],
-        expect: problem('You already have an app named todos.'),
       }),
     ],
   }),

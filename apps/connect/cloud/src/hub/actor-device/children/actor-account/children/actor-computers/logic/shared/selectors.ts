@@ -4,32 +4,25 @@ import {
   attemptOf,
   type Change,
   type Computer,
-  type Door,
+  type ComputerPlugin,
   failureOf,
   pendingOf,
+  type Plugin,
   shownOf,
   titleOf,
   type Write,
 } from '../../../../logic/shared/index.ts';
-import type { ComputersShape, Grouping } from './shape.ts';
-
-type Self = Pick<InstanceOf<typeof ComputersShape>, 'model' | 'props'>;
-
-type Kept =
-  | { readonly _tag: 'Pending' }
-  | {
-      readonly _tag: 'Success' | 'Failure';
-      readonly value: ReadonlyArray<{ readonly by: Grouping }> | null;
-    };
+import type { ComputersShape, Release } from './shape.ts';
 
 interface Held {
   readonly data?:
     | {
-        readonly grouping?: { readonly value: Kept | null };
-        readonly doors?: { readonly value: ReadonlyArray<Door> };
+        readonly releases?: { readonly value: ReadonlyArray<Release> | null };
       }
     | undefined;
 }
+
+type Self = Pick<InstanceOf<typeof ComputersShape>, 'model' | 'props'> & Held;
 
 export interface Failed {
   readonly id: string;
@@ -38,7 +31,7 @@ export interface Failed {
   readonly reason: string;
 }
 
-export interface PluginRow {
+export interface AppRow {
   readonly plugin: string;
   readonly title: string;
   readonly tone: StatusTone;
@@ -47,7 +40,16 @@ export interface PluginRow {
   readonly why: string | null;
   readonly running: boolean;
   readonly busy: boolean;
+  readonly removing: boolean;
   readonly update: string | null;
+  readonly failure: Failed | null;
+}
+
+export interface AddRow {
+  readonly plugin: string;
+  readonly title: string;
+  readonly about: string;
+  readonly adding: boolean;
   readonly failure: Failed | null;
 }
 
@@ -59,11 +61,12 @@ export interface ComputerRow {
   readonly online: boolean;
   readonly lastSeen: number;
   readonly outdated: boolean;
+  readonly usable: boolean;
+  readonly tone: StatusTone;
   readonly removing: boolean;
   readonly renaming: boolean;
   readonly failure: Failed | null;
-  readonly plugins: ReadonlyArray<PluginRow>;
-  readonly noApps: boolean;
+  readonly apps: ReadonlyArray<AppRow>;
 }
 
 const KIND = { mac: 'Mac', linux: 'Linux', windows: 'Windows' } as const;
@@ -74,7 +77,10 @@ const failedOf = (write: Write | null): Failed | null =>
     : {
         id: write.id,
         change: write.change,
-        attempt: attemptOf(write.change),
+        attempt:
+          write.change._tag === 'TurnOff'
+            ? 'Couldn’t remove it.'
+            : attemptOf(write.change),
         reason: write.failed,
       };
 
@@ -82,26 +88,85 @@ const PENDING_LINE: Partial<Record<Change['_tag'], string>> = {
   Stop: 'Stopping…',
   Start: 'Starting…',
   Reload: 'Reloading…',
+  TurnOff: 'Removing…',
 };
 
-const pluginRowsOf = (
+interface Line {
+  readonly tone: StatusTone;
+  readonly stale: boolean;
+  readonly line: string;
+}
+
+const isUpdating = (
+  plugin: ComputerPlugin,
+  listed: Plugin | undefined,
+  release: Release | undefined,
+) =>
+  listed?.kind === 'official' &&
+  plugin.status?._tag === 'Ready' &&
+  plugin.update === null &&
+  plugin.version !== null &&
+  release !== undefined &&
+  release.version !== null &&
+  release.version !== plugin.version;
+
+const lineOf = (
   computer: Computer,
-  computers: ReadonlyArray<Computer>,
-  writes: ReadonlyArray<Write>,
-): ReadonlyArray<PluginRow> =>
+  plugin: ComputerPlugin,
+  pending: Change | null,
+  updating: boolean,
+): Line => {
+  const changing = pending === null ? undefined : PENDING_LINE[pending._tag];
+  if (changing !== undefined)
+    return { tone: 'busy', stale: false, line: changing };
+  if (!computer.online && plugin.running && plugin.status === null)
+    return {
+      tone: 'idle',
+      stale: false,
+      line: 'Starts when this Computer is back',
+    };
+  if (!computer.online || !plugin.running)
+    return shownOf(plugin, computer.online);
+  if (plugin.status?._tag === 'Preparing')
+    return { tone: 'busy', stale: false, line: 'Downloading…' };
+  if (updating) return { tone: 'busy', stale: false, line: 'Updating…' };
+  return shownOf(plugin, true);
+};
+
+const factsOf = (line: string, plugin: ComputerPlugin, listed?: Plugin) =>
+  [
+    line,
+    ...(plugin.runner === 'docker' ? ['Docker'] : []),
+    ...(listed?.kind === 'local' ? ['Local'] : []),
+  ].join(' · ');
+
+const appRowsOf = (
+  computer: Computer,
+  { model, props, data }: Self,
+): ReadonlyArray<AppRow> =>
   computer.plugins
     .filter(({ on }) => on)
     .map((plugin) => {
       const id = `${computer.id}/${plugin.plugin}`;
-      const pending = pendingOf(writes, id);
+      const pending = pendingOf(model.writes, id);
+      const listed = props.plugins.find(({ name }) => name === plugin.plugin);
+      const release = data?.releases?.value?.find(
+        ({ name }) => name === plugin.plugin,
+      );
       const shown = shownOf(plugin, computer.online);
-      const line = pending === null ? undefined : PENDING_LINE[pending._tag];
+      const { tone, stale, line } = lineOf(
+        computer,
+        plugin,
+        pending,
+        isUpdating(plugin, listed, release),
+      );
+      const failure = failureOf(model.writes, id);
       return {
         plugin: plugin.plugin,
-        title: titleOf(computers, plugin.plugin),
-        tone: line === undefined ? shown.tone : 'busy',
-        stale: line === undefined && shown.stale,
-        line: `${line ?? shown.line}${plugin.runner === 'docker' ? ' · Docker' : ''}`,
+        title: titleOf(props.computers, plugin.plugin),
+        tone,
+        stale,
+        line: factsOf(line, plugin, listed),
         why: pending === null || pending._tag === 'Reload' ? shown.why : null,
         running:
           pending?._tag === 'Start'
@@ -110,17 +175,17 @@ const pluginRowsOf = (
               ? false
               : plugin.running,
         busy: pending !== null,
+        removing: pending?._tag === 'TurnOff',
         update: plugin.update,
-        failure: failedOf(failureOf(writes, id)),
+        failure: failure?.change._tag === 'Install' ? null : failedOf(failure),
       };
     });
 
-export const computerRowsOf = ({
-  model,
-  props,
-}: Self): ReadonlyArray<ComputerRow> =>
-  props.computers.map((computer) => {
-    const rename = pendingOf(model.writes, `${computer.id}#rename`);
+export const computerRowsOf = (self: Self): ReadonlyArray<ComputerRow> =>
+  self.props.computers.map((computer) => {
+    const { writes } = self.model;
+    const rename = pendingOf(writes, `${computer.id}#rename`);
+    const removing = pendingOf(writes, `${computer.id}#remove`) !== null;
     return {
       id: computer.id,
       name:
@@ -132,63 +197,48 @@ export const computerRowsOf = ({
       online: computer.online,
       lastSeen: computer.lastSeen,
       outdated: computer.outdated,
-      removing: pendingOf(model.writes, `${computer.id}#remove`) !== null,
+      usable: computer.online && !computer.outdated,
+      tone: removing
+        ? 'busy'
+        : computer.outdated
+          ? 'failed'
+          : computer.online
+            ? 'ready'
+            : 'idle',
+      removing,
       renaming: rename !== null,
       failure: failedOf(
-        failureOf(model.writes, `${computer.id}#rename`) ??
-          failureOf(model.writes, `${computer.id}#remove`),
+        failureOf(writes, `${computer.id}#rename`) ??
+          failureOf(writes, `${computer.id}#remove`),
       ),
-      plugins: pluginRowsOf(computer, props.computers, model.writes),
-      noApps: computer.plugins.length === 0,
+      apps: appRowsOf(computer, self),
     };
   });
 
-export const groupingOf = ({
-  model,
-  data,
-}: {
-  readonly model: { readonly grouping: Grouping | null };
-} & Held): Grouping | null => {
-  if (model.grouping !== null) return model.grouping;
-  const kept = data?.grouping?.value ?? { _tag: 'Pending' };
-  return kept._tag === 'Pending' ? null : (kept.value?.[0]?.by ?? 'app');
-};
+export const openedOf = (self: Self): ComputerRow | null =>
+  computerRowsOf(self).find(({ id }) => id === self.model.opened) ?? null;
 
-export interface AppPlace extends Pick<
-  PluginRow,
-  'tone' | 'stale' | 'line' | 'why' | 'busy' | 'failure'
-> {
-  readonly id: string;
-  readonly name: string;
-}
-
-export interface AppGroup {
-  readonly plugin: string;
-  readonly title: string;
-  readonly url: string | null;
-  readonly places: ReadonlyArray<AppPlace>;
-}
-
-export const appGroupsOf = (self: Self & Held): ReadonlyArray<AppGroup> => {
-  const rows = computerRowsOf(self);
-  const doors = self.data?.doors?.value ?? [];
-  return self.props.plugins.map(({ name }) => ({
-    plugin: name,
-    title: titleOf(self.props.computers, name),
-    url: doors.find(({ plugin }) => plugin === name)?.url ?? null,
-    places: rows.flatMap((computer) =>
-      computer.plugins
-        .filter(({ plugin }) => plugin === name)
-        .map(({ tone, stale, line, why, busy, failure }) => ({
-          id: computer.id,
-          name: computer.name,
-          tone,
-          stale,
-          line,
-          why,
-          busy,
-          failure,
-        })),
-    ),
-  }));
+export const addRowsOf = (
+  { model, props, data }: Self,
+  computer: string,
+): ReadonlyArray<AddRow> | null => {
+  const releases = data?.releases?.value ?? null;
+  const found = props.computers.find(({ id }) => id === computer);
+  if (releases === null || found === undefined) return null;
+  return releases
+    .filter(
+      ({ name }) =>
+        !found.plugins.some((plugin) => plugin.plugin === name && plugin.on),
+    )
+    .map(({ name, title, about }) => {
+      const id = `${computer}/${name}`;
+      const failure = failureOf(model.writes, id);
+      return {
+        plugin: name,
+        title,
+        about,
+        adding: pendingOf(model.writes, id)?._tag === 'Install',
+        failure: failure?.change._tag === 'Install' ? failedOf(failure) : null,
+      };
+    });
 };

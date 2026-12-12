@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { Computer, ComputerPlugin } from '../../../logic/shared/index.ts';
-import { appGroupsOf, groupingOf } from '../logic/shared/index.ts';
+import type {
+  Change,
+  Computer,
+  ComputerPlugin,
+  Write,
+} from '../../../logic/shared/index.ts';
+import {
+  addRowsOf,
+  computerRowsOf,
+  openedOf,
+  type Release,
+} from '../logic/shared/index.ts';
 
 const plugin = (
   name: string,
@@ -14,6 +24,7 @@ const plugin = (
   status: { _tag: 'Ready' },
   update: null,
   takesLinks: false,
+  version: '1.0.0',
   ...overrides,
 });
 
@@ -34,136 +45,251 @@ const computer = (
 });
 
 const LIST = [
-  { name: 'todos', source: 'github.com/a/b#todos' },
-  { name: 'diary', source: 'github.com/a/b#diary' },
+  { name: 'todos', source: 'the official todos', kind: 'official' as const },
+  { name: 'local-diary', source: './local-diary', kind: 'local' as const },
 ];
 
-const TODOS = 'https://todos-plugin.kishore.app/';
+const release = (name: string, version: string | null = '1.0.0'): Release => ({
+  name,
+  title: name.charAt(0).toUpperCase() + name.slice(1),
+  about: `About ${name}.`,
+  version,
+});
 
-const self = (computers: ReadonlyArray<Computer>) => ({
-  model: { account: 'ada', grouping: null, connecting: false, writes: [] },
+const RELEASES = [release('todos'), release('notes')];
+
+const self = (
+  computers: ReadonlyArray<Computer>,
+  given: {
+    readonly writes?: ReadonlyArray<Write>;
+    readonly opened?: string | null;
+    readonly releases?: ReadonlyArray<Release> | null;
+  } = {},
+) => ({
+  model: {
+    account: 'ada',
+    opened: given.opened ?? null,
+    awaiting: false,
+    connecting: false,
+    writes: given.writes ?? [],
+  },
   props: { computers, plugins: LIST, stale: null, email: 'ada@kestack.test' },
   data: {
-    doors: {
-      value: [
-        { plugin: 'todos', url: TODOS },
-        { plugin: 'diary', url: null },
-      ],
+    releases: {
+      value: given.releases === undefined ? RELEASES : given.releases,
     },
   },
 });
 
-const kept = (by: 'app' | 'computer' | null) => ({
-  value: {
-    _tag: 'Success' as const,
-    value: by === null ? [] : [{ by }],
-  },
+const write = (change: Change, failed: string | null = null): Write => ({
+  id:
+    'computer' in change && 'plugin' in change
+      ? `${change.computer}/${change.plugin}`
+      : 'other',
+  change,
+  failed,
 });
 
-describe('groupingOf', () => {
-  it('groups by app when this browser kept no choice for the Account', () => {
+const appsOf = (...given: Parameters<typeof self>) =>
+  computerRowsOf(self(...given))[0]?.apps ?? [];
+
+describe('computerRowsOf', () => {
+  it('says how a Computer stands: online, offline, outdated or on its way out', () => {
+    const rows = computerRowsOf(
+      self(
+        [
+          computer('mac', [plugin('todos')]),
+          computer('box', [], { online: false, kind: 'linux' }),
+          computer('old', [], { outdated: true }),
+          computer('gone', []),
+        ],
+        {
+          writes: [
+            {
+              id: 'gone#remove',
+              change: { _tag: 'RemoveComputer', computer: 'gone' },
+              failed: null,
+            },
+          ],
+        },
+      ),
+    );
     expect(
-      groupingOf({ model: { grouping: null }, data: { grouping: kept(null) } }),
-    ).toBe('app');
+      rows.map(({ id, tone, usable, kind, removing }) => [
+        id,
+        tone,
+        usable,
+        kind,
+        removing,
+      ]),
+    ).toEqual([
+      ['mac', 'ready', true, 'Mac', false],
+      ['box', 'idle', false, 'Linux', false],
+      ['old', 'failed', false, 'Mac', false],
+      ['gone', 'busy', true, 'Mac', true],
+    ]);
   });
 
-  it('waits for what this browser kept before grouping, so it never flips', () => {
-    expect(groupingOf({ model: { grouping: null } })).toBeNull();
+  it('lists only the apps that are on a Computer, each with its line', () => {
     expect(
-      groupingOf({
-        model: { grouping: null },
-        data: { grouping: { value: { _tag: 'Pending' } } },
-      }),
-    ).toBeNull();
+      appsOf([
+        computer('mac', [
+          plugin('todos'),
+          plugin('notes', { on: false }),
+          plugin('local-diary', { runner: 'docker' }),
+        ]),
+      ]).map(({ plugin: name, line, tone }) => [name, line, tone]),
+    ).toEqual([
+      ['todos', 'Ready', 'ready'],
+      ['local-diary', 'Ready · Docker · Local', 'ready'],
+    ]);
   });
 
-  it('groups as this browser kept it for the Account', () => {
+  it('says an app is downloading while its Computer prepares it', () => {
     expect(
-      groupingOf({
-        model: { grouping: null },
-        data: { grouping: kept('computer') },
-      }),
-    ).toBe('computer');
+      appsOf([
+        computer('mac', [plugin('todos', { status: { _tag: 'Preparing' } })]),
+      ]),
+    ).toMatchObject([{ line: 'Downloading…', tone: 'busy' }]);
   });
 
-  it('groups as chosen now, before the choice is kept', () => {
+  it('says an official app is updating while its Computer runs an older Version', () => {
+    const behind = [computer('mac', [plugin('todos')])];
+    const newer = { releases: [release('todos', '1.1.0')] };
+    expect(appsOf(behind, newer)).toMatchObject([
+      { line: 'Updating…', tone: 'busy' },
+    ]);
+    expect(appsOf(behind, { releases: null })).toMatchObject([
+      { line: 'Ready' },
+    ]);
     expect(
-      groupingOf({
-        model: { grouping: 'app' },
-        data: { grouping: kept('computer') },
-      }),
-    ).toBe('app');
+      appsOf(
+        [computer('mac', [plugin('todos', { update: 'It would break.' })])],
+        newer,
+      ),
+    ).toMatchObject([{ line: 'Ready', update: 'It would break.' }]);
+    expect(
+      appsOf(
+        [computer('mac', [plugin('todos', { running: false, status: null })])],
+        newer,
+      ),
+    ).toMatchObject([{ line: 'Stopped' }]);
+    expect(
+      appsOf([computer('mac', [plugin('todos')], { online: false })], newer),
+    ).toMatchObject([{ line: 'Last known: Ready', stale: true }]);
+    expect(
+      appsOf(
+        [computer('mac', [plugin('local-diary', { version: 'local-abc' })])],
+        { releases: [release('local-diary', '2.0.0')] },
+      ),
+    ).toMatchObject([{ line: 'Ready · Local' }]);
   });
-});
 
-describe('appGroupsOf', () => {
-  it('lists every app on the list in order, with its page and the Computers it is on', () => {
-    const groups = appGroupsOf(
-      self([
-        computer('mac', [plugin('todos', { title: 'My todos' })]),
-        computer('box', [plugin('todos'), plugin('diary', { on: false })], {
+  it('says an app added to an offline Computer starts when it is back', () => {
+    expect(
+      appsOf([
+        computer('box', [plugin('todos', { status: null })], {
           online: false,
         }),
       ]),
-    );
-    expect(
-      groups.map(({ plugin, title, url }) => [plugin, title, url]),
-    ).toEqual([
-      ['todos', 'My todos', TODOS],
-      ['diary', 'Diary', null],
-    ]);
-    expect(groups[0]?.places).toMatchObject([
-      { id: 'mac', name: 'mac', tone: 'ready', stale: false, line: 'Ready' },
-      {
-        id: 'box',
-        name: 'box',
-        tone: 'ready',
-        stale: true,
-        line: 'Last known: Ready',
-      },
+    ).toMatchObject([
+      { line: 'Starts when this Computer is back', tone: 'idle', stale: false },
     ]);
   });
 
-  it('says in full why an app isn’t working on a Computer, and keeps it while that reloads', () => {
+  it('says in full why an app isn’t working, and keeps it while that reloads', () => {
     const why = 'Install yt-dlp.\nInstall ffmpeg.';
-    const broken = self([
+    const broken = [
       computer('mac', [plugin('todos', { status: { _tag: 'Failed', why } })]),
-    ]);
-    expect(appGroupsOf(broken)[0]?.places).toMatchObject([
+    ];
+    expect(appsOf(broken)).toMatchObject([
       { tone: 'failed', line: 'Not working', why, busy: false },
     ]);
-    const reload = {
-      _tag: 'Reload' as const,
-      computer: 'mac',
-      plugin: 'todos',
-    };
-    const writes = [{ id: 'mac/todos', change: reload, failed: null }];
     expect(
-      appGroupsOf({ ...broken, model: { ...broken.model, writes } })[0]?.places,
+      appsOf(broken, {
+        writes: [write({ _tag: 'Reload', computer: 'mac', plugin: 'todos' })],
+      }),
     ).toMatchObject([{ tone: 'busy', line: 'Reloading…', why, busy: true }]);
   });
 
-  it('keeps an app no Computer has on, with no places', () => {
-    const groups = appGroupsOf(
-      self([computer('mac', [plugin('diary', { on: false })])]),
-    );
-    expect(groups.map(({ plugin, places }) => [plugin, places])).toEqual([
-      ['todos', []],
-      ['diary', []],
+  it('shows an app on its way off a Computer, and why it stayed', () => {
+    const off = { _tag: 'TurnOff' as const, computer: 'mac', plugin: 'todos' };
+    const on = [computer('mac', [plugin('todos')])];
+    expect(appsOf(on, { writes: [write(off)] })).toMatchObject([
+      { line: 'Removing…', removing: true, busy: true },
+    ]);
+    expect(appsOf(on, { writes: [write(off, 'No.')] })).toMatchObject([
+      {
+        line: 'Ready',
+        removing: false,
+        failure: { attempt: 'Couldn’t remove it.', reason: 'No.' },
+      },
+    ]);
+  });
+});
+
+describe('openedOf', () => {
+  it('is the Computer whose page is open, and none once it is gone', () => {
+    const computers = [computer('mac', []), computer('box', [])];
+    expect(openedOf(self(computers, { opened: 'box' }))?.id).toBe('box');
+    expect(openedOf(self(computers))).toBeNull();
+    expect(openedOf(self(computers, { opened: 'gone' }))).toBeNull();
+  });
+});
+
+describe('addRowsOf', () => {
+  const install = {
+    _tag: 'Install' as const,
+    computer: 'mac',
+    plugin: 'notes',
+    runner: 'process' as const,
+  };
+
+  it('offers the official apps that are not on the Computer', () => {
+    const one = self([
+      computer('mac', [plugin('todos')]),
+      computer('box', [plugin('todos', { on: false })]),
+    ]);
+    expect(addRowsOf(one, 'mac')).toEqual([
+      {
+        plugin: 'notes',
+        title: 'Notes',
+        about: 'About notes.',
+        adding: false,
+        failure: null,
+      },
+    ]);
+    expect(addRowsOf(one, 'box')?.map(({ plugin: name }) => name)).toEqual([
+      'todos',
+      'notes',
     ]);
   });
 
-  it('has no groups while the list is empty', () => {
+  it('knows nothing to offer until Cloud has said what it offers', () => {
     expect(
-      appGroupsOf({
-        ...self([computer('mac', [])]),
-        props: {
-          computers: [computer('mac', [])],
-          plugins: [],
-          stale: null,
-          email: 'ada@kestack.test',
-        },
-      }),
+      addRowsOf(self([computer('mac', [])], { releases: null }), 'mac'),
+    ).toBeNull();
+    expect(
+      addRowsOf(self([computer('mac', [])], { releases: [] }), 'mac'),
     ).toEqual([]);
+  });
+
+  it('shows an app being added, and why Cloud refused it', () => {
+    const computers = [computer('mac', [plugin('todos')])];
+    expect(
+      addRowsOf(self(computers, { writes: [write(install)] }), 'mac'),
+    ).toMatchObject([{ plugin: 'notes', adding: true, failure: null }]);
+    expect(
+      addRowsOf(self(computers, { writes: [write(install, 'No.')] }), 'mac'),
+    ).toMatchObject([
+      {
+        adding: false,
+        failure: {
+          attempt: 'Couldn’t add it.',
+          reason: 'No.',
+          change: install,
+        },
+      },
+    ]);
   });
 });

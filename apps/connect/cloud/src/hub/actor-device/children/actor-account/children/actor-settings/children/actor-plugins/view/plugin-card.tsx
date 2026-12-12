@@ -56,7 +56,7 @@ export function PluginCard({
             {row.title}
           </h2>
           <p className="truncate text-caption text-muted-foreground">
-            {row.removing ? 'Removing…' : row.source}
+            {row.removing ? 'Removing…' : row.origin}
           </p>
         </div>
         <Menu>

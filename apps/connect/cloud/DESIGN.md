@@ -24,13 +24,13 @@ file is stricter, this file wins for the Hub.
    shows the Listing it kept under "This browser is offline.". An app on an
    offline Computer shows "Last known: …" with a stale dot, never plain
    green.
-4. **A change shows itself until it lands.** "Stopping…", "Turning on…",
+4. **A change shows itself until it lands.** "Stopping…", "Adding…",
    "Removing…" in its row; a Computer or app being removed dims. A refused
    change says why beside it, with Retry and Dismiss. Nothing is queued.
 5. **Thumb first.** 44px targets, 16px input text, `env(safe-area-inset-*)`
    on every edge, `dvh` never `vh`, hover only through `hover:`.
-6. **Mono is for what you copy**: the connect command and an app's
-   GitHub address.
+6. **Mono is for what you copy**: the connect command and the command
+   that adds an app of your own.
 7. **Removing keeps data, and says so.** Every such sheet says the app's
    data stays on each Computer.
 8. **Say a thing once.** The normal state is quiet; only what differs gets
@@ -66,10 +66,9 @@ somewhere, then **Settings** at the end. Below 48rem it is web-platform's
 bottom `TabBar`, which scrolls sideways when the apps outgrow it; from
 48rem it is a rail at the side. An app's tab shows its glyph, with a red or
 grey dot when it failed or is only on an offline Computer. Each panel stays
-mounted once opened, at its real size, so an app keeps its place. The Hub remembers each
-Account's last tab, and how its Computers tab is grouped, in its Listing,
-so they outlive a reload and go when
-the account signs out.
+mounted once opened, at its real size, so an app keeps its place. The Hub
+remembers each Account's last tab in its Listing, so it outlives a reload
+and goes when the account signs out.
 
 ## 4. Screens
 
@@ -89,44 +88,57 @@ isn’t answering", why, and that Connect keeps trying.
 
 ### Computers
 
-Header "Computers" with a `+` that opens the connect command in a sheet.
-Then a small `SegmentedControl`, "Group by": **By app** (the default) and
-**By Computer**. The Listing keeps the choice for the Account, so it holds
-offline and after a reload; until the kept choice is read, neither the
-control nor a grouping shows, so the view never flips. Then the stale banner
-if Cloud stopped answering.
+A list, and a page per Computer.
 
-**By app**: a section per app on the account's list, in its order.
+**No Computer yet**: "Connect your first Computer", one line that says to
+run the command in a terminal, that it needs Node, and the email to sign in
+as, then `npx @kestack/connect@latest` to copy and "Waiting for your
+Computer…". When the first Computer arrives, its page opens by itself,
+once.
 
-- **Header**: its glyph, its title, and **Open ↗**, a link to the app's
-  own address (`<app>-plugin.<zone>`, the page the app's tab frames) in a
-  new tab, where the app installs on its own. No link when its address
-  can't be found from here.
-- **Its Computers**: a row each with a dot, the Computer's name and the
-  app's status line there, as By Computer shows it, with its reason and
-  **Reload** when it isn't working. No Stop or Start here.
-  An app no Computer has on says "It isn’t on any Computer. Turn it on in
-  Settings."
+**The list**: header "Computers" with a `+` that opens the connect command
+in a sheet. Then the stale banner if Cloud stopped answering, and a row per
+Computer: a dot, its name, one caption, a chevron. A tap opens its page.
 
-**By Computer**: a section per Computer:
+| The Computer       | Dot    | Caption                            |
+| ------------------ | ------ | ---------------------------------- |
+| Online             | green  | "Online · Mac · 2 apps"            |
+| Online, nothing on | green  | "Online · Mac · No apps yet"       |
+| Offline            | hollow | "Offline · seen 3 min ago · Linux" |
+| Its CLI is too old | red    | "Needs an update · Mac"            |
+| Being removed      | amber  | "Removing…", and the row dims      |
 
-- **Header**: its name and one caption with a dot: "Online · Mac",
-  "Online · Needs an update", "Offline · seen 3 min ago · Linux". A `⋯`
-  menu: **Rename…** (a sheet; empty brings back the name the Computer gives
-  itself) and **Remove from Connect…** (confirm: Cloud forgets it, its apps
-  and data stay on it).
-- **Its apps**: a row each with glyph, title, a dot and status line ("·
-  Docker" under Docker), and **Stop** or **Start** while it is online. An
-  app that failed reads "Not working", with its whole reason under the row,
-  and **Reload** beside Stop. A held update reads "Update held: <why>" under the row. With apps on the
-  list but none on here: "No apps are on here. Turn one on in Settings."
+**A Computer's page**: a header with Back, its name, the same caption under
+it, and a `⋯` menu: **Rename…** (a dialog; empty brings back the name the
+Computer gives itself) and **Remove from Connect…** (confirm: Cloud forgets
+it, its apps and data stay on it). Then, in this order:
 
-With no app on the list yet, as on a new account, both groupings say "No
-apps yet. Add one with `ke-connect add`."
+- **When it needs an update**, one failure block: "This Computer’s Connect
+  is too old to use. Run this on it:" and the connect command to copy. Its
+  apps show what was last known, with no Stop or Start.
+- **Apps on this Computer**: a row per app that is on here, with its glyph,
+  title, a dot and one status line, **Stop** or **Start** while the
+  Computer is online, and a `⋯` with **Remove from this Computer…** (confirm:
+  it stops here, its data stays on this Computer). The line says "Ready",
+  the app's own line, "Stopped", "Downloading…" while the Computer prepares
+  it, "Updating…" while it is Ready on an older Version than Cloud offers
+  and no update is held, "Last known: …" on an offline Computer, and "Starts
+  when this Computer is back" for an app added while it was offline.
+  "· Docker" follows under Docker, "· Local" for an app of the User's own.
+  An app that failed reads "Not working", with its whole reason under the
+  row and **Reload** beside Stop. A held update reads "Update held: <why>"
+  under the row.
+- **Add an app**: the official apps Cloud offers that are not on this
+  Computer, each with its title, its one line about it and **Add**. Its row
+  says "Adding…" until Cloud has taken it, then the app is among the
+  Computer's apps above. A refusal says why under the row, with Retry and
+  Dismiss. With nothing on the Computer yet this list comes first, titled
+  "Add your first app". With nothing on it and nothing to add: "No apps to
+  add yet."
+- One caption at the end: "Your own app: `ke-connect add ./local-<name>`".
 
-No Computer yet: no control; "Connect your first Computer", the line to
-run with the email to sign in as, the command to copy, and "Waiting for
-your Computer…".
+The page goes back to the list with Back, and by itself when its Computer
+is removed.
 
 ### An app's tab
 
@@ -155,12 +167,11 @@ reason and **Reload**, or "<App> is stopped" with **Open Computers**.
 
 Header "Settings" and pill tabs **Apps**, **Account**, **Device**.
 
-- **Apps**: a card per app the User added, its GitHub address under the
-  title, "Opens offline" once this device keeps its code, a switch per
-  Computer, and a `⋯` with **Remove…** (confirm). A new
-  account has none. Below, "Add an app": a GitHub address
-  field, `github.com/owner/repo#app`, checked as you type once it has a
-  `#`: not GitHub, a folder, or a name already on the list each say why, and **Add** stays off until it will do.
+- **Apps**: a card per app on the account's list. Under its title,
+  "Official" for an official app, and its folder for an app of the User's
+  own. Then a switch per Computer, and a `⋯` with **Remove…** (confirm). A
+  new account has none, and says "No apps yet. Add one from a Computer’s
+  page."
 - **Account**: the Accounts on this browser to switch to, add one,
   **Sign out** and **Sign out of every Account**.
 - **Device**: "Appearance", the theme. The build this page runs and where
@@ -180,8 +191,12 @@ the app's title with a chevron, and one fixed 20px line under it, in caption.
 The line names the Computer, or "3 Computers" in an app that shows them
 together. When something is wrong it has a dot and says what: "Studio is
 away", "Not working on Studio", "1 of 3 Computers online", "This phone is
-offline". Connecting stays silent for two seconds. The line cross-fades in
-150ms and nothing else moves. The top right is the app's own.
+offline". Connecting stays silent for two seconds. While nothing is wrong and
+a Computer it shows still runs an older Version of an official app than the
+newest release, it has the busy dot and says "Updating…", or "Updating on
+Studio…" and "Updating on 2 Computers…" in an app that shows them together.
+The line cross-fades in 150ms and nothing else moves. The top right is the
+app's own.
 
 The title opens a drawer, from the bottom on a phone and under the title on
 a wider screen, with two tabs at one height:
@@ -190,7 +205,12 @@ a wider screen, with two tabs at one height:
   and **Reload** where it isn't working. In an app of one Computer, a tap
   picks it.
 - **About**: the Version of the page, "Up to date", "Updating to <v>…" or
-  "Offline". What this device keeps, in all, per Computer of the account and
+  "Offline". For an official app the Version is the release's 12 characters
+  in mono, with the release note under it on one line, then "Up to date ·
+  Built 2 hours ago". The time counts while the drawer is open, and a tap
+  switches it to the exact date and time, and back. The note and the time
+  show only while the page runs the newest release. What this device keeps,
+  in all, per Computer of the account and
   for other accounts. "The browser may clear it", with **Keep it**, while the
   browser has not promised to. **Clear saved data…** asks once, in place,
   with **Cancel** and a destructive **Clear**.

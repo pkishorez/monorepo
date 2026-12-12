@@ -23,9 +23,14 @@ const ComputerPluginV1 = Schema.Struct({
   update: Schema.NullOr(Schema.String),
 });
 
-export const ComputerPlugin = Schema.Struct({
+const ComputerPluginV2 = Schema.Struct({
   ...ComputerPluginV1.fields,
   takesLinks: Schema.Boolean,
+});
+
+export const ComputerPlugin = Schema.Struct({
+  ...ComputerPluginV2.fields,
+  version: Schema.NullOr(Schema.String),
 });
 export type ComputerPlugin = typeof ComputerPlugin.Type;
 
@@ -39,23 +44,36 @@ export const ComputerRow = EntityESchema.make('Computer', 'id', {
   plugins: Schema.Array(ComputerPluginV1),
   order: Schema.Finite,
 })
-  .evolve('v2', { plugins: Schema.Array(ComputerPlugin) }, (v1) => ({
+  .evolve('v2', { plugins: Schema.Array(ComputerPluginV2) }, (v1) => ({
     ...v1,
     plugins: v1.plugins.map((plugin) => ({ ...plugin, takesLinks: false })),
   }))
+  .evolve('v3', { plugins: Schema.Array(ComputerPlugin) }, (v2) => ({
+    ...v2,
+    plugins: v2.plugins.map((plugin) => ({ ...plugin, version: null })),
+  }))
   .build();
+
+export const PluginKind = Schema.Literals(['official', 'local', 'other']);
+export type PluginKind = typeof PluginKind.Type;
 
 export const PluginRow = EntityESchema.make('Plugin', 'name', {
   source: Schema.String,
   order: Schema.Finite,
-}).build();
+})
+  .evolve('v2', { kind: PluginKind }, (v1) => ({
+    ...v1,
+    kind: v1.name.startsWith('local-')
+      ? ('local' as const)
+      : ('other' as const),
+  }))
+  .build();
 
 export const TabRow = EntityESchema.make('Tab', 'id', {
   tab: Schema.String,
 }).build();
 
-export const Grouping = Schema.Literals(['app', 'computer']);
-export type Grouping = typeof Grouping.Type;
+const Grouping = Schema.Literals(['app', 'computer']);
 
 export const GroupingRow = EntityESchema.make('Grouping', 'id', {
   by: Grouping,

@@ -1,3 +1,3 @@
-export { ComputersShape, LastGrouping } from './shared/index.ts';
-export { workers } from './workers.ts';
+export { ComputersShape } from './shared/index.ts';
+export { data, workers } from './workers.ts';
 export { init, updates } from './updates.ts';

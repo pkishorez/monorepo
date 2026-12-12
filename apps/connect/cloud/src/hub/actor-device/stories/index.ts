@@ -135,12 +135,7 @@ const connectComputer = (
 const APPS = ['todos', 'notes', 'library'];
 
 const addApps = ({ email }: Who) =>
-  APPS.map((app) =>
-    Story.control('cloud', 'AddApp', {
-      email,
-      source: `github.com/pkishorez/monorepo#${app}`,
-    }),
-  );
+  APPS.map((app) => Story.control('cloud', 'AddApp', { email, app }));
 
 const cloud = (state: 'answering' | 'slow') =>
   Story.control('cloud', 'SetCloud', { cloud: state });

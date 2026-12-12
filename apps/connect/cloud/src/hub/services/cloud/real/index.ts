@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, RcMap, Stream } from 'effect';
+import { Effect, Layer, Option, RcMap, Schedule, Stream } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import { isOnline } from '@kestack/connect-protocol/heartbeat';
 import {
@@ -36,6 +36,10 @@ const AWAIT_TIMES = 120;
 const AWAIT_LATER = '1 minute';
 
 const REPORTS_WITHIN = '1 second';
+
+const RELEASES_EVERY = '5 minutes';
+
+const RELEASES_AGAIN = '5 seconds';
 
 const ACCOUNT = 'connect-account';
 
@@ -113,9 +117,17 @@ const computerOf = (connection: Connection, now: number): Computer => ({
   ),
 });
 
+const KIND = {
+  Official: 'official',
+  Folder: 'local',
+  GitHub: 'other',
+  Release: 'other',
+} as const;
+
 const pluginOf = ({ name, source }: PluginEntry): Plugin => ({
   name,
   source: sourceText(source),
+  kind: KIND[source._tag],
 });
 
 interface Problem {
@@ -139,16 +151,10 @@ const reasonOf = (error: Problem): string => {
   }
 };
 
-const addReasonOf = (error: Problem & { readonly name?: string }): string => {
-  switch (error._tag) {
-    case 'SourceInvalid':
-      return 'That isn’t a GitHub address such as github.com/<owner>/<repo>#<app>.';
-    case 'PluginTaken':
-      return `You already have an app named ${error.name ?? 'that'}.`;
-    default:
-      return `Couldn’t reach Cloud: ${error.message}`;
-  }
-};
+const installReasonOf = (error: Problem): string =>
+  error._tag === 'PluginNotFound'
+    ? 'Connect doesn’t offer this app any more.'
+    : reasonOf(error);
 
 const refused =
   (reason: (error: Problem) => string) =>
@@ -275,6 +281,15 @@ export const cloudLayer = Layer.effect(
             },
             pinnedTo,
           );
+        case 'Install':
+          return cloud.Install(
+            {
+              id: change.computer,
+              plugin: change.plugin,
+              runner: change.runner,
+            },
+            pinnedTo,
+          );
         case 'TurnOff':
           return cloud.TurnOff(
             { id: change.computer, plugin: change.plugin },
@@ -330,13 +345,25 @@ export const cloudLayer = Layer.effect(
         }).pipe(Effect.scoped),
       change: (account, change) =>
         sent(account, change).pipe(
-          refused(reasonOf),
+          refused(change._tag === 'Install' ? installReasonOf : reasonOf),
           Effect.andThen(refresh(account)),
         ),
-      add: (account, source) =>
-        cloud
-          .AddPlugin({ source }, as(account))
-          .pipe(refused(addReasonOf), Effect.andThen(refresh(account))),
+      releases: (account) =>
+        Stream.fromEffectSchedule(
+          cloud.Releases(undefined, as(account)).pipe(
+            Effect.map((apps) =>
+              apps.map(({ name, title, about, version }) => ({
+                name,
+                title,
+                about,
+                version,
+              })),
+            ),
+            Effect.retry(Schedule.spaced(RELEASES_AGAIN)),
+            Effect.orDie,
+          ),
+          Schedule.spaced(RELEASES_EVERY),
+        ),
     });
   }),
 ).pipe(

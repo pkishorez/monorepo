@@ -1,11 +1,6 @@
-import { Effect, Layer, Result, Schema, Stream, SubscriptionRef } from 'effect';
+import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { fakeSignIn } from '@kestack/auth-toolkit/fake';
 import { Fake } from '@kestack/kabuki/fake';
-import {
-  nameOfSource,
-  parseSource,
-  sourceText,
-} from '@kestack/connect-protocol/package';
 import {
   type Change,
   Cloud,
@@ -13,11 +8,36 @@ import {
   Refused,
 } from '../contract/index.ts';
 
-const TITLES: Readonly<Record<string, string>> = {
-  todos: 'Todos',
-  notes: 'Notes',
-  library: 'Library',
-};
+const FIRST_VERSION = '1.0.0';
+
+const FakeRelease = Schema.Struct({
+  name: Schema.String,
+  title: Schema.String,
+  about: Schema.String,
+  version: Schema.String,
+});
+type FakeRelease = typeof FakeRelease.Type;
+
+const RELEASED: ReadonlyArray<FakeRelease> = [
+  {
+    name: 'todos',
+    title: 'Todos',
+    about: 'A short list of to-dos kept on each Computer.',
+    version: FIRST_VERSION,
+  },
+  {
+    name: 'notes',
+    title: 'Notes',
+    about: 'Notes you write, kept on your Computer.',
+    version: FIRST_VERSION,
+  },
+  {
+    name: 'library',
+    title: 'Library',
+    about: 'The videos and bookmarks you keep, saved on each Computer.',
+    version: FIRST_VERSION,
+  },
+];
 
 const Status = Schema.Literals([
   'Preparing',
@@ -49,16 +69,22 @@ const FakeComputer = Schema.Struct({
   displayName: Schema.NullOr(Schema.String),
   kind: Kind,
   online: Schema.Boolean,
+  outdated: Schema.Boolean,
   lastSeen: Schema.Number,
   runs: Schema.Array(FakeRun),
 });
 type FakeComputer = typeof FakeComputer.Type;
 
-const FakeAdded = Schema.Struct({ name: Schema.String, source: Schema.String });
+const FakeAdded = Schema.Struct({
+  name: Schema.String,
+  source: Schema.String,
+  kind: Schema.Literals(['official', 'local', 'other']),
+});
+type FakeAdded = typeof FakeAdded.Type;
 
 const Answering = Schema.Literals(['answering', 'slow', 'unreachable']);
 
-const FIRST_VERSION = '1.0.0';
+const Installing = Schema.Literals(['quick', 'held', 'refused']);
 
 const Pace = Schema.Literals(['quick', 'held']);
 type Pace = typeof Pace.Type;
@@ -72,6 +98,8 @@ const CloudFakeState = Schema.Struct({
   cloud: Answering,
   pace: Pace,
   connect: ConnectIs,
+  releases: Schema.Array(FakeRelease),
+  install: Installing,
 });
 type CloudFakeState = typeof CloudFakeState.Type;
 
@@ -94,16 +122,28 @@ const namesOf = (now: CloudFakeState, account: string) =>
 const startedAs = (pace: Pace): Status =>
   pace === 'quick' ? 'Ready' : 'Preparing';
 
-const runOf = (plugin: string, pace: Pace, online: boolean): FakeRun => ({
+const versionOf = (now: CloudFakeState, plugin: string) =>
+  now.releases.find(({ name }) => name === plugin)?.version ?? FIRST_VERSION;
+
+const runOf = (
+  plugin: string,
+  now: CloudFakeState,
+  online: boolean,
+): FakeRun => ({
   plugin,
   on: true,
   runner: 'process',
   running: true,
-  status: online ? startedAs(pace) : null,
+  status: online ? startedAs(now.pace) : null,
   line: null,
   update: null,
   missing: null,
-  version: FIRST_VERSION,
+  version: versionOf(now, plugin),
+});
+
+const offOf = (plugin: string, now: CloudFakeState): FakeRun => ({
+  ...runOf(plugin, now, false),
+  on: false,
 });
 
 const onAccount = (
@@ -191,9 +231,10 @@ const connected = (
             displayName: null,
             kind,
             online: true,
+            outdated: false,
             lastSeen: Date.now(),
             runs: namesOf(now, account).map((plugin) =>
-              runOf(plugin, now.pace, true),
+              runOf(plugin, now, true),
             ),
           },
         ]),
@@ -202,6 +243,7 @@ const connected = (
       Effect.succeed({
         ...computer,
         online,
+        outdated: online ? false : computer.outdated,
         lastSeen: online ? Date.now() : computer.lastSeen,
       }),
     );
@@ -225,7 +267,9 @@ const listedStatus = ({ status, line }: FakeRun) => {
   }
 };
 
-const titleOf = (plugin: string) => TITLES[plugin] ?? null;
+const titleOf = (now: CloudFakeState, plugin: string) =>
+  [...now.releases, ...RELEASED].find(({ name }) => name === plugin)?.title ??
+  null;
 
 const TAKES_LINKS: ReadonlyArray<string> = ['notes', 'library'];
 
@@ -234,9 +278,10 @@ const listingOf = (now: CloudFakeState, account: string): Listing =>
     ? { _tag: 'Unreachable', reason: UNREACHABLE }
     : {
         _tag: 'Listed',
-        plugins: (now.added[account] ?? []).map(({ name, source }) => ({
+        plugins: (now.added[account] ?? []).map(({ name, source, kind }) => ({
           name,
           source,
+          kind,
         })),
         computers: (now.computers[account] ?? []).map((computer) => ({
           id: computer.id,
@@ -245,10 +290,10 @@ const listingOf = (now: CloudFakeState, account: string): Listing =>
           kind: computer.kind,
           online: computer.online,
           lastSeen: computer.lastSeen,
-          outdated: false,
+          outdated: computer.outdated,
           plugins: computer.runs.map((run) => ({
             plugin: run.plugin,
-            title: titleOf(run.plugin),
+            title: titleOf(now, run.plugin),
             on: run.on,
             runner: run.runner,
             running: run.running,
@@ -265,7 +310,10 @@ const sameListing = (one: Listing, other: Listing) =>
 
 const changedOn = (
   computer: FakeComputer,
-  change: Exclude<Change, { readonly _tag: 'RemovePlugin' | 'RemoveComputer' }>,
+  change: Exclude<
+    Change,
+    { readonly _tag: 'RemovePlugin' | 'RemoveComputer' | 'Install' }
+  >,
   { pace, connect }: Pick<CloudFakeState, 'pace' | 'connect'>,
 ): Effect.Effect<FakeComputer, string> => {
   if (change._tag === 'Rename')
@@ -323,6 +371,14 @@ const answered = (state: Ref) =>
     ),
   );
 
+const taken = (state: Ref) =>
+  Stream.runHead(
+    Stream.filter(
+      SubscriptionRef.changes(state),
+      ({ install }) => install !== 'held',
+    ),
+  );
+
 const reachable = <A>(
   state: Ref,
   then: (now: CloudFakeState) => Effect.Effect<A, string>,
@@ -344,26 +400,76 @@ const updated = (
     ),
   );
 
+const withoutApp = (
+  now: CloudFakeState,
+  account: string,
+  plugin: string,
+): CloudFakeState => ({
+  ...withComputers(
+    now,
+    account,
+    (now.computers[account] ?? []).map((computer) => ({
+      ...computer,
+      runs: computer.runs.filter((run) => run.plugin !== plugin),
+    })),
+  ),
+  added: {
+    ...now.added,
+    [account]: (now.added[account] ?? []).filter(({ name }) => name !== plugin),
+  },
+});
+
+const offEverywhere = (now: CloudFakeState, account: string, plugin: string) =>
+  !(now.computers[account] ?? []).some(({ runs }) =>
+    runs.some((run) => run.plugin === plugin && run.on),
+  );
+
+const NOT_OFFERED = 'Connect doesn’t offer this app any more.';
+
+const installed = (
+  now: CloudFakeState,
+  account: string,
+  { computer, plugin, runner }: Extract<Change, { readonly _tag: 'Install' }>,
+) => {
+  if (
+    now.install === 'refused' ||
+    !now.releases.some(({ name }) => name === plugin)
+  )
+    return Effect.fail(NOT_OFFERED);
+  const added = now.added[account] ?? [];
+  const entry: FakeAdded = {
+    name: plugin,
+    source: `the official ${plugin}`,
+    kind: 'official',
+  };
+  return Effect.succeed({
+    ...withComputers(
+      now,
+      account,
+      (now.computers[account] ?? []).map((each) => {
+        const others = each.runs.filter((run) => run.plugin !== plugin);
+        const before = each.runs.find((run) => run.plugin === plugin);
+        return {
+          ...each,
+          runs:
+            each.id === computer
+              ? [...others, { ...runOf(plugin, now, each.online), runner }]
+              : [...others, before ?? offOf(plugin, now)],
+        };
+      }),
+    ),
+    added: {
+      ...now.added,
+      [account]: [...added.filter(({ name }) => name !== plugin), entry],
+    },
+  });
+};
+
 const changed = (now: CloudFakeState, account: string, change: Change) => {
-  if (change._tag === 'RemovePlugin') {
-    const added = now.added[account] ?? [];
-    if (!added.some(({ name }) => name === change.plugin))
-      return Effect.fail('This app isn’t on your list any more.');
-    return Effect.succeed({
-      ...withComputers(
-        now,
-        account,
-        (now.computers[account] ?? []).map((computer) => ({
-          ...computer,
-          runs: computer.runs.filter((run) => run.plugin !== change.plugin),
-        })),
-      ),
-      added: {
-        ...now.added,
-        [account]: added.filter(({ name }) => name !== change.plugin),
-      },
-    });
-  }
+  if (change._tag === 'RemovePlugin')
+    return (now.added[account] ?? []).some(({ name }) => name === change.plugin)
+      ? Effect.succeed(withoutApp(now, account, change.plugin))
+      : Effect.fail('This app isn’t on your list any more.');
   const listed = now.computers[account] ?? [];
   if (!listed.some(({ id }) => id === change.computer))
     return Effect.fail('Cloud no longer lists this Computer.');
@@ -375,35 +481,53 @@ const changed = (now: CloudFakeState, account: string, change: Change) => {
         listed.filter(({ id }) => id !== change.computer),
       ),
     );
+  if (change._tag === 'Install') return installed(now, account, change);
   return onComputer(now, account, change.computer, (computer) =>
     changedOn(computer, change, now),
+  ).pipe(
+    Effect.map((next) =>
+      change._tag === 'TurnOff' && offEverywhere(next, account, change.plugin)
+        ? withoutApp(next, account, change.plugin)
+        : next,
+    ),
   );
 };
 
-const addedTo = (now: CloudFakeState, account: string, given: string) => {
-  const parsed = Effect.runSync(Effect.result(parseSource(given)));
-  const source = Result.isSuccess(parsed) ? parsed.success : null;
-  const name = source === null ? null : nameOfSource(source);
-  if (source === null || name === null || source._tag !== 'GitHub')
+const nameOfFolder = (folder: string) =>
+  folder
+    .split('/')
+    .filter((part) => part !== '' && part !== '.')
+    .at(-1) ?? '';
+
+const entryOf = (app: string): FakeAdded =>
+  app.includes('/')
+    ? { name: nameOfFolder(app), source: app, kind: 'local' }
+    : { name: app, source: `the official ${app}`, kind: 'official' };
+
+const addedTo = (now: CloudFakeState, account: string, app: string) => {
+  const entry = entryOf(app.trim());
+  if (entry.kind === 'local' && !entry.name.startsWith('local-'))
     return Effect.fail(
-      'That isn’t a GitHub address such as github.com/<owner>/<repo>#<app>.',
+      'The folder of an app of your own is named local-<name>.',
     );
+  if (
+    entry.kind === 'official' &&
+    !now.releases.some(({ name }) => name === entry.name)
+  )
+    return Effect.fail(NOT_OFFERED);
   const added = now.added[account] ?? [];
-  if (added.some((entry) => entry.name === name))
-    return Effect.fail(`You already have an app named ${name}.`);
+  if (added.some(({ name }) => name === entry.name))
+    return Effect.fail(`You already have an app named ${entry.name}.`);
   return Effect.succeed({
     ...withComputers(
       now,
       account,
       (now.computers[account] ?? []).map((computer) => ({
         ...computer,
-        runs: [...computer.runs, runOf(name, now.pace, computer.online)],
+        runs: [...computer.runs, runOf(entry.name, now, computer.online)],
       })),
     ),
-    added: {
-      ...now.added,
-      [account]: [...added, { name, source: sourceText(source) }],
-    },
+    added: { ...now.added, [account]: [...added, entry] },
   });
 };
 
@@ -439,26 +563,26 @@ export const cloud = Fake.make({
     cloud: 'answering',
     pace: 'quick',
     connect: 'current',
+    releases: RELEASED,
+    install: 'quick',
   },
   controls: {
     ConnectComputer: Fake.control(
       CloudFakeState,
       Machine.annotate({
         description:
-          'Runs `npx @kestack/connect` on a machine of this kind called name, signed in as the account at email: its first Heartbeat lists it, online, with every app on the list on.',
+          'Runs `npx @kestack/connect@latest` on a machine of this kind called name, signed in as the account at email: its first Heartbeat lists it, online and up to date, with every app on the list on.',
       }),
       (machine, state) => connected(state, machine, true),
     ),
     AddApp: Fake.control(
       CloudFakeState,
-      Schema.Struct({ email: Schema.String, source: Schema.String }).annotate({
+      Schema.Struct({ email: Schema.String, app: Schema.String }).annotate({
         description:
-          'The account at email adds the app at a GitHub address, as `ke-connect add <source>` does: every Computer of it runs the app. A new account has no apps.',
+          'The account at email adds an app from a terminal on each of its Computers: an official app by its name, such as todos, or a folder of its own, such as ./local-diary, as `ke-connect add` does. Every Computer of it runs the app. A new account has no apps.',
       }),
-      ({ email, source }, state) =>
-        onAccount(state, email, (now, account) =>
-          addedTo(now, account, source),
-        ),
+      ({ email, app }, state) =>
+        onAccount(state, email, (now, account) => addedTo(now, account, app)),
     ),
     StopComputer: Fake.control(
       CloudFakeState,
@@ -502,7 +626,7 @@ export const cloud = Fake.make({
         app: Schema.String,
       }).annotate({
         description:
-          'Another browser turns an app off on one Computer of the account at email: it stays on the list.',
+          'Another browser removes an app from one Computer of the account at email: it stays on the list while another Computer has it.',
       }),
       ({ email, computer, app }, state) =>
         onAccount(state, email, (now, account) =>
@@ -574,6 +698,64 @@ export const cloud = Fake.make({
           ),
         ),
     ),
+    PublishRelease: Fake.control(
+      CloudFakeState,
+      Schema.Struct({ name: Schema.String, version: Schema.String }).annotate({
+        description:
+          'A deploy of Cloud publishes a Version of an official app: a newer one of an app it offers, or the first of a new app. Each Computer takes it when TakeVersion says so.',
+      }),
+      ({ name, version }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          releases: now.releases.some((each) => each.name === name)
+            ? now.releases.map((each) =>
+                each.name === name ? { ...each, version } : each,
+              )
+            : [
+                ...now.releases,
+                {
+                  name,
+                  title: name.charAt(0).toUpperCase() + name.slice(1),
+                  about: 'An official app.',
+                  version,
+                },
+              ],
+        })),
+    ),
+    RetireRelease: Fake.control(
+      CloudFakeState,
+      Schema.Struct({ name: Schema.String }).annotate({
+        description:
+          'A deploy of Cloud stops offering an official app: nobody can add it any more, and a Computer that has it keeps it.',
+      }),
+      ({ name }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          releases: now.releases.filter((each) => each.name !== name),
+        })),
+    ),
+    SetInstall: Fake.control(
+      CloudFakeState,
+      Schema.Struct({ install: Installing }).annotate({
+        description:
+          'How Cloud takes an app added to a Computer from the Hub: quick, at once; held, nothing comes back until it is quick again; or refused, as when the app left the Release list a moment before.',
+      }),
+      ({ install }, state) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, install })),
+    ),
+    RaiseMinimum: Fake.control(
+      CloudFakeState,
+      Schema.Struct({ email: Schema.String, name: Schema.String }).annotate({
+        description:
+          'A deploy of Cloud raises its Minimum CLI above the Connect a Computer of the account at email runs: its Heartbeats are refused and it is listed outdated, until ConnectComputer runs the newest Connect on it.',
+      }),
+      ({ email, name }, state) =>
+        onAccount(state, email, (now, account) =>
+          onComputer(now, account, idOf(name), (found) =>
+            Effect.succeed({ ...found, outdated: true }),
+          ),
+        ),
+    ),
     SetPace: Fake.control(
       CloudFakeState,
       Schema.Struct({ pace: Pace }).annotate({
@@ -617,9 +799,25 @@ export const cloud = Fake.make({
           ),
         awaitComputer: () => Effect.never,
         change: (account, change) =>
-          updated(state, (now) => changed(now, account, change)),
-        add: (account, source) =>
-          updated(state, (now) => addedTo(now, account, source)),
+          Effect.andThen(
+            change._tag === 'Install' ? taken(state) : Effect.void,
+            updated(state, (now) => changed(now, account, change)),
+          ),
+        releases: () =>
+          SubscriptionRef.changes(state).pipe(
+            Stream.filter(({ cloud: answering }) => answering === 'answering'),
+            Stream.map(({ releases }) =>
+              releases.map(({ name, title, about, version }) => ({
+                name,
+                title,
+                about,
+                version,
+              })),
+            ),
+            Stream.changesWith(
+              (one, other) => JSON.stringify(one) === JSON.stringify(other),
+            ),
+          ),
       }),
     ),
 });

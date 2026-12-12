@@ -9,6 +9,7 @@ import { SharedLink } from '@kestack/connect-protocol/frame';
 import {
   ComputerPlugin,
   Listing,
+  PluginKind,
   Runner,
 } from '../../../../logic/shared/index.ts';
 
@@ -29,6 +30,7 @@ export type Computer = typeof Computer.Type;
 export const Plugin = Schema.Struct({
   name: Schema.String,
   source: Schema.String,
+  kind: PluginKind,
 });
 export type Plugin = typeof Plugin.Type;
 
@@ -65,6 +67,11 @@ const PluginAt = { computer: Schema.String, plugin: Schema.String };
 export const Change = Schema.Union([
   Schema.Struct({
     _tag: Schema.Literal('TurnOn'),
+    ...PluginAt,
+    runner: Runner,
+  }),
+  Schema.Struct({
+    _tag: Schema.Literal('Install'),
     ...PluginAt,
     runner: Runner,
   }),

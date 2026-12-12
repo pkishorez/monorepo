@@ -1,4 +1,3 @@
-import { Schema } from 'effect';
 import { PlusIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
@@ -10,19 +9,14 @@ import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@kestack/web-platform/ui/components/segmented-control';
-import {
   DialogActions,
   DialogClose,
 } from '@kestack/web-platform/ui/components/dialog';
 import {
-  appGroupsOf,
+  addRowsOf,
   type ComputersShape,
   computerRowsOf,
-  Grouping,
-  groupingOf,
+  openedOf,
 } from '../logic/shared/index.ts';
 import type { Change } from '../../../logic/shared/index.ts';
 import {
@@ -30,10 +24,9 @@ import {
   type Opening,
   Sheet,
 } from '../../../view/shared/index.ts';
-import { AppSection } from './app-section.tsx';
-import { ComputerSection } from './computer-section.tsx';
+import { ComputerPage } from './computer-page.tsx';
+import { ComputersList } from './computers-list.tsx';
 import { Empty } from './empty.tsx';
-import { NoApps } from './no-apps.tsx';
 
 function ConnectButton({ open, onOpenChange }: Opening) {
   return (
@@ -49,7 +42,7 @@ function ConnectButton({ open, onOpenChange }: Opening) {
       <Sheet
         opened={{ open, onOpenChange }}
         title="Connect another Computer"
-        description="Run this in a terminal on it, and sign in with this Account when it asks. It shows up here on its own."
+        description="Run this in a terminal on it, and sign in with this Account when it asks. It needs Node. The Computer shows up here on its own."
       >
         <ConnectCommand />
         <DialogActions>
@@ -62,55 +55,25 @@ function ConnectButton({ open, onOpenChange }: Opening) {
   );
 }
 
-type Self = ViewPropsOf<typeof ComputersShape>;
-
-const isGrouping = Schema.is(Grouping);
-
-function GroupingControl({
-  grouping,
-  onChoose,
-}: {
-  readonly grouping: Grouping;
-  readonly onChoose: (grouping: Grouping) => void;
-}) {
-  return (
-    <SegmentedControl
-      aria-label="Group by"
-      size="sm"
-      value={grouping}
-      onValueChange={(next) => {
-        if (isGrouping(next)) onChoose(next);
-      }}
-      className="mb-2 w-full max-w-xs"
-    >
-      <SegmentedControlItem value="app">By app</SegmentedControlItem>
-      <SegmentedControlItem value="computer">By Computer</SegmentedControlItem>
-    </SegmentedControl>
-  );
-}
-
-interface Changing {
-  readonly onChange: (change: Change) => void;
-  readonly onDismiss: (id: string) => void;
-}
-
-function ByApp({ self, ...changing }: { readonly self: Self } & Changing) {
-  const apps = appGroupsOf(self);
-  return apps.length === 0 ? (
-    <NoApps className="pt-2" />
-  ) : (
-    apps.map((app) => <AppSection key={app.plugin} app={app} {...changing} />)
-  );
-}
-
-export function Body(self: Self) {
+export function Body(self: ViewPropsOf<typeof ComputersShape>) {
   const rows = computerRowsOf(self);
-  const grouping = groupingOf(self);
-  const send = self.send;
-  const changing: Changing = {
-    onChange: (change) => send({ _tag: 'ChangeChosen', change }),
-    onDismiss: (id) => send({ _tag: 'FailureDismissed', id }),
+  const opened = openedOf(self);
+  const { send } = self;
+  const changing = {
+    onChange: (change: Change) => send({ _tag: 'ChangeChosen', change }),
+    onDismiss: (id: string) => send({ _tag: 'FailureDismissed', id }),
   };
+  if (opened !== null)
+    return (
+      <ComputerPage
+        key={opened.id}
+        computer={opened}
+        adds={addRowsOf(self, opened.id)}
+        stale={self.props.stale}
+        onBack={() => send({ _tag: 'ComputerClosed' })}
+        {...changing}
+      />
+    );
   return (
     <Page
       header={
@@ -127,14 +90,6 @@ export function Body(self: Self) {
         </Header>
       }
     >
-      {rows.length > 0 && grouping !== null && (
-        <GroupingControl
-          grouping={grouping}
-          onChoose={(chosen) =>
-            send({ _tag: 'GroupingChosen', grouping: chosen })
-          }
-        />
-      )}
       {self.props.stale !== null && (
         <StaleBanner className="mb-2">
           Cloud isn’t answering, so this may be out of date. {self.props.stale}
@@ -142,16 +97,12 @@ export function Body(self: Self) {
       )}
       {rows.length === 0 ? (
         <Empty email={self.props.email} />
-      ) : grouping === null ? null : grouping === 'app' ? (
-        <ByApp self={self} {...changing} />
       ) : (
-        rows.map((computer) => (
-          <ComputerSection
-            key={computer.id}
-            computer={computer}
-            {...changing}
-          />
-        ))
+        <ComputersList
+          computers={rows}
+          onOpen={(computer) => send({ _tag: 'ComputerOpened', computer })}
+          {...changing}
+        />
       )}
     </Page>
   );

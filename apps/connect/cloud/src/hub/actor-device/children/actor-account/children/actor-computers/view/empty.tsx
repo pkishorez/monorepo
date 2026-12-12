@@ -8,7 +8,7 @@ export function Empty({ email }: { readonly email: string }) {
         <h2 className="text-title text-balance">Connect your first Computer</h2>
         <p className="text-body text-pretty text-muted-foreground">
           Run this in a terminal on the computer you want to reach from
-          anywhere. When it asks, sign in as{' '}
+          anywhere. It needs Node. When it asks, sign in as{' '}
           <span className="font-medium text-foreground">{email}</span>.
         </p>
       </div>
