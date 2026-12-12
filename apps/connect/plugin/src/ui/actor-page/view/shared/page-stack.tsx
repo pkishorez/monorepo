@@ -25,13 +25,13 @@ import {
 import { PageContext } from './page-context.js';
 import { PageLayerContext } from './page-layer.js';
 
-const COMES = { type: 'spring', visualDuration: 0.32, bounce: 0 } as const;
+const COMES = { type: 'spring', visualDuration: 0.22, bounce: 0 } as const;
 
-const LEAVES = { type: 'spring', visualDuration: 0.26, bounce: 0 } as const;
+const LEAVES = { type: 'spring', visualDuration: 0.18, bounce: 0 } as const;
 
-const OPENS = { duration: 0.25, ease: [0.16, 1, 0.3, 1] } as const;
+const OPENS = { duration: 0.18, ease: [0.16, 1, 0.3, 1] } as const;
 
-const CLOSES = { duration: 0.16, ease: 'easeOut' } as const;
+const CLOSES = { duration: 0.12, ease: 'easeOut' } as const;
 
 const AT_REST = { opacity: 1, scale: 1 };
 
