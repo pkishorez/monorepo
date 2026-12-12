@@ -56,17 +56,9 @@ export const Theme = createTheme({ defaultTheme: 'dark' });
 // const { theme, scheme, setTheme } = Theme.useTheme();
 ```
 
-A page still beside the deprecated UI already imports Tailwind through it,
-so it adds the fonts and the foundations after it:
-
-```css
-@import '@kestack/web-platform/ui-deprecated/theme/global.css';
-@import '@kestack/web-platform/ui/fonts.css';
-@import '@kestack/web-platform/ui/foundations.css';
-```
-
-The foundations' `dark:` then follows the new theme, in place of the
-deprecated UI's. A part of a page can show another theme by marking it:
+A page that brings its own Tailwind, as a Connect App's page does, imports
+`foundations.css` after it, and `fonts.css` if it wants every subset of
+both families. `dark:` follows the new theme. A part of a page can show another theme by marking it:
 
 ```tsx
 <div data-ui-theme="light" className="bg-background text-foreground">
@@ -221,8 +213,8 @@ generator is `scripts/generate-css.ts`, outside `src`.
 | Import                                       | What it is                                                                |
 | -------------------------------------------- | ------------------------------------------------------------------------- |
 | `@kestack/web-platform/ui/styles.css`        | The fonts, Tailwind and the foundations, for an app on the new UI         |
-| `@kestack/web-platform/ui/foundations.css`   | The foundations alone, beside the deprecated UI                           |
-| `@kestack/web-platform/ui/fonts.css`         | The two families alone, beside the deprecated UI                          |
+| `@kestack/web-platform/ui/foundations.css`   | The foundations alone, for a page that brings its own Tailwind            |
+| `@kestack/web-platform/ui/fonts.css`         | The two families alone, for a page that brings its own Tailwind           |
 | `@kestack/web-platform/ui/foundations`       | The lists behind the CSS as data, the CSS renderers, `cn`, and `schemeOf` |
 | `@kestack/web-platform/ui/components/<name>` | One component, such as `button`                                           |
 | `@kestack/web-platform/ui/blocks/<name>`     | One block, such as `gallery`                                              |

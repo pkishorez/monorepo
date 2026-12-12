@@ -42,7 +42,7 @@ const TAILWIND = createRequire(import.meta.url).resolve(
 
 const INTER = '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2';
 
-const NOT_FOR_PLUGINS = ['src/ui-deprecated', 'src/pwa', 'src/app'];
+const NOT_FOR_PLUGINS = ['src/pwa', 'src/app'];
 
 const interOf = (tmp: string, webPlatform: string) => {
   const file = createRequire(join(webPlatform, 'package.json')).resolve(INTER);
@@ -61,7 +61,8 @@ const themeOf = (tmp: string, root: string) => {
   if (webPlatform === null)
     return [`@import ${quoted(relative(tmp, TAILWIND))};`];
   return [
-    `@import '@kestack/web-platform/ui-deprecated/theme/global.css';`,
+    `@layer ui-sdk;`,
+    `@import ${quoted(relative(tmp, TAILWIND))};`,
     `@import '@kestack/web-platform/ui/foundations.css';`,
     ...NOT_FOR_PLUGINS.map(
       (folder) =>

@@ -21,8 +21,7 @@ It is for the browser alone, built on React and Motion. It used to be a
 platform-free core with its web side in `@kestack/web-platform`; that
 split served an Expo app that is gone, so the two are one package again
 ([ADR 0017](./docs/adr/0017-one-package-for-the-web.md)).
-`@kestack/web-platform/ui-deprecated/input` still passes every export
-through, and its recipes, such as the Thumb Picker and the swipe row, are
+Web Platform's blocks, such as the Thumb Picker and the swipe row, are
 built on this package.
 
 How the parts fit together is in [docs/story.md](./docs/story.md). How a

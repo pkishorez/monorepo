@@ -80,13 +80,9 @@ _Avoid_: fake backend, sandbox, simulation, harness
 The movable button a Fake World draws beside the app in fake mode; opened, it shows each Fake's Model and a form per Control, and offers Start fresh.
 _Avoid_: devtools (the Kabuki DevTools are another thing), panel, overlay
 
-**Recipe**:
-One whole interaction the Web Platform ships ready to use, such as the Sidebar, the Thumb Picker or Local Sign-In.
-_Avoid_: pattern, block (the new UI's word), widget
-
 **Block**:
-One whole interaction in the Web Platform's new UI, built from its components and imported on its own path, `ui/blocks/<name>`, such as the Gallery. What a Recipe is to `ui-deprecated`, a Block is to `ui`.
-_Avoid_: recipe (the deprecated UI's), pattern, widget, component (one piece, not a whole interaction)
+One whole interaction in the Web Platform's new UI, built from its components and imported on its own path, `ui/blocks/<name>`, such as the Gallery or the Account Switcher.
+_Avoid_: recipe (the deprecated UI's old word), pattern, widget, component (one piece, not a whole interaction)
 
 **Backend**:
 What answers an app's API: one Layer of handlers that does not know where it runs. Given the cloud versions of its Services it is the **cloud Backend**, on a Cloudflare Worker; given the device versions it is the **device Backend**, in the app itself. The two were formerly the Remote Backend and the Local Backend.

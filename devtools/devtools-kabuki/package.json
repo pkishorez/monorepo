@@ -39,7 +39,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "rm -rf ./dist && tsc -p tsconfig.build.json && mkdir -p dist/actor-inspector/view/shared/source-viewer && cp src/actor-inspector/view/sources.css dist/actor-inspector/view/ && cp src/actor-inspector/view/shared/source-viewer/shiki.css dist/actor-inspector/view/shared/source-viewer/",
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json && mkdir -p dist/actor-inspector/view/shared/source-viewer && cp src/actor-inspector/view/sources.css src/actor-inspector/view/tokens.css dist/actor-inspector/view/ && cp src/actor-inspector/view/shared/source-viewer/shiki.css dist/actor-inspector/view/shared/source-viewer/",
     "build:watch": "tsc -p tsconfig.build.json --watch",
     "fmt": "vp fmt",
     "lint": "vp check src package.json tsconfig.json tsconfig.build.json monoverse.json && pnpm lint:tsc && monoverse lint",

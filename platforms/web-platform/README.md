@@ -25,11 +25,11 @@ pnpm add @kestack/web-platform @kestack/auth-toolkit react react-dom @kestack/us
 pnpm add -D @tailwindcss/vite @vitejs/plugin-react
 ```
 
-An app's stylesheet imports `@kestack/web-platform/ui-deprecated/theme/global.css`, which also points Tailwind at the Package's own classes. `app/vite` bundles the Package for the server too; an app that lists `start()` and `pwa()` itself adds `@kestack/web-platform` to `ssr.noExternal`.
+An app's stylesheet imports `@kestack/web-platform/ui/styles.css`, which also points Tailwind at the Package's own classes. `app/vite` bundles the Package for the server too; an app that lists `start()` and `pwa()` itself adds `@kestack/web-platform` to `ssr.noExternal`.
 
 - `@kestack/auth-toolkit`: `./ui/blocks/account-switcher` follows its `Accounts`, by the sign-in service's cookie, or over its Sign-in fake.
 - `react`, `react-dom`: every component, block and the Document render with React 19.
-- `@kestack/use-gesture`: the touch gestures `./ui-deprecated/input` passes through, and that swipe rows, the image viewer, the touch layers and the Sidebar, Tab Bar, Gallery and Thumb Picker blocks are built on.
+- `@kestack/use-gesture`: the touch gestures the Swipe Row, Sidebar, Tab Bar, Gallery and Thumb Picker blocks are built on.
 - `effect` (optional): the PWA subpaths are built on it.
 - `vite` (optional): needed by `./pwa/vite` and `./app/vite`.
 - `@tailwindcss/vite`, `@vitejs/plugin-react` (optional): the Tailwind and React plugins `./app/vite` adds.
@@ -49,9 +49,10 @@ An app's stylesheet imports `@kestack/web-platform/ui-deprecated/theme/global.cs
 
 | Export           | What it does                                                                                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `global.css`     | The one stylesheet to import: Tailwind, the tokens, the `dark`, `keyboard:` and `touch:` variants, and the rest.          |
+| `global.css`     | The deprecated UI's whole stylesheet, for DevTools until it moves: Tailwind, its tokens and variants, and the page base.  |
 | `theme.css`      | The design tokens as Tailwind theme variables; included by `global.css`.                                                  |
-| `sources.css`    | Points Tailwind at the Package's built components, client and PWA; included by `global.css`.                              |
+| `sources.css`    | Points Tailwind at the deprecated components; included by `global.css` and `beside.css`.                                  |
+| `beside.css`     | What a few deprecated parts need on a page on `ui/styles.css`, as DevTools' Inspector is: animations and their sources.   |
 | `typography.css` | The Tailwind typography plugin; included by `global.css`.                                                                 |
 | `font-inter.css` | Inter and JetBrains Mono as variable fonts, and `Inter Fallback` sized to Inter's metrics; import it beside `global.css`. |
 
@@ -213,15 +214,15 @@ The new UI, which replaces `ui-deprecated`; its guide is [src/ui/README.md](./sr
 
 ### `@kestack/web-platform/ui/foundations.css`
 
-| Export            | What it does                                                                                                                                          |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `foundations.css` | Every foundation's generated CSS: colors and themes, type, then motion; imported alone by a page that already has Tailwind through the deprecated UI. |
+| Export            | What it does                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `foundations.css` | Every foundation's CSS: colors and themes, type, motion, the device's variants and the page's base; for a page that brings its own Tailwind. |
 
 ### `@kestack/web-platform/ui/fonts.css`
 
-| Export      | What it does                                                                                        |
-| ----------- | --------------------------------------------------------------------------------------------------- |
-| `fonts.css` | The two families, Inter and JetBrains Mono, for a page whose Tailwind comes from the deprecated UI. |
+| Export      | What it does                                                                         |
+| ----------- | ------------------------------------------------------------------------------------ |
+| `fonts.css` | The two families, Inter and JetBrains Mono, for a page that brings its own Tailwind. |
 
 ### `@kestack/web-platform/ui/styles.css`
 
@@ -445,12 +446,11 @@ export default Stack('Code', { providers, state: State }, Site({ host: 'code', z
 
 ```css
 /* src/styles.css */
-@import '@kestack/web-platform/ui-deprecated/theme/global.css';
-@import '@kestack/web-platform/ui-deprecated/theme/font-inter.css';
+@import '@kestack/web-platform/ui/styles.css';
 ```
 
 - Text never moves when Inter arrives. `FontPreload` asks for Inter's Latin
-  file before the first paint, and it is the very file `font-inter.css`
+  file before the first paint, and it is the very file `ui/fonts.css`
   declares, since the app's bundler gives one file one URL. If the file is
   late, text is set in `Inter Fallback`, Arial sized to Inter's metrics, which
   the Theme's sans family names next, so the swap changes the letters' shapes

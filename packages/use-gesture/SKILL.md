@@ -32,9 +32,6 @@ passes them on, `@kestack/use-gesture/types` has `Pointer`, `Pointers`,
 `Direction`, and each hook's options and result, such as `SidebarOptions`
 and `SwipeRelease`.
 
-`@kestack/web-platform/ui-deprecated/input` passes the same names through,
-for code that still imports them from there.
-
 ```tsx
 // The whole app is a zone; the inbox list is one inside it; each row is one
 // inside that. A row wants left and right while shut, only right while open,
