@@ -30,3 +30,12 @@ export const keepRows = (
       })),
     ]),
   );
+
+export const countOf = async (file: string, table: string, entity: string) => {
+  const [row] = await Effect.runPromise(
+    current
+      .driver(file)
+      .all(`SELECT count(*) AS n FROM "${table}" WHERE _e = ?`, [entity]),
+  );
+  return Number(row?.n ?? 0);
+};

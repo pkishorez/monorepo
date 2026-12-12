@@ -2,7 +2,7 @@ import { act, memo, Profiler, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root as ReactRoot } from 'react-dom/client';
 import { Effect, Layer, Schema } from 'effect';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { History, Runtime } from '../../core/index.ts';
 import { View } from '../../react/index.ts';
 import { registry } from '../../react/registry.ts';
@@ -571,23 +571,31 @@ describe('the Timeline', () => {
           app.subscribe((entries) => {
             timeline = History.add(timeline, entries);
           });
+          const entries = () => History.entries(timeline).length;
+          const until = (check: () => boolean) =>
+            Effect.promise(() =>
+              vi.waitFor(() =>
+                expect(check() && app.work().settled).toBe(true),
+              ),
+            );
           yield* Effect.promise(() => app.start());
-          const settled = Effect.promise(
-            () => new Promise((done) => setTimeout(done, 10)),
-          );
-          yield* settled;
-          const before = History.entries(timeline).length;
+          yield* until(() => location.pathname === '/app');
+          const before = entries();
           app.root.send({
             _tag: 'Pushed',
             route: Routes.Projects.Project({ id: 7 }),
           });
-          yield* settled;
-          const pushed = History.entries(timeline).length - before;
+          yield* until(
+            () => location.pathname === '/app/projects/7' && entries() > before,
+          );
+          const pushed = entries() - before;
           history.back();
-          yield* settled;
+          yield* until(
+            () => location.pathname === '/app' && entries() > before + pushed,
+          );
           return {
             pushed,
-            back: History.entries(timeline).length - before - pushed,
+            back: entries() - before - pushed,
           };
         }),
       ),

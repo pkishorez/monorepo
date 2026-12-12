@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { Account, Plugin, type Session, Transports } from '../ui/index.ts';
 import { deviceHere } from '../ui/store/tree/tree.ts';
 import { BooksPlugin } from './books.ts';
-import { files as names, freshPool } from './pool.ts';
+import { countOf, files as names, freshPool } from './pool.ts';
 import './media.ts';
 
 vi.mock('../ui/store/tree/pool.ts', async () => ({
@@ -101,6 +101,17 @@ it('lists the Computers it kept, offline, when it is opened offline', async () =
     ),
   );
   await seen(first.root, 'ada: Mac online, NAS away');
+  await vi.waitFor(
+    async () =>
+      expect(
+        await countOf(
+          'connect-plugin:account:ada:replica/connect',
+          'connect',
+          'Computer',
+        ),
+      ).toBe(2),
+    { timeout: 5_000 },
+  );
   first.unmount();
   const offline = mounted(Stream.never);
   await seen(offline.root, '2 Computers');
