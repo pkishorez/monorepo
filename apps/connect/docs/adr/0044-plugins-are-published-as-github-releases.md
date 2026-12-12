@@ -1,5 +1,7 @@
 # Plugins are published as GitHub Releases; the CLI checks tables before switching
 
+> **Status:** partly replaced by [ADR 0062](./0062-official-apps-ship-with-the-deploy-in-a-release-list.md): Connect's own Plugins come from the release list its Cloud serves, named by hash, not from a GitHub address.
+
 > **Status:** partly replaced by [ADR 0046](./0046-no-plugin-registry-yet-a-user-adds-every-plugin.md). No Plugin is on a Plugin list until the User adds it; there are no Official Plugins on it.
 
 > Replaces [ADR 0038](./0038-every-plugin-is-in-the-users-collection.md),

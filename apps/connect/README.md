@@ -10,21 +10,20 @@ their data there, such as your to-dos, videos and bookmarks; each opens on
 your phone and reaches any of your Computers. **Bot** is coming: one app
 that may use every other app for you.
 
-1. **Install.** On each computer, run `npx @kestack/connect`. It signs you
-   in, opens a tunnel and joins your Computers.
+1. **Install.** On each computer, run `npx @kestack/connect@latest`. It
+   needs Node. It signs you in, opens a tunnel and joins your Computers.
 2. **Open the Hub** at `connect.<zone>`, on any phone or browser. It shows
    your Computers, a tab per app, and Settings.
-3. **Add your apps.** A new account has none. Add one from Settings, or
-   with `ke-connect add github.com/<owner>/<repo>#<plugin>`; Todos, for
-   one, is `github.com/pkishorez/monorepo#todos`.
-4. **Hand them to a bot.** Add `github.com/pkishorez/monorepo#bot`, and make
-   bots that use your apps, on any of your Computers, when you ask or on a
-   schedule.
+3. **Add your apps.** A new Computer has none. Open it in the Hub and add
+   Todos, Library or Bot: it downloads the app, starts it, and keeps it up
+   to date.
+4. **Hand them to a bot.** Add Bot, and make bots that use your apps, on any
+   of your Computers, when you ask or on a schedule.
 5. **Build your own.** An app is a Plugin: actions, tables and a UI, written
    with the kit. `ke-connect check` runs its types, tests, a build and a
    check that its tables still read the data already kept; `ke-connect
-   build` makes its Package. `ke-connect add ./my-plugin` runs a local
-   folder on your Computers while you work on it.
+   build` makes its Package. `ke-connect add ./local-notes` runs a local
+   folder on that Computer while you work on it.
 
 Everything goes through one Cloudflare Worker: the Browser never learns
 where a Computer is, and a Computer answers only calls the Worker signed.
@@ -55,8 +54,10 @@ where a Computer is, and a Computer answers only calls the Worker signed.
   [0051](docs/adr/0051-only-bot-calls-apps-and-asks-first.md) (Bot),
   [0052](docs/adr/0052-an-app-reaches-the-phone-through-the-hub.md) (the phone),
   [0054](docs/adr/0054-an-app-page-says-when-it-has-drawn.md) (its frame) and
-  [0046](docs/adr/0046-no-plugin-registry-yet-a-user-adds-every-plugin.md)
-  (a User adds every app).
-- Connect's own Plugins are released as GitHub Releases, `<plugin>@<version>`
-  with `<plugin>-<version>.tgz`, by the release workflow after their version
-  changes on `main`.
+  [0062](docs/adr/0062-official-apps-ship-with-the-deploy-in-a-release-list.md)
+  (official apps and the release list).
+- Connect's own Plugins ship with the Connect deploy: each is built, named
+  by its hash, and listed in the release list that Cloud serves. A preview
+  keeps the archives itself; production publishes each as a GitHub Release,
+  `<plugin>@<version>`. A Plugin changes in production only once its
+  `releases.json` says why.

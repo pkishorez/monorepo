@@ -1,5 +1,7 @@
 # No Plugin registry yet: a User adds every Plugin
 
+> **Status:** replaced by [ADR 0062](./0062-official-apps-ship-with-the-deploy-in-a-release-list.md).
+
 > Replaces [ADR 0044](./0044-plugins-are-published-as-github-releases.md)
 > in part: the Official Plugins on every Plugin list.
 

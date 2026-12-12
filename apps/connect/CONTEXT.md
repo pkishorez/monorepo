@@ -431,21 +431,37 @@ _Avoid_: mock, stub
 ### Sources, publishing and updates
 
 **Source**:
-Where a Computer gets a Plugin: a GitHub address,
-`github.com/<owner>/<repo>#<plugin>`, or a local folder the CLI builds, for
-development and end-to-end tests.
+Where a Computer gets a Plugin. Official: Cloud's release list names the
+place. A local folder the CLI builds, for a User's own Plugin on that one
+Computer. A GitHub address, `github.com/<owner>/<repo>#<plugin>`, still read
+for old rows.
 _Avoid_: registry, Collection, Upload
 
+**Release list**:
+The Official Plugins one Cloud serves, written by its deploy: for each its
+name, title, about, note, build time and where its archive is. A dev Cloud
+names each Plugin's folder instead. The Hub reads it to offer apps; the
+Heartbeat answer carries each Computer its part (ADR 0062).
+_Avoid_: registry, marketplace, catalog, releases database
+
 **Release**:
-One published Version of a Plugin: a GitHub Release tagged
-`<plugin>@<version>` with a `<plugin>-<version>.tgz` asset. The CLI takes the
-newest.
+One build of a Plugin on a release list, named by its hash: a sha256 over
+every file of its Package. Its archive is `<plugin>-<version>.tgz`, on the
+preview itself or, in production, on a GitHub Release tagged
+`<plugin>@<version>`.
 _Avoid_: Upload, Version Log (as Cloud's), versions.json (in Cloud)
 
+**Release log**:
+A Plugin's `releases.json`: each Release's hash, a note saying what changed
+and its date, oldest first. `ke-connect release -m "<note>"` adds an entry.
+A Plugin that builds to anything but the last entry fails its lint, and
+production does not deploy it.
+_Avoid_: changelog, changeset (for a Plugin), version bump
+
 **Version**:
-One build of a Plugin, named by the version in its Release tag. A Plugin
-only moves forward.
-_Avoid_: hash (as its name), bundle, artifact
+The first 12 characters of a Release's hash, or `local-<hash>` for a folder
+the CLI built. A Plugin only moves forward.
+_Avoid_: semver (for a Plugin), bundle, artifact
 
 **Package**:
 What a Release holds: `plugin.json` (name, title, about, minCli, reach, a
@@ -456,21 +472,28 @@ theme the Hub shows.
 _Avoid_: bundle, artifact
 
 **Plugin list**:
-One list per User, kept by Cloud: the Sources the User added, and nothing
-else. A new User's list is empty (ADR 0046). The User edits it from the CLI or the Hub, and
-turns each Plugin on or off per Computer. Every Computer follows it through
-the Heartbeat answer.
+One list per User, kept by Cloud: the Plugins the User added, each on or off
+per Computer. A new User's list is empty, and a Computer that registers
+starts with every Plugin off. An Official Plugin is added from a Computer's
+page in the Hub, to that Computer; a local one with `ke-connect add`. Turned
+off on its last Computer, a Plugin leaves the list. Every Computer follows
+the list through the Heartbeat answer.
 _Avoid_: Collection, Yours, owner tag, Library, catalog
 
 **Official Plugin**:
-A Plugin Connect itself vouches for: only `bot`, from Connect's own
-repository or from a folder on a Computer of the User's. Cloud works it out
-from the Source (ADR 0051).
+A Plugin on Cloud's release list, built from Connect's own repository:
+`todos`, `library` and `bot`. Only the Official `bot` gets reach `all` (ADR
+0051). Its name is taken: no other Source may use it.
 _Avoid_: built-in plugin, core plugin
+
+**Local Plugin**:
+A Plugin of the User's own, built from a folder on one Computer and run only
+there. Its name starts with `local-`. The Hub shows it as Local.
+_Avoid_: custom plugin, own plugin, dev plugin
 
 **Plugin commands**:
 How the User edits the Plugin list from a Computer: `ke-connect add
-<source>`, `ke-connect remove <plugin>` (with `--delete-data`, the one way
+<folder>`, for a Local Plugin, `ke-connect remove <plugin>` (with `--delete-data`, the one way
 the CLI deletes a Plugin's data, on that Computer only), and `ke-connect
 plugins`, which shows the list and how each Plugin runs there. Each reuses
 the Computer's Sign-in.
@@ -484,7 +507,7 @@ files it built from. It never touches a Computer.
 _Avoid_: check:plugins, version:plugin, versions.json
 
 **Update**:
-The CLI moving a Plugin to a newer Release. It first checks the new
+The CLI moving a Plugin to the Release Cloud now lists. It first checks the new
 `tables.json` against the ones of every Version it ran on that Computer,
 kept beside the Plugin data. If the new tables would
 break stored data, the old Version keeps running and the CLI reports why.
