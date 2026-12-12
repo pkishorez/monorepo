@@ -244,6 +244,35 @@ export const givenOf = (data: Data) => {
   };
 };
 
+const shownOf = (data: Data): ReadonlyArray<Listed> => {
+  if (data.model.shows === 'all') return everyOf(data);
+  const chosen = chosenOf(data);
+  return chosen === null ? [] : [chosen];
+};
+
+export const releaseOf = ({ model }: Data) => model.session?.release ?? null;
+
+const updatingOf = (data: Data): ReadonlyArray<Listed> => {
+  const newest = releaseOf(data)?.version ?? null;
+  if (newest === null) return [];
+  const behind = new Set(
+    (data.model.session?.computers ?? [])
+      .filter(({ version }) => version != null && version !== newest)
+      .map(({ id }) => id),
+  );
+  return shownOf(data).filter(
+    ({ id, standing }) => standing === 'ready' && behind.has(id),
+  );
+};
+
+export const updatingOn = (names: ReadonlyArray<string>) =>
+  names.length === 1
+    ? `Updating on ${names[0]}…`
+    : `Updating on ${names.length} Computers…`;
+
+export const updatingNamesOf = (data: Data): ReadonlyArray<string> =>
+  updatingOf(data).map(({ name }) => name);
+
 const countText = (count: number) =>
   count === 0
     ? 'No Computer yet'
@@ -260,10 +289,19 @@ const namedLine = (data: Data): Line => {
   return { tone: null, text: countText(every.length) };
 };
 
+const calmLine = (data: Data): Line => {
+  const names = updatingNamesOf(data);
+  if (names.length === 0) return namedLine(data);
+  return {
+    tone: 'busy',
+    text: data.model.shows === 'one' ? 'Updating…' : updatingOn(names),
+  };
+};
+
 const allLine = (data: Data, every: ReadonlyArray<Listed>): Line => {
   const bad = every.filter(({ standing }) => standing !== 'ready');
   const [first] = bad;
-  if (first === undefined) return namedLine(data);
+  if (first === undefined) return calmLine(data);
   if (bad.length === 1) return { tone: first.tone, text: sayOf(data, first) };
   return {
     tone: bad.some(({ standing }) => standing === 'failed') ? 'failed' : 'idle',
@@ -291,7 +329,7 @@ export const lineOf = (data: Data): Line => {
     return { tone: 'idle', text: 'No Computer is available' };
   if (chosen === null) return allLine(data, every);
   return chosen.standing === 'ready'
-    ? namedLine(data)
+    ? calmLine(data)
     : { tone: chosen.tone, text: sayOf(data, chosen) };
 };
 
@@ -300,14 +338,10 @@ const savedKnown = (data: Data) => data.data.saved.status === 'ready';
 const savedOn = (data: Data, id: string) =>
   savedKnown(data) && data.data.saved.value.includes(id);
 
-const toShow = (data: Data) => {
-  const every = everyOf(data);
-  const chosen = chosenOf(data);
-  const shown = data.model.shows === 'one' ? (chosen ? [chosen] : []) : every;
-  return shown.some(
+const toShow = (data: Data) =>
+  shownOf(data).some(
     (computer) => computer.standing === 'ready' || savedOn(data, computer.id),
   );
-};
 
 const stillLearning = (data: Data) => {
   if (data.model.waited) return false;

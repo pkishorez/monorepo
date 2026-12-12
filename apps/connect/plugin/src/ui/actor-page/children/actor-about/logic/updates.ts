@@ -9,6 +9,8 @@ export const init: InitOf<typeof AboutShape> = () => ({
     persisted: null,
     asking: false,
     refused: false,
+    now: null,
+    exact: false,
   },
 });
 
@@ -30,6 +32,8 @@ export const updates: UpdatesOf<typeof AboutShape> = {
     idle(data.installed.value) && data.installed.value?.newer !== null
       ? { command: updateNow({}) }
       : {},
+  BuiltSwitched: (_, { model }) => ({ model: { exact: !model.exact } }),
+  Ticked: ({ now }) => ({ model: { now } }),
   PersistedKnown: ({ persisted }) => ({ model: { persisted } }),
   KeepAnswered: ({ granted }) => ({
     model: { asking: false, persisted: granted, refused: !granted },

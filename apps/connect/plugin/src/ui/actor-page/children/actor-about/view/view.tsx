@@ -5,10 +5,10 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import {
   type AboutShape,
-  installedOf,
   keptRowsOf,
   totalOf,
-  versionOf,
+  type VersionRow,
+  versionRowOf,
 } from '../logic/shared/index.js';
 
 type BodyProps = ViewPropsOf<typeof AboutShape>;
@@ -16,10 +16,12 @@ type BodyProps = ViewPropsOf<typeof AboutShape>;
 function Row({
   title,
   caption,
+  more,
   end,
 }: {
-  readonly title: string;
+  readonly title: ReactNode;
   readonly caption?: string | null;
+  readonly more?: ReactNode;
   readonly end?: ReactNode;
 }) {
   return (
@@ -31,6 +33,7 @@ function Row({
             {caption}
           </p>
         )}
+        {more}
       </div>
       {end !== undefined && (
         <div className="shrink-0 text-caption text-muted-foreground tabular-nums">
@@ -103,22 +106,75 @@ function Confirm({ self }: { readonly self: BodyProps }) {
   );
 }
 
+const BUILT =
+  'relative shrink-0 rounded-sm underline decoration-muted-foreground/50 decoration-dotted underline-offset-2 outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] transition-opacity duration-150 ease-out before:absolute before:-inset-x-2 before:-inset-y-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-60';
+
+function Released({
+  row,
+  onSwitch,
+}: {
+  readonly row: VersionRow;
+  readonly onSwitch: () => void;
+}) {
+  const { note, caption, built } = row;
+  return (
+    <>
+      {note !== null && (
+        <p className="truncate text-caption text-muted-foreground">{note}</p>
+      )}
+      {(caption !== null || built !== null) && (
+        <p className="flex h-5 min-w-0 items-center gap-1.5 text-caption/5 text-muted-foreground tabular-nums">
+          {caption !== null && <span className="truncate">{caption}</span>}
+          {caption !== null && built !== null && <span aria-hidden>·</span>}
+          {built !== null && (
+            <button
+              type="button"
+              aria-label={built.label}
+              onClick={onSwitch}
+              className={BUILT}
+            >
+              <time dateTime={built.iso}>{built.text}</time>
+            </button>
+          )}
+        </p>
+      )}
+    </>
+  );
+}
+
 function Version({ self }: { readonly self: BodyProps }) {
-  const installed = installedOf(self);
-  const version = installed ?? versionOf(self);
-  const action = installed?.action ?? null;
+  const row = versionRowOf(self);
   return (
     <Row
-      title={version.title}
-      caption={version.caption}
+      title={
+        row.release === null ? (
+          row.title
+        ) : (
+          <>
+            {row.title}{' '}
+            <span className="font-mono tabular-nums select-all">
+              {row.release}
+            </span>
+          </>
+        )
+      }
+      caption={row.release === null ? row.caption : null}
+      more={
+        row.release !== null && (
+          <Released
+            row={row}
+            onSwitch={() => self.send({ _tag: 'BuiltSwitched' })}
+          />
+        )
+      }
       end={
-        version.busy ? (
+        row.busy ? (
           <Spinner aria-hidden />
-        ) : action === 'update' ? (
+        ) : row.action === 'update' ? (
           <Button size="sm" onClick={() => self.send({ _tag: 'UpdateAsked' })}>
             Update now
           </Button>
-        ) : action === 'check' ? (
+        ) : row.action === 'check' ? (
           <Button
             variant="secondary"
             size="sm"

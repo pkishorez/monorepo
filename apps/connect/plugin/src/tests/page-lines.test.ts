@@ -31,6 +31,7 @@ const page = (
     readonly reach?: Reach;
     readonly waited?: boolean;
     readonly tag?: 'Shown' | 'Blank';
+    readonly newest?: string;
     readonly refused?: ReadonlyArray<{
       readonly computer: string;
       readonly why: string;
@@ -46,7 +47,22 @@ const page = (
       shows,
       device: 'phone',
       picked: null,
-      session: computers === null ? null : { account: 'ada', computers },
+      session:
+        computers === null
+          ? null
+          : {
+              account: 'ada',
+              computers,
+              ...(given.newest === undefined
+                ? {}
+                : {
+                    release: {
+                      version: given.newest,
+                      note: 'Sorts by date.',
+                      builtAt: null,
+                    },
+                  }),
+            },
       reach: given.reach ?? { _tag: 'Answers' },
       waited: given.waited ?? false,
       watched: [],
@@ -104,6 +120,67 @@ describe('the line under the title', () => {
     const reach = { _tag: 'Offline' } as const;
     expect(says('one', [at('mac')], { reach })).toBe('This phone is offline');
     expect(says('one', [at('mac')], { reach, tag: 'Blank' })).toBe('mac');
+  });
+});
+
+describe('the line while an update is on its way', () => {
+  const NEW = 'bbbbbbbbbbbb';
+  const newest = NEW;
+  const on = (
+    id: string,
+    version: string | null,
+    status?: Computer['status'],
+  ) => ({
+    ...at(id, status),
+    version,
+  });
+  const old = (id: string, status?: Computer['status']) =>
+    on(id, 'aaaaaaaaaaaa', status);
+
+  it('says so with the busy dot while the Computer shown runs an older Version', () => {
+    expect(lineOf(page('one', [old('mac')], { newest }))).toEqual({
+      tone: 'busy',
+      text: 'Updating…',
+    });
+    expect(says('one', [on('mac', NEW)], { newest })).toBe('mac');
+    expect(says('one', [on('mac', NEW), old('nas')], { newest })).toBe('mac');
+  });
+
+  it('names the Computer, or counts them, in an app that shows all', () => {
+    expect(says('all', [on('mac', NEW), old('nas')], { newest })).toBe(
+      'Updating on nas…',
+    );
+    expect(says('all', [old('mac'), old('nas')], { newest })).toBe(
+      'Updating on 2 Computers…',
+    );
+    expect(says('all', [on('mac', NEW), on('nas', NEW)], { newest })).toBe(
+      '2 Computers',
+    );
+  });
+
+  it('lets what is wrong win', () => {
+    const reach = { _tag: 'Offline' } as const;
+    expect(says('one', [old('mac', FAILED)], { newest })).toBe(
+      'Not working on mac',
+    );
+    expect(says('one', [{ ...old('mac'), online: false }], { newest })).toBe(
+      'mac is away',
+    );
+    expect(says('one', [old('mac')], { newest, reach })).toBe(
+      'This phone is offline',
+    );
+    expect(
+      says('one', [old('mac', { _tag: 'Starting', line: null })], { newest }),
+    ).toBe('Getting ready on mac');
+    expect(says('all', [old('mac'), away('nas')], { newest })).toBe(
+      'nas is away',
+    );
+  });
+
+  it('stays quiet for an app with no release, or a Computer that names no Version', () => {
+    expect(says('one', [old('mac')])).toBe('mac');
+    expect(says('one', [on('mac', null)], { newest })).toBe('mac');
+    expect(says('one', [at('mac')], { newest })).toBe('mac');
   });
 });
 

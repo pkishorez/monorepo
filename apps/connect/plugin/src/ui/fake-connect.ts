@@ -1,6 +1,7 @@
 import type { Scope } from 'effect';
-import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import { Clock, Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import type { RpcClient } from 'effect/rpc';
+import { DoorRelease } from '@kestack/connect-protocol/forward';
 import {
   HostRefused,
   InstalledPage,
@@ -9,6 +10,7 @@ import {
 import type { PluginStatus } from '@kestack/connect-protocol/heartbeat';
 import { Fake } from '@kestack/kabuki/fake';
 import type { Control } from '@kestack/kabuki/fake/types';
+import { fakeHere } from './services/here/fake/index.js';
 import { Host } from './services/host/contract/index.js';
 import { Computer, Reach, Transports, usable } from './shared/index.js';
 
@@ -28,6 +30,7 @@ const fields = {
   taken: Schema.Array(Schema.String),
   installed: Schema.NullOr(InstalledPage),
   door: Schema.NullOr(Schema.String),
+  release: Schema.NullOr(DoorRelease),
 };
 
 const Connected = Schema.Struct(fields);
@@ -49,6 +52,7 @@ const initial: Connected = {
   taken: [],
   installed: null,
   door: null,
+  release: null,
 };
 
 const same = <A>(one: A, other: A) =>
@@ -227,6 +231,35 @@ const controls = <W extends Connected>(
       ),
       ({ version }, state) => changed(state, () => ({ door: version })),
     ),
+    ReleaseComesOut: Fake.control(
+      World,
+      asked(
+        {
+          version: Schema.String,
+          note: Schema.String,
+          ago: Schema.Finite,
+        },
+        'Connect publishes a new release of the app, built so many seconds ago; each Computer still runs the one it has',
+      ),
+      ({ version, note, ago }, state) =>
+        Effect.flatMap(Clock.currentTimeMillis, (now) =>
+          changed(state, () => ({
+            release: { version, note, builtAt: now - ago * 1000 },
+          })),
+        ),
+    ),
+    ComputerTakesRelease: Fake.control(
+      World,
+      Named(
+        'One Computer downloads the newest release and restarts the app into it',
+      ),
+      ({ computer }, state) =>
+        Effect.flatMap(SubscriptionRef.get(state), ({ release }) =>
+          release === null
+            ? Effect.fail('no release is out')
+            : turned(state, computer)({ version: release.version }),
+        ),
+    ),
   }) satisfies Record<string, Control<W>>;
 
 type Protocol = Layer.Layer<RpcClient.Protocol>;
@@ -330,6 +363,22 @@ const hostOf = <W extends Connected>(state: State<W>) =>
     }),
   );
 
+const UNRELEASED = '1.0.0';
+
+const servedBy = (
+  computers: ReadonlyArray<Computer>,
+  release: DoorRelease | null,
+): string | null => {
+  const running = computers.filter(usable).map(({ version }) => version);
+  return (
+    running.find(
+      (version) => version != null && version === release?.version,
+    ) ??
+    running.find((version) => version != null) ??
+    null
+  );
+};
+
 const serving = <W extends Connected>(
   state: State<W>,
   serve: (computer: string) => Effect.Effect<Protocol, never, Scope.Scope>,
@@ -341,10 +390,24 @@ const serving = <W extends Connected>(
     const now = SubscriptionRef.changes(state);
     return {
       host: hostOf(state),
+      here: fakeHere({
+        loaded: now.pipe(
+          Stream.map(({ computers, release }) => ({
+            version: servedBy(computers, release) ?? UNRELEASED,
+            update: 'current' as const,
+          })),
+          Stream.changesWith(same),
+        ),
+      }),
       transport: Transports.fake({
         session: now.pipe(
           Stream.filter(({ reach, slow }) => reach._tag === 'Answers' && !slow),
-          Stream.map(({ computers }) => ({ account: 'test', computers })),
+          Stream.map(({ computers, release }) => ({
+            account: 'test',
+            computers,
+            ui: servedBy(computers, release),
+            release,
+          })),
           Stream.changesWith(same),
         ),
         reach: now.pipe(

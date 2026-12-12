@@ -176,6 +176,63 @@ describe('the page every app sits in', () => {
     unmount();
   });
 
+  it('shows an official app’s release under About, and switches when it was built to the exact time and back', async () => {
+    const version = 'bbbbbbbbbbbb';
+    const builtAt = Date.now() - 2 * 60 * 60 * 1000;
+    document.documentElement.setAttribute('data-connect-ui', version);
+    document.documentElement.setAttribute('data-connect-update', 'current');
+    const { unmount } = mounted(
+      Stream.make({
+        account: 'ada',
+        computers: [{ id: 'mac', name: 'Ada-MacBook', online: true, version }],
+        ui: version,
+        release: { version, note: 'Sorts by date.', builtAt },
+      }),
+    );
+    await shows('BooksAda-MacBook');
+    await about();
+    await shows(`Version ${version}Sorts by date.Up to date·Built 2 hours ago`);
+    const built = named('Built 2 hours ago. Show the exact time');
+    expect(built?.querySelector('time')?.dateTime).toBe(
+      new Date(builtAt).toISOString(),
+    );
+    built?.click();
+    const seconds = String(new Date(builtAt).getSeconds()).padStart(2, '0');
+    await vi.waitFor(() =>
+      expect(
+        [...document.querySelectorAll('button')].find((each) =>
+          each.getAttribute('aria-label')?.endsWith('. Show how long ago'),
+        )?.textContent,
+      ).toMatch(new RegExp(`^Built .*:\\d\\d:${seconds}`)),
+    );
+    await press('Built');
+    await shows('Built 2 hours ago');
+    unmount();
+  });
+
+  it('says an update is on its way under the title and in About, while its Computer runs an older Version', async () => {
+    const old = 'aaaaaaaaaaaa';
+    const version = 'bbbbbbbbbbbb';
+    document.documentElement.setAttribute('data-connect-ui', old);
+    document.documentElement.setAttribute('data-connect-update', 'current');
+    const { unmount } = mounted(
+      Stream.make({
+        account: 'ada',
+        computers: [
+          { id: 'mac', name: 'Ada-MacBook', online: true, version: old },
+        ],
+        ui: old,
+        release: { version, note: 'Sorts by date.', builtAt: Date.now() },
+      }),
+    );
+    await shows('BooksUpdating…');
+    await about();
+    await shows(`Version ${old}Updating to ${version}…`);
+    expect(text()).not.toContain('Sorts by date.');
+    expect(text()).not.toContain('Built');
+    unmount();
+  });
+
   it('opens at About when its address asks, and says the page is updating', async () => {
     document.documentElement.setAttribute('data-connect-ui', '1.1.0');
     document.documentElement.setAttribute('data-connect-update', 'current');

@@ -1,6 +1,11 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance } from '@kestack/kabuki/types';
 import type { PageView } from '../index.js';
+import {
+  releasedStories,
+  updatingStories,
+} from '../children/actor-about/stories/index.js';
+import { lineOf } from '../logic/shared/index.js';
 
 type Page = PageView['actor'];
 
@@ -29,6 +34,22 @@ const keptOf = (page: Seen) =>
 const keptVersion = (page: Seen) => keptOf(page)?.version ?? null;
 
 const blank = (page: Seen) => page._tag === 'Blank';
+
+const FIRST = 'a1b2c3d4e5f6';
+
+const SECOND = '0f9e8d7c6b5a';
+
+const comesOut = (version: string, note: string, ago: number) =>
+  control('ReleaseComesOut', { version, note, ago });
+
+const takes = (computer: string) => on('ComputerTakesRelease', computer);
+
+const says = (page: Seen) =>
+  lineOf(page as unknown as Parameters<typeof lineOf>[0]).text;
+
+const runs = (page: Seen, computer: string) =>
+  page.model.session?.computers.find(({ id }) => id === computer)?.version ??
+  null;
 
 export const oneStories = (Page: Page) => {
   const story = Story.for(Page);
@@ -117,6 +138,47 @@ export const oneStories = (Page: Page) => {
               steps: [control('ConnectAnswers')],
               expect: (page) =>
                 shows(page) && page.model.reach._tag === 'Answers',
+            }),
+          ],
+        }),
+      ],
+    }),
+    story('Opens an app Connect publishes', {
+      steps: [
+        comesOut(FIRST, 'Sorts by date.', 7200),
+        takes('ada'),
+        takes('studio'),
+      ],
+      expect: (page) =>
+        shows(page) &&
+        runs(page, 'ada') === FIRST &&
+        says(page) === 'Ada-MacBook',
+      next: [
+        story('looks at About', {
+          steps: [story.send({ _tag: 'DrawerOpened', tab: 'about' })],
+          expect: (page) => page.children.about !== undefined,
+          next: [story.child('about', releasedStories)],
+        }),
+        story('Connect publishes a new release', {
+          steps: [comesOut(SECOND, 'Keeps what is done.', 40)],
+          expect: (page) => shows(page) && says(page) === 'Updating…',
+          next: [
+            story('looks at About', {
+              steps: [story.send({ _tag: 'DrawerOpened', tab: 'about' })],
+              expect: (page) =>
+                page.children.about !== undefined && says(page) === 'Updating…',
+              next: [story.child('about', updatingStories)],
+            }),
+            story('Ada-MacBook takes it', {
+              steps: [takes('ada')],
+              expect: (page) =>
+                shows(page) &&
+                runs(page, 'ada') === SECOND &&
+                says(page) === 'Ada-MacBook',
+            }),
+            story('Ada-MacBook goes away', {
+              steps: [on('ComputerGoesAway')],
+              expect: (page) => says(page) === 'Ada-MacBook is away',
             }),
           ],
         }),
@@ -238,6 +300,38 @@ export const allStories = (Page: Page) => {
     story('Opens it with no Computer online', {
       steps: [on('ComputerGoesAway'), on('ComputerGoesAway', 'studio')],
       expect: blank,
+    }),
+    story('Opens an app Connect publishes, on every Computer', {
+      steps: [
+        on('ComputerComesBack', 'nas'),
+        comesOut(FIRST, 'Sorts by date.', 7200),
+        takes('ada'),
+        takes('studio'),
+        takes('nas'),
+      ],
+      expect: (page) => shows(page) && says(page) === '3 Computers',
+      next: [
+        story('Connect publishes a new release', {
+          steps: [comesOut(SECOND, 'Keeps what is done.', 40)],
+          expect: (page) => says(page) === 'Updating on 3 Computers…',
+          next: [
+            story('Ada-MacBook and Studio take it', {
+              steps: [takes('ada'), takes('studio')],
+              expect: (page) => says(page) === 'Updating on Basement NAS…',
+              next: [
+                story('Basement NAS takes it', {
+                  steps: [takes('nas')],
+                  expect: (page) => says(page) === '3 Computers',
+                }),
+              ],
+            }),
+            story('Studio goes away', {
+              steps: [on('ComputerGoesAway', 'studio')],
+              expect: (page) => says(page) === 'Studio is away',
+            }),
+          ],
+        }),
+      ],
     }),
   ];
 };

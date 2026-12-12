@@ -1,11 +1,14 @@
 export {
+  builtKeysOf,
+  builtText,
   bytesText,
+  exactText,
   idle,
-  installedOf,
   keptOf,
   keptRowsOf,
+  nextWordingIn,
   totalOf,
-  versionOf,
+  versionRowOf,
 } from './selectors.js';
 export { AboutShape, Kept } from './shape.js';
-export type { Fact, InstalledFact, KeptRow } from './selectors.js';
+export type { Built, KeptRow, VersionRow } from './selectors.js';

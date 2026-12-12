@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { InstalledPage } from '@kestack/connect-protocol/frame';
-import { UiUpdate } from '@kestack/connect-protocol/forward';
+import { DoorRelease, UiUpdate } from '@kestack/connect-protocol/forward';
 import { Host } from '../../../../../services/host/contract/index.js';
 import { Here } from '../../../../../services/here/contract/index.js';
 import { Account } from '../../../../../shared/index.js';
@@ -23,7 +23,7 @@ const asked = (description: string) =>
 
 export const AboutShape = Actor.define('About', {
   description:
-    'The app’s version here, what this device keeps of it for each Computer, and clearing that',
+    'The app’s version here, with the release it is and when that was built, what this device keeps of it for each Computer, and clearing that',
   requires: [Here, Account, Host],
   props: {
     title: Schema.String,
@@ -32,6 +32,8 @@ export const AboutShape = Actor.define('About', {
       Schema.Struct({ id: Schema.String, name: Schema.String }),
     ),
     served: Schema.NullOr(Schema.String),
+    release: Schema.NullOr(DoorRelease),
+    updating: Schema.Array(Schema.String),
   },
   model: {
     confirming: Schema.Boolean,
@@ -39,6 +41,8 @@ export const AboutShape = Actor.define('About', {
     persisted: Schema.NullOr(Schema.Boolean),
     asking: Schema.Boolean,
     refused: Schema.Boolean,
+    now: Schema.NullOr(Schema.Finite),
+    exact: Schema.Boolean,
   },
   data: {
     loaded: {
@@ -63,6 +67,10 @@ export const AboutShape = Actor.define('About', {
     UpdateAsked: asked(
       'Download the newer page now and reload the app into it',
     ),
+    BuiltSwitched: asked(
+      'Switch when the app was built between how long ago and the exact date and time',
+    ),
+    Ticked: { now: Schema.Finite },
     PersistedKnown: { persisted: Schema.NullOr(Schema.Boolean) },
     KeepAnswered: { granted: Schema.Boolean },
   },
