@@ -197,7 +197,7 @@ names/types the next steps use, known gaps), committing, and reporting.
    collapsible, segmented-control, copy-button (wrapping `@ui-sdk/react`
    where it has one). A Lezer highlighter. Blocks: `code` (highlighted
    source and a diff view — what a tool call shows) and `markdown`, moved
-   out of `ui-deprecated/components/viewers/markdown-viewer` keeping the
+   out of the deprecated UI's markdown viewer, keeping the
    user's styling and visual hierarchy exactly (the "calm Markdown" work),
    code via the `code` block, images opening in the Gallery, inline video,
    per-block parsing kept. Bot switches to the new Markdown. Docs-site
@@ -257,7 +257,7 @@ names/types the next steps use, known gaps), committing, and reporting.
 - Block `ui/blocks/code`: `<Code language streaming copy>{source}</Code>`; `<Diff before after | patch language streaming />`; data: `diffLines`, `hunksOf` (3 lines around), `parsePatch`, `countOf`, types `DiffLine {kind, text, before?, after?}`, `DiffHunk`; `languageOf(name | ext | filename)`.
 - Lezer highlighter in `blocks/code/highlight/` (`@codemirror/language-data` + `@lezer/highlight`): parsers load lazily, code highlights only once near the screen (IntersectionObserver, 400px) and not while `streaming`; >100k chars stays plain.
 - Block `ui/blocks/markdown`: `<Markdown streaming block from onLinkClick className>`; `blocksOf`/`listsApart` kept; calm styling unchanged; code via Code (last block plain while streaming); images open in a Gallery per Markdown; an image whose URL ends .mp4/.webm/.mov/.m4v/.ogv is an inline `<video>`.
-- Deprecated `ui-deprecated/viewers/markdown-viewer` deleted (Bot was its only user). Bot uses `Markdown` (streaming on its last run) and CopyButton; video's CommandBlock and connect-cloud's own CopyButton replaced by CopyButton.
+- The deprecated UI's markdown viewer deleted (Bot was its only user). Bot uses `Markdown` (streaming on its last run) and CopyButton; video's CommandBlock and connect-cloud's own CopyButton replaced by CopyButton.
 - Docs pages: copy-button, segmented-control, tooltip, collapsible, markdown, code (apps/docs/src/client/views/web-platform/articles/...).
 - Decisions: code colors are GitHub's via `light-dark()` CSS vars on the code box (no new tokens, no `dark:`); Markdown's prose palette now reads `var(--foreground)` etc. so a `data-ui-theme` region draws right; `ui/styles.css` adds `@plugin '@tailwindcss/typography'`; the mono test exempts `blocks/code/`.
 - Gaps: Diff is unified only, no expanding of left-out lines; one Gallery per Markdown (a transcript-wide gallery is step 2/10's call); CopyButton has no Tooltip.
