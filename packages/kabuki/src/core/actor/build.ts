@@ -24,12 +24,16 @@ export type Rules<
   readonly [K in Msg['_tag']]?: (
     message: Only<Msg, K>,
     scope: Held<Model, State, Props, D> & {
+      /** The Message's Time, in milliseconds since the Runtime started. */
       readonly at: number;
     },
   ) => {
+    /** The fields of the Model that change; the rest stay as they are. */
     readonly model?: Partial<Model>;
     readonly state?: Next;
+    /** What to tell the parent, each turned into one of its Messages by the Child's slot. */
     readonly emit?: Emits | ReadonlyArray<Emits>;
+    /** The Commands to run, concurrently. */
     readonly command?:
       | Command<Msg | void, IdsOf<R>>
       | ReadonlyArray<Command<Msg | void, IdsOf<R>>>;
@@ -99,7 +103,9 @@ export interface Read<Model, State, Props, A, R extends Requires> {
     readonly props: Props;
   }) => unknown;
   readonly read: (given: {
+    /** What `args` gave, for the key this read runs for. */
     readonly args: any;
+    /** Keep a value for this key, checked against the entry's Schema. */
     readonly set: (value: A) => Effect.Effect<void>;
   }) => Effect.Effect<unknown, never, IdsOf<R> | Scope.Scope>;
 }
@@ -126,7 +132,9 @@ export type OperationSelf<Model, State, Msg, Props = void, D = {}> = Omit<
   Self<Model, State, Msg, Props, D>,
   'send'
 > & {
+  /** Send the Instance a Message, from this Operation, and say what became of it. */
   readonly send: (message: Msg) => Effect.Effect<Sent>;
+  /** Wait until what it holds passes `test`, read now and after every change: what it holds then, narrowed as the test narrows it. */
   readonly until: {
     <N extends Held<Model, State, Props, D>>(
       test: (held: Held<Model, State, Props, D>) => held is N,
@@ -199,6 +207,10 @@ declare const made: unique symbol;
 
 export interface Made<D = any, Msg = any> {
   readonly actor: AnyActor;
+  /**
+   * Required, and only `Actor.child` makes it, so a Child written by hand does
+   * not compile.
+   */
   readonly [made]: (data: D) => Msg;
 }
 
@@ -350,9 +362,11 @@ export type Behavior<
     : Level<Model, State, Props, Msg, R, State, Emits, D> &
         Reads<Model, State, Props, R, D> &
         Answers<Model, State, Msg, R, Props, Qs, D> & {
+          /** The first Model and State, from the Input. */
           readonly init: (
             input: Input,
           ) => { readonly state: State } & ModelInit<Model>;
+          /** One block per State, holding only while it lasts. */
           readonly states?: {
             readonly [T in State['_tag']]?: Level<
               Model,

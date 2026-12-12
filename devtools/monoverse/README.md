@@ -340,7 +340,8 @@ export default defineConfig({
   literal, and a shebang. It has no autofix, and cannot itself be turned
   off.
 - In a package without `"private": true`, it also lets through a `/** */` on an
-  exported declaration or its member: one sentence first, 10 lines at most,
+  exported declaration or its member, or on a member of a type one names,
+  such as a parameter's options type: one sentence first, 10 lines at most,
   and no tag but `@example` and `@deprecated`. `monoverse lint` then refuses
   one on something the package's `exports` do not lead to.
 - The plugin must be named `monoverse`, the prefix `rules` uses.

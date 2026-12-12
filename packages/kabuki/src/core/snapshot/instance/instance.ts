@@ -21,15 +21,25 @@ import type { Address } from './address/index.ts';
 export type Instance<A = AnyActor> = Known<A> extends true ? Typed<A> : Untyped;
 
 interface Untyped {
+  /** Its State's tag. */
   readonly _tag: string;
   readonly address: Address;
+  /** Its key, if it is held under one. */
   readonly key?: string;
+  /** Its Actor's name. */
   readonly actor: string;
   readonly state: Tagged;
   readonly model: unknown;
+  /** What its parent hands it now, if its Actor declares Props. */
   readonly props?: unknown;
+  /**
+   * Each data entry a value was set for: the last value, and the key its args
+   * gave when it was set.
+   */
   readonly data?: { readonly [name: string]: Kept | undefined };
+  /** A fixed Child by its slot; the Children of an `each` by their slot, in the order of their keys. */
   readonly children: Readonly<Record<string, Untyped | ReadonlyArray<Untyped>>>;
+  /** How many times this Instance has Invoked each slot and key, for the next Address. */
   readonly invoked: Readonly<Record<string, number>>;
 }
 
@@ -90,5 +100,6 @@ type Flat<T> = { [K in keyof T]: T[K] };
 
 export interface Snapshot<A = AnyActor> {
   readonly root: Instance<A>;
+  /** The app's Time, in milliseconds: the Time of the last entry played, 0 right after init. */
   readonly at: number;
 }

@@ -30,10 +30,28 @@ type ProvidedBy<S> = S extends {
   : never;
 
 export interface AppOptions {
+  /**
+   * What the app is called: the History its last mount leaves is picked up by
+   * the next mount of an app with this name, after a hot reload too.
+   */
   readonly name?: string;
+  /** A History saved before: the app is first drawn at its Head, and its Runtime carries on from there. */
   readonly saved?: SavedHistory;
+  /**
+   * The root's Input, read once, when the app first makes its History: not for
+   * a saved History, nor one a hot reload left.
+   */
   readonly input?: () => unknown;
+  /**
+   * How many entries its History keeps on the Head's Branch; the last 100 by
+   * default, and `null` keeps every one.
+   */
   readonly window?: number | null;
+  /**
+   * What runs beside the app in a browser, such as a devtool: each is called
+   * with the app once its Runtime is made at the first mount, and what it
+   * returns when the last mount goes, as after a hot reload.
+   */
   readonly attach?: ReadonlyArray<Attachment>;
 }
 
@@ -125,6 +143,7 @@ export interface Step<A = AnyActor> {
 }
 
 export interface Failure {
+  /** What it could not do, as logged: `start`, `fork from 3`. */
   readonly what: string;
   readonly error: unknown;
 }

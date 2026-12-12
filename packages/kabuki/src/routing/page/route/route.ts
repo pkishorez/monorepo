@@ -77,23 +77,39 @@ export type RoutesOptions<C, D> = {
 };
 
 export interface RoutesApi<C> {
+  /** The Schema of every Route. */
   readonly route: Codec<RouteOf<C>>;
+  /** The Schema of every place's dotted name: `Blog.Post`. */
   readonly place: Codec<NameOf<C>>;
+  /** The not-found Route, for a path that names no place. */
   readonly NotFound: (args: { readonly path: string }) => NotFound;
+  /** A path and query, like `/projects/4?tab=files`, read as a Route. */
   readonly read: (url: string) => Read<RouteOf<C>>;
+  /** A Route written as its path and query, without any base. */
   readonly path: (route: RouteOf<C>) => string;
+  /** Every place's path, as written from the root, by dotted name. */
   readonly paths: () => Readonly<Record<string, string>>;
+  /** The Metadata of a Route, or of a URL, from the data of its places: pure, so a server can call it. */
   readonly metadata: (of: RouteOf<C> | string, data?: PlaceData) => Metadata;
+  /** The places on a Route's path, from the root down. */
   readonly places: (of: RouteOf<C> | string) => ReadonlyArray<Place<NameOf<C>>>;
+  /** Every place of the tree, as Schemas, from the root down. */
   readonly every: ReadonlyArray<PlaceSchema<NameOf<C>>>;
+  /** The root's Render Mode, which the places under it inherit. */
   readonly render: RenderMode;
+  /** The root's own Metadata, under every place's. */
   readonly rootMetadata: Metadata;
+  /**
+   * The Loaders of every place with data, by dotted name, checked by type: one
+   * for each, and no other, each with the options of its Render Mode.
+   */
   readonly loaders: <
     const L extends Partial<LoadersOf<PlacesOf<C>, RouteOf<C>>>,
   >(
     loaders: Exactly<L, LoaderNames<C>> &
       Partial<LoadersOf<PlacesOf<C>, RouteOf<C>>>,
   ) => Loaders<L, StaticNames<C>>;
+  /** The nodes as written. */
   readonly children: C;
 }
 

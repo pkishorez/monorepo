@@ -47,8 +47,11 @@ export type MessageOf<A> = [Types<A>] extends [never]
   : Types<A>['message'];
 
 export interface RuntimeSettings<A = AnyActor> {
+  /** The Snapshot to run: the app carries on from it. */
   readonly snapshot?: Snapshot<A>;
+  /** The root's Input, for init: read only when no Snapshot is given. */
   readonly input?: unknown;
+  /** Whether it runs from the moment it is made, as by default. */
   readonly running?: boolean;
 }
 

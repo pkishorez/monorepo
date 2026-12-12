@@ -24,7 +24,9 @@ export interface BlueprintSchemas {
   readonly model: Schema.Top;
   readonly props?: Schema.Top;
   readonly emits?: Schema.Top;
+  /** Each Operation's, by name. */
   readonly operations?: Readonly<Record<string, OperationSchemas>>;
+  /** Each data entry's, and what it holds before a value is set, by name. */
   readonly data?: Readonly<Record<string, DataSchemas>>;
 }
 

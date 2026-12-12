@@ -8,7 +8,9 @@ import type {
 } from '../snapshot/index.ts';
 
 interface Numbered {
+  /** Larger than every id before it; never reused while the History lives. */
   readonly id: number;
+  /** The entry before it, or `null` right after the start. */
   readonly parent: number | null;
 }
 

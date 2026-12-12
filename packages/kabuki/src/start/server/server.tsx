@@ -31,8 +31,11 @@ import {
 } from './respond.ts';
 
 export interface HandlerOptions {
+  /** What `src/app` default-exports: `Start.app(…)`. */
   readonly app: StartApp;
+  /** What `src/loaders.server` default-exports: `Start.server({ loaders, … })`; none if no place has an Input. */
   readonly server?: StartServer;
+  /** What the Vite plugin knows of the build. */
   readonly build: Build;
 }
 

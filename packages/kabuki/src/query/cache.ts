@@ -60,6 +60,7 @@ export interface QueryCacheOptions {
 export interface Optimistic<A, E, R> {
   readonly patches: ReadonlyArray<QueryPatch>;
   readonly run: Effect.Effect<A, E, R>;
+  /** The tags whose keys load again once it succeeds, from its answer. */
   readonly invalidates: (answer: A) => ReadonlyArray<string>;
 }
 

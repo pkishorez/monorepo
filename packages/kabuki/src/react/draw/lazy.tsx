@@ -3,12 +3,16 @@ import type { AnyActor } from '../../core/index.ts';
 import type { ViewOf } from './view.tsx';
 
 export type LazyView<A> = ViewOf<A> & {
+  /** What the View is known by across server and browser, if it was given one: its module, for Start. */
   readonly id: string | undefined;
+  /** Load its code now; resolves once it is loaded, at once if it already is. */
   readonly preload: () => Promise<void>;
+  /** Whether its code is loaded, so drawing it does not suspend. */
   readonly loaded: boolean;
 };
 
 export interface LazyOptions {
+  /** What the View is known by across server and browser: Start's Vite plugin gives its module's id. */
   readonly id?: string;
 }
 

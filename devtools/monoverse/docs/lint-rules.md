@@ -86,8 +86,13 @@ A missing one is never an error. One that is there:
   or a type, a public member of a class, an enum's member, a key of an exported
   object, a field of a parameter's type. A function kept in an exported object,
   such as `define` in `export const Actor = { define }`, counts as exported.
-  Anything inside a function's body, or inside the argument of a call, does not;
-- can be reached by a consumer, through the `exports` of `package.json`;
+  So does a type an exported thing names, even one not exported by name: the
+  options type of an exported function's parameter, its return type, a type
+  an exported interface extends. An editor shows those fields' notes on hover,
+  so they are worth keeping. Anything inside a function's body, or inside the
+  argument of a call, does not;
+- can be reached by a consumer, through the `exports` of `package.json`,
+  directly or through such a type;
 - starts with one sentence, ending in a full stop. Anything more goes in a
   paragraph of its own;
 - is at most 10 lines long, its delimiters counted;

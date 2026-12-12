@@ -1,6 +1,7 @@
 import type { Handler, Host, PageCache, Platform } from '../contract/index.ts';
 
 export interface NitroOptions {
+  /** Nitro's preset, as its docs name it, such as `cloudflare_module`, `vercel` or `node_server`. */
   readonly preset: string;
 }
 

@@ -21,6 +21,7 @@ import type { Preload } from './contract/index.ts';
 export interface Entry<Route extends AnyRoute = AnyRoute> {
   readonly key: string;
   readonly route: Route;
+  /** The element on the page it goes to, after its `#`. */
   readonly hash?: string;
 }
 
@@ -121,11 +122,20 @@ export type LinkProps = Omit<
   AnchorHTMLAttributes<HTMLAnchorElement>,
   'href'
 > & {
+  /** Where it goes: a Route, never a string. */
   readonly to: AnyRoute;
+  /**
+   * When it preloads its Route's data and code: on hover or focus, after
+   * `preloadDelay`; once it scrolls into view; or never.
+   */
   readonly preload?: Preload;
+  /** How long, in milliseconds, an `'intent'` link waits before it preloads. */
   readonly preloadDelay?: number;
+  /** `false`: its move leaves every scroll as it is, as opening a post below its list. */
   readonly resetScroll?: boolean;
+  /** The element on the page it goes to, by id: `href` ends `#hash`. */
   readonly hash?: string;
+  /** How that element is scrolled into view; `false` leaves it. */
   readonly hashScrollIntoView?: MoveOptions['hashScrollIntoView'];
   readonly children?: ReactNode;
 };
@@ -233,6 +243,7 @@ export interface RouterState<Route extends AnyRoute = AnyRoute> {
     readonly resetScroll?: boolean;
     readonly hashScrollIntoView?: MoveOptions['hashScrollIntoView'];
   };
+  /** The move the Router holds while it loads, if any. */
   readonly pending: Pending<Route> | null;
   readonly metadata: Metadata;
   readonly title: string | undefined;
@@ -240,8 +251,14 @@ export interface RouterState<Route extends AnyRoute = AnyRoute> {
   readonly canGoForward: boolean;
   readonly back: () => void;
   readonly forward: () => void;
+  /** Move to entry `at` of the history. */
   readonly goTo: (at: number) => void;
+  /**
+   * Load the Query of every page on screen again, its data shown meanwhile: a
+   * failed page retries.
+   */
   readonly reload: (options?: ReloadOptions) => void;
+  /** Prefetch the Queries of the pages of a Route, and the code of their lazy Views. */
   readonly preload: (route: Route) => void;
 }
 

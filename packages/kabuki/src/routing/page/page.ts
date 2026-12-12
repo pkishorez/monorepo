@@ -80,21 +80,52 @@ export interface PageOptions<
   QW extends { readonly [name: string]: OperationWritten } = {},
   DW extends { readonly [name: string]: DataWritten } = {},
 > {
+  /** What the page is about, as `Actor.define`'s `description`: in its Blueprint. */
   readonly description?: string;
+  /** Its path under the page above: `/projects/:id`. */
   readonly path?: string;
+  /** The Schema of each path param it names. */
   readonly params?: P;
+  /** The Schema of each query field it reads; a change in one loads its data again. */
   readonly query?: Q;
+  /**
+   * The Schema of what its Loader gives: it needs one, in `loaders.server.ts`.
+   */
   readonly loader?: Codec<D>;
+  /**
+   * The tags its Loader's answer answers to, from its Query's args, for a
+   * Mutation's `invalidates` and `QueryCache.reload`; `page:<dotted name>`
+   * besides.
+   */
   readonly tags?: (args: ArgsOf<P, Q>) => ReadonlyArray<string>;
+  /**
+   * What it reads from outside besides its Loader, by name, as any Actor's
+   * `data`: its Build says how.
+   */
   readonly data?: DW;
+  /**
+   * How it is first drawn, if later than the page above it: `dynamic`, at the
+   * request, or `client`, in the browser.
+   */
   readonly render?: M;
+  /**
+   * How long, in milliseconds, its Loader's answer stays fresh in the Query
+   * cache once it arrives: its Query's `staleTime`.
+   */
   readonly staleTime?: number;
+  /** What it says about itself, from its params, query and its Loader's answer once there. */
   readonly metadata?: MetadataOf<P, Q, D>;
+  /** The definitions of the pages under it, each named by its key here. */
   readonly pages?: C;
+  /** The Capabilities its own Workers, Commands and Provides use. */
   readonly requires?: R;
+  /** Always a struct, its Schema or its fields: an Update gives only the fields that change. */
   readonly model?: MW;
+  /** Its States, as a tagged union's Schema or its cases by tag. */
   readonly state?: SW;
+  /** Its Messages, as a tagged union's Schema or its cases by tag. */
   readonly message?: GW;
+  /** The questions code outside the tree may ask it, by name: what each is asked with, and what it answers. */
   readonly operations?: QW;
 }
 
@@ -103,8 +134,11 @@ type StateOf<W> = [W] extends [undefined] ? Single : TaggedOf<W>;
 type MessageOf<W> = [W] extends [undefined] ? never : TaggedOf<W>;
 
 export type PageProps<P extends Fields, Q extends Fields, C> = {
+  /** Its own path params. */
   readonly params: Schema.Struct.Type<P>;
+  /** Its own query. */
   readonly query: Schema.Struct.Type<Q>;
+  /** Where it sits; `route.page` is the Route one level down, if the URL goes on. */
   readonly route: Where<LevelOf<C>>;
 };
 
@@ -162,7 +196,12 @@ export interface PageDefinition<
       Qs,
       PageData<D, Own>
     > {
+  /**
+   * Its Loader as a Query, for anyone: read, reload or patch it as any Query,
+   * and name its tags in a Mutation's `invalidates`.
+   */
   readonly query: [D] extends [never] ? never : PageQuery<P, Q, D>;
+  /** Its types, as written: read by the types alone, never there. */
   readonly '~page'?: {
     readonly params: P;
     readonly query: Q;
@@ -190,6 +229,10 @@ export interface PageBuilder<
   Qs extends DeclaredOperations,
   Own,
 > {
+  /**
+   * How the page behaves, as an Actor's definition takes it, and under `pages`
+   * the build of each page this one names.
+   */
   build<
     const B extends PageBehaviorOf<
       PageDefinition<P, Q, C, D, M, Model, State, Msg, R, Qs, Own>
@@ -225,7 +268,9 @@ export type PageBuild<
   A = AnyActor,
   Pages = any,
 > = A & {
+  /** The definition it was built from. */
   readonly page: Def;
+  /** The build of each page under it, by name. */
   readonly pages: Pages;
 };
 

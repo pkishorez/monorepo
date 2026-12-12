@@ -22,10 +22,14 @@ export interface Node<
 > {
   readonly path: string;
   readonly params: P;
+  /** The Schema of each query field it reads, as `Page.define`'s `query`. */
   readonly search: Q;
+  /** The Schema of the data its Loader gives, as `Page.define`'s `loader`. */
   readonly input: Codec<I> | undefined;
   readonly render: M;
+  /** How long, in milliseconds, a copy of its data stays fresh: its parent's unless said. */
   readonly staleTime: number | undefined;
+  /** Typed where it is written, in `Page.define`'s options. */
   readonly metadata:
     | Metadata
     | ((values: any, data: any) => Metadata)
@@ -92,10 +96,12 @@ export type PlaceData = { readonly [name: string]: unknown };
 type Ctor<Args, R> = {} extends Args ? (args?: Args) => R : (args: Args) => R;
 
 export type NodeApi<N, R, Args> = Ctor<Args, R> & {
+  /** Where this node sits: the tags from the root. */
   readonly at: ReadonlyArray<string>;
 } & ([DataOf<N>] extends [never]
     ? {}
     : {
+        /** The Schema of this place's data: what its Loader answers, as `Page.define`'s `loader`. */
         readonly loader: Codec<DataOf<N>>;
       }) &
   Tree<ChildrenOf<N>, R, Args>;
@@ -201,7 +207,9 @@ export type Read<R> =
 
 export interface Place<Name extends string = string> {
   readonly name: Name;
+  /** Its name and every path param down to it: a place whose key is the same is the same Instance. */
   readonly key: string;
+  /** What its Loader is handed: every path param down to it, and its own query unless it is static. */
   readonly params: Readonly<Record<string, unknown>>;
   readonly render: RenderMode;
   readonly staleTime: number;
@@ -210,8 +218,11 @@ export interface Place<Name extends string = string> {
 
 export interface PlaceSchema<Name extends string = string> {
   readonly name: Name;
+  /** What its Loader is handed: every path param down to it, its own and its ancestors', and its own query unless it is static. */
   readonly params: Codec<Record<string, unknown>>;
+  /** The names of the path params down to it, in the order its URL writes them. */
   readonly keys: ReadonlyArray<string>;
+  /** Whether its own path names params: a static place that does lists its paths. */
   readonly lists: boolean;
   readonly render: RenderMode;
   readonly staleTime: number;

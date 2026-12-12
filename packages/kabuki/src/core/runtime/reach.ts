@@ -39,10 +39,13 @@ type Typed<A> = {
   [T in Types<A>['state']['_tag']]: {
     readonly _tag: T;
     readonly address: Address<A>;
+    /** Its key, if it is a keyed Child. */
     readonly key?: string;
     readonly model: Types<A>['model'];
     readonly state: Only<Types<A>['state'], T>;
+    /** What its parent hands it now. */
     readonly props: Types<A>['props'];
+    /** Each data entry, as its status and value now. */
     readonly data: Types<A>['data'];
     readonly children: {
       readonly [K in keyof KidsIn<A, T>]: ChildAs<
@@ -50,16 +53,35 @@ type Typed<A> = {
         LiveInstance<ActorOf<KidsIn<A, T>[K]>>
       >;
     };
+    /** What its Workers are doing now. */
     readonly workers: ReadonlyArray<WorkerStatus>;
+    /** The Operations it answers, in every State. */
     readonly operations: {
       readonly [K in keyof OperationsIn<A>]: OperationAs<
         OperationsIn<A>[K],
         Stopped
       >;
     };
+    /** Whether it is gone from the Snapshot, or the Runtime was let go: nothing Sent to it arrives. */
     readonly stopped: boolean;
+    /**
+     * Send it a Message, from outside the tree unless `from` says otherwise,
+     * and say what became of it: `handled` by a rule, `ignored` with no
+     * rule for it in this State, `queued` behind a Message being played, or
+     * `refused` once it has stopped, while the Runtime is stopped, or when
+     * the Message does not match its Schema.
+     */
     send(message: Types<A>['message'], from?: From): Sent;
+    /**
+     * What a Message would do if it were Sent now, worked out from the Snapshot
+     * alone: nothing is Sent and nothing runs.
+     */
     try(message: Types<A>['message']): Tried<Types<A>['model']>;
+    /**
+     * Wait until its data passes `test`, read now and after every Message: the
+     * Instance, narrowed as the test narrows it, or `Stopped` once it has
+     * stopped first.
+     */
     until<N extends LiveInstance<A>>(
       test: (instance: LiveInstance<A>) => instance is N,
     ): Effect.Effect<N, Stopped>;

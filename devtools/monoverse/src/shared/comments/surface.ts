@@ -154,6 +154,8 @@ const marksOf = (
     if (node.type === 'TSTypeLiteral' || node.type === 'TSInterfaceBody')
       for (const member of (node.members ?? node.body) as readonly Node[])
         at(member.start);
+    const named = typeNameOf(node);
+    if (named !== undefined) use(named);
     for (const [key, child] of Object.entries(node))
       if (key !== 'parent') type(child);
   };
@@ -196,6 +198,27 @@ const marksOf = (
     },
   };
   return marks;
+};
+
+const typeNameOf = (node: Node): string | undefined => {
+  const name =
+    node.type === 'TSTypeReference'
+      ? node.typeName
+      : node.type === 'TSTypeQuery'
+        ? node.exprName
+        : node.type === 'TSInterfaceHeritage' ||
+            node.type === 'TSClassImplements'
+          ? node.expression
+          : undefined;
+  return leftmost(name);
+};
+
+const leftmost = (name: unknown): string | undefined => {
+  if (!isNode(name)) return undefined;
+  if (name.type === 'Identifier') return String(name.name);
+  if (name.type === 'TSQualifiedName' || name.type === 'MemberExpression')
+    return leftmost(name.left ?? name.object);
+  return undefined;
 };
 
 interface Node {
@@ -264,6 +287,7 @@ const declarationMembers = (
     case 'ClassDeclaration':
       return classMembers(declaration, marks);
     case 'TSInterfaceDeclaration':
+      marks.type(declaration.extends);
       return marks.type(declaration.body);
     case 'TSTypeAliasDeclaration':
       return marks.type(declaration.typeAnnotation);
@@ -299,8 +323,13 @@ const parameterType = (param: unknown, marks: Marks): void => {
   parameterType(param.left, marks);
 };
 
-const classMembers = ({ body, superClass }: Class, marks: Marks): void => {
+const classMembers = (
+  { body, superClass, superTypeArguments, implements: implemented }: Class,
+  marks: Marks,
+): void => {
   if (superClass?.type === 'CallExpression') marks.value(superClass);
+  marks.type(superTypeArguments);
+  marks.type(implemented);
   for (const member of body.body) {
     if (
       member.type === 'StaticBlock' ||

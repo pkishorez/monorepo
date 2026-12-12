@@ -79,12 +79,21 @@ type Covered<L, A, V, RV> = Missing<
   >;
 
 export interface ServerLayers<A, RA, V, RV> {
+  /**
+   * Made once, the first time a Loader needs it, and kept for every request:
+   * clients of bindings, config, caches.
+   */
   readonly layer?: Layer.Layer<A, unknown, RA> &
     Missing<RA, Env, 'the layer is made once: it may Require only Start.Env'>;
+  /**
+   * Made for each request that loads a dynamic or client place: who is signed
+   * in.
+   */
   readonly visitor?: Layer.Layer<V, unknown, RV>;
 }
 
 export interface ServerOf<A, V, RV> {
+  /** The Loaders, checked against both Layers: what `src/loaders.server` default-exports. */
   readonly loaders: <const L extends AnyLoaders>(
     loaders: L & Covered<L, A, V, RV>,
   ) => StartServer<L>;

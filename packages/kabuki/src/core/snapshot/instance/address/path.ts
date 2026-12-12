@@ -5,9 +5,12 @@ declare const actor: unique symbol;
 export type Address<A = AnyActor> = string & { readonly [actor]: A };
 
 export interface Segment {
+  /** The State the Child is written in; none for a Child written at the top. */
   readonly state?: string;
   readonly slot: string;
+  /** Its key, decoded; none for a Child not held under a key. */
   readonly key?: string;
+  /** How many times its parent had Invoked this slot and key, this one included. */
   readonly n: number;
 }
 

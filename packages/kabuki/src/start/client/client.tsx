@@ -28,6 +28,7 @@ import { keptAnswer, loading } from './rpc.ts';
 
 export interface Hydrated {
   readonly root: Root;
+  /** Draw the page again with new code, as after a hot reload: the app carries on from its History. */
   readonly redraw: (app: StartApp) => void;
 }
 

@@ -19,21 +19,28 @@ export type ServedApp = ViewOf<any> & {
 };
 
 export interface Serving {
+  /** A Snapshot with each page's `data.loader` set from what its Loader came to, by dotted name. */
   readonly fill: (
     snapshot: Snapshot<any>,
     served: Readonly<Record<string, Served>>,
   ) => Snapshot<any>;
+  /** Fills the Query cache from each page's `data.loader` in a Snapshot. */
   readonly seed: (snapshot: Snapshot<any>) => Effect.Effect<void, never, any>;
+  /** The script that puts a page's scroll back before the app hydrates, or `null` where the Router restores none. */
   readonly restoreScroll: (route: any) => string | null;
   readonly routes: {
     readonly route: Codec<any>;
     readonly path: (route: any) => string;
+    /** The Route of a path that names no page. */
     readonly NotFound: (of: { readonly path: string }) => any;
+    /** Every place's path, as written from the root, by dotted name. */
     readonly paths: () => Readonly<Record<string, string>>;
     readonly metadata: (of: any, data?: PlaceData) => Metadata;
     readonly places: (of: any) => ReadonlyArray<Place>;
     readonly every: ReadonlyArray<PlaceSchema>;
+    /** The root's Render Mode, which the places under it inherit. */
     readonly render: RenderMode;
+    /** The root's own Metadata, under every place's. */
     readonly rootMetadata: Metadata;
   };
 }

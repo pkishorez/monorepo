@@ -4,6 +4,10 @@ export const ID = 'data-scroll-restoration-id';
 export interface Position {
   readonly scrollX: number;
   readonly scrollY: number;
+  /**
+   * Where a list that puts itself back says it was, in its own terms, as the
+   * item at its top: anything JSON holds.
+   */
   readonly anchor?: unknown;
 }
 

@@ -69,6 +69,17 @@ describe('a documentation comment is reachable', () => {
     ).toEqual(['helper', 'other']);
   });
 
+  it('as a member of a type an exported function takes or gives', () => {
+    expect(
+      unreachable({
+        'src/index.ts': "export { Page } from './page.ts';",
+        'src/page.ts': `import type { Options, Made } from './options.ts';\nexport const Page = { define: (options: Options): Made => ({ options }) };`,
+        'src/options.ts': `import type { Base } from './base.ts';\nexport interface Options extends Base {\n  ${doc}  path: string;\n}\nexport interface Made {\n  ${doc}  options: Options;\n}\nexport interface Unused {\n  ${doc}  never: string;\n}`,
+        'src/base.ts': `export interface Base {\n  ${doc}  title: string;\n}`,
+      }),
+    ).toEqual(['Unused']);
+  });
+
   it('through every entry point, a pattern of them included', () => {
     expect(
       unreachable(

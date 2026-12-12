@@ -16,6 +16,7 @@ export interface Wanted {
 }
 
 export type Answer = Outcome & {
+  /** How long, in milliseconds, from asking for it to its answer. */
   readonly took?: number;
 };
 

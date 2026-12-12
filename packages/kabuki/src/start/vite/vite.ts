@@ -30,6 +30,7 @@ import { draw, tellHost } from './prerender.ts';
 import { DEV_STYLES, serveStyles } from './styles.ts';
 
 export interface StartOptions extends FileOptions {
+  /** Where the server runs, as its adapter says: `cloudflare()` or `nitro()` from `@kestack/kabuki/start/vite`, the latter beside Nitro's own plugin. */
   readonly platform: Platform;
 }
 

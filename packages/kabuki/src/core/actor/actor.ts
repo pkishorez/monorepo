@@ -59,6 +59,7 @@ export interface ActorType<
   readonly name: Name;
   /** What it is and does, as plain data: made the first time it is read. */
   readonly blueprint: Blueprint;
+  /** How the engine holds it. */
   // @internal
   readonly definition: ActorDefinition;
   readonly [types]?: {
@@ -109,10 +110,14 @@ export type Types<A> =
         model: Model;
         state: State;
         message: Msg;
+        /** Slots per State tag. */
         children: Kids;
         open: Needs;
+        /** Its Operations, by name. */
         operations: Qs;
+        /** What it Emits to its parent. */
         emits: Emits;
+        /** Its data entries, by name, each as a `DataEntry`. */
         data: D;
       }
     : never;
@@ -131,7 +136,9 @@ export interface Defined<
 > {
   readonly name: Name;
   readonly shape: Shape<Input, Props, Model, State, Msg, R, Emits>;
+  /** Its Operations' types, as declared: read by the types alone, never there. */
   readonly '~operations'?: Qs;
+  /** Its data entries' types, each as a `DataEntry`: read by the types alone, never there. */
   readonly '~data'?: D;
 }
 
@@ -147,6 +154,14 @@ export interface Buildable<
   Qs extends DeclaredOperations,
   D = {},
 > {
+  /**
+   * How it behaves, at the top for as long as the Instance lives and under
+   * `states` in one block per State for as long as that State lasts: its
+   * Provides, the Capabilities it names and the Layer that builds them, its
+   * Children, each made with `Actor.child` and each slot name used once,
+   * its Updates under `on`, its Workers, and its answers to its Operations;
+   * and at the top, under `data`, how it reads each data entry.
+   */
   build<
     const B extends Behavior<Input, Props, Model, State, Msg, R, Emits, Qs, D>,
   >(
@@ -179,15 +194,22 @@ export interface Shape<
   R extends Requires,
   Emits = never,
 > {
+  /** What the Actor is about, in a sentence, for whoever reads its Blueprint. */
   readonly description?: string;
+  /** The Capabilities its own Workers, Commands and Provides use. */
   readonly requires?: R;
+  /** What a parent hands this Actor when it Invokes it, which init starts from. */
   readonly input?: Codec<Input>;
+  /** What a parent hands this Actor for as long as it lives, worked out again after each of the parent's Updates. */
   readonly props?: Codec<Props>;
   readonly model?: Codec<Model>;
   readonly message?: Codec<Msg>;
   readonly state?: Codec<State>;
+  /** What it tells its parent, which the parent's slot for it turns into the parent's own Messages. */
   readonly emits?: Codec<Emits>;
+  /** The questions code outside the tree may ask it, by name: what each is asked with, and what it answers. */
   readonly operations?: Readonly<Record<string, OperationSchemas>>;
+  /** What it reads from outside, by name: each entry's Schema, and what it holds before a value is set. */
   readonly data?: Readonly<Record<string, DataSchemas>>;
 }
 

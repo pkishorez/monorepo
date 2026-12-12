@@ -13,6 +13,7 @@ import type { ScrollRestorationOptions } from './scroll-options.ts';
 export type Preload = 'intent' | 'viewport' | false;
 
 export interface Rooted<G extends AnyPageDefinition> {
+  /** The root page's definition: its build is the Router's one Child. */
   readonly root: G;
   readonly options: {
     readonly base: string;
@@ -28,5 +29,6 @@ export interface RoutesLike<Route> extends Rooted<AnyPageDefinition> {
   readonly path: (route: Route) => string;
   readonly metadata: (of: Route | string, data?: PlaceData) => Metadata;
   readonly places: (of: Route | string) => ReadonlyArray<Place>;
+  /** Every place of the tree, as Schemas: what a Loader RPC is made from. */
   readonly every: ReadonlyArray<PlaceSchema>;
 }
