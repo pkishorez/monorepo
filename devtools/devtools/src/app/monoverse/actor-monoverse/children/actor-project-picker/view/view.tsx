@@ -1,8 +1,6 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
-import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { CircleAlertIcon } from 'lucide-react';
 import {
   Fragment,
@@ -121,10 +119,7 @@ export function Body({
         role="listbox"
         aria-label={top === null ? 'Projects' : 'Folders'}
         aria-busy={shown.loading}
-        className={cn(
-          'max-h-[min(24rem,60dvh)] min-h-0 overflow-y-auto overscroll-contain p-1.5',
-          scrollbarStyles,
-        )}
+        className="max-h-[min(24rem,60dvh)] min-h-0 overflow-y-auto overscroll-contain p-1.5"
       >
         {(shown.empty !== null ||
           shown.problem !== null ||
@@ -226,13 +221,7 @@ function State({
           <span className="text-pretty">{problem}</span>
         </p>
         {onRetry !== null && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={onRetry}
-            className="active:scale-[0.96]"
-          >
+          <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
             Try again
           </Button>
         )}
@@ -244,7 +233,7 @@ function State({
         role="status"
         className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"
       >
-        <Spinner className="size-3.5" />
+        <Spinner aria-hidden />
         Loading…
       </p>
     );

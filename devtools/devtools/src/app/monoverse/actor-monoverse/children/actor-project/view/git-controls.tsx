@@ -2,15 +2,15 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/popover';
-import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
-import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
+} from '@kestack/web-platform/ui/components/popover';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Switch } from '@kestack/web-platform/ui/components/switch';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from '@kestack/web-platform/ui-deprecated/components/tooltip';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+} from '@kestack/web-platform/ui/components/tooltip';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   GitBranchIcon,
   GitCompareArrowsIcon,
@@ -135,7 +135,6 @@ export function ChangesToggle({
     >
       <Switch
         id={id}
-        size="sm"
         checked={on}
         disabled={blocked !== null}
         onCheckedChange={onToggle}
@@ -176,19 +175,21 @@ function ViewSettings({
         title={problem ?? 'View settings'}
         className={cn(
           'inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none',
-          'hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring/50 data-[popup-open]:bg-muted/70',
+          'hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-muted/70',
         )}
       >
         {problem !== null ? (
           <TriangleAlertIcon className="size-3.5 text-destructive" />
         ) : reading ? (
-          <Spinner className="size-3" />
+          <Spinner />
         ) : (
           <SettingsIcon />
         )}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64 gap-0 p-1">
-        <TreeSettingsRows sheet={false} {...settings} />
+      <PopoverContent align="end" className="w-64">
+        <div className="-mx-2 flex flex-col">
+          <TreeSettingsRows sheet={false} {...settings} />
+        </div>
       </PopoverContent>
     </Popover>
   );

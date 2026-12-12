@@ -5,7 +5,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from '@kestack/web-platform/ui-deprecated/components/dialog';
+} from '@kestack/web-platform/ui/components/dialog';
 
 import { Opening } from '../../../view/shared/index.js';
 import {
@@ -176,10 +176,7 @@ export function Body(self: BodyProps) {
           if (!open) send({ _tag: 'ViewClosed' });
         }}
       >
-        <DialogContent
-          showCloseButton={false}
-          className="flex h-[calc(100dvh-2.5rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(120rem,calc(100%-2.5rem))] max-sm:inset-0 max-sm:h-dvh max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:ring-0"
-        >
+        <DialogContent className="h-[calc(100dvh-2.5rem)] max-h-none w-[calc(100vw-2.5rem)] max-w-[120rem] gap-0 overflow-hidden p-0 max-sm:h-dvh max-sm:w-full max-sm:rounded-none max-sm:border-0">
           <DialogTitle className="sr-only">
             {model.open?._tag === 'Folder' ? 'Folder' : 'File'}
           </DialogTitle>

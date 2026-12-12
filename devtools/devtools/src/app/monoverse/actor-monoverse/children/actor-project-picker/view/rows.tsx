@@ -1,4 +1,4 @@
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   ChevronRightIcon,
   FolderIcon,

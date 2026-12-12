@@ -15,13 +15,13 @@ import {
 } from 'motion/react';
 import { useDefaultLayout } from 'react-resizable-panels';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
+  Resizable,
   ResizableHandle,
   ResizablePanel,
-  ResizablePanelGroup,
-} from '@kestack/web-platform/ui-deprecated/components/resizable';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+} from '@kestack/web-platform/ui/components/resizable';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import {
   ChevronLeftIcon,
@@ -163,7 +163,6 @@ export function Folder({ root, state, props, send, file }: FolderProps) {
         size="icon"
         aria-label="Close the folder"
         title="Close"
-        className="max-sm:size-11"
         onClick={() => send({ _tag: 'Closed' })}
       >
         {phone ? (
@@ -259,7 +258,6 @@ export function Folder({ root, state, props, send, file }: FolderProps) {
             aria-label="Previous file"
             title="Previous file (←)"
             disabled={!hasPrevious}
-            className="max-sm:size-11"
             onClick={() => step(-1)}
           >
             <ChevronLeftIcon className="size-4" />
@@ -280,7 +278,6 @@ export function Folder({ root, state, props, send, file }: FolderProps) {
             aria-label="Next file"
             title="Next file (→)"
             disabled={!hasNext}
-            className="max-sm:size-11"
             onClick={() => step(1)}
           >
             <ChevronRightIcon className="size-4" />
@@ -333,7 +330,7 @@ export function Folder({ root, state, props, send, file }: FolderProps) {
                 {filePane}
               </motion.div>
             ) : (
-              <ResizablePanelGroup
+              <Resizable
                 orientation="horizontal"
                 defaultLayout={split.defaultLayout}
                 onLayoutChanged={split.onLayoutChanged}
@@ -347,11 +344,11 @@ export function Folder({ root, state, props, send, file }: FolderProps) {
                 >
                   {listPane}
                 </ResizablePanel>
-                <ResizableHandle className="bg-border/60" />
+                <ResizableHandle />
                 <ResizablePanel id="file" minSize={320}>
                   {filePane}
                 </ResizablePanel>
-              </ResizablePanelGroup>
+              </Resizable>
             )}
           </GestureZone>
         </GestureProvider>

@@ -5,7 +5,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from '@kestack/web-platform/ui-deprecated/components/dialog';
+} from '@kestack/web-platform/ui/components/dialog';
 
 import type { MonoverseShape } from '../logic/shared/index.js';
 import { Opening } from './shared/index.js';
@@ -59,15 +59,13 @@ export function Body({ root, model, state, send, picker, project }: BodyProps) {
     <div {...root} className="h-full min-h-0">
       {project}
       <Dialog
+        phone="top"
         open={picker !== null}
         onOpenChange={(open) => {
           if (!open) send({ _tag: 'Dismissed' });
         }}
       >
-        <DialogContent
-          showCloseButton={false}
-          className="top-[14vh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl"
-        >
+        <DialogContent className="mt-[14vh] mb-auto max-w-xl gap-0 overflow-hidden p-0">
           <DialogTitle className="sr-only">Open a project</DialogTitle>
           <DialogDescription className="sr-only">
             Pick a saved project, or open a folder.

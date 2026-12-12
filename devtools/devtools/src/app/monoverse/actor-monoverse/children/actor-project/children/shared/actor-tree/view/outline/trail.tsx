@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { FolderOpenIcon } from 'lucide-react';
 
 import type { Crumb } from '../../logic/shared/index.js';

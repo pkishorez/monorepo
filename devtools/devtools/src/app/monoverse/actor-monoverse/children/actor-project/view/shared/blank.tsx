@@ -1,4 +1,4 @@
-import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { TriangleAlertIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -46,7 +46,7 @@ export function Problem({
 export function Rereading({ children }: { children: ReactNode }) {
   return (
     <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-2 rounded-md bg-popover/90 px-2.5 py-1 text-xs text-muted-foreground shadow-sm ring-1 ring-border/60 backdrop-blur-sm">
-      <Spinner className="size-3" />
+      <Spinner aria-hidden />
       {children}
     </div>
   );

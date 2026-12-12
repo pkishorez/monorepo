@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 
 import { isWithin } from '../../../../../../../server/rpc/contract/index.js';
 import { ancestorsOf, isIgnored } from '../../../../logic/shared/index.js';
@@ -280,7 +280,7 @@ export function Body({
           {hiding ? 'Nothing changed here.' : 'Nothing to show.'}
           {focus === null ? null : (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => send({ _tag: 'Focused', path: null })}
             >

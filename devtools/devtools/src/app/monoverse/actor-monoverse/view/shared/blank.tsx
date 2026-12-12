@@ -1,5 +1,5 @@
-import { Skeleton } from '@kestack/web-platform/ui-deprecated/components/skeleton';
-import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
+import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import type { ReactNode } from 'react';
 
 import { shortenHome } from '../../../server/rpc/contract/index.js';
@@ -34,7 +34,7 @@ export function Waiting({
           title={title}
           className="flex h-8 min-w-0 items-center gap-2 text-xs text-muted-foreground"
         >
-          <Spinner className="size-3.5 shrink-0 opacity-70" />
+          <Spinner aria-hidden />
           <span className="min-w-0 truncate">{children}</span>
         </p>
         <div
@@ -48,14 +48,10 @@ export function Waiting({
               style={{ paddingLeft: 8 + depth * 16 }}
             >
               <span className="flex size-4 shrink-0 items-center justify-center">
-                {folder ? (
-                  <Skeleton className="size-2 rounded-sm motion-reduce:animate-none" />
-                ) : null}
+                {folder ? <Skeleton className="size-2 rounded-sm" /> : null}
               </span>
-              <Skeleton className="size-4 shrink-0 rounded-sm motion-reduce:animate-none" />
-              <Skeleton
-                className={`h-2.5 rounded-full motion-reduce:animate-none ${name}`}
-              />
+              <Skeleton className="size-4 shrink-0 rounded-sm" />
+              <Skeleton className={`h-2.5 rounded-full ${name}`} />
             </div>
           ))}
         </div>

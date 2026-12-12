@@ -6,8 +6,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
-import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   ChevronRightIcon,
   ChevronsDownUpIcon,
@@ -154,7 +153,7 @@ export function FileList({
     <nav
       ref={scroller}
       aria-label="Files"
-      className={cn('min-h-0 flex-1 overflow-y-auto', scrollbarStyles)}
+      className="min-h-0 flex-1 overflow-y-auto"
       style={{ paddingBlock: inset }}
     >
       <ul
