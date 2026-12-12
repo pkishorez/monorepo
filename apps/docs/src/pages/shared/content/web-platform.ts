@@ -231,6 +231,11 @@ const TABLE = [
             summary: 'A short label on something, read and never pressed.',
           },
           {
+            slug: 'avatar',
+            title: 'Avatar',
+            summary: 'A person as a circle: their picture, or their initial.',
+          },
+          {
             slug: 'kbd',
             title: 'Kbd',
             summary: 'A key or a shortcut, shown as a key cap.',
@@ -255,6 +260,11 @@ const TABLE = [
             title: 'App Shell',
             summary:
               'An app’s screen put together from a Sidebar, a Page with its Header, and a Tab Bar.',
+          },
+          {
+            slug: 'account-switcher',
+            title: 'Account Switcher',
+            summary: 'Who is signed in, and a menu to switch, add or sign out.',
           },
           {
             slug: 'gallery',
@@ -310,6 +320,12 @@ const TABLE = [
             title: 'Thumb Picker',
             summary:
               'A thumb held still and a finger swiping walk to any place in the app.',
+          },
+          {
+            slug: 'swipe-row',
+            title: 'Swipe Row',
+            summary:
+              'A row a finger swipes away, as the fast way to its one action.',
           },
         ],
       },

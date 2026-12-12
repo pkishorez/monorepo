@@ -56,6 +56,15 @@ import scrollArea, {
 } from './components/scroll-area/scroll-area.mdx';
 import badge, { headings as badgeHeadings } from './components/badge/badge.mdx';
 import kbd, { headings as kbdHeadings } from './components/kbd/kbd.mdx';
+import avatar, {
+  headings as avatarHeadings,
+} from './components/avatar/avatar.mdx';
+import accountSwitcher, {
+  headings as accountSwitcherHeadings,
+} from './blocks/account-switcher/account-switcher.mdx';
+import swipeRow, {
+  headings as swipeRowHeadings,
+} from './blocks/swipe-row/swipe-row.mdx';
 import toast, { headings as toastHeadings } from './components/toast/toast.mdx';
 import spinner, {
   headings as spinnerHeadings,
@@ -153,6 +162,8 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   empty: page(empty, emptyHeadings),
   badge: page(badge, badgeHeadings),
   kbd: page(kbd, kbdHeadings),
+  avatar: page(avatar, avatarHeadings),
+  'account-switcher': page(accountSwitcher, accountSwitcherHeadings),
   gallery: page(gallery, galleryHeadings),
   list: page(list, listHeadings),
   'app-shell': page(appShell, appShellHeadings),
@@ -162,6 +173,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   chat: page(chat, chatHeadings),
   'prompt-editor': page(promptEditor, promptEditorHeadings),
   'thumb-picker': page(thumbPicker, thumbPickerHeadings),
+  'swipe-row': page(swipeRow, swipeRowHeadings),
   'status-dot': page(statusDot, statusDotHeadings),
   freshness: page(freshness, freshnessHeadings),
   'page-message': page(pageMessage, pageMessageHeadings),

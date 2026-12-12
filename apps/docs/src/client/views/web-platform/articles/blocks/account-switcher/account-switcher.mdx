@@ -1,0 +1,38 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Menu } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+The Account Switcher shows who is signed in, in the header, and opens a
+menu to switch to another account, add one, or sign out.
+
+## Using it
+
+```tsx
+import {
+  AccountSwitcherLive,
+  AccountSwitcherView,
+} from '@kestack/web-platform/ui/blocks/account-switcher';
+```
+
+`AccountSwitcherLive` is a Child of the root page, given `maxAccounts`.
+It follows auth-toolkit's `Accounts`, by the sign-in service's cookie or
+over its Sign-in fake. Its Views are the header's slot
+(`AccountSwitcherView`), the foot of a rail (`AccountSwitcherRail`) and a
+list for a Drawer (`AccountSwitcherList`). `CurrentAccount` is what the
+root page Provides every page.
+
+## The menu
+
+`AccountMenu` is the menu alone, drawn from plain data. Here it switches
+and signs out of made-up accounts.
+
+<Menu />
+
+The account in use is on top, with a quiet "Sign out" for it alone. The
+other accounts follow, then adding one, and signing out of them all. An
+action stays open on its item, busy, until it is done. A switch shows
+only once it has taken a moment, so a quick one shows nothing.
+
+On a keyboard, the arrow keys, Home, End and typing a name move through
+the items. Escape closes the menu and puts focus back on the avatar.
