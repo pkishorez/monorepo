@@ -43,5 +43,10 @@
     "hash": "61d22e44f81d40a1c49e8053ae0f237718c7959b3c1358fba7b61ada478cfcda",
     "note": "The chat's Composer sits above the keyboard on a phone, and the field is not focused on touch",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "6b5b579029daf8a7d1a30756d665cdedfe299c6345432daa756c5510c677bde9",
+    "note": "Each saved item is an actor that owns its row, download and trim; restarts pick up where they left off",
+    "date": "2026-12-13"
   }
 ]

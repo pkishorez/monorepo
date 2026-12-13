@@ -43,5 +43,10 @@
     "hash": "317f5d66bed0541dc16f3213349d7f1f77fd025915b69c93d005d75cf4d60353",
     "note": "The chat's Composer sits above the keyboard on a phone, and the field is not focused on touch",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "d51daee6a5642459e409df230edf5c42934474b38e9e816e0d0d09528537ea3e",
+    "note": "One Todos actor keeps every list; each change waits until it is saved",
+    "date": "2026-12-13"
   }
 ]
