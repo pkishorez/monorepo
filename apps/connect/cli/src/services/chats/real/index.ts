@@ -322,15 +322,13 @@ export const layer = (options: ChatsOptions) =>
           }),
         );
 
-      const putApproval = (approval: KeptApproval) =>
+      const approvalWrite = (approval: KeptApproval) =>
         Effect.gen(function* () {
           const key = { chat: approval.chat, id: approval.id };
-          const found = yield* rows.approvals.get(key);
-          if (found === null) yield* rows.approvals.insert({ ...approval });
-          else {
-            const { id: _, chat: __, ...rest } = approval;
-            yield* rows.approvals.getAndUpdate(key, rest);
-          }
+          if ((yield* rows.approvals.get(key)) === null)
+            return yield* rows.approvals.tx.insert({ ...approval });
+          const { id: _, chat: __, ...rest } = approval;
+          return yield* rows.approvals.tx.update(key, rest);
         });
 
       const write = (
@@ -347,35 +345,43 @@ export const layer = (options: ChatsOptions) =>
               readonly row: Row;
               readonly seq: number;
             }> = [];
-            let events = held.events;
+            const approvals = new Map<string, KeptApproval>();
+            let edit: ChatEdit = {};
+            for (const each of writes) {
+              if (each._tag === 'Approval')
+                approvals.set(each.approval.id, { ...each.approval, chat });
+              else if (each._tag === 'Row')
+                edit = {
+                  ...edit,
+                  ...writtenOf({
+                    ...each.edit,
+                    updatedAt: each.edit.updatedAt ?? now(),
+                  }),
+                };
+              else {
+                const seq = held.events + published.length;
+                published.push({ row: { id: seqOf(seq), ...each.event }, seq });
+              }
+            }
+            const events = held.events + published.length;
             yield* inTable(
               plugin,
               `Chat ${chat} cannot be kept`,
               Effect.gen(function* () {
-                for (const each of writes) {
-                  if (each._tag === 'Approval')
-                    yield* putApproval({ ...each.approval, chat });
-                  else if (each._tag === 'Row')
-                    yield* rows.chats.getAndUpdate(
-                      { id: chat },
-                      writtenOf({
-                        ...each.edit,
-                        updatedAt: each.edit.updatedAt ?? now(),
-                      }),
-                    );
-                  else {
-                    const row: Row & { readonly chat: string } = {
-                      id: seqOf(events),
-                      chat,
-                      ...each.event,
-                    };
-                    yield* rows.events.insert(row);
-                    published.push({ row, seq: events });
-                    events += 1;
-                  }
-                }
-                if (events !== held.events)
-                  yield* rows.chats.getAndUpdate({ id: chat }, { events });
+                const ops = [
+                  ...(yield* Effect.forEach(published, ({ row }) =>
+                    rows.events.tx.insert({ ...row, chat }),
+                  )),
+                  ...(yield* Effect.forEach(
+                    [...approvals.values()],
+                    approvalWrite,
+                  )),
+                  yield* rows.chats.tx.update(
+                    { id: chat },
+                    { ...edit, events },
+                  ),
+                ];
+                yield* chatsTable.transact(ops);
               }),
             );
             for (const { row, seq } of published)

@@ -1,6 +1,7 @@
 import {
   ItemShape,
   arranging,
+  arrangingWorkers,
   downloading,
   everywhere,
   failed,
@@ -10,7 +11,6 @@ import {
   ready,
   readyWorkers,
   removing,
-  removingWorkers,
   trimming,
   trimmingWorkers,
   workers,
@@ -27,8 +27,8 @@ export const Item = ItemShape.build({
     Ready: { on: ready, workers: readyWorkers },
     Trimming: { on: trimming, workers: trimmingWorkers },
     Failed: { on: failed },
-    Arranging: { on: arranging },
-    Removing: { on: removing, workers: removingWorkers },
+    Arranging: { on: arranging, workers: arrangingWorkers },
+    Removing: { on: removing },
     Gone: {},
   },
 });

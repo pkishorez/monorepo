@@ -1,7 +1,6 @@
 import { Clock, Effect } from 'effect';
-import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
+import type { OperationsOf, SelfOf, Sent } from '@kestack/kabuki/types';
 import { ItemNotFound } from '../../../../../../actions.ts';
-import { Shelf } from '../../../../services/shelf/contract/index.ts';
 import type { ItemShape } from './shared/index.ts';
 
 type Self = SelfOf<typeof ItemShape>;
@@ -18,11 +17,39 @@ const here = (held: Held) =>
 
 const alive = (self: Self) => Effect.flatMap(self.get, here);
 
-const landed = (self: Self, test: (held: Held) => boolean) =>
-  Effect.flatMap(
-    self.until((held) => test(held) || leaving(held)),
-    here,
+const told = (self: Self, message: Parameters<Self['send']>[0]) =>
+  Effect.gen(function* () {
+    yield* alive(self);
+    yield* self.send(message);
+    return yield* alive(self);
+  });
+
+const holds = (ticket: string) => (held: Held) =>
+  (held.state._tag === 'Arranging' && held.state.ticket === ticket) ||
+  held.model.asked.some(
+    (pending) => pending._tag !== 'Remove' && pending.ticket === ticket,
   );
+
+const done = (self: Self, ticket: string, sent: Sent) =>
+  Effect.andThen(
+    sent === 'queued'
+      ? self.until(
+          (held) =>
+            holds(ticket)(held) ||
+            held.model.ended.some((ending) => ending.ticket === ticket) ||
+            leaving(held),
+        )
+      : Effect.void,
+    self.until((held) => !holds(ticket)(held) || leaving(held)),
+  );
+
+const ended = (held: Held, ticket: string) =>
+  Effect.flatMap(here(held), (row) => {
+    const ending = held.model.ended.find((each) => each.ticket === ticket);
+    if (ending !== undefined && ending.failed !== null)
+      return Effect.die(new Error(ending.failed));
+    return Effect.succeed(ending?.row ?? row);
+  });
 
 export const operations = {
   place: (self, { next, folder }) =>
@@ -34,46 +61,29 @@ export const operations = {
       };
       if (placed.next === row.next && placed.folder === row.folder) return row;
       const placedAt = yield* Clock.currentTimeMillis;
-      yield* self.send({ _tag: 'Placed', ...placed, placedAt });
-      return yield* landed(
-        self,
-        (held) => held.model.row.placedAt === placedAt,
-      );
+      return yield* told(self, { _tag: 'Placed', ...placed, placedAt });
     }),
   file: (self, { folder }) =>
     Effect.gen(function* () {
       const row = yield* alive(self);
       if (row.folder === folder) return row;
-      yield* self.send({ _tag: 'Filed', folder });
-      return yield* landed(self, (held) => held.model.row.folder === folder);
+      return yield* told(self, { _tag: 'Filed', folder });
     }),
-  watch: (self, { watched }) =>
+  watch: (self, { watched }) => told(self, { _tag: 'Watched', watched }),
+  arrange: (self, { asked }) =>
     Effect.gen(function* () {
       yield* alive(self);
-      yield* self.send({ _tag: 'Watched', watched });
-      return yield* landed(self, (held) => held.model.row.watched === watched);
+      const ticket = crypto.randomUUID();
+      const sent = yield* self.send({ _tag: 'ArrangeAsked', ticket, asked });
+      return yield* ended(yield* done(self, ticket, sent), ticket);
     }),
-  arrange: (self, { asked }) => {
-    const ticket = crypto.randomUUID();
-    const mine = (held: Held) =>
-      held.state._tag === 'Arranging' && held.state.ticket === ticket;
-    return Effect.gen(function* () {
+  share: (self, { notes }) =>
+    Effect.gen(function* () {
       yield* alive(self);
-      yield* self.send({ _tag: 'ArrangeAsked', ticket });
-      const row = yield* landed(self, mine);
-      const next = yield* (yield* Shelf).arrange(row, asked);
-      yield* self.send({ _tag: 'Arranged', ticket, row: next });
-      const now = yield* landed(self, (held) => !mine(held));
-      const { next: up, folder, placedAt, watched } = now;
-      return { ...next, next: up, folder, placedAt, watched };
-    }).pipe(
-      Effect.onExit((exit) =>
-        exit._tag === 'Success'
-          ? Effect.void
-          : Effect.asVoid(self.send({ _tag: 'ArrangeDropped', ticket })),
-      ),
-    );
-  },
+      const ticket = crypto.randomUUID();
+      const sent = yield* self.send({ _tag: 'ShareAsked', ticket, notes });
+      yield* ended(yield* done(self, ticket, sent), ticket);
+    }),
   remove: (self) =>
     Effect.gen(function* () {
       yield* alive(self);

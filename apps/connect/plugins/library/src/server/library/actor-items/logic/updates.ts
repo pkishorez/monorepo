@@ -166,16 +166,22 @@ export const checking: UpdatesOf<typeof ItemsShape, 'Checking'> = {
     missing.length === 0
       ? { model: picked(model, true), state: { _tag: 'Open' } }
       : { state: { _tag: 'Missing', tools: missing } },
+  Unchecked: ({ why }) => ({ state: { _tag: 'Unchecked', why } }),
   Saved: (saved, { model }) => saving(false)(saved, model),
 };
 
-export const missing: UpdatesOf<typeof ItemsShape, 'Missing'> = {
+const waiting = {
   Again: () => ({ state: { _tag: 'Checking' } }),
   Saved: (saved, { model }) => {
     const next = saving(false)(saved, model);
     return { ...next, state: { _tag: 'Checking' } };
   },
-};
+} satisfies UpdatesOf<typeof ItemsShape, 'Missing'> &
+  UpdatesOf<typeof ItemsShape, 'Unchecked'>;
+
+export const missing: UpdatesOf<typeof ItemsShape, 'Missing'> = waiting;
+
+export const unchecked: UpdatesOf<typeof ItemsShape, 'Unchecked'> = waiting;
 
 export const open: UpdatesOf<typeof ItemsShape, 'Open'> = {
   Saved: (saved, { model }) => saving(true)(saved, model),

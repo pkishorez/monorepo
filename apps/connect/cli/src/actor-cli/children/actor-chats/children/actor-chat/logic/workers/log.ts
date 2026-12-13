@@ -11,6 +11,8 @@ type ChatSelf = SelfOf<typeof ChatShape>;
 
 const AGAIN = Schedule.spaced('1 second');
 
+const BATCH = 50;
+
 const keptOf = (approval: Approval, chat: string) => {
   const { by: _, ...kept } = approval;
   return { ...kept, chat };
@@ -20,14 +22,16 @@ export const log = (self: ChatSelf) =>
   Effect.gen(function* () {
     const chats = yield* Chats;
     const { model } = yield* self.get;
-    const writes: ReadonlyArray<Write> = model.unkept.map((each) =>
-      each._tag === 'Approval'
-        ? {
-            _tag: 'Approval',
-            approval: keptOf(each.approval, model.chat),
-          }
-        : each,
-    );
+    const writes: ReadonlyArray<Write> = model.unkept
+      .slice(0, BATCH)
+      .map((each) =>
+        each._tag === 'Approval'
+          ? {
+              _tag: 'Approval',
+              approval: keptOf(each.approval, model.chat),
+            }
+          : each,
+      );
     yield* chats.write(model.plugin, model.chat, writes).pipe(
       Effect.tapCause((cause) =>
         Effect.logWarning(

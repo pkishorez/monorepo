@@ -32,7 +32,6 @@ import {
   transcriptOf,
   trim,
 } from './editor.ts';
-import { writeJson } from './json.ts';
 import {
   everyRow,
   fetched,
@@ -40,6 +39,7 @@ import {
   itemOf,
   Library,
   rowKept,
+  shared,
   sharedOf,
 } from './library.ts';
 import { pageSummaryOf, read, textDropped, textOf } from './reader.ts';
@@ -138,8 +138,9 @@ const shelfOver = Effect.map(Effect.context<Working>(), (context) => {
     effect.pipe(Effect.provideContext(context));
   return Shelf.of({
     load: run(Effect.orDie(everyRow)),
-    keep: (row, write) => run(Effect.orDie(rowKept(row, write))),
+    keep: (row, write) => run(rowKept(row, write)),
     forget: (id) => run(forgotten(id)),
+    share: (id, notes) => run(shared(id, notes)),
     missing: run(Effect.flatMap(Setup, (setup) => setup.missing)),
     install: (missing) =>
       Context.get(context, Setup).install(
@@ -430,9 +431,10 @@ export const libraryServer = <R extends KitServices<typeof LibraryPlugin>>(
           );
           if (!file) return { ...notes, url: null };
           const { files } = yield* Shelved;
-          const path = sharedOf(id);
-          yield* Effect.orDie(writeJson(files, path, notes));
-          return { ...notes, url: files.url(path) };
+          yield* Effect.flatMap(itemAt(id), (item) =>
+            bounded(item.operations.share({ notes })),
+          );
+          return { ...notes, url: files.url(sharedOf(id)) };
         }),
       watch: () => Stream.unwrap(Effect.map(Shelved, ({ changes }) => changes)),
     },

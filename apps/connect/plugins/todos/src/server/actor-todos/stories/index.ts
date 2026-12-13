@@ -17,6 +17,20 @@ export const stories = [
           todos.model.todos.length === 1 &&
           todos.model.kept === todos.model.version,
       }),
+      story('adds a to-do while the disk is full', {
+        about:
+          'The write fails, so nothing unsaved is shown; it reads its rows again, with longer waits, until the disk works.',
+        steps: [shelf('DiskFails'), story.send({ _tag: 'Added', todo: milk })],
+        expect: (todos) =>
+          todos._tag !== 'Open' && todos.model.saved.length === 0,
+        next: [
+          story('the disk works again', {
+            steps: [shelf('DiskWorks')],
+            expect: (todos) =>
+              todos._tag === 'Open' && todos.model.todos.length === 0,
+          }),
+        ],
+      }),
     ],
   }),
   story('Opens with two to-dos kept', {

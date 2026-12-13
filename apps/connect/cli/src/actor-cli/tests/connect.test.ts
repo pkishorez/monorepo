@@ -1,4 +1,4 @@
-import { Effect, Exit, Option, Scope, Stream } from 'effect';
+import { Effect, Exit, Fiber, Option, Scope, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
 import { SignInFailed } from '../../services/sign-in/contract/index.js';
@@ -1169,6 +1169,28 @@ describe('Releases and the data a Plugin keeps', () => {
           { concurrency: 'unbounded' },
         );
         expect([...host.forced()].sort()).toEqual(['code', 'echo', 'notes']);
+      }),
+    ));
+
+  it('keeps the forced list it could not read at startup when it forces another', () =>
+    timed(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: todos('1'),
+          forced: ['echo'],
+          forcedUnreadable: true,
+        });
+        const cli = yield* start(host);
+        yield* passUntil(
+          () =>
+            cli.now()._tag === 'SignedIn' &&
+            pluginsOf(cli.now())._tag === 'Running',
+        );
+        const forcing = yield* Effect.forkChild(host.force('notes'));
+        yield* passUntil(() => host.forced().includes('notes'));
+        yield* Fiber.join(forcing);
+        expect([...host.forced()].sort()).toEqual(['echo', 'notes']);
       }),
     ));
 

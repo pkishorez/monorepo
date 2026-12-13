@@ -1,4 +1,5 @@
 import { Effect, Layer, PubSub, Stream } from 'effect';
+import { TestClock } from 'effect/testing';
 import { Runtime } from '@kestack/kabuki';
 import { describe, expect, it } from 'vitest';
 import type { InstalledPage } from '@kestack/connect-protocol/frame';
@@ -208,5 +209,39 @@ describe('the copy of a page the phone keeps', () => {
           });
         }),
       ),
+    ));
+
+  it('fails a check the door never answers, and keeps the copy it has', () =>
+    run(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const world = yield* opened({
+            kept: keptAt('1'),
+            served: Effect.never,
+            install: Effect.succeed(keptAt('1')),
+            versions: [],
+          });
+          const reaches = (tag: string) =>
+            Effect.gen(function* () {
+              for (
+                let turns = 0;
+                turns < 100 && world.page()._tag !== tag;
+                turns++
+              )
+                yield* Effect.yieldNow;
+              return world.page();
+            });
+          yield* reaches('Installed');
+          yield* world.asks({ _tag: 'CheckAsked' });
+          expect((yield* reaches('Checking'))._tag).toBe('Checking');
+          yield* TestClock.adjust('30 seconds');
+          const page = yield* reaches('Failed');
+          expect(page._tag).toBe('Failed');
+          expect(page.state).toMatchObject({
+            why: 'Its door took too long to answer.',
+            kept: keptAt('1'),
+          });
+        }),
+      ).pipe(Effect.provide(TestClock.layer())),
     ));
 });

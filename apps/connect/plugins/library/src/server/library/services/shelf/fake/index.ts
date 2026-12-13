@@ -2,7 +2,7 @@ import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
 import { Item } from '../../../../../actions.ts';
 import type { Edit } from '../../../../../tables.ts';
-import { type Row, Shelf } from '../contract/index.ts';
+import { type Row, Shelf, ShelfFailed } from '../contract/index.ts';
 
 const {
   fileUrl: _fileUrl,
@@ -17,6 +17,9 @@ const World = Schema.Struct({
   missing: Schema.Array(Schema.String),
   fetch: Work,
   trim: Work,
+  arrange: Work,
+  keep: Work,
+  check: Work,
   fetched: Schema.Array(Schema.String),
   broken: Schema.Boolean,
 });
@@ -119,6 +122,9 @@ export const shelfFake = Fake.make({
     missing: [],
     fetch: 'works',
     trim: 'works',
+    arrange: 'works',
+    keep: 'works',
+    check: 'works',
     fetched: [],
     broken: false,
   },
@@ -135,6 +141,11 @@ export const shelfFake = Fake.make({
     TrimHolds: set({ trim: 'holds' }),
     TrimGoesOn: set({ trim: 'works' }),
     TrimBreaks: set({ trim: 'breaks' }),
+    ArrangeHolds: set({ arrange: 'holds' }),
+    ArrangeGoesOn: set({ arrange: 'works' }),
+    KeepFails: set({ keep: 'fails' }),
+    KeepGoesOn: set({ keep: 'works' }),
+    CheckBreaks: set({ check: 'breaks' }),
   },
   layer: (state) =>
     Layer.succeed(Shelf, {
@@ -143,13 +154,25 @@ export const shelfFake = Fake.make({
           ? Effect.die(new Error('The database would not open'))
           : Effect.succeed(rows),
       ),
-      keep: (row) => kept(state, row),
+      keep: (row) =>
+        Effect.flatMap(SubscriptionRef.get(state), ({ keep }) =>
+          keep === 'fails'
+            ? Effect.fail(new ShelfFailed({ why: 'The disk is full' }))
+            : kept(state, row),
+        ),
       forget: (id) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
           rows: now.rows.filter((row) => row.id !== id),
         })),
-      missing: Effect.map(SubscriptionRef.get(state), ({ missing }) => missing),
+      share: () => Effect.void,
+      missing: Effect.flatMap(
+        SubscriptionRef.get(state),
+        ({ missing, check }) =>
+          check === 'breaks'
+            ? Effect.die(new Error('which would not run'))
+            : Effect.succeed(missing),
+      ),
       install: (missing) => `brew install ${missing.join(' ')}`,
       said: () => Effect.void,
       fetch: (row, told) =>
@@ -199,7 +222,8 @@ export const shelfFake = Fake.make({
           });
         }),
       arrange: (row, ask) =>
-        Effect.succeed(
+        Effect.as(
+          settled(state, ({ arrange }) => arrange),
           ask._tag === 'Retry'
             ? { ...row, state: 'queued', progress: 0, error: null }
             : ask._tag === 'Trim'

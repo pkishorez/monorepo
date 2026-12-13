@@ -5,6 +5,7 @@ export {
   workers,
 } from './workers.js';
 export {
+  askedOf,
   begunOf,
   clearingOf,
   copyKeysOf,

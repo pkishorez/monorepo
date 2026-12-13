@@ -111,7 +111,7 @@ export const freshStories = [
                 expect: (chat) =>
                   chat._tag === 'Running' &&
                   chat.model.next === 'and the done ones' &&
-                  chat.model.acked?.before === 1,
+                  chat.model.acks['n2']?.before === 1,
                 next: [
                   story('the disk answers', {
                     steps: [answers],

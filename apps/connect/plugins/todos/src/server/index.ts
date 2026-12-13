@@ -27,8 +27,8 @@ const opened = Layer.effect(
     return {
       todos: runtime.root,
       changes: runtime.changes.pipe(
-        Stream.filter(({ root }) => root._tag === 'Open'),
-        Stream.map(({ root }) => root.model.todos),
+        Stream.filter(({ root }) => root._tag !== 'Recovering'),
+        Stream.map(({ root }) => root.model.saved),
         Stream.changes,
       ),
     };
@@ -56,7 +56,7 @@ const asked = <A, E>(
 const listed = Effect.flatMap(TodoList, ({ todos }) =>
   Effect.map(
     bounded(todos.until((now) => now._tag !== 'Recovering')),
-    (now) => now.model.todos,
+    (now) => now.model.saved,
   ),
 );
 

@@ -165,7 +165,7 @@ const recover = (self: RecoveringSelf) =>
     Effect.catch((failed) =>
       Effect.as(
         Effect.logWarning(
-          `${failed.message}: no Plugin is forced to its next Release`,
+          `${failed.message}: only the Plugins forced from now on are forced, and the ones kept before stay kept`,
         ),
         [] as ReadonlyArray<string>,
       ),
@@ -177,7 +177,14 @@ const recover = (self: RecoveringSelf) =>
 
 const keep = (self: RunningSelf, key: string) => {
   const plugins: ReadonlyArray<string> = JSON.parse(key);
-  return Effect.flatMap(Store, (store) => store.keepForced(plugins)).pipe(
+  return Effect.gen(function* () {
+    const store = yield* Store;
+    const { model } = yield* self.get;
+    yield* store.keepForced({
+      add: plugins.filter((plugin) => !model.stored.includes(plugin)),
+      remove: model.stored.filter((plugin) => !plugins.includes(plugin)),
+    });
+  }).pipe(
     Effect.tapError((failed) =>
       Effect.logWarning(`${failed.message}; trying again`),
     ),

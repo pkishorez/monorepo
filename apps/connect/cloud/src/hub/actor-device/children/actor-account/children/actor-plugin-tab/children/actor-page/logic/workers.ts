@@ -12,6 +12,8 @@ import {
 
 const DOWNLOAD_WITHIN = '2 minutes';
 
+const CHECK_WITHIN = '30 seconds';
+
 const whyOf = (cause: Cause.Cause<{ readonly why: string }>) => {
   const failure = Cause.findErrorOption(cause);
   return failure._tag === 'Some' ? failure.value.why : 'It stopped.';
@@ -89,6 +91,11 @@ export const checkingWorkers: WorkersOf<typeof PageShape, 'Checking'> = {
         const pages = yield* Pages;
         return yield* pages.served(model);
       }).pipe(
+        Effect.timeoutOrElse({
+          duration: CHECK_WITHIN,
+          orElse: () =>
+            Effect.fail({ why: 'Its door took too long to answer.' }),
+        }),
         Effect.matchCauseEffect({
           onSuccess: (served) => self.send({ _tag: 'Checked', served }),
           onFailure: (cause) =>

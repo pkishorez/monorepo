@@ -18,13 +18,17 @@ const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
 const opened = (
   produce: (job: CatalogItem) => Effect.Effect<void, StudioFailed>,
   rows: ReadonlyArray<CatalogItem> = [],
+  save?: (
+    row: CatalogItem,
+    write: 'insert' | 'update' | 'none',
+  ) => Effect.Effect<void, StudioFailed>,
 ) =>
   Effect.gen(function* () {
     const saved: Array<CatalogItem> = [];
     const runtime = yield* Runtime.scoped(Director, {
       layer: Layer.succeed(Studio, {
         load: Effect.succeed(rows),
-        save: (row) => Effect.sync(() => void saved.push(row)),
+        save: save ?? ((row) => Effect.sync(() => void saved.push(row))),
         setup: Effect.void,
         produce: (job) => produce(job),
         said: () => Effect.void,
@@ -126,6 +130,30 @@ describe('the Director', () => {
         yield* Effect.sleep('5 millis');
         expect(saved.length).toBeGreaterThan(0);
         expect(saved.at(-1)?.progress).not.toBe(left.progress);
+      }),
+    ));
+
+  it('keeps every change after one failed save, the first insert too', () =>
+    live(
+      Effect.gen(function* () {
+        const writes: Array<string> = [];
+        const ready = yield* Deferred.make<void>();
+        let tries = 0;
+        const { director } = yield* opened(
+          () => Effect.void,
+          [],
+          (row, write) =>
+            tries++ === 0
+              ? Effect.fail(new StudioFailed({ why: 'database is locked' }))
+              : Effect.sync(() => {
+                  writes.push(write);
+                  if (row.state === 'ready')
+                    Deferred.doneUnsafe(ready, Effect.void);
+                }),
+        );
+        yield* director.operations.create({ id: id(1), request });
+        yield* Deferred.await(ready).pipe(Effect.timeout('5 seconds'));
+        expect(writes[0]).toBe('insert');
       }),
     ));
 });

@@ -175,3 +175,14 @@ export const answered = (
     { _tag: 'ApprovalAnswered', approval: approval.id, approved: approve, at },
   );
 };
+
+const isOpen = (approval: Approval) =>
+  approval.state === 'waiting' || isOwed(approval);
+
+export const declined = (draft: Draft, at: number): Draft =>
+  draft.model.approvals
+    .filter(isOpen)
+    .reduce(
+      (each, approval) => answered(each, approval, false, null, at),
+      draft,
+    );

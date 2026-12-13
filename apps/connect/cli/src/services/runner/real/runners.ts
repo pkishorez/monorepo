@@ -15,12 +15,12 @@ const RUNNERS: Record<Kind, (cloud: string) => PluginRunner> = {
 const GONE = Duration.seconds(30);
 
 const folders = () => {
-  const folderLocks = new Map<string, Semaphore.Semaphore>();
+  const lockCache = new Map<string, Semaphore.Semaphore>();
   return (data: string) => {
-    const found = folderLocks.get(data);
+    const found = lockCache.get(data);
     if (found !== undefined) return found;
     const made = Semaphore.makeUnsafe(1);
-    folderLocks.set(data, made);
+    lockCache.set(data, made);
     return made;
   };
 };

@@ -108,6 +108,30 @@ describe('writing a Chat', () => {
       }),
     ));
 
+  it('writes a batch whole or not at all, so the same batch can be written again', () =>
+    run(
+      Effect.gen(function* () {
+        const chats = yield* Chats;
+        yield* chats.create(chatOf('c4'));
+        const broken: Write = {
+          _tag: 'Row',
+          edit: { tokens: { input: Number.NaN, output: 0 } },
+        };
+        yield* Effect.flip(chats.write(PLUGIN, 'c4', [noted('one'), broken]));
+        expect(yield* chats.chat(PLUGIN, 'c4')).toMatchObject({ events: 0 });
+        yield* chats.write(PLUGIN, 'c4', [noted('one')]);
+        expect(yield* chats.chat(PLUGIN, 'c4')).toMatchObject({ events: 1 });
+        const seen = yield* Stream.runCollect(
+          chats
+            .events(PLUGIN, 'c4', { from: 0, ends: null })
+            .pipe(Stream.take(1)),
+        );
+        expect(Array.from(seen)).toEqual([
+          { _tag: 'Noted', text: 'one', at: 1 },
+        ]);
+      }),
+    ));
+
   it('refuses to write a Chat it does not hold', () =>
     run(
       Effect.gen(function* () {

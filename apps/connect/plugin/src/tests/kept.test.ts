@@ -2,11 +2,13 @@ import {
   Context,
   Effect,
   Exit,
+  Fiber,
   Layer,
   Scope,
   Stream,
   SubscriptionRef,
 } from 'effect';
+import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
 import {
   HostRefused,
@@ -15,6 +17,7 @@ import {
 import { Host, type HostService } from '../ui/services/host/contract/index.ts';
 import { fakeHost } from '../ui/services/host/fake/index.ts';
 import { keeperAt as scopedKeeperAt } from '../ui/store/tree/kept/kept.ts';
+import { diskAt } from '../ui/store/tree/kept/services/disk/real/index.ts';
 import {
   fileOf,
   type KeptFile,
@@ -638,5 +641,70 @@ describe('keeping a file on this device', () => {
     await Effect.runPromise(Scope.close(scope, Exit.void));
     const failed = await Effect.runPromise(Effect.flip(keeper.keep(file)));
     expect(failed._tag).toBe('KeepFailed');
+  });
+
+  it('fails a keep its Copy never takes up, instead of waiting for ever', async () => {
+    const at = disk();
+    let stuck = false;
+    const keeper = keeperAt({
+      computer: 'c1',
+      folder: ['x'],
+      directory: async () =>
+        stuck ? new Promise<never>(() => undefined) : at.folder,
+      writer: () => at.writer,
+      host: () => null,
+      fetch: async () => new Response(bytes(10)),
+    });
+    const file = { key: 'talk', title: 'Talk', path: 'videos/talk.mp4' };
+    await Effect.runPromise(keeper.keep(file));
+    expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
+    stuck = true;
+    Effect.runFork(keeper.drop('talk'));
+    const failed = await Effect.runPromise(
+      Effect.gen(function* () {
+        const asked = yield* Effect.forkChild(Effect.flip(keeper.keep(file)));
+        yield* Effect.yieldNow;
+        yield* TestClock.adjust('30 seconds');
+        return yield* Fiber.join(asked);
+      }).pipe(Effect.provide(TestClock.layer())),
+    );
+    expect(failed.why).toBe('This device took too long to start keeping it');
+  });
+
+  it('in the apps, fails the move when the phone stops saying how its download goes', async () => {
+    const at = disk();
+    const { layer } = fakeHost({
+      framed: true,
+      offers: { feel: false, notify: false, download: true, links: false },
+      onDownload: () => Effect.void,
+    });
+    const service = Effect.runSync(
+      Effect.scoped(Layer.build(layer).pipe(Effect.map(Context.get(Host)))),
+    );
+    const phoneDisk = diskAt(
+      {
+        computer: 'c1',
+        folder: ['x'],
+        directory: async () => at.folder,
+        writer: () => at.writer,
+        host: () => service,
+        fetch: async () => Response.json({ url: 'https://x/t', until: 1 }),
+      },
+      { phoneQuiet: '20 millis' },
+    );
+    const failed = await Effect.runPromise(
+      Effect.flip(
+        phoneDisk.transfer(
+          {
+            key: 'talk',
+            title: 'Talk',
+            path: 'videos/talk.mp4',
+            file: 'talk.mp4',
+          },
+          () => Effect.void,
+        ),
+      ),
+    );
+    expect(failed.why).toBe('The phone stopped saying how the download goes');
   });
 });

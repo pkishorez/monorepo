@@ -59,7 +59,7 @@ import { agents } from '../../../services/agents/fake/index.js';
 import { chats } from '../../../services/chats/fake/index.js';
 import { door } from '../../../services/door/fake/index.js';
 import { secrets } from '../../../services/secrets/fake/index.js';
-import { Store } from '../../../services/store/contract/index.js';
+import { Store, StoreFailed } from '../../../services/store/contract/index.js';
 import { target } from '../../../services/target/fake/index.js';
 import { Cli, type Input, type Settings } from '../../index.js';
 
@@ -106,6 +106,7 @@ export interface WorldOptions {
   readonly moveFails?: number;
   readonly moved?: MovedDefaults;
   readonly forced?: ReadonlyArray<string>;
+  readonly forcedUnreadable?: boolean;
   readonly missing?: Readonly<Record<string, ReadonlyArray<string>>>;
 }
 
@@ -169,12 +170,14 @@ export const world = (options: WorldOptions = {}) => {
     forget: Effect.void,
     authWorker: () => Effect.succeed(null),
     keepAuthWorker: () => Effect.void,
-    forced: Effect.sync(() => [...forced]),
+    forced: options.forcedUnreadable
+      ? Effect.fail(new StoreFailed({ message: 'ke-connect.db is busy' }))
+      : Effect.sync(() => [...forced]),
     force: (plugin) => Effect.sync(() => void forced.add(plugin)),
-    keepForced: (plugins) =>
+    keepForced: ({ add, remove }) =>
       Effect.sync(() => {
-        forced.clear();
-        for (const plugin of plugins) forced.add(plugin);
+        for (const plugin of remove) forced.delete(plugin);
+        for (const plugin of add) forced.add(plugin);
       }),
     signInTable: Layer.empty as never,
     agentsOn: Effect.succeed(['claude']),

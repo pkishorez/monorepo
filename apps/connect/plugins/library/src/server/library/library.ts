@@ -1,10 +1,15 @@
 import { Clock, Context, Effect } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
 import type { FilesService } from '@kestack/connect-plugin/server';
-import type { Item } from '../../actions.ts';
+import type { Item, Notes } from '../../actions.ts';
 import { libraryTable } from '../../tables.ts';
+import { writeJson } from './json.ts';
 import { Downloader } from './services.ts';
-import type { Fetching, Row } from './services/shelf/contract/index.ts';
+import {
+  type Fetching,
+  type Row,
+  ShelfFailed,
+} from './services/shelf/contract/index.ts';
 
 const LIST = 'items';
 
@@ -79,13 +84,40 @@ export const everyRow = Effect.gen(function* () {
   return found.filter(({ meta }) => meta._d !== true).map(rowOf);
 });
 
+const failedAs =
+  (what: string) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.mapError(
+      effect,
+      (error) =>
+        new ShelfFailed({
+          why: `${what}: ${error instanceof Error ? error.message : String(error)}`,
+        }),
+    );
+
+const isReason =
+  (tag: string) =>
+  (error: unknown): boolean =>
+    typeof error === 'object' &&
+    error !== null &&
+    'reason' in error &&
+    typeof error.reason === 'object' &&
+    error.reason !== null &&
+    '_tag' in error.reason &&
+    error.reason._tag === tag;
+
 export const rowKept = (row: Row, write: 'insert' | 'update') => {
   const { id, ...change } = row;
-  return write === 'insert'
-    ? Effect.asVoid(libraryTable.entities.items.insert({ ...row, list: LIST }))
-    : Effect.asVoid(
-        libraryTable.entities.items.getAndUpdate({ list: LIST, id }, change),
-      );
+  const updated = Effect.asVoid(
+    libraryTable.entities.items.getAndUpdate({ list: LIST, id }, change),
+  );
+  return (
+    write === 'insert'
+      ? Effect.asVoid(
+          libraryTable.entities.items.insert({ ...row, list: LIST }),
+        ).pipe(Effect.catchIf(isReason('ItemAlreadyExists'), () => updated))
+      : updated
+  ).pipe(failedAs('Its row could not be kept'));
 };
 
 export const forgotten = (id: string) =>
@@ -100,10 +132,19 @@ export const forgotten = (id: string) =>
       (path) => Effect.ignore(files.remove(path)),
       { discard: true },
     );
-    yield* Effect.ignore(
-      libraryTable.entities.items.delete({ list: LIST, id }),
+    yield* libraryTable.entities.items.delete({ list: LIST, id }).pipe(
+      Effect.asVoid,
+      Effect.catchIf(isReason('NoItemToUpdate'), () => Effect.void),
+      failedAs('Its row could not be removed'),
     );
   });
+
+export const shared = (id: string, notes: Notes) =>
+  Effect.flatMap(filesOf, (files) =>
+    writeJson(files, sharedOf(id), notes).pipe(
+      failedAs('Its notes could not be kept'),
+    ),
+  );
 
 export const mediaDropped = (id: string) =>
   Effect.gen(function* () {

@@ -1,6 +1,10 @@
-import { Context, type Effect } from 'effect';
-import type { Item } from '../../../../../actions.ts';
+import { Context, Data, type Effect } from 'effect';
+import type { Item, Notes } from '../../../../../actions.ts';
 import type { Choice, Edit, Want } from '../../../../../tables.ts';
+
+export class ShelfFailed extends Data.TaggedError('ShelfFailed')<{
+  readonly why: string;
+}> {}
 
 export class Shelf extends Context.Service<
   Shelf,
@@ -9,8 +13,12 @@ export class Shelf extends Context.Service<
     readonly keep: (
       row: Row,
       write: 'insert' | 'update',
-    ) => Effect.Effect<void>;
-    readonly forget: (id: string) => Effect.Effect<void>;
+    ) => Effect.Effect<void, ShelfFailed>;
+    readonly forget: (id: string) => Effect.Effect<void, ShelfFailed>;
+    readonly share: (
+      id: string,
+      notes: Notes,
+    ) => Effect.Effect<void, ShelfFailed>;
     readonly missing: Effect.Effect<ReadonlyArray<string>>;
     readonly install: (missing: ReadonlyArray<string>) => string;
     readonly said: (

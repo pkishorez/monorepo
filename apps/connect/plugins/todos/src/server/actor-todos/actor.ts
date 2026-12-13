@@ -1,6 +1,8 @@
 import {
   TodosShape,
   broke,
+  broken,
+  brokenWorkers,
   init,
   open,
   openWorkers,
@@ -16,6 +18,6 @@ export const Todos = TodosShape.build({
   states: {
     Recovering: { on: recovering, workers: recoveringWorkers },
     Open: { on: open, workers: openWorkers },
-    Broken: {},
+    Broken: { on: broken, workers: brokenWorkers },
   },
 });

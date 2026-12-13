@@ -110,9 +110,10 @@ export const layerOf = (
   calls: SubscriptionRef.SubscriptionRef<TargetState>,
   agent: Agent,
   on: ReadonlyArray<Provider> = ['claude', 'codex'],
+  chats: ReturnType<typeof chatsLayer> = chatsLayer({ plugins }),
 ) =>
   Layer.mergeAll(
-    chatsLayer({ plugins }),
+    chats,
     doorLayer,
     target.layer(calls),
     toldAgents(agent),

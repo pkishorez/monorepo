@@ -1,9 +1,14 @@
-import { Cause, Effect, Stream } from 'effect';
+import { Cause, Effect, Schedule, Stream } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Studio } from '../../../../services/studio/contract/index.ts';
 import type { CourseShape } from './shared/index.ts';
 
 const WHY_MAX = 400;
+
+const AGAIN = Schedule.min([
+  Schedule.exponential('200 millis'),
+  Schedule.spaced('10 seconds'),
+]);
 
 const whyOf = (cause: Cause.Cause<unknown>) => {
   const error = Cause.squash(cause);
@@ -29,7 +34,21 @@ export const workers: WorkersOf<typeof CourseShape> = {
           now.row === kept
             ? Effect.void
             : Effect.gen(function* () {
-                yield* studio.save(now.row, write);
+                yield* Effect.suspend(() => studio.save(now.row, write)).pipe(
+                  Effect.catchCause((cause) =>
+                    Cause.hasInterruptsOnly(cause)
+                      ? Effect.interrupt
+                      : Effect.andThen(
+                          Effect.logWarning(
+                            'A series could not be kept; trying again',
+                            cause,
+                          ),
+                          Effect.fail(cause),
+                        ),
+                  ),
+                  Effect.retry(AGAIN),
+                  Effect.orDie,
+                );
                 kept = now.row;
                 write = 'update';
               }),

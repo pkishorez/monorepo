@@ -4,6 +4,7 @@ import {
   answered,
   become,
   change,
+  declined,
   type Draft,
   draftOf,
   eventsBefore,
@@ -35,7 +36,7 @@ export const init: InitOf<Shape> = (input) => ({
     events: 0,
     written: 0,
     unkept: [],
-    acked: null,
+    acks: {},
   },
   state: { _tag: 'Recovering' },
 });
@@ -69,12 +70,31 @@ const prompted = (
     ...credentialOf(credential, at),
   });
   const from = eventsBefore(draft);
-  return logEvent(change(draft, { acked: { nonce, from, before } }), {
-    _tag: 'Prompted',
-    text,
+  return logEvent(
+    change(draft, { acks: { ...data.model.acks, [nonce]: { from, before } } }),
+    {
+      _tag: 'Prompted',
+      text,
+      at,
+    },
+  );
+};
+
+const cancelledEnd = (draft: Draft, at: number) =>
+  logEvent(draft, {
+    _tag: 'Ended',
+    outcome: 'cancelled',
+    tokens: draft.model.kept!.tokens,
     at,
   });
-};
+
+const stopped = (draft: Draft, at: number) =>
+  become(
+    cancelledEnd(change(declined(draft, at), { next: null }), at),
+    { _tag: 'Idle' },
+    at,
+    true,
+  );
 
 const answer = (
   { approval, approve, credential, nonce, at }: Message<'Answered'>,
@@ -119,12 +139,6 @@ const busy = {
 
 const turning = {
   ...busy,
-  CancelAsked: (
-    _: Message<'CancelAsked'>,
-    data: InstanceOf<Shape, 'Running'>,
-  ) => ({
-    state: { ...data.state, _tag: 'Cancelling' as const },
-  }),
   Streamed: (
     { event, session, usage, ending }: Message<'Streamed'>,
     data: InstanceOf<Shape, 'Running' | 'Cancelling'>,
@@ -188,37 +202,6 @@ const turning = {
       data.state,
       null,
     ),
-  TurnEnded: (
-    { at }: Message<'TurnEnded'>,
-    data: InstanceOf<Shape, 'Running' | 'Cancelling'>,
-  ) => {
-    const { state } = data;
-    const kept = data.model.kept!;
-    const draft = draftOf(data.model);
-    const cancelled =
-      state._tag === 'Cancelling' || state.ending?.status === 'cancelled';
-    if (
-      !cancelled &&
-      (state.ending === null || state.ending.status === 'failed')
-    )
-      return failed(
-        draft,
-        state.ending?.error ??
-          `${kept.model.provider} stopped before it finished.`,
-        at,
-      );
-    const outcome = cancelled
-      ? 'cancelled'
-      : nextOf(draft).state._tag === 'Waiting'
-        ? 'waiting'
-        : 'completed';
-    const next = nextOf(
-      logEvent(draft, { _tag: 'Ended', outcome, tokens: kept.tokens, at }),
-    );
-    return become(next.draft, next.state, at, true);
-  },
-  TurnFailed: ({ why, at }: Message<'TurnFailed'>, data: Data) =>
-    failed(draftOf(data.model), why, at),
 };
 
 export const updates: UpdatesOf<Shape> = {
@@ -236,6 +219,11 @@ export const updates: UpdatesOf<Shape> = {
   Unwatched: (_, { model }) => ({
     model: { watching: Math.max(model.watching - 1, 0) },
   }),
+  AckTaken: ({ nonce }, { model }) => {
+    if (!Object.hasOwn(model.acks, nonce)) return {};
+    const { [nonce]: _, ...acks } = model.acks;
+    return { model: { acks } };
+  },
   Logged: ({ count }, { model }) => ({
     model: {
       written: model.written + count,
@@ -286,33 +274,71 @@ export const failedUpdates: UpdatesOf<Shape, 'Failed'> = settled;
 
 export const waitingUpdates: UpdatesOf<Shape, 'Waiting'> = {
   ...settled,
-  CancelAsked: ({ at }, data) => {
-    const declined = data.model.approvals
-      .filter((each) => each.state === 'waiting')
-      .reduce(
-        (draft, approval) => answered(draft, approval, false, null, at),
-        draftOf(data.model),
-      );
-    const ended = logEvent(declined, {
-      _tag: 'Ended',
-      outcome: 'cancelled',
-      tokens: data.model.kept!.tokens,
-      at,
-    });
-    return become(ended, { _tag: 'Idle' }, at, true);
-  },
+  CancelAsked: ({ at }, data) => stopped(draftOf(data.model), at),
 };
 
-export const runningUpdates: UpdatesOf<Shape, 'Running'> = turning;
+export const runningUpdates: UpdatesOf<Shape, 'Running'> = {
+  ...turning,
+  CancelAsked: ({ at }, data) => ({
+    ...stay(
+      change(draftOf(data.model), { next: null }),
+      data.state,
+      data.model.next === null ? null : at,
+    ),
+    state: {
+      ...data.state,
+      _tag: 'Cancelling',
+      dropped: data.model.next !== null,
+    },
+  }),
+  TurnEnded: ({ at }, data) => {
+    const { state } = data;
+    const kept = data.model.kept!;
+    const draft = draftOf(data.model);
+    if (state.ending === null || state.ending.status === 'failed')
+      return failed(
+        draft,
+        state.ending?.error ??
+          `${kept.model.provider} stopped before it finished.`,
+        at,
+      );
+    const outcome =
+      state.ending.status === 'cancelled'
+        ? 'cancelled'
+        : nextOf(draft).state._tag === 'Waiting'
+          ? 'waiting'
+          : 'completed';
+    const next = nextOf(
+      logEvent(draft, { _tag: 'Ended', outcome, tokens: kept.tokens, at }),
+    );
+    return become(next.draft, next.state, at, true);
+  },
+  TurnFailed: ({ why, at }, data) => failed(draftOf(data.model), why, at),
+};
+
+const turnStopped = (
+  { at }: { readonly at: number },
+  data: InstanceOf<Shape, 'Cancelling'>,
+) => {
+  const turn = cancelledEnd(declined(draftOf(data.model), at), at);
+  const draft = data.state.dropped ? cancelledEnd(turn, at) : turn;
+  if (draft.model.next === null)
+    return become(draft, { _tag: 'Idle' }, at, true);
+  const next = nextOf(draft);
+  return become(next.draft, next.state, at, true);
+};
 
 export const cancellingUpdates: UpdatesOf<Shape, 'Cancelling'> = {
   ...turning,
   CancelAsked: () => ({}),
+  TurnEnded: turnStopped,
+  TurnFailed: turnStopped,
 };
 
 export const callingUpdates: UpdatesOf<Shape, 'Calling'> = {
   ...busy,
   Noted: turning.Noted,
+  CancelAsked: ({ at }, data) => stopped(draftOf(data.model), at),
   CallStarted: ({ approval, at }, data) => {
     const held = data.model.approvals.find((each) => each.id === approval);
     if (held === undefined) return {};
@@ -355,15 +381,15 @@ export const callingUpdates: UpdatesOf<Shape, 'Calling'> = {
   },
   CallsAway: ({ at }, data) => {
     const kept = data.model.kept!;
-    return become(
-      logEvent(draftOf(data.model), {
-        _tag: 'Noted',
-        text: `Waiting to reach ${data.model.plugin} on ${kept.target} to make the approved call.`,
-        at,
-      }),
-      { _tag: 'Waiting' },
+    const noted = logEvent(draftOf(data.model), {
+      _tag: 'Noted',
+      text: `Waiting to reach ${data.model.plugin} on ${kept.target} to make the approved call.`,
       at,
-    );
+    });
+    if (noted.model.next === null)
+      return become(noted, { _tag: 'Waiting' }, at);
+    const next = nextOf(noted, false);
+    return become(next.draft, next.state, at);
   },
   CallsMade: ({ at }, data) => {
     const next = nextOf(draftOf(data.model), false);

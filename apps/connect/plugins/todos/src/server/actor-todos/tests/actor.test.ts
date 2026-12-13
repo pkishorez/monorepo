@@ -2,7 +2,7 @@ import { Effect, Layer, type Scope, SubscriptionRef } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
 import type { Todo } from '../../../actions.ts';
-import { Shelf } from '../../services/shelf/contract/index.ts';
+import { Shelf, ShelfFailed } from '../../services/shelf/contract/index.ts';
 import { Todos } from '../index.ts';
 
 const opened = Effect.gen(function* () {
@@ -76,6 +76,38 @@ describe('the Todos server Actor', () => {
         );
         expect((yield* SubscriptionRef.get(stored)).length).toBe(3);
         expect(todos.model.kept).toBe(todos.model.version);
+      }),
+    ));
+
+  it('never shows a to-do it could not keep, and comes back after a failed write', () =>
+    live(
+      Effect.gen(function* () {
+        const stored = yield* SubscriptionRef.make<ReadonlyArray<Todo>>([]);
+        let writes = 0;
+        const runtime = yield* Runtime.scoped(Todos, {
+          layer: Layer.succeed(Shelf, {
+            load: SubscriptionRef.get(stored),
+            write: (_, after) =>
+              writes++ === 0
+                ? Effect.fail(new ShelfFailed({ why: 'database is locked' }))
+                : SubscriptionRef.set(stored, after),
+          }),
+        });
+        const todos = runtime.root;
+        const lost = yield* Effect.exit(
+          todos.operations.add({ title: 'Lost' }),
+        );
+        expect(lost._tag).toBe('Failure');
+        expect(todos.model.saved).toEqual([]);
+        yield* todos
+          .until((now) => now._tag === 'Open')
+          .pipe(Effect.timeout('2 seconds'));
+        expect(todos.model.todos).toEqual([]);
+        const kept = yield* todos.operations.add({ title: 'Kept' });
+        expect(
+          (yield* SubscriptionRef.get(stored)).map(({ id }) => id),
+        ).toEqual([kept.id]);
+        expect(todos.model.saved.map(({ id }) => id)).toEqual([kept.id]);
       }),
     ));
 });

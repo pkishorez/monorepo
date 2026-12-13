@@ -1,4 +1,4 @@
-import { Clock, Effect } from 'effect';
+import { Cause, Clock, Effect, Schedule } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
 import {
   Chats,
@@ -8,6 +8,11 @@ import type { ChatShape } from '../shared/index.js';
 import { whyOf } from './reach.js';
 
 type RecoveringSelf = SelfOf<typeof ChatShape, 'Recovering'>;
+
+const AGAIN = Schedule.min([
+  Schedule.exponential('200 millis'),
+  Schedule.spaced('10 seconds'),
+]);
 
 export const recover = (self: RecoveringSelf) =>
   Effect.gen(function* () {
@@ -59,14 +64,18 @@ export const recover = (self: RecoveringSelf) =>
         const { chat: _, ...approval } = each;
         return { ...approval, by: null };
       }),
-      fresh: found === null,
+      fresh: found === null || (fresh !== null && row.events === 0),
       at,
     });
   }).pipe(
     Effect.catchCause((cause) =>
-      Effect.andThen(
-        Effect.logWarning(`A Chat could not be read: ${whyOf(cause)}`),
-        self.send({ _tag: 'Missing' }),
-      ),
+      Cause.hasInterruptsOnly(cause)
+        ? Effect.interrupt
+        : Effect.fail(whyOf(cause)),
     ),
+    Effect.tapError((why) =>
+      Effect.logWarning(`A Chat could not be read: ${why}; trying again`),
+    ),
+    Effect.retry(AGAIN),
+    Effect.orDie,
   );

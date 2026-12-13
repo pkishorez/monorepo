@@ -87,11 +87,7 @@ export type Unkept = typeof Unkept.Type;
 
 const Credential = Schema.Struct({ value: Schema.String, at: Schema.Finite });
 
-const Ack = Schema.Struct({
-  nonce: Schema.String,
-  from: Schema.Finite,
-  before: Schema.Finite,
-});
+const Ack = Schema.Struct({ from: Schema.Finite, before: Schema.Finite });
 
 export const Ending = Schema.Struct({
   status: Schema.Literals(['completed', 'failed', 'cancelled']),
@@ -128,13 +124,13 @@ export const ChatShape = Actor.define('Chat', {
     events: Schema.Finite,
     written: Schema.Finite,
     unkept: Schema.Array(Unkept),
-    acked: Schema.NullOr(Ack),
+    acks: Schema.Record(Schema.String, Ack),
   },
   state: {
     Recovering: {},
     Idle: {},
     Running: Turn,
-    Cancelling: Turn,
+    Cancelling: { ...Turn, dropped: Schema.Boolean },
     Waiting: {},
     Calling: {},
     Failed: { why: Schema.String },
@@ -166,6 +162,7 @@ export const ChatShape = Actor.define('Chat', {
       at: Schema.Finite,
     },
     CancelAsked: { at: Schema.Finite },
+    AckTaken: { nonce: Schema.String },
     Watched: {},
     Unwatched: {},
     Logged: { count: Schema.Finite },

@@ -1,11 +1,13 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
 import type { Row } from '../../../../services/shelf/contract/index.ts';
 import { NOTHING, needsOf, sameNeeds } from '../../../logic/shared/index.ts';
-import { type ItemShape, wantsTrim } from './shared/index.ts';
+import { type ItemShape, stopping, wantsTrim } from './shared/index.ts';
 
 type Held = InstanceOf<typeof ItemShape>;
 
 type State = Held['state'];
+
+type Pending = Held['model']['asked'][number];
 
 const stateOf = (row: Row): State => {
   switch (row.state) {
@@ -59,17 +61,51 @@ const moved = (
 };
 
 const resumedAfter = (held: Pick<Held, 'model' | 'state'>, row: Row) => {
-  const [next, ...asked] = held.model.asked;
-  return next === undefined
-    ? moved(held, row)
-    : {
-        ...moved(held, row, { _tag: 'Arranging', ticket: next }),
-        model: { row: settled(row), asked },
-      };
+  const { asked } = held.model;
+  const [next, ...rest] = asked;
+  if (next === undefined || next._tag === 'Share') return moved(held, row);
+  if (asked.some((pending) => pending._tag === 'Remove'))
+    return {
+      ...moved(held, row, { _tag: 'Removing' }),
+      model: { row: settled(row), asked: [] },
+    };
+  return next._tag === 'Arrange'
+    ? {
+        ...moved(held, row, {
+          _tag: 'Arranging',
+          ticket: next.ticket,
+          asked: next.asked,
+        }),
+        model: { row: settled(row), asked: rest },
+      }
+    : moved(held, row);
 };
 
+const waiting = (held: Pick<Held, 'model'>, pending: Pending) =>
+  pending._tag === 'Remove' &&
+  held.model.asked.some((each) => each._tag === 'Remove')
+    ? {}
+    : { model: { asked: [...held.model.asked, pending] } };
+
+const REMOVE = { _tag: 'Remove' } as const;
+
+type Ending = Held['model']['ended'][number];
+
+const ENDINGS_KEPT = 8;
+
+const endings = (held: Pick<Held, 'model'>, ending: Ending) => [
+  ...held.model.ended.slice(1 - ENDINGS_KEPT),
+  ending,
+];
+
+const endedAs = <U extends { readonly model: object }>(
+  held: Pick<Held, 'model'>,
+  next: U,
+  ending: Ending,
+) => ({ ...next, model: { ...next.model, ended: endings(held, ending) } });
+
 export const init: InitOf<typeof ItemShape> = ({ row, write }) => ({
-  model: { row, write, asked: [] },
+  model: { row, write, asked: [], ended: [] },
   state: stateOf(row),
 });
 
@@ -80,15 +116,46 @@ export const everywhere: UpdatesOf<typeof ItemShape> = {
     moved(held, { ...held.model.row, folder }, held.state),
   Watched: ({ watched }, held) =>
     moved(held, { ...held.model.row, watched }, held.state),
-  RemoveAsked: (_, held) =>
-    held.state._tag === 'Removing' || held.state._tag === 'Gone'
-      ? {}
-      : moved(held, held.model.row, { _tag: 'Removing' }),
+};
+
+const queueing = {
+  ArrangeAsked: ({ ticket, asked }, held) =>
+    waiting(held, { _tag: 'Arrange', ticket, asked }),
+  RemoveAsked: (_, held) => waiting(held, REMOVE),
+  ShareAsked: ({ ticket, notes }, held) =>
+    waiting(held, { _tag: 'Share', ticket, notes }),
+} satisfies UpdatesOf<typeof ItemShape, 'Trimming'> &
+  UpdatesOf<typeof ItemShape, 'Arranging'>;
+
+const shared = (
+  { ticket, failed }: { ticket: string; failed: string | null },
+  held: Held,
+) => {
+  const asked = held.model.asked.filter(
+    (pending) => pending._tag === 'Remove' || pending.ticket !== ticket,
+  );
+  const ended = endings(held, { ticket, failed, row: null });
+  if (held.state._tag === 'Trimming' || !stopping(asked))
+    return { model: { asked, ended } };
+  const next = resumedAfter(
+    { ...held, model: { ...held.model, asked } },
+    held.model.row,
+  );
+  return { ...next, model: { asked, ended, ...next.model } };
 };
 
 const asking = {
-  ArrangeAsked: ({ ticket }, held) =>
-    moved(held, held.model.row, { _tag: 'Arranging', ticket }),
+  ArrangeAsked: ({ ticket, asked }, held) =>
+    held.model.asked.length === 0
+      ? moved(held, held.model.row, { _tag: 'Arranging', ticket, asked })
+      : waiting(held, { _tag: 'Arrange', ticket, asked }),
+  RemoveAsked: (_, held) =>
+    held.model.asked.length === 0
+      ? moved(held, held.model.row, { _tag: 'Removing' })
+      : waiting(held, REMOVE),
+  ShareAsked: ({ ticket, notes }, held) =>
+    waiting(held, { _tag: 'Share', ticket, notes }),
+  Shared: shared,
 } satisfies UpdatesOf<typeof ItemShape, 'Queued'> &
   UpdatesOf<typeof ItemShape, 'Downloading'> &
   UpdatesOf<typeof ItemShape, 'Ready'> &
@@ -143,13 +210,14 @@ export const downloading: UpdatesOf<typeof ItemShape, 'Downloading'> = {
 export const ready: UpdatesOf<typeof ItemShape, 'Ready'> = {
   ...asking,
   TrimStarted: ({ trim }, held) =>
-    wantsTrim(held.model.row)
+    wantsTrim(held.model.row) && !stopping(held.model.asked)
       ? moved(held, held.model.row, { _tag: 'Trimming', trim })
       : {},
 };
 
 export const trimming: UpdatesOf<typeof ItemShape, 'Trimming'> = {
-  ...asking,
+  ...queueing,
+  Shared: shared,
   TrimStepped: ({ trim, change }, held) => {
     const { edit } = held.model.row;
     return held.state.trim !== trim || edit === null
@@ -163,26 +231,33 @@ export const trimming: UpdatesOf<typeof ItemShape, 'Trimming'> = {
   TrimEnded: ({ trim, change }, held) =>
     held.state.trim !== trim
       ? {}
-      : moved(held, { ...held.model.row, ...change }),
+      : moved(held, { ...held.model.row, ...change }, held.state),
+  TrimStopped: ({ trim }, held) =>
+    held.state.trim !== trim ? {} : resumedAfter(held, held.model.row),
 };
 
 export const failed: UpdatesOf<typeof ItemShape, 'Failed'> = asking;
 
 export const arranging: UpdatesOf<typeof ItemShape, 'Arranging'> = {
-  ArrangeAsked: ({ ticket }, { model }) => ({
-    model: { asked: [...model.asked, ticket] },
-  }),
+  ...queueing,
   Arranged: ({ ticket, row }, held) => {
     if (held.state.ticket !== ticket) return {};
     const { next, folder, placedAt, watched } = held.model.row;
-    return resumedAfter(held, { ...row, next, folder, placedAt, watched });
+    const arranged = { ...row, next, folder, placedAt, watched };
+    return endedAs(held, resumedAfter(held, arranged), {
+      ticket,
+      failed: null,
+      row: arranged,
+    });
   },
-  ArrangeDropped: ({ ticket }, held) =>
+  ArrangeDropped: ({ ticket, why }, held) =>
     held.state.ticket === ticket
-      ? resumedAfter(held, held.model.row)
-      : {
-          model: { asked: held.model.asked.filter((each) => each !== ticket) },
-        },
+      ? endedAs(held, resumedAfter(held, held.model.row), {
+          ticket,
+          failed: why,
+          row: null,
+        })
+      : {},
 };
 
 export const removing: UpdatesOf<typeof ItemShape, 'Removing'> = {

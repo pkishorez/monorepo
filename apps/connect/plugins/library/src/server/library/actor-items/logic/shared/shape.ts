@@ -55,6 +55,10 @@ export const ItemsShape = Actor.define('Items', {
     Recovering: {},
     Checking: {},
     Missing: { tools: Schema.Array(Schema.String) },
+    Unchecked: Schema.Struct({ why: Schema.String }).annotate({
+      description:
+        'The download tools could not be checked; it says why and checks again later.',
+    }),
     Open: {},
     Broken: { why: Schema.String },
   },
@@ -62,6 +66,7 @@ export const ItemsShape = Actor.define('Items', {
     Recovered: { rows: Schema.Array(Row) },
     Unrecovered: { why: Schema.String },
     Checked: { missing: Schema.Array(Schema.String) },
+    Unchecked: { why: Schema.String },
     Again: {},
     Saved: Schema.Struct({ row: Row, link: Schema.String }).annotate({
       description:

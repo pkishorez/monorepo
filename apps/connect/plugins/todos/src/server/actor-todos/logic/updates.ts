@@ -6,19 +6,29 @@ const newestFirst = (todos: ReadonlyArray<Todo>) =>
   [...todos].sort((a, b) => b.createdAt - a.createdAt);
 
 export const init: InitOf<typeof TodosShape> = () => ({
-  model: { todos: [], version: 0, kept: 0 },
+  model: { todos: [], saved: [], version: 0, kept: 0, tries: 0 },
   state: { _tag: 'Recovering' },
 });
 
 export const broke: UpdatesOf<typeof TodosShape> = {
-  Broke: ({ why }) => ({ state: { _tag: 'Broken', why } }),
+  Broke: ({ why }, { model }) => ({
+    model: { tries: model.tries + 1 },
+    state: { _tag: 'Broken', why },
+  }),
 };
 
 export const recovering: UpdatesOf<typeof TodosShape, 'Recovering'> = {
-  Recovered: ({ todos }) => ({
-    model: { todos: newestFirst(todos) },
-    state: { _tag: 'Open' },
-  }),
+  Recovered: ({ todos }, { model }) => {
+    const kept = newestFirst(todos);
+    return {
+      model: { todos: kept, saved: kept, kept: model.version, tries: 0 },
+      state: { _tag: 'Open' },
+    };
+  },
+};
+
+export const broken: UpdatesOf<typeof TodosShape, 'Broken'> = {
+  Again: () => ({ state: { _tag: 'Recovering' } }),
 };
 
 export const open: UpdatesOf<typeof TodosShape, 'Open'> = {
@@ -45,6 +55,6 @@ export const open: UpdatesOf<typeof TodosShape, 'Open'> = {
       ? {}
       : { model: { todos, version: model.version + 1 } };
   },
-  Kept: ({ version }, { model }) =>
-    version > model.kept ? { model: { kept: version } } : {},
+  Kept: ({ version, todos }, { model }) =>
+    version > model.kept ? { model: { kept: version, saved: todos } } : {},
 };

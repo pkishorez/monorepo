@@ -29,6 +29,27 @@ export const checking: WorkersOf<typeof ItemsShape, 'Checking'> = {
       Effect.gen(function* () {
         const missing = yield* (yield* Shelf).missing;
         yield* self.send({ _tag: 'Checked', missing });
+      }).pipe(
+        Effect.catchCause((cause) =>
+          Cause.hasInterruptsOnly(cause)
+            ? Effect.interrupt
+            : Effect.asVoid(
+                self.send({ _tag: 'Unchecked', why: Cause.pretty(cause) }),
+              ),
+        ),
+      ),
+  },
+};
+
+export const unchecked: WorkersOf<typeof ItemsShape, 'Unchecked'> = {
+  again: {
+    run: (self) =>
+      Effect.gen(function* () {
+        yield* Effect.flatMap(Shelf, (shelf) =>
+          shelf.said('The download tools could not be checked', 'warning'),
+        );
+        yield* Effect.sleep(CHECK_AGAIN);
+        yield* self.send({ _tag: 'Again' });
       }),
   },
 };

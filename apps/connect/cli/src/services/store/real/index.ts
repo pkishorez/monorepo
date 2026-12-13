@@ -9,11 +9,20 @@ import {
   ConnectionOfAnotherCloud,
   ConnectionOwnedByAnother,
   type KeptConnection,
+  type ForcedChange,
   Store,
   StoreFailed,
 } from '../contract/index.js';
 import { backUp } from './backup.js';
 import { keConnectTable } from './table.js';
+
+const forcedAfter = (
+  plugins: ReadonlyArray<string>,
+  { add, remove }: ForcedChange,
+) => [
+  ...plugins.filter((each) => !remove.includes(each) && !add.includes(each)),
+  ...add,
+];
 
 export { backupName } from './backup.js';
 export { keConnectTable } from './table.js';
@@ -106,9 +115,12 @@ export const layer = (
         Effect.provide(table),
         Effect.mapError(failed('The forced updates cannot be read')),
       );
-      const keepForced = (plugins: ReadonlyArray<string>) =>
+      const keepForced = (change: ForcedChange) =>
         keConnectTable.entities.forced
-          .set({ plugins: [...plugins] })
+          .getAndUpdate(
+            ({ plugins }) => ({ plugins: forcedAfter(plugins, change) }),
+            { retries: FORCE_RETRIES },
+          )
           .pipe(
             Effect.provide(table),
             Effect.asVoid,

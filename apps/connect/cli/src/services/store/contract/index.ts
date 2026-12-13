@@ -44,7 +44,7 @@ export class Store extends Context.Service<
     readonly forced: Effect.Effect<ReadonlyArray<string>, StoreFailed>;
     readonly force: (plugin: string) => Effect.Effect<void, StoreFailed>;
     readonly keepForced: (
-      plugins: ReadonlyArray<string>,
+      change: ForcedChange,
     ) => Effect.Effect<void, StoreFailed>;
     readonly agentsOn: Effect.Effect<ReadonlyArray<string>, StoreFailed>;
     readonly keepAgentsOn: (
@@ -81,3 +81,8 @@ export interface AuthWorker {
 export type SignInTable = Layer.Layer<StdTableService<'auth-device-accounts'>>;
 
 export type StoreLayer = Layer.Layer<Store, StoreFailed>;
+
+export interface ForcedChange {
+  readonly add: ReadonlyArray<string>;
+  readonly remove: ReadonlyArray<string>;
+}

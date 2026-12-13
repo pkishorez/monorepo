@@ -1,5 +1,5 @@
 import { holdLock } from '@kestack/opfs-files';
-import { Effect, Option, Schema, Stream } from 'effect';
+import { type Duration, Effect, Option, Schema, Stream } from 'effect';
 import { LINK_PATH, LinkGiven } from '@kestack/connect-protocol/forward';
 import {
   HostRefused,
@@ -71,7 +71,20 @@ interface Opened {
   readonly writer: Writer;
 }
 
-export const diskAt = (place: Place): DiskService => {
+const PHONE_QUIET_AT_MOST: Duration.Input = '5 minutes';
+
+const samePhoneDownload = (one: PhoneDownload, other: PhoneDownload) =>
+  one.state === other.state &&
+  one.received === other.received &&
+  one.total === other.total &&
+  one.error === other.error;
+
+export const diskAt = (
+  place: Place,
+  {
+    phoneQuiet = PHONE_QUIET_AT_MOST,
+  }: { readonly phoneQuiet?: Duration.Input } = {},
+): DiskService => {
   const downloadIdOf = (key: string) => `${place.computer}/${stemOf(key)}`;
   const holding = <A>(key: string, run: () => Promise<A>) =>
     holdLock(
@@ -311,6 +324,14 @@ export const diskAt = (place: Place): DiskService => {
         Stream.flatMap((list) => {
           const found = list.find((each) => each.id === id);
           return found === undefined ? Stream.empty : Stream.make(found);
+        }),
+        Stream.changesWith(samePhoneDownload),
+        Stream.timeoutOrElse({
+          duration: phoneQuiet,
+          orElse: () =>
+            Stream.fail(
+              new Error('The phone stopped saying how the download goes'),
+            ),
         }),
         Stream.tap((now) =>
           Effect.sync(() => progressed(progressOf(now.received, now.total))),

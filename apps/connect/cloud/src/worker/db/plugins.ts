@@ -189,6 +189,35 @@ const committed = <A, E, R>(
     Effect.catchIf(isDatabaseError, (error) => notFound(error, name, computer)),
   );
 
+interface RowRead {
+  readonly meta: { readonly _d: boolean };
+}
+
+type Apply = (current: RowRead | null, version: string) => unknown;
+
+interface Op {
+  readonly apply: (current: never, version: string) => unknown;
+}
+
+const applyOf = (op: Op) => op.apply as unknown as Apply;
+
+const refusedIfDeleted = <O extends Op>(op: O): O => ({
+  ...op,
+  apply: ((current, version) =>
+    applyOf(op)(current?.meta._d === true ? null : current, version)) as Apply,
+});
+
+const liveOrRevived = <O extends Op>(live: O, fresh: O): O => ({
+  ...live,
+  apply: ((current, version) =>
+    current?.meta._d === true
+      ? applyOf(fresh)(
+          { ...current, meta: { ...current.meta, _d: false } },
+          version,
+        )
+      : applyOf(live)(current, version)) as Apply,
+});
+
 export const install = (
   userId: string,
   name: string,
@@ -198,27 +227,30 @@ export const install = (
   committed(
     Effect.gen(function* () {
       const source = { _tag: 'Official', plugin: name } as const;
+      const official = isOfficial(source);
       const key = { userId, name };
       const existing = yield* cloudTable.entities.plugins.get(key);
-      const fresh = existing === null || existing.meta._d;
-      if (existing !== null && existing.meta._d)
-        yield* cloudTable.entities.plugins.restore(key);
       const plugin =
         existing === null
           ? yield* cloudTable.entities.plugins.tx.insert({
               userId,
               name,
               source,
-              official: isOfficial(source),
+              official,
               off: [...others],
             })
-          : yield* cloudTable.entities.plugins.tx.update(key, (current) => ({
-              source,
-              official: isOfficial(source),
-              off: fresh
-                ? [...others]
-                : current.off.filter((id) => id !== placing?.computer),
-            }));
+          : liveOrRevived(
+              yield* cloudTable.entities.plugins.tx.update(key, (current) => ({
+                source,
+                official,
+                off: current.off.filter((id) => id !== placing?.computer),
+              })),
+              yield* cloudTable.entities.plugins.tx.update(key, () => ({
+                source,
+                official,
+                off: [...others],
+              })),
+            );
       if (placing === null) {
         const [written] = yield* cloudTable.transact([plugin]);
         return entryOf(written.value);
@@ -231,9 +263,6 @@ export const install = (
     placing?.computer ?? null,
   );
 
-const isLive = <A>(found: Entity<A> | null): found is Entity<A> =>
-  found !== null && !found.meta._d;
-
 export const turnOn = (
   userId: string,
   name: string,
@@ -242,11 +271,11 @@ export const turnOn = (
 ) =>
   committed(
     Effect.gen(function* () {
-      if (!isLive(yield* cloudTable.entities.plugins.get({ userId, name })))
-        return yield* new PluginNotFound({ name });
-      const plugin = yield* cloudTable.entities.plugins.tx.update(
-        { userId, name },
-        (current) => ({ off: offTurned(current.off, computer, true) }),
+      const plugin = refusedIfDeleted(
+        yield* cloudTable.entities.plugins.tx.update(
+          { userId, name },
+          (current) => ({ off: offTurned(current.off, computer, true) }),
+        ),
       );
       if (runner === null) {
         const [written] = yield* cloudTable.transact([plugin]);
@@ -259,6 +288,9 @@ export const turnOn = (
     name,
     computer,
   );
+
+const isLive = <A>(found: Entity<A> | null): found is Entity<A> =>
+  found !== null && !found.meta._d;
 
 export const turnOff = (
   userId: string,

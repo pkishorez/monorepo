@@ -1,6 +1,18 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { ConnectionOwnedByAnother, Store } from '../contract/index.js';
+import {
+  ConnectionOwnedByAnother,
+  type ForcedChange,
+  Store,
+} from '../contract/index.js';
+
+const forcedAfter = (
+  plugins: ReadonlyArray<string>,
+  { add, remove }: ForcedChange,
+) => [
+  ...plugins.filter((each) => !remove.includes(each) && !add.includes(each)),
+  ...add,
+];
 
 export const StoreState = Schema.Struct({
   connection: Schema.NullOr(
@@ -105,10 +117,10 @@ export const store = Fake.make({
         keepAuthWorker: () => Effect.void,
         forced: read(state, ({ forced }) => forced),
         force: (plugin) => forcing(plugin)(state),
-        keepForced: (plugins) =>
+        keepForced: (change) =>
           SubscriptionRef.update(state, (now) => ({
             ...now,
-            forced: [...plugins],
+            forced: forcedAfter(now.forced, change),
           })),
         agentsOn: read(state, ({ agentsOn }) => agentsOn),
         keepAgentsOn: (providers) =>

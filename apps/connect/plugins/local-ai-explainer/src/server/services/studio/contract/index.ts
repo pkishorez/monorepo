@@ -9,7 +9,10 @@ export class Studio extends Context.Service<
   Studio,
   {
     readonly load: Effect.Effect<ReadonlyArray<CatalogItem>>;
-    readonly save: (row: CatalogItem, write: Write) => Effect.Effect<void>;
+    readonly save: (
+      row: CatalogItem,
+      write: Write,
+    ) => Effect.Effect<void, StudioFailed>;
     readonly setup: Effect.Effect<void, StudioFailed>;
     readonly produce: (
       job: CatalogItem,

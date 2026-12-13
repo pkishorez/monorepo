@@ -70,21 +70,27 @@ export const signOutAll = Command.make('signOutAll', {
     ),
 });
 
-export const pruneAccounts = Command.make('pruneAccounts', {
-  args: Schema.Struct({ keep: Schema.Array(Schema.String) }),
-  run: ({ keep }) =>
-    Effect.gen(function* () {
-      const store = yield* Store;
-      yield* store
-        .prune([[Listing, keep]])
-        .pipe(
-          Effect.catch((error) =>
+export const pruned = (keep: ReadonlyArray<string>) =>
+  Effect.gen(function* () {
+    const store = yield* Store;
+    const gone = yield* store
+      .prune([[Listing, keep]])
+      .pipe(
+        Effect.catch((error) =>
+          Effect.as(
             Effect.logWarning(
               'Could not delete the listings of the accounts signed out here',
               error,
             ),
+            null,
           ),
-        );
-      yield* Effect.flatMap(Phone, (phone) => phone.keepAccounts(keep));
-    }),
+        ),
+      );
+    if (gone === null || gone.length > 0) yield* QueryCache.clearEffect;
+    yield* Effect.flatMap(Phone, (phone) => phone.keepAccounts(keep));
+  });
+
+export const pruneAccounts = Command.make('pruneAccounts', {
+  args: Schema.Struct({ keep: Schema.Array(Schema.String) }),
+  run: ({ keep }) => pruned(keep),
 });

@@ -22,6 +22,7 @@ import { platform } from '@kestack/web-platform/plugins';
 import { type AppAt, Phone } from '../contract/index.ts';
 import { Place } from '../../place/contract/index.ts';
 import { feelOver } from './feel.ts';
+import { followed } from './heard.ts';
 
 const prefixOf = ({ plugin, account }: AppAt) => `${plugin}/${account}/`;
 
@@ -37,18 +38,6 @@ const own = (at: AppAt, download: Download): PhoneDownload | null =>
     : null;
 
 const refused = (why: string) => Effect.fail(new HostRefused({ why }));
-
-type Heard<A> =
-  | { readonly _tag: 'Listed'; readonly all: ReadonlyArray<A> }
-  | { readonly _tag: 'Changed'; readonly one: A };
-
-const folded = <A extends { readonly id: string }>(
-  now: ReadonlyArray<A>,
-  heard: Heard<A>,
-): ReadonlyArray<A> =>
-  heard._tag === 'Listed'
-    ? heard.all
-    : [...now.filter(({ id }) => id !== heard.one.id), heard.one];
 
 const hidden = () =>
   typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -137,23 +126,7 @@ const phoneLayer = Layer.effect(
 
     const nativeDownloads: Stream.Stream<ReadonlyArray<Download>> =
       offers.download
-        ? Stream.merge(
-            Stream.concat(
-              Stream.make(undefined),
-              Stream.fromPubSub(relist),
-            ).pipe(
-              Stream.mapEffect(() => listed),
-              Stream.map((all): Heard<Download> => ({ _tag: 'Listed', all })),
-            ),
-            downloads.changes.pipe(
-              Stream.map((one): Heard<Download> => ({ _tag: 'Changed', one })),
-            ),
-          ).pipe(
-            Stream.scan<ReadonlyArray<Download>, Heard<Download>>(
-              () => [],
-              folded,
-            ),
-          )
+        ? followed(listed, Stream.fromPubSub(relist), downloads.changes)
         : Stream.make([]);
 
     const notify = (title: string, body: string, data: string) =>
@@ -171,30 +144,13 @@ const phoneLayer = Layer.effect(
 
     const sharedLinks: Stream.Stream<ReadonlyArray<SharedLink>> =
       shareSupport._tag === 'Receives'
-        ? Stream.merge(
-            Stream.concat(
-              Stream.make(undefined),
-              Stream.fromPubSub(relist),
-            ).pipe(
-              Stream.mapEffect(() =>
-                Effect.orElseSucceed(
-                  shareSupport.waiting,
-                  (): ReadonlyArray<SharedLink> => [],
-                ),
-              ),
-              Stream.map((all): Heard<SharedLink> => ({ _tag: 'Listed', all })),
+        ? followed(
+            Effect.orElseSucceed(
+              shareSupport.waiting,
+              (): ReadonlyArray<SharedLink> => [],
             ),
-            shareSupport.received.pipe(
-              Stream.map((one): Heard<SharedLink> => ({
-                _tag: 'Changed',
-                one,
-              })),
-            ),
-          ).pipe(
-            Stream.scan<ReadonlyArray<SharedLink>, Heard<SharedLink>>(
-              () => [],
-              folded,
-            ),
+            Stream.fromPubSub(relist),
+            shareSupport.received,
           )
         : Stream.make([]);
 

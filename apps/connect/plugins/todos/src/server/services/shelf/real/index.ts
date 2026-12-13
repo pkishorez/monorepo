@@ -2,7 +2,7 @@ import { Effect, Layer } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
 import type { Todo } from '../../../../actions.ts';
 import { todosTable } from '../../../../tables.ts';
-import { Shelf } from '../contract/index.ts';
+import { Shelf, ShelfFailed } from '../contract/index.ts';
 
 const LIST = 'todos';
 
@@ -46,11 +46,28 @@ const written = (before: ReadonlyArray<Todo>, after: ReadonlyArray<Todo>) =>
       if (!now.has(id)) yield* todos.delete({ list: LIST, id });
   });
 
+const failedAs =
+  (what: string) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.mapError(
+      effect,
+      (error) =>
+        new ShelfFailed({
+          why: `${what}: ${error instanceof Error ? error.message : String(error)}`,
+        }),
+    );
+
 export const shelf = Layer.effect(
   Shelf,
   Effect.map(Effect.context<Effect.Services<typeof every>>(), (context) => ({
-    load: Effect.orDie(every).pipe(Effect.provideContext(context)),
+    load: every.pipe(
+      failedAs('The to-dos could not be read'),
+      Effect.provideContext(context),
+    ),
     write: (before: ReadonlyArray<Todo>, after: ReadonlyArray<Todo>) =>
-      Effect.orDie(written(before, after)).pipe(Effect.provideContext(context)),
+      written(before, after).pipe(
+        failedAs('The to-dos could not be kept'),
+        Effect.provideContext(context),
+      ),
   })),
 );

@@ -182,13 +182,14 @@ describe('backups', () => {
     );
   });
 
-  it('keeps the forced list its owner hands it, whole', async () => {
+  it('merges what its owner adds and removes with the forced list it holds', async () => {
     const options = where();
     await withStore(options, (store) =>
       Effect.gen(function* () {
         yield* store.force('notes');
-        yield* store.keepForced(['todos']);
-        expect(yield* store.forced).toEqual(['todos']);
+        yield* store.force('echo');
+        yield* store.keepForced({ add: ['todos'], remove: ['echo'] });
+        expect(yield* store.forced).toEqual(['notes', 'todos']);
       }),
     );
   });

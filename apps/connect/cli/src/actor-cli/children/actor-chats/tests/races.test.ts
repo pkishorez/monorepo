@@ -1,7 +1,16 @@
-import { Deferred, Effect, Fiber, type Scope, SubscriptionRef } from 'effect';
+import {
+  Deferred,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Scope,
+  SubscriptionRef,
+} from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   Chats,
+  ChatsFailed,
   type KeptChat,
 } from '../../../../services/chats/contract/index.js';
 import { layer as chatsLayer } from '../../../../services/chats/real/index.js';
@@ -14,6 +23,7 @@ import { INTERRUPTED } from '../children/actor-chat/logic/updates/index.js';
 import {
   collect,
   COMPUTER,
+  CREDENTIAL,
   layerOf,
   makeAgent,
   open,
@@ -313,6 +323,166 @@ describe('a credential', () => {
         expect(waiting.model.credential?.value).toBe('signed-by-cloud');
         yield* chat.operations.cancel();
         expect((yield* chats.settled(id)).model.credential).toBeNull();
+      }),
+    ));
+});
+
+const owedAfterRestart = (world: Effect.Success<ReturnType<typeof worldOf>>) =>
+  Effect.gen(function* () {
+    const first = yield* Scope.make();
+    const before = yield* open(world.layer).pipe(Scope.provide(first));
+    const { id } = yield* before.start('call make_item {"name":"milk"}');
+    const waiting = yield* before.settled(id);
+    yield* Scope.close(first, Exit.void);
+    const chats = yield* open(world.layer);
+    const chat = yield* chats.chat(id);
+    yield* chat.operations.answer({
+      approval: waiting.model.approvals[0]!.id,
+      approve: true,
+    });
+    const owed = yield* chats.settled(id);
+    expect(owed._tag).toBe('Waiting');
+    expect(owed.model.approvals[0]).toMatchObject({
+      state: 'approved',
+      calledAt: null,
+    });
+    return { id, chat, chats };
+  });
+
+describe('an approved call that cannot reach its Target yet', () => {
+  it('is never made once the Chat is stopped, even when a later message brings a credential', () =>
+    run(
+      Effect.gen(function* () {
+        const world = yield* worldOf();
+        const { id, chat, chats } = yield* owedAfterRestart(world);
+        yield* chat.operations.cancel();
+        const stopped = yield* chats.settled(id);
+        expect(stopped._tag).toBe('Idle');
+        expect(stopped.model.approvals[0]).toMatchObject({ state: 'declined' });
+        yield* chat.operations.prompt({ text: 'hi', credential: CREDENTIAL });
+        expect((yield* chats.settled(id))._tag).toBe('Idle');
+        expect((yield* SubscriptionRef.get(world.calls)).calls).toEqual([]);
+      }),
+    ));
+
+  it('lets a message sent meanwhile run at once, and its follow stream ends', () =>
+    run(
+      Effect.gen(function* () {
+        const world = yield* worldOf();
+        const { chat } = yield* owedAfterRestart(world);
+        const { from, before } = yield* chat.operations.prompt({ text: 'hi' });
+        const events = yield* collect(
+          chat.operations.follow({ from, ends: before + 1 }),
+        ).pipe(Effect.timeout('5 seconds'));
+        expect(textsOf(events)).toContain('You said: hi');
+        expect(events.at(-1)).toMatchObject({ _tag: 'Ended' });
+      }),
+    ));
+});
+
+describe('stopping a turn while a message waits for the next one', () => {
+  it('drops the waiting message, ends Idle, and ends the message\u2019s follow stream', () =>
+    run(
+      Effect.gen(function* () {
+        const world = yield* worldOf();
+        const chats = yield* open(world.layer);
+        world.agent.held.gate = yield* Deferred.make<void>();
+        const { id, chat } = yield* chats.start('first');
+        yield* chat.until((now) => now._tag === 'Running');
+        const { from, before } = yield* chat.operations.prompt({
+          text: 'second',
+        });
+        const following = yield* Effect.forkChild(
+          collect(chat.operations.follow({ from, ends: before + 1 })),
+        );
+        yield* chat.operations.cancel().pipe(Effect.timeout('5 seconds'));
+        const stopped = yield* chats.settled(id);
+        expect(stopped._tag).toBe('Idle');
+        expect(stopped.model.next).toBeNull();
+        expect(
+          world.agent.prompts.some((prompt) => prompt.includes('second')),
+        ).toBe(false);
+        const events = yield* Fiber.join(following).pipe(
+          Effect.timeout('5 seconds'),
+        );
+        expect(events.at(-1)).toMatchObject({
+          _tag: 'Ended',
+          outcome: 'cancelled',
+        });
+        const kept = yield* world.read(
+          Effect.flatMap(Chats, (each) => each.chat(PLUGIN, id)),
+        );
+        expect(kept).toMatchObject({ status: 'done', next: null });
+      }),
+    ));
+});
+
+describe('two prompts sent back to back', () => {
+  it('keeps the ack of each until its prompt reads it', () =>
+    run(
+      Effect.gen(function* () {
+        const world = yield* worldOf();
+        const chats = yield* open(world.layer);
+        const { id, chat } = yield* chats.start('one');
+        yield* chats.settled(id);
+        for (const nonce of ['a', 'b'])
+          chat.send({
+            _tag: 'Prompted',
+            text: nonce,
+            model: null,
+            credential: null,
+            nonce,
+            at: 1,
+          });
+        const settled = yield* chat.until(
+          (now) =>
+            now._tag === 'Idle' &&
+            now.model.turns === 3 &&
+            now.model.unkept.length === 0,
+        );
+        expect(Object.keys(settled.model.acks).sort()).toEqual(['a', 'b']);
+      }),
+    ));
+});
+
+describe('a Chat whose row cannot be read for a moment', () => {
+  it('reads it again instead of calling it missing', () =>
+    run(
+      Effect.gen(function* () {
+        const world = yield* worldOf();
+        yield* world.read(
+          Effect.flatMap(Chats, (each) =>
+            each.create({ ...cutShort('c3', null), status: 'done' }),
+          ),
+        );
+        let fails = 1;
+        const flaky = Layer.effect(
+          Chats,
+          Effect.map(Effect.service(Chats), (inner) =>
+            Chats.of({
+              ...inner,
+              chat: (plugin, chat) =>
+                fails-- > 0
+                  ? Effect.fail(
+                      new ChatsFailed({ message: 'database is locked' }),
+                    )
+                  : inner.chat(plugin, chat),
+            }),
+          ),
+        ).pipe(Layer.provide(chatsLayer({ plugins: world.plugins })));
+        const chats = yield* open(
+          layerOf(
+            world.plugins,
+            world.calls,
+            world.agent,
+            ['claude', 'codex'],
+            flaky,
+          ),
+        );
+        const idle = yield* chats
+          .settled('c3')
+          .pipe(Effect.timeout('5 seconds'));
+        expect(idle._tag).toBe('Idle');
       }),
     ));
 });

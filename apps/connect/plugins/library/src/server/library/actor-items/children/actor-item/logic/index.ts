@@ -14,6 +14,6 @@ export {
   workers,
   ready as readyWorkers,
   trimming as trimmingWorkers,
-  removing as removingWorkers,
+  arranging as arrangingWorkers,
 } from './workers.ts';
 export { operations } from './operations.ts';

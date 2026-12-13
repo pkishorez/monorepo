@@ -15,3 +15,6 @@ export const begunOf = ({ model }: Seen, key: string) =>
 
 export const clearingOf = ({ model }: Seen, key: string) =>
   model.clearing.includes(key);
+
+export const askedOf = ({ model }: Seen, key: string) =>
+  model.files.some((each) => each.key === key);

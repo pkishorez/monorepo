@@ -14,6 +14,8 @@ import {
   recovering,
   recoveringWorkers,
   turnsOf,
+  unchecked,
+  uncheckedWorkers,
 } from './logic/index.ts';
 
 export const Items = ItemsShape.build({
@@ -35,6 +37,7 @@ export const Items = ItemsShape.build({
     Recovering: { on: recovering, workers: recoveringWorkers },
     Checking: { on: checking, workers: checkingWorkers },
     Missing: { on: missing, workers: missingWorkers },
+    Unchecked: { on: unchecked, workers: uncheckedWorkers },
     Open: { on: open, workers: openWorkers },
     Broken: {},
   },

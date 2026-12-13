@@ -56,12 +56,39 @@ export const stories = [
             steps: [story.send('items', 'one', { _tag: 'RemoveAsked' })],
             expect: (items) => items.children.items.length === 0,
           }),
-          story('asks to arrange it', {
-            about: 'An arrangement holds the Item until it is done.',
+          story('asks to arrange it while arranging holds', {
+            about: 'An arrangement holds the Item until its Worker is done.',
             steps: [
-              story.send('items', 'one', { _tag: 'ArrangeAsked', ticket: 't' }),
+              shelf('ArrangeHolds'),
+              story.send('items', 'one', {
+                _tag: 'ArrangeAsked',
+                ticket: 't',
+                asked: { _tag: 'Want', want: 'summary' },
+              }),
             ],
             expect: (items) => is(items, 'one', 'Arranging'),
+            next: [
+              story('removes it', {
+                about:
+                  'The removal waits for the arrangement, so no file is written into a folder already gone.',
+                steps: [story.send('items', 'one', { _tag: 'RemoveAsked' })],
+                expect: (items) =>
+                  is(items, 'one', 'Arranging') &&
+                  item(items, 'one')?.model.asked.length === 1,
+                next: [
+                  story('the arrangement ends', {
+                    steps: [shelf('ArrangeGoesOn')],
+                    expect: (items) => items.children.items.length === 0,
+                  }),
+                ],
+              }),
+              story('the arrangement ends', {
+                steps: [shelf('ArrangeGoesOn')],
+                expect: (items) =>
+                  is(items, 'one', 'Ready') &&
+                  item(items, 'one')?.model.row.want === 'summary',
+              }),
+            ],
           }),
         ],
       }),
@@ -152,6 +179,11 @@ export const stories = [
           items._tag === 'Missing' && is(items, 'one', 'Queued'),
       }),
     ],
+  }),
+  story('Opens while the tools check breaks', {
+    about: 'It says the tools could not be checked, and checks again later.',
+    steps: [shelf('CheckBreaks')],
+    expect: (items) => items._tag === 'Unchecked',
   }),
   story('Breaks when its rows will not load', {
     steps: [shelf('LoadBreaks')],

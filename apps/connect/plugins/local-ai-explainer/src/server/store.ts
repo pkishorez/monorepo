@@ -3,6 +3,7 @@ import type { Entity } from '@kestack/std-toolkit/core';
 import type { FilesService } from '@kestack/connect-plugin/server';
 import type { CatalogItem } from '../actions.ts';
 import { explainerTable, type Stored } from './db/index.ts';
+import { StudioFailed } from './services/studio/contract/index.ts';
 const { series, responses } = explainerTable.entities;
 const list = 'series';
 const fields = ({ id, lessons, ...item }: CatalogItem) => ({
@@ -45,11 +46,33 @@ export const loadSeries = (files: FilesService) =>
     }
     return output;
   }).pipe(Effect.orDie);
-export const saveSeries = (item: CatalogItem, write: 'insert' | 'update') =>
-  (write === 'insert'
-    ? series.insert({ list, id: item.id, ...fields(item) })
-    : series.getAndUpdate({ list, id: item.id }, fields(item))
-  ).pipe(Effect.asVoid, Effect.orDie);
+const exists = (error: unknown) =>
+  typeof error === 'object' &&
+  error !== null &&
+  'reason' in error &&
+  typeof error.reason === 'object' &&
+  error.reason !== null &&
+  '_tag' in error.reason &&
+  error.reason._tag === 'ItemAlreadyExists';
+export const saveSeries = (item: CatalogItem, write: 'insert' | 'update') => {
+  const updated = Effect.asVoid(
+    series.getAndUpdate({ list, id: item.id }, fields(item)),
+  );
+  return (
+    write === 'insert'
+      ? Effect.asVoid(
+          series.insert({ list, id: item.id, ...fields(item) }),
+        ).pipe(Effect.catchIf(exists, () => updated))
+      : updated
+  ).pipe(
+    Effect.mapError(
+      (error) =>
+        new StudioFailed({
+          why: `The series could not be kept: ${error instanceof Error ? error.message : String(error)}`,
+        }),
+    ),
+  );
+};
 export const answerOf = (id: string) =>
   Effect.map(
     responses.get({ series: id, id: 'plan' }),
