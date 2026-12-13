@@ -1,7 +1,12 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
 import { handLink, keepTab } from './commands.ts';
 import { chatLink } from '@kestack/connect-protocol/agent';
-import { attentionKeyOf, PLUGIN_TAB, unreadOf } from './shared/index.ts';
+import {
+  attentionKeyOf,
+  PLUGIN_TAB,
+  SETTINGS_TAB,
+  unreadOf,
+} from './shared/index.ts';
 import type { AccountShape } from './shared/index.ts';
 
 type Model = InstanceOf<typeof AccountShape>['model'];
@@ -17,6 +22,7 @@ export const init: InitOf<typeof AccountShape> = ({ id }) => ({
     attention: [],
     seen: [],
     chats: [],
+    computersAsked: 0,
   },
 });
 
@@ -66,6 +72,13 @@ export const updates: UpdatesOf<typeof AccountShape> = {
       linked: [plugin, ...model.linked.filter((each) => each !== plugin)],
     },
     command: handLink({ account: model.id, link, plugin }),
+  }),
+  ComputerSettingsAsked: (_, { model }) => ({
+    model: {
+      ...shown(model, SETTINGS_TAB),
+      computersAsked: model.computersAsked + 1,
+    },
+    command: keepTab({ account: model.id, tab: SETTINGS_TAB }),
   }),
   TabFilled: ({ tab, fills }, { model }) => {
     const others = model.filled.filter((each) => each !== tab);

@@ -132,6 +132,7 @@ export const settingsPropsOf = (account: Placed) => {
     ...account.props,
     computers,
     plugins,
+    asked: account.model.computersAsked,
   };
 };
 

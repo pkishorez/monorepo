@@ -1,5 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
-import { CircleAlertIcon, InfoIcon } from 'lucide-react';
+import {
+  BotOffIcon,
+  CircleAlertIcon,
+  InfoIcon,
+  MessagesSquareIcon,
+} from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   Activity,
@@ -9,6 +14,14 @@ import {
   Transcript,
 } from '@kestack/web-platform/ui/blocks/chat';
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Empty,
+  EmptyActions,
+  EmptyDescription,
+  EmptyIcon,
+  EmptyTitle,
+} from '@kestack/web-platform/ui/components/empty';
 import { Launcher } from '@kestack/web-platform/ui/components/launcher';
 import type { Fields } from '../../../../../shared/index.js';
 import { type AnyCard, useImmersive } from '../../../../shared/index.js';
@@ -31,15 +44,44 @@ type BodyProps = ViewPropsOf<typeof ChatShape> & {
 
 const keyOf = (line: Line) => line.key;
 
-function Empty({ title }: { readonly title: string }) {
+function Ready({ title }: { readonly title: string }) {
   return (
-    <div className="flex h-full flex-col justify-end gap-1 px-1 pb-4">
-      <p className="text-lede font-medium">Ask about {title}</p>
-      <p className="max-w-prose text-body text-muted-foreground">
+    <Empty className="h-full">
+      <EmptyIcon>
+        <MessagesSquareIcon aria-hidden />
+      </EmptyIcon>
+      <EmptyTitle>Ask about {title}</EmptyTitle>
+      <EmptyDescription>
         It can use {title}’s actions for you, and asks first before it changes
         anything.
-      </p>
-    </div>
+      </EmptyDescription>
+    </Empty>
+  );
+}
+
+function NoAgent({
+  settings,
+  onSettings,
+}: {
+  readonly settings: boolean;
+  readonly onSettings: () => void;
+}) {
+  return (
+    <Empty className="h-full">
+      <EmptyIcon>
+        <BotOffIcon aria-hidden />
+      </EmptyIcon>
+      <EmptyTitle>No agent ready</EmptyTitle>
+      <EmptyDescription>
+        Turn on an agent for one of your Computers
+        {settings ? ', then come back here.' : ' in Connect’s Settings.'}
+      </EmptyDescription>
+      {settings ? (
+        <EmptyActions>
+          <Button onClick={onSettings}>Open Settings</Button>
+        </EmptyActions>
+      ) : null}
+    </Empty>
   );
 }
 
@@ -134,7 +176,7 @@ export function Body(self: BodyProps) {
           running={running}
           onStop={() => send({ _tag: 'Stopped' })}
           sendDisabled={reason !== null || model.choices === null}
-          reason={reason ?? undefined}
+          reason={lines.length === 0 ? undefined : (reason ?? undefined)}
         >
           <ComposerTextarea
             ref={field}
@@ -145,8 +187,13 @@ export function Body(self: BodyProps) {
         </Composer>
       }
     >
-      {lines.length === 0 ? (
-        <Empty title={props.title} />
+      {lines.length === 0 && reason !== null ? (
+        <NoAgent
+          settings={model.settings}
+          onSettings={() => send({ _tag: 'SettingsAsked' })}
+        />
+      ) : lines.length === 0 ? (
+        <Ready title={props.title} />
       ) : (
         <Transcript items={lines} keyOf={keyOf} pinned={pinnedOf(lines)} follow>
           {draw}

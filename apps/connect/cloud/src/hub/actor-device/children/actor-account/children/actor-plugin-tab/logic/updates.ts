@@ -72,6 +72,7 @@ export const shownUpdates: UpdatesOf<typeof PluginTabShape, 'Shown'> = {
     emit: { _tag: 'Filled', fills: false },
   }),
   PageFills: ({ fills }) => ({ emit: { _tag: 'Filled', fills } }),
+  PageAskedSettings: () => ({ emit: { _tag: 'SettingsAsked' } }),
   Reframed: ({ url }) => ({
     state: { _tag: 'Loading', url, heard: false },
     emit: { _tag: 'Filled', fills: false },

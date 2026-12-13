@@ -11,7 +11,7 @@ import { actionText, type CardLoad, type Line } from '../logic/shared/index.js';
 type HeldLine = Extract<Line, { readonly _tag: 'Held' }>;
 
 const CARD_CLASS =
-  'my-2 flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground';
+  'flex flex-col gap-4 rounded-card border border-border bg-card p-4 text-card-foreground';
 
 const DANGER_CLASS = 'border-l-4 border-l-destructive';
 

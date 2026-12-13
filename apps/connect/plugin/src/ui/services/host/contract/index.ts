@@ -17,6 +17,7 @@ import type {
   InstalledPage,
   PhoneDownload,
   PhoneOffers,
+  SettingsPlace,
   SharedLink,
   Touch,
 } from '@kestack/connect-protocol/frame';
@@ -72,4 +73,7 @@ export interface HostService {
   readonly installed: Stream.Stream<InstalledPage | null>;
   readonly checkForUpdate: Effect.Effect<void, HostRefused>;
   readonly updateNow: Effect.Effect<void, HostRefused>;
+  readonly openSettings: (
+    place: SettingsPlace,
+  ) => Effect.Effect<void, HostRefused>;
 }

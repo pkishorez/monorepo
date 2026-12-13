@@ -21,7 +21,7 @@ import type { Control } from '@kestack/kabuki/fake/types';
 import { fakeHere } from './services/here/fake/index.js';
 import { Host } from './services/host/contract/index.js';
 import { fakeAgent, noAgent } from './services/host/fake/index.js';
-import type { AnyDefinition } from '../shared/index.js';
+import type { AnyAction, AnyDefinition } from '../shared/index.js';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import { client } from './client.js';
 import {
@@ -349,6 +349,7 @@ const hostOf = <W extends Connected>(state: State<W>) =>
       offers: Effect.succeed(offers),
       ready: Effect.void,
       setFills: () => Effect.void,
+      openSettings: () => Effect.void,
       feel: () => Effect.void,
       notify: () => Effect.void,
       links: SubscriptionRef.changes(state).pipe(
@@ -450,6 +451,24 @@ const serving = <W extends Connected>(
     };
   });
 
+const typedInput = (
+  definition: AnyDefinition,
+  name: string,
+  input: unknown,
+): Effect.Effect<unknown, string> => {
+  const action = (definition.actions as ReadonlyArray<AnyAction>).find(
+    (each) => each.name === name,
+  );
+  const typed = Schema.Struct(
+    (action?.input ?? {}) as Schema.Struct.Fields,
+  ) as unknown as Schema.Codec<unknown, unknown, never, never>;
+  return Schema.is(typed)(input)
+    ? Effect.succeed(input)
+    : Schema.decodeUnknownEffect(typed)(input).pipe(
+        Effect.mapError(() => `The input for ${name} doesn’t fit it`),
+      );
+};
+
 const agentOf = (definition: AnyDefinition) =>
   Layer.effectContext(
     Effect.gen(function* () {
@@ -458,6 +477,7 @@ const agentOf = (definition: AnyDefinition) =>
       if (hosts._tag === 'None' || transports._tag === 'None')
         return Context.empty() as Context.Context<Host>;
       const host = hosts.value;
+      if (host.agent !== noAgent) return Context.make(Host, host);
       const transport = transports.value;
       const context = Context.make(Transport, transport);
       const actions = client(definition);
@@ -481,7 +501,10 @@ const agentOf = (definition: AnyDefinition) =>
           )[action];
           return call === undefined
             ? Effect.fail(`No action ${action}`)
-            : Effect.provideContext(call(input), context);
+            : Effect.provideContext(
+                Effect.flatMap(typedInput(definition, action, input), call),
+                context,
+              );
         },
       });
       return Context.make(Host, Host.of({ ...host, agent }));

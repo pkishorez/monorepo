@@ -56,6 +56,7 @@ export const ChatShape = Actor.define('Chat', {
     closing: Schema.NullOr(Schema.String),
     cards: Schema.Record(Schema.String, CardLoad),
     refused: Schema.NullOr(Schema.String),
+    settings: Schema.Boolean,
   },
   message: {
     Opened: asked({}, 'Open the chat from the round button'),
@@ -81,6 +82,11 @@ export const ChatShape = Actor.define('Chat', {
       'Approve or decline the change a Card asks for, by its approval id',
     ),
     Stopped: asked({}, 'Stop the turn the agent is running'),
+    SettingsAsked: asked(
+      {},
+      'Open the Hub’s Settings at the Computers, to turn an agent on when none is ready',
+    ),
+    SettingsOffered: {},
     LinkAsked: Link.fields,
     ChoicesKnown: { choices: Schema.Array(ChoicesComputer) },
     ChatsKnown: { chats: Schema.Array(ChatInfo) },

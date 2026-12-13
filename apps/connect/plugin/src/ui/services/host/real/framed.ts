@@ -137,6 +137,8 @@ export const framedHost = (port: Port): Layer.Layer<Host> =>
         offers,
         ready: Effect.ignore(rpc.Ready()),
         setFills: (fills) => Effect.ignore(rpc.SetFills({ fills })),
+        openSettings: (place) =>
+          rpc.OpenSettings({ place }).pipe(Effect.mapError(refusedOf)),
         feel,
         notify: ({ title, body }) =>
           Effect.flatMap(offers, (now) =>

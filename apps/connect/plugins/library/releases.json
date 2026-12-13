@@ -23,5 +23,10 @@
     "hash": "6f6815eef1a510dd9febb6719b4cc6bff031949af6bc9ec63ef881992dc58a10",
     "note": "Agent-first: the kit's + opens a Chat, saving a link shows a Card, and summaries use the Computer's first Claude model.",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "0ab5d654249e3771c8abe355d23dbc5472f5063a71524134345893b846b83861",
+    "note": "Chat: tidier spacing, an Open Settings button when no agent is ready, and the fake agent runs what it proposes",
+    "date": "2026-12-13"
   }
 ]

@@ -147,6 +147,8 @@ const hear =
         return self.send({ _tag: 'PageFills', fills: event.fills });
       case 'Updated':
         return self.send({ _tag: 'Reframed', url: event.url });
+      case 'SettingsAsked':
+        return self.send({ _tag: 'PageAskedSettings' });
     }
   };
 

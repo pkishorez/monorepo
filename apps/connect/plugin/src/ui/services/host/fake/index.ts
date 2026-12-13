@@ -7,6 +7,7 @@ import {
   type Insets,
   type PhoneDownload,
   type PhoneOffers,
+  type SettingsPlace,
   type SharedLink,
   type Touch,
   zeroInsets,
@@ -79,6 +80,7 @@ export const fakeHost = (
   const fills: Array<boolean> = [];
   const removed: Array<string> = [];
   const asked: Array<'check' | 'update'> = [];
+  const settings: Array<SettingsPlace> = [];
   let readyCount = 0;
   let shared = 0;
 
@@ -90,6 +92,7 @@ export const fakeHost = (
       fills,
       removed,
       asked,
+      settings,
       setInstalled: (installed) =>
         SubscriptionRef.update(state, (now) => ({ ...now, installed })),
       readied: () => readyCount,
@@ -125,6 +128,7 @@ export const fakeHost = (
           readyCount += 1;
         }),
         setFills: (value) => Effect.sync(() => void fills.push(value)),
+        openSettings: (place) => Effect.sync(() => void settings.push(place)),
         feel: (touch) => Effect.sync(() => void felt.push(touch)),
         notify: (note) => Effect.sync(() => void notified.push(note)),
         links: Stream.suspend(() => {
@@ -187,6 +191,7 @@ export interface FakeHost {
   readonly setDownload: (download: PhoneDownload) => Effect.Effect<void>;
   readonly removed: ReadonlyArray<string>;
   readonly asked: ReadonlyArray<'check' | 'update'>;
+  readonly settings: ReadonlyArray<SettingsPlace>;
   readonly setInstalled: (
     installed: InstalledPage | null,
   ) => Effect.Effect<void>;

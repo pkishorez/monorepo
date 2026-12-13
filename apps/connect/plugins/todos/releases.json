@@ -23,5 +23,10 @@
     "hash": "d8b1ccc942753d1165c4b22d7d88255f57fc72bd9c893f51dedf422078b67410",
     "note": "Agent-first: the kit's + opens a Chat that adds to-dos; removing one shows a Card with the to-do.",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "dd23417cfdb8c0d39eeb3c41458b59a1bbbdc3c01d5aa1550ce8bd140df34c8f",
+    "note": "Chat: tidier spacing, an Open Settings button when no agent is ready, and the fake agent runs what it proposes",
+    "date": "2026-12-13"
   }
 ]

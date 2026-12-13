@@ -18,6 +18,7 @@ export const SettingsShape = Actor.define('Settings', {
     ...People,
     computers: Schema.Array(Computer),
     plugins: Schema.Array(Plugin),
+    asked: Schema.Finite,
   },
   model: {
     account: Schema.String,

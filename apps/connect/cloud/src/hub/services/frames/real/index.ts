@@ -155,6 +155,8 @@ export const framesLayer = Layer.effect(
           Ready: () => Effect.asVoid(emit(at, { _tag: 'Ready' })),
           SetFills: ({ fills }) =>
             Effect.asVoid(emit(at, { _tag: 'Fills', fills })),
+          OpenSettings: ({ place }) =>
+            Effect.asVoid(emit(at, { _tag: 'SettingsAsked', place })),
           Feel: ({ touch }) => phone.feel(touch),
           Notify: ({ title, body }) => phone.notify(at, { title, body }),
           Download: (input) => phone.download(at, input),

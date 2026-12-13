@@ -40,6 +40,7 @@ const makeHub = (initial: HostState) => {
     RemoveDownload: () => Effect.void,
     CheckForUpdate: () => Effect.void,
     UpdateNow: () => Effect.void,
+    OpenSettings: () => Effect.void,
     Fetch: () => Stream.fail(new HostRefused({ why: 'none' })),
     TakeLink: ({ id }) =>
       Effect.andThen(

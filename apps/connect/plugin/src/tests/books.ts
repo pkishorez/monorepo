@@ -28,7 +28,7 @@ export const addBook = Action.mutation('add_book', {
 });
 
 export const removeBook = Action.mutation('remove_book', {
-  for: 'rpc',
+  about: 'Remove a book from the shelf.',
   risk: 'danger',
   input: { id: Schema.String },
   output: Schema.Struct({ removed: Schema.String }),
@@ -36,7 +36,7 @@ export const removeBook = Action.mutation('remove_book', {
 });
 
 export const markRead = Action.mutation('mark_read', {
-  for: 'rpc',
+  about: 'Mark a book as read.',
   risk: 'warning',
   input: { id: Schema.String.annotate({ title: 'Book' }) },
   output: Book,

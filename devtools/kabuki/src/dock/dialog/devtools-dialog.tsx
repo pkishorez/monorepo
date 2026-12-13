@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Network } from 'lucide-react';
-import { useIsMobile } from '../../shared/index.ts';
+import { CLEAR_OF_LAUNCHER, useIsMobile } from '../../shared/index.ts';
 import { cn } from '@kestack/web-platform/ui/foundations';
 
 export function DevtoolsDialog({
@@ -101,6 +101,7 @@ export function DevtoolsDialog({
           ref={button}
           className={cn(
             'bg-background fixed right-3 bottom-[9px] z-50 flex h-9 items-center rounded-md border transition-shadow duration-150',
+            CLEAR_OF_LAUNCHER,
             !open &&
               'shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_16px_-4px_rgb(0_0_0/0.12)]',
           )}

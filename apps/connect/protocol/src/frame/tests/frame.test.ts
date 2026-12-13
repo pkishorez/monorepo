@@ -153,6 +153,7 @@ describe('what the Hub and a framed app say to each other', () => {
       'Fetch',
       'CheckForUpdate',
       'UpdateNow',
+      'OpenSettings',
       'AgentChoices',
       'AgentChats',
       'AgentStart',

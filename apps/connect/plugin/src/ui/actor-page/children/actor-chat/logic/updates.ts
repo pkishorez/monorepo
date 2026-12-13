@@ -1,5 +1,5 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { cancel, respond, send, start } from './commands.js';
+import { cancel, openSettings, respond, send, start } from './commands.js';
 import {
   changedModelOf,
   type ChatShape,
@@ -29,6 +29,7 @@ export const init: InitOf<typeof ChatShape> = () => ({
     closing: null,
     cards: {},
     refused: null,
+    settings: false,
   },
 });
 
@@ -107,6 +108,9 @@ export const updates: UpdatesOf<typeof ChatShape> = {
     self.model.current === null || !runningOf(self)
       ? {}
       : { command: cancel(self.model.current) },
+  SettingsAsked: (_, { model }) =>
+    model.settings ? { model: { open: false }, command: openSettings({}) } : {},
+  SettingsOffered: () => ({ model: { settings: true } }),
   LinkAsked: ({ computer, chat }, { model }) => ({
     model: {
       ...opened({ computer, chat }),

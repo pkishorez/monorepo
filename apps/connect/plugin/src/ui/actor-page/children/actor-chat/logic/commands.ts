@@ -82,3 +82,14 @@ export const cancel = Command.make('cancel', {
   run: (input) =>
     Effect.flatMap(Host, ({ agent }) => Effect.ignore(agent.cancel(input))),
 });
+
+export const openSettings = Command.make('openSettings', {
+  args: Schema.Struct({}),
+  run: () =>
+    Effect.flatMap(Host, (host) =>
+      host.openSettings('computers').pipe(
+        Effect.as(undefined),
+        Effect.catch((error) => Effect.succeed(refusedOf(error))),
+      ),
+    ),
+});

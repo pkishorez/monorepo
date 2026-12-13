@@ -60,20 +60,32 @@ const isHeldMutation = (action: AnyAction) =>
   action._tag === 'Action' &&
   action.kind === 'mutation' &&
   action.risk !== 'safe' &&
-  action.for !== 'mcp';
+  action.for === 'both';
 
 const isQuery = (action: AnyAction) =>
-  action._tag === 'Action' && action.kind === 'query';
+  action._tag === 'Action' && action.kind === 'query' && action.for !== 'rpc';
 
 const words = (text: string) => text.match(/\S+\s*/g) ?? [];
 
 const firstSentence = (text: string) =>
   /^[^.!?]*[.!?]?/.exec(text)?.[0] ?? text;
 
-const resultText = (result: unknown) =>
-  result === undefined || result === null
-    ? 'It is done.'
-    : `It is done: ${valueText(result)}`;
+const NAMES = ['title', 'topic', 'name'] as const;
+
+const nameOf = (result: object): string | null => {
+  for (const key of NAMES) {
+    const value = (result as Record<string, unknown>)[key];
+    if (typeof value === 'string' && value !== '') return value;
+  }
+  return null;
+};
+
+const resultText = (result: unknown) => {
+  if (result === undefined || result === null) return 'It is done.';
+  if (typeof result !== 'object') return `It is done: ${valueText(result)}`;
+  const name = nameOf(result);
+  return name === null ? 'It is done.' : `Done: “${name}”.`;
+};
 
 export const fakeAgent = (
   options: FakeAgentOptions,
@@ -142,7 +154,9 @@ export const fakeAgent = (
           state: 'running',
           at: yield* now,
         });
-        const outcome = yield* Effect.result(work);
+        const outcome = yield* Effect.result(
+          Effect.catchDefect(work, (defect) => Effect.fail(defect)),
+        );
         yield* add(kept, {
           _tag: 'ToolUse',
           call,

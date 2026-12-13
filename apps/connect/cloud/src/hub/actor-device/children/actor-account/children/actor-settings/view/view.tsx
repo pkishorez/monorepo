@@ -67,6 +67,8 @@ const ICONS: Record<Place, typeof MonitorIcon> = {
 const COLUMN_CLASS =
   'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))] @3xl/page:px-8';
 
+const HEADER_COLUMN_CLASS = 'mx-auto w-full max-w-3xl @3xl/page:px-4';
+
 function Scrolled({ children }: { readonly children: ReactNode }) {
   return (
     <div className="h-full overflow-y-auto overscroll-contain">
@@ -164,9 +166,11 @@ function Wide({ self }: { readonly self: Self }) {
         aria-label={placeTitleOf(place)}
         className="relative flex min-w-0 flex-1 flex-col"
       >
-        <Header>
-          <HeaderTitle>{placeTitleOf(place)}</HeaderTitle>
-        </Header>
+        <div className={HEADER_COLUMN_CLASS}>
+          <Header>
+            <HeaderTitle>{placeTitleOf(place)}</HeaderTitle>
+          </Header>
+        </div>
         <div className="relative min-h-0 flex-1">
           <StackHost value={host}>
             <PlaceBody self={self} place={place} />

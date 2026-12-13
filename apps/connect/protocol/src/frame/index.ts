@@ -35,6 +35,7 @@ export {
   noPhone,
   PhoneDownload,
   PhoneOffers,
+  SettingsPlace,
   SharedLink,
   Touch,
   zeroInsets,

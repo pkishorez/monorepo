@@ -127,6 +127,7 @@ const hubOf = (
     RemoveDownload: () => Effect.void,
     CheckForUpdate: () => Effect.void,
     UpdateNow: () => Effect.void,
+    OpenSettings: () => Effect.void,
     TakeLink: () => Effect.void,
     Fetch: ({ method, path, headers, body }) =>
       Stream.unwrap(

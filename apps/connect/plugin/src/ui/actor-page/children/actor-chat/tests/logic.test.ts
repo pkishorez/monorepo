@@ -315,3 +315,13 @@ describe('a Chat', () => {
     ).toBe(false);
   });
 });
+
+describe('Settings, when no agent is ready', () => {
+  it('opens the Hub’s Settings and closes the chat, only where Connect offers it', () => {
+    expect(on('SettingsAsked', {}, { open: true })).toEqual({});
+    const asked = on('SettingsAsked', {}, { open: true, settings: true });
+    expect(asked.model).toEqual({ open: false });
+    expect(asked.command).toBeDefined();
+    expect(on('SettingsOffered', {})).toEqual({ model: { settings: true } });
+  });
+});

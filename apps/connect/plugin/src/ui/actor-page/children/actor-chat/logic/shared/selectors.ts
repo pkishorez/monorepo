@@ -398,6 +398,6 @@ export const listedOf = (data: Seen): ReadonlyArray<Listed> =>
 export const reasonOf = (data: Seen): string | null => {
   if (data.model.choices === null) return null;
   return choiceOf(data) === null
-    ? 'No Computer has an agent ready. Turn one on in Settings.'
+    ? 'No agent ready. Turn one on in Settings.'
     : null;
 };

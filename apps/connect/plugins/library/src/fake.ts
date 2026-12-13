@@ -374,4 +374,7 @@ const address = Fake.make({
   layer: (state) => fakeAddress(state),
 });
 
-export const world = FakeWorld.make([connect, device, address], { stories });
+export const world = fakeConnect.withAgent(
+  LibraryPlugin,
+  FakeWorld.make([connect, device, address], { stories }),
+);

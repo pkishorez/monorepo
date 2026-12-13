@@ -21,7 +21,7 @@ export const CONTENT_CLASS = cn(
 );
 
 export const HEAD_CLASS =
-  'relative flex h-14 shrink-0 touch-pan-x items-center gap-1 pr-14 pl-2';
+  'relative flex h-14 shrink-0 touch-pan-x items-center gap-1 pr-14 pl-1.5';
 
 export const HEAD_SLOT_CLASS = 'flex min-w-0 flex-1 items-center gap-1';
 

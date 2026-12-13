@@ -607,4 +607,7 @@ export const connect = Fake.make({
     ),
 });
 
-export const world = FakeWorld.make([connect], { stories });
+export const world = fakeConnect.withAgent(
+  ExplainerPlugin,
+  FakeWorld.make([connect], { stories }),
+);

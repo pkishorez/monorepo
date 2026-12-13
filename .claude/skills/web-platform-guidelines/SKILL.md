@@ -70,14 +70,16 @@ Reach for one of these before drawing a new one. Sketch it in these words
 first, and agree on the sketch before any code.
 
 **A list.** Rows open a Stack. The most common action on a row is a button in
-sight and a swipe to the right; the rest are its Context menu. Adding is a "+"
-in the header or the Dock: the round button at the bottom right is the
-Launcher's.
+sight and a swipe to the right; the rest are its Context menu. In a Connect
+App, adding happens through the Launcher's chat: its "+" opens the agent,
+which proposes the new thing as a Card the User approves, so the header and
+the Dock hold no "+" of their own. Elsewhere, adding is a "+" in the header
+or the Dock, never a round button at the bottom right.
 
 ```
 Library   tabs: Up next | Vault
   row     tap → stack Item · Done button, swipe right = Done · hold = actions
-  +       → dialog Add
+  +       → Launcher chat "Save this link" → Card · Approve
   Delete  → drawer "Delete this for good?"
   Done    → toast "Done, in the Vault" · Move to folder · Undo
 ```

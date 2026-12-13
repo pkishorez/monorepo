@@ -33,6 +33,8 @@ export const workersOf = (loaders: Loaders): WorkersOf<typeof ChatShape> => ({
     run: (self) =>
       Effect.gen(function* () {
         const here = yield* Here;
+        const { framed } = yield* Host;
+        if (framed) yield* self.send({ _tag: 'SettingsOffered' });
         const asked = yield* here.chatAsked;
         if (asked !== null) yield* self.send({ _tag: 'LinkAsked', ...asked });
       }),

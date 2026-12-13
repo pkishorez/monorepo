@@ -1,5 +1,5 @@
 export const USER_CLASS =
-  'ml-auto w-fit max-w-[min(80%,36rem)] rounded-[2rem] bg-foreground/7 px-5 py-3 text-body text-pretty wrap-anywhere whitespace-pre-wrap @xl/transcript:px-7 @xl/transcript:py-5';
+  'ml-auto w-fit max-w-[min(85%,36rem)] rounded-3xl bg-foreground/7 px-4 py-2.5 text-body text-pretty wrap-anywhere whitespace-pre-wrap @xl/transcript:px-5 @xl/transcript:py-3';
 
 export const REPLY_CLASS = 'flex max-w-[44rem] min-w-0 flex-col gap-3';
 

@@ -67,5 +67,6 @@ export const standaloneHost = (onReady?: () => void): Layer.Layer<Host> =>
       installed: Stream.make(null),
       checkForUpdate: notFramed,
       updateNow: notFramed,
+      openSettings: () => notFramed,
     }),
   );

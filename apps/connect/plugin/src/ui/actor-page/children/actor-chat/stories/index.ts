@@ -13,6 +13,11 @@ const seen = (chat: Seen) => chat as unknown as Parameters<typeof chipOf>[0];
 const holds = (action: string) => (chat: Seen) =>
   heldOf(seen(chat)).some((held) => held.action === action);
 
+const streamed = (chat: Seen) =>
+  linesOf(seen(chat)).some(
+    (line) => line._tag === 'Reply' && line.text.split(' ').length > 3,
+  );
+
 const answered =
   (approval: string, answer: 'approved' | 'declined') => (chat: Seen) =>
     linesOf(seen(chat)).some(
@@ -40,7 +45,7 @@ export const chatStories = [
     next: [
       story('asks what it can do', {
         steps: [story.send({ _tag: 'Sent', text: 'What can you do here?' })],
-        expect: holds('mark_read'),
+        expect: (chat) => streamed(chat) && holds('mark_read')(chat),
         next: [
           story('approves marking the book read', {
             steps: [

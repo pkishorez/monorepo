@@ -45,6 +45,7 @@ export const Account = AccountShape.build({
       emits: {
         ComputersChosen: () => ({ _tag: 'TabChosen', tab: COMPUTERS_TAB }),
         Filled: ({ fills }, tab) => ({ _tag: 'TabFilled', tab, fills }),
+        SettingsAsked: () => ({ _tag: 'ComputerSettingsAsked' }),
       },
     }),
     settings: Actor.child(Settings, {

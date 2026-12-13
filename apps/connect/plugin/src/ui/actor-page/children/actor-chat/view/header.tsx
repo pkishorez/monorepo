@@ -22,7 +22,8 @@ import {
 
 type Self = ViewPropsOf<typeof ChatShape>;
 
-const CHIP_CLASS = 'min-w-0 max-w-full justify-start gap-1.5 px-2';
+const CHIP_CLASS =
+  'min-w-0 max-w-full justify-start px-2 [&>span:first-child]:min-w-0 [&>span:first-child]:max-w-full';
 
 function AgentChip({ self }: { readonly self: Self }) {
   const chip = chipOf(self);
@@ -47,11 +48,13 @@ function AgentChip({ self }: { readonly self: Self }) {
           />
         }
       >
-        <span className="truncate font-medium">{chip.computer}</span>
+        <span className="max-w-[60%] min-w-0 shrink-0 truncate font-medium">
+          {chip.computer}
+        </span>
         <span aria-hidden className="text-muted-foreground">
           ·
         </span>
-        <span className="truncate text-muted-foreground">
+        <span className="min-w-0 truncate text-muted-foreground">
           {chip.provider} · {chip.model}
         </span>
       </MenuTrigger>
@@ -127,7 +130,7 @@ function ChatsMenu({ self }: { readonly self: Self }) {
 
 export function Header({ self }: { readonly self: Self }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-0.5">
+    <div className="flex min-w-0 flex-1 items-center gap-1">
       <ChatsMenu self={self} />
       <div className="min-w-0 flex-1">
         <AgentChip self={self} />

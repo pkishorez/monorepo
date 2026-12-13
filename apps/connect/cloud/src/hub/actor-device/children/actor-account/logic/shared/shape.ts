@@ -245,6 +245,7 @@ export const AccountShape = Actor.define('Account', {
     chats: Schema.Array(
       Schema.Struct({ plugin: Schema.String, link: Schema.String }),
     ),
+    computersAsked: Schema.Finite,
   }),
   data: {
     computers: ListedComputers.result,
@@ -256,6 +257,7 @@ export const AccountShape = Actor.define('Account', {
   },
   message: {
     TabFilled: { tab: Schema.String, fills: Schema.Boolean },
+    ComputerSettingsAsked: {},
     AttentionHeard: {
       computer: Schema.String,
       attention: Schema.Array(Attention),

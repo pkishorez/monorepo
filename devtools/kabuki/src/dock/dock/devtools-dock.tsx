@@ -15,7 +15,7 @@ import {
   MenuRadioItem,
 } from '@kestack/web-platform/ui/components/menu';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { useIsMobile } from '../../shared/index.ts';
+import { CLEAR_OF_LAUNCHER, useIsMobile } from '../../shared/index.ts';
 
 export type DockLayout = 'full' | 'bottom' | 'side' | 'floating';
 
@@ -247,6 +247,7 @@ export function DevtoolsDock({
           ref={button}
           className={cn(
             'bg-background fixed right-3 bottom-[9px] z-50 flex h-9 items-center rounded-md border transition-shadow duration-150',
+            CLEAR_OF_LAUNCHER,
             !open &&
               'shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_16px_-4px_rgb(0_0_0/0.12)]',
           )}

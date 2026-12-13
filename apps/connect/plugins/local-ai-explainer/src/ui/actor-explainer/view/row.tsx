@@ -9,6 +9,9 @@ import {
   ROW_DATA,
 } from '@kestack/web-platform/ui/blocks/list';
 
+const DIVIDER_CLASS =
+  'before:left-[calc(var(--gutter)+76px)] before:right-(--gutter) lg:before:right-(--gutter)';
+
 export function Row({
   lead,
   title,
@@ -35,7 +38,7 @@ export function Row({
     </>
   );
   return (
-    <ListItem divider="glyph">
+    <ListItem className={DIVIDER_CLASS}>
       {onOpen ? (
         <button
           type="button"

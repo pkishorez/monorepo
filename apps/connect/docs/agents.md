@@ -168,16 +168,17 @@ the Chat.
 **Hub page connection (`HostRpc`)**: the Hub knows which Plugin owns a Frame
 and scopes every call to it, then forwards to the chosen Computer's CLI.
 
-| Method         | Does                                                                 |
-| -------------- | -------------------------------------------------------------------- |
-| `AgentChoices` | Computers in the User's order, each online or not, with its Models   |
-| `AgentChats`   | the 2 newest Chats of this Plugin across online Computers            |
-| `AgentStart`   | start a Chat `{computer, target, model, text}`; streams `ChatEvent`s |
-| `AgentSend`    | continue `{computer, chat, text, model?}`; streams                   |
-| `AgentOpen`    | replay a Chat and follow it live; streams                            |
-| `AgentRespond` | `{computer, chat, approval, approve}`                                |
-| `AgentCancel`  | stop the running turn                                                |
-| `AgentNotes`   | Skill and Learnings, for About                                       |
+| Method         | Does                                                                     |
+| -------------- | ------------------------------------------------------------------------ |
+| `AgentChoices` | Computers in the User's order, each online or not, with its Models       |
+| `AgentChats`   | the 2 newest Chats of this Plugin across online Computers                |
+| `AgentStart`   | start a Chat `{computer, target, model, text}`; streams `ChatEvent`s     |
+| `AgentSend`    | continue `{computer, chat, text, model?}`; streams                       |
+| `AgentOpen`    | replay a Chat and follow it live; streams                                |
+| `AgentRespond` | `{computer, chat, approval, approve}`                                    |
+| `AgentCancel`  | stop the running turn                                                    |
+| `AgentNotes`   | Skill and Learnings, for About                                           |
+| `OpenSettings` | the Hub shows Settings → Computers, from the chat when no agent is ready |
 
 **CLI (forwarded)**: `AgentsApi` in `cli/src/server/rpc/agents` (Providers,
 SetAgent, Models, SetModels, Keys, SetKey, RemoveKey) and `ChatsApi` in

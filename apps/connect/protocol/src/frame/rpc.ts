@@ -178,6 +178,9 @@ export const AgentRespond = Schema.Struct({
 });
 export type AgentRespond = typeof AgentRespond.Type;
 
+export const SettingsPlace = Schema.Literals(['computers']);
+export type SettingsPlace = typeof SettingsPlace.Type;
+
 export const HostRpc = RpcGroup.make(
   Rpc.make('Watch', {
     success: HostState,
@@ -242,6 +245,11 @@ export const HostRpc = RpcGroup.make(
     error: HostRefused,
   }),
   Rpc.make('UpdateNow', {
+    success: Schema.Void,
+    error: HostRefused,
+  }),
+  Rpc.make('OpenSettings', {
+    payload: { place: SettingsPlace },
     success: Schema.Void,
     error: HostRefused,
   }),

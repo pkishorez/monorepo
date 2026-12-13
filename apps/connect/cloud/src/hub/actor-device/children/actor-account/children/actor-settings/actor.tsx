@@ -9,12 +9,13 @@ import {
   ThisDevice,
   ThisDeviceView,
 } from './children/actor-this-device/index.ts';
-import { init, SettingsShape, updates } from './logic/index.ts';
+import { init, SettingsShape, updates, workers } from './logic/index.ts';
 import { Body } from './view/index.ts';
 
 export const Settings = SettingsShape.build({
   init,
   on: updates,
+  workers,
   children: {
     computerList: Actor.child(ComputerList, {
       input: ({ model }) => ({ account: model.account }),
