@@ -36,8 +36,28 @@ export const ForcedSchema = ESchema.make('Forced', {
 
 const forced = table.singleEntity(ForcedSchema).default({ plugins: [] });
 
+export const AgentsOnSchema = ESchema.make('AgentsOn', {
+  providers: Schema.Array(Schema.String),
+}).build();
+
+const agentsOn = table.singleEntity(AgentsOnSchema).default({ providers: [] });
+
+const KeptModel = Schema.Struct({
+  provider: Schema.String,
+  model: Schema.String,
+  effort: Schema.optionalKey(Schema.String),
+});
+
+export const ModelsSchema = ESchema.make('Models', {
+  models: Schema.Array(KeptModel),
+}).build();
+
+const models = table.singleEntity(ModelsSchema).default({ models: [] });
+
 export const keConnectTable = StdTable.make(table, {
   connection,
   authWorker,
   forced,
+  agentsOn,
+  models,
 });

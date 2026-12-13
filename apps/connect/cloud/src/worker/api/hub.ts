@@ -116,6 +116,8 @@ export const hubHandlers = (
         yield* store.computers.remove(user, id);
         if (computer !== null) yield* nudge([computer]);
       }),
+    Reorder: ({ ids }) =>
+      Effect.flatMap(userId, (user) => store.computers.reorder(user, ids)),
     PluginList: () => Effect.flatMap(userId, store.plugins.list),
     AddPlugin: ({ source, computer }) =>
       Effect.gen(function* () {

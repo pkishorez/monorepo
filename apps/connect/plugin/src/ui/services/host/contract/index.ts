@@ -1,6 +1,16 @@
 import { Context } from 'effect';
 import type { Effect, Stream } from 'effect';
 import type {
+  ChatEvent,
+  ChatInfo,
+  ChoicesComputer,
+  Notes,
+} from '@kestack/connect-protocol/agent';
+import type {
+  AgentOfChat,
+  AgentRespond,
+  AgentSend,
+  AgentStart,
   DownloadPiece,
   HostRefused,
   HostState,
@@ -23,7 +33,19 @@ export interface Note {
   readonly body: string;
 }
 
+export interface AgentHost {
+  readonly choices: Effect.Effect<ReadonlyArray<ChoicesComputer>, HostRefused>;
+  readonly chats: Effect.Effect<ReadonlyArray<ChatInfo>, HostRefused>;
+  readonly start: (input: AgentStart) => Stream.Stream<ChatEvent, HostRefused>;
+  readonly send: (input: AgentSend) => Stream.Stream<ChatEvent, HostRefused>;
+  readonly open: (input: AgentOfChat) => Stream.Stream<ChatEvent, HostRefused>;
+  readonly respond: (input: AgentRespond) => Effect.Effect<void, HostRefused>;
+  readonly cancel: (input: AgentOfChat) => Effect.Effect<void, HostRefused>;
+  readonly notes: (computer: string) => Effect.Effect<Notes, HostRefused>;
+}
+
 export interface HostService {
+  readonly agent: AgentHost;
   readonly framed: boolean;
   readonly fetch: DoorFetch;
   readonly page: Effect.Effect<PageAt | null>;

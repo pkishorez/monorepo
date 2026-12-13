@@ -7,6 +7,7 @@ import {
   StatusKind,
 } from '@kestack/connect-protocol/heartbeat';
 import { Runner } from '../../../../../../../services/runner/contract/index.js';
+import { Secrets } from '../../../../../../../services/secrets/contract/index.js';
 import { Store } from '../../../../../../../services/store/contract/index.js';
 
 const Input = Schema.Struct({
@@ -16,6 +17,7 @@ const Input = Schema.Struct({
   minCli: Schema.String,
   checks: Schema.Boolean,
   tables: Schema.NullOr(Schema.String),
+  keys: Schema.Array(Schema.String),
   fresh: Schema.Boolean,
   runner: Schema.NullOr(Kind),
   computer: Schema.String,
@@ -39,7 +41,7 @@ const Place = { port: Schema.Finite, token: Schema.String };
 export const PluginShape = Actor.define('Plugin', {
   description:
     'One Plugin at one Release: prepared, started by its Runner, ready, started again after a crash, or Failed until the User reloads it or what its setup needs is there',
-  requires: [Runner, Store],
+  requires: [Runner, Store, Secrets],
   input: Input,
   props: {
     hostPort: Schema.NullOr(Schema.Finite),

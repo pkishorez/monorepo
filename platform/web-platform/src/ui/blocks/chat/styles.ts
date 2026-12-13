@@ -11,6 +11,11 @@ export const WRITING_DOT_CLASS =
 
 export const WRITING_STAGGER_MS = 160;
 
+export const ACTIVITY_CLASS =
+  'flex h-6 min-w-0 items-center gap-2 text-label text-muted-foreground';
+export const ACTIVITY_DOT_CLASS =
+  'size-1.5 shrink-0 rounded-full bg-muted-foreground motion-safe:animate-pulse';
+
 export const COMPOSER_CLASS =
   "relative shrink-0 bg-background pt-2 pb-[calc(0.5rem+var(--safe-bottom,env(safe-area-inset-bottom)))] @container/composer before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-t before:from-background before:to-transparent before:content-['']";
 

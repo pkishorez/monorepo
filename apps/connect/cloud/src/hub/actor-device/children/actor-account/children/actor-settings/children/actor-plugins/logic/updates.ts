@@ -5,11 +5,11 @@ import {
   writesDismissed,
   writesEnded,
 } from '../../../../../logic/shared/index.ts';
-import { change } from './commands.ts';
-import type { PluginsShape } from './shared/index.ts';
+import { accept, change } from './commands.ts';
+import { type PluginsShape, reviewOf } from './shared/index.ts';
 
 export const init: InitOf<typeof PluginsShape> = ({ account }) => ({
-  model: { account, writes: [] },
+  model: { account, writes: [], reviewing: null },
 });
 
 export const updates: UpdatesOf<typeof PluginsShape> = {
@@ -32,4 +32,19 @@ export const updates: UpdatesOf<typeof PluginsShape> = {
   FailureDismissed: ({ id }, { model }) => ({
     model: { writes: writesDismissed(model.writes, id) },
   }),
+  ReviewChosen: ({ plugin }) => ({ model: { reviewing: plugin } }),
+  ReviewAllowed: (_, self) => {
+    const review = reviewOf(self);
+    return review === null
+      ? { model: { reviewing: null } }
+      : {
+          model: { reviewing: null },
+          command: accept({
+            account: self.model.account,
+            plugin: review.plugin,
+            permissions: review.permissions,
+          }),
+        };
+  },
+  ReviewLeft: () => ({ model: { reviewing: null } }),
 };

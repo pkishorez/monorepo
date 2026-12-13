@@ -106,7 +106,39 @@ export const layer = (
               Effect.mapError(failed('The forced updates cannot be kept')),
             ),
         );
+      const single = <A>(
+        what: string,
+        read: Effect.Effect<A, unknown, never>,
+      ) => Effect.mapError(read, failed(what));
       return Store.of({
+        agentsOn: single(
+          'The Agents turned on cannot be read',
+          keConnectTable.entities.agentsOn.get().pipe(
+            Effect.map(({ value }) => value.providers),
+            Effect.provide(table),
+          ),
+        ),
+        keepAgentsOn: (providers) =>
+          single(
+            'The Agents turned on cannot be kept',
+            keConnectTable.entities.agentsOn
+              .set({ providers: [...providers] })
+              .pipe(Effect.provide(table), Effect.asVoid),
+          ),
+        models: single(
+          'The Models list cannot be read',
+          keConnectTable.entities.models.get().pipe(
+            Effect.map(({ value }) => value.models),
+            Effect.provide(table),
+          ),
+        ),
+        keepModels: (models) =>
+          single(
+            'The Models list cannot be kept',
+            keConnectTable.entities.models
+              .set({ models: models.map((model) => ({ ...model })) })
+              .pipe(Effect.provide(table), Effect.asVoid),
+          ),
         connection: kept,
         claim: ({ owner, cloud, name, startedAt }) =>
           Effect.gen(function* () {

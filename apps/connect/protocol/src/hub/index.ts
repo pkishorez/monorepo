@@ -11,6 +11,7 @@ export {
   PluginOff,
   PluginTaken,
   ReloadFailed,
+  REORDER_MAX,
 } from './hub.js';
 export { NotLocalName, OfficialApp } from '../shared/index.js';
 export {

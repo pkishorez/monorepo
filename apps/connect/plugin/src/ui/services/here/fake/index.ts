@@ -5,6 +5,7 @@ export const fakeHere = (given: Partial<HereService> = {}): Layer.Layer<Here> =>
   Layer.succeed(Here, {
     device: 'phone',
     aboutAsked: Effect.succeed(false),
+    chatAsked: Effect.succeed(null),
     loaded: Stream.concat(
       Stream.make({ version: '1.0.0', update: 'current' as const }),
       Stream.never,

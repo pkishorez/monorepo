@@ -1,3 +1,4 @@
+import { CHAT_QUERY } from '@kestack/connect-protocol/agent';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { PluginTabShape, Standing } from './shape.ts';
 
@@ -23,8 +24,18 @@ const SETTLED: ReadonlyArray<Tab['state']['_tag']> = [
 export const hasSettled = ({ state }: Pick<Tab, 'state'>) =>
   SETTLED.includes(state._tag);
 
-export const framedUrlOf = (tab: Tab) =>
-  tab.state._tag === 'Shown' || isOpen(tab) ? urlOf(tab) : null;
+const withChat = (url: string, chat: string | null) => {
+  if (chat === null) return url;
+  const [path = url, hash] = url.split('#', 2);
+  const query = `${CHAT_QUERY}=${encodeURIComponent(chat)}`;
+  const joined = `${path}${path.includes('?') ? '&' : '?'}${query}`;
+  return hash === undefined ? joined : `${joined}#${hash}`;
+};
+
+export const framedUrlOf = (tab: Tab) => {
+  const url = tab.state._tag === 'Shown' || isOpen(tab) ? urlOf(tab) : null;
+  return url === null ? null : withChat(url, tab.props.chat);
+};
 
 export const brokenOf = ({
   props,

@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import {
   type OfficialApp,
   PluginHash,
+  Permissions,
   PluginName,
   type PluginSource,
 } from '../shared/index.js';
@@ -28,6 +29,7 @@ export const Release = Schema.Struct({
   note: Line,
   builtAt: Schema.NullOr(Schema.Finite),
   from: ReleaseFrom,
+  permissions: Schema.optionalKey(Permissions),
 });
 export type Release = typeof Release.Type;
 
@@ -55,6 +57,9 @@ export const officialAppOf = (release: Release): OfficialApp => ({
   builtAt: release.builtAt,
   version:
     release.from._tag === 'Archive' ? releaseVersion(release.from.hash) : null,
+  ...(release.permissions === undefined
+    ? {}
+    : { permissions: release.permissions }),
 });
 
 export const releaseOf = (list: ReleaseList, name: string): Release | null =>

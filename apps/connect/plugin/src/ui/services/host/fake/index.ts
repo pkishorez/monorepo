@@ -12,13 +12,35 @@ import {
   zeroInsets,
 } from '@kestack/connect-protocol/frame';
 import type { PageAt } from '@kestack/connect-protocol/forward';
-import { type DoorFetch, Host, type Note } from '../contract/index.js';
+import {
+  type AgentHost,
+  type DoorFetch,
+  Host,
+  type Note,
+} from '../contract/index.js';
+
+export { FAKE_MODELS, fakeAgent } from './agent.js';
 
 const noDoor: DoorFetch = async (path) =>
   Response.json(
     { why: `The fake host has no door for ${path}.` },
     { status: 503 },
   );
+
+const noAgentYet = Effect.fail(
+  new HostRefused({ why: 'This fake has no agent' }),
+);
+
+export const noAgent: AgentHost = {
+  choices: Effect.succeed([]),
+  chats: Effect.succeed([]),
+  start: () => Stream.fail(new HostRefused({ why: 'This fake has no agent' })),
+  send: () => Stream.fail(new HostRefused({ why: 'This fake has no agent' })),
+  open: () => Stream.fail(new HostRefused({ why: 'This fake has no agent' })),
+  respond: () => noAgentYet,
+  cancel: () => noAgentYet,
+  notes: () => Effect.succeed({ skill: null, learnings: '' }),
+};
 
 const askedOf = (
   state: SubscriptionRef.SubscriptionRef<HostState>,
@@ -94,6 +116,7 @@ export const fakeHost = (
       Host,
       Host.of({
         framed: options.framed ?? false,
+        agent: options.agent ?? noAgent,
         fetch: options.fetch ?? noDoor,
         page: Effect.succeed(options.page ?? null),
         state: SubscriptionRef.changes(state),
@@ -171,6 +194,7 @@ export interface FakeHost {
 
 export interface FakeHostOptions {
   readonly framed?: boolean;
+  readonly agent?: AgentHost;
   readonly account?: string;
   readonly fetch?: DoorFetch;
   readonly page?: PageAt | null;
@@ -188,3 +212,5 @@ export interface FakeHostOptions {
     readonly length: number;
   }) => Effect.Effect<DownloadPiece, HostRefused>;
 }
+
+export type { FakeAgentComputer, FakeAgentOptions } from './agent.js';

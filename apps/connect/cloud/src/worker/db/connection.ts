@@ -213,6 +213,10 @@ export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
     { reported: Schema.Record(Schema.String, ReportedV11) },
     (v10) => v10,
   )
+  .evolve('v12', { rank: Schema.NullOr(Schema.Finite) }, (v11) => ({
+    ...v11,
+    rank: null,
+  }))
   .build();
 
 export type ConnectionRecord = typeof ConnectionRecord.Type;

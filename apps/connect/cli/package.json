@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",
+    "@kestack/ai-toolkit": "workspace:*",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/connect-plugin": "workspace:*",
     "@kestack/connect-protocol": "workspace:*",

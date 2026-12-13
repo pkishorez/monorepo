@@ -11,11 +11,13 @@ export function OneComputer({
   computer,
   adds,
   onChange,
+  onAdd,
   onDismiss,
 }: {
   readonly computer: ComputerRow;
   readonly adds: ReadonlyArray<Add> | null;
   readonly onChange: (change: Change) => void;
+  readonly onAdd: (plugin: string) => void;
   readonly onDismiss: (id: string) => void;
 }) {
   const { apps, failure } = computer;
@@ -72,14 +74,7 @@ export function OneComputer({
               <AddRow
                 key={row.plugin}
                 row={row}
-                onAdd={(plugin) =>
-                  onChange({
-                    _tag: 'Install',
-                    computer: computer.id,
-                    plugin,
-                    runner: 'process',
-                  })
-                }
+                onAdd={onAdd}
                 onRetry={onChange}
                 onDismiss={onDismiss}
               />

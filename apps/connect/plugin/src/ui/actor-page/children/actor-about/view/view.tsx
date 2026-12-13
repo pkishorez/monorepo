@@ -4,10 +4,15 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { SwitchRow } from '@kestack/web-platform/ui/components/switch';
+import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useFakeMode } from '../../../../shared/index.js';
 import {
   type AboutShape,
   keptRowsOf,
+  type NoteRow,
+  noteRowsOf,
+  readingOf,
   totalOf,
   type VersionRow,
   versionRowOf,
@@ -68,6 +73,73 @@ function Persist({ self }: { readonly self: BodyProps }) {
         </Button>
       }
     />
+  );
+}
+
+const OPENS_ROW =
+  'flex min-h-14 w-full items-center gap-3 py-2 text-left outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] transition-opacity duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-60 disabled:active:opacity-100';
+
+function NoteRowView({
+  row,
+  onOpen,
+}: {
+  readonly row: NoteRow;
+  readonly onOpen: () => void;
+}) {
+  return (
+    <li className="border-b-(length:--hairline) border-border last:border-transparent">
+      <button
+        type="button"
+        disabled={row.text === null}
+        onClick={onOpen}
+        className={OPENS_ROW}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-control">{row.title}</span>
+          <span className="block text-caption text-pretty text-muted-foreground">
+            {row.caption}
+          </span>
+        </span>
+        {row.text !== null && (
+          <ChevronRightIcon
+            aria-hidden
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+        )}
+      </button>
+    </li>
+  );
+}
+
+function Reading({
+  row,
+  onBack,
+}: {
+  readonly row: NoteRow;
+  readonly onBack: () => void;
+}) {
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => back.current?.focus(), []);
+  return (
+    <article aria-labelledby="reading-title" className="flex flex-col pt-1">
+      <Button
+        ref={back}
+        variant="ghost"
+        size="sm"
+        flush="start"
+        className="self-start"
+        onClick={onBack}
+      >
+        <ChevronLeftIcon aria-hidden /> About
+      </Button>
+      <h3 id="reading-title" className="mt-2 text-control font-medium">
+        {row.title}
+      </h3>
+      <p className="text-caption text-muted-foreground">{row.caption}</p>
+      <div className="mt-4 max-w-prose">
+        <Markdown>{row.text ?? ''}</Markdown>
+      </div>
+    </article>
   );
 }
 
@@ -217,6 +289,14 @@ export function Body(self: BodyProps) {
     asked.current = confirming;
   }, [confirming]);
   if (confirming) return <Confirm self={self} />;
+  const reading = readingOf(self);
+  if (reading !== null)
+    return (
+      <Reading
+        row={reading}
+        onBack={() => self.send({ _tag: 'NotesClosed' })}
+      />
+    );
   return (
     <>
       <ul aria-label={`About ${self.props.title}`}>
@@ -230,6 +310,15 @@ export function Body(self: BodyProps) {
           <Row key={row.id} title={row.name} end={row.size} />
         ))}
         <Persist self={self} />
+        {noteRowsOf(self).map((row) => (
+          <NoteRowView
+            key={row.reading}
+            row={row}
+            onOpen={() =>
+              self.send({ _tag: 'NotesOpened', reading: row.reading })
+            }
+          />
+        ))}
         <FakeModeRow />
       </ul>
       <button

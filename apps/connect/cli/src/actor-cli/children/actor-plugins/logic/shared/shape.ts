@@ -9,9 +9,11 @@ import {
   Statuses,
 } from '@kestack/connect-protocol/heartbeat';
 import { Reach } from '@kestack/connect-protocol/package';
+import { Agents } from '../../../../../services/agents/contract/index.js';
 import { Computer } from '../../../../../services/computer/contract/index.js';
 import { Releases } from '../../../../../services/releases/contract/index.js';
 import { Runner } from '../../../../../services/runner/contract/index.js';
+import { Secrets } from '../../../../../services/secrets/contract/index.js';
 import { Store } from '../../../../../services/store/contract/index.js';
 
 const Input = Schema.Struct({
@@ -33,6 +35,7 @@ export const Release = Schema.Struct({
   runs: Schema.optionalKey(Schema.Array(Kind)),
   minCli: Schema.String,
   tables: Schema.NullOr(Schema.String),
+  keys: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 export type Release = typeof Release.Type;
 
@@ -53,7 +56,7 @@ const Counts = Schema.Record(Schema.String, Schema.Finite);
 export const PluginsShape = Actor.define('Plugins', {
   description:
     'Every Plugin this Computer runs: the newest Release of each that keeps its stored data readable, one child per Plugin, and the Host API they tell their Status to',
-  requires: [Runner, Releases, Computer, Store],
+  requires: [Runner, Releases, Computer, Store, Agents, Secrets],
   input: Input,
   props: { runs: Schema.Array(PluginRun), restartsAsked: Counts },
   model: {

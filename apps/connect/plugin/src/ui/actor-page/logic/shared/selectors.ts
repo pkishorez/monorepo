@@ -223,6 +223,11 @@ const placeOf = (data: Data, computer: Listed): Place => {
   };
 };
 
+export const chatTargetOf = (data: Data): string | null =>
+  chosenOf(data)?.id ??
+  placesOf(data).find(({ reachable }) => reachable)?.id ??
+  null;
+
 export const placesOf = (data: Data): ReadonlyArray<Place> =>
   everyOf(data).map((computer) => placeOf(data, computer));
 

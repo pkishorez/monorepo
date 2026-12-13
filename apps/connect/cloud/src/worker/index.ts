@@ -22,7 +22,9 @@ import { cloudTable, storeOver } from './db/index.js';
 import { HUB_LIVE_PATH } from '@kestack/connect-protocol/live';
 import {
   doorOver,
+  hubAgentsOver,
   hubLiveOver,
+  isHubAgentsPath,
   mcpOver,
   nudgeOver,
   restartOver,
@@ -57,6 +59,12 @@ export const serveOver = (options: ServeOptions) => {
     nudge: nudgeOver({ fetch: fetched, now }),
   });
   const hubLive = hubLiveOver({
+    computers: store.computers.list,
+    whoIs: options.whoIs,
+    fetch: fetched,
+    now,
+  });
+  const hubAgents = hubAgentsOver({
     computers: store.computers.list,
     whoIs: options.whoIs,
     fetch: fetched,
@@ -100,6 +108,7 @@ export const serveOver = (options: ServeOptions) => {
           ? Promise.resolve(notFound())
           : door(request, page);
       if (pathname.startsWith(HUB_LIVE_PATH)) return hubLive(request);
+      if (isHubAgentsPath(pathname)) return hubAgents(request);
       if (pathname.startsWith(RELEASES_PATH)) return release(request, pathname);
       return Promise.resolve(
         api(request) ??

@@ -135,6 +135,7 @@ const signedIn = (plugins: Record<string, string>) => ({
   ...Object.fromEntries(
     Object.entries(plugins).map(([key, state]) => [`Plugin ${key}`, state]),
   ),
+  Chats: 'Single',
 });
 
 describe('the Cli in DevTools, on its Fakes', () => {
@@ -191,6 +192,11 @@ describe('the Cli in DevTools, on its Fakes', () => {
             'control',
             'computer',
             'store',
+            'agents',
+            'secrets',
+            'chats',
+            'door',
+            'target',
           ]);
 
           yield* until({ Cli: 'SigningIn' });

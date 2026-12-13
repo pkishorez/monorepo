@@ -97,7 +97,9 @@ export const argsOf = (
   `${dirname(start.file)}:${PACKAGE}:ro`,
   '--volume',
   `${start.data}:${DATA}`,
-  ...Object.values(PluginEnv).flatMap((name) => ['--env', name]),
+  ...[...Object.values(PluginEnv), ...Object.keys(start.env)].flatMap(
+    (name) => ['--env', name],
+  ),
   IMAGE,
   'node',
   `${PACKAGE}/${basename(start.file)}`,
@@ -122,6 +124,7 @@ const envOf = (start: RunnerStart, cloud: string) => ({
   [PluginEnv.connectToken]: start.token,
   [PluginEnv.credential]: start.credential,
   [PluginEnv.cloud]: cloud,
+  ...start.env,
 });
 
 export const dockerRunner = (cloud: string): PluginRunner => ({

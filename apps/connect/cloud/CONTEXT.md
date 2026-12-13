@@ -24,6 +24,14 @@ _Avoid_: Report, poll, ping, health check
 A Computer's `/plugins/<plugin>/live`, forwarded and left open: `/c/<computer>/live` on a Plugin door, and `/rpc/live/<computer>` for the Hub, from its own origin only, which tells of every Plugin. A CLI too old for it is answered 409 `ComputerTooOld` (ADR 0058).
 _Avoid_: event stream, socket
 
+**Hub agents line**:
+A Computer's `AgentsApi` and `ChatsApi`, reached by the Hub at `/rpc/agents/<computer>` and `/rpc/chats/<computer>` (a trailing slash is fine), from its own origin only, signed and forwarded to `/plugins/connect/agents` and `/plugins/connect/chats` with the answer streamed through. Into each `Start`, `Send` and `Respond` the Worker mints a Chat credential, signed with that Computer's Key, naming the User, that Computer, the Plugin and the Target: `Start`'s own `target`, or the `connect-target` header of the call; a Target not the User's is refused 403 `TargetNotYours`, and a credential the caller sent is dropped. A CLI that answers 401 or 404 is too old: 409 `ComputerTooOld`.
+_Avoid_: agents proxy
+
+**Order**:
+The User's order of their Computers, `rank` on each Computer (`connections` v12), set by `Reorder`; the Listing lists ranked Computers first, the rest after. The first Computer's top Model starts every new Chat. Cloud keeps no other agent setting.
+_Avoid_: sort, priority
+
 **Nudge**:
 The signed `POST /plugins/connect/report` Cloud sends the Computers a change in the Plugin list or a run is for, so each sends a Heartbeat now. Waits at most two seconds and fails silently.
 _Avoid_: push, ping
@@ -33,7 +41,7 @@ _Avoid_: push, ping
 _Avoid_: page server, Reach, proxy
 
 **MCP**:
-Streamable HTTP, POST only, at `connect.<zone>/mcp`: every Plugin's tools, named `<plugin>__<tool>`. The caller sends `Authorization: Bearer` with a Credential, which is that Plugin, or the Bot when it is the official `bot` and the Computer that signed it reports its `reach` as `all`; it asks `mayCall` with door `mcp` and shows only the Plugins the caller may call, never Bot itself. A request with an Origin is refused 403 `BrowserRefused`, and it sends no CORS headers. Every tool gets a `computer` argument, the id of one of the User's Computers the Plugin is on, required with more than one, and a `computers` tool lists them. Without `computer` a call goes to the only online one. The Worker strips `computer` and forwards the call to `/plugins/<plugin>/mcp` as one sessionless POST, MCP `2026-07-28`, each request carrying its own metadata, and streams the answer through untouched. It rewrites only `tools/list`, read from JSON or server-sent events, and gives a tool from a Plugin built before Risk its `_meta['connect/risk']` from its hints (ADR 0065). An unknown or offline Computer is a tool error. The Worker answers `initialize` itself (tools only, no list changes),; `tools/list` asks every Plugin with an online Computer at once, waiting five seconds for each. Nothing is kept between requests. The client never gets a session id (ADRs 0045, 0051).
+Streamable HTTP, POST only, at `connect.<zone>/mcp`: every Plugin's tools, named `<plugin>__<tool>`. The caller sends `Authorization: Bearer` with a Credential, which is that Plugin, a Chat credential, which is a Chat that may call only its Plugin on its Target (ADR 0063), or the Bot when it is the official `bot` and the Computer that signed it reports its `reach` as `all`; it asks `mayCall` with door `mcp` and shows only the Plugins the caller may call, never Bot itself. A request with an Origin is refused 403 `BrowserRefused`, and it sends no CORS headers. Every tool gets a `computer` argument, the id of one of the User's Computers the Plugin is on, required with more than one, and a `computers` tool lists them. Without `computer` a call goes to the only online one. The Worker strips `computer` and forwards the call to `/plugins/<plugin>/mcp` as one sessionless POST, MCP `2026-07-28`, each request carrying its own metadata, and streams the answer through untouched. It rewrites only `tools/list`, read from JSON or server-sent events, and gives a tool from a Plugin built before Risk its `_meta['connect/risk']` from its hints (ADR 0065). An unknown or offline Computer is a tool error. The Worker answers `initialize` itself (tools only, no list changes),; `tools/list` asks every Plugin with an online Computer at once, waiting five seconds for each. Nothing is kept between requests. The client never gets a session id (ADRs 0045, 0051).
 _Avoid_: MCP proxy, Reach
 
 **Plugin list**:

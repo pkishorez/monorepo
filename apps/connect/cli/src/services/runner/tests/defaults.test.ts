@@ -19,7 +19,8 @@ const read = (home: string, path: string) =>
 const listed = (home: string, path: string) =>
   readdirSync(join(home, 'plugins', path)).sort();
 
-const move = (home: string) => Effect.runSync(moveDefaults(home));
+const move = (home: string) =>
+  Effect.runSync(moveDefaults(join(home, 'no-cache'))(home));
 
 describe('moving the default Instance’s folder up into its Plugin’s', () => {
   it('moves its data and log up, then removes the empty folder', () => {
@@ -29,6 +30,7 @@ describe('moving the default Instance’s folder up into its Plugin’s', () => 
     expect(move(home)).toEqual({
       moved: ['todos/default/data', 'todos/default/plugin.log'],
       left: [],
+      packages: [],
     });
     expect(listed(home, 'todos')).toEqual(['data', 'plugin.log']);
     expect(read(home, 'todos/data/todos.db')).toBe('rows');
@@ -43,6 +45,7 @@ describe('moving the default Instance’s folder up into its Plugin’s', () => 
     expect(move(home)).toEqual({
       moved: ['todos/default/plugin.log'],
       left: [],
+      packages: [],
     });
     expect(read(home, 'todos/data/todos.db')).toBe('new rows');
     expect(read(home, 'todos/default/data/todos.db')).toBe('old rows');
@@ -56,16 +59,17 @@ describe('moving the default Instance’s folder up into its Plugin’s', () => 
     expect(move(home)).toEqual({
       moved: ['notes/default/data'],
       left: ['todos/work'],
+      packages: [],
     });
     expect(read(home, 'todos/work/data/todos.db')).toBe('work rows');
   });
 
   it('does nothing the second time, or with no Plugins yet', () => {
     const home = folder();
-    expect(move(home)).toEqual({ moved: [], left: [] });
+    expect(move(home)).toEqual({ moved: [], left: [], packages: [] });
     write(home, 'todos/default/data/todos.db', 'rows');
     move(home);
-    expect(move(home)).toEqual({ moved: [], left: [] });
+    expect(move(home)).toEqual({ moved: [], left: [], packages: [] });
     expect(read(home, 'todos/data/todos.db')).toBe('rows');
   });
 });

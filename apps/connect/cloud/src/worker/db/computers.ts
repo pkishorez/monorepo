@@ -37,6 +37,7 @@ export interface Computer {
   readonly statuses: Statuses;
   readonly versions: Readonly<Record<string, string>>;
   readonly runs: ReadonlyArray<Run>;
+  readonly rank: number | null;
 }
 
 const statusesOf = (reported: ConnectionRecord['reported']): Statuses =>
@@ -64,7 +65,20 @@ const computerOf = (record: ConnectionRecord): Computer => ({
   statuses: statusesOf(record.reported),
   versions: versionsOf(record.reported),
   runs: record.plugins,
+  rank: record.rank,
 });
+
+const byRank = (
+  one: { readonly rank: number | null },
+  other: { readonly rank: number | null },
+) =>
+  one.rank === null
+    ? other.rank === null
+      ? 0
+      : 1
+    : other.rank === null
+      ? -1
+      : one.rank - other.rank;
 
 const everyOwnedBy = (userId: string) =>
   Effect.gen(function* () {
@@ -131,6 +145,7 @@ export const report = ({ userId, signInId }: Signer, input: Report) =>
             displayName: null,
             plugins: [],
             turnedOff: [],
+            rank: null,
           })
         : yield* cloudTable.entities.connections.getAndUpdate(
             { id: input.id },
@@ -165,10 +180,27 @@ export const list = (userId: string) =>
     Effect.map((found) =>
       found
         .filter(({ value }) => value.removedAt === null)
-        .map(({ value }) => computerOf(value)),
+        .map(({ value }) => computerOf(value))
+        .toSorted(byRank),
     ),
     Effect.orDie,
   );
+
+export const reorder = (userId: string, ids: ReadonlyArray<string>) =>
+  Effect.gen(function* () {
+    const owned = new Set(
+      (yield* everyOwnedBy(userId))
+        .filter(({ value }) => value.removedAt === null)
+        .map(({ value }) => value.id),
+    );
+    const ranked = [...new Set(ids)].filter((id) => owned.has(id));
+    yield* Effect.forEach(
+      ranked,
+      (id, rank) =>
+        cloudTable.entities.connections.getAndUpdate({ id }, () => ({ rank })),
+      { discard: true },
+    );
+  }).pipe(Effect.orDie);
 
 export const remove = (userId: string, id: string) =>
   Effect.gen(function* () {

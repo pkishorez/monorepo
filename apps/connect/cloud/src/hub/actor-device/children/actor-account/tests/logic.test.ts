@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  attentionKeyOf,
   type Computer,
   type ComputerPlugin,
   currentTabOf,
@@ -12,6 +13,7 @@ import {
   tabKeysOf,
   tabPropsOf,
   titleOf,
+  unreadOf,
   writesChosen,
   writesDismissed,
   writesEnded,
@@ -96,10 +98,21 @@ const account = (
     readonly remembered?: string;
     readonly doors?: ReadonlyArray<string>;
     readonly online?: boolean;
+    readonly chats?: ReadonlyArray<{
+      readonly plugin: string;
+      readonly link: string;
+    }>;
   } = {},
 ) =>
   ({
-    model: { id: 'ada', tab, visited },
+    model: {
+      id: 'ada',
+      tab,
+      visited,
+      attention: [],
+      seen: [],
+      chats: given.chats ?? [],
+    },
     data: {
       computers: { value: given.computers ?? success(rows(computers)) },
       plugins: { value: given.plugins ?? success(rows(LIST)) },
@@ -228,6 +241,34 @@ describe('tabs', () => {
     expect(currentTabOf(account(computers, 'settings', [], remembered))).toBe(
       'settings',
     );
+  });
+
+  it('hands a tab the Chat it was opened at, and no Chat before that', () => {
+    expect(tabPropsOf(account(computers), 'plugin:todos').chat).toBeNull();
+    const linked = account(computers, null, [], {
+      chats: [{ plugin: 'todos', link: 'mac:c1' }],
+    });
+    expect(tabPropsOf(linked, 'plugin:todos').chat).toBe('mac:c1');
+  });
+
+  it('counts a Chat that needs the User as unread until its tab is opened', () => {
+    const waiting = {
+      plugin: 'todos',
+      computer: 'mac',
+      chat: 'c1',
+      why: 'waiting' as const,
+      at: 1,
+    };
+    expect(unreadOf({ attention: [waiting], seen: [] }, 'todos')).toEqual([
+      waiting,
+    ]);
+    expect(
+      unreadOf(
+        { attention: [waiting], seen: [attentionKeyOf(waiting)] },
+        'todos',
+      ),
+    ).toEqual([]);
+    expect(unreadOf({ attention: [waiting], seen: [] }, 'notes')).toEqual([]);
   });
 
   it('hands a tab its title, standing and places', () => {

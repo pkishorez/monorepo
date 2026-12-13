@@ -5,7 +5,7 @@ import { framedHost } from './framed.js';
 import { standaloneHost } from './standalone.js';
 
 export { framedHost } from './framed.js';
-export { standaloneHost } from './standalone.js';
+export { refusingAgent, standaloneHost } from './standalone.js';
 
 export const hostLayer = (
   options: {

@@ -1,12 +1,14 @@
 import type { Effect, Schema } from 'effect';
 import type { ReactNode } from 'react';
 import type { Risk } from '@kestack/connect-protocol/agent';
-import type { Action, AnyDefinition, Fields } from '../shared/index.js';
+import type { Action, AnyDefinition, Fields } from '../../shared/index.js';
+import type { Transport } from './transport.js';
 
 type AnyMutation = Action<string, any, any, any, any>;
 
-export type CardInput<A> =
-  A extends Action<any, infer I, any, any, any>
+export type CardInput<A> = 0 extends 1 & A
+  ? any
+  : A extends Action<any, infer I, any, any, any>
     ? [I] extends [Fields]
       ? Schema.Struct<I>['Type']
       : void
@@ -26,7 +28,10 @@ export interface Card<A extends AnyMutation = AnyMutation, D = unknown> {
   readonly action: A['name'];
   readonly risk: Risk;
   readonly load:
-    | ((input: CardInput<A>, at: CardAt) => Effect.Effect<D, unknown>)
+    | ((
+        input: CardInput<A>,
+        at: CardAt,
+      ) => Effect.Effect<D, unknown, Transport>)
     | undefined;
   readonly render: (props: CardProps<A, D>) => ReactNode;
 }
@@ -39,7 +44,7 @@ function forAction<A extends AnyMutation, D>(
     readonly load: (
       input: CardInput<A>,
       at: CardAt,
-    ) => Effect.Effect<D, unknown>;
+    ) => Effect.Effect<D, unknown, Transport>;
     readonly render: (props: CardProps<A, D>) => ReactNode;
   },
 ): Card<A, D>;
@@ -52,7 +57,10 @@ function forAction<A extends AnyMutation>(
 function forAction(
   action: AnyMutation,
   options: {
-    readonly load?: (input: any, at: CardAt) => Effect.Effect<unknown, unknown>;
+    readonly load?: (
+      input: any,
+      at: CardAt,
+    ) => Effect.Effect<unknown, unknown, Transport>;
     readonly render: (props: any) => ReactNode;
   },
 ): AnyCard {

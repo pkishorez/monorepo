@@ -6,6 +6,7 @@ import {
   list,
   remove as removeComputer,
   rename,
+  reorder,
   report as reported,
   type Run,
   setRun,
@@ -35,6 +36,8 @@ export const storeOver = <E>(table: Layer.Layer<CloudTable, E>) => {
       rename: (userId: string, id: string, displayName: string | null) =>
         over(rename(userId, id, displayName)),
       remove: (userId: string, id: string) => over(removeComputer(userId, id)),
+      reorder: (userId: string, ids: ReadonlyArray<string>) =>
+        over(reorder(userId, ids)),
       setRun: (
         userId: string,
         id: string,

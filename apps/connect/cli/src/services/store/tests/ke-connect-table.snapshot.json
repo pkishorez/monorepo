@@ -10,6 +10,17 @@
   },
   "entities": [
     {
+      "name": "AgentsOn",
+      "kind": "single",
+      "schema": "AgentsOn",
+      "idField": null,
+      "primary": {
+        "pk": [],
+        "sk": []
+      },
+      "accessPatterns": []
+    },
+    {
       "name": "AuthWorker",
       "kind": "single",
       "schema": "AuthWorker",
@@ -35,6 +46,17 @@
       "name": "Forced",
       "kind": "single",
       "schema": "Forced",
+      "idField": null,
+      "primary": {
+        "pk": [],
+        "sk": []
+      },
+      "accessPatterns": []
+    },
+    {
+      "name": "Models",
+      "kind": "single",
+      "schema": "Models",
       "idField": null,
       "primary": {
         "pk": [],
@@ -91,6 +113,30 @@
     }
   ],
   "schemas": [
+    {
+      "identity": "AgentsOn",
+      "kind": "struct",
+      "idField": null,
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "providers",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
     {
       "identity": "AuthWorker",
       "kind": "struct",
@@ -230,6 +276,51 @@
                   "type": "array",
                   "element": {
                     "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "Models",
+      "kind": "struct",
+      "idField": null,
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "models",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "effort",
+                        "optional": true,
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "model",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "provider",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
                   }
                 }
               }

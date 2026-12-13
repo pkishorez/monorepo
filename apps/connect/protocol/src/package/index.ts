@@ -8,7 +8,6 @@ export {
   PackageFiles,
   packageHash,
   PackageTool,
-  Permissions,
   PluginPackage,
   PluginPackageJson,
   SERVER_FILE,
@@ -16,7 +15,7 @@ export {
   UI_CSS_FILE,
   UI_FILE,
 } from './manifest.js';
-export { KeyName, Risk, SKILL_FILE } from '../shared/index.js';
+export { KeyName, Permissions, Risk, SKILL_FILE } from '../shared/index.js';
 export {
   belowMinimum,
   isLocalName,

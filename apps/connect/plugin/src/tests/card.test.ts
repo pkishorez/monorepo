@@ -2,7 +2,7 @@ import { Effect, Redacted, Schema } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Plugin as Server } from '../server/index.ts';
 import { Action } from '../define/index.ts';
-import { Card } from '../ui/index.ts';
+import { Card, Transport } from '../ui/index.ts';
 
 const addNote = Action.mutation('add_note', {
   about: 'Adds a note.',
@@ -36,7 +36,11 @@ describe('a Card', () => {
     });
     expect(
       await Effect.runPromise(
-        loaded.load!({ text: 'milk' }, { computer: 'c1' }),
+        Effect.provideService(
+          loaded.load!({ text: 'milk' }, { computer: 'c1' }),
+          Transport,
+          {} as never,
+        ),
       ),
     ).toBe('c1:milk');
   });

@@ -9,7 +9,7 @@ import {
 import type { Standing } from '../logic/shared/index.ts';
 
 const tab = (standing: Standing) => ({
-  props: { title: 'Library', standing, places: [] },
+  props: { title: 'Library', chat: null, standing, places: [] },
   state: { _tag: 'Finding' } as const,
 });
 
@@ -24,6 +24,21 @@ describe('a plugin tab', () => {
     expect(at({ _tag: 'Failed', url: 'u', why: 'no' })).toBe(true);
     expect(at({ _tag: 'NotInstalled', why: 'no' })).toBe(true);
     expect(at({ _tag: 'Unreachable' })).toBe(true);
+  });
+
+  it('opens its page at the Chat that needs the User, as ?chat=<computer>:<chat>', () => {
+    const shown = (url: string, chat: string | null) =>
+      framedUrlOf({
+        props: { title: 'Notes', chat, standing: 'running', places: [] },
+        state: { _tag: 'Shown', url },
+      });
+    expect(shown('https://notes.test/', null)).toBe('https://notes.test/');
+    expect(shown('https://notes.test/', 'ada-macbook:c1')).toBe(
+      'https://notes.test/?chat=ada-macbook%3Ac1',
+    );
+    expect(shown('https://notes.test/?a=1#top', 'ada-macbook:c1')).toBe(
+      'https://notes.test/?a=1&chat=ada-macbook%3Ac1#top',
+    );
   });
 
   it('opens its page while a Computer runs it', () => {
@@ -58,11 +73,13 @@ describe('a plugin tab', () => {
       place('mini', true, null),
     ];
     expect(
-      brokenOf({ props: { title: 'Library', standing: 'failed', places } }),
+      brokenOf({
+        props: { title: 'Library', chat: null, standing: 'failed', places },
+      }),
     ).toEqual(['mac']);
     expect(
       messageOf({
-        props: { title: 'Library', standing: 'failed', places },
+        props: { title: 'Library', chat: null, standing: 'failed', places },
         state: { _tag: 'Finding' },
       }),
     ).toMatchObject({ text: 'On mac: Install yt-dlp.', offers: 'reload' });

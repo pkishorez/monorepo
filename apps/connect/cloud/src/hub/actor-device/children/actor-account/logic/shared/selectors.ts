@@ -4,6 +4,7 @@ import type {
   PluginStatus,
   StatusTone,
 } from '@kestack/connect-protocol/heartbeat';
+import type { Attention } from '@kestack/connect-protocol/agent';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type AccountShape,
@@ -13,6 +14,7 @@ import {
   COMPUTERS_TAB,
   type Plugin,
   SETTINGS_TAB,
+  type Permissions,
   type Write,
 } from './shape.ts';
 
@@ -235,6 +237,8 @@ export const targetOf = (change: Change) => {
       return `${change.computer}#remove`;
     case 'RemovePlugin':
       return `#remove/${change.plugin}`;
+    case 'Reorder':
+      return '#order';
     default:
       return `${change.computer}/${change.plugin}`;
   }
@@ -305,6 +309,8 @@ export const attemptOf = (change: Change): string => {
       return 'Couldn’t remove this Computer.';
     case 'RemovePlugin':
       return 'Couldn’t remove it.';
+    case 'Reorder':
+      return 'Couldn’t sort your Computers.';
   }
 };
 
@@ -403,6 +409,30 @@ export const currentTabOf = (account: Account): string => {
     : COMPUTERS_TAB;
 };
 
+type Heard = Pick<Account['model'], 'attention' | 'seen'>;
+
+export const attentionKeyOf = ({ computer, chat, why, at }: Attention) =>
+  `${computer}:${chat}:${why}:${at}`;
+
+export const unreadOf = (
+  model: Heard,
+  plugin: string,
+): ReadonlyArray<Attention> =>
+  model.attention.filter(
+    (each) =>
+      each.plugin === plugin && !model.seen.includes(attentionKeyOf(each)),
+  );
+
+export const attendedOf = (account: Account): ReadonlyArray<string> => {
+  const listing = listingOf(account);
+  return listing._tag === 'Listed'
+    ? listing.computers.filter(({ online }) => online).map(({ id }) => id)
+    : [];
+};
+
+export const chatOf = ({ model }: Account, plugin: string): string | null =>
+  model.chats.find((each) => each.plugin === plugin)?.link ?? null;
+
 export const showsOwnScreen = (account: Account) =>
   listingOf(account)._tag !== 'Loading' &&
   !currentTabOf(account).startsWith(PLUGIN_TAB);
@@ -449,6 +479,7 @@ export const tabInputOf = ({ model }: Account, key: string) => ({
 export const tabPropsOf = (account: Account, key: string) => {
   const tab = tabOf(account, key);
   return {
+    chat: chatOf(account, key.slice(PLUGIN_TAB.length)),
     title: tab?.title ?? titled(key.slice(PLUGIN_TAB.length)),
     standing: tab?.standing ?? ('stopped' as const),
     places: (tab?.places ?? []).map(({ id, computer, online, shown }) => ({
@@ -518,3 +549,65 @@ export const soleHandsOf = (account: Account): ReadonlyArray<string> => {
 };
 
 export const soleHandOf = Schema.decodeSync(Hand);
+
+const KEY_TITLES: Readonly<Record<string, string>> = {
+  openrouter: 'OpenRouter',
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  gemini: 'Gemini',
+};
+
+export const keyTitleOf = (name: string): string =>
+  KEY_TITLES[name] ?? titled(name.replace(/_/g, ' '));
+
+export interface AcceptedSet {
+  readonly keys: ReadonlyArray<string>;
+  readonly agents: boolean;
+  readonly files: boolean;
+  readonly network: boolean;
+}
+
+export const permissionLinesOf = (
+  permissions: Permissions,
+): ReadonlyArray<string> => [
+  ...((permissions.keys ?? []).length > 0
+    ? [
+        `Uses these keys: ${(permissions.keys ?? []).map(keyTitleOf).join(', ')}`,
+      ]
+    : []),
+  ...(permissions.agents === true ? ['Runs AI agents on this Computer'] : []),
+  ...(permissions.files === true ? ['Reads and writes files'] : []),
+  ...(permissions.network === true ? ['Uses the network'] : []),
+];
+
+export const moreAskedOf = (
+  permissions: Permissions,
+  accepted: AcceptedSet | null,
+): Permissions => {
+  const keys = (permissions.keys ?? []).filter(
+    (key) => !(accepted?.keys ?? []).includes(key),
+  );
+  return {
+    ...(keys.length > 0 ? { keys } : {}),
+    ...(permissions.agents === true && accepted?.agents !== true
+      ? { agents: true }
+      : {}),
+    ...(permissions.files === true && accepted?.files !== true
+      ? { files: true }
+      : {}),
+    ...(permissions.network === true && accepted?.network !== true
+      ? { network: true }
+      : {}),
+  };
+};
+
+export const acceptedOf = <
+  Row extends AcceptedSet & { readonly plugin: string },
+>(
+  entry: { readonly value: Result<Row> | null } | undefined,
+  plugin: string,
+): AcceptedSet | null =>
+  rowsOf(resultOf(entry)).find((row) => row.plugin === plugin) ?? null;
+
+export const asksForAnything = (permissions: Permissions) =>
+  permissionLinesOf(permissions).length > 0;

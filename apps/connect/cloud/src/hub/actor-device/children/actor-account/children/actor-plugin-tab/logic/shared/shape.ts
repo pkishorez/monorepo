@@ -21,6 +21,7 @@ export const PluginTabShape = Actor.define('PluginTab', {
   input: Schema.Struct({ plugin: Schema.String, account: Schema.String }),
   props: {
     title: Schema.String,
+    chat: Schema.NullOr(Schema.String),
     standing: Standing,
     places: Schema.Array(
       Schema.Struct({

@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { Console, Effect, Option, Schema } from 'effect';
 import { PluginName } from '@kestack/connect-protocol/package';
@@ -13,6 +13,19 @@ import {
 } from '../shared.js';
 
 const isName = Schema.is(PluginName);
+
+const AGENT = 'agent';
+
+export const deleteKeepingAgent = (folder: string) => {
+  if (!existsSync(join(folder, AGENT))) {
+    rmSync(folder, { recursive: true, force: true });
+    return false;
+  }
+  for (const entry of readdirSync(folder))
+    if (entry !== AGENT)
+      rmSync(join(folder, entry), { recursive: true, force: true });
+  return true;
+};
 
 export interface RemoveFlags extends AccountFlags {
   readonly deleteData: boolean;
@@ -57,12 +70,14 @@ export const remove =
           ),
         );
       const sure = yield* confirmed(
-        `Delete ${folder}? ${plugin}'s database and Files on ${own.name} are gone for good`,
+        `Delete ${folder}? ${plugin}'s database and Files on ${own.name} are gone for good; its Chats and learnings in agent/ stay`,
         flags.yes,
       );
       if (!sure) return;
-      yield* Effect.sync(() =>
-        rmSync(folder, { recursive: true, force: true }),
+      const kept = yield* Effect.sync(() => deleteKeepingAgent(folder));
+      yield* Console.log(
+        kept
+          ? `Deleted ${folder}, all but its agent folder`
+          : `Deleted ${folder}`,
       );
-      yield* Console.log(`Deleted ${folder}`);
     });

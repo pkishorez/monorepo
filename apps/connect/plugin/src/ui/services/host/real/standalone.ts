@@ -7,7 +7,7 @@ import {
 } from '@kestack/connect-protocol/frame';
 import { pageOfHost } from '@kestack/connect-protocol/forward';
 import { directFetch } from '../../../shared/index.js';
-import { Host } from '../contract/index.js';
+import { type AgentHost, Host } from '../contract/index.js';
 
 const STANDALONE_STATE: HostState = {
   insets: zeroInsets,
@@ -20,6 +20,25 @@ const notFramed = Effect.fail(
   new HostRefused({ why: 'Not running inside Connect' }),
 );
 
+const notFramedStream = Stream.fail(
+  new HostRefused({ why: 'Agents need Connect: open this app from it' }),
+);
+
+const noAgentHere = Effect.fail(
+  new HostRefused({ why: 'Agents need Connect: open this app from it' }),
+);
+
+export const refusingAgent: AgentHost = {
+  choices: noAgentHere,
+  chats: noAgentHere,
+  start: () => notFramedStream,
+  send: () => notFramedStream,
+  open: () => notFramedStream,
+  respond: () => noAgentHere,
+  cancel: () => noAgentHere,
+  notes: () => noAgentHere,
+};
+
 export const pageHere = () => {
   const host = globalThis.location?.hostname;
   return host === undefined ? null : pageOfHost(host);
@@ -30,6 +49,7 @@ export const standaloneHost = (onReady?: () => void): Layer.Layer<Host> =>
     Host,
     Host.of({
       framed: false,
+      agent: refusingAgent,
       fetch: directFetch,
       page: Effect.sync(() => pageHere()),
       state: Stream.make(STANDALONE_STATE),

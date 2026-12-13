@@ -73,14 +73,18 @@ export const mcpOver = (options: McpOptions) => {
 
   const pluggedFor = (signed: Signed) =>
     Effect.gen(function* () {
+      const computers = yield* store.computers(signed.user);
+      const callable = (plugin: string, computer: string) =>
+        mayCall(signed.caller, { plugin, door: 'mcp', computer });
       const entries = (yield* store.plugins(signed.user)).filter(
         (entry) =>
           entry.name !== BOT &&
-          mayCall(signed.caller, { plugin: entry.name, door: 'mcp' }),
+          computers.some(({ id }) => callable(entry.name, id)),
       );
-      const computers = yield* store.computers(signed.user);
       return entries.map((entry): Plugged => {
-        const on = computers.filter(({ id }) => !entry.off.includes(id));
+        const on = computers.filter(
+          ({ id }) => !entry.off.includes(id) && callable(entry.name, id),
+        );
         return {
           entry,
           computers: on,
@@ -220,19 +224,27 @@ export const mcpOver = (options: McpOptions) => {
             return replied(
               computersAnswer(
                 message.id,
-                (yield* store.computers(signed.user)).map((computer) => ({
-                  id: computer.id,
-                  name: computer.displayName ?? computer.name,
-                  online: reachable(computer),
-                  apps: plugged
-                    .filter(({ spots }) =>
-                      spots.some(({ id }) => id === computer.id),
-                    )
-                    .map(({ entry, computers }) => ({
-                      name: entry.name,
-                      title: titled(computers, entry.name),
-                    })),
-                })),
+                (yield* store.computers(signed.user))
+                  .filter(
+                    (computer) =>
+                      signed.caller._tag !== 'Chat' ||
+                      plugged.some(({ spots }) =>
+                        spots.some(({ id }) => id === computer.id),
+                      ),
+                  )
+                  .map((computer) => ({
+                    id: computer.id,
+                    name: computer.displayName ?? computer.name,
+                    online: reachable(computer),
+                    apps: plugged
+                      .filter(({ spots }) =>
+                        spots.some(({ id }) => id === computer.id),
+                      )
+                      .map(({ entry, computers }) => ({
+                        name: entry.name,
+                        title: titled(computers, entry.name),
+                      })),
+                  })),
               ),
             );
           const split = splitTool(name);

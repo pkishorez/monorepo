@@ -38,6 +38,14 @@ const hashOf = (files: ReadonlyArray<readonly [string, string]>) =>
   );
 
 describe('a release', () => {
+  it('shows the permissions it asks for, and none when it names none', () => {
+    const permissions = { keys: ['openrouter'], agents: true };
+    expect(officialAppOf({ ...archived, permissions }).permissions).toEqual(
+      permissions,
+    );
+    expect(officialAppOf(archived)).not.toHaveProperty('permissions');
+  });
+
   it('tells a Computer where to take an archive from', () => {
     expect(sourceOfRelease(archived)).toEqual({
       _tag: 'Release',

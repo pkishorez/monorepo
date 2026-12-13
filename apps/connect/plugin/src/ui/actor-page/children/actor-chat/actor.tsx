@@ -1,0 +1,34 @@
+import { View } from '@kestack/kabuki/react';
+import type { AnyAction } from '../../../../shared/index.js';
+import type { AnyCard } from '../../../shared/index.js';
+import {
+  ChatShape,
+  init,
+  type Loaders,
+  updates,
+  workersOf,
+} from './logic/index.js';
+import { Body } from './view/index.js';
+
+export const chatOf = (options: {
+  readonly actions: ReadonlyArray<AnyAction>;
+  readonly cards: ReadonlyMap<string, AnyCard>;
+}) => {
+  const { actions, cards } = options;
+  const loaders: Loaders = new Map(
+    [...cards].flatMap(([action, { load }]) =>
+      load === undefined ? [] : [[action, load] as const],
+    ),
+  );
+  const inputs = new Map(actions.map((action) => [action.name, action.input]));
+  const inputOf = (action: string) => inputs.get(action);
+  const Chat = ChatShape.build({
+    init,
+    on: updates,
+    workers: workersOf(loaders),
+  });
+  const ChatView = View.make(Chat, (self) => (
+    <Body {...self} cards={cards} inputOf={inputOf} />
+  ));
+  return { Chat, ChatView };
+};

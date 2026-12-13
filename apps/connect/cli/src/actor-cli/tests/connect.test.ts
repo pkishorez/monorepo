@@ -227,7 +227,11 @@ describe('the Heartbeat', () => {
           saved: ADA,
           answer: answering(plugin('code', 'a')),
           moveFails: 2,
-          moved: { moved: ['code/default/data'], left: ['code/work'] },
+          moved: {
+            moved: ['code/default/data'],
+            left: ['code/work'],
+            packages: [],
+          },
         });
         yield* start(host);
         yield* eventually(() => expect(host.running()).toEqual(['code@a']));

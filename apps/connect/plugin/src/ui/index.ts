@@ -1,5 +1,5 @@
 import { appUrl } from './app-url.js';
-export { Card } from './card.js';
+export { Card } from './shared/index.js';
 import { client } from './client.js';
 import { ui } from './mount.js';
 import { layer } from './store/kit.js';
@@ -48,7 +48,7 @@ export { KeepFailed, KeptFile } from './store/tree/kept/index.js';
 export { fakeConnect } from './fake-connect.js';
 export type { ImmersiveProps } from './shared/index.js';
 export type { Client } from './client.js';
-export type { AnyCard, CardAt, CardInput, CardProps } from './card.js';
+export type { AnyCard, CardAt, CardInput, CardProps } from './shared/index.js';
 export type { PluginUi, MountOptions } from './mount.js';
 export type {
   Answered,

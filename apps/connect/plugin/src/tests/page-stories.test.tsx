@@ -28,7 +28,7 @@ describe.each([
       const report = await Effect.runPromise(
         Effect.scoped(
           Effect.flatMap(Story.headless(Page, world), (stage) =>
-            Story.play(stage, id),
+            Story.play(stage, id, { timeout: 5_000 }),
           ),
         ),
       );

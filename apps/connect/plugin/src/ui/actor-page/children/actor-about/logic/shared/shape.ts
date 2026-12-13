@@ -18,6 +18,18 @@ export const Kept = Schema.Union([
 ]);
 export type Kept = typeof Kept.Type;
 
+export const AgentNotes = Schema.Union([
+  Schema.TaggedStruct('Read', {
+    skill: Schema.NullOr(Schema.String),
+    learnings: Schema.String,
+  }),
+  Schema.TaggedStruct('Unread', { why: Schema.String }),
+]);
+export type AgentNotes = typeof AgentNotes.Type;
+
+export const Reading = Schema.Literals(['skill', 'learnings']);
+export type Reading = typeof Reading.Type;
+
 const asked = (description: string) =>
   Schema.Struct({}).annotate({ description });
 
@@ -34,6 +46,7 @@ export const AboutShape = Actor.define('About', {
     served: Schema.NullOr(Schema.String),
     release: Schema.NullOr(DoorRelease),
     updating: Schema.Array(Schema.String),
+    computer: Schema.NullOr(Schema.String),
   },
   model: {
     confirming: Schema.Boolean,
@@ -43,6 +56,7 @@ export const AboutShape = Actor.define('About', {
     refused: Schema.Boolean,
     now: Schema.NullOr(Schema.Finite),
     exact: Schema.Boolean,
+    reading: Schema.NullOr(Reading),
   },
   data: {
     loaded: {
@@ -53,6 +67,7 @@ export const AboutShape = Actor.define('About', {
     },
     kept: { schema: Kept },
     installed: { schema: Schema.NullOr(InstalledPage) },
+    notes: { schema: Schema.NullOr(AgentNotes), initial: null },
   },
   message: {
     ClearAsked: asked('Ask to clear what this device keeps of the app'),
@@ -70,6 +85,11 @@ export const AboutShape = Actor.define('About', {
     BuiltSwitched: asked(
       'Switch when the app was built between how long ago and the exact date and time',
     ),
+    NotesOpened: Schema.Struct({ reading: Reading }).annotate({
+      description:
+        'Read what the agent knows of the app, its Skill, or what it learned on this Computer, its Learnings',
+    }),
+    NotesClosed: asked('Go back from the Skill or the Learnings'),
     Ticked: { now: Schema.Finite },
     PersistedKnown: { persisted: Schema.NullOr(Schema.Boolean) },
     KeepAnswered: { granted: Schema.Boolean },

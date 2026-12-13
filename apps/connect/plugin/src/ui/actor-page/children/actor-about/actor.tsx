@@ -3,7 +3,15 @@ import { View } from '@kestack/kabuki/react';
 import { Here } from '../../../services/here/contract/index.js';
 import { Host } from '../../../services/host/contract/index.js';
 import { Account } from '../../../shared/index.js';
-import { AboutShape, init, keptOf, updates, workers } from './logic/index.js';
+import {
+  AboutShape,
+  init,
+  keptOf,
+  notesArgsOf,
+  notesOf,
+  updates,
+  workers,
+} from './logic/index.js';
 import { Body } from './view/index.js';
 
 export const About = AboutShape.build({
@@ -34,6 +42,21 @@ export const About = AboutShape.build({
         Effect.flatMap(Host, ({ installed }) =>
           Stream.runForEach(installed, set),
         ),
+    },
+    notes: {
+      args: notesArgsOf,
+      read: ({ args: { computer }, set }) =>
+        computer === null
+          ? set(null)
+          : Effect.flatMap(Host, ({ agent }) =>
+              agent.notes(computer).pipe(
+                Effect.map(notesOf),
+                Effect.catch(({ why }) =>
+                  Effect.succeed({ _tag: 'Unread' as const, why }),
+                ),
+                Effect.flatMap(set),
+              ),
+            ),
     },
   },
 });

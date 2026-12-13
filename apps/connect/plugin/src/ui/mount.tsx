@@ -26,7 +26,6 @@ import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
 import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import type { AnyDefinition } from '../shared/index.js';
-import { type AnyCard, cardsOf } from './card.js';
 import {
   type AppOf,
   pageOf,
@@ -37,10 +36,13 @@ import {
 import { deviceWord, layer as hereLayer } from './services/here/real/index.js';
 import { Host, type HostService } from './services/host/contract/index.js';
 import { hostLayer } from './services/host/real/index.js';
+import { fakeConnect } from './fake-connect.js';
 import { type AnyReplica, type KitGives, kitLayer } from './store/kit.js';
 import { type Device, deviceHere } from './store/tree/tree.js';
 import {
+  type AnyCard,
   applyInsets,
+  cardsOf,
   type FakeMode,
   FakeModeContext,
   type FakeOption,
@@ -378,23 +380,28 @@ const fakeAppOf = View.app as unknown as (
 
 function Faked({
   Page,
-  name,
+  definition,
   fake,
   host,
   startOpen,
   onTurnOff,
 }: {
   readonly Page: PageView;
-  readonly name: string;
+  readonly definition: AnyDefinition;
   readonly fake: FakeOption;
   readonly host: Layer.Layer<Host>;
   readonly startOpen: boolean;
   readonly onTurnOff: () => void;
 }) {
+  const { name } = definition;
   const [hostService, setHostService] = useState<HostService | null>(null);
+  const world = useMemo(
+    () => fakeConnect.withAgent(definition, fake.world),
+    [definition, fake],
+  );
   const App = useMemo(
-    () => fakeAppOf(Page, { name: `${name}:fake`, layer: fake.world.layer }),
-    [Page, name, fake],
+    () => fakeAppOf(Page, { name: `${name}:fake`, layer: world.layer }),
+    [Page, name, world],
   );
   const app = App.useRuntime();
   useEffect(() => {
@@ -423,7 +430,7 @@ function Faked({
       );
     };
   }, [host]);
-  const { Stories, world } = fake;
+  const { Stories } = fake;
   const mode = useMemo<FakeMode>(
     () => ({
       on: true,
@@ -466,18 +473,19 @@ const session = () => {
 };
 
 function Root({
-  name,
+  definition,
   fake,
   host,
   Page,
   real,
 }: {
-  readonly name: string;
+  readonly definition: AnyDefinition;
   readonly fake: FakeOption | undefined;
   readonly host: Layer.Layer<Host>;
   readonly Page: PageView;
   readonly real: ReactNode;
 }) {
+  const { name } = definition;
   const [on, setOn] = useState(
     () => fake !== undefined && session()?.getItem(fakeKeyOf(name)) === 'on',
   );
@@ -510,7 +518,7 @@ function Root({
     return (
       <Faked
         Page={Page}
-        name={name}
+        definition={definition}
         fake={fake}
         host={host}
         startOpen={justTurnedOn}
@@ -566,6 +574,8 @@ export const ui = <
   const own = (options.layer ?? Layer.empty) as Layer.Layer<any>;
   const cards = cardsOf(definition, options.cards ?? []);
   const Page = pageOf({
+    definition,
+    cards,
     title: definition.title,
     shows: options.shows,
     App: App as unknown as ViewOf<AnyActor>,
@@ -582,7 +592,7 @@ export const ui = <
       const root = createRoot(element);
       root.render(
         <Root
-          name={definition.name}
+          definition={definition}
           fake={options.fake}
           host={host}
           Page={Page}

@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import { Detail, StatusKind } from '../shared/index.js';
+import { Detail, ModelChoice, StatusKind } from '../shared/index.js';
 
 export const HOST_PATH = '/rpc';
 
@@ -25,6 +25,10 @@ export const HostApi = RpcGroup.make(
   }),
   Rpc.make('Credential', {
     success: Schema.String,
+    error: UnknownToken,
+  }),
+  Rpc.make('Models', {
+    success: Schema.Array(ModelChoice),
     error: UnknownToken,
   }),
 );

@@ -2,7 +2,9 @@ import { Effect } from 'effect';
 import {
   type Caller,
   pluginCaller,
+  readChatCredential,
   readCredential,
+  verifyChatCredential,
   verifyCredential,
 } from '@kestack/connect-protocol/forward';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
@@ -20,10 +22,44 @@ export const credentialCaller = (
 ): Caller =>
   pluginCaller({ name: entry.name, official: entry.official, reach });
 
+const chatSource =
+  (options: CredentialOptions) =>
+  (bearer: string): Effect.Effect<Signed | null> =>
+    Effect.gen(function* () {
+      const claimed = readChatCredential(bearer);
+      if (claimed === null) return null;
+      const computers = yield* options.computers(claimed.user);
+      const computer = computers.find(({ id }) => id === claimed.computer);
+      if (computer === undefined) return null;
+      const credential = yield* Effect.promise(() =>
+        verifyChatCredential(computer.key, bearer, options.now()),
+      );
+      if (
+        credential === null ||
+        !computers.some(({ id }) => id === credential.target)
+      )
+        return null;
+      const listed = (yield* options.plugins(credential.user)).some(
+        ({ name }) => name === credential.plugin,
+      );
+      return listed
+        ? {
+            user: credential.user,
+            caller: {
+              _tag: 'Chat',
+              plugin: credential.plugin,
+              computer: credential.target,
+            },
+          }
+        : null;
+    });
+
 const credentialSource =
   (options: CredentialOptions) =>
   (bearer: string): Effect.Effect<Signed | null> =>
     Effect.gen(function* () {
+      if (readChatCredential(bearer) !== null)
+        return yield* chatSource(options)(bearer);
       const claimed = readCredential(bearer);
       if (claimed === null) return null;
       const computer = (yield* options.computers(claimed.user)).find(

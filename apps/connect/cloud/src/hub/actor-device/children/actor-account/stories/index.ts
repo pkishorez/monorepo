@@ -15,6 +15,7 @@ import {
 } from '../children/actor-settings/stories/index.ts';
 import { Account } from '../index.ts';
 import {
+  chatOf,
   currentTabOf,
   isFilled,
   linkAppsOf,
@@ -22,6 +23,7 @@ import {
   listingOf,
   pluginTabsOf,
   type Standing,
+  unreadOf,
   waitingLinkOf,
 } from '../logic/shared/index.ts';
 
@@ -79,6 +81,18 @@ const offered =
 const noSheet: Check = (account) => waitingLinkOf(account) === null;
 
 const tab = (id: string) => story.send({ _tag: 'TabChosen', tab: id });
+
+const CHAT = (chat: string) => ({
+  computer: 'Ada-MacBook',
+  plugin: 'notes',
+  chat,
+});
+
+const chatting = (control: 'ChatWaits' | 'ChatEnds', chat: string) =>
+  Story.control('agents', control, CHAT(chat));
+
+const unread = (plugin: string, count: number) => (account: Seen) =>
+  unreadOf(account.model, plugin).length === count;
 
 const listed =
   (...checks: ReadonlyArray<Check>) =>
@@ -327,6 +341,27 @@ export const furnishedStories = [
       showing('plugin:library'),
       standing('plugin:library', 'running'),
     ),
+  }),
+  story('a Chat of Notes on the MacBook waits for approval', {
+    steps: [chatting('ChatWaits', 'c1')],
+    expect: unread('notes', 1),
+    next: [
+      story('opens Notes at that Chat', {
+        steps: [tab('plugin:notes')],
+        expect: (account) =>
+          currentTabOf(account) === 'plugin:notes' &&
+          unread('notes', 0)(account) &&
+          chatOf(account, 'notes') === 'ada-macbook:c1',
+      }),
+      story('the Chat is opened elsewhere', {
+        steps: [Story.control('agents', 'ChatSeen', CHAT('c1'))],
+        expect: unread('notes', 0),
+      }),
+    ],
+  }),
+  story('a Chat of Notes on the MacBook ends while nobody has it open', {
+    steps: [chatting('ChatEnds', 'c2')],
+    expect: unread('notes', 1),
   }),
 ];
 

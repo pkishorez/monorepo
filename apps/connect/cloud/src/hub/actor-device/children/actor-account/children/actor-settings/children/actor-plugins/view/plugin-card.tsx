@@ -1,4 +1,4 @@
-import { EllipsisIcon } from 'lucide-react';
+import { EllipsisIcon, ShieldAlertIcon } from 'lucide-react';
 import { useId } from 'react';
 import {
   List,
@@ -32,10 +32,12 @@ export function PluginCard({
   row,
   onChange,
   onDismiss,
+  onReview,
 }: {
   readonly row: PluginRow;
   readonly onChange: (change: Change) => void;
   readonly onDismiss: (id: string) => void;
+  readonly onReview: () => void;
 }) {
   const heading = useId();
   const removing = useOpened();
@@ -73,6 +75,25 @@ export function PluginCard({
           </MenuContent>
         </Menu>
       </header>
+      {row.uses.length > 0 && (
+        <p className="pb-2 text-caption text-pretty text-muted-foreground">
+          {row.uses.join(' · ')}
+        </p>
+      )}
+      {row.asksMore && (
+        <div className="mb-2 flex items-center gap-3 rounded-lg bg-muted/60 py-1.5 pr-1.5 pl-3">
+          <ShieldAlertIcon
+            aria-hidden
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+          <p className="min-w-0 flex-1 text-label text-pretty">
+            Its update asks to use more.
+          </p>
+          <Button size="sm" variant="secondary" onClick={onReview}>
+            Review
+          </Button>
+        </div>
+      )}
       {failure !== null && (
         <Failure
           className="mb-2"

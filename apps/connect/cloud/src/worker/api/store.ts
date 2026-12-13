@@ -37,6 +37,7 @@ export interface Computer {
   readonly statuses: Statuses;
   readonly versions: Readonly<Record<string, string>>;
   readonly runs: ReadonlyArray<Run>;
+  readonly rank: number | null;
 }
 
 export type Restart = (
@@ -63,6 +64,10 @@ export interface ApiStore {
       displayName: string | null,
     ) => Effect.Effect<boolean>;
     readonly remove: (userId: string, id: string) => Effect.Effect<void>;
+    readonly reorder: (
+      userId: string,
+      ids: ReadonlyArray<string>,
+    ) => Effect.Effect<void>;
     readonly setRun: (
       userId: string,
       id: string,

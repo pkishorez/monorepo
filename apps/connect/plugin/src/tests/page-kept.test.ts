@@ -46,6 +46,7 @@ const emptyShelf = (breaks: Effect.Effect<never, string>) =>
   Server.server(BooksPlugin, {
     handlers: {
       add_book: () => Effect.die('not here'),
+      mark_read: () => Effect.die('not here'),
       remove_book: () => Effect.die('not here'),
       watch_books: () =>
         Stream.concat(Stream.make([]), Stream.orDie(Stream.fromEffect(breaks))),

@@ -8,4 +8,4 @@ export {
   Who,
   Why,
 } from './shape.js';
-export { backoffAfter, refusalsAfterSignOut } from './selectors.js';
+export { backoffAfter, localsOf, refusalsAfterSignOut } from './selectors.js';

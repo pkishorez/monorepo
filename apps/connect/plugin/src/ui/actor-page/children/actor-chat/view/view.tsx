@@ -1,0 +1,157 @@
+import { useCallback, useRef, useState } from 'react';
+import { CircleAlertIcon, InfoIcon } from 'lucide-react';
+import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import {
+  Activity,
+  Composer,
+  ComposerTextarea,
+  Message,
+  Transcript,
+} from '@kestack/web-platform/ui/blocks/chat';
+import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
+import { Launcher } from '@kestack/web-platform/ui/components/launcher';
+import type { Fields } from '../../../../../shared/index.js';
+import { type AnyCard, useImmersive } from '../../../../shared/index.js';
+import {
+  cardLoadOf,
+  type ChatShape,
+  type Line,
+  linesOf,
+  pinnedOf,
+  reasonOf,
+  runningOf,
+} from '../logic/shared/index.js';
+import { Header } from './header.js';
+import { Held } from './held.js';
+
+type BodyProps = ViewPropsOf<typeof ChatShape> & {
+  readonly cards: ReadonlyMap<string, AnyCard>;
+  readonly inputOf: (action: string) => Fields | undefined;
+};
+
+const keyOf = (line: Line) => line.key;
+
+function Empty({ title }: { readonly title: string }) {
+  return (
+    <div className="flex h-full flex-col justify-end gap-1 px-1 pb-4">
+      <p className="text-lede font-medium">Ask about {title}</p>
+      <p className="max-w-prose text-body text-muted-foreground">
+        It can use {title}’s actions for you, and asks first before it changes
+        anything.
+      </p>
+    </div>
+  );
+}
+
+function Said({ line }: { readonly line: Line }) {
+  switch (line._tag) {
+    case 'Said':
+      return <Message from="user">{line.text}</Message>;
+    case 'Reply':
+      return (
+        <Message from="reply">
+          <Markdown>{line.text}</Markdown>
+        </Message>
+      );
+    case 'Doing':
+      return (
+        <Message from="reply">
+          <Activity>{line.text}</Activity>
+        </Message>
+      );
+    case 'Noted':
+      return (
+        <Message from="reply">
+          <p className="flex items-start gap-1.5 text-caption text-muted-foreground">
+            <InfoIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+            {line.text}
+          </p>
+        </Message>
+      );
+    case 'Failed':
+      return (
+        <Message from="reply">
+          <p
+            role="alert"
+            className="flex items-start gap-1.5 text-body text-destructive"
+          >
+            <CircleAlertIcon aria-hidden className="mt-1 size-4 shrink-0" />
+            {line.why}
+          </p>
+        </Message>
+      );
+    case 'Held':
+      return null;
+  }
+}
+
+export function Body(self: BodyProps) {
+  const { model, props, send, cards, inputOf } = self;
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [fills, setFills] = useState(false);
+  useImmersive(model.open && fills);
+  const lines = linesOf(self);
+  const running = runningOf(self);
+  const reason = reasonOf(self);
+  const answering = model.answering;
+  const loads = model.cards;
+  const draw = useCallback(
+    (line: Line) =>
+      line._tag === 'Held' ? (
+        <Message from="reply">
+          <Held
+            line={line}
+            card={cards.get(line.action)}
+            load={cardLoadOf(loads, line.approval)}
+            input={inputOf(line.action)}
+            answering={answering.includes(line.approval)}
+            onAnswer={(approve) =>
+              send({ _tag: 'Answered', approval: line.approval, approve })
+            }
+          />
+        </Message>
+      ) : (
+        <Said line={line} />
+      ),
+    [cards, inputOf, answering, loads, send],
+  );
+  return (
+    <Launcher
+      label={`Chat about ${props.title}`}
+      open={model.open}
+      onOpenChange={(open) => send({ _tag: open ? 'Opened' : 'Closed' })}
+      focusOnOpen={field}
+      onFillsScreen={setFills}
+      header={<Header self={self} />}
+      dock={
+        <Composer
+          onSend={(form) => {
+            const text = String(new FormData(form).get('text') ?? '');
+            if (text.trim() === '') return;
+            form.reset();
+            send({ _tag: 'Sent', text });
+          }}
+          running={running}
+          onStop={() => send({ _tag: 'Stopped' })}
+          sendDisabled={reason !== null || model.choices === null}
+          reason={reason ?? undefined}
+        >
+          <ComposerTextarea
+            ref={field}
+            name="text"
+            placeholder={`Ask about ${props.title}`}
+            aria-label={`Message about ${props.title}`}
+          />
+        </Composer>
+      }
+    >
+      {lines.length === 0 ? (
+        <Empty title={props.title} />
+      ) : (
+        <Transcript items={lines} keyOf={keyOf} pinned={pinnedOf(lines)} follow>
+          {draw}
+        </Transcript>
+      )}
+    </Launcher>
+  );
+}

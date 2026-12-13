@@ -1,4 +1,5 @@
 import { Context, Data, type Effect, type Scope } from 'effect';
+import type { ModelChoice } from '@kestack/connect-protocol/agent';
 import type {
   HostStatus,
   Runner as Kind,
@@ -25,6 +26,7 @@ export class Runner extends Context.Service<
     ) => Effect.Effect<MovedDefaults, MoveFailed>;
     readonly check: (asked: CheckAsked) => Effect.Effect<Checked>;
     readonly begin: (asked: BeginAsked) => Effect.Effect<Begun, MoveFailed>;
+    readonly take: (asked: TakeAsked) => Effect.Effect<string, MoveFailed>;
     readonly runner: (kind: Kind) => PluginRunner;
     readonly port: Effect.Effect<number, StartFailed>;
     readonly host: (
@@ -56,6 +58,11 @@ export interface BeginAsked {
   readonly fresh: boolean;
 }
 
+export interface TakeAsked {
+  readonly home: PluginHome;
+  readonly from: string;
+}
+
 export interface Begun {
   readonly previous: string | null;
   readonly setAside: ReadonlyArray<string>;
@@ -64,6 +71,7 @@ export interface Begun {
 export interface MovedDefaults {
   readonly moved: ReadonlyArray<string>;
   readonly left: ReadonlyArray<string>;
+  readonly packages: ReadonlyArray<string>;
 }
 
 export type Availability =
@@ -88,6 +96,7 @@ export interface RunnerStart {
   readonly token: string;
   readonly credential: string;
   readonly log: string;
+  readonly env: Readonly<Record<string, string>>;
 }
 
 export interface Running {
@@ -107,4 +116,7 @@ export interface HostAnswers {
     status: HostStatus,
   ) => Effect.Effect<void, UnknownToken>;
   readonly credential: (token: string) => Effect.Effect<string, UnknownToken>;
+  readonly models: (
+    token: string,
+  ) => Effect.Effect<ReadonlyArray<ModelChoice>, UnknownToken>;
 }

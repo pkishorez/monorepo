@@ -28,6 +28,7 @@ const routes = (answers: HostAnswers) =>
         SetStatus: ({ status }, { headers }) =>
           answers.setStatus(tokenOf(headers), status),
         Credential: (_, { headers }) => answers.credential(tokenOf(headers)),
+        Models: (_, { headers }) => answers.models(tokenOf(headers)),
       }),
     ),
   );

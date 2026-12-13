@@ -22,6 +22,7 @@ import { TitleButton } from './title.js';
 type BodyProps = ViewPropsOf<typeof PageShape> & {
   readonly about: ReactNode;
   readonly app: ReactNode;
+  readonly chat: ReactNode;
 };
 
 const LEAVES = { duration: 0.12, ease: 'easeOut' } as const;
@@ -173,6 +174,7 @@ export function Body(self: BodyProps) {
         >
           <Stage self={self} />
         </Frame>
+        {self.chat}
       </PageContext>
     </GestureProvider>
   );

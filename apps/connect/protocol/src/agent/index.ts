@@ -46,6 +46,9 @@ export {
   ChatsApi,
   ChatStart,
   CHATS_PATH,
+  HUB_AGENTS_PATH,
+  HUB_CHATS_PATH,
   OfChat,
+  TARGET_HEADER,
 } from './api.js';
 export type { ToolHints } from '../shared/index.js';

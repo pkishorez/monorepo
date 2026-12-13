@@ -1,5 +1,6 @@
 export {
   All,
+  chatTargetOf,
   One,
   givenOf,
   PageShape,

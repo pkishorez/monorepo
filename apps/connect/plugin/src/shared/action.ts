@@ -30,7 +30,12 @@ export interface Action<
   readonly risk: Risk;
   readonly changes: boolean;
   readonly confirm: boolean;
+  readonly example: ExampleOf<I> | undefined;
 }
+
+export type ExampleOf<I> = [I] extends [Fields]
+  ? Schema.Struct<I>['Type']
+  : undefined;
 
 export interface StreamAction<
   Name extends string = string,
@@ -71,8 +76,9 @@ interface ToAgents<F> {
   readonly for?: F;
 }
 
-interface Risky {
+interface Risky<I> {
   readonly risk: Risk;
+  readonly example?: ExampleOf<FieldsOf<I>>;
 }
 
 const fieldsOf = (input: Input | undefined): Fields | undefined =>
@@ -89,6 +95,7 @@ const made = (
   options: Common<Input | undefined, Schema.Top, Schema.Top> & {
     readonly about?: string;
     readonly for?: ActionFor;
+    readonly example?: unknown;
   },
 ): Action => ({
   _tag: 'Action',
@@ -102,6 +109,7 @@ const made = (
   risk,
   changes: kind === 'mutation',
   confirm: risk === 'danger',
+  example: options.example as never,
 });
 
 function query<
@@ -140,7 +148,7 @@ function mutation<
   E extends Schema.Top = typeof Schema.Never,
 >(
   name: Name,
-  options: Common<I, O, E> & RpcOnly & Risky,
+  options: Common<I, O, E> & RpcOnly & Risky<NoInfer<I>>,
 ): Action<Name, FieldsOf<NoInfer<I>>, NoInfer<O>, NoInfer<E>, 'rpc'>;
 function mutation<
   const Name extends string,
@@ -150,7 +158,7 @@ function mutation<
   const F extends 'mcp' | 'both' = 'both',
 >(
   name: Name,
-  options: Common<I, O, E> & ToAgents<F> & Risky,
+  options: Common<I, O, E> & ToAgents<F> & Risky<NoInfer<I>>,
 ): Action<Name, FieldsOf<NoInfer<I>>, NoInfer<O>, NoInfer<E>, NoInfer<F>>;
 function mutation(
   name: string,
@@ -158,6 +166,7 @@ function mutation(
     readonly about?: string;
     readonly for?: ActionFor;
     readonly risk: Risk;
+    readonly example?: unknown;
   },
 ): Action {
   return made(name, 'mutation', options.risk, options);

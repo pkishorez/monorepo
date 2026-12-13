@@ -3,6 +3,7 @@ import {
   RESTART_PATH,
   verifyForward,
 } from '@kestack/connect-protocol/forward';
+import { AGENTS_PATH, CHATS_PATH } from '@kestack/connect-protocol/agent';
 import { LIVE_PATH, REPORT_PATH } from '@kestack/connect-protocol/live';
 
 export interface Refusal {
@@ -29,7 +30,9 @@ export type Door =
   | 'files'
   | 'restart'
   | 'live'
-  | 'report';
+  | 'report'
+  | 'agents'
+  | 'chats';
 
 export interface Asked {
   readonly plugin: string;
@@ -48,6 +51,8 @@ const doorOf = (rest: string): Door | null => {
   if (rest === RESTART_PATH) return 'restart';
   if (rest === LIVE_PATH) return 'live';
   if (rest === REPORT_PATH) return 'report';
+  if (rest === AGENTS_PATH) return 'agents';
+  if (rest === CHATS_PATH) return 'chats';
   return null;
 };
 

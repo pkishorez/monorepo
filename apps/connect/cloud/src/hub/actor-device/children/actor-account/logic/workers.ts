@@ -1,11 +1,13 @@
 import { Effect, Stream } from 'effect';
 import type { SharedLink } from '@kestack/connect-protocol/frame';
 import type { WorkersOf } from '@kestack/kabuki/types';
+import { Agents } from '../../../../services/agents/contract/index.ts';
 import { Network } from '../../../../services/network/contract/index.ts';
 import { Pages } from '../../../../services/pages/contract/index.ts';
 import { Phone } from '../../../../services/phone/contract/index.ts';
 import {
   type AccountShape,
+  attendedOf,
   phonePlansOf,
   PLUGIN_TAB,
   planOf,
@@ -15,6 +17,19 @@ import {
 } from './shared/index.ts';
 
 export const workers: WorkersOf<typeof AccountShape> = {
+  attending: {
+    each: attendedOf,
+    run: (self, computer) =>
+      Effect.gen(function* () {
+        const { model } = yield* self.get;
+        const agents = yield* Agents;
+        yield* Stream.runForEach(
+          agents.attention({ account: model.id, computer }),
+          (attention) =>
+            self.send({ _tag: 'AttentionHeard', computer, attention }),
+        ).pipe(Effect.catch(() => Effect.void));
+      }),
+  },
   tidying: {
     each: phonePlansOf,
     run: (self, key) =>

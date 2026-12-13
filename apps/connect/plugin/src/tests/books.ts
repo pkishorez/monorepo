@@ -35,6 +35,15 @@ export const removeBook = Action.mutation('remove_book', {
   error: NoSuchBook,
 });
 
+export const markRead = Action.mutation('mark_read', {
+  for: 'rpc',
+  risk: 'warning',
+  input: { id: Schema.String.annotate({ title: 'Book' }) },
+  output: Book,
+  error: NoSuchBook,
+  example: { id: 'ada' },
+});
+
 export const watchBooks = Action.stream('watch_books', {
   output: Schema.Array(Book),
 });
@@ -44,7 +53,7 @@ export const BooksPlugin = Plugin.define({
   title: 'Books',
   about: 'Books kept on each Computer.',
   minCli: '0.0.0',
-  actions: [addBook, removeBook, watchBooks],
+  actions: [addBook, markRead, removeBook, watchBooks],
 });
 
 class Shelf extends Context.Service<
@@ -79,6 +88,21 @@ export const booksServer = (start: ReadonlyArray<Book> = []) =>
                 )
               : Effect.fail(new NoSuchBook({ id })),
           ),
+        ),
+      mark_read: ({ id }) =>
+        Effect.flatMap(Shelf, (shelf) =>
+          Effect.flatMap(SubscriptionRef.get(shelf), (books) => {
+            const book = books.find((each) => each.id === id);
+            if (book === undefined) return Effect.fail(new NoSuchBook({ id }));
+            const read = { ...book, read: true };
+            return Effect.as(
+              SubscriptionRef.set(
+                shelf,
+                books.map((each) => (each.id === id ? read : each)),
+              ),
+              read,
+            );
+          }),
         ),
       watch_books: () =>
         Stream.unwrap(Effect.map(Shelf, SubscriptionRef.changes)),

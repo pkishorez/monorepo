@@ -16,6 +16,7 @@ const envOf = (start: RunnerStart, cloud: string) => ({
   [PluginEnv.connectToken]: start.token,
   [PluginEnv.credential]: start.credential,
   [PluginEnv.cloud]: cloud,
+  ...start.env,
 });
 
 export const processRunner = (cloud: string): PluginRunner => ({

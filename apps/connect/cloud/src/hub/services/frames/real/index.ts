@@ -15,19 +15,19 @@ import {
   HostRefused,
   HostRpc,
   type HostState,
-  noAgents,
   type InstalledPage,
 } from '@kestack/connect-protocol/frame';
 import { server as portServer } from '@kestack/rpc-toolkit/rpc/message-port';
+import { Agents } from '../../agents/contract/index.ts';
+import { Cloud } from '../../cloud/contract/index.ts';
 import { type Kept, Pages } from '../../pages/contract/index.ts';
 import { Phone } from '../../phone/contract/index.ts';
 import { type FrameAt, type FrameEvent, Frames } from '../contract/index.ts';
+import { agentHandlers } from './agents.ts';
 import { frameOf } from './elements.ts';
 import { spaceStream } from './space.ts';
 
 const WAITING_MAX = 256;
-
-const AGENTS_AWAY = 'Agents are not in this Hub yet';
 
 const bootOf = Schema.decodeUnknownOption(FrameBoot);
 
@@ -61,6 +61,11 @@ export const framesLayer = Layer.effect(
     const phone = yield* Phone;
     const pages = yield* Pages;
     const local = yield* pages.local;
+    const line = {
+      agents: yield* Agents,
+      cloud: yield* Cloud,
+      targets: new Map<string, string>(),
+    };
     const bus = yield* PubSub.unbounded<{
       readonly at: FrameAt;
       readonly event: FrameEvent;
@@ -123,7 +128,7 @@ export const framesLayer = Layer.effect(
             return yield* new HostRefused({ why });
           });
         const handlers = HostRpc.toLayer({
-          ...noAgents(AGENTS_AWAY),
+          ...agentHandlers(line, at),
           Watch: () =>
             Stream.zipLatestAll(
               spaceStream(frame),

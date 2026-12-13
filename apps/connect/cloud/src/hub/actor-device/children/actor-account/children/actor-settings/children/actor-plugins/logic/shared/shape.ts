@@ -1,17 +1,26 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Cloud } from '../../../../../../../../../services/cloud/contract/index.ts';
+import { Listing } from '../../../../../../../../logic/shared/index.ts';
 import {
+  Accepted,
   Change,
   Computer,
+  Permissions,
   Plugin,
   Write,
 } from '../../../../../../logic/shared/index.ts';
 
+export const Offered = Schema.Struct({
+  name: Schema.String,
+  permissions: Permissions,
+});
+export type Offered = typeof Offered.Type;
+
 export const PluginsShape = Actor.define('Plugins', {
   description:
-    'The Account’s apps, each an official one added from Computers or a folder of the User’s own added with `ke-connect add`, turned on or off on every Computer; remove one',
-  requires: [Cloud],
+    'The Account’s apps, each an official one added from Computers or a folder of the User’s own added with `ke-connect add`, turned on or off on every Computer, with what each may use; review what an update asks to use beyond that; remove one',
+  requires: [Cloud, Listing],
   input: Schema.Struct({ account: Schema.String }),
   props: {
     computers: Schema.Array(Computer),
@@ -20,6 +29,11 @@ export const PluginsShape = Actor.define('Plugins', {
   model: {
     account: Schema.String,
     writes: Schema.Array(Write),
+    reviewing: Schema.NullOr(Schema.String),
+  },
+  data: {
+    offered: { schema: Schema.Array(Offered), initial: [] },
+    accepted: Accepted.result,
   },
   message: {
     ChangeChosen: Schema.Struct({ change: Change }).annotate({
@@ -29,6 +43,17 @@ export const PluginsShape = Actor.define('Plugins', {
     ChangeEnded: { id: Schema.String, reason: Schema.NullOr(Schema.String) },
     FailureDismissed: Schema.Struct({ id: Schema.String }).annotate({
       description: 'Put away why a change failed, by the id of its write',
+    }),
+    ReviewChosen: Schema.Struct({ plugin: Schema.String }).annotate({
+      description:
+        'Look at what an app’s newest Version asks to use beyond what the User allowed it',
+    }),
+    ReviewAllowed: Schema.Struct({}).annotate({
+      description:
+        'Allow the app under review everything its newest Version asks to use',
+    }),
+    ReviewLeft: Schema.Struct({}).annotate({
+      description: 'Close the review without allowing anything more',
     }),
   },
 });

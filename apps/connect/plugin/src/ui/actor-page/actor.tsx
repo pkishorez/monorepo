@@ -5,8 +5,12 @@ import type { ViewOf } from '@kestack/kabuki/react/types';
 import type { AnyActor, Instance } from '@kestack/kabuki/types';
 import { Computers, Picked } from '../shared/index.js';
 import { Saved } from '../shared/index.js';
+import type { AnyAction, AnyDefinition } from '../../shared/index.js';
+import type { AnyCard } from '../shared/index.js';
 import { About, AboutView } from './children/actor-about/index.js';
+import { chatOf } from './children/actor-chat/index.js';
 import {
+  chatTargetOf,
   givenOf,
   initOf,
   PageShape,
@@ -42,8 +46,14 @@ const makePage = (options: {
   readonly title: string;
   readonly shows: Shows;
   readonly App: ViewOf<AnyActor>;
+  readonly definition: AnyDefinition;
+  readonly cards: ReadonlyMap<string, AnyCard>;
 }) => {
   const { App } = options;
+  const { Chat, ChatView } = chatOf({
+    actions: options.definition.actions as ReadonlyArray<AnyAction>,
+    cards: options.cards,
+  });
   const Page = PageShape.build({
     init: initOf(options),
     on: updates,
@@ -60,6 +70,12 @@ const makePage = (options: {
       },
     },
     children: {
+      chat: Actor.child(Chat, {
+        props: (data) => ({
+          title: data.model.title,
+          target: chatTargetOf(data),
+        }),
+      }),
       about: Actor.child(About, {
         while: ({ model }) => model.drawer.tab === 'about',
         props: (data) => ({
@@ -69,6 +85,7 @@ const makePage = (options: {
           served: servedOf(data),
           release: releaseOf(data),
           updating: updatingNamesOf(data),
+          computer: chatTargetOf(data),
         }),
       }),
     },
@@ -95,6 +112,7 @@ const makePage = (options: {
   return View.make(Page, (self) => (
     <Body
       {...self}
+      chat={<ChatView instance={self.children.chat} />}
       about={
         self.children.about === undefined ? null : (
           <AboutView instance={self.children.about} />

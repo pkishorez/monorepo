@@ -143,6 +143,8 @@ describe('a built Plugin', () => {
     expect(css.includes('.text-\\[1\\.625rem\\]\\/8')).toBe(true);
     expect(/@font-face\{font-family:Inter Variable/.test(css)).toBe(true);
     const js = readFileSync(join(out, 'ui.mjs'), 'utf8');
-    expect(js.includes('jsxDEV')).toBe(false);
+    const callsDevelopmentJsx = /\bjsxDEV\)?\(/;
+    expect(callsDevelopmentJsx.test(js)).toBe(false);
+    expect(js.includes('react-jsx-dev-runtime.development')).toBe(false);
   }, 120_000);
 });

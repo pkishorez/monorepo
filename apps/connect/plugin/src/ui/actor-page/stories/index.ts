@@ -5,6 +5,7 @@ import {
   releasedStories,
   updatingStories,
 } from '../children/actor-about/stories/index.js';
+import { chatStories } from '../children/actor-chat/stories/index.js';
 import { lineOf } from '../logic/shared/index.js';
 
 type Page = PageView['actor'];
@@ -84,6 +85,17 @@ export const oneStories = (Page: Page) => {
               steps: [story.send({ _tag: 'DrawerOpened', tab: 'about' })],
               expect: (page) => page.children.about !== undefined,
               next: [
+                story('reads what the agent knows of it', {
+                  steps: [
+                    story.send('about', {
+                      _tag: 'NotesOpened',
+                      reading: 'skill',
+                    }),
+                  ],
+                  expect: (page) =>
+                    page.children.about?.model.reading === 'skill' &&
+                    page.children.about.data?.notes?.value?._tag === 'Read',
+                }),
                 story('asks to clear, then keeps it', {
                   steps: [
                     story.send('about', { _tag: 'ClearAsked' }),
@@ -142,6 +154,10 @@ export const oneStories = (Page: Page) => {
           ],
         }),
       ],
+    }),
+    story('Opens an app to ask its agent', {
+      expect: shows,
+      next: [story.child('chat', chatStories)],
     }),
     story('Opens an app Connect publishes', {
       steps: [

@@ -28,6 +28,12 @@ _Avoid_: header background, notch fill
 The layout every app screen sits in, composed from blocks rather than drawn by one: a `Sidebar` beside its `SidebarContent` from a breakpoint and a drawer below it, a `Page` with its `Header`, and on a phone a `TabBar` at the foot. `examples/shells` shows the usual ones.
 _Avoid_: app shell in prose (the PWA's App Shell is what boots offline), layout, chrome
 
+**Launcher**:
+The round button at the bottom right of a page that grows into a panel and
+shrinks back into itself, as one surface: on the right on a desktop, the
+whole screen on a phone. `components/launcher`.
+_Avoid_: FAB, chat button
+
 **Sidebar Effect**:
 How a narrow screen's Sidebar opens: Overlay, over the page behind a scrim; Push, the page moving aside with it; Reveal, the page sliding off one already beneath; Scale, the page shrinking aside; or Door, the page turning on its edge. Each opens with a swipe right and closes with a swipe left.
 _Avoid_: drawer mode, sidebar mode

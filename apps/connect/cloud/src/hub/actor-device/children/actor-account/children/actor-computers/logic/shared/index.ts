@@ -1,5 +1,6 @@
 export {
   addRowsOf,
+  askingOf,
   computerRowsOf,
   pickedOf,
   screenOf,
@@ -8,6 +9,7 @@ export {
 export { ComputersShape, Release } from './shape.ts';
 export type {
   AddRow,
+  Asking,
   AppRow,
   ComputerRow,
   Failed,

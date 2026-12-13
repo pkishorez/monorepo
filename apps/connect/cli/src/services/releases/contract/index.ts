@@ -33,4 +33,5 @@ export interface Release {
   readonly runs?: ReadonlyArray<Runner>;
   readonly minCli: string;
   readonly tables: string | null;
+  readonly keys?: ReadonlyArray<string>;
 }

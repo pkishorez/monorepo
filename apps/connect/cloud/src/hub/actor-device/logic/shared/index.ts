@@ -1,5 +1,6 @@
 export { backTo, peopleOf, switchingOf } from './selectors.ts';
 export {
+  AcceptedRow,
   ComputerPlugin,
   ComputerRow,
   DeviceShape,

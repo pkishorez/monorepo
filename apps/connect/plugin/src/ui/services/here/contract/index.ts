@@ -14,9 +14,15 @@ export interface Loaded {
 
 export type Device = 'phone' | 'device';
 
+export interface ChatAsked {
+  readonly computer: string;
+  readonly chat: string;
+}
+
 export interface HereService {
   readonly device: Device;
   readonly aboutAsked: Effect.Effect<boolean>;
+  readonly chatAsked: Effect.Effect<ChatAsked | null>;
   readonly loaded: Stream.Stream<Loaded>;
   readonly usage: Effect.Effect<Usage>;
   readonly persisted: Effect.Effect<boolean | null>;

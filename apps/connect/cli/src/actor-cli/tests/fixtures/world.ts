@@ -1,5 +1,14 @@
-import { Deferred, Effect, Layer, Logger, Option, Stream } from 'effect';
+import {
+  Deferred,
+  Effect,
+  Layer,
+  Logger,
+  Option,
+  Stream,
+  SubscriptionRef,
+} from 'effect';
 import { vi } from 'vitest';
+import type { Fake } from '@kestack/kabuki/fake';
 import { Runtime } from '@kestack/kabuki';
 import type {
   PluginRun,
@@ -45,7 +54,12 @@ import {
   SignInFailed,
   type User,
 } from '../../../services/sign-in/contract/index.js';
+import { agents } from '../../../services/agents/fake/index.js';
+import { chats } from '../../../services/chats/fake/index.js';
+import { door } from '../../../services/door/fake/index.js';
+import { secrets } from '../../../services/secrets/fake/index.js';
 import { Store } from '../../../services/store/contract/index.js';
+import { target } from '../../../services/target/fake/index.js';
 import { Cli, type Input, type Settings } from '../../index.js';
 
 export const ADA: User = { id: 'ada', email: 'ada@kestack.test' };
@@ -157,6 +171,10 @@ export const world = (options: WorldOptions = {}) => {
     force: (plugin) => Effect.sync(() => void forced.add(plugin)),
     unforce: (plugin) => Effect.sync(() => void forced.delete(plugin)),
     signInTable: Layer.empty as never,
+    agentsOn: Effect.succeed([]),
+    keepAgentsOn: () => Effect.void,
+    models: Effect.succeed([]),
+    keepModels: () => Effect.void,
   });
 
   const heartbeat = Heartbeat.of({
@@ -280,8 +298,11 @@ export const world = (options: WorldOptions = {}) => {
         moves.push(home);
         return moves.length <= (options.moveFails ?? 0)
           ? Effect.fail(new MoveFailed({ message: 'the disk is busy' }))
-          : Effect.succeed(options.moved ?? { moved: [], left: [] });
+          : Effect.succeed(
+              options.moved ?? { moved: [], left: [], packages: [] },
+            );
       }),
+    take: ({ from }) => Effect.succeed(from),
     check: ({ home, tables }) =>
       Effect.sync(() => {
         const plugin = home.folder.split('/').at(-1) ?? '';
@@ -396,6 +417,11 @@ export const world = (options: WorldOptions = {}) => {
     Layer.succeed(Runner, runner),
     Layer.succeed(Releases, releases),
     Layer.succeed(Computer, computer),
+    fakeLayer(agents),
+    fakeLayer(secrets),
+    fakeLayer(chats),
+    fakeLayer(door),
+    fakeLayer(target),
     Logger.layer(
       [
         Logger.make(({ logLevel, message }) => {
@@ -440,6 +466,13 @@ export const world = (options: WorldOptions = {}) => {
 };
 
 export type World = ReturnType<typeof world>;
+
+const fakeLayer = <S, Out>(fake: Fake<string, S, Out, never, never>) =>
+  Layer.unwrap(
+    Effect.map(SubscriptionRef.make(fake.initial), (state) =>
+      fake.layer(state),
+    ),
+  );
 
 type SettingsGiven = Partial<Omit<Settings, 'tunnel'>> & {
   readonly tunnel?: Partial<Settings['tunnel']>;

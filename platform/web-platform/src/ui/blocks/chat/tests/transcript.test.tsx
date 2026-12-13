@@ -166,6 +166,7 @@ const show = (
   items: ReadonlyArray<Item>,
   props: {
     pinned?: string | null;
+    follow?: boolean;
     hasOlder?: boolean;
     onOlder?: () => unknown;
   } = {},
@@ -218,6 +219,32 @@ describe('Transcript', () => {
     expect(drawn.length).toBeLessThan(20);
     expect(scroller().scrollHeight).toBe(height);
     expect(jump()).not.toBe(null);
+  });
+
+  it('follows a reply that grows while the reader is at the end', () => {
+    const items = itemsOf(0, 50);
+    show(items, { follow: true });
+    show(items, { follow: true });
+    scrollTo(scroller().scrollTop - 4);
+    heights.set('m49', 900);
+    show([...items.slice(0, 49), { id: 'm49', text: 'Longer now' }], {
+      follow: true,
+    });
+    expect(atEnd()).toBe(true);
+  });
+
+  it('stays put while following once the reader scrolls up', () => {
+    const items = itemsOf(0, 50);
+    show(items, { follow: true });
+    show(items, { follow: true });
+    scrollTo(scroller().scrollTop - 300);
+    const shown = topOf('m47');
+    heights.set('m49', 900);
+    show([...items.slice(0, 49), { id: 'm49', text: 'Longer now' }], {
+      follow: true,
+    });
+    expect(topOf('m47')).toBe(shown);
+    expect(atEnd()).toBe(false);
   });
 
   it('never moves as a reply grows at the end', () => {

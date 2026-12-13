@@ -56,6 +56,7 @@ const release = (name: string, version: string | null = '1.0.0'): Release => ({
   title: name.charAt(0).toUpperCase() + name.slice(1),
   about: `About ${name}.`,
   version,
+  permissions: {},
 });
 
 const RELEASES = [release('todos'), release('notes')];
@@ -73,6 +74,7 @@ const self = (
     picked: given.picked ?? null,
     picking: false,
     connecting: false,
+    asking: null,
     writes: given.writes ?? [],
   },
   props: { computers, plugins: LIST, stale: null, email: 'ada@kestack.test' },

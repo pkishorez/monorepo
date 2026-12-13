@@ -44,6 +44,14 @@ export class Store extends Context.Service<
     readonly forced: Effect.Effect<ReadonlyArray<string>, StoreFailed>;
     readonly force: (plugin: string) => Effect.Effect<void, StoreFailed>;
     readonly unforce: (plugin: string) => Effect.Effect<void, StoreFailed>;
+    readonly agentsOn: Effect.Effect<ReadonlyArray<string>, StoreFailed>;
+    readonly keepAgentsOn: (
+      providers: ReadonlyArray<string>,
+    ) => Effect.Effect<void, StoreFailed>;
+    readonly models: Effect.Effect<ReadonlyArray<KeptModel>, StoreFailed>;
+    readonly keepModels: (
+      models: ReadonlyArray<KeptModel>,
+    ) => Effect.Effect<void, StoreFailed>;
     readonly signInTable: SignInTable;
   }
 >()('Cli/service/Store') {}
@@ -58,6 +66,11 @@ export interface KeptConnection {
   readonly owner: Owner;
   readonly cloud: string;
   readonly startedAt: number;
+}
+export interface KeptModel {
+  readonly provider: string;
+  readonly model: string;
+  readonly effort?: string;
 }
 export interface AuthWorker {
   readonly cloud: string;

@@ -191,7 +191,9 @@ export const runner = Fake.make({
     return Layer.succeed(
       Runner,
       Runner.of({
-        moveDefaults: () => Effect.succeed({ moved: [], left: [] }),
+        moveDefaults: () =>
+          Effect.succeed({ moved: [], left: [], packages: [] }),
+        take: ({ from }) => Effect.succeed(from),
         check: ({ home, tables }) =>
           Effect.map(SubscriptionRef.get(state), (now) => {
             const ran = now.ran[pluginOfFolder(home.folder)] ?? NEVER_RAN;

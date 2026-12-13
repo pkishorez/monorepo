@@ -34,9 +34,10 @@ The user says these words and means exactly these things. Use them back.
 | **Watch**        | A video, with more about it, that keeps playing while you browse | Pinned at the top, details under it; swipe down for a mini player | A large page; minimized, a card at the bottom right |
 | **Toast**        | Something happened; perhaps Undo, or one next step               | Above the bottom edge                                             | Bottom right                                        |
 | **Dock**         | The main action of a page, held in sight                         | At the thumb                                                      | At the foot of the page                             |
+| **Launcher**     | A companion to the whole page, such as a chat with its agent     | A round button at the bottom right that grows into the screen     | The same button, growing into a panel on the right  |
 
-In code: `Tabs`, `Drawer`, `Dialog`, `Menu`, `ContextMenu`, `Popover` and
-`Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar`,
+In code: `Tabs`, `Drawer`, `Dialog`, `Menu`, `ContextMenu`, `Popover`,
+`Launcher` and `Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar`,
 `List` and `Watch` are `ui/blocks/*`; a Connect App's Page is `PageShell`, with its Dock,
 and its Stack is `PageStack`, both from `@kestack/connect-plugin/ui`.
 
@@ -55,6 +56,11 @@ Ask in this order and stop at the first yes.
 8. Can it not be undone? **Drawer** that asks, its button repeating the verb:
    "Delete", never "OK".
 
+A **Launcher** is not on this list: it is not a step in a task but one
+companion for the whole page, a chat with the page's agent. A page has at
+most one, it is the only round button at the bottom right, and a Connect
+App gets it from the kit, never draws its own.
+
 Never: a field in a Drawer. A Dialog that opens because something finished.
 A Drawer over a Drawer. A Dialog where a Toast would do.
 
@@ -64,8 +70,9 @@ Reach for one of these before drawing a new one. Sketch it in these words
 first, and agree on the sketch before any code.
 
 **A list.** Rows open a Stack. The most common action on a row is a button in
-sight and a swipe to the right; the rest are its Context menu. Adding is one
-round "+" at the bottom right.
+sight and a swipe to the right; the rest are its Context menu. Adding is a "+"
+in the header or the Dock: the round button at the bottom right is the
+Launcher's.
 
 ```
 Library   tabs: Up next | Vault

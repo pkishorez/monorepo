@@ -249,6 +249,14 @@ const InstallPayload = ESchema.make('InstallPayload', {
 
 const NamePayload = ESchema.make('NamePayload', { name: Named }).build();
 
+export const REORDER_MAX = 256;
+
+const ReorderPayload = ESchema.make('ReorderPayload', {
+  ids: Schema.Array(Schema.NonEmptyString).check(
+    Schema.isMaxLength(REORDER_MAX),
+  ),
+}).build();
+
 const Changed = Schema.Union([ConnectionNotFound, PluginNotFound, PluginOff]);
 
 const Rpcs = RpcGroup.make(
@@ -268,6 +276,10 @@ const Rpcs = RpcGroup.make(
   }),
   Rpc.make('Remove', {
     payload: ById.schema,
+    success: Schema.Void,
+  }),
+  Rpc.make('Reorder', {
+    payload: ReorderPayload.schema,
     success: Schema.Void,
   }),
   Rpc.make('PluginList', {

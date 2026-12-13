@@ -1,14 +1,19 @@
 import { FakeWorld } from '@kestack/kabuki/fake';
 import type { Input } from './actor-cli/index.js';
+import { agents } from './services/agents/fake/index.js';
+import { chats } from './services/chats/fake/index.js';
 import { cloudflared } from './services/cloudflared/fake/index.js';
 import { computer } from './services/computer/fake/index.js';
 import { control } from './services/control/fake/index.js';
+import { door } from './services/door/fake/index.js';
 import { heartbeat } from './services/heartbeat/fake/index.js';
 import { releases } from './services/releases/fake/index.js';
 import { runner } from './services/runner/fake/index.js';
+import { secrets } from './services/secrets/fake/index.js';
 import { server } from './services/server/fake/index.js';
 import { signIn } from './services/sign-in/fake/index.js';
 import { store } from './services/store/fake/index.js';
+import { target } from './services/target/fake/index.js';
 
 export const fakes = [
   signIn,
@@ -20,6 +25,11 @@ export const fakes = [
   control,
   computer,
   store,
+  agents,
+  secrets,
+  chats,
+  door,
+  target,
 ] as const;
 
 export const makeWorld = () => FakeWorld.make([...fakes]);

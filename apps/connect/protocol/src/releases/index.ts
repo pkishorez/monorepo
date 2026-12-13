@@ -6,7 +6,7 @@ export {
   ReleaseLogJson,
   unloggedLine,
 } from './log.js';
-export { OfficialApp } from '../shared/index.js';
+export { OfficialApp, Permissions } from '../shared/index.js';
 export {
   officialAppOf,
   Release,

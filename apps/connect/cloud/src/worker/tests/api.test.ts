@@ -666,6 +666,22 @@ describe("the Hub's calls", () => {
     });
   });
 
+  it("lists the Computers in the User's order, the unordered last, and ignores another User's", async () => {
+    const ada = await signInWithTodos('ada');
+    const bob = signIn('bob');
+    for (const id of ['k1', 'k2', 'k3'])
+      await as(ada, (m) => m.Report(reportOf(id)));
+    await as(bob, (m) => m.Report(reportOf('kb')));
+    const order = async (user: typeof ada) =>
+      (await as(user, (m) => m.Listing())).computers.map(({ id }) => id);
+    expect(await order(ada)).toEqual(['k1', 'k2', 'k3']);
+    await as(ada, (m) => m.Reorder({ ids: ['k3', 'kb', 'k1'] }));
+    expect(await order(ada)).toEqual(['k3', 'k1', 'k2']);
+    expect(await order(bob)).toEqual(['kb']);
+    await as(ada, (m) => m.Reorder({ ids: ['k2', 'k3', 'k1'] }));
+    expect(await order(ada)).toEqual(['k2', 'k3', 'k1']);
+  });
+
   it('renames a Computer and refuses one not the caller’s', async () => {
     const ada = signIn('ada');
     const bob = signIn('bob');

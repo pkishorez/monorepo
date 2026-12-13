@@ -624,6 +624,7 @@ export const mcpOver = (options: {
   });
 
 export { credentialCaller } from './mcp/index.js';
+export { hubAgentsOver, isHubAgentsPath } from './agents.js';
 export { hubLiveOver } from './live.js';
 export { nudgeOver } from './nudge.js';
 export { restartOver } from './restart.js';

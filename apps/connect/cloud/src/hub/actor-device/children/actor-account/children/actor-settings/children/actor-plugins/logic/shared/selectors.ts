@@ -1,15 +1,33 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
+  acceptedOf,
+  asksForAnything,
   attemptOf,
   type Change,
   failureOf,
+  moreAskedOf,
   pendingOf,
+  type Permissions,
+  permissionLinesOf,
   type Runner,
   titleOf,
 } from '../../../../../../logic/shared/index.ts';
-import type { PluginsShape } from './shape.ts';
+import type { Offered, PluginsShape } from './shape.ts';
 
-type Self = Pick<InstanceOf<typeof PluginsShape>, 'model' | 'props'>;
+type Data = NonNullable<InstanceOf<typeof PluginsShape>['data']>;
+
+interface Held {
+  readonly data?:
+    | {
+        readonly offered?: { readonly value: ReadonlyArray<Offered> | null };
+        readonly accepted?: {
+          readonly value: Data['accepted']['value'] | null;
+        };
+      }
+    | undefined;
+}
+
+type Self = Pick<InstanceOf<typeof PluginsShape>, 'model' | 'props'> & Held;
 
 export interface Failed {
   readonly id: string;
@@ -34,7 +52,26 @@ export interface PluginRow {
   readonly removing: boolean;
   readonly failure: Failed | null;
   readonly places: ReadonlyArray<Place>;
+  readonly uses: ReadonlyArray<string>;
+  readonly asksMore: boolean;
 }
+
+export interface Review {
+  readonly plugin: string;
+  readonly title: string;
+  readonly permissions: Permissions;
+  readonly more: Permissions;
+}
+
+const offeredOf = ({ data }: Self, plugin: string): Permissions | null =>
+  (data?.offered?.value ?? []).find(({ name }) => name === plugin)
+    ?.permissions ?? null;
+
+const moreOf = (self: Self, plugin: string): Permissions | null => {
+  const offered = offeredOf(self, plugin);
+  if (offered === null) return null;
+  return moreAskedOf(offered, acceptedOf(self.data?.accepted, plugin));
+};
 
 const failedOf = (write: ReturnType<typeof failureOf>): Failed | null =>
   write === null || write.failed === null
@@ -46,12 +83,12 @@ const failedOf = (write: ReturnType<typeof failureOf>): Failed | null =>
         reason: write.failed,
       };
 
-export const pluginRowsOf = ({
-  model,
-  props,
-}: Self): ReadonlyArray<PluginRow> =>
-  props.plugins.map((plugin) => {
+export const pluginRowsOf = (self: Self): ReadonlyArray<PluginRow> => {
+  const { model, props } = self;
+  return props.plugins.map((plugin) => {
     const removal = `#remove/${plugin.name}`;
+    const offered = offeredOf(self, plugin.name);
+    const more = moreOf(self, plugin.name);
     return {
       plugin: plugin.name,
       title: titleOf(props.computers, plugin.name),
@@ -78,5 +115,26 @@ export const pluginRowsOf = ({
           failure: failedOf(failureOf(model.writes, id)),
         };
       }),
+      uses: offered === null ? [] : permissionLinesOf(offered),
+      asksMore:
+        more !== null &&
+        asksForAnything(more) &&
+        acceptedOf(self.data?.accepted, plugin.name) !== null,
     };
   });
+};
+
+export const reviewOf = (self: Self): Review | null => {
+  const plugin = self.model.reviewing;
+  if (plugin === null) return null;
+  const offered = offeredOf(self, plugin);
+  const more = moreOf(self, plugin);
+  return offered === null || more === null
+    ? null
+    : {
+        plugin,
+        title: titleOf(self.props.computers, plugin),
+        permissions: offered,
+        more,
+      };
+};

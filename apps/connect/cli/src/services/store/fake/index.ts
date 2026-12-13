@@ -14,6 +14,14 @@ export const StoreState = Schema.Struct({
   ),
   claims: Schema.Finite,
   forced: Schema.Array(Schema.String),
+  agentsOn: Schema.Array(Schema.String),
+  models: Schema.Array(
+    Schema.Struct({
+      provider: Schema.String,
+      model: Schema.String,
+      effort: Schema.optionalKey(Schema.String),
+    }),
+  ),
 });
 
 const OF_PLUGIN = Schema.Struct({ plugin: Schema.String });
@@ -43,7 +51,13 @@ const unforcing = withForced((plugins, plugin) =>
 export const store = Fake.make({
   name: 'store',
   state: StoreState,
-  initial: { connection: null, claims: 0, forced: [] },
+  initial: {
+    connection: null,
+    claims: 0,
+    forced: [],
+    agentsOn: [],
+    models: [],
+  },
   controls: {
     Forget: Fake.control(StoreState, Schema.Struct({}), (_, state) =>
       SubscriptionRef.update(state, (now) => ({ ...now, connection: null })),
@@ -92,6 +106,21 @@ export const store = Fake.make({
         forced: Effect.map(SubscriptionRef.get(state), ({ forced }) => forced),
         force: (plugin) => forcing(plugin, state),
         unforce: (plugin) => unforcing(plugin, state),
+        agentsOn: Effect.map(
+          SubscriptionRef.get(state),
+          ({ agentsOn }) => agentsOn,
+        ),
+        keepAgentsOn: (providers) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            agentsOn: [...providers],
+          })),
+        models: Effect.map(SubscriptionRef.get(state), ({ models }) => models),
+        keepModels: (models) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            models: models.map((model) => ({ ...model })),
+          })),
         signInTable: Layer.empty as never,
       }),
     ),

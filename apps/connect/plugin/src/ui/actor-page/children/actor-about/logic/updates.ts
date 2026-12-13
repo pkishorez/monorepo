@@ -11,6 +11,7 @@ export const init: InitOf<typeof AboutShape> = () => ({
     refused: false,
     now: null,
     exact: false,
+    reading: null,
   },
 });
 
@@ -33,6 +34,8 @@ export const updates: UpdatesOf<typeof AboutShape> = {
       ? { command: updateNow({}) }
       : {},
   BuiltSwitched: (_, { model }) => ({ model: { exact: !model.exact } }),
+  NotesOpened: ({ reading }) => ({ model: { reading } }),
+  NotesClosed: () => ({ model: { reading: null } }),
   Ticked: ({ now }) => ({ model: { now } }),
   PersistedKnown: ({ persisted }) => ({ model: { persisted } }),
   KeepAnswered: ({ granted }) => ({

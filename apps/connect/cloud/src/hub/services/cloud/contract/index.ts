@@ -56,11 +56,19 @@ export interface Plugin {
   readonly kind: PluginKind;
 }
 
+export interface Permissions {
+  readonly keys?: ReadonlyArray<string>;
+  readonly agents?: boolean;
+  readonly files?: boolean;
+  readonly network?: boolean;
+}
+
 export interface Release {
   readonly name: string;
   readonly title: string;
   readonly about: string;
   readonly version: string | null;
+  readonly permissions: Permissions;
 }
 
 export type Listing =
@@ -89,4 +97,8 @@ export type Change =
       readonly displayName: string | null;
     }
   | { readonly _tag: 'RemoveComputer'; readonly computer: string }
-  | { readonly _tag: 'RemovePlugin'; readonly plugin: string };
+  | { readonly _tag: 'RemovePlugin'; readonly plugin: string }
+  | {
+      readonly _tag: 'Reorder';
+      readonly computers: ReadonlyArray<string>;
+    };

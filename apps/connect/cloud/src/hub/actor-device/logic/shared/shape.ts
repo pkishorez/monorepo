@@ -73,6 +73,13 @@ export const TabRow = EntityESchema.make('Tab', 'id', {
   tab: Schema.String,
 }).build();
 
+export const AcceptedRow = EntityESchema.make('Accepted', 'plugin', {
+  keys: Schema.Array(Schema.String),
+  agents: Schema.Boolean,
+  files: Schema.Boolean,
+  network: Schema.Boolean,
+}).build();
+
 const Grouping = Schema.Literals(['app', 'computer']);
 
 export const GroupingRow = EntityESchema.make('Grouping', 'id', {
@@ -138,6 +145,7 @@ export const Listing = Replica.make('listing', {
     },
     tab: { schema: TabRow },
     grouping: { schema: GroupingRow },
+    accepted: { schema: AcceptedRow },
   },
 });
 

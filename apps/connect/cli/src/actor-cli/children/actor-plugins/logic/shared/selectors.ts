@@ -134,6 +134,7 @@ export const pluginInputOf = (model: Model, key: string) => {
     minCli: release.minCli,
     checks: release.checks === true,
     tables: release.tables,
+    keys: release.keys ?? [],
     fresh,
     runner: runnerFor(model.runs[plugin]!.runner, release.runs),
     computer: model.computer,

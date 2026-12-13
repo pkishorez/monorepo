@@ -1,6 +1,7 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
 import { handLink, keepTab } from './commands.ts';
-import { PLUGIN_TAB } from './shared/index.ts';
+import { chatLink } from '@kestack/connect-protocol/agent';
+import { attentionKeyOf, PLUGIN_TAB, unreadOf } from './shared/index.ts';
 import type { AccountShape } from './shared/index.ts';
 
 type Model = InstanceOf<typeof AccountShape>['model'];
@@ -13,8 +14,28 @@ export const init: InitOf<typeof AccountShape> = ({ id }) => ({
     linked: [],
     later: [],
     filled: [],
+    attention: [],
+    seen: [],
+    chats: [],
   },
 });
+
+const opened = (model: Model, tab: string) => {
+  const plugin = tab.startsWith(PLUGIN_TAB)
+    ? tab.slice(PLUGIN_TAB.length)
+    : null;
+  const unread = plugin === null ? [] : unreadOf(model, plugin);
+  const newest = unread.toSorted((a, b) => b.at - a.at)[0];
+  if (plugin === null || newest === undefined) return shown(model, tab);
+  return {
+    ...shown(model, tab),
+    seen: [...model.seen, ...unread.map(attentionKeyOf)],
+    chats: [
+      ...model.chats.filter((each) => each.plugin !== plugin),
+      { plugin, link: chatLink(newest.computer, newest.chat) },
+    ],
+  };
+};
 
 const shown = (model: Model, tab: string) => ({
   tab,
@@ -22,8 +43,21 @@ const shown = (model: Model, tab: string) => ({
 });
 
 export const updates: UpdatesOf<typeof AccountShape> = {
+  AttentionHeard: ({ computer, attention }, { model }) => {
+    const all = [
+      ...model.attention.filter((each) => each.computer !== computer),
+      ...attention,
+    ];
+    const keys = new Set(all.map(attentionKeyOf));
+    return {
+      model: {
+        attention: all,
+        seen: model.seen.filter((key) => keys.has(key)),
+      },
+    };
+  },
   TabChosen: ({ tab }, { model }) => ({
-    model: shown(model, tab),
+    model: opened(model, tab),
     command: keepTab({ account: model.id, tab }),
   }),
   LinkAppChosen: ({ link, plugin }, { model }) => ({

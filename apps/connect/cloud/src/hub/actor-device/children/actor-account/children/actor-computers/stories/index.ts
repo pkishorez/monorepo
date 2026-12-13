@@ -1,7 +1,9 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance } from '@kestack/kabuki/types';
 import { Computers } from '../index.ts';
+import { permissionLinesOf } from '../../../logic/shared/index.ts';
 import {
+  askingOf,
   computerRowsOf,
   pickedOf,
   screenOf,
@@ -153,6 +155,17 @@ const adding =
   (computers) =>
     addsOf(computers)?.find((each) => each.plugin === plugin)?.adding === true;
 
+const asked =
+  (title: string, line: string): Check =>
+  ({ model, props, data }) => {
+    const asking =
+      props === undefined ? null : askingOf({ model, props, data });
+    return (
+      asking?.title === title &&
+      permissionLinesOf(asking.permissions).includes(line)
+    );
+  };
+
 const UNREACHABLE =
   'Could not reach Cloud at https://connect.fake. Check your connection.';
 
@@ -246,6 +259,32 @@ const changesItsApps = story('changes which apps are on it', {
             macbook.add('notes'),
           ],
           expect: line('notes', 'Downloading…'),
+        }),
+        story('chooses to add Notes, which asks to run agents and use a key', {
+          steps: [
+            story.send({
+              _tag: 'AddChosen',
+              computer: MACBOOK,
+              plugin: 'notes',
+            }),
+          ],
+          expect: asked('Notes', 'Runs AI agents on this Computer'),
+          next: [
+            story('allows it', {
+              steps: [story.send({ _tag: 'AddConfirmed' })],
+              expect: all(
+                apps('Todos', 'Library', 'Notes'),
+                (computers) => computers.model.asking === null,
+              ),
+            }),
+            story('leaves without adding it', {
+              steps: [story.send({ _tag: 'AddLeft' })],
+              expect: all(
+                apps('Todos', 'Library'),
+                (computers) => computers.model.asking === null,
+              ),
+            }),
+          ],
         }),
       ],
     }),

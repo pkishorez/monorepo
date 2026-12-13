@@ -46,6 +46,7 @@ export {
   Runner,
 } from './names.js';
 export { OfficialApp } from './official.js';
+export { Permissions } from './permissions.js';
 export { ReportedPlugin } from './reported.js';
 export {
   isLocalName,

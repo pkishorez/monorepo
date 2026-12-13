@@ -1,5 +1,6 @@
 import { Layer } from 'effect';
 import { accountsLayer } from './hub/services/accounts/real/index.ts';
+import { agentsLayer } from './hub/services/agents/real/index.ts';
 import { cloudLayer } from './hub/services/cloud/real/index.ts';
 import { databasesLayer } from './hub/services/databases/real/index.ts';
 import { framesLayer } from './hub/services/frames/real/index.ts';
@@ -14,11 +15,11 @@ import { versionsLayer } from './hub/services/versions/real/index.ts';
 export { PwaReport } from './hub/services/versions/real/index.ts';
 
 export const layer = Layer.mergeAll(
-  cloudLayer,
   versionsLayer,
   storageLayer,
   framesLayer,
 ).pipe(
+  Layer.provideMerge(Layer.merge(agentsLayer, cloudLayer)),
   Layer.provideMerge(pagesLayer),
   Layer.provideMerge(phoneLayerReal),
   Layer.provideMerge(networkLayer),

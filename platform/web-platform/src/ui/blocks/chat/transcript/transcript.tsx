@@ -60,6 +60,13 @@ export type TranscriptProps<T> = {
    * room under it for the reply. What it is on first draw is not moved to.
    */
   readonly pinned?: string | null;
+  /**
+   * Keeps the view at the end while the reader is there, as a reply grows.
+   *
+   * Scrolled up, it stays where the reader is; back at the end, it follows
+   * again.
+   */
+  readonly follow?: boolean;
   /** What screen readers call it. */
   readonly label?: string;
   /** Places it: it fills what holds it, which should be a flex column. */
@@ -99,6 +106,7 @@ type Live = {
   atEnd: boolean;
   hasOlder: boolean;
   onOlder: (() => unknown) | undefined;
+  follow: boolean;
 };
 
 export function Transcript<T>({
@@ -108,6 +116,7 @@ export function Transcript<T>({
   hasOlder = false,
   onOlder,
   pinned,
+  follow = false,
   label = 'Messages',
   className,
 }: TranscriptProps<T>) {
@@ -133,6 +142,7 @@ export function Transcript<T>({
     atEnd: true,
     hasOlder,
     onOlder,
+    follow,
   }).current;
 
   const keys = useMemo(() => items.map(keyOf), [items, keyOf]);
@@ -203,7 +213,8 @@ export function Transcript<T>({
     const restore = () => {
       const most = outer.scrollHeight - outer.clientHeight;
       let target: number;
-      if (live.anchor.at === 'end') target = most;
+      if (live.anchor.at === 'end' || (live.follow && live.atEnd))
+        target = most;
       else {
         const element = mounted.get(live.anchor.key);
         if (!element) return record();
@@ -318,6 +329,7 @@ export function Transcript<T>({
     live.span = count === 0 ? null : { from, to };
     live.hasOlder = hasOlder;
     live.onOlder = onOlder;
+    live.follow = follow;
     if (pinned !== live.pinnedProp) {
       live.pinnedProp = pinned;
       if (pinned != null) live.pinWanted = pinned;

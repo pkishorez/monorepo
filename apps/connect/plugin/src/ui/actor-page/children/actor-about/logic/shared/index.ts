@@ -7,8 +7,12 @@ export {
   keptOf,
   keptRowsOf,
   nextWordingIn,
+  noteRowsOf,
+  notesArgsOf,
+  notesOf,
+  readingOf,
   totalOf,
   versionRowOf,
 } from './selectors.js';
-export { AboutShape, Kept } from './shape.js';
-export type { Built, KeptRow, VersionRow } from './selectors.js';
+export { AboutShape, AgentNotes, Kept, Reading } from './shape.js';
+export type { Built, KeptRow, NoteRow, VersionRow } from './selectors.js';

@@ -38,6 +38,10 @@ import {
   STARTING,
   UNSIGNED,
 } from './guard.js';
+import type { Forwarded } from './forwarded.js';
+
+const unanswered: Forwarded = async () =>
+  new Response('Not found', { status: 404 });
 
 const LOCAL = '127.0.0.1';
 
@@ -187,8 +191,52 @@ const followLive = (
   response.on('close', () => Effect.runFork(Fiber.interrupt(following)));
 };
 
+const bodyOf = (request: IncomingMessage) =>
+  new Promise<Buffer>((resolve, reject) => {
+    const parts: Array<Buffer> = [];
+    request.on('data', (part: Buffer) => parts.push(part));
+    request.on('end', () => resolve(Buffer.concat(parts)));
+    request.on('error', reject);
+  });
+
+const answerForwarded = async (
+  forwarded: Forwarded,
+  request: IncomingMessage,
+  response: ServerResponse,
+  url: string,
+) => {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(request.headers))
+    if (!DROPPED.has(name) && value !== undefined)
+      headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+  const aborted = new AbortController();
+  response.on('close', () => aborted.abort());
+  const answered = await forwarded(
+    new Request(`http://${LOCAL}${url}`, {
+      method: 'POST',
+      headers,
+      body: new Uint8Array(await bodyOf(request)),
+      signal: aborted.signal,
+    }),
+  );
+  const sent: Record<string, string> = {};
+  answered.headers.forEach((value, name) => {
+    sent[name] = value;
+  });
+  response.writeHead(answered.status, sent);
+  if (answered.body === null) return response.end();
+  const reader = answered.body.getReader();
+  response.on('close', () => void reader.cancel().catch(() => undefined));
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return response.end();
+    response.write(value);
+  }
+};
+
 const answer = async (
   options: ServerOptions,
+  forwarded: Forwarded,
   request: IncomingMessage,
   response: ServerResponse,
 ) => {
@@ -230,6 +278,12 @@ const answer = async (
     response.writeHead(202);
     return response.end();
   }
+  if (asked.door === 'agents' || asked.door === 'chats') {
+    if (asked.plugin !== EVERY_PLUGIN) return refuse(response, NOT_FOUND);
+    if (method !== 'POST')
+      return refuse(response, { status: 405, text: 'Agents answer a POST' });
+    return answerForwarded(forwarded, request, response, url);
+  }
   const route = options.route(asked.plugin);
   if (route === null)
     return refuse(response, {
@@ -248,14 +302,17 @@ const answer = async (
   pass(request, response, asked, route.process);
 };
 
-export const listen = (options: ServerOptions) =>
+export const listen = (
+  options: ServerOptions,
+  forwarded: Forwarded = unanswered,
+) =>
   Effect.acquireRelease(
     Effect.callback<
       { readonly port: number; readonly close: () => void },
       PortFailed
     >((resume) => {
       const listener = createServer((request, response) => {
-        answer(options, request, response).catch(() => {
+        answer(options, forwarded, request, response).catch(() => {
           if (response.headersSent) response.destroy();
           else refuse(response, { status: 500, text: 'Not answered' });
         });

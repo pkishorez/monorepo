@@ -1,12 +1,16 @@
 import { Effect, Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Replica } from '@kestack/std-toolkit/replica';
+import { nextUlid } from '@kestack/std-toolkit/core';
+import { Replica, type Wire } from '@kestack/std-toolkit/replica';
+import { Attention } from '@kestack/connect-protocol/agent';
+import { Agents } from '../../../../../services/agents/contract/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { Network } from '../../../../../services/network/contract/index.ts';
 import { Pages } from '../../../../../services/pages/contract/index.ts';
 import { Phone } from '../../../../../services/phone/contract/index.ts';
 import { SharedLink } from '@kestack/connect-protocol/frame';
 import {
+  AcceptedRow,
   ComputerPlugin,
   Listing,
   PluginKind,
@@ -92,6 +96,10 @@ export const Change = Schema.Union([
     _tag: Schema.Literal('RemovePlugin'),
     plugin: Schema.String,
   }),
+  Schema.Struct({
+    _tag: Schema.Literal('Reorder'),
+    computers: Schema.Array(Schema.String),
+  }),
 ]);
 export type Change = typeof Change.Type;
 
@@ -153,6 +161,68 @@ export const LastTab = Replica.read('Account.Tab', {
       q.from({ tab: Listing.at(account).tab }),
 });
 
+export const Permissions = Schema.Struct({
+  keys: Schema.optionalKey(Schema.Array(Schema.String)),
+  agents: Schema.optionalKey(Schema.Boolean),
+  files: Schema.optionalKey(Schema.Boolean),
+  network: Schema.optionalKey(Schema.Boolean),
+});
+export type Permissions = typeof Permissions.Type;
+
+export const Accepted = Replica.read('Account.Accepted', {
+  uses: [Listing],
+  args: Of,
+  query:
+    ({ account }) =>
+    (q) =>
+      q.from({ accepted: Listing.at(account).accepted }),
+});
+
+const encodeAccepted = Schema.encodeEffect(AcceptedRow.entity);
+
+const Accepting = Schema.Struct({
+  account: Schema.String,
+  plugin: Schema.String,
+  permissions: Permissions,
+});
+type Accepting = typeof Accepting.Type;
+
+const accepting = Replica.mutation('Account.keepAccepted', {
+  uses: [Listing],
+  into: ({ account }: Accepting) => [Listing.at(account)],
+  run: ({ plugin, permissions }: Accepting) =>
+    Effect.flatMap(nextUlid, (_u) =>
+      encodeAccepted({
+        value: {
+          plugin,
+          keys: [...(permissions.keys ?? [])],
+          agents: permissions.agents === true,
+          files: permissions.files === true,
+          network: permissions.network === true,
+        },
+        meta: {
+          _e: AcceptedRow.name,
+          _v: AcceptedRow.latestVersion,
+          _u,
+          _d: false,
+        },
+      }),
+    ).pipe(
+      Effect.map((wire) => [wire as Wire]),
+      Effect.orDie,
+    ),
+});
+
+export const keepAccepted = (args: Accepting) =>
+  accepting(args).pipe(
+    Effect.asVoid,
+    Effect.catch((error) =>
+      Effect.logWarning('Could not keep what an app may use', error),
+    ),
+  );
+
+export { Accepting };
+
 export const COMPUTERS_TAB = 'computers';
 
 export const SETTINGS_TAB = 'settings';
@@ -160,7 +230,7 @@ export const SETTINGS_TAB = 'settings';
 export const AccountShape = Actor.define('Account', {
   description:
     'Everything of one Account the Hub shows: its Computers, a tab per app on its list with the app’s own page, and Settings, kept on this browser so they show offline',
-  requires: [Cloud, Listing, Network, Phone, Pages],
+  requires: [Cloud, Listing, Network, Phone, Pages, Agents],
   input: Schema.Struct({ id: Schema.String }),
   props: People,
   model: Schema.Struct({
@@ -170,6 +240,11 @@ export const AccountShape = Actor.define('Account', {
     linked: Schema.Array(Schema.String),
     later: Schema.Array(Schema.String),
     filled: Schema.Array(Schema.String),
+    attention: Schema.Array(Attention),
+    seen: Schema.Array(Schema.String),
+    chats: Schema.Array(
+      Schema.Struct({ plugin: Schema.String, link: Schema.String }),
+    ),
   }),
   data: {
     computers: ListedComputers.result,
@@ -181,6 +256,10 @@ export const AccountShape = Actor.define('Account', {
   },
   message: {
     TabFilled: { tab: Schema.String, fills: Schema.Boolean },
+    AttentionHeard: {
+      computer: Schema.String,
+      attention: Schema.Array(Attention),
+    },
     TabChosen: Schema.Struct({ tab: Schema.String }).annotate({
       description:
         'Show a tab: computers, settings, or an app by plugin:<name>; an app’s page stays loaded once shown, and this browser remembers the tab',

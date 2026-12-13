@@ -318,6 +318,8 @@ export const cloudLayer = Layer.effect(
           return cloud.Remove({ id: change.computer }, pinnedTo);
         case 'RemovePlugin':
           return cloud.RemovePlugin({ name: change.plugin }, pinnedTo);
+        case 'Reorder':
+          return cloud.Reorder({ ids: change.computers }, pinnedTo);
       }
     };
     return Cloud.of({
@@ -352,11 +354,12 @@ export const cloudLayer = Layer.effect(
         Stream.fromEffectSchedule(
           cloud.Releases(undefined, as(account)).pipe(
             Effect.map((apps) =>
-              apps.map(({ name, title, about, version }) => ({
+              apps.map(({ name, title, about, version, permissions }) => ({
                 name,
                 title,
                 about,
                 version,
+                permissions: permissions ?? {},
               })),
             ),
             Effect.retry(Schedule.spaced(RELEASES_AGAIN)),

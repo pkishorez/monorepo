@@ -5,22 +5,25 @@ import { Phone } from '../../../../../../../services/phone/contract/index.ts';
 import {
   Change,
   Computer,
+  Permissions,
   Plugin,
   Write,
 } from '../../../../logic/shared/index.ts';
+import { Listing } from '../../../../../../logic/shared/index.ts';
 
 export const Release = Schema.Struct({
   name: Schema.String,
   title: Schema.String,
   about: Schema.String,
   version: Schema.NullOr(Schema.String),
+  permissions: Permissions,
 });
 export type Release = typeof Release.Type;
 
 export const ComputersShape = Actor.define('Computers', {
   description:
     'The Account’s Computers, all together or one picked from the list under the title: online or not, its kind, the apps on it with how each runs, its Status line and a held update, and for the picked one the official apps it can add; add an app to it or remove one from it, stop or start an app, reload one that isn’t working, rename or remove the Computer',
-  requires: [Cloud, Phone],
+  requires: [Cloud, Phone, Listing],
   input: Schema.Struct({ account: Schema.String }),
   props: {
     computers: Schema.Array(Computer),
@@ -34,6 +37,9 @@ export const ComputersShape = Actor.define('Computers', {
     picking: Schema.Boolean,
     writes: Schema.Array(Write),
     connecting: Schema.Boolean,
+    asking: Schema.NullOr(
+      Schema.Struct({ computer: Schema.String, plugin: Schema.String }),
+    ),
   },
   data: {
     releases: { schema: Schema.Array(Release) },
@@ -56,6 +62,20 @@ export const ComputersShape = Actor.define('Computers', {
     ChangeChosen: Schema.Struct({ change: Change }).annotate({
       description:
         'Install an official app on a Computer by its name from data.releases, with runner process; TurnOff removes an app from one Computer and keeps its data there; Stop or Start an app; Reload one that isn’t working (its setup checks run again and it starts if they pass); Rename a Computer (null gives back the name it reports) or RemoveComputer. Shown at once, and taken back with why if Cloud refuses it',
+    }),
+    AddChosen: Schema.Struct({
+      computer: Schema.String,
+      plugin: Schema.String,
+    }).annotate({
+      description:
+        'Add an official app from data.releases to a Computer; when the app asks to use keys, agents, files or the network, first ask the User to allow it',
+    }),
+    AddConfirmed: Schema.Struct({}).annotate({
+      description:
+        'Allow what the app being added asks to use, and add it to its Computer',
+    }),
+    AddLeft: Schema.Struct({}).annotate({
+      description: 'Leave adding an app without adding it',
     }),
     ChangeEnded: { id: Schema.String, reason: Schema.NullOr(Schema.String) },
     FailureDismissed: Schema.Struct({ id: Schema.String }).annotate({

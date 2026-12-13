@@ -1,9 +1,11 @@
 import { Actor } from '@kestack/kabuki';
+import { Chats } from './children/actor-chats/index.js';
 import { Plugins } from './children/actor-plugins/index.js';
 import { Tunnel } from './children/actor-tunnel/index.js';
 import {
   CliShape,
   init,
+  localsOf,
   signedInUpdates,
   signedInWorkers,
   signingInUpdates,
@@ -61,6 +63,10 @@ export const Cli = CliShape.build({
             }),
             ReportRequested: () => ({ _tag: 'ReportRequested' }),
           },
+        }),
+        chats: Actor.child(Chats, {
+          input: ({ state }) => ({ computerId: state.who.connection.id }),
+          props: ({ model }) => ({ locals: localsOf(model) }),
         }),
       },
     },

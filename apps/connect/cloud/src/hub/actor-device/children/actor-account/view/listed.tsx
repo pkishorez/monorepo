@@ -10,6 +10,7 @@ import {
   linkAppsOf,
   type Listed as Listing,
   pluginTabsOf,
+  unreadOf,
   SETTINGS_TAB,
   waitingLinkOf,
 } from '../logic/shared/index.ts';
@@ -23,6 +24,16 @@ export interface TabView {
   readonly key: string;
   readonly view: ReactNode;
 }
+
+const badgeOf = (badge: 'busy' | 'failed' | null, unread: boolean) => {
+  const tone = badge === 'failed' ? badge : unread ? 'ready' : badge;
+  return tone === null ? null : (
+    <>
+      <StatusDot tone={tone} />
+      {unread && <span className="sr-only">, needs you</span>}
+    </>
+  );
+};
 
 export function Listed({
   self,
@@ -54,7 +65,10 @@ export function Listed({
           id: tab.id,
           label: tab.title,
           icon: <Glyph plugin={tab.plugin} title={tab.title} />,
-          badge: tab.badge === null ? null : <StatusDot tone={tab.badge} />,
+          badge: badgeOf(
+            tab.badge,
+            unreadOf(self.model, tab.plugin).length > 0,
+          ),
         })),
         {
           id: SETTINGS_TAB,

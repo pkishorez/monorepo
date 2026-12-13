@@ -1,7 +1,7 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance } from '@kestack/kabuki/types';
 import { Plugins } from '../index.ts';
-import { pluginRowsOf } from '../logic/shared/index.ts';
+import { pluginRowsOf, reviewOf } from '../logic/shared/index.ts';
 
 const story = Story.for(Plugins);
 
@@ -9,8 +9,26 @@ type Seen = Instance<typeof Plugins>;
 
 const MACBOOK = 'ada-macbook';
 
-const rowsOf = ({ model, props }: Seen) =>
-  props === undefined ? [] : pluginRowsOf({ model, props });
+const rowsOf = ({ model, props, data }: Seen) =>
+  props === undefined ? [] : pluginRowsOf({ model, props, data });
+
+const rowOf = (plugin: string) => (plugins: Seen) =>
+  rowsOf(plugins).find((row) => row.plugin === plugin);
+
+const uses = (plugin: string, line: string) => (plugins: Seen) =>
+  rowOf(plugin)(plugins)?.uses.includes(line) === true;
+
+const asksMore = (plugin: string, more: boolean) => (plugins: Seen) =>
+  rowOf(plugin)(plugins)?.asksMore === more;
+
+const reviewing = ({ model, props, data }: Seen) =>
+  props === undefined ? null : reviewOf({ model, props, data });
+
+const NOTES_WITH_FILES = {
+  agents: true,
+  keys: ['openrouter'],
+  files: true,
+};
 
 const ADA = 'ada@kestack.test';
 
@@ -41,6 +59,56 @@ const turned = (tag: 'TurnOn' | 'TurnOff', plugin: string) =>
   });
 
 export const stories = [
+  story('shows what Notes may use', {
+    expect: (plugins) =>
+      uses('notes', 'Runs AI agents on this Computer')(plugins) &&
+      uses('notes', 'Uses these keys: OpenRouter')(plugins) &&
+      asksMore('notes', false)(plugins),
+    next: [
+      story('allows Notes what it asks for', {
+        steps: [
+          story.send({ _tag: 'ReviewChosen', plugin: 'notes' }),
+          story.send({ _tag: 'ReviewAllowed' }),
+        ],
+        expect: (plugins) =>
+          plugins.model.reviewing === null && asksMore('notes', false)(plugins),
+        next: [
+          story('Cloud publishes a Notes that also reads and writes files', {
+            steps: [
+              Story.control('cloud', 'PublishRelease', {
+                name: 'notes',
+                version: '2.0.0',
+                permissions: NOTES_WITH_FILES,
+              }),
+            ],
+            expect: (plugins) =>
+              uses('notes', 'Reads and writes files')(plugins) &&
+              asksMore('notes', true)(plugins),
+            next: [
+              story('reviews what it asks for now', {
+                steps: [story.send({ _tag: 'ReviewChosen', plugin: 'notes' })],
+                expect: (plugins) =>
+                  reviewing(plugins)?.more.files === true &&
+                  reviewing(plugins)?.more.agents === undefined,
+                next: [
+                  story('allows it', {
+                    steps: [story.send({ _tag: 'ReviewAllowed' })],
+                    expect: asksMore('notes', false),
+                  }),
+                  story('leaves it for now', {
+                    steps: [story.send({ _tag: 'ReviewLeft' })],
+                    expect: (plugins) =>
+                      plugins.model.reviewing === null &&
+                      asksMore('notes', true)(plugins),
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  }),
   story('turns Library off on the MacBook', {
     steps: [turned('TurnOff', 'library')],
     expect: onMacBook('library', false),

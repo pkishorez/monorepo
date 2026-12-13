@@ -288,3 +288,23 @@ export const screenOf = (self: Self): Screen => {
         })),
       };
 };
+
+export interface Asking {
+  readonly title: string;
+  readonly computer: string;
+  readonly permissions: Release['permissions'];
+}
+
+export const askingOf = ({ model, props, data }: Self): Asking | null => {
+  if (model.asking === null) return null;
+  const { computer, plugin } = model.asking;
+  const release = data?.releases?.value?.find(({ name }) => name === plugin);
+  const found = props.computers.find(({ id }) => id === computer);
+  return release === undefined || found === undefined
+    ? null
+    : {
+        title: release.title,
+        computer: found.name,
+        permissions: release.permissions,
+      };
+};

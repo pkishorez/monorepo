@@ -1,7 +1,7 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { accountBytes, type Usage } from '../../../../../shared/index.js';
 import { updatingOn } from '../../../../logic/shared/index.js';
-import type { AboutShape, Kept } from './shape.js';
+import type { AboutShape, Kept, Reading } from './shape.js';
 
 type Data = InstanceOf<typeof AboutShape>;
 
@@ -331,3 +331,61 @@ export const versionRowOf = (data: Data): VersionRow => {
     action: said.busy ? null : (installedOf(data)?.action ?? null),
   };
 };
+
+export const notesArgsOf = ({ props }: Pick<Data, 'props'>) => ({
+  computer: props.computer,
+});
+
+export const notesOf = (notes: {
+  readonly skill: string | null;
+  readonly learnings: string;
+}) => ({ _tag: 'Read' as const, ...notes });
+
+export interface NoteRow {
+  readonly reading: Reading;
+  readonly title: string;
+  readonly caption: string;
+  readonly text: string | null;
+}
+
+const computerName = ({ props }: Data) =>
+  props.names.find(({ id }) => id === props.computer)?.name ?? 'this Computer';
+
+export const noteRowsOf = (data: Data): ReadonlyArray<NoteRow> => {
+  const notes = data.data.notes.value;
+  if (data.props.computer === null || notes === null) return [];
+  if (notes._tag === 'Unread')
+    return [
+      {
+        reading: 'skill',
+        title: 'Skill',
+        caption: notes.why,
+        text: null,
+      },
+    ];
+  const learned = notes.learnings.trim();
+  return [
+    {
+      reading: 'skill',
+      title: 'Skill',
+      caption:
+        notes.skill === null
+          ? 'This app has no Skill yet'
+          : 'What the agent knows of this app',
+      text: notes.skill,
+    },
+    {
+      reading: 'learnings',
+      title: 'Learnings',
+      caption:
+        learned === ''
+          ? `Nothing learned on ${computerName(data)} yet`
+          : `What the agent learned on ${computerName(data)}`,
+      text: learned === '' ? null : learned,
+    },
+  ];
+};
+
+export const readingOf = (data: Data): NoteRow | null =>
+  noteRowsOf(data).find(({ reading }) => reading === data.model.reading) ??
+  null;

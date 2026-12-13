@@ -2,12 +2,17 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Computer, People, Plugin } from '../../../../logic/shared/index.ts';
 
-export const Section = Schema.Literals(['apps', 'account', 'device']);
-export type Section = typeof Section.Type;
+export const Place = Schema.Literals([
+  'account',
+  'computers',
+  'apps',
+  'device',
+]);
+export type Place = typeof Place.Type;
 
 export const SettingsShape = Actor.define('Settings', {
   description:
-    'Settings of one Account: its apps and which Computers run each, the Account itself, and what Connect keeps on this device',
+    'Settings of one Account, as a list of places: the Account itself, its Computers in the User’s order each with its agents, models and keys, its apps with what each may use, and what Connect keeps on this device',
   input: Schema.Struct({ account: Schema.String }),
   props: {
     ...People,
@@ -16,11 +21,16 @@ export const SettingsShape = Actor.define('Settings', {
   },
   model: {
     account: Schema.String,
-    section: Section,
+    place: Schema.NullOr(Place),
   },
   message: {
-    SectionChosen: Schema.Struct({ section: Section }).annotate({
-      description: 'Show one part of Settings: apps, account or device',
+    PlaceChosen: Schema.Struct({ place: Place }).annotate({
+      description:
+        'Open one place of Settings: account, computers, apps or device; on a phone it slides over the list of places',
+    }),
+    PlaceLeft: Schema.Struct({}).annotate({
+      description:
+        'Go back from a place to the list of places, as Back or a swipe right does on a phone',
     }),
     AccountChosen: Schema.Struct({ id: Schema.String }).annotate({
       description:

@@ -1,0 +1,96 @@
+import { Story } from '@kestack/kabuki/fake';
+import type { Instance } from '@kestack/kabuki/types';
+import { chatOf, chipOf, heldOf, linesOf, runningOf } from '../index.js';
+
+const { Chat } = chatOf({ actions: [], cards: new Map() });
+
+type Seen = Instance<typeof Chat>;
+
+const story = Story.for(Chat);
+
+const seen = (chat: Seen) => chat as unknown as Parameters<typeof chipOf>[0];
+
+const holds = (action: string) => (chat: Seen) =>
+  heldOf(seen(chat)).some((held) => held.action === action);
+
+const answered =
+  (approval: string, answer: 'approved' | 'declined') => (chat: Seen) =>
+    linesOf(seen(chat)).some(
+      (line) =>
+        line._tag === 'Held' &&
+        line.approval === approval &&
+        line.answer === answer,
+    );
+
+const FIRST = 'approval-2';
+
+const SECOND = 'approval-5';
+
+const OPUS = {
+  provider: 'claude',
+  model: 'claude-opus-4-5',
+  effort: 'high',
+} as const;
+
+export const chatStories = [
+  story('opens the chat', {
+    steps: [story.send({ _tag: 'Opened' })],
+    expect: (chat) =>
+      chat.model.open && chipOf(seen(chat))?.computer === 'Ada-MacBook',
+    next: [
+      story('asks what it can do', {
+        steps: [story.send({ _tag: 'Sent', text: 'What can you do here?' })],
+        expect: holds('mark_read'),
+        next: [
+          story('approves marking the book read', {
+            steps: [
+              story.send({ _tag: 'Answered', approval: FIRST, approve: true }),
+            ],
+            expect: (chat) =>
+              answered(FIRST, 'approved')(chat) && chat.model.closing === FIRST,
+          }),
+          story('declines it', {
+            steps: [
+              story.send({ _tag: 'Answered', approval: FIRST, approve: false }),
+            ],
+            expect: (chat) =>
+              answered(FIRST, 'declined')(chat) &&
+              chat.model.open &&
+              !runningOf(seen(chat)),
+            next: [
+              story('asks for something else', {
+                steps: [story.send({ _tag: 'Sent', text: 'Tidy the shelf' })],
+                expect: holds('remove_book'),
+                next: [
+                  story('removes the book, which is not there', {
+                    steps: [
+                      story.send({
+                        _tag: 'Answered',
+                        approval: SECOND,
+                        approve: true,
+                      }),
+                    ],
+                    expect: (chat) =>
+                      answered(SECOND, 'approved')(chat) &&
+                      chat.model.open &&
+                      chat.model.closing === null,
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+      story('picks Opus', {
+        steps: [
+          story.send({ _tag: 'ModelPicked', computer: 'ada', model: OPUS }),
+        ],
+        expect: (chat) => chipOf(seen(chat))?.model === OPUS.model,
+      }),
+      story('closes it', {
+        steps: [story.send({ _tag: 'Closed' })],
+        expect: (chat) => !chat.model.open,
+      }),
+    ],
+  }),
+];

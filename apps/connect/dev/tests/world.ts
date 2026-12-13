@@ -15,7 +15,7 @@ import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Effect, Exit, Layer, Schema, Scope } from 'effect';
+import { Effect, Exit, Layer, Schema, Scope, SubscriptionRef } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { vi } from 'vitest';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
@@ -44,18 +44,23 @@ import {
   createFolders,
   type Where,
 } from '../../cli/src/folders/index.ts';
+import { agents } from '../../cli/src/services/agents/fake/index.ts';
+import { layer as chatsLayer } from '../../cli/src/services/chats/real/index.ts';
 import { Cloudflared } from '../../cli/src/services/cloudflared/contract/index.ts';
 import { Control } from '../../cli/src/services/control/contract/index.ts';
 import { layer as computerLayer } from '../../cli/src/services/computer/real/index.ts';
+import { layer as doorLayer } from '../../cli/src/services/door/real/index.ts';
 import { layer as heartbeatLayer } from '../../cli/src/services/heartbeat/real/index.ts';
 import {
   layer as releasesLayer,
   type ReleasesOptions,
 } from '../../cli/src/services/releases/real/index.ts';
 import { layer as runnerLayer } from '../../cli/src/services/runner/real/index.ts';
-import { layer as serverLayer } from '../../cli/src/services/server/real/index.ts';
+import { layer as secretsLayer } from '../../cli/src/services/secrets/real/index.ts';
+import { layerAnswering as serverLayer } from '../../cli/src/services/server/real/index.ts';
 import { layer as signInLayer } from '../../cli/src/services/sign-in/real/index.ts';
 import { layer as storeLayer } from '../../cli/src/services/store/real/index.ts';
+import { layer as targetLayer } from '../../cli/src/services/target/real/index.ts';
 
 export const ZONE = 'kishore.test';
 export const CONNECT = `https://connect.${ZONE}`;
@@ -315,10 +320,22 @@ export const makeWorld = async (
     const signIn = signInLayer({ cloud: cloud.url, version: CLI_VERSION }).pipe(
       Layer.provideMerge(store),
     );
+    const scripted = Layer.unwrap(
+      Effect.map(SubscriptionRef.make(agents.initial), agents.layer),
+    );
+    const agentLayer = Layer.mergeAll(
+      scripted,
+      chatsLayer({ plugins: own.plugins }),
+      doorLayer,
+      targetLayer({ cloud: cloud.url }),
+    ).pipe(
+      Layer.provideMerge(secretsLayer({ db: join(own.home, 'secrets.db') })),
+    );
     const layer = Layer.mergeAll(
       heartbeatLayer({ cloud: cloud.url, version: CLI_VERSION }),
-      serverLayer,
-      runnerLayer(cloud.url),
+      serverLayer.pipe(Layer.provide(agentLayer)),
+      agentLayer,
+      runnerLayer(cloud.url, join(home, 'packages')),
       computerLayer,
       releasesLayer({
         packages: join(home, 'packages'),

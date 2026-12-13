@@ -1,5 +1,13 @@
 import type { Scope } from 'effect';
-import { Clock, Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import {
+  Clock,
+  Context,
+  Effect,
+  Layer,
+  Schema,
+  Stream,
+  SubscriptionRef,
+} from 'effect';
 import type { RpcClient } from 'effect/rpc';
 import { DoorRelease } from '@kestack/connect-protocol/forward';
 import {
@@ -12,7 +20,17 @@ import { Fake } from '@kestack/kabuki/fake';
 import type { Control } from '@kestack/kabuki/fake/types';
 import { fakeHere } from './services/here/fake/index.js';
 import { Host } from './services/host/contract/index.js';
-import { Computer, Reach, Transports, usable } from './shared/index.js';
+import { fakeAgent, noAgent } from './services/host/fake/index.js';
+import type { AnyDefinition } from '../shared/index.js';
+import type { FakeWorld } from '@kestack/kabuki/fake';
+import { client } from './client.js';
+import {
+  Computer,
+  Reach,
+  Transport,
+  Transports,
+  usable,
+} from './shared/index.js';
 
 const Link = Schema.Struct({
   id: Schema.String,
@@ -312,6 +330,7 @@ const hostOf = <W extends Connected>(state: State<W>) =>
     Host,
     Host.of({
       framed: false,
+      agent: noAgent,
       fetch: async (path) =>
         Response.json(
           { why: `Fake Connect has no door for ${path}.` },
@@ -431,4 +450,58 @@ const serving = <W extends Connected>(
     };
   });
 
-export const fakeConnect = { fields, initial, controls, serving } as const;
+const agentOf = (definition: AnyDefinition) =>
+  Layer.effectContext(
+    Effect.gen(function* () {
+      const hosts = yield* Effect.serviceOption(Host);
+      const transports = yield* Effect.serviceOption(Transport);
+      if (hosts._tag === 'None' || transports._tag === 'None')
+        return Context.empty() as Context.Context<Host>;
+      const host = hosts.value;
+      const transport = transports.value;
+      const context = Context.make(Transport, transport);
+      const actions = client(definition);
+      const agent = yield* fakeAgent({
+        definition,
+        computers: Effect.map(Stream.runHead(transport.session), (session) =>
+          session._tag === 'Some'
+            ? session.value.computers.map(({ id, name, online }) => ({
+                id,
+                name,
+                online,
+              }))
+            : [],
+        ),
+        run: (computer, action, input) => {
+          const call = (
+            actions.on(computer) as unknown as Record<
+              string,
+              (input: unknown) => Effect.Effect<unknown, unknown, Transport>
+            >
+          )[action];
+          return call === undefined
+            ? Effect.fail(`No action ${action}`)
+            : Effect.provideContext(call(input), context);
+        },
+      });
+      return Context.make(Host, Host.of({ ...host, agent }));
+    }),
+  );
+
+const withAgent = <Out, E, R>(
+  definition: AnyDefinition,
+  world: FakeWorld<Out, E, R>,
+): FakeWorld<Out, E, R> => ({
+  ...world,
+  layer: agentOf(definition).pipe(
+    Layer.provideMerge(world.layer as Layer.Layer<any, E, R>),
+  ) as unknown as Layer.Layer<Out, E, R>,
+});
+
+export const fakeConnect = {
+  fields,
+  initial,
+  controls,
+  serving,
+  withAgent,
+} as const;

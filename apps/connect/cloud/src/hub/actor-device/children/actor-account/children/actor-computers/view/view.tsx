@@ -8,6 +8,7 @@ import {
   DialogClose,
 } from '@kestack/web-platform/ui/components/dialog';
 import {
+  askingOf,
   type ComputersShape,
   computerRowsOf,
   screenOf,
@@ -17,6 +18,7 @@ import type { Change } from '../../../logic/shared/index.ts';
 import {
   ConnectCommand,
   type Opening,
+  PermissionsSheet,
   Sheet,
 } from '../../../view/shared/index.ts';
 import { AllComputers } from './all-computers.tsx';
@@ -46,6 +48,7 @@ export function Body(self: ViewPropsOf<typeof ComputersShape>) {
   const computers = computerRowsOf(self);
   const summary = summaryOf(computers);
   const screen = screenOf(self);
+  const asking = askingOf(self);
   const one = screen._tag === 'One' ? screen.computer : null;
   const { send } = self;
   const onChange = (change: Change) => send({ _tag: 'ChangeChosen', change });
@@ -113,11 +116,27 @@ export function Body(self: ViewPropsOf<typeof ComputersShape>) {
             computer={screen.computer}
             adds={screen.adds}
             onChange={onChange}
+            onAdd={(plugin) =>
+              send({ _tag: 'AddChosen', computer: screen.computer.id, plugin })
+            }
             onDismiss={onDismiss}
           />
         )}
       </div>
       <ConnectSheet open={self.model.connecting} onOpenChange={connecting} />
+      {asking !== null && (
+        <PermissionsSheet
+          opened={{
+            open: true,
+            onOpenChange: (open) => !open && send({ _tag: 'AddLeft' }),
+          }}
+          title={`Add ${asking.title} to ${asking.computer}?`}
+          description={`${asking.title} asks to:`}
+          permissions={asking.permissions}
+          action="Add"
+          onConfirm={() => send({ _tag: 'AddConfirmed' })}
+        />
+      )}
     </Page>
   );
 }

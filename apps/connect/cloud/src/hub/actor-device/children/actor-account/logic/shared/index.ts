@@ -1,5 +1,14 @@
 export {
+  acceptedOf,
+  attendedOf,
+  attentionKeyOf,
+  chatOf,
+  unreadOf,
+  asksForAnything,
   attemptOf,
+  keyTitleOf,
+  moreAskedOf,
+  permissionLinesOf,
   computersPropsOf,
   currentTabOf,
   isFilled,
@@ -29,8 +38,12 @@ export {
   writesEnded,
 } from './selectors.ts';
 export {
+  Accepted,
   AccountShape,
+  Accepting,
   Change,
+  keepAccepted,
+  Permissions,
   Computer,
   Door,
   LastTab,
@@ -47,6 +60,7 @@ export {
   Write,
 } from './shape.ts';
 export type {
+  AcceptedSet,
   LinkApp,
   Listed,
   Listing,

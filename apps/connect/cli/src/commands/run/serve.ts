@@ -155,8 +155,9 @@ export const serve = (wiring: Wiring) => (flags: RunFlags) =>
       yield* Effect.log(`Its folder is ${own.home}`);
       const context = yield* Layer.build(
         Layer.mergeAll(
-          wiring.account(own, flags.cloud),
-          wiring.running(own, flags.cloud),
+          wiring
+            .running(own, flags.cloud)
+            .pipe(Layer.provideMerge(wiring.account(own, flags.cloud))),
           Layer.succeed(Control, held.control),
         ),
       );

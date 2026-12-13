@@ -11,6 +11,7 @@ import {
   NoSuchPlugin,
   type OfPlugin,
 } from '../../../../server/rpc/computer/contract/index.js';
+import { Agents } from '../../../../services/agents/contract/index.js';
 import { Computer } from '../../../../services/computer/contract/index.js';
 import { Releases } from '../../../../services/releases/contract/index.js';
 import { Runner } from '../../../../services/runner/contract/index.js';
@@ -176,6 +177,7 @@ const host = (self: PluginsSelf) =>
   Effect.gen(function* () {
     yield* moveDefaults(self);
     const runner = yield* Runner;
+    const agents = yield* Agents;
     const known = (token: string) =>
       Effect.flatMap(self.get, ({ model }) => {
         const key = ownerOf(model, token);
@@ -192,6 +194,11 @@ const host = (self: PluginsSelf) =>
         credential: (token) =>
           Effect.map(known(token), ({ key, model }) =>
             credentialOf(model, key),
+          ),
+        models: (token) =>
+          Effect.andThen(
+            known(token),
+            Effect.orElseSucceed(agents.models, () => []),
           ),
       })
       .pipe(

@@ -1,73 +1,204 @@
-import type { ReactNode } from 'react';
+import {
+  ChevronRightIcon,
+  LayoutGridIcon,
+  MonitorIcon,
+  SmartphoneIcon,
+  UserRoundIcon,
+} from 'lucide-react';
+import { type ReactNode, useCallback, useSyncExternalStore } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
-import { Page } from '@kestack/web-platform/ui/blocks/page';
 import {
-  Tabs,
-  TabsList,
-  TabsPanel,
-  TabsPanels,
-  TabsTab,
-} from '@kestack/web-platform/ui/components/tabs';
-import { Section, type SettingsShape } from '../logic/shared/index.ts';
+  List,
+  ListCaption,
+  ListItem,
+  ListText,
+  ListTitle,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import {
+  type Place,
+  placesOf,
+  placeTitleOf,
+  type SettingsShape,
+  shownPlaceOf,
+} from '../logic/shared/index.ts';
+import {
+  INSET_ITEM_CLASS,
+  INSET_LIST_CLASS,
+} from '../../../view/shared/index.ts';
 import { AccountPanel } from './account-panel.tsx';
+import { StackPage } from './shared/index.ts';
+
+type Self = ViewPropsOf<typeof SettingsShape> & {
+  readonly computerList: ReactNode;
+  readonly plugins: ReactNode;
+  readonly thisDevice: ReactNode;
+};
+
+const WIDE = '(min-width: 48rem)';
+
+const watchWide = (changed: () => void) => {
+  const query = window.matchMedia?.(WIDE);
+  query?.addEventListener('change', changed);
+  return () => query?.removeEventListener('change', changed);
+};
+
+const useWide = () =>
+  useSyncExternalStore(
+    watchWide,
+    useCallback(() => window.matchMedia?.(WIDE).matches === true, []),
+    () => false,
+  );
+
+const ICONS: Record<Place, typeof MonitorIcon> = {
+  account: UserRoundIcon,
+  computers: MonitorIcon,
+  apps: LayoutGridIcon,
+  device: SmartphoneIcon,
+};
 
 const COLUMN_CLASS =
-  'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/page:px-8';
+  'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))] @3xl/page:px-8';
 
-const PANEL_CLASS = `${COLUMN_CLASS} pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))]`;
-
-const isSection = (value: unknown): value is Section =>
-  Section.literals.some((section) => section === value);
-
-export function Body(
-  self: ViewPropsOf<typeof SettingsShape> & {
-    readonly plugins: ReactNode;
-    readonly thisDevice: ReactNode;
-  },
-) {
+function Scrolled({ children }: { readonly children: ReactNode }) {
   return (
-    <Page
-      header={
+    <div className="h-full overflow-y-auto overscroll-contain">
+      <div className={COLUMN_CLASS}>{children}</div>
+    </div>
+  );
+}
+
+function PlaceBody({
+  self,
+  place,
+}: {
+  readonly self: Self;
+  readonly place: Place;
+}) {
+  switch (place) {
+    case 'account':
+      return (
+        <Scrolled>
+          <AccountPanel self={self} />
+        </Scrolled>
+      );
+    case 'computers':
+      return self.computerList;
+    case 'apps':
+      return <Scrolled>{self.plugins}</Scrolled>;
+    case 'device':
+      return <Scrolled>{self.thisDevice}</Scrolled>;
+  }
+}
+
+function Places({
+  self,
+  current,
+}: {
+  readonly self: Self;
+  readonly current: Place | null;
+}) {
+  return (
+    <List className={INSET_LIST_CLASS} aria-label="Settings">
+      {placesOf(self).map((row) => {
+        const Icon = ICONS[row.place];
+        const shown = row.place === current;
+        return (
+          <ListItem key={row.place} className={INSET_ITEM_CLASS}>
+            <button
+              type="button"
+              aria-current={shown ? 'page' : undefined}
+              onClick={() =>
+                self.send({ _tag: 'PlaceChosen', place: row.place })
+              }
+              className={cn(
+                rowClass({ lines: row.caption === null ? 1 : 2 }),
+                'w-full text-left',
+              )}
+            >
+              <Icon
+                aria-hidden
+                className="size-5 shrink-0 text-muted-foreground"
+              />
+              <ListText>
+                <ListTitle>{row.title}</ListTitle>
+                {row.caption !== null && (
+                  <ListCaption>{row.caption}</ListCaption>
+                )}
+              </ListText>
+              {current === null && (
+                <ChevronRightIcon
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+              )}
+            </button>
+          </ListItem>
+        );
+      })}
+    </List>
+  );
+}
+
+function Wide({ self }: { readonly self: Self }) {
+  const place = shownPlaceOf(self);
+  return (
+    <div className="flex h-full min-h-0">
+      <nav
+        aria-label="Settings"
+        className="flex w-72 shrink-0 flex-col gap-4 overflow-y-auto border-r border-border/60 px-4 pt-4 pb-6"
+      >
+        <h1 className="px-1 text-title">Settings</h1>
+        <Places self={self} current={place} />
+      </nav>
+      <section
+        aria-label={placeTitleOf(place)}
+        className="flex min-w-0 flex-1 flex-col"
+      >
+        <Header>
+          <HeaderTitle>{placeTitleOf(place)}</HeaderTitle>
+        </Header>
+        <div className="relative min-h-0 flex-1">
+          <PlaceBody self={self} place={place} />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Narrow({ self }: { readonly self: Self }) {
+  const place = self.model.place;
+  return (
+    <div className="relative h-full overflow-hidden">
+      <div className="flex h-full flex-col" inert={place !== null}>
         <Header>
           <HeaderTitle>Settings</HeaderTitle>
         </Header>
-      }
-      scroll={false}
-    >
-      <Tabs
-        fill
-        value={self.model.section}
-        onValueChange={(section) =>
-          isSection(section) && self.send({ _tag: 'SectionChosen', section })
-        }
-        className="gap-2"
-      >
-        <div className={COLUMN_CLASS}>
-          <TabsList
-            variant="pill"
-            aria-label="Settings"
-            className="flex w-full"
-          >
-            <TabsTab value="apps">Apps</TabsTab>
-            <TabsTab value="account">Account</TabsTab>
-            <TabsTab value="device">Device</TabsTab>
-          </TabsList>
-        </div>
-        <TabsPanels>
-          <TabsPanel value="apps">
-            <div className={PANEL_CLASS}>{self.plugins}</div>
-          </TabsPanel>
-          <TabsPanel value="account">
-            <div className={PANEL_CLASS}>
-              <AccountPanel self={self} />
-            </div>
-          </TabsPanel>
-          <TabsPanel value="device">
-            <div className={PANEL_CLASS}>{self.thisDevice}</div>
-          </TabsPanel>
-        </TabsPanels>
-      </Tabs>
-    </Page>
+        <Scrolled>
+          <Places self={self} current={null} />
+        </Scrolled>
+      </div>
+      {place !== null && (
+        <StackPage
+          key={place}
+          title={placeTitleOf(place)}
+          back="Settings"
+          scroll={false}
+          onBack={() => self.send({ _tag: 'PlaceLeft' })}
+        >
+          <PlaceBody self={self} place={place} />
+        </StackPage>
+      )}
+    </div>
+  );
+}
+
+export function Body(self: Self) {
+  return (
+    <div className="@container/page h-full min-h-0 bg-background">
+      {useWide() ? <Wide self={self} /> : <Narrow self={self} />}
+    </div>
   );
 }

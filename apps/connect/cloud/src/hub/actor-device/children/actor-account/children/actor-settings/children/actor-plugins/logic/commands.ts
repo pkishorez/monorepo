@@ -1,7 +1,11 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Cloud } from '../../../../../../../../services/cloud/contract/index.ts';
-import { Change } from '../../../../../logic/shared/index.ts';
+import {
+  Change,
+  keepAccepted,
+  Permissions,
+} from '../../../../../logic/shared/index.ts';
 
 export const change = Command.make('change', {
   args: Schema.Struct({
@@ -20,4 +24,13 @@ export const change = Command.make('change', {
         }),
       ),
     ),
+});
+
+export const accept = Command.make('accept', {
+  args: Schema.Struct({
+    account: Schema.String,
+    plugin: Schema.String,
+    permissions: Permissions,
+  }),
+  run: keepAccepted,
 });

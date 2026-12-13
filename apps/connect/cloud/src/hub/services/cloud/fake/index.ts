@@ -10,11 +10,19 @@ import {
 
 const FIRST_VERSION = '1.0.0';
 
+const FakePermissions = Schema.Struct({
+  keys: Schema.optionalKey(Schema.Array(Schema.String)),
+  agents: Schema.optionalKey(Schema.Boolean),
+  files: Schema.optionalKey(Schema.Boolean),
+  network: Schema.optionalKey(Schema.Boolean),
+});
+
 const FakeRelease = Schema.Struct({
   name: Schema.String,
   title: Schema.String,
   about: Schema.String,
   version: Schema.String,
+  permissions: FakePermissions,
 });
 type FakeRelease = typeof FakeRelease.Type;
 
@@ -24,18 +32,21 @@ const RELEASED: ReadonlyArray<FakeRelease> = [
     title: 'Todos',
     about: 'A short list of to-dos kept on each Computer.',
     version: FIRST_VERSION,
+    permissions: {},
   },
   {
     name: 'notes',
     title: 'Notes',
     about: 'Notes you write, kept on your Computer.',
     version: FIRST_VERSION,
+    permissions: { agents: true, keys: ['openrouter'] },
   },
   {
     name: 'library',
     title: 'Library',
     about: 'The videos and bookmarks you keep, saved on each Computer.',
     version: FIRST_VERSION,
+    permissions: { files: true, network: true },
   },
 ];
 
@@ -312,7 +323,7 @@ const changedOn = (
   computer: FakeComputer,
   change: Exclude<
     Change,
-    { readonly _tag: 'RemovePlugin' | 'RemoveComputer' | 'Install' }
+    { readonly _tag: 'RemovePlugin' | 'RemoveComputer' | 'Install' | 'Reorder' }
   >,
   { pace, connect }: Pick<CloudFakeState, 'pace' | 'connect'>,
 ): Effect.Effect<FakeComputer, string> => {
@@ -465,7 +476,26 @@ const installed = (
   });
 };
 
+const reordered = (
+  computers: ReadonlyArray<FakeComputer>,
+  ids: ReadonlyArray<string>,
+) => {
+  const rank = (id: string) => {
+    const at = ids.indexOf(id);
+    return at === -1 ? ids.length : at;
+  };
+  return computers.toSorted((one, other) => rank(one.id) - rank(other.id));
+};
+
 const changed = (now: CloudFakeState, account: string, change: Change) => {
+  if (change._tag === 'Reorder')
+    return Effect.succeed(
+      withComputers(
+        now,
+        account,
+        reordered(now.computers[account] ?? [], change.computers),
+      ),
+    );
   if (change._tag === 'RemovePlugin')
     return (now.added[account] ?? []).some(({ name }) => name === change.plugin)
       ? Effect.succeed(withoutApp(now, account, change.plugin))
@@ -700,16 +730,26 @@ export const cloud = Fake.make({
     ),
     PublishRelease: Fake.control(
       CloudFakeState,
-      Schema.Struct({ name: Schema.String, version: Schema.String }).annotate({
+      Schema.Struct({
+        name: Schema.String,
+        version: Schema.String,
+        permissions: Schema.optionalKey(FakePermissions),
+      }).annotate({
         description:
-          'A deploy of Cloud publishes a Version of an official app: a newer one of an app it offers, or the first of a new app. Each Computer takes it when TakeVersion says so.',
+          'A deploy of Cloud publishes a Version of an official app: a newer one of an app it offers, or the first of a new app, with what it asks to use when that changes. Each Computer takes it when TakeVersion says so.',
       }),
-      ({ name, version }, state) =>
+      ({ name, version, permissions }, state) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
           releases: now.releases.some((each) => each.name === name)
             ? now.releases.map((each) =>
-                each.name === name ? { ...each, version } : each,
+                each.name === name
+                  ? {
+                      ...each,
+                      version,
+                      permissions: permissions ?? each.permissions,
+                    }
+                  : each,
               )
             : [
                 ...now.releases,
@@ -718,6 +758,7 @@ export const cloud = Fake.make({
                   title: name.charAt(0).toUpperCase() + name.slice(1),
                   about: 'An official app.',
                   version,
+                  permissions: permissions ?? {},
                 },
               ],
         })),
@@ -807,11 +848,12 @@ export const cloud = Fake.make({
           SubscriptionRef.changes(state).pipe(
             Stream.filter(({ cloud: answering }) => answering === 'answering'),
             Stream.map(({ releases }) =>
-              releases.map(({ name, title, about, version }) => ({
+              releases.map(({ name, title, about, version, permissions }) => ({
                 name,
                 title,
                 about,
                 version,
+                permissions,
               })),
             ),
             Stream.changesWith(

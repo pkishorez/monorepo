@@ -3,18 +3,23 @@ import { Console, Data, Effect, type Layer, Option, Schedule } from 'effect';
 import { Prompt } from 'effect/cli';
 import { type ComputerFolders, computerFolders } from '../folders/index.js';
 import { reach } from '../services/control/real/index.js';
+import type { Agents } from '../services/agents/contract/index.js';
 import type { Build } from '../services/build/contract/index.js';
+import type { Chats } from '../services/chats/contract/index.js';
 import type { Cloudflared } from '../services/cloudflared/contract/index.js';
 import type { Computer } from '../services/computer/contract/index.js';
+import type { Door } from '../services/door/contract/index.js';
 import type { Downloads } from '../services/downloads/contract/index.js';
 import type { Heartbeat } from '../services/heartbeat/contract/index.js';
 import type { Hub } from '../services/hub/contract/index.js';
 import type { Locks } from '../services/locks/contract/index.js';
 import type { Releases } from '../services/releases/contract/index.js';
 import type { Runner } from '../services/runner/contract/index.js';
+import type { Secrets } from '../services/secrets/contract/index.js';
 import type { Server } from '../services/server/contract/index.js';
 import { SignIn } from '../services/sign-in/contract/index.js';
 import type { Store } from '../services/store/contract/index.js';
+import type { Target } from '../services/target/contract/index.js';
 import { readConnection } from '../services/store/real/index.js';
 
 const STOPPING = '30 seconds';
@@ -32,8 +37,20 @@ export interface Wiring {
     own: ComputerFolders,
     cloud: string,
   ) => Layer.Layer<
-    Server | Cloudflared | Runner | Computer | Releases | Downloads | Locks,
-    unknown
+    | Server
+    | Cloudflared
+    | Runner
+    | Computer
+    | Releases
+    | Downloads
+    | Locks
+    | Agents
+    | Secrets
+    | Chats
+    | Door
+    | Target,
+    unknown,
+    Store
   >;
   readonly build: Layer.Layer<Build>;
   readonly releases: (packages: string) => Layer.Layer<Releases>;

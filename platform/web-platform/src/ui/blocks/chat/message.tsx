@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { cn } from '../../foundations/index.ts';
 import {
   ACTIONS_CLASS,
+  ACTIVITY_CLASS,
+  ACTIVITY_DOT_CLASS,
   REPLY_CLASS,
   USER_CLASS,
   WRITING_CLASS,
@@ -53,5 +55,20 @@ export function Writing({ label = 'Writing' }: WritingProps) {
         />
       ))}
     </span>
+  );
+}
+
+export type ActivityProps = {
+  /** What is happening now, in a few words, such as the tool in use. */
+  readonly children: ReactNode;
+};
+
+/** One quiet line under a reply saying what is happening now, as which tool is in use. */
+export function Activity({ children }: ActivityProps) {
+  return (
+    <p role="status" className={ACTIVITY_CLASS}>
+      <span aria-hidden className={ACTIVITY_DOT_CLASS} />
+      <span className="min-w-0 truncate">{children}</span>
+    </p>
   );
 }

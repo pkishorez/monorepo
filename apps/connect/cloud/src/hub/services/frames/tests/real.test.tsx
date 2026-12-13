@@ -11,6 +11,9 @@ import {
   noPhone,
 } from '@kestack/connect-protocol/frame';
 import { client as portClient } from '@kestack/rpc-toolkit/rpc/message-port';
+import type { ChatEvent } from '@kestack/connect-protocol/agent';
+import { Agents, Away } from '../../agents/contract/index.ts';
+import { Cloud, type Computer } from '../../cloud/contract/index.ts';
 import { Framed } from '../../../actor-device/children/actor-account/children/actor-plugin-tab/view/framed.tsx';
 import { type Kept, PageRefused, Pages } from '../../pages/contract/index.ts';
 import { Phone } from '../../phone/contract/index.ts';
@@ -146,8 +149,106 @@ const pagesOf = (local: boolean, kept: Kept | null = null) =>
 
 const LOCAL = 'kestack-page://todos/';
 
+const computerOf = (id: string, online: boolean): Computer => ({
+  id,
+  name: id,
+  reported: id,
+  kind: 'mac',
+  online,
+  lastSeen: 1,
+  outdated: false,
+  plugins: [],
+});
+
+const MODEL = { provider: 'claude', model: 'claude-sonnet-4-5' } as const;
+
+const cloudOf = (computers: ReadonlyArray<Computer>) =>
+  Layer.succeed(
+    Cloud,
+    Cloud.of({
+      listing: () => Stream.make({ _tag: 'Listed', computers, plugins: [] }),
+      awaitComputer: () => Effect.never,
+      change: () => Effect.void,
+      releases: () => Stream.empty,
+    }),
+  );
+
+const asked: Array<unknown> = [];
+
+const unused = () => Effect.die('unused');
+
+const STARTED: ReadonlyArray<ChatEvent> = [
+  {
+    _tag: 'Started',
+    chat: 'c1',
+    computer: 'mac',
+    target: 'mini',
+    model: MODEL,
+    at: 1,
+  },
+  { _tag: 'Text', block: 'b', channel: 'text', offset: 0, text: 'Hi', at: 2 },
+  { _tag: 'Ended', outcome: 'completed', at: 3 },
+];
+
+const agentsStub = Layer.succeed(
+  Agents,
+  Agents.of({
+    providers: unused,
+    setAgent: unused,
+    models: ({ computer }) =>
+      computer === 'old'
+        ? Effect.fail(new Away({ why: 'old', tooOld: true }))
+        : Effect.succeed([MODEL]),
+    setModels: unused,
+    keys: unused,
+    setKey: unused,
+    removeKey: unused,
+    chats: ({ computer }, plugin) =>
+      Effect.succeed(
+        [1, 2].map((at) => ({
+          id: `${computer}-${at}`,
+          plugin,
+          computer,
+          target: 'mini',
+          model: MODEL,
+          title: null,
+          status: 'done' as const,
+          startedAt: at,
+          updatedAt: computer === 'mac' ? at * 10 : at,
+          tokens: { input: 0, output: 0 },
+        })),
+      ),
+    start: (at, start) => {
+      asked.push({ start: at.computer, ...start });
+      return Stream.fromIterable(STARTED);
+    },
+    send: (at, send) => {
+      asked.push({ send: at.computer, ...send });
+      return Stream.fromIterable(STARTED.slice(1));
+    },
+    open: () => Stream.fromIterable(STARTED),
+    respond: (at, respond) =>
+      Effect.sync(() => {
+        asked.push({ respond: at.computer, ...respond });
+      }),
+    cancel: () => Effect.void,
+    notes: ({ computer }, plugin) =>
+      Effect.succeed({ skill: `${plugin} on ${computer}`, learnings: '' }),
+    attention: () => Stream.empty,
+  }),
+);
+
+const COMPUTERS = [
+  computerOf('mac', true),
+  computerOf('mini', true),
+  computerOf('old', true),
+  computerOf('away', false),
+];
+
 const testLayer = framesLayer.pipe(
-  Layer.provide(Layer.merge(quietPhone, pagesOf(false))),
+  Layer.provide(
+    Layer.mergeAll(quietPhone, pagesOf(false), agentsStub, cloudOf(COMPUTERS)),
+  ),
 );
 
 it('connects a MessagePort from the app’s own frame and runs HostRpc over it', async () => {
@@ -264,7 +365,7 @@ it('relays a Local page’s calls to its door, tells it which Plugin it is, and 
               version: '1',
               installedAt: 1,
             }),
-          ),
+          ).pipe(Layer.merge(Layer.merge(agentsStub, cloudOf(COMPUTERS)))),
         ),
       ),
     ),
@@ -293,6 +394,96 @@ it('relays a Local page’s calls to its door, tells it which Plugin it is, and 
     { _tag: 'Connected' },
     { _tag: 'Updated', url: `${LOCAL}?connect-version=2` },
   ]);
+  channel.port1.close();
+  channel.port2.close();
+  page.done();
+});
+
+it('answers a page’s Agent calls for its own Plugin only, streaming each Chat', async () => {
+  const page = draw();
+  page.sized(700);
+  const channel = new MessageChannel();
+  asked.length = 0;
+  const result = await Effect.scoped(
+    Effect.gen(function* () {
+      yield* Frames;
+      yield* Effect.sleep('10 millis');
+      page.say({ _tag: FRAME_CONNECT }, ORIGIN, [channel.port2]);
+      const clientContext = yield* Layer.build(
+        portClient(HostRpc, channel.port1),
+      );
+      const rpc = yield* RpcClient.make(HostRpc).pipe(
+        Effect.provideContext(clientContext),
+      );
+      const choices = yield* rpc.AgentChoices();
+      const chats = yield* rpc.AgentChats();
+      const started = yield* rpc
+        .AgentStart({
+          computer: 'mac',
+          target: 'mini',
+          model: MODEL,
+          text: 'Tidy',
+        })
+        .pipe(Stream.runCollect);
+      const sent = yield* rpc
+        .AgentSend({ computer: 'mac', chat: 'c1', text: 'More' })
+        .pipe(Stream.runCollect);
+      yield* rpc.AgentRespond({
+        computer: 'mac',
+        chat: 'mac-1',
+        approval: 'a1',
+        approve: true,
+      });
+      const foreign = yield* rpc
+        .AgentStart({
+          computer: 'mac',
+          target: 'stranger',
+          model: MODEL,
+          text: 'x',
+        })
+        .pipe(Stream.runCollect, Effect.flip);
+      const notes = yield* rpc.AgentNotes({ computer: 'mini' });
+      return {
+        choices,
+        chats,
+        started: [...started],
+        sent: [...sent],
+        foreign,
+        notes,
+      };
+    }),
+  ).pipe(Effect.provide(testLayer), Effect.runPromise);
+
+  expect(result.choices).toEqual([
+    { id: 'mac', name: 'mac', online: true, tooOld: false, models: [MODEL] },
+    { id: 'mini', name: 'mini', online: true, tooOld: false, models: [MODEL] },
+    { id: 'old', name: 'old', online: true, tooOld: true, models: [] },
+    { id: 'away', name: 'away', online: false, tooOld: false, models: [] },
+  ]);
+  expect(result.chats.map(({ id }) => id)).toEqual(['mac-2', 'mac-1']);
+  expect(result.started).toEqual(STARTED);
+  expect(result.sent).toEqual(STARTED.slice(1));
+  expect(asked).toEqual([
+    {
+      start: 'mac',
+      plugin: 'todos',
+      target: 'mini',
+      model: MODEL,
+      text: 'Tidy',
+      skill: 'todos on mini',
+    },
+    { send: 'mac', plugin: 'todos', chat: 'c1', target: 'mini', text: 'More' },
+    {
+      respond: 'mac',
+      plugin: 'todos',
+      chat: 'mac-1',
+      target: 'mini',
+      approval: 'a1',
+      approve: true,
+    },
+  ]);
+  expect(result.foreign).toBeInstanceOf(HostRefused);
+  expect(result.notes).toEqual({ skill: 'todos on mini', learnings: '' });
   channel.port1.close();
   channel.port2.close();
   page.done();

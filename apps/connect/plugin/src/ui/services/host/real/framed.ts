@@ -112,6 +112,22 @@ export const framedHost = (port: Port): Layer.Layer<Host> =>
 
       return Host.of({
         framed: true,
+        agent: {
+          choices: rpc.AgentChoices().pipe(Effect.mapError(refusedOf)),
+          chats: rpc.AgentChats().pipe(Effect.mapError(refusedOf)),
+          start: (input) =>
+            rpc.AgentStart(input).pipe(Stream.mapError(refusedOf)),
+          send: (input) =>
+            rpc.AgentSend(input).pipe(Stream.mapError(refusedOf)),
+          open: (input) =>
+            rpc.AgentOpen(input).pipe(Stream.mapError(refusedOf)),
+          respond: (input) =>
+            rpc.AgentRespond(input).pipe(Effect.mapError(refusedOf)),
+          cancel: (input) =>
+            rpc.AgentCancel(input).pipe(Effect.mapError(refusedOf)),
+          notes: (computer) =>
+            rpc.AgentNotes({ computer }).pipe(Effect.mapError(refusedOf)),
+        },
         fetch: async (path, init) =>
           (await Effect.runPromise(relays))
             ? relayed(path, init)

@@ -59,4 +59,7 @@ export const connect = Fake.make({
 });
 
 export const worldOf = (stories: Parameters<typeof Story.list>[0]) =>
-  FakeWorld.make([connect], { stories: stories as never });
+  fakeConnect.withAgent(
+    BooksPlugin,
+    FakeWorld.make([connect], { stories: stories as never }),
+  );

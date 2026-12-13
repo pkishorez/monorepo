@@ -85,7 +85,9 @@ const fakeHost = () =>
 
 const live = <A, E>(effect: Effect.Effect<A, E, Runner | Scope.Scope>) =>
   Effect.runPromise(
-    Effect.scoped(effect.pipe(Effect.provide(runnerLayer(CLOUD)))),
+    Effect.scoped(
+      effect.pipe(Effect.provide(runnerLayer(CLOUD, '/no/packages'))),
+    ),
   );
 
 const startOf = (
@@ -106,6 +108,7 @@ const startOf = (
       token,
       credential: CREDENTIAL,
       log: join(root, 'plugin.log'),
+      env: {},
     };
   });
 
@@ -320,6 +323,7 @@ const hosted = Effect.gen(function* () {
           known(token),
           Effect.sync(() => credentials.get(token) ?? ''),
         ),
+      models: (token) => Effect.as(known(token), []),
     }),
   );
   return { port, told, credentials };

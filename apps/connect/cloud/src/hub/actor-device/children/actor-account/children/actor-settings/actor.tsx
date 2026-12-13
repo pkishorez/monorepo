@@ -1,5 +1,9 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
+import {
+  ComputerList,
+  ComputerListView,
+} from './children/actor-computer-list/index.ts';
 import { Plugins, PluginsView } from './children/actor-plugins/index.ts';
 import {
   ThisDevice,
@@ -12,6 +16,13 @@ export const Settings = SettingsShape.build({
   init,
   on: updates,
   children: {
+    computerList: Actor.child(ComputerList, {
+      input: ({ model }) => ({ account: model.account }),
+      props: ({ props }) => ({
+        computers: props.computers,
+        plugins: props.plugins,
+      }),
+    }),
     plugins: Actor.child(Plugins, {
       input: ({ model }) => ({ account: model.account }),
       props: ({ props }) => ({
@@ -33,6 +44,7 @@ export const Settings = SettingsShape.build({
 export const SettingsView = View.make(Settings, (self) => (
   <Body
     {...self}
+    computerList={<ComputerListView instance={self.children.computerList} />}
     plugins={<PluginsView instance={self.children.plugins} />}
     thisDevice={<ThisDeviceView instance={self.children.thisDevice} />}
   />

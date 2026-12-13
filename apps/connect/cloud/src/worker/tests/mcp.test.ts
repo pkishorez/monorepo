@@ -1,5 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { BOT, isOfficial } from '@kestack/connect-protocol/forward';
+import {
+  BOT,
+  CHAT_CREDENTIAL_MAX_AGE,
+  isOfficial,
+  signChatCredential,
+} from '@kestack/connect-protocol/forward';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
 import type { PluginSource } from '@kestack/connect-protocol/package';
 import { credentialCaller } from '../door/index.js';
@@ -533,6 +538,73 @@ describe('a Plugin calling MCP with its Credential', () => {
         'all',
       ),
     ).toEqual(own);
+  });
+});
+
+describe('a Chat calling MCP with its Chat credential', () => {
+  const chatOf = (user: User, computer: string, target: string, at = now) =>
+    signChatCredential(`key-${computer}`, {
+      user: user.id,
+      computer,
+      plugin: 'todos',
+      target,
+      at,
+    });
+
+  it("sees only its Plugin's tools, on its Target only", async () => {
+    const ada = await signInWithBot('ada');
+    await computer(ada, 'ch1', ['todos', 'notes']);
+    await computer(ada, 'ch2', ['todos']);
+    const chat = await chatOf(ada, 'ch1', 'ch2');
+    const tools = await toolsAt(ALL, chat);
+    expect(tools.map(({ name }) => name)).toEqual([
+      'todos__add_todo',
+      'todos__list_todos',
+      'computers',
+    ]);
+    expect(tools[0]!.inputSchema.properties!['computer']!.enum).toEqual([
+      'ch2',
+    ]);
+    const listed = await call(ALL, chat, 'computers', {});
+    expect(listed.result.structuredContent).toEqual({
+      computers: [{ id: 'ch2', name: 'ch2', online: true, apps: TODOS_APP }],
+    });
+    const added = await call(ALL, chat, 'todos__add_todo', { text: 'tea' });
+    expect(added.result).toMatchObject({
+      isError: false,
+      structuredContent: { text: 'tea', at: 'ch2' },
+    });
+    const elsewhere = await call(ALL, chat, 'todos__list_todos', {
+      computer: 'ch1',
+    });
+    expect(elsewhere.result.isError).toBe(true);
+    expect(heard.every(({ computer: at }) => at === 'ch2')).toBe(true);
+  });
+
+  it('is refused when expired, signed by another key, or about a Computer not yours', async () => {
+    const ada = await signInWithBot('ada');
+    const bob = await signInWithTodos('bob');
+    await computer(ada, 'cx1', ['todos']);
+    await computer(bob, 'bx1', ['todos']);
+    const old = await chatOf(
+      ada,
+      'cx1',
+      'cx1',
+      now - CHAT_CREDENTIAL_MAX_AGE - 1,
+    );
+    expect((await rpc(ALL, old, { method: 'tools/list' })).status).toBe(401);
+    const forged = await signChatCredential('not-the-key', {
+      user: ada.id,
+      computer: 'cx1',
+      plugin: 'todos',
+      target: 'cx1',
+      at: now,
+    });
+    expect((await rpc(ALL, forged, { method: 'tools/list' })).status).toBe(401);
+    const foreign = await chatOf(ada, 'cx1', 'bx1');
+    expect((await rpc(ALL, foreign, { method: 'tools/list' })).status).toBe(
+      401,
+    );
   });
 });
 

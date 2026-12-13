@@ -5,6 +5,7 @@ import {
   UI_UPDATE_ATTRIBUTE,
   UiUpdate,
 } from '@kestack/connect-protocol/forward';
+import { CHAT_QUERY, readChatLink } from '@kestack/connect-protocol/agent';
 import type { Usage } from '../../../shared/index.js';
 import { type Device, Here, type Loaded } from '../contract/index.js';
 
@@ -73,6 +74,17 @@ const takeAboutAsked = () => {
   return true;
 };
 
+const takeChatAsked = () => {
+  const at = globalThis.location;
+  if (at === undefined) return null;
+  const url = new URL(at.href);
+  const link = url.searchParams.get(CHAT_QUERY);
+  if (link === null) return null;
+  url.searchParams.delete(CHAT_QUERY);
+  globalThis.history?.replaceState(globalThis.history.state, '', url.href);
+  return readChatLink(link);
+};
+
 const PHONE = '(max-width: 640px) and (pointer: coarse)';
 
 export const deviceWord = (): Device =>
@@ -88,6 +100,7 @@ export const layer = (options: {
   Layer.sync(Here, () => ({
     device: deviceWord(),
     aboutAsked: Effect.sync(takeAboutAsked),
+    chatAsked: Effect.sync(takeChatAsked),
     loaded,
     usage: options.usage,
     persisted: Effect.suspend(() => asked(bound('persisted'), null)),

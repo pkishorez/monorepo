@@ -68,6 +68,9 @@ const releaseIn = (folder: string, plugin: string, version: string) =>
       ...(pkg.runs === undefined ? {} : { runs: pkg.runs }),
       minCli: pkg.minCli,
       tables: tables === null ? null : new TextDecoder().decode(tables),
+      ...(pkg.permissions?.keys === undefined
+        ? {}
+        : { keys: pkg.permissions.keys }),
     } satisfies Release;
   });
 

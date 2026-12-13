@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 import {
-  KeyName,
+  Permissions,
   PluginHash,
   PluginName,
   PluginUses,
@@ -67,14 +67,6 @@ export const PackageTool = Schema.Struct({
   risk: Schema.optionalKey(Risk),
 });
 export type PackageTool = typeof PackageTool.Type;
-
-export const Permissions = Schema.Struct({
-  keys: Schema.optionalKey(Schema.Array(KeyName)),
-  agents: Schema.optionalKey(Schema.Boolean),
-  files: Schema.optionalKey(Schema.Boolean),
-  network: Schema.optionalKey(Schema.Boolean),
-});
-export type Permissions = typeof Permissions.Type;
 
 export const PluginPackage = Schema.Struct({
   name: PluginName,

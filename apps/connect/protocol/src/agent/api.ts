@@ -20,6 +20,12 @@ export const AGENTS_PATH = '/agents';
 
 export const CHATS_PATH = '/chats';
 
+export const HUB_AGENTS_PATH = '/rpc/agents/';
+
+export const HUB_CHATS_PATH = '/rpc/chats/';
+
+export const TARGET_HEADER = 'connect-target';
+
 export class AgentsRefused extends Schema.TaggedError<AgentsRefused>()(
   'AgentsRefused',
   { why: Schema.String },

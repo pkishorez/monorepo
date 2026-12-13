@@ -1,5 +1,6 @@
 export {
   brokenOf,
+  chatTargetOf,
   chosenOf,
   everyOf,
   lineOf,

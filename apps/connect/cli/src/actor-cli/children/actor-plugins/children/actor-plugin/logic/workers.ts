@@ -1,12 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
-import { Effect, Stream } from 'effect';
+import { Effect, Redacted, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
+import { keyEnv } from '@kestack/connect-protocol/agent';
 import { belowMinimum, SERVER_FILE } from '@kestack/connect-protocol/package';
 import {
   Runner,
   type Running,
 } from '../../../../../../services/runner/contract/index.js';
+import { Secrets } from '../../../../../../services/secrets/contract/index.js';
 import { Store } from '../../../../../../services/store/contract/index.js';
 import {
   type PluginShape,
@@ -62,6 +64,17 @@ const missing = (self: Self) =>
     return yield* runner.checks(join(model.folder, SERVER_FILE));
   });
 
+const envOf = (keys: ReadonlyArray<string>) =>
+  Effect.gen(function* () {
+    const secrets = yield* Secrets;
+    const env: Record<string, string> = {};
+    for (const name of keys) {
+      const value = yield* Effect.orElseSucceed(secrets.get(name), () => null);
+      if (value !== null) env[keyEnv(name)] = Redacted.value(value);
+    }
+    return env;
+  });
+
 const prepare = (self: Self) =>
   Effect.gen(function* () {
     const runners = yield* Runner;
@@ -84,8 +97,13 @@ const prepare = (self: Self) =>
         `${model.plugin} ${model.version} starts its tables afresh: its database is set aside as ${begun.setAside.join(', ')}`,
       );
     if (model.fresh) yield* Effect.ignore(store.unforce(model.plugin));
+    const folder = yield* runners.take({
+      home: model.home,
+      from: model.folder,
+    });
+    const env = yield* envOf(model.keys);
     const port = yield* runners.port;
-    return { runner, port, token: newToken() };
+    return { runner, port, token: newToken(), folder, env };
   }).pipe(
     Effect.catch((failed) =>
       Effect.succeed('why' in failed ? failed.why : failed.message),
@@ -113,12 +131,12 @@ const run = (self: Self) =>
         missing: prepared.missing,
       });
     }
-    const { runner, port, token } = prepared;
+    const { runner, port, token, folder, env } = prepared;
     yield* self.send({ _tag: 'Prepared', port, token });
     const started = yield* Effect.result(
       runner.start({
         id: `${model.computer}/${id}`,
-        file: join(model.folder, SERVER_FILE),
+        file: join(folder, SERVER_FILE),
         data: model.home.data,
         computer: model.computerId,
         port,
@@ -126,6 +144,7 @@ const run = (self: Self) =>
         token,
         credential: props.credential,
         log: model.home.log,
+        env,
       }),
     );
     if (started._tag === 'Failure')
