@@ -48,5 +48,10 @@
     "hash": "6b5b579029daf8a7d1a30756d665cdedfe299c6345432daa756c5510c677bde9",
     "note": "Each saved item is an actor that owns its row, download and trim; restarts pick up where they left off",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "256bbfa6432685544005bb5786aa92d434ff02e21f082f0c501fe3ad786a1fe6",
+    "note": "Saves retry until they land, and requests never hang",
+    "date": "2026-12-13"
   }
 ]

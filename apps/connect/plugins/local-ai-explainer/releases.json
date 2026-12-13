@@ -3,5 +3,10 @@
     "hash": "4ed69f617432fb23df65b1caffee7b3b75637c685c2a94b43b1ce0101223c93e",
     "note": "Each series is an actor that owns its course; a crash while rendering ends it as Failed",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "d357072ceedf170644072cde7272d184092dc5d8b64f9b11332c7da6949bb573",
+    "note": "Saves retry until they land, and requests never hang",
+    "date": "2026-12-13"
   }
 ]

@@ -48,5 +48,10 @@
     "hash": "d51daee6a5642459e409df230edf5c42934474b38e9e816e0d0d09528537ea3e",
     "note": "One Todos actor keeps every list; each change waits until it is saved",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "fd03ca85e4ba77612833f8d7875e29219c6027a9457c396a5600fdb52d0ccb63",
+    "note": "Saves retry until they land, and requests never hang",
+    "date": "2026-12-13"
   }
 ]
