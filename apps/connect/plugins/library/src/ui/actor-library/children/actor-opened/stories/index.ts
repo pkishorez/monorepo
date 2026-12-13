@@ -216,7 +216,9 @@ export const failedStories = [
 
 export const keptStories = [
   story('plays from this device', {
-    expect: when((seen) => srcOf(seen) === 'blob:fake/ada:talk'),
+    expect: when(
+      (seen) => seen.model.file?.key === 'ada:talk' && srcOf(seen) !== null,
+    ),
   }),
 ];
 

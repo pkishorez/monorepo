@@ -8,7 +8,7 @@ import {
   WantChoice,
 } from '../../../../../../actions.ts';
 import { Offline } from '../../../../../services/offline/contract/index.ts';
-import { Shown, Where } from '../../../../logic/shared/index.ts';
+import { Ask, Shown, Where } from '../../../../logic/shared/index.ts';
 
 export const Tab = Schema.Literals(['summary', 'transcript', 'read']);
 export type Tab = typeof Tab.Type;
@@ -27,10 +27,10 @@ export type Streamed = typeof Streamed.Type;
 
 export const OpenedShape = Actor.define('Opened', {
   description:
-    'One item of the Library, opened: a video plays, the short version when there is one, beside its summary, transcript and cuts; a bookmark is its own page, or its text where its site does not allow that, with its summary and text in a drawer over it.',
+    'One item of the Library, opened: a video plays at the top of the screen, the short version when there is one, with its summary, transcript and cuts under it, and shrinks into a mini player that plays on over the library; a bookmark is its own page, or its text where its site does not allow that, with its summary and text in a drawer over it.',
   requires: [Transport, Offline],
   input: Where.fields,
-  props: { item: Shown, noted: Schema.Boolean },
+  props: { item: Shown, noted: Schema.Boolean, minimized: Schema.Boolean },
   model: {
     ...Where.fields,
     tab: Tab,
@@ -76,6 +76,20 @@ export const OpenedShape = Actor.define('Opened', {
       description:
         'Try again what failed: this video’s download, its short version or its summary, or reading this bookmark’s page',
     }),
+    Minimized: Schema.Struct({}).annotate({
+      description:
+        'Shrink this video into the mini player above the tab bar, where it plays on while the library is browsed',
+    }),
+    Expanded: Schema.Struct({}).annotate({
+      description: 'Open this video from the mini player to the whole screen',
+    }),
+    Closed: Schema.Struct({}).annotate({
+      description: 'Stop this video and close the mini player',
+    }),
+    Asked: Schema.Struct({ ask: Ask }).annotate({
+      description:
+        'Do one thing to this item, as from its menu: be done with it, put it in Up next, choose its folder, change what is kept of it, delete it, keep it on this device or remove it from here, or try again a change that was not saved',
+    }),
     Started: { version: Version },
     Progressed: { watched: Schema.Finite },
     VideoEnded: {},
@@ -90,5 +104,9 @@ export const OpenedShape = Actor.define('Opened', {
     TrimAsked: { choice: TrimChoice },
     TrimCancelled: {},
     RetryAsked: {},
+    Minimized: {},
+    Expanded: {},
+    Closed: {},
+    Asked: { ask: Ask },
   },
 });

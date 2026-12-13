@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect';
 import type { Block } from '../actions.ts';
-import { type Page, PageAway, Pages } from './services.ts';
+import { type Page, PageAway, Pages } from './library/index.ts';
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 

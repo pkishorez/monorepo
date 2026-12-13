@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Effect, Layer } from 'effect';
-import { Judge, JudgeAway } from './services.ts';
+import { Judge, JudgeAway } from './library/index.ts';
 
 const away = (why: string) => new JudgeAway({ why });
 

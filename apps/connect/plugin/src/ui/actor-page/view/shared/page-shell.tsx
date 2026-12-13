@@ -152,7 +152,7 @@ export function PageShell({
           className={
             fill
               ? `${WIDE} flex h-full flex-col`
-              : `${GUTTER} flex min-h-full flex-col pt-3 ${docked ? 'pb-6' : 'pb-[calc(2rem+var(--safe-bottom,env(safe-area-inset-bottom)))]'}`
+              : `${GUTTER} flex min-h-full flex-col pt-3 ${docked ? 'pb-6' : 'pb-[calc(2rem+var(--safe-bottom,env(safe-area-inset-bottom))+var(--watch-room,0px))]'}`
           }
         >
           {children}
@@ -161,7 +161,7 @@ export function PageShell({
       {docked && (
         <footer
           data-over={over || fill || undefined}
-          className={`relative shrink-0 bg-background pt-2 pb-[calc(0.75rem+var(--safe-bottom,env(safe-area-inset-bottom)))] ${HAIRLINE} after:top-0 after:border-t-(length:--hairline) data-over:after:opacity-100`}
+          className={`relative shrink-0 bg-background pt-2 pb-[calc(0.75rem+var(--safe-bottom,env(safe-area-inset-bottom))+var(--watch-room,0px))] ${HAIRLINE} after:top-0 after:border-t-(length:--hairline) data-over:after:opacity-100`}
         >
           <div className={`${fill ? WIDE : GUTTER} flex flex-col gap-2`}>
             {dock}

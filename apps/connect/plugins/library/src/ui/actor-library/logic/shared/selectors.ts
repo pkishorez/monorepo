@@ -161,6 +161,13 @@ export const openedKeysOf = (data: Data) =>
     ? []
     : [keyOf(data.model.opened)];
 
+export const playingItemOf = (data: Data) => itemAt(data, data.model.playing);
+
+export const playingKeysOf = (data: Data) =>
+  playingItemOf(data) === null || data.model.playing === null
+    ? []
+    : [keyOf(data.model.playing)];
+
 export const filingOf = (data: Data) => itemAt(data, data.model.filing);
 
 export const choosingOf = (data: Data): Shown | null => {

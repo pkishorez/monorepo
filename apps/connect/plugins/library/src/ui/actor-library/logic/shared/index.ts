@@ -1,4 +1,5 @@
 export {
+  Ask,
   Change,
   Draft,
   LibraryReplica,
@@ -48,6 +49,8 @@ export {
   ofKind,
   openedKeysOf,
   openedOf,
+  playingItemOf,
+  playingKeysOf,
   outdatedOf,
   ownerOf,
   placeName,

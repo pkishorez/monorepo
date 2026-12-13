@@ -10,6 +10,7 @@ export {
   pickedOf,
   sessionHere,
 } from './connect.js';
+export { FakeModeContext, useFakeMode } from './fake.js';
 export { directFetch, doorRpcUrl, doorUrl, viaDoor } from './door.js';
 export { applyInsets, HostContext, useHost, useImmersive } from './host.js';
 export { Immersive, SCREEN_EDGES } from './immersive.js';
@@ -25,5 +26,6 @@ export {
 } from './transport.js';
 export { accountBytes, usageBytes } from './usage.js';
 export type { ImmersiveProps } from './immersive.js';
+export type { FakeMode, FakeOption, FakeStoriesProps } from './fake.js';
 export type { FakeOptions, TransportService } from './transport.js';
 export type { AccountUsage, ComputerUsage, Usage } from './usage.js';

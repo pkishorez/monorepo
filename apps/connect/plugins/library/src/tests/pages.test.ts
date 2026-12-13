@@ -2,7 +2,7 @@ import type { Layer } from 'effect';
 import { Effect, Exit } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { type Fetch, framedOf, pagesOver } from '../server/pages.ts';
-import { Pages } from '../server/services.ts';
+import { Pages } from '../server/library/index.ts';
 
 const readWith = (fetcher: Fetch, url = 'https://example.com/a/post') =>
   Effect.runPromise(

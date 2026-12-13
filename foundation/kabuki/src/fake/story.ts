@@ -42,6 +42,8 @@ export interface Story<A = any, S extends Step = Step> {
   readonly _tag: 'Story';
   /** What happens, written to continue its parent's sentence. */
   readonly name: string;
+  /** Why the Story is there, in a sentence or two, for whoever picks it; none when its name says enough. */
+  readonly about: string | undefined;
   readonly actor: A;
   readonly steps: ReadonlyArray<S>;
   /** What must then be true of its Instance, and of the world; nothing is checked when absent. */
@@ -73,6 +75,7 @@ export interface World {
 
 /** What `story` takes beside a name. */
 export interface StoryOptions<A, S extends Step = Step> {
+  readonly about?: string;
   readonly steps?: ReadonlyArray<S>;
   readonly expect?: (instance: Instance<A>, world: World) => boolean;
   readonly next?: ReadonlyArray<Story<A> | ChildStories<A>>;
@@ -148,6 +151,7 @@ const of = <A extends AnyActor>(actor: A): StoryOf<A> => {
   const story = (name: string, options: StoryOptions<A> = {}): Story<A> => ({
     _tag: 'Story',
     name,
+    about: options.about,
     actor,
     steps: options.steps ?? [],
     expect: options.expect,
@@ -263,6 +267,33 @@ export const placed = (
   return out;
 };
 
+/** One Story of a tree, as `Story.details` gives it: what a person picking it reads. */
+export interface StoryDetails extends ListedStory {
+  readonly about: string | null;
+  readonly steps: ReadonlyArray<Step>;
+  /** Whether it has an `expect` to check. */
+  readonly checks: boolean;
+  /** How many Stories may follow it. */
+  readonly next: number;
+}
+
+const details = (
+  openings: ReadonlyArray<Story>,
+): ReadonlyArray<StoryDetails> => {
+  const all = placed(openings);
+  return all.map(({ id, name, depth, parent, actor, story }) => ({
+    id,
+    name,
+    depth,
+    parent,
+    actor,
+    about: story.about ?? null,
+    steps: story.steps,
+    checks: story.expect !== undefined,
+    next: all.filter((one) => one.parent === id).length,
+  }));
+};
+
 const list = (openings: ReadonlyArray<Story>): ReadonlyArray<ListedStory> =>
   placed(openings).map(({ id, name, depth, parent, actor }) => ({
     id,
@@ -277,6 +308,6 @@ const list = (openings: ReadonlyArray<Story>): ReadonlyArray<ListedStory> =>
  *
  * `for` takes a built Actor and gives `story`, typed by it; `control` is a step
  * that runs a Fake's control by name; `list` gives every Story from the
- * openings, with its id.
+ * openings, with its id, and `details` each with what it does.
  */
-export const Written = { for: of, control, list };
+export const Written = { for: of, control, list, details };

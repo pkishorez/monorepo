@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { SwitchRow } from '@kestack/web-platform/ui/components/switch';
+import { useFakeMode } from '../../../../shared/index.js';
 import {
   type AboutShape,
   keptRowsOf,
@@ -69,6 +71,24 @@ function Persist({ self }: { readonly self: BodyProps }) {
   );
 }
 
+function FakeModeRow() {
+  const { turnOn } = useFakeMode();
+  if (turnOn === null) return null;
+  return (
+    <li className="border-b-(length:--hairline) border-border last:border-transparent">
+      <SwitchRow
+        title="Fake mode"
+        caption="Play its stories on fake data, to try every case. It ends when Connect closes."
+        checked={false}
+        onCheckedChange={(next) => {
+          if (next) turnOn();
+        }}
+        className="-mx-2 rounded-control px-2"
+      />
+    </li>
+  );
+}
+
 function Confirm({ self }: { readonly self: BodyProps }) {
   const { title, device } = self.props;
   const { clearing } = self.model;
@@ -107,7 +127,7 @@ function Confirm({ self }: { readonly self: BodyProps }) {
 }
 
 const BUILT =
-  'relative shrink-0 rounded-sm underline decoration-muted-foreground/50 decoration-dotted underline-offset-2 outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] transition-opacity duration-150 ease-out before:absolute before:-inset-x-2 before:-inset-y-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-60';
+  'relative shrink-0 rounded-inset underline decoration-muted-foreground/50 decoration-dotted underline-offset-2 outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] transition-opacity duration-150 ease-out before:absolute before:-inset-x-2 before:-inset-y-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-60';
 
 function Released({
   row,
@@ -210,12 +230,13 @@ export function Body(self: BodyProps) {
           <Row key={row.id} title={row.name} end={row.size} />
         ))}
         <Persist self={self} />
+        <FakeModeRow />
       </ul>
       <button
         ref={opener}
         type="button"
         onClick={() => self.send({ _tag: 'ClearAsked' })}
-        className="mt-1 min-h-11 rounded-md text-left text-label text-(--failed-foreground,var(--destructive)) outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] transition-opacity duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring active:opacity-60"
+        className="mt-1 min-h-11 rounded-control text-left text-label text-(--failed-foreground,var(--destructive)) outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] transition-opacity duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring active:opacity-60"
       >
         Clear saved data…
       </button>

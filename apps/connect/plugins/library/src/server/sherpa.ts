@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect';
 import { Plugin } from '@kestack/connect-plugin/server';
-import { Ears, SOUND_RATE, SpeechFailed } from './services.ts';
+import { Ears, SOUND_RATE, SpeechFailed } from './library/index.ts';
 import { type From, install, installed, load, RATE } from './speech/index.ts';
 
 const failed = (why: string) => new SpeechFailed({ why });

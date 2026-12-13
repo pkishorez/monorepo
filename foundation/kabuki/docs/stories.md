@@ -64,12 +64,14 @@ export const stories = [
 ```
 
 - `Story.for(Actor)` takes the built Actor and gives `story`, typed by it.
-- `story(name, { steps?, expect?, next? })` makes one Story. An opening's
+- `story(name, { about?, steps?, expect?, next? })` makes one Story. An opening's
   name says how the app is opened, "Opens Connect while offline"; every
   other name is one thing that happens next, in the present tense, so a
   path reads "…, then chooses Google, then signs in as Ada". The user is
   the subject a name leaves out; anything else is named: "the sign-in
   service slows down".
+- `about` says why the Story is there, in a sentence or two, for whoever
+  picks it from a list of Stories; leave it out when the name says enough.
 - Depth before breadth: a Story lists at most three next Stories. When
   more may follow, they go under the change in the world they share, so
   each level offers a few choices and a path reads as a story.

@@ -86,15 +86,14 @@ export function Screen({
   const [shown, show] = useState<string | null>(null);
   const { item } = self.props;
   return (
-    <div className="relative -mx-4 aspect-video max-h-[45dvh] overflow-hidden bg-black text-white @3xl/page:mx-0 @3xl/page:rounded-2xl @4xl/page:max-h-none">
+    <div className="relative overflow-hidden bg-black text-white">
       {(src === null || src !== shown) && <Cover self={self} />}
       {src !== null && (
         <video
           key={src}
           ref={player.video}
           src={src}
-          controls
-          data-zone-gesture="disabled"
+          controls={!self.props.minimized}
           playsInline
           preload="metadata"
           aria-label={item.title}

@@ -36,9 +36,8 @@ export function Versions({
       <MenuTrigger
         render={
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
-            flush="end"
             className="shrink-0 tabular-nums"
             aria-label={`Playing: ${version === 'trimmed' ? short : full}`}
           />

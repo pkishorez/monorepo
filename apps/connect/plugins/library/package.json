@@ -13,6 +13,7 @@
   "scripts": {
     "build": "ke-connect build",
     "check": "ke-connect check",
+    "dev": "vp dev --config dev/vite.config.ts",
     "fmt": "vp fmt",
     "lint": "vp check && pnpm lint:tsc && pnpm lint:release && node ../../../../devtools/monoverse/src/cli/main.ts lint",
     "lint:release": "ke-connect release --check",
@@ -21,6 +22,7 @@
   },
   "dependencies": {
     "@kestack/connect-plugin": "workspace:*",
+    "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/web-platform": "workspace:*",
@@ -33,12 +35,15 @@
   "devDependencies": {
     "@kestack/connect": "workspace:*",
     "@kestack/monoverse": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
     "jsdom": "catalog:",
     "react-dom": "catalog:",
+    "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

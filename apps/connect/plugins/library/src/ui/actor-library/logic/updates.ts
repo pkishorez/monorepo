@@ -17,6 +17,7 @@ import {
   want,
 } from './commands.ts';
 import {
+  type Ask,
   canSaveOf,
   type Change,
   copyKeysOf,
@@ -31,6 +32,7 @@ import {
   keyOf,
   notesKeyOf,
   type LibraryShape,
+  type Link,
   type Notice,
   savedAlreadyOf,
   type Shown,
@@ -55,6 +57,8 @@ export const init: InitOf<typeof LibraryShape> = () => ({
     query: null,
     opened: null,
     noted: false,
+    playing: null,
+    minimized: false,
     draft: null,
     filing: null,
     naming: false,
@@ -127,6 +131,14 @@ const keeping = (item: Shown, change: Extract<Change, { _tag: 'Keep' }>) => {
   return [keep({ ...asked, key, url })];
 };
 
+const isAt = (at: Where | null, { computer, id }: Where) =>
+  at !== null && at.computer === computer && at.id === id;
+
+const closed = ({ model }: Data, where: Where) => ({
+  ...(isAt(model.opened, where) ? { opened: null } : {}),
+  ...(isAt(model.playing, where) ? { playing: null, minimized: false } : {}),
+});
+
 const NOTHING = { model: {}, command: [] };
 
 const changing = (data: Data, computer: string, change: Change) => {
@@ -192,7 +204,7 @@ const finished = (data: Data, where: Where) => {
     command,
     model: {
       ...model,
-      opened: null,
+      ...(isAt(data.model.opened, where) ? { opened: null } : {}),
       notice: told(
         data,
         item.folder === null
@@ -267,7 +279,7 @@ const placed = (
     command,
     model: {
       ...model,
-      ...(there.next ? { opened: null } : {}),
+      ...(there.next && isAt(data.model.opened, where) ? { opened: null } : {}),
       notice: told(
         data,
         there.next
@@ -280,6 +292,59 @@ const placed = (
   };
 };
 
+const filing = ({ computer, id }: Where) => ({
+  model: { filing: { computer, id }, naming: false, notice: null },
+});
+
+const choosing = ({ computer, url }: Link) => ({
+  model: { choosing: { computer, url }, notice: null },
+});
+
+const removing = (data: Data, where: Where) =>
+  writable(data, where) === null
+    ? {}
+    : {
+        model: {
+          removing: { computer: where.computer, id: where.id },
+          filing: null,
+        },
+      };
+
+const forgotten = (data: Data, where: Where) => ({
+  command: forget({ computer: where.computer, keys: copyKeysOf(data, where) }),
+});
+
+const asked = (data: Data, where: Where, ask: Ask) => {
+  const item = itemAt(data, where);
+  if (item === null) return {};
+  switch (ask._tag) {
+    case 'Finished':
+      return finished(data, where);
+    case 'NextPicked':
+      return placed(data, where, ({ folder }) => ({ next: true, folder }));
+    case 'MoveOpened':
+      return filing(where);
+    case 'ChoosingOpened':
+      return choosing({ computer: item.computer, url: item.url });
+    case 'RetryAsked':
+      return on(data, where, ({ id }) => ({ _tag: 'Again', id }));
+    case 'RemoveAsked':
+      return removing(data, where);
+    case 'CopiesRemoved':
+      return forgotten(data, where);
+    case 'KeepAsked':
+      return on(data, where, ({ id }) => ({
+        _tag: 'Keep',
+        id,
+        version: ask.version,
+      }));
+    case 'ChangeRetried':
+      return item.unsaved === null
+        ? {}
+        : changing(data, item.unsaved.computer, item.unsaved.change);
+  }
+};
+
 export const updates: UpdatesOf<typeof LibraryShape> = {
   ViewPicked: ({ view }) => ({ model: { view, place: null } }),
   PlacePicked: ({ place }) => ({
@@ -288,10 +353,17 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
   ShowPicked: ({ show }) => ({ model: { show } }),
   ComputerPicked: ({ computer }) => ({ model: { computer } }),
   Searched: ({ query }) => ({ model: { query } }),
-  ItemOpened: ({ computer, id }, data) =>
-    itemAt(data, { computer, id }) === null
-      ? {}
-      : { model: { opened: { computer, id }, noted: false, draft: null } },
+  ItemOpened: ({ computer, id }, data) => {
+    const item = itemAt(data, { computer, id });
+    if (item === null) return {};
+    return item.kind === 'video'
+      ? { model: { playing: { computer, id }, minimized: false, draft: null } }
+      : { model: { opened: { computer, id }, noted: false, draft: null } };
+  },
+  ItemAsked: ({ ask, ...where }, data) => asked(data, where, ask),
+  WatchMinimized: () => ({ model: { minimized: true } }),
+  WatchExpanded: () => ({ model: { minimized: false } }),
+  WatchClosed: (where, data) => ({ model: closed(data, where) }),
   NotesOpened: (_, { model }) =>
     model.opened === null ? {} : { model: { noted: true } },
   NotesClosed: () => ({ model: { noted: false } }),
@@ -378,9 +450,7 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
   Ended: (where, data) => finished(data, where),
   NextPicked: (where, data) =>
     placed(data, where, ({ folder }) => ({ next: true, folder })),
-  MoveOpened: ({ computer, id }) => ({
-    model: { filing: { computer, id }, naming: false, notice: null },
-  }),
+  MoveOpened: ({ computer, id }) => filing({ computer, id }),
   NamingOpened: (_, { model }) =>
     model.filing === null ? {} : { model: { naming: true } },
   MoveClosed: () => ({ model: { filing: null } }),
@@ -392,9 +462,7 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
     );
     return { command, model: { ...model, filing: null } };
   },
-  ChoosingOpened: ({ computer, url }) => ({
-    model: { choosing: { computer, url }, notice: null },
-  }),
+  ChoosingOpened: ({ computer, url }) => choosing({ computer, url }),
   ChoosingClosed: () => ({ model: { choosing: null } }),
   WantPicked: ({ want: wanted, ...where }, data) => {
     const { model, command } = on(data, where, ({ id }) => ({
@@ -427,15 +495,7 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
       command: places.map(({ id }) => rename({ computer: id, change })),
     };
   },
-  RemoveAsked: (where, data) =>
-    writable(data, where) === null
-      ? {}
-      : {
-          model: {
-            removing: { computer: where.computer, id: where.id },
-            filing: null,
-          },
-        },
+  RemoveAsked: (where, data) => removing(data, where),
   RemoveClosed: () => ({ model: { removing: null } }),
   Removed: ({ computer, id }, data) => {
     const { model, command } = changing(data, computer, { _tag: 'Remove', id });
@@ -445,7 +505,7 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
         ...model,
         removing: null,
         ...(command.length > 0
-          ? { opened: null, filing: null, notice: null }
+          ? { ...closed(data, { computer, id }), filing: null, notice: null }
           : {}),
       },
     };
@@ -466,9 +526,7 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
   },
   KeepAsked: ({ version, ...where }, data) =>
     on(data, where, ({ id }) => ({ _tag: 'Keep', id, version })),
-  CopiesRemoved: ({ computer, id }, data) => ({
-    command: forget({ computer, keys: copyKeysOf(data, { computer, id }) }),
-  }),
+  CopiesRemoved: ({ computer, id }, data) => forgotten(data, { computer, id }),
   NotesMissed: ({ computer, id }, data) => {
     const item = itemAt(data, { computer, id });
     const key = item === null ? null : notesKeyOf(item, item);

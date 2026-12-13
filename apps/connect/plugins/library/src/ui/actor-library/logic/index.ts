@@ -6,5 +6,6 @@ export {
   LibraryReplica,
   LibraryShape,
   openedKeysOf,
+  playingKeysOf,
   whereOfKey,
 } from './shared/index.ts';

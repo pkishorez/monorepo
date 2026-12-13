@@ -28,6 +28,10 @@ export const updates: UpdatesOf<typeof OpenedShape> = {
   }),
   ShortenStopped: () => ({ emit: { _tag: 'TrimCancelled' } }),
   RetryPressed: () => ({ emit: { _tag: 'RetryAsked' } }),
+  Minimized: () => ({ emit: { _tag: 'Minimized' } }),
+  Expanded: () => ({ emit: { _tag: 'Expanded' } }),
+  Closed: () => ({ emit: { _tag: 'Closed' } }),
+  Asked: ({ ask }) => ({ emit: { _tag: 'Asked', ask } }),
   Progressed: ({ watched }) => ({ emit: { _tag: 'Watched', watched } }),
   VideoEnded: () => ({
     emit: [{ _tag: 'Watched', watched: 1 }, { _tag: 'Ended' }],

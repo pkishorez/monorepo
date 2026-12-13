@@ -30,9 +30,9 @@ import {
   hereOf,
   itemAt,
   type LibraryShape,
-  openedOf,
+  playingItemOf,
 } from '../logic/shared/index.ts';
-import { serverOn } from './world.ts';
+import { serverOn } from '../../../fake.ts';
 
 interface SharedLink {
   readonly id: string;
@@ -97,7 +97,7 @@ const openedWith = (
             : Transports.fake({ computers, protocol }),
           ...(options.store === undefined ? {} : { store: options.store }),
         }),
-        fakeOffline(device),
+        fakeOffline(device, 'blob:fake/video'),
         fakeAddress(address),
       ),
     });
@@ -134,8 +134,8 @@ const itemIn = (app: App, id: string) => {
       });
 };
 
-const openIn = (app: App) =>
-  openedOf(seen(app) as unknown as InstanceOf<typeof LibraryShape>);
+const playingIn = (app: App) =>
+  playingItemOf(seen(app) as unknown as InstanceOf<typeof LibraryShape>);
 
 const until = (app: App, holds: () => boolean, tries = 400) =>
   Effect.gen(function* () {
@@ -361,8 +361,8 @@ describe('Library', () => {
         const { app } = yield* openedWith();
         yield* four(app);
         seen(app)?.send({ _tag: 'ItemOpened', ...TALK });
-        yield* until(app, () => seen(app)?.children.opened.length === 1);
-        const opened = () => seen(app)!.children.opened[0]!;
+        yield* until(app, () => seen(app)?.children.playing.length === 1);
+        const opened = () => seen(app)!.children.playing[0]!;
         opened().send({ _tag: 'Started', version: 'original' });
         opened().send({ _tag: 'ShortenAsked', choice: 'normal' });
         yield* until(app, () => itemIn(app, 'talk')?.edit?.state === 'ready');
@@ -388,16 +388,16 @@ describe('Library', () => {
       }),
     ));
 
-  it('is done with a video that ends while it is open', () =>
+  it('is done with a video that ends as it plays, and leaves it on screen', () =>
     live(
       Effect.gen(function* () {
         const { app, ada } = yield* openedWith();
         yield* four(app);
         seen(app)?.send({ _tag: 'ItemOpened', ...TALK });
-        yield* until(app, () => seen(app)?.children.opened.length === 1);
-        seen(app)?.children.opened[0]?.send({ _tag: 'VideoEnded' });
-        yield* until(app, () => openIn(app) === null);
-        expect(seen(app)?.model.notice?.move?.id).toBe('talk');
+        yield* until(app, () => seen(app)?.children.playing.length === 1);
+        seen(app)?.children.playing[0]?.send({ _tag: 'VideoEnded' });
+        yield* until(app, () => seen(app)?.model.notice?.move?.id === 'talk');
+        expect(playingIn(app)?.id).toBe('talk');
         yield* until(app, () => itemIn(app, 'talk')?.watched === 1);
         const talk = yield* ada.client.item_info({ id: 'talk' });
         expect(talk).toMatchObject({ next: false, watched: 1 });

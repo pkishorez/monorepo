@@ -12,7 +12,7 @@ import {
   Setup,
   type Tool,
   TOOLS,
-} from './services.ts';
+} from './library/index.ts';
 
 const YT_DLP = 'yt-dlp';
 

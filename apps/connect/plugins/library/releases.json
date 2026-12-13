@@ -13,5 +13,10 @@
     "hash": "f190a48b6d6c4ef53021c9d3a2cb53e983b6bd2d728e93c4aef2cecfd57faba4",
     "note": "Rebuilt on Web Platform's rounder corners.",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "53c9ccca51f2a8f9cbd47ae94dbcfa8e82f1b496b32b7b1d5b5afdd08a750fa2",
+    "note": "Plays a video in Watch, which shrinks to a mini player, and runs on fake data in fake mode.",
+    "date": "2026-12-13"
   }
 ]

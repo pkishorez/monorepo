@@ -8,6 +8,7 @@ import {
   itemAt,
   LibraryShape,
   openedKeysOf,
+  playingKeysOf,
   updates,
   whereOfKey,
   workers,
@@ -30,10 +31,28 @@ export const Library = LibraryShape.build({
       props: (data, key) => ({
         item: itemAt(data, whereOfKey(key))!,
         noted: data.model.noted,
+        minimized: false,
+      }),
+      emits: {
+        NotesClosed: () => ({ _tag: 'NotesClosed' }),
+        WantAsked: ({ want }, key) => ({
+          _tag: 'WantPicked',
+          ...whereOfKey(key),
+          want,
+        }),
+        RetryAsked: (_, key) => ({ _tag: 'RetryAsked', ...whereOfKey(key) }),
+      },
+    }),
+    playing: Actor.child(Opened, {
+      each: playingKeysOf,
+      input: (_, key) => whereOfKey(key),
+      props: (data, key) => ({
+        item: itemAt(data, whereOfKey(key))!,
+        noted: false,
+        minimized: data.model.minimized,
       }),
       emits: {
         Ended: (_, key) => ({ _tag: 'Ended', ...whereOfKey(key) }),
-        NotesClosed: () => ({ _tag: 'NotesClosed' }),
         Watched: ({ watched }, key) => ({
           _tag: 'Watched',
           ...whereOfKey(key),
@@ -54,6 +73,14 @@ export const Library = LibraryShape.build({
           ...whereOfKey(key),
         }),
         RetryAsked: (_, key) => ({ _tag: 'RetryAsked', ...whereOfKey(key) }),
+        Minimized: () => ({ _tag: 'WatchMinimized' }),
+        Expanded: () => ({ _tag: 'WatchExpanded' }),
+        Closed: (_, key) => ({ _tag: 'WatchClosed', ...whereOfKey(key) }),
+        Asked: ({ ask }, key) => ({
+          _tag: 'ItemAsked',
+          ...whereOfKey(key),
+          ask,
+        }),
       },
     }),
   },
@@ -63,6 +90,9 @@ export const LibraryView = View.make(Library, (self) => (
   <Body
     {...self}
     opened={self.children.opened.map((instance) => (
+      <OpenedView key={instance.key} instance={instance} />
+    ))}
+    playing={self.children.playing.map((instance) => (
       <OpenedView key={instance.key} instance={instance} />
     ))}
   />

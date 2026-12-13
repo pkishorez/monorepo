@@ -18,41 +18,35 @@ const NAMES: Readonly<Record<Tab, string>> = {
 
 const isTab = Schema.is(Tab);
 
-const BLEED = '-mx-4 @3xl/page:-mx-8';
+const BLEED = '-mx-4 md:-mx-6';
 
-const PANEL = 'px-4 pt-2 pb-8 @3xl/page:px-8';
+const PANEL = 'px-4 pt-2 md:px-6';
 
 export function Sections({
   self,
   tabs,
   panels,
-  beside = null,
 }: {
   readonly self: Self;
   readonly tabs: ReadonlyArray<Tab>;
   readonly panels: Partial<Readonly<Record<Tab, ReactNode>>>;
-  readonly beside?: ReactNode;
 }) {
   return (
     <Tabs
-      fill
       value={tabOf(self)}
       onValueChange={(tab) => {
         if (isTab(tab)) self.send({ _tag: 'TabPicked', tab });
       }}
-      className="gap-2 pt-3"
+      className="gap-2"
     >
       {tabs.length > 1 && (
-        <div className="flex shrink-0 items-center justify-between gap-2">
-          <TabsList aria-label="What to show">
-            {tabs.map((tab) => (
-              <TabsTab key={tab} value={tab}>
-                {NAMES[tab]}
-              </TabsTab>
-            ))}
-          </TabsList>
-          {beside}
-        </div>
+        <TabsList aria-label="What to show">
+          {tabs.map((tab) => (
+            <TabsTab key={tab} value={tab}>
+              {NAMES[tab]}
+            </TabsTab>
+          ))}
+        </TabsList>
       )}
       <TabsPanels className={BLEED}>
         {tabs.map((tab) => (

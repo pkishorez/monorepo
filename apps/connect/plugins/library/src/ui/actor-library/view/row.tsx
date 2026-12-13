@@ -4,6 +4,7 @@ import { SwipeRow } from '@kestack/web-platform/ui/blocks/swipe-row';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
 import {
+  type Ask,
   coversOf,
   isAway,
   isKept,
@@ -12,11 +13,9 @@ import {
   type Shown,
   whereIs,
 } from '../logic/shared/index.ts';
-import { ItemActions, More } from './menu.tsx';
 import type { Self } from './props.ts';
-import { percent, workOf } from './shared/index.ts';
+import { ItemActions, More, percent, Trouble, workOf } from './shared/index.ts';
 import { Thumb } from './thumb.tsx';
-import { Trouble } from './trouble.tsx';
 
 const EASE = [0.32, 0.72, 0, 1] as const;
 
@@ -53,6 +52,7 @@ function Row({
   const { send } = self;
   const away = isAway(item);
   const where = { computer: item.computer, id: item.id };
+  const ask = (asked: Ask) => send({ _tag: 'ItemAsked', ...where, ask: asked });
   return (
     <motion.li
       layout="position"
@@ -85,14 +85,14 @@ function Row({
       >
         <ContextMenu
           label={item.title}
-          items={<ItemActions self={self} item={item} />}
+          items={<ItemActions item={item} onAsk={ask} />}
           className="mx-2 flex items-center gap-2 px-2"
         >
           <button
             type="button"
             aria-label={`Open “${item.title}”`}
             onClick={() => send({ _tag: 'ItemOpened', ...where })}
-            className={`${PRESS} flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2.5 text-left`}
+            className={`${PRESS} flex min-w-0 flex-1 items-center gap-3 rounded-control py-2.5 text-left`}
           >
             <Thumb
               item={item}
@@ -125,7 +125,7 @@ function Row({
       </SwipeRow>
       {item.unsaved !== null && (
         <div className="pb-2.5">
-          <Trouble self={self} item={item} />
+          <Trouble item={item} onAsk={ask} />
         </div>
       )}
     </motion.li>

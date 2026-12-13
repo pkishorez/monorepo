@@ -4,7 +4,7 @@ import { Effect } from 'effect';
 import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { GestureProvider } from '@kestack/use-gesture';
-import { useHost } from '../../shared/index.js';
+import { useFakeMode, useHost } from '../../shared/index.js';
 import {
   chosenOf,
   everyOf,
@@ -84,8 +84,23 @@ function Header({
 }) {
   const { model, send } = self;
   const host = useHost();
+  const fake = useFakeMode();
   const chosen = chosenOf(self);
   const line = lineOf(self);
+  if (fake.stories !== null)
+    return (
+      <div className="min-w-0">
+        <h1 className="sr-only">{model.title}, in fake mode</h1>
+        {fake.stories(
+          <TitleButton
+            title={model.title}
+            line={line}
+            fake
+            aria-label={`${model.title}, fake mode: pick a story`}
+          />,
+        )}
+      </div>
+    );
   return (
     <div className="min-w-0">
       <h1 className="sr-only">{model.title}</h1>

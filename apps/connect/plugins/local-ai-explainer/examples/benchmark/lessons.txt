@@ -1,0 +1,116 @@
+Meet Connect | Night train | af_heart
+The doors close. Your train takes off. Then you remember the film you left on your computer.
+Watch the moon in that window. A moment ago, it was the play button on your desk.
+That little window is Connect. Open Library on your phone and reach the videos on your computer at home.
+The mountains are getting closer. Save the film now. Watch that ring close around the moon.
+Into the tunnel. The signal drops. The film keeps playing, because the entire file made the trip with you.
+Out the other side, there's a new lesson waiting. Your computer kept working while you were watching.
+The train moves on. Your desk stays put. Take the part you need.
+
+From tap to tunnel | Continuous atlas | bf_emma
+Touch this triangle. A movie starts. But where did the first frame come from?
+Let's ride that ripple all the way back. The phone already holds the page, with its buttons and its list of titles.
+Follow the line into the Hub. It relays the request to Connect's cloud service, carrying your signed-in identity.
+The cloud checks who can reach this computer. Then the request slips into a tunnel. Who opened the other end?
+Your computer did, when you started Connect. Those pulses are heartbeats. They tell the Hub which apps are available.
+Here we are inside Library. Its files live on your computer. The little triangle has become a request for actual bytes.
+Now ride home with them. Through the tunnel, through the cloud, into the phone. The first frame blooms into view.
+One tap. A page held here, a file held there, and a path that brings the two together.
+
+Coffee, on demand | Countertop theatre | af_bella
+One cappuccino, please. A ticket slides down the rail. Look at the cup. Still empty.
+That's an Effect in TypeScript. Writing an order describes work. It doesn't make the coffee.
+Follow the ticket into the machine. The runtime starts the job. The grinder turns, the beans fall, and then, nothing.
+The water tank is empty. Freeze the scene. Three things about this order were worth knowing before we started.
+The drink we expect. The error we can handle. The machine we need. Effect keeps track of all three in its type.
+Let's handle that empty tank. Refill it, then try the brew again. A broken grinder would need a different plan.
+Here comes the milk. The swirl turns into our original ticket. Same description. This time, somebody ran it.
+
+A packet’s journey | Orbital chase | am_michael
+See that glint on the wing of the bird? Let's follow just that piece of the photograph across the internet.
+The server sends a stream of bytes over T C P. The stream breaks into segments, carried inside packets.
+We're riding number three. At the first junction, a router reads the destination and chooses the next hop.
+Up ahead, traffic piles up. The buffer fills. Our packet drops out of the queue.
+Four makes it through. Five arrives behind it. The receiver can see the gap, because the bytes have sequence numbers.
+Acknowledgements help the sender spot missing data. A second copy of our bytes races down the line.
+The gap closes. The browser decodes the image. And there it is. One glint, on one wing, in a sky full of data.
+
+Find page forty-two | Folding paper | bf_emma
+Somewhere in this pile of a million records, I've hidden a red fox. Its key is forty-two.
+One page at a time? We'd be here all night. Let's fold the pile into a guide.
+Thirty on one crease. Sixty on the other. Forty-two lies between them, so two whole stacks can slip away.
+Open the middle branch. Now the dividers are forty and fifty. We only need the leaf with keys forty through forty-nine.
+There. Forty-two. A tiny entry points to the record. Our fox has been hiding in the folds of a B plus tree.
+What if it runs to fifty-two? Follow the linked leaves to the next page. No need to climb back to the top.
+The price of that shortcut is keeping the folds in order. Add enough records and a crowded page has to split.
+
+Learning a boundary | Living constellation | af_heart
+Imagine catching fireflies by two measurements. How bright are they? How fast do they move? Each light lands on a map.
+We want to predict their colour. Start with a wild guess. Draw a line and call everything on the right orange.
+Look at the mistakes flashing. A loss function turns bad predictions into a cost. Which way should the line turn?
+A gradient tells us how that cost changes with each weight. Take a small step downhill. Measure again. Turn again.
+Now the orange fireflies form a ring. Try every angle you like. A single straight line can never surround the blue ones.
+Hidden units with nonlinear activations can combine simpler boundaries. Watch the edges join into a fence around the centre.
+Release a fresh handful. These lights never appeared in training. How well we predict their colours is the test that matters.
+
+Two roads, one history | Miniature railway | am_michael
+Two builders. One tiny town. I want to fix the bakery. You want to plant a greenhouse. Where do we start?
+Take a snapshot. That's a Git commit. The red sign points at it. That's our main branch.
+Give yourself a green sign. For a moment both signs point to the very same place. Branching costs us no second town.
+Now you save the greenhouse. Your sign moves. I save the bakery. Mine heads down a different track.
+Watch the tracks bend together. Git compares both tips with their shared ancestor to work out what changed.
+Different files? Easy. A merge commit can bring the two changes together and point back to both parents.
+But edit the same line in different ways, and we may have to choose. The tracks show the history. We decide what gets built.
+
+The extra seed | Clockwork garden | af_heart
+Two identical pots. Ten seeds in each. Every season, our imaginary garden grows one extra seed for every ten.
+On the left, put the harvest in a jar. On the right, plant it straight back in the soil.
+The first season ends in a tie. Eleven on each side. Now watch the little gold seed on the right.
+It grows too. Counting fractions, the right side reaches twelve point one. The left has exactly twelve.
+Turn the clock. On the left we always add one. On the right we multiply everything we have by one point one.
+After ten seasons, twenty on the left. Nearly twenty-six on the right. After twenty, thirty against almost sixty-eight.
+Trace those branches back to the first gold seed. That's compounding. Yesterday's growth joined the roots of tomorrow's.
+
+Inside a Kabuki actor | Kinetic blueprint | bf_emma
+One tap on a play button. Inside Kabuki, that triangle folds into a message. Let's follow it into the mailbox.
+Our player is idle. The update reads Play and decides the next state should be loading. Nothing has fetched the movie yet.
+Watch the outline of the loading state. A worker starts inside it. The worker asks a service for the file.
+The file arrives. A Ready message travels back to the actor. Another update moves the player to playing.
+Rewind. This time, hit back before the file arrives. See the worker disappear? Leaving its state ends its scope.
+Pull out a little. The player is one child of a course actor. When playback finishes, the child can tell its parent.
+The parent chooses the next lesson. The view draws the new snapshot. And we're back at a play button, one lesson further on.
+
+The last mile offline | Split world | af_bella
+Two windows look out on the same course. A computer at home, and a phone on a train. Now cut the connection.
+The titles survive. Replica keeps a local copy of those records. But look closely at the two little film reels.
+Only one is full. A title can tell you where a movie lives. Downloading the file puts the actual movie on this device.
+Press play. Halfway through, pause. The phone tucks that position into a queue of changes waiting to go home.
+Meanwhile, the computer finishes a new lesson. For a while both screens are useful, and neither has the entire story.
+Here comes the signal. The new lesson travels right. The playback position travels left. Now imagine the reply disappears.
+Send the absolute position again. Setting it to thirty seconds twice still gives you thirty seconds. Adding thirty twice wouldn't.
+Two windows agree again. Keep the records, save the files, and remember which changes are still waiting for a reply.
+
+The last light | Coastal fable | bf_emma
+A boat has lost the coast. In the lighthouse, a keeper sends a single beam into the fog.
+She waits for a light in return. Nothing. The fog is moving, so another attempt might work.
+In Effect, give the task two retries. The first attempt is already behind us. Watch the two lights on the tower.
+One goes out. The beam swings back across the bay. Still no answer.
+The last light goes out. A third beam slips through a break in the fog.
+There! A flicker from the boat. Three attempts, only two retries. As soon as one succeeds, the keeper stops asking.
+
+Pip and the night shift | Wind-up character | af_heart
+Pip has one parcel left. The last train leaves at dawn. One quick scan, and he's through the gate.
+Except the scanner flashes red. The depot is waking up. Hammering the button won't make it ready.
+Watch Pip's spring wind up. One second passes. He rolls forward for another scan.
+Red again. This time the spring winds twice as far. One second. Two seconds.
+Now the gate turns green. Pip shoots through, just as the train begins to move.
+That's exponential backoff. A schedule in Effect can double the wait after each failure. A retry limit makes sure Pip eventually stops.
+
+The missing reply | Transit puzzle | am_michael
+Is my train on time? The question races towards the station, but the server is restarting.
+An error comes back. Two chances left. The second lookup fails too. Now there's just one.
+The station wakes up. The final lookup reaches it. Yes, your train is on time.
+Now change the question. Buy me a ticket. The station takes payment, prints the ticket, and sends a reply.
+The reply disappears. If we repeat that purchase blindly, we might pay twice.
+Give the purchase a unique key. Send the same key on every retry. The station recognizes it and returns the original ticket.
+One missing reply. Two requests. Exactly one seat.

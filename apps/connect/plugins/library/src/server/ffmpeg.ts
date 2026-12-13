@@ -3,9 +3,17 @@ import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { Effect, Layer, Result } from 'effect';
 import { Plugin } from '@kestack/connect-plugin/server';
-import { batches, crossfader, frames, type Plan } from './edit/index.ts';
 import { capture, type Ended, lines, pipe } from './process.ts';
-import { type Probe, SOUND_RATE, WorkFailed, Workshop } from './services.ts';
+import {
+  batches,
+  crossfader,
+  frames,
+  type Plan,
+  type Probe,
+  SOUND_RATE,
+  WorkFailed,
+  Workshop,
+} from './library/index.ts';
 
 const failed = (why: string) => new WorkFailed({ why });
 

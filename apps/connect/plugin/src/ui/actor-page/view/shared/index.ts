@@ -5,4 +5,6 @@ export { NotSaved } from './not-saved.js';
 export { StatusLine } from './status-line.js';
 export { PageShell } from './page-shell.js';
 export { PageStack } from './page-stack.js';
+export { Watch } from './watch.js';
 export type { PageShellProps } from './page-shell.js';
+export type { WatchProps } from './watch.js';

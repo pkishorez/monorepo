@@ -2,7 +2,7 @@ import { Effect, Exit, Scope } from 'effect';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Transports } from '@kestack/connect-plugin/ui';
 import page from '../../index.tsx';
-import { serverOn } from './world.ts';
+import { serverOn } from '../../../fake.ts';
 
 vi.stubGlobal('matchMedia', (query: string) => ({
   matches: false,
@@ -31,6 +31,8 @@ afterEach(async () => {
 });
 
 const LINK = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+
+const OVER_THE_WATCH = '[role="dialog"]:not([data-slot="watch-page"])';
 
 const mounted = async () => {
   const ada = await Effect.runPromise(Scope.provide(serverOn('ada'), scope));
@@ -103,7 +105,7 @@ const item = (name: string) =>
 
 const movesTo = (folder: string) =>
   vi.waitFor(() => {
-    const dialog = document.querySelector('[role="dialog"]');
+    const dialog = document.querySelector(OVER_THE_WATCH);
     const chip = [...(dialog?.querySelectorAll('button') ?? [])].find((each) =>
       each.textContent?.startsWith(folder),
     );
@@ -143,7 +145,8 @@ it('opens a video, shortens it, reads what it holds, and files it when done', as
   press('Close');
   press('Done');
   await vi.waitFor(() => expect(buttonOf('Move to folder')).toBeDefined());
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(document.querySelector(OVER_THE_WATCH)).toBeNull();
+  expect(buttonOf('Put in Up next')).toBeDefined();
   press('Move to folder');
   await says('Move to a folder', 'Trips');
   await movesTo('Trips');

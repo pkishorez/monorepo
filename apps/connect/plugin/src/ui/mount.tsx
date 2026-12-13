@@ -19,8 +19,8 @@ import {
   WifiOffIcon,
 } from 'lucide-react';
 import { Runtime } from '@kestack/kabuki';
-import { Kabuki } from '@kestack/kabuki/react';
-import type { ViewOf } from '@kestack/kabuki/react/types';
+import { Kabuki, View } from '@kestack/kabuki/react';
+import type { AppRuntime, ViewOf } from '@kestack/kabuki/react/types';
 import type { AnyActor, Needs } from '@kestack/kabuki/types';
 import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
 import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
@@ -40,6 +40,9 @@ import { type AnyReplica, type KitGives, kitLayer } from './store/kit.js';
 import { type Device, deviceHere } from './store/tree/tree.js';
 import {
   applyInsets,
+  type FakeMode,
+  FakeModeContext,
+  type FakeOption,
   HostContext,
   type Reach,
   tellServed,
@@ -363,6 +366,158 @@ function Accounts({
   return <HostContext value={hostService}>{content}</HostContext>;
 }
 
+const fakeAppOf = View.app as unknown as (
+  view: PageView,
+  setup: {
+    readonly name: string;
+    readonly layer: FakeOption['world']['layer'];
+  },
+) => { (): ReactNode; readonly useRuntime: () => AppRuntime };
+
+function Faked({
+  Page,
+  name,
+  fake,
+  host,
+  startOpen,
+  onTurnOff,
+}: {
+  readonly Page: PageView;
+  readonly name: string;
+  readonly fake: FakeOption;
+  readonly host: Layer.Layer<Host>;
+  readonly startOpen: boolean;
+  readonly onTurnOff: () => void;
+}) {
+  const [hostService, setHostService] = useState<HostService | null>(null);
+  const App = useMemo(
+    () => fakeAppOf(Page, { name: `${name}:fake`, layer: fake.world.layer }),
+    [Page, name, fake],
+  );
+  const app = App.useRuntime();
+  useEffect(() => {
+    const scope = Effect.runSync(Scope.make());
+    const fiber = Effect.runFork(
+      Effect.gen(function* () {
+        const built = Context.get(
+          yield* Layer.buildWithScope(host, scope),
+          Host,
+        );
+        setHostService(built);
+        let first = true;
+        yield* Stream.runForEach(built.state, (next) =>
+          Effect.gen(function* () {
+            if (built.framed) applyInsets(next.insets, next.screen);
+            if (!first) return;
+            first = false;
+            yield* built.ready;
+          }),
+        );
+      }),
+    );
+    return () => {
+      Effect.runFork(
+        Effect.andThen(Fiber.interrupt(fiber), Scope.close(scope, Exit.void)),
+      );
+    };
+  }, [host]);
+  const { Stories, world } = fake;
+  const mode = useMemo<FakeMode>(
+    () => ({
+      on: true,
+      turnOn: null,
+      stories: (trigger) => (
+        <Stories
+          app={app}
+          actor={Page.actor}
+          world={world}
+          trigger={trigger}
+          startOpen={startOpen}
+          storageKey={storyKeyOf(name)}
+          onTurnOff={onTurnOff}
+        />
+      ),
+    }),
+    [Stories, app, Page, world, startOpen, name, onTurnOff],
+  );
+  return (
+    <HostContext value={hostService}>
+      <FakeModeContext value={mode}>
+        <div className="h-full">
+          <App />
+        </div>
+      </FakeModeContext>
+    </HostContext>
+  );
+}
+
+const fakeKeyOf = (name: string) => `connect:fake:${name}`;
+
+const storyKeyOf = (name: string) => `connect:fake:${name}:story`;
+
+const session = () => {
+  try {
+    return globalThis.sessionStorage ?? null;
+  } catch {
+    return null;
+  }
+};
+
+function Root({
+  name,
+  fake,
+  host,
+  Page,
+  real,
+}: {
+  readonly name: string;
+  readonly fake: FakeOption | undefined;
+  readonly host: Layer.Layer<Host>;
+  readonly Page: PageView;
+  readonly real: ReactNode;
+}) {
+  const [on, setOn] = useState(
+    () => fake !== undefined && session()?.getItem(fakeKeyOf(name)) === 'on',
+  );
+  const [justTurnedOn, setJustTurnedOn] = useState(false);
+  const turnOff = useMemo(
+    () => () => {
+      session()?.removeItem(fakeKeyOf(name));
+      session()?.removeItem(storyKeyOf(name));
+      setJustTurnedOn(false);
+      setOn(false);
+    },
+    [name],
+  );
+  const mode = useMemo<FakeMode>(
+    () => ({
+      on: false,
+      turnOn:
+        fake === undefined
+          ? null
+          : () => {
+              session()?.setItem(fakeKeyOf(name), 'on');
+              setJustTurnedOn(true);
+              setOn(true);
+            },
+      stories: null,
+    }),
+    [fake, name],
+  );
+  if (on && fake !== undefined)
+    return (
+      <Faked
+        Page={Page}
+        name={name}
+        fake={fake}
+        host={host}
+        startOpen={justTurnedOn}
+        onTurnOff={turnOff}
+      />
+    );
+  return <FakeModeContext value={mode}>{real}</FakeModeContext>;
+}
+
 const reloadHere = () => globalThis.location?.reload();
 
 const transportOf =
@@ -383,6 +538,7 @@ interface Options<S, Rs, L> {
   readonly shows: S;
   readonly replicas?: Rs;
   readonly layer?: L;
+  readonly fake?: FakeOption;
 }
 
 type UiOptions<
@@ -420,15 +576,23 @@ export const ui = <
         given.host ?? hostLayer({ port: given.port, onReady: given.onReady });
       const root = createRoot(element);
       root.render(
-        <Accounts
-          Page={Page}
-          title={definition.title}
-          device={deviceHere()}
-          transport={transportOf(given.transport)}
+        <Root
+          name={definition.name}
+          fake={options.fake}
           host={host}
-          replicas={replicas}
-          own={own}
-          reload={given.reload ?? reloadHere}
+          Page={Page}
+          real={
+            <Accounts
+              Page={Page}
+              title={definition.title}
+              device={deviceHere()}
+              transport={transportOf(given.transport)}
+              host={host}
+              replicas={replicas}
+              own={own}
+              reload={given.reload ?? reloadHere}
+            />
+          }
         />,
       );
       return () => {

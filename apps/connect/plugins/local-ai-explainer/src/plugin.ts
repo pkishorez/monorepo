@@ -1,0 +1,45 @@
+import { Plugin } from '@kestack/connect-plugin';
+import {
+  positions,
+  journal,
+  position,
+  feedback,
+  editCatalog,
+  catalog,
+  watched,
+  setup,
+  create,
+  status,
+  list,
+  retry,
+  keyStatus,
+  setKey,
+  watch,
+} from './actions.ts';
+import { explainerTable } from './server/db/index.ts';
+export const ExplainerPlugin = Plugin.define({
+  name: 'local-ai-explainer',
+  title: 'AI Explainer',
+  about:
+    'Learn a topic through a series of narrated animated lessons created on this Computer.',
+  minCli: '0.0.6',
+  runs: ['process'],
+  tables: [explainerTable],
+  actions: [
+    positions,
+    journal,
+    position,
+    feedback,
+    editCatalog,
+    catalog,
+    watched,
+    setup,
+    create,
+    status,
+    list,
+    retry,
+    keyStatus,
+    setKey,
+    watch,
+  ],
+});

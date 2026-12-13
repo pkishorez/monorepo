@@ -26,6 +26,11 @@
       "types": "./dist/dock/index.d.ts",
       "default": "./dist/dock/index.js"
     },
+    "./mini": {
+      "@kestack/source": "./src/mini/index.ts",
+      "types": "./dist/mini/index.d.ts",
+      "default": "./dist/mini/index.js"
+    },
     "./viewers/*": {
       "@kestack/source": "./src/actor-inspector/view/shared/*/index.ts",
       "types": "./dist/actor-inspector/view/shared/*/index.d.ts",
@@ -49,6 +54,7 @@
   },
   "dependencies": {
     "@codemirror/lang-json": "catalog:",
+    "@kestack/use-gesture": "workspace:*",
     "@shikijs/langs": "catalog:",
     "@shikijs/themes": "catalog:",
     "@uiw/codemirror-theme-xcode": "catalog:",

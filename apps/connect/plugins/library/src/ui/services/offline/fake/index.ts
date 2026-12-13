@@ -83,6 +83,7 @@ const here = (
 
 export const fakeOffline = (
   device: SubscriptionRef.SubscriptionRef<FakeDevice>,
+  video: string,
 ): Layer.Layer<Offline> =>
   Layer.succeed(Offline, {
     copies: (computer) =>
@@ -95,10 +96,10 @@ export const fakeOffline = (
         ...now,
         copies: others(now.copies, key),
       })),
-    open: ({ key }) => Effect.as(here(device, key), `blob:fake/${key}`),
+    open: ({ key }) => Effect.as(here(device, key), video),
     read: ({ key }) => Effect.as(here(device, key), FAKE_TEXT),
     close: () => Effect.void,
-    link: ({ url }) => Effect.succeed(url),
+    link: () => Effect.succeed(video),
   });
 
 export interface FakeDevice {

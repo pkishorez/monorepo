@@ -35,7 +35,9 @@ import { Vault } from './vault.tsx';
 
 function AddButton({ self }: { readonly self: Self }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom)))] z-sticky mx-auto flex w-full max-w-3xl justify-end pr-[max(1rem,var(--safe-right,env(safe-area-inset-right)))] @3xl/page:pr-8">
+    <div
+      className={`pointer-events-none fixed inset-x-0 bottom-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom))+var(--watch-room,0px))] z-sticky mx-auto flex w-full max-w-3xl justify-end pr-[max(1rem,var(--safe-right,env(safe-area-inset-right)))] @3xl/page:pr-8`}
+    >
       <button
         type="button"
         aria-label="Add a video or bookmark"
@@ -166,13 +168,14 @@ function PlacePage({
   );
 }
 
-export function Body({ opened, ...self }: BodyProps) {
+export function Body({ opened, playing, ...self }: BodyProps) {
   const item = openedOf(self);
   const { place } = self.model;
   return (
     <PageStack
       over={
         <>
+          {playing}
           <Add self={self} />
           <Choosing self={self} />
           <Filing self={self} />

@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { Plugin } from '@kestack/connect-plugin/server';
 import type { Item } from '../actions.ts';
 import { LibraryPlugin } from '../plugin.ts';
-import { libraryServer } from '../server/index.ts';
 import { libraryTable } from '../tables.ts';
-import { fakeTools, type Tools, tools } from './fakes.ts';
+import {
+  fakeTools,
+  libraryServer,
+  type Tools,
+  tools,
+} from '../server/library/index.ts';
 
 const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));

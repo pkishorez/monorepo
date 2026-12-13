@@ -28,6 +28,7 @@ import {
   type LibraryShape,
   nextOf,
   openedOf,
+  playingItemOf,
   removingOf,
   type Where,
   unsavedRenamesOf,
@@ -108,28 +109,115 @@ const unsaved = {
 
 const settled = (seen: Seen) => allOf(seen).length === 6;
 
+const playingIs = (where: Where, minimized: boolean) => (seen: Seen) =>
+  playingItemOf(seen)?.id === where.id &&
+  playingItemOf(seen)?.computer === where.computer &&
+  seen.model.minimized === minimized;
+
+const browsing = [
+  story('opens the Vault', {
+    about:
+      'The mini player stays above the tab bar while the library changes under it.',
+    steps: [story.send({ _tag: 'ViewPicked', view: 'vault' })],
+    expect: when(
+      (seen) => seen.model.view === 'vault' && playingIs(TALK, true)(seen),
+    ),
+  }),
+  story('opens the lake, which takes the talk’s place', {
+    about:
+      'Only one video plays at a time: opening another replaces the one in the mini player, at the whole screen.',
+    steps: [opens(LAKE)],
+    expect: when(playingIs(LAKE, false)),
+  }),
+  story('opens the knots, a bookmark, as the talk plays on', {
+    about:
+      'A bookmark opens as its own page in the stack, and the video keeps playing in the mini player.',
+    steps: [opens(KNOTS)],
+    expect: when(
+      (seen) => openedOf(seen)?.id === 'knots' && playingIs(TALK, true)(seen),
+    ),
+  }),
+];
+
+const minimizing = [
+  story('opens it again from the mini player', {
+    about: 'A tap on the mini player gives the video the whole screen again.',
+    steps: [story.send({ _tag: 'WatchExpanded' })],
+    expect: when(playingIs(TALK, false)),
+  }),
+  story('closes the mini player', {
+    about: 'Swiped down or closed, the mini player stops the video and goes.',
+    steps: [story.send({ _tag: 'WatchClosed', ...TALK })],
+    expect: when((seen) => seen.model.playing === null),
+  }),
+  story('browses the library as it plays', { next: browsing }),
+];
+
+const playingTroubles = [
+  story('Ada-MacBook goes away, and the video can’t be reached', {
+    about:
+      'The talk is not kept here, so with its Computer away the player says where it is instead of playing.',
+    steps: [goesAway('ada')],
+    expect: when(
+      (seen) =>
+        playingIs(TALK, false)(seen) && playingItemOf(seen)?.online === false,
+    ),
+  }),
+  story('deletes it, and the video closes', {
+    steps: [
+      story.send({
+        _tag: 'ItemAsked',
+        ...TALK,
+        ask: { _tag: 'RemoveAsked' },
+      }),
+      story.send({ _tag: 'Removed', ...TALK }),
+    ],
+    expect: when(
+      (seen) => seen.model.playing === null && itemAt(seen, TALK) === null,
+    ),
+  }),
+];
+
 const opening = [
   story('opens the talk', {
+    about:
+      'A video plays at the top of the screen with what is known about it under it, and Connect’s tab bar slides away.',
     steps: [opens(TALK)],
-    expect: when((seen) => openedOf(seen)?.id === 'talk'),
-    next: [story.child('opened', 'ada:talk', talkStories)],
+    expect: when(
+      (seen) => playingIs(TALK, false)(seen) && openedOf(seen) === null,
+    ),
+    next: [
+      story.child('playing', 'ada:talk', talkStories),
+      story('swipes it down to the mini player', {
+        about:
+          'The video shrinks into a mini player above the tab bar and plays on.',
+        steps: [story.send({ _tag: 'WatchMinimized' })],
+        expect: when(playingIs(TALK, true)),
+        next: minimizing,
+      }),
+      story('runs into trouble as it plays', { next: playingTroubles }),
+    ],
   }),
   story('opens the knots, a bookmark', {
+    about: 'A bookmark opens as its own page, over the whole screen.',
     steps: [opens(KNOTS)],
-    expect: when((seen) => openedOf(seen)?.kind === 'bookmark'),
+    expect: when(
+      (seen) =>
+        openedOf(seen)?.kind === 'bookmark' && seen.model.playing === null,
+    ),
     next: [story.child('opened', 'studio:knots', bookmarkStories)],
   }),
   story('opens one that has trouble', {
     next: [
       story('opens the trip, which didn’t download', {
         steps: [opens(TRIP)],
-        expect: when((seen) => openedOf(seen)?.state === 'failed'),
-        next: [story.child('opened', 'ada:trip', failedStories)],
+        expect: when((seen) => playingItemOf(seen)?.state === 'failed'),
+        next: [story.child('playing', 'ada:trip', failedStories)],
       }),
       story('opens a talk in German', {
         steps: [opens(ABROAD)],
-        expect: when((seen) => openedOf(seen)?.language === 'de'),
-        next: [story.child('opened', 'ada:abroad', germanStories)],
+        expect: when((seen) => playingItemOf(seen)?.language === 'de'),
+        next: [story.child('playing', 'ada:abroad', germanStories)],
       }),
     ],
   }),
@@ -224,14 +312,33 @@ const finishing = [
       }),
     ],
   }),
-  story('the talk plays to its end, and is done by itself', {
-    steps: [opens(TALK), story.send({ _tag: 'Ended', ...TALK })],
-    expect: when(
-      (seen) =>
-        openedOf(seen) === null &&
-        seen.model.notice?.move?.id === 'talk' &&
-        !isNext(TALK)(seen),
-    ),
+  story('is done with the talk as it plays', {
+    steps: [opens(TALK)],
+    expect: when(playingIs(TALK, false)),
+    next: [
+      story('presses Done under it', {
+        about:
+          'Done goes to the Vault and says so; the video stays on screen until it is closed.',
+        steps: [
+          story.send({ _tag: 'ItemAsked', ...TALK, ask: { _tag: 'Finished' } }),
+        ],
+        expect: when(
+          (seen) =>
+            playingIs(TALK, false)(seen) &&
+            seen.model.notice?.move?.id === 'talk' &&
+            !isNext(TALK)(seen),
+        ),
+      }),
+      story('it plays to its end, and is done by itself', {
+        steps: [story.send({ _tag: 'Ended', ...TALK })],
+        expect: when(
+          (seen) =>
+            playingIs(TALK, false)(seen) &&
+            seen.model.notice?.move?.id === 'talk' &&
+            !isNext(TALK)(seen),
+        ),
+      }),
+    ],
   }),
 ];
 
@@ -325,9 +432,10 @@ const keeping = [
         steps: [goesAway('ada'), opens(TALK)],
         expect: when(
           (seen) =>
-            openedOf(seen)?.online === false && !isAway(openedOf(seen)!),
+            playingItemOf(seen)?.online === false &&
+            !isAway(playingItemOf(seen)!),
         ),
-        next: [story.child('opened', 'ada:talk', keptStories)],
+        next: [story.child('playing', 'ada:talk', keptStories)],
       }),
       story('the kept file is lost while Ada-MacBook is away', {
         steps: [
@@ -335,8 +443,8 @@ const keeping = [
           goesAway('ada'),
           opens(TALK),
         ],
-        expect: when((seen) => openedOf(seen)?.id === 'talk'),
-        next: [story.child('opened', 'ada:talk', lostStories)],
+        expect: when((seen) => playingItemOf(seen)?.id === 'talk'),
+        next: [story.child('playing', 'ada:talk', lostStories)],
       }),
       story('removes it from this device', {
         steps: [story.send({ _tag: 'CopiesRemoved', ...TALK })],

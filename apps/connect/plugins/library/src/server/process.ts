@@ -2,7 +2,7 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Effect, Queue } from 'effect';
-import { WorkFailed } from './services.ts';
+import { WorkFailed } from './library/index.ts';
 
 const failed = (why: string) => new WorkFailed({ why });
 

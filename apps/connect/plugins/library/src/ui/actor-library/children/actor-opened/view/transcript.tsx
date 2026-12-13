@@ -57,14 +57,28 @@ const Line = memo(function Line({
   );
 });
 
+const scrolls = (element: Element) => {
+  const { overflowY } = getComputedStyle(element);
+  return (
+    (overflowY === 'auto' || overflowY === 'scroll') &&
+    element.scrollHeight > element.clientHeight
+  );
+};
+
+const scrollerOf = (line: Element) => {
+  let at = line.parentElement;
+  while (at !== null && !scrolls(at)) at = at.parentElement;
+  return at;
+};
+
 const intoView = (line: Element | undefined) => {
-  const panel = line?.closest('[role="tabpanel"]');
-  if (line === undefined || panel === null || panel === undefined) return;
-  const box = panel.getBoundingClientRect();
+  const scroller = line === undefined ? null : scrollerOf(line);
+  if (line === undefined || scroller === null) return;
+  const box = scroller.getBoundingClientRect();
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  panel.scrollTo({
+  scroller.scrollTo({
     top:
-      panel.scrollTop +
+      scroller.scrollTop +
       line.getBoundingClientRect().top -
       box.top -
       box.height / 3,

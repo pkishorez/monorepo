@@ -83,7 +83,7 @@ function Strip({
   return (
     <div
       aria-hidden
-      className="relative h-7 overflow-hidden rounded-md bg-muted"
+      className="relative h-7 overflow-hidden rounded-inset bg-muted"
     >
       {cuts.map(({ start, end, kind }) => (
         <span
@@ -212,11 +212,8 @@ export function WhatWasCut({
   const { item } = self.props;
   const { edit, online, copy } = item;
   return (
-    <section
-      aria-label="What was cut"
-      className="-mx-4 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-8 @3xl/page:-mx-8 @3xl/page:px-8"
-    >
-      <div className="sticky top-0 z-sticky flex items-center justify-between gap-2 bg-background pt-3 pb-1">
+    <section aria-label="What was cut" className="flex flex-col gap-3">
+      <div className="sticky top-0 z-sticky -mx-4 flex items-center justify-between gap-2 bg-background px-4 py-1 md:-mx-6 md:px-6">
         <h2 className="text-lede font-medium">
           What was cut
           {cuts.length > 0 && (

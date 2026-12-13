@@ -129,6 +129,19 @@ export const Notice = Schema.Struct({
 });
 export type Notice = typeof Notice.Type;
 
+export const Ask = Schema.TaggedUnion({
+  Finished: {},
+  NextPicked: {},
+  MoveOpened: {},
+  ChoosingOpened: {},
+  RetryAsked: {},
+  RemoveAsked: {},
+  CopiesRemoved: {},
+  KeepAsked: { version: Schema.NullOr(Version) },
+  ChangeRetried: {},
+});
+export type Ask = typeof Ask.Type;
+
 export const View = Schema.Literals(['next', 'vault']);
 export type View = typeof View.Type;
 
@@ -144,7 +157,7 @@ const one = (description: string) => asked(Where.fields, description);
 
 export const LibraryShape = Actor.define('Library', {
   description:
-    'The videos and bookmarks of every Computer in one place. Up next holds what to watch or read now; the Vault holds the rest, in folders that are one across Computers by their name. An item opens into its player or page, with its summary; done with, it goes to the Vault, where it can be moved to a folder. A video’s file plays from its Computer, or from this device once kept here.',
+    'The videos and bookmarks of every Computer in one place. Up next holds what to watch or read now; the Vault holds the rest, in folders that are one across Computers by their name. A video plays at the top of the screen with its summary, transcript and cuts under it, and shrinks into a mini player that plays on while the library is browsed; a bookmark opens as its page, with its summary. Done with, an item goes to the Vault, where it can be moved to a folder. A video’s file plays from its Computer, or from this device once kept here.',
   requires: [LibraryReplica, Transport, Offline, Address, Host],
   props: Plugin.All,
   model: {
@@ -155,6 +168,8 @@ export const LibraryShape = Actor.define('Library', {
     query: Schema.NullOr(Schema.String),
     opened: Schema.NullOr(Where),
     noted: Schema.Boolean,
+    playing: Schema.NullOr(Where),
+    minimized: Schema.Boolean,
     draft: Schema.NullOr(Draft),
     filing: Schema.NullOr(Where),
     naming: Schema.Boolean,
@@ -188,9 +203,13 @@ export const LibraryShape = Actor.define('Library', {
       'Search titles, sites and folders, in Up next and the Vault alike; null closes the search',
     ),
     ItemOpened: one(
-      'Open one item, by its Computer and id: a video to watch with its summary, transcript and cuts, a bookmark to read with its summary',
+      'Open one item, by its Computer and id: a video plays at the top of the screen, with its summary, transcript and cuts under it, in place of any video playing before; a bookmark opens as its page, to read with its summary',
     ),
-    ItemClosed: asked({}, 'Close the open item'),
+    ItemClosed: asked({}, 'Close the open bookmark'),
+    ItemAsked: asked(
+      { ...Where.fields, ask: Ask },
+      'Do one thing to one item, as from its menu: be done with it, put it in Up next, choose its folder, change what is kept of it, read it again, delete it, keep it on this device or remove it from here, or try again a change that was not saved',
+    ),
     NotesOpened: asked({}, 'Show the summary of the open bookmark'),
     NotesClosed: asked({}, 'Close the summary of the open bookmark'),
     AddOpened: asked({}, 'Open the form that adds a link'),
@@ -269,6 +288,9 @@ export const LibraryShape = Actor.define('Library', {
       'Give up on a change that its Computer, or this device, did not save',
     ),
     Ended: Where.fields,
+    WatchMinimized: {},
+    WatchExpanded: {},
+    WatchClosed: Where.fields,
     Watched: { ...Where.fields, watched: Schema.Finite },
     Seen: Seen.fields,
     LinkAsked: { url: Schema.String },

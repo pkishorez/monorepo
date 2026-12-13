@@ -19,7 +19,13 @@ export const Plugin = {
   appUrl,
 } as const;
 
-export { NotSaved, PageShell, PageStack, Place } from './actor-page/index.js';
+export {
+  NotSaved,
+  PageShell,
+  PageStack,
+  Place,
+  Watch,
+} from './actor-page/index.js';
 export {
   Computer,
   Reach,
@@ -53,5 +59,5 @@ export type { ToKeep } from './store/tree/kept/index.js';
 export type { FakeHost, FakeHostOptions } from './services/host/fake/index.js';
 export type { HostService, Note } from './services/host/contract/index.js';
 export type { SharedLink, Touch } from '@kestack/connect-protocol/frame';
-export type { PageShellProps } from './actor-page/index.js';
+export type { PageShellProps, WatchProps } from './actor-page/index.js';
 export type { FakeOptions, TransportService } from './shared/index.js';

@@ -10,8 +10,8 @@ import {
   shortTime,
   trimmed,
   type Word,
-} from '../server/edit/index.ts';
-import { levelAt } from '../server/edit/audio.ts';
+} from '../server/library/edit/index.ts';
+import { levelAt } from '../server/library/edit/audio.ts';
 import type { Choice } from '../tables.ts';
 
 const RATE = 16_000;
