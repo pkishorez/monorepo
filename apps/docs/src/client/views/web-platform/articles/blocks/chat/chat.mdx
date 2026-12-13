@@ -1,4 +1,4 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import {
   Attachments,
   ComposerStates,
@@ -7,14 +7,18 @@ import {
   NewChat,
 } from './components/examples.tsx';
 
-<ThemeSwitch />
-
 Chat is a conversation on a screen: its messages in a transcript that
 holds thousands as lightly as a few, and the composer at its foot. It
 knows nothing of who answers or what a message holds: the caller draws
 each message, and says what happens on Send.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Send a message and follow the reply. Scroll back while it arrives.">
+  <Conversation />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -51,8 +55,6 @@ for the page before (`onOlder`, which returns its Promise), and as the
 page arrives above, what you are reading stays where it is. Send
 something: your message goes near the top with room under it, and the
 reply grows down into that room.
-
-<Conversation />
 
 - **It opens at the end**, on the last page the caller has.
 - **It draws only what is near the view**: a screen or so on either

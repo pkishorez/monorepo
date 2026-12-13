@@ -1,3 +1,10 @@
+import themePicker, {
+  headings as themePickerHeadings,
+} from './blocks/theme-picker/theme-picker.mdx';
+import immersiveView, {
+  headings as immersiveViewHeadings,
+} from './blocks/immersive-view/immersive-view.mdx';
+import examples, { headings as exampleHeadings } from './examples/examples.mdx';
 import type { WebPlatformSlug as Slug } from '../../../../pages/index.ts';
 import { page } from '../../shared/index.ts';
 import type { Page } from '../../shared/index.ts';
@@ -124,6 +131,9 @@ import chat, { headings as chatHeadings } from './blocks/chat/chat.mdx';
 import promptEditor, {
   headings as promptEditorHeadings,
 } from './blocks/prompt-editor/prompt-editor.mdx';
+import corners, {
+  headings as cornersHeadings,
+} from './foundations/corners/corners.mdx';
 import depth, {
   headings as depthHeadings,
 } from './foundations/depth/depth.mdx';
@@ -132,12 +142,14 @@ import composition, {
 } from '@kestack/web-platform/ui/composition.md';
 
 export const WEB_PLATFORM: Record<Slug, Page> = {
+  examples: page(examples, exampleHeadings),
   tokens: page(tokens, tokensHeadings),
   type: page(type_, typeHeadings),
   density: page(density, densityHeadings),
   motion: page(motion, motionHeadings),
   layers: page(layers, layersHeadings),
   depth: page(depth, depthHeadings),
+  corners: page(corners, cornersHeadings),
   theme: page(theme, themeHeadings),
   button: page(button, buttonHeadings),
   menu: page(menu, menuHeadings),
@@ -168,6 +180,8 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   avatar: page(avatar, avatarHeadings),
   resizable: page(resizable, resizableHeadings),
   'account-switcher': page(accountSwitcher, accountSwitcherHeadings),
+  'immersive-view': page(immersiveView, immersiveViewHeadings),
+  'theme-picker': page(themePicker, themePickerHeadings),
   gallery: page(gallery, galleryHeadings),
   list: page(list, listHeadings),
   'app-shell': page(appShell, appShellHeadings),

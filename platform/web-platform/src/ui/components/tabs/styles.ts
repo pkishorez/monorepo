@@ -49,7 +49,7 @@ export const TABS_LOOKS: Record<TabsVariant, TabsLook> = {
       'inset-y-0 bg-muted',
       'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-foreground',
     ),
-    tab: cn(TAB, 'h-control rounded-md px-4 pointer-fine:px-3'),
+    tab: cn(TAB, 'h-control rounded-control px-4 pointer-fine:px-3'),
     selected: cn(SELECTED, 'text-foreground'),
   },
   pill: {

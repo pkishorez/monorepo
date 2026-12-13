@@ -15,8 +15,8 @@ Four parts, the first three each built only from the ones before it:
 
 1. **Foundations.** What everything stands on: the colors and the themes
    that give them values, the
-   type, the density that follows the pointer, the motion, the layers and
-   the depth, and `cn`, which joins class names. Every decision behind them, and why, is in
+   type, the density that follows the pointer, the motion, the layers,
+   the depth, the corners (five roles drawn from the theme's one radius), and `cn`, which joins class names. Every decision behind them, and why, is in
    [foundations/decisions.md](foundations/decisions.md).
 2. **Components.** Behavior from [UI SDK](https://ui-sdk.dev)
    (`@ui-sdk/core`, `@ui-sdk/react`), drawn in the foundations. Each is

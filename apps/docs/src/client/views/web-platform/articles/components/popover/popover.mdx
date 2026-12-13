@@ -1,14 +1,18 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A popover is a small panel about one control, opened beside it: a field
 or two, or a few words more. Leaving it loses nothing. For a list of
 actions use a [Menu](/web-platform/menu), and for a task that needs room
 of its own use a [Dialog](/web-platform/dialog).
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Open the panel and press outside it. Repeat using Escape.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -34,8 +38,6 @@ import {
 The trigger and the close button draw nothing of their own: render each
 as a Button. The title names the popover for screen readers, so every
 popover has one.
-
-<Examples />
 
 Popover is built on UI SDK's Popover, which handles the behavior: where
 the panel lands, flipping away from the screen's edges, focus going in

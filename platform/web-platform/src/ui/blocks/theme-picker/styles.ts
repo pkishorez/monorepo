@@ -1,13 +1,13 @@
-export const PANEL_CLASS = 'w-64 gap-0.5 p-1.5';
+export const PANEL_CLASS = 'w-64 gap-0.5';
 
 export const TITLE_CLASS =
   'px-2 pt-1 pb-1.5 text-caption font-medium text-muted-foreground';
 
 export const OPTION_CLASS =
-  'flex min-h-12 w-full items-center gap-3 rounded-[max(calc(var(--radius-xl)-0.375rem),0.25rem)] px-2 py-1.5 text-left transition-[background-color] duration-150 ease-out outline-none hover:bg-foreground/5 focus-visible:bg-foreground/5 active:bg-foreground/8';
+  'flex min-h-12 w-full items-center gap-3 rounded-control px-2 py-1.5 text-left transition-[background-color] duration-150 ease-out outline-none hover:bg-foreground/5 focus-visible:bg-foreground/5 active:bg-foreground/8';
 
 export const PREVIEW_CLASS =
-  'flex h-8 w-11 shrink-0 overflow-hidden rounded-md';
+  'flex h-8 w-11 shrink-0 overflow-hidden rounded-inset';
 export const PREVIEW_EDGE = {
   light: 'shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)]',
   dark: 'shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]',

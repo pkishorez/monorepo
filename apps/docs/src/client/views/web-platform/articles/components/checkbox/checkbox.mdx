@@ -1,12 +1,16 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { States } from './components/states.tsx';
-
-<ThemeSwitch />
 
 A checkbox is a choice someone checks or leaves, saved when its form is
 sent.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Toggle with a tap or Space and compare the mixed state.">
+  <States />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -34,8 +38,6 @@ one of a few options must be picked, all in view, use a
 Checkbox is built on UI SDK's Checkbox, which handles the behavior: the
 mixed state, the form, the label and what screen readers hear. This page
 shows how each state looks.
-
-<States />
 
 ## Touch and mouse
 

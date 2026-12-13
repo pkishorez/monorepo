@@ -1,11 +1,15 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { States } from './components/states.tsx';
-
-<ThemeSwitch />
 
 A radio group picks one of a few options, all in view at once.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Move between choices with the arrow keys.">
+  <States />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -39,8 +43,6 @@ enough to show them all. When a choice is only on or off, use a
 RadioGroup is built on UI SDK's RadioGroup, which handles the behavior:
 one value, the arrow keys, the form, and what screen readers hear. This
 page shows how each state looks.
-
-<States />
 
 ## Touch and mouse
 

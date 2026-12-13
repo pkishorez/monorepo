@@ -1,12 +1,16 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { ControlText, Sizes } from './components/sizes.tsx';
-
-<ThemeSwitch />
 
 How big a control is, and its text, by the pointer that reaches it. On
 touch a control is 44px, a thumb's target, and a field's text 16px, so
 iOS never zooms in. Under a mouse or a trackpad everything takes
 shadcn's sizes: a control 36px, its text 14px.
+
+<ThemeSwitch />
+
+<Lab hint="Compare touch and mouse sizes. Try the same screen on a phone.">
+  <Sizes />
+</Lab>
 
 ## Using a size
 
@@ -21,12 +25,6 @@ that takes a length, and it changes with the pointer by itself:
 
 Never `h-11 pointer-fine:h-9`: one class does both. Padding and gaps,
 which differ by component, still tighten with `pointer-fine:`.
-
-## The sizes
-
-Each bar below is drawn at the height your pointer gets now:
-
-<Sizes />
 
 ## Control text
 

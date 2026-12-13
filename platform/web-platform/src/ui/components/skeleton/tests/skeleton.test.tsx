@@ -31,7 +31,7 @@ describe('Skeleton', () => {
   it('is a muted block that pulses only where motion is welcome', () => {
     const drawn = classes(draw());
     expect(drawn).toContain('bg-muted');
-    expect(drawn).toContain('rounded-md');
+    expect(drawn).toContain('rounded-inset');
     expect(drawn).toContain('motion-safe:animate-pulse');
   });
 
@@ -40,7 +40,7 @@ describe('Skeleton', () => {
     expect(drawn).toContain('h-4');
     expect(drawn).toContain('w-48');
     expect(drawn).toContain('rounded-full');
-    expect(drawn).not.toContain('rounded-md');
+    expect(drawn).not.toContain('rounded-inset');
   });
 
   it('is hidden from screen readers', () => {

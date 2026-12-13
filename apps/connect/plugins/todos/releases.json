@@ -8,5 +8,10 @@
     "hash": "d16dc857721a1a362bf1b650f7b0aaa8bff898c29cda5bc0b560ee38699953a3",
     "note": "Keeps clear of Connect's tab bar, which now floats over it.",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "cb4b6c168bc0094197c4ae536328c4d7e91d7658955d5915e10f09cb3b4869fd",
+    "note": "Rebuilt on Web Platform's rounder corners.",
+    "date": "2026-12-13"
   }
 ]

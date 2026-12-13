@@ -9,7 +9,7 @@ const root = process.cwd();
 const names = plan(root);
 console.log(`Testing ${names.length} workspaces:\n  ${names.join('\n  ')}`);
 if (process.argv.includes('--plan')) {
-  const filters = names.map((name) => `--filter '{${name}}...'`).join(' ');
+  const filters = names.map((name) => `--filter {${name}}...`).join(' ');
   appendFileSync(
     process.env.GITHUB_OUTPUT ?? '/dev/null',
     `count=${names.length}\nfilters=${filters}\n`,

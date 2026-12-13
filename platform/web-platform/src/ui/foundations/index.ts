@@ -4,6 +4,13 @@ export { DEVICE_SCRIPT } from './device/index.ts';
 export { LAYERS, STACK, renderLayersCss } from './layers/index.ts';
 export { ELEVATIONS, HAIRLINE, renderDepthCss } from './depth/index.ts';
 export {
+  CORNERS,
+  INSET_FLOOR_PX,
+  INSET_GAP_PX,
+  SURFACE_GAP_PX,
+  renderCornersCss,
+} from './corners/index.ts';
+export {
   THEMES,
   THEME_DEFINITIONS,
   schemeOf,
@@ -35,6 +42,7 @@ export type {
 } from './tokens/index.ts';
 export type { Layer, LayerName } from './layers/index.ts';
 export type { Elevation } from './depth/index.ts';
+export type { Corner } from './corners/index.ts';
 export type { Curve, Duration, Easing } from './motion/index.ts';
 export type { FontFamily, TextRole, TextRoleName } from './type/index.ts';
 export type {

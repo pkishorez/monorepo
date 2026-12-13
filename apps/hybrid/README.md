@@ -188,6 +188,6 @@ pnpm --filter hybrid deploy        # your own stage, at its workers.dev URLs
 pnpm --filter hybrid deploy:prod   # hybrid.kishore.app; CI does this from main
 ```
 
-`.github/workflows/deploy-hybrid.yml` deploys `prod` from `main` and a
+`.github/workflows/release.yml` calls `deploy-hybrid.yml` to deploy `prod` from `main` and a
 `pr<N>` stage for each pull request, at `https://pr<N>-hybrid.kishore.app`;
 `cleanup-hybrid.yml` destroys it once the pull request closes.

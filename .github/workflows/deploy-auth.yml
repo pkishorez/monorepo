@@ -8,15 +8,16 @@ name: 🚀 deploy:auth
 # the repository's settings, and none are.
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    types: [opened, reopened, synchronize]
-    paths-ignore:
-      - '.changeset/**'
-      - '**/CHANGELOG.md'
-      - '**/package.json'
-  workflow_dispatch:
+  workflow_call:
+    secrets:
+      BETTER_AUTH_API_KEY:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      GOOGLE_CLIENT_SECRET:
+        required: true
 
 concurrency:
   group: auth-production
@@ -36,42 +37,12 @@ env:
 
 jobs:
   plan:
-    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !startsWith(github.head_ref, 'changeset-release/')
     runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-    outputs:
-      affected: ${{ steps.affected.outputs.affected }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24.18.0
-          cache: pnpm
-
-      - name: Check auth affected
-        id: affected
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo 'affected=true' >> "$GITHUB_OUTPUT"
-          else
-            .github/scripts/affected.sh apps/auth .github/workflows/deploy-auth.yml "$BASE"
-          fi
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
 
       - name: Validate configuration
-        if: steps.affected.outputs.affected == 'true'
         run: |
           for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET BETTER_AUTH_API_KEY; do
             if [ -z "${!key}" ]; then
@@ -81,19 +52,16 @@ jobs:
           done
 
       - name: Install dependencies
-        if: steps.affected.outputs.affected == 'true'
         run: pnpm install --frozen-lockfile --filter auth-worker...
 
       - name: Build workspace dependencies
-        if: steps.affected.outputs.affected == 'true'
         run: pnpm --filter 'auth-worker^...' run build
 
       - name: Bootstrap Alchemy state store
-        if: steps.affected.outputs.affected == 'true'
         run: pnpm -C apps/auth exec alchemy state bootstrap --backend cloudflare
 
       - name: Plan production auth
-        if: steps.affected.outputs.affected == 'true'
+        shell: bash
         env:
           CI: 'true'
         run: |
@@ -108,19 +76,9 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Nothing deploys unless the checks passed for this commit. Skipped, as when
-  # nothing it deploys changed, it skips the deploy too.
-  checks:
-    needs: plan
-    if: needs.plan.outputs.affected == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: read
-    uses: ./.github/workflows/checks-passed.yml
-
   deploy:
-    needs: checks
+    needs: plan
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: auth-production
@@ -129,14 +87,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24.18.0
-          cache: pnpm
+      - uses: ./.github/actions/setup
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter auth-worker...

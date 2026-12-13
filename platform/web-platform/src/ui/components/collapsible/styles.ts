@@ -1,7 +1,7 @@
 import { cn } from '../../foundations/index.ts';
 
 export const TRIGGER_CLASS = cn(
-  'group/collapsible relative flex max-w-full min-w-0 items-center gap-1.5 rounded-md text-start text-caption text-muted-foreground outline-none select-none',
+  'group/collapsible relative flex max-w-full min-w-0 items-center gap-1.5 rounded-inset text-start text-caption text-muted-foreground outline-none select-none',
   'transition-[color] duration-150 ease-out not-data-disabled:hover:text-foreground data-open:text-foreground',
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
   'data-disabled:cursor-not-allowed data-disabled:opacity-50',

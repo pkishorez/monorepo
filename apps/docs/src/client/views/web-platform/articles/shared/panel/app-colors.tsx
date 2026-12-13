@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { schemeOf } from '@kestack/web-platform/ui/foundations';
-import { useShownTheme } from './shown-theme.ts';
+import { useShownTheme } from '../../../shared/index.ts';
 
 const COLORS = {
   light: {

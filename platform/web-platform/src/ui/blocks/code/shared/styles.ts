@@ -20,7 +20,7 @@ const PALETTE = cn(
  * edge; what scrolls sideways is inside it.
  */
 export const BOX_CLASS = cn(
-  'group/code relative min-w-0 rounded-lg border border-border/70 bg-muted/40 text-foreground',
+  'group/code relative min-w-0 rounded-card border border-border/70 bg-muted/40 text-foreground',
   PALETTE,
 );
 

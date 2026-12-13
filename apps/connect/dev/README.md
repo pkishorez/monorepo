@@ -53,7 +53,7 @@ pnpm dev:pr second  # another Computer, pr<N>-second, beside the first
 - Every pull request that touches Connect gets its own Connect at
   `pr<N>-connect.kishore.app`, with its own database and its own
   Versions, signed in through the production Auth Worker, and removed when
-  the pull request closes (`deploy-connect.yml`, `cleanup-connect.yml`).
+  the pull request closes (`release.yml` calls `deploy-connect.yml`, then `cleanup-connect.yml` handles closure).
 - `dev:pr` finds this branch's pull request and stops, saying why, unless
   the branch, the pull request and its preview are all on one commit; the
   preview tells its commit at `/rpc/version`.

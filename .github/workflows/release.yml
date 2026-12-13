@@ -1,45 +1,238 @@
-name: 📦 release:packages
+name: Verify and ship
 
+# Keep this filename for npm trusted publishing and the Checks job for branch protection.
 on:
+  pull_request:
   push:
-    branches:
-      - main
-
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Run checks only or redeploy one app
+        type: choice
+        options: [checks, docs, hybrid, connect, auth]
+        default: checks
+      stage:
+        description: prod on main, pr<N>, or demo for Docs and Hybrid
+        type: string
+        default: demo
 
 permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
+  contents: read
+
+# Superseded PRs stop. Keep the active production run and the newest pending push.
+concurrency:
+  group: ship-${{ github.event_name == 'pull_request' && github.ref || github.event_name == 'push' && 'main' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Nothing is published, and the release pull request is not updated, unless
-  # the checks passed for this commit.
-  checks:
+  scope:
+    name: Plan
+    runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
-      pull-requests: read
-    uses: ./.github/workflows/checks-passed.yml
+    outputs:
+      needed: ${{ steps.plan.outputs.needed }}
+      shards: ${{ steps.plan.outputs.shards }}
+      stage: ${{ steps.plan.outputs.stage }}
+      preview: ${{ steps.plan.outputs.preview }}
+      docs: ${{ steps.plan.outputs.docs }}
+      hybrid: ${{ steps.plan.outputs.hybrid }}
+      auth: ${{ steps.plan.outputs.auth }}
+      connect: ${{ steps.plan.outputs.connect }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          cache: ''
+      - name: Select checks and destinations
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONNECT_PROD_DEPLOYS: ${{ vars.CONNECT_PROD_DEPLOYS }}
+        run: node .github/scripts/pipeline.mjs
 
-  release:
-    name: Release
-    needs: checks
+  connect-preview:
+    needs: scope
+    if: needs.scope.outputs.connect == 'true' && needs.scope.outputs.stage != 'prod'
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    uses: ./.github/workflows/deploy-connect.yml
+    with:
+      stage: ${{ needs.scope.outputs.stage }}
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  docs-preview:
+    needs: scope
+    if: needs.scope.outputs.docs == 'true' && needs.scope.outputs.stage != 'prod'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/deploy-docs.yml
+    with:
+      stage: ${{ needs.scope.outputs.stage }}
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  hybrid-preview:
+    needs: scope
+    if: needs.scope.outputs.hybrid == 'true' && needs.scope.outputs.stage != 'prod'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/deploy-hybrid.yml
+    with:
+      stage: ${{ needs.scope.outputs.stage }}
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  auth-plan:
+    needs: scope
+    if: needs.scope.outputs.auth == 'true' && github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-auth.yml
+    secrets:
+      BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+
+  preview-packages:
+    needs: scope
+    if: needs.scope.outputs.preview == 'true'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/preview-packages.yml
+
+  lint:
+    name: Lint
+    needs: scope
+    if: needs.scope.outputs.needed == 'true'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+      - uses: ./.github/actions/setup
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: CI scripts
+        run: node --test .github/scripts/*.test.mjs
+
+  # The workspaces' tests, split across parallel jobs of about equal time. A
+  # pull request tests only the workspaces its changes can affect; main tests
+  # all of them.
+  test:
+    name: Test (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: scope
+    if: needs.scope.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.scope.outputs.shards) }}
+
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:latest
+        ports:
+          - 8090:8000
+
+    env:
+      TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+      TEST_BASE: ${{ github.event.pull_request.base.sha }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
-          # 24.17.0 breaks node-fetch@2 used by changesets (nodejs/node#64004).
-          node-version: 24.18.0
-          cache: pnpm
+          # A pull request checks out a merge commit; its first parent is the
+          # base, to find what the pull request changed.
+          fetch-depth: 2
+
+      - uses: ./.github/actions/setup
+
+      - name: Plan
+        id: plan
+        run: node .github/scripts/test.mjs --plan
+
+      - name: Install dependencies
+        if: steps.plan.outputs.count != '0'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        if: steps.plan.outputs.count != '0'
+        env:
+          FILTERS: ${{ steps.plan.outputs.filters }}
+        run: pnpm exec vp run $FILTERS build
+
+      - name: Wait for DynamoDB Local
+        if: steps.plan.outputs.count != '0'
+        run: timeout 30s bash -c 'until curl --silent --output /dev/null http://localhost:8090; do sleep 1; done'
+
+      - name: Test
+        if: steps.plan.outputs.count != '0'
+        run: node .github/scripts/test.mjs
+
+  # Runs whatever happened before it: a skipped job would count as passed.
+  checks:
+    name: Checks
+    needs: [scope, lint, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lint and every test shard passed
+        env:
+          NEEDED: ${{ needs.scope.outputs.needed }}
+          SCOPE: ${{ needs.scope.result }}
+          LINT: ${{ needs.lint.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "scope: $SCOPE, needed: $NEEDED, lint: $LINT, test: $TEST"
+          case "$SCOPE/$NEEDED/$LINT/$TEST" in
+            success/true/success/success) ;;
+            success/false/skipped/skipped) echo "Only changesets and changelogs changed." ;;
+            *) echo "::error::Lint or a test shard did not pass." >&2; exit 1 ;;
+          esac
+
+  release:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
 
       # npm 12.0.0 breaks provenance publishing.
       - run: npm install -g npm@11.16.0
@@ -59,3 +252,58 @@ jobs:
         env:
           NPM_CONFIG_REGISTRY: https://registry.npmjs.org
           NPM_CONFIG_PROVENANCE: true
+
+  docs-production:
+    needs: [scope, checks]
+    if: needs.scope.outputs.docs == 'true' && needs.scope.outputs.stage == 'prod'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/deploy-docs.yml
+    with:
+      stage: ${{ needs.scope.outputs.stage }}
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  hybrid-production:
+    needs: [scope, checks]
+    if: needs.scope.outputs.hybrid == 'true' && needs.scope.outputs.stage == 'prod'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/deploy-hybrid.yml
+    with:
+      stage: ${{ needs.scope.outputs.stage }}
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  auth-production:
+    needs: [scope, checks]
+    if: needs.scope.outputs.auth == 'true' && needs.scope.outputs.stage == 'prod'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-auth.yml
+    secrets:
+      BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+
+  connect-production:
+    needs: [scope, checks]
+    if: needs.scope.outputs.connect == 'true' && needs.scope.outputs.stage == 'prod'
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    uses: ./.github/workflows/deploy-connect.yml
+    with:
+      stage: ${{ needs.scope.outputs.stage }}
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

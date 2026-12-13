@@ -1,0 +1,25 @@
+import { Lab, ThemeSwitch } from '../../shared/panel/index.ts';
+import { Sample } from './components/example.tsx';
+
+Each option shows a miniature window in its own colors. A check marks the current choice.
+
+<ThemeSwitch />
+
+<Lab hint="Change the card theme. The surrounding playground keeps its own colors.">
+  <Sample />
+</Lab>
+
+## How it works
+
+Pass the current theme and a function to update it. Use `showName` when the
+toolbar has room for text. Omit it for the compact swatch in a header.
+
+```tsx
+import { ThemePicker } from '@kestack/web-platform/ui/blocks/theme-picker';
+
+<ThemePicker value={theme} onValueChange={setTheme} showName />;
+```
+
+The picker offers all themes by default. Pass `themes` to limit the choices.
+Use a distinct `label` for each picker so someone using a screen reader can
+tell which surface will change.

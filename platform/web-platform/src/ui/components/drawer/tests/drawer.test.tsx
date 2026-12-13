@@ -101,7 +101,7 @@ describe('Drawer', () => {
     const sheet = slot('drawer-content');
     expect(sheet?.getAttribute('data-side')).toBe('bottom');
     expect(sheet?.getAttribute('data-driver')).toBe('pointer');
-    expect(classes(sheet)).toContain('rounded-t-2xl');
+    expect(classes(sheet)).toContain('rounded-t-[2rem]');
     expect(classes(sheet)).not.toContain('m-auto');
     expect(sheet?.firstElementChild).toBe(slot('dialog-grip'));
   });
@@ -122,8 +122,8 @@ describe('Drawer', () => {
     const content = slot('dialog-content');
     expect(content?.getAttribute('data-presentation')).toBe('dialog');
     expect(classes(content)).toContain('m-auto');
-    expect(classes(content)).toContain('rounded-2xl');
-    expect(classes(content)).not.toContain('rounded-t-2xl');
+    expect(classes(content)).toContain('rounded-sheet');
+    expect(classes(content)).not.toContain('rounded-t-[2rem]');
   });
 
   it('is named by its title and described by its description', async () => {

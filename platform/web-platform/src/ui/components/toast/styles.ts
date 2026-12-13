@@ -25,7 +25,7 @@ const MOTION = cn(
 );
 
 const SURFACE =
-  'flex items-center gap-3 rounded-xl border border-border bg-popover py-3 ps-4 pe-2 text-popover-foreground shadow-lg pointer-fine:py-2 data-[type=error]:border-destructive/30';
+  'flex items-center gap-3 rounded-surface border border-border bg-popover py-3 ps-4 pe-2 text-popover-foreground shadow-lg pointer-fine:py-2 data-[type=error]:border-destructive/30';
 
 export const TOAST_CLASS = cn(STACK, MOTION, SURFACE);
 

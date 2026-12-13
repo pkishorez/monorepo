@@ -1,4 +1,4 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import {
   Files,
   Handle,
@@ -8,8 +8,6 @@ import {
   Triggers,
 } from './components/examples.tsx';
 
-<ThemeSwitch />
-
 The prompt editor is where a prompt is written, in the Composer's editor
 slot. It holds plain text in CodeMirror, so a long draft types as
 quickly as a short one. A character such as `/` typed at the start of a
@@ -18,7 +16,13 @@ as a chip.
 Files pasted, dropped or attached are handed to the caller. It knows
 nothing of what a trigger offers or what is done with the files.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Type a mention, navigate the suggestions and select one.">
+  <InTheComposer />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Composer } from '@kestack/web-platform/ui/blocks/chat';
@@ -62,8 +66,6 @@ It is a form field: the form's data holds its text under `name`
 
 Type `/` to pick a skill, narrow the list by typing on, and press Enter
 or tap one. Paste or drop a file on it, or press the paperclip.
-
-<InTheComposer />
 
 - **Enter sends under a mouse**, and Shift+Enter starts a line. On a
   touch screen Enter starts a line and Send sends. Cmd or Ctrl+Enter

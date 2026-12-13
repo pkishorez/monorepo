@@ -1,15 +1,15 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Elevations, Hairline } from './components/elevations.tsx';
-
-<ThemeSwitch />
 
 How far a thing stands off the page, and the thinnest line there is. A
 shadow is only for what floats over something else, and it is the one
 depth cue it gets: never a shadow, a border and a tint at once.
 
-## The elevations
+<ThemeSwitch />
 
-<Elevations />
+<Lab hint="Compare the edges of each surface against the background.">
+  <Elevations />
+</Lab>
 
 Each is a utility, `shadow-sheet`, `shadow-edge` and `shadow-drawer`,
 reading a variable of the same name, `--elevation-sheet` and so on, for

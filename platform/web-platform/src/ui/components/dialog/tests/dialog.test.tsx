@@ -93,7 +93,7 @@ describe('Dialog', () => {
     const content = slot('dialog-content');
     expect(content?.getAttribute('data-presentation')).toBe('dialog');
     expect(classes(content)).toContain('m-auto');
-    expect(classes(content)).toContain('rounded-2xl');
+    expect(classes(content)).toContain('rounded-sheet');
     expect(classes(content)).toContain('bg-popover');
   });
 
@@ -236,7 +236,7 @@ describe('Dialog', () => {
     const trigger = document.querySelector<HTMLElement>(
       'button[aria-haspopup]',
     );
-    expect(classes(trigger)).toContain('rounded-lg');
+    expect(classes(trigger)).toContain('rounded-control');
     act(() => trigger?.click());
     expect(slot('dialog-content')).not.toBeNull();
   });
@@ -251,7 +251,7 @@ describe('Dialog', () => {
     expect(slot('dialog-content')).toBeNull();
     const sheet = slot('drawer-content');
     expect(sheet?.getAttribute('data-side')).toBe('bottom');
-    expect(classes(sheet)).toContain('rounded-t-2xl');
+    expect(classes(sheet)).toContain('rounded-t-[2rem]');
     expect(classes(sheet)).toContain('max-w-lg');
     expect(sheet?.firstElementChild).toBe(slot('dialog-grip'));
     expect(slot('dialog-grip')?.getAttribute('aria-hidden')).toBe('true');

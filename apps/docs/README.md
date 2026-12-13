@@ -94,10 +94,10 @@ Deploys go through Alchemy (`alchemy.run.ts`). Deployed stages (`prod`,
 `demo`, `pr<N>`) refuse to reconcile unless `ALLOW_DEPLOY=true`, so a stray
 local `alchemy deploy` cannot touch them.
 
-Normal path: `.github/workflows/deploy-docs.yml`. Pushes to `main` deploy
+The `.github/workflows/release.yml` workflow calls `deploy-docs.yml`. Pushes to `main` deploy
 `prod` at `docs.kishore.app`. Pull requests deploy `pr<N>` previews at
 `pr<N>-docs.kishore.app` and destroy them when the PR closes. The workflow can
-also be dispatched by hand with a stage of `prod`, `demo` or `pr<N>`.
+also be dispatched by hand with target `docs` and a stage of `prod`, `demo` or `pr<N>`.
 
 Manual path, for a one-off prod deploy from your machine:
 

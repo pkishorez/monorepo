@@ -1,12 +1,14 @@
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
+
 A thumb picker moves you around an app with two fingers, from wherever
 you are. Rest your left thumb on the screen, then swipe with another
 finger: the app's places open in one card near the top of the screen,
 clear of your thumbs, and lifting the finger goes to the one you landed on. It is for touch screens only;
 a mouse never opens it.
 
-## Try it
+<ThemeSwitch />
 
-This site has one. On a phone or a tablet, anywhere on any page:
+<Lab hint="This site uses the thumb picker. Try the gesture on a phone or tablet.">
 
 1. Rest your left thumb on the left half of the screen and keep it still.
 2. Put another finger down and drag it down. After 14px the picker
@@ -19,7 +21,9 @@ This site has one. On a phone or a tablet, anywhere on any page:
 Walk to kabuki, std-toolkit or web-platform this way, and to any of
 their pages.
 
-## Using it
+</Lab>
+
+## How it works
 
 ```tsx
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';

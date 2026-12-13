@@ -1,19 +1,9 @@
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { MoonIcon, SunIcon } from 'lucide-react';
+import { ThemePicker } from '@kestack/web-platform/ui/blocks/theme-picker';
 import { Theme } from './theme.ts';
 
 export function ThemeToggle() {
-  const { scheme, setTheme } = Theme.useTheme();
+  const { theme, setTheme } = Theme.useTheme();
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={() => setTheme(scheme === 'dark' ? 'light' : 'dark')}
-      aria-label="Switch theme"
-      className="shrink-0 text-muted-foreground"
-    >
-      <MoonIcon className="dark:hidden" />
-      <SunIcon className="hidden dark:block" />
-    </Button>
+    <ThemePicker label="Website theme" value={theme} onValueChange={setTheme} />
   );
 }

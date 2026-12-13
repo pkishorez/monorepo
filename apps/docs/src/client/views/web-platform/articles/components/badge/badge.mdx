@@ -1,13 +1,17 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Variants } from './components/variants.tsx';
-
-<ThemeSwitch />
 
 A badge is a short label on something, such as "Beta" or "Failed": a
 word or two in a pill. It is read, not pressed. A badge that should do
 something is a [Button](/web-platform/button).
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Compare emphasis and contrast across themes.">
+  <Variants />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Badge } from '@kestack/web-platform/ui/components/badge';
@@ -24,8 +28,6 @@ added last, so it wins over the badge's own classes.
 Four variants, from the lightest to the one that asks to be looked at.
 Each is a surface with its own text, like every surface in the
 [tokens](/web-platform/tokens).
-
-<Variants />
 
 ## Touch and mouse
 

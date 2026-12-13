@@ -40,7 +40,7 @@ export const TOP_CLASS = cn(
 export const BOTTOM_CLASS = cn(
   'absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-col items-center gap-0.5 px-4 py-1.5 text-center',
   '[&:not(:has(>:not(:empty)))]:hidden',
-  'rounded-2xl bg-background/80 backdrop-blur-md',
+  'rounded-surface bg-background/80 backdrop-blur-md',
   FADE,
 );
 

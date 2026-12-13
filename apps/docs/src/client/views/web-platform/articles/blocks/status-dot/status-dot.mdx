@@ -1,14 +1,18 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Sizes, Stale, Tones } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A status dot shows a live state as a small dot: ready, getting there,
 failed, or stopped. It always sits beside words that say the same thing,
 because it is hidden from screen readers and color alone never carries
 the meaning.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Compare the same status on a light and a dark background.">
+  <Tones />
+</Lab>
+
+## How it works
 
 ```tsx
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
@@ -28,8 +32,6 @@ is added last, so it wins over the dot's own classes.
 Ready, busy and failed are filled dots. Idle is a hollow ring, for
 stopped, offline or unknown. A busy dot breathes, fading down and back
 every 1.6 seconds. That is its only animation.
-
-<Tones />
 
 `STATUS_TONES` lists the four in order, for a legend or a picker.
 

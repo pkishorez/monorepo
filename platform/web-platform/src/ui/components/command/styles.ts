@@ -2,7 +2,7 @@ import { cn } from '../../foundations/index.ts';
 import { ITEM } from '../shared/index.ts';
 
 export const COMMAND_CLASS =
-  'flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground';
+  'flex w-full min-w-0 flex-col overflow-hidden rounded-surface border border-border bg-popover text-popover-foreground';
 
 export const INPUT_ROW_CLASS =
   'flex shrink-0 items-center gap-2 border-b border-border px-3 text-muted-foreground pointer-fine:px-2.5 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0';

@@ -14,6 +14,7 @@
 @import './motion/motion.css';
 @import './layers/layers.css';
 @import './depth/depth.css';
+@import './corners/corners.css';
 @import './focus/focus.css';
 @import './device/device.css';
 @import './page/page.css';

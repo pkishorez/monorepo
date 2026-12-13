@@ -43,7 +43,7 @@ Repeat until install, dedupe and peers check are all clean, then confirm with `p
 
 ## 5. Gate
 
-Run exactly what `.github/workflows/test-monorepo.yml` runs, in order: build, lint, the scripts' own tests (`node --test .github/scripts/*.test.mjs`), then the tests. The tests need DynamoDB Local on port 8090 (`docker run -d --rm -p 8090:8000 amazon/dynamodb-local:latest`).
+Run exactly what `.github/workflows/release.yml` runs, in order: build, lint, the scripts' own tests (`node --test .github/scripts/*.test.mjs`), then the tests. The tests need DynamoDB Local on port 8090 (`docker run -d --rm -p 8090:8000 amazon/dynamodb-local:latest`).
 
 Every failure is a breaking change to fix at its source, in the package's code. Read the dependency's changelog or upgrade guide for the change behind it before editing. A formatting failure in a file you didn't touch comes from the newer formatter in `vite-plus`: run `pnpm fmt`.
 

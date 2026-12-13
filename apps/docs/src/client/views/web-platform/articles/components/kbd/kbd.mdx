@@ -1,12 +1,16 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A Kbd shows a key, or a shortcut, as a small key cap: "Esc", "Space",
 "⌘K". It only says which key does something. The app handles the key.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Compare individual keys with multi-key shortcuts.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Kbd } from '@kestack/web-platform/ui/components/kbd';
@@ -19,8 +23,6 @@ Children are shown as they are. `keys` is a shortcut written once, such
 as `"mod+k"`, and shown as the platform writes it: `⌘K` on a Mac and
 `Ctrl+K` elsewhere. UI SDK draws the server's guess first and corrects
 it once the page runs, so the two never disagree.
-
-<Examples />
 
 A Kbd takes its color from the text around it, its edge and its label a
 little fainter. The same key reads on the page, on a card and inside a

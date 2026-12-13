@@ -76,4 +76,4 @@ export const GROUP_TITLE_CLASS =
   'pt-4 pr-2 pb-1 pl-4 text-caption font-semibold text-muted-foreground group-first-of-type/sidebar-group:pt-1.5';
 
 export const LINK_CLASS =
-  'ml-1 flex min-h-item items-center rounded-md py-1 pr-2 pl-3 text-control text-muted-foreground transition-colors duration-150 ease-out hover:bg-foreground/5 aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+  'ml-1 flex min-h-item items-center rounded-control py-1 pr-2 pl-3 text-control text-muted-foreground transition-colors duration-150 ease-out hover:bg-foreground/5 aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';

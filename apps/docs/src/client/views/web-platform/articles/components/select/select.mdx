@@ -1,13 +1,17 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A select picks one value from a list, and the value stays shown in its
 box. To run an action instead, and keep no value, use a
 [Menu](/web-platform/menu).
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Choose an option, then reopen the list to check the selected row.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -37,8 +41,6 @@ import {
 Pass the options to `items` as well, so the box can show the chosen
 label before the list first opens. The trigger draws its chevron and
 each option draws its check: you write only the labels.
-
-<Examples />
 
 Select is built on UI SDK's Select, which handles the behavior: the
 keys, typing to find an option, the value a form submits, and what

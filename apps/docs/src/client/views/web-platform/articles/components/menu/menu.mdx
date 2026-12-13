@@ -1,13 +1,17 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A menu runs an action from a list, and keeps no value: it closes, and
 the action happens. To pick a value that stays shown, use a
 [Select](/web-platform/select).
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Open the menu and use the arrow keys to choose an action.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -37,8 +41,6 @@ import {
 The trigger draws nothing of its own: render it as a Button, in the
 variant and size its place needs. `onAction` gets the item's `value`.
 Return its Promise, and the item shows it is pending until it settles.
-
-<Examples />
 
 Menu is built on UI SDK's Menu, which handles the behavior: the keys,
 typing to find an item, submenus a pointer can reach on a diagonal, and

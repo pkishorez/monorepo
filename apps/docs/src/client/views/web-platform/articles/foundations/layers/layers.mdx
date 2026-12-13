@@ -1,17 +1,17 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Depths } from './components/depths.tsx';
-
-<ThemeSwitch />
 
 Which thing sits over which. A screen in the new UI has four depths, and
 they are the only z-index values it uses. Nothing writes a z-index of its
 own, so nothing covers something else by accident.
 
+<ThemeSwitch />
+
+<Lab hint="Check which surface should sit above a drawer.">
+  <Depths />
+</Lab>
+
 ## The depths
-
-From the top down:
-
-<Depths />
 
 Open a [Select](/web-platform/select) to see them all at once: the page
 and the sticky bars go dim under the overlay, the box lifts above it, and

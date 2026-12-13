@@ -1,11 +1,15 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { States } from './components/states.tsx';
-
-<ThemeSwitch />
 
 A switch turns a setting on or off, and the setting applies at once.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Tap the label or focus the switch and press Space.">
+  <States />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Switch } from '@kestack/web-platform/ui/components/switch';
@@ -30,8 +34,6 @@ picked, use a [Radio group](/web-platform/radio-group).
 Switch is built on UI SDK's Switch, which handles the behavior: on and
 off, the form, the label and what screen readers hear. This page shows
 how each state looks.
-
-<States />
 
 ## Touch and mouse
 

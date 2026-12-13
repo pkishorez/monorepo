@@ -1,12 +1,16 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Menu } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 The Account Switcher shows who is signed in, in the header, and opens a
 menu to switch to another account, add one, or sign out.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Switch accounts and check the active identity.">
+  <Menu />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -26,8 +30,6 @@ root page Provides every page.
 
 `AccountMenu` is the menu alone, drawn from plain data. Here it switches
 and signs out of made-up accounts.
-
-<Menu />
 
 The account in use is on top, with a quiet "Sign out" for it alone. The
 other accounts follow, then adding one, and signing out of them all. An

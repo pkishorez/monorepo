@@ -75,7 +75,7 @@ export function SwipeRow(props: SwipeRowProps) {
     <GestureZone
       ref={zone}
       className={cn(
-        'relative overflow-hidden rounded-lg bg-background',
+        'relative overflow-hidden rounded-control bg-background',
         props.className,
       )}
     >

@@ -1,14 +1,16 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Panes } from './components/panes.tsx';
-
-<ThemeSwitch />
 
 Resizable puts panes side by side, or one over another, with a hairline
 between them that a person drags to give one more room.
 
-<Panes />
+<ThemeSwitch />
 
-## Using it
+<Lab hint="Drag the divider, then focus it and use the arrow keys.">
+  <Panes />
+</Lab>
+
+## How it works
 
 ```tsx
 import {

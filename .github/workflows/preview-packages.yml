@@ -1,39 +1,12 @@
-name: 📦 preview:packages
-
-# Every push to a pull request publishes the packages it changes, and those
-# depending on them, to pkg.pr.new, once its checks pass, so they install
-# before it merges. The
-# pkg.pr.new GitHub App posts their links as one comment, updated each push.
+name: Preview packages
 on:
-  pull_request:
-    paths-ignore:
-      - '.changeset/**'
-      - '**/CHANGELOG.md'
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
+  workflow_call:
 permissions:
   contents: read
-
+  pull-requests: read
 jobs:
-  # Not a fork's pull request: it would publish code no maintainer has read.
-  # Not the changeset release pull request: it previews nothing new. Skipped,
-  # it skips the publish too.
-  checks:
-    if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      !startsWith(github.head_ref, 'changeset-release/')
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: read
-    uses: ./.github/workflows/checks-passed.yml
-
   publish:
     name: Publish previews
-    needs: checks
     runs-on: ubuntu-latest
 
     steps:
@@ -44,14 +17,7 @@ jobs:
           # base, to find what the pull request changed.
           fetch-depth: 2
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24.18.0
-          cache: pnpm
+      - uses: ./.github/actions/setup
 
       - name: Plan
         id: plan
@@ -69,8 +35,15 @@ jobs:
           FILTERS: ${{ steps.plan.outputs.filters }}
         run: pnpm exec vp run $FILTERS build
 
-      # --pnpm packs with pnpm, which turns workspace:* and catalog: into
-      # real versions.
+      - name: Check the preview is still needed
+        if: steps.plan.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE: pr${{ github.event.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/preview.sh packages
+
+      # --pnpm packs workspace and catalog dependencies with real versions.
       - name: Publish
         if: steps.plan.outputs.count != '0'
         env:

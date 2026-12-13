@@ -1,14 +1,18 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A command menu is a search field over a list of commands that stays
 open while someone types. Typing narrows the list, and Enter runs the
 highlighted command. On its own it sits in a page; in a
 `CommandDialog` it is a command palette, opened from anywhere.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Type a few letters, move through matches and choose a command.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -47,8 +51,6 @@ it a `label` to match instead, and `keywords` for more words someone
 might type. `filter` on the Command changes how matching works: `fuzzy`,
 the default, `contains`, `startsWith`, or a function that scores each
 command.
-
-<Examples />
 
 ## As a palette
 

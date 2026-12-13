@@ -1,13 +1,17 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 The actions on one thing, opened from the thing itself: a right-click
 under a mouse, a long press under a finger. The same actions open from a
 "⋯" button on it, since nobody finds a long press on their own.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Hold a target on touch or right-click it with a mouse.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -44,8 +48,6 @@ Wrap the thing, say what it is called in `label`, which names the menu
 for screen readers, and give `items` the parts of a
 [Menu](/web-platform/menu). Every other prop is Menu's. A `MenuTrigger`
 inside opens the same menu, so the actions are written once.
-
-<Examples />
 
 ## What the finger feels
 

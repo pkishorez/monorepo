@@ -1,14 +1,18 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Chats, Effects } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A sidebar is a column beside the page on a wide screen, and on a phone a
 drawer from the left that a swipe pulls out under the finger. What it
 lists hangs off one line per section, and the place you are is marked by
 a bar on that line, which slides as you move. The docs' own menu is one.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Open a chat, then switch Computers. On a phone, pull from the left.">
+  <Chats />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -60,9 +64,7 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 Pick a chat. On a phone, or in a window narrower than 768px, swipe
 right anywhere in the box to pull the list out, and left to put it
 back; the panel button opens it too. A swipe that starts in the box is
-the demo's alone, so the docs' own menu stays where it is:
-
-<Chats />
+the demo's alone, so the docs' own menu stays where it is.
 
 ## How it opens
 

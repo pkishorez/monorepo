@@ -1,0 +1,62 @@
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
+import { Nesting, Roles, Scale } from './components/corners.tsx';
+
+How round a corner is depends on what it rounds, not on how big it
+should look. A theme has one radius; every corner is one of five roles
+drawn from it, so a rounder theme rounds everything together and the
+pieces still fit inside each other.
+
+<ThemeSwitch />
+
+<Lab hint="Switch to Forest: the roles grow together, and the inset stays small.">
+  <Roles />
+</Lab>
+
+## Nested corners share a centre
+
+When a rounded thing sits inside another, the inner corner is the outer
+one less the gap between them. Give both the same corner and the gap
+pinches at every corner; give the inner one a bigger corner than the gap
+allows and a small tile turns into a blob.
+
+<Nesting />
+
+A menu is a `surface`, its rows are `control`s 4px in, and a preview in a
+row is an `inset` 8px in from the row's edge: three curves around one
+centre.
+
+## The rules
+
+- **Name the role, never a size.** `rounded-control`, not `rounded-lg`.
+- **Inner is outer less the gap.** The roles do this for a surface's
+  `p-1` and a row's `px-2`; for any other gap, pick the role whose corner
+  fits, or leave the inner square.
+- **Small things take `inset`.** Under about 40px, a corner from a
+  multiplier is too big in a round theme. `inset` never goes under 3px.
+- **Past 16px of padding, corners stop nesting.** Content inside a dialog
+  or a card is rounded on its own merits, as a `card` or a `control`.
+- **A pill only inside a pill.** `rounded-full` is for what is a capsule
+  everywhere: a pill tab, a badge, a switch, a button under a thumb.
+- **Under a thumb, what you hold is round.** A button becomes a pill and
+  a drawer's top corners are 32px, whatever the theme.
+
+## Every theme
+
+<Scale />
+
+## Using them
+
+```tsx
+<div className="rounded-surface bg-popover p-1">
+  <button className="flex items-center gap-3 rounded-control px-2">
+    <span className="size-8 rounded-inset bg-muted" />
+    Forest
+  </button>
+</div>
+<img className="rounded-card" />
+```
+
+Each role is also a variable, `--radius-control` and so on, for CSS that
+needs the value itself. They read `--radius` from the element marked
+with a theme, so a part of a page shown in another theme takes its
+corners too.

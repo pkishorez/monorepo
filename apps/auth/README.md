@@ -54,7 +54,7 @@ pnpm -F auth-worker dev
 ### Deploy production
 
 Only CI deploys production, from `main`, through
-`.github/workflows/deploy-auth.yml`. Every run prints the plan to its summary.
+`.github/workflows/release.yml` and `deploy-auth.yml`. Each affected run prints the plan to its summary.
 The deploy then waits for approval on the `auth-production` environment:
 read the plan first, as a replaced or deleted `authv2` or `AuthSecret` signs
 every User out.
