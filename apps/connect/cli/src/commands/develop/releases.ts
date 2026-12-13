@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Console, Effect, Option, Schema } from 'effect';
 import {
+  isLocalName,
   PACKAGE_FILE,
   PluginPackageJson,
 } from '@kestack/connect-protocol/package';
@@ -40,6 +41,7 @@ const pluginsIn = (folder: string) =>
         .filter(
           (entry) =>
             entry.isDirectory() &&
+            !isLocalName(entry.name) &&
             existsSync(join(folder, entry.name, 'package.json')),
         )
         .map((entry) => join(folder, entry.name))

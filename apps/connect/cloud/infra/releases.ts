@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Schema } from 'effect';
+import { isLocalName } from '@kestack/connect-protocol/package';
 import {
   ReleaseList,
   ReleaseListJson,
@@ -29,6 +30,7 @@ const fromFolders = (): ReleaseList =>
       .filter(
         (entry) =>
           entry.isDirectory() &&
+          !isLocalName(entry.name) &&
           existsSync(join(PLUGINS, entry.name, 'package.json')),
       )
       .map(({ name }) => {

@@ -254,6 +254,17 @@ describe('ke-connect releases', () => {
     );
   });
 
+  it('leaves out a Local Plugin, which runs only on the Computer that builds it', async () => {
+    const { built, wiring } = building();
+    const root = twoPlugins();
+    plugin(join(root, 'local-notes'), 'local-notes');
+    const out = join(folder(), 'out');
+    said();
+    await run(releases(wiring)(root, flags(out)));
+    expect(built).toEqual([join(root, 'notes'), join(root, 'todos')]);
+    expect(listIn(out).map((each) => each.name)).toEqual(['notes', 'todos']);
+  });
+
   it('names each asset in a GitHub release tagged <plugin>@<version>', async () => {
     const { wiring } = building();
     const root = twoPlugins();

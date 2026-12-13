@@ -490,7 +490,8 @@ _Avoid_: built-in plugin, core plugin
 
 **Local Plugin**:
 A Plugin of the User's own, built from a folder on one Computer and run only
-there. Its name starts with `local-`. The Hub shows it as Local.
+there. Its name starts with `local-`. The Hub shows it as Local. A deploy never
+releases one, even from a `local-` folder beside the Official Plugins.
 _Avoid_: custom plugin, own plugin, dev plugin
 
 **Plugin commands**:

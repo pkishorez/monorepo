@@ -34,7 +34,7 @@ pnpm -F connect-dev dev:real second  # another Computer, dev-second, beside the 
   run sits beside the first. Each Computer signs in on its own.
 - A new Computer starts with every app off. Add one from the Hub: open the
   Computer, then Add. This Cloud lists every folder in
-  `apps/connect/plugins/` as an official app, and the CLI builds it from
+  `apps/connect/plugins/` as an official app, but a `local-` one, and the CLI builds it from
   source; a change shows as a new `local-` Version.
 - For an app of your own, in a folder named `local-<name>`, run
   `ke-connect add ./local-<name> --name dev`: it runs on this Computer only.
