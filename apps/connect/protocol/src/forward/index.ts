@@ -7,10 +7,15 @@ export {
   pluginCaller,
 } from './caller.js';
 export {
+  CHAT_CREDENTIAL_MAX_AGE,
+  ChatCredential,
   Credential,
   CREDENTIAL_MAX_AGE,
+  readChatCredential,
   readCredential,
+  signChatCredential,
   signCredential,
+  verifyChatCredential,
   verifyCredential,
 } from './credential.js';
 export {

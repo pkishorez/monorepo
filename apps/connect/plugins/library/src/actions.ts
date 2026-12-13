@@ -156,7 +156,7 @@ const Id = Schema.String.annotate({
 const ABOUT_ONE =
   'Each item has its id, kind (video or bookmark), want (what is kept of it: ready, summary or download), url, title, source (its channel or site), about (how its page describes it), picture (a url or null) and framed (whether its site lets its page show inside another). next is true while it is in Up next, to watch or read now; else it is in the Vault, under folder, or Unsorted when folder is null. state is queued, downloading, ready or failed, with progress (0 to 1) and error; a bookmark is ready once its page is read and summed up. A video also has its duration in seconds, file and fileUrl once downloaded, size in bytes, watched (how much of it, 0 to 1), and edit, how far its trim is.';
 
-export const saveItem = Action.make('save_item', {
+export const saveItem = Action.mutation('save_item', {
   about: `Saves a link on this Computer, in Up next unless next is false, and gives it back at once. A video is downloaded there, one at a time, then trimmed into a shorter copy with a transcript and summary; any other page is kept as a bookmark, with its text to read and a summary. want keeps less than that. A link already saved, even written a little differently, is not saved twice: the one already saved comes back as it is. ${ABOUT_ONE}`,
   input: {
     url: Link,
@@ -178,10 +178,10 @@ export const saveItem = Action.make('save_item', {
   },
   output: Item,
   error: NotALink,
-  changes: true,
+  risk: 'warning',
 });
 
-export const listItems = Action.make('list_items', {
+export const listItems = Action.query('list_items', {
   about: `Every item saved on this Computer, the last placed first; next: true gives only Up next, next: false only the Vault, folder only that folder, and text only those with every word in their title, source, folder or description. ${ABOUT_ONE}`,
   input: {
     next: Schema.optionalKey(Schema.Boolean),
@@ -191,14 +191,14 @@ export const listItems = Action.make('list_items', {
   output: Schema.Struct({ items: Schema.Array(Item) }),
 });
 
-export const itemInfo = Action.make('item_info', {
+export const itemInfo = Action.query('item_info', {
   about: `One item saved on this Computer, with how far its download and trim are. ${ABOUT_ONE}`,
   input: { id: Id },
   output: Item,
   error: ItemNotFound,
 });
 
-export const moveItem = Action.make('move_item', {
+export const moveItem = Action.mutation('move_item', {
   about:
     'Moves an item and gives it back: next: true puts it in Up next, next: false means it is done and goes to the Vault, and folder puts it under that folder, or takes it out of its folder when null. What is left out stays; an item keeps its folder while it is in Up next, and goes back to it when done.',
   input: {
@@ -208,18 +208,18 @@ export const moveItem = Action.make('move_item', {
   },
   output: Item,
   error: ItemNotFound,
-  changes: true,
+  risk: 'safe',
 });
 
-export const renameFolder = Action.make('rename_folder', {
+export const renameFolder = Action.mutation('rename_folder', {
   about:
     'Renames a folder on this Computer; renamed to one that is there already, the two become one. Gives the items it moved.',
   input: { from: Folder, to: Folder },
   output: Schema.Struct({ items: Schema.Array(Item) }),
-  changes: true,
+  risk: 'safe',
 });
 
-export const watchedItem = Action.make('watched_item', {
+export const watchedItem = Action.mutation('watched_item', {
   for: 'rpc',
   input: {
     id: Id,
@@ -230,55 +230,55 @@ export const watchedItem = Action.make('watched_item', {
   },
   output: Item,
   error: ItemNotFound,
-  changes: true,
+  risk: 'safe',
 });
 
-export const retryItem = Action.make('retry_item', {
+export const retryItem = Action.mutation('retry_item', {
   about:
     'Tries an item again and gives it back: a video whose download, trim or summary failed is queued again, and a bookmark’s page is read and summed up again. Any other video comes back as it is.',
   input: { id: Id },
   output: Item,
   error: ItemNotFound,
-  changes: true,
+  risk: 'warning',
 });
 
-export const removeItem = Action.make('remove_item', {
+export const removeItem = Action.mutation('remove_item', {
   about:
     'Deletes an item for good: stops its download and trim, and deletes its files from this Computer.',
   input: { id: Id },
   output: Schema.Struct({ removed: Schema.String }),
   error: ItemNotFound,
-  confirm: true,
+  risk: 'danger',
 });
 
-export const wantItem = Action.make('want_item', {
+export const wantItem = Action.mutation('want_item', {
   about:
     'Changes what is kept of an item, and gives it back at once; what is needed is downloaded or read again, and what is no longer wanted is deleted. The same choice as before changes nothing.',
   input: { id: Id, want: WantChoice },
   output: Item,
   error: ItemNotFound,
-  changes: true,
+  risk: 'danger',
 });
 
-export const trimItem = Action.make('trim_item', {
+export const trimItem = Action.mutation('trim_item', {
   about:
     'Trims a saved video on this Computer into a shorter copy, keeping the original, and answers at once: a video still downloading is trimmed once it is downloaded. Read how far it is with item_info: its edit says the state (queued, working, ready or failed), the step, the progress (0 to 1), what was missing, such as Claude, and once ready the trimmed length in seconds and the number of cuts. Trimming again with another choice replaces the trimmed copy. Nothing worth cutting leaves no trimmed copy, with 0 cuts. A bookmark comes back as it is.',
   input: { id: Id, choice: TrimChoice },
   output: Item,
   error: ItemNotFound,
-  changes: true,
+  risk: 'warning',
 });
 
-export const cancelTrim = Action.make('cancel_trim', {
+export const cancelTrim = Action.mutation('cancel_trim', {
   about:
     'Stops trimming a video, or takes it off the queue to trim. A trimmed copy already made stays.',
   input: { id: Id },
   output: Item,
   error: ItemNotFound,
-  changes: true,
+  risk: 'safe',
 });
 
-export const itemTranscript = Action.make('item_transcript', {
+export const itemTranscript = Action.query('item_transcript', {
   about:
     'The transcript of a video, heard on this Computer as it is trimmed or summed up, as lines with their start and end in seconds of that video. English only. ready is false, with why, while there is none yet.',
   input: { id: Id, version: Schema.optionalKey(Version) },
@@ -286,7 +286,7 @@ export const itemTranscript = Action.make('item_transcript', {
   error: ItemNotFound,
 });
 
-export const itemSummary = Action.make('item_summary', {
+export const itemSummary = Action.query('item_summary', {
   about:
     'The summary Claude wrote of a trimmed video or a bookmark’s page: an overview and the key points, and a video’s chapters. In a video each has its time in seconds in the trimmed video (at) and the original (atOriginal). ready is false, with why, while there is none, as when Claude was not signed in.',
   input: { id: Id },
@@ -294,7 +294,7 @@ export const itemSummary = Action.make('item_summary', {
   error: ItemNotFound,
 });
 
-export const itemCuts = Action.make('item_cuts', {
+export const itemCuts = Action.query('item_cuts', {
   about:
     'What the trim took out of a video, in order: each cut with its start and end in seconds of the original, its kind (pause, filler, ad, ask or filler-talk), and for what Claude took out, why, and what was said. ready is false while it is not trimmed.',
   input: { id: Id },
@@ -302,7 +302,7 @@ export const itemCuts = Action.make('item_cuts', {
   error: ItemNotFound,
 });
 
-export const itemText = Action.make('item_text', {
+export const itemText = Action.query('item_text', {
   about:
     'The text of a bookmark’s page, as it was when it was read: its headings, paragraphs, list items, quotes and code, in order. ready is false, with why, while there is none, as when only its summary is kept.',
   input: { id: Id },
@@ -310,7 +310,7 @@ export const itemText = Action.make('item_text', {
   error: ItemNotFound,
 });
 
-export const itemNotes = Action.make('item_notes', {
+export const itemNotes = Action.query('item_notes', {
   for: 'rpc',
   input: { id: Id, file: Schema.Boolean },
   output: Schema.Struct({ ...Notes.fields, url: Schema.NullOr(Schema.String) }),

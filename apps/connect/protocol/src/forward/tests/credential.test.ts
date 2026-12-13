@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CHAT_CREDENTIAL_MAX_AGE,
+  type ChatCredential,
+  readChatCredential,
+  signChatCredential,
+  verifyChatCredential,
   type Credential,
   CREDENTIAL_MAX_AGE,
   readCredential,
@@ -41,5 +46,35 @@ describe("a Plugin's Credential", () => {
       await verifyCredential('key', `${body}.${signature}`, AT),
     ).toBeNull();
     expect(await verifyCredential('key', 'nonsense', AT)).toBeNull();
+  });
+});
+
+describe('a Chat credential', () => {
+  const chat: ChatCredential = {
+    user: 'ada',
+    computer: 'c1',
+    plugin: 'todos',
+    target: 'c2',
+    at: AT,
+  };
+
+  it("names its User, its Chat's Computer, the Plugin and the Target", async () => {
+    const token = await signChatCredential('key', chat);
+    expect(readChatCredential(token)).toEqual(chat);
+    expect(await verifyChatCredential('key', token, AT + 1_000)).toEqual(chat);
+    expect(
+      await verifyChatCredential(
+        'key',
+        token,
+        AT + CHAT_CREDENTIAL_MAX_AGE + 1,
+      ),
+    ).toBeNull();
+  });
+
+  it("is never taken for a Plugin's Credential, nor one for it", async () => {
+    const asChat = await signChatCredential('key', chat);
+    expect(await verifyCredential('key', asChat, AT)).toBeNull();
+    const asPlugin = await signCredential('key', credential);
+    expect(await verifyChatCredential('key', asPlugin, AT)).toBeNull();
   });
 });

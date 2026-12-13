@@ -35,28 +35,28 @@ export const Series = Schema.Struct({
   ),
 });
 export type Series = typeof Series.Type;
-export const create = Action.make('create_explainer', {
+export const create = Action.mutation('create_explainer', {
   about:
     'Queue a researched video series. Use kokoro for local speech or gemini for paid OpenRouter speech. Call explainer_status with the returned id until ready or failed. Only ready means complete.',
   input: Request.fields,
   output: Series,
-  changes: true,
+  risk: 'warning',
 });
-export const status = Action.make('explainer_status', {
+export const status = Action.query('explainer_status', {
   about:
     'Get progress, playable lessons and sources by series id. Returns null if unknown.',
   input: { id: Schema.String },
   output: Schema.NullOr(Series),
 });
-export const list = Action.make('list_explainers', {
+export const list = Action.query('list_explainers', {
   about: 'Find series and job IDs on this Computer.',
   output: Schema.Array(Series),
 });
-export const retry = Action.make('retry_explainer', {
+export const retry = Action.mutation('retry_explainer', {
   about: 'Resume a failed series from the first unfinished lesson.',
   input: { id: Schema.String },
   output: Schema.NullOr(Series),
-  changes: true,
+  risk: 'warning',
 });
 export const watch = Action.stream('watch', { output: Schema.Array(Series) });
 
@@ -67,15 +67,15 @@ export const KeyState = Schema.Literals([
   'invalid',
   'unavailable',
 ]);
-export const keyStatus = Action.make('openrouter_status', {
+export const keyStatus = Action.query('openrouter_status', {
   for: 'rpc',
   output: KeyState,
 });
-export const setKey = Action.make('set_openrouter_key', {
+export const setKey = Action.mutation('set_openrouter_key', {
   for: 'rpc',
   input: { key: Schema.NullOr(Schema.String) },
   output: KeyState,
-  changes: true,
+  risk: 'safe',
 });
 
 export const CatalogItem = Schema.Struct({
@@ -86,11 +86,11 @@ export type CatalogItem = typeof CatalogItem.Type;
 export const catalog = Action.stream('catalog', {
   output: Schema.Array(CatalogItem),
 });
-export const watched = Action.make('mark_watched', {
+export const watched = Action.mutation('mark_watched', {
   for: 'rpc',
-  changes: true,
   input: { id: Schema.String, lesson: Schema.Int, done: Schema.Boolean },
   output: Schema.Boolean,
+  risk: 'safe',
 });
 export const Setup = Schema.Struct({
   id: Schema.String,
@@ -110,12 +110,12 @@ export class ItemUnavailable extends Schema.TaggedError<ItemUnavailable>()(
   'ItemUnavailable',
   { id: Schema.String },
 ) {}
-export const editCatalog = Action.make('edit_catalog', {
+export const editCatalog = Action.mutation('edit_catalog', {
   for: 'rpc',
-  changes: true,
   input: { edit: Edit },
   output: CatalogItem,
   error: ItemUnavailable,
+  risk: 'warning',
 });
 export const queued = (id: string, request: Request): CatalogItem => ({
   ...request,
@@ -167,9 +167,8 @@ export const positions = Action.stream('positions', {
 export const journal = Action.stream('journal', {
   output: Schema.Array(Entry),
 });
-export const position = Action.make('playback_position', {
+export const position = Action.mutation('playback_position', {
   for: 'rpc',
-  changes: true,
   input: {
     id: Schema.String,
     lesson: Schema.Int,
@@ -177,10 +176,10 @@ export const position = Action.make('playback_position', {
   },
   output: Entry,
   error: ItemUnavailable,
+  risk: 'safe',
 });
-export const feedback = Action.make('lesson_feedback', {
+export const feedback = Action.mutation('lesson_feedback', {
   for: 'rpc',
-  changes: true,
   input: {
     id: Schema.String,
     lesson: Schema.Int,
@@ -188,4 +187,5 @@ export const feedback = Action.make('lesson_feedback', {
   },
   output: Entry,
   error: ItemUnavailable,
+  risk: 'safe',
 });

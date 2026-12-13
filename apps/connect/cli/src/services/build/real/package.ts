@@ -15,11 +15,14 @@ import {
   ICON_FILE,
   PACKAGE_FILE,
   PackageFile,
+  Permissions,
   PluginPackage,
   Reach,
+  Risk,
   Runner,
   SemVer,
   SERVER_FILE,
+  SKILL_FILE,
   TABLES_FILE,
 } from '@kestack/connect-protocol/package';
 import { buildServer, SERVER_ENTRIES, serverEntryOf } from './server.js';
@@ -28,6 +31,16 @@ import { buildUi, uiEntryOf } from './ui.js';
 export const PACKAGE_DIR = join('dist', 'package');
 
 export const ICON_SOURCE = join('src', 'assets', ICON_FILE);
+
+export const SKILL_SOURCE = SKILL_FILE;
+
+const DescribedTool = Schema.Struct({
+  name: Schema.String,
+  about: Schema.String,
+  changes: Schema.Boolean,
+  confirm: Schema.optionalKey(Schema.Boolean),
+  risk: Schema.optionalKey(Risk),
+});
 
 const Described = Schema.fromJsonString(
   Schema.Struct({
@@ -41,6 +54,8 @@ const Described = Schema.fromJsonString(
     checks: Schema.optionalKey(Schema.Boolean),
     runs: Schema.optionalKey(Schema.Array(Runner)),
     tables: Schema.optionalKey(Schema.Array(Schema.Unknown)),
+    tools: Schema.optionalKey(Schema.Array(DescribedTool)),
+    permissions: Schema.optionalKey(Permissions),
   }),
 );
 
@@ -77,6 +92,8 @@ export const buildPackage = async (root: string): Promise<Built> => {
   if (ui !== null) await buildUi({ root, out });
   if (existsSync(join(root, ICON_SOURCE)))
     copyFileSync(join(root, ICON_SOURCE), join(out, ICON_FILE));
+  if (existsSync(join(root, SKILL_SOURCE)))
+    copyFileSync(join(root, SKILL_SOURCE), join(out, SKILL_FILE));
   if ((described.tables ?? []).length > 0)
     writeFileSync(
       join(out, TABLES_FILE),
@@ -98,6 +115,21 @@ export const buildPackage = async (root: string): Promise<Built> => {
     ...(described.runs === undefined ? {} : { runs: described.runs }),
     minCli: described.minCli,
     files,
+    ...(described.tools === undefined || described.tools.length === 0
+      ? {}
+      : {
+          tools: described.tools.map((tool) => ({
+            name: tool.name,
+            about: tool.about,
+            changes: tool.changes,
+            confirm: tool.confirm ?? false,
+            ...(tool.risk === undefined ? {} : { risk: tool.risk }),
+          })),
+        }),
+    ...(described.permissions === undefined ||
+    Object.keys(described.permissions).length === 0
+      ? {}
+      : { permissions: described.permissions }),
   });
   writeFileSync(
     join(out, PACKAGE_FILE),

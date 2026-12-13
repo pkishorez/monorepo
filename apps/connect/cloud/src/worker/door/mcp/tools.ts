@@ -1,5 +1,11 @@
 import { Option, Schema } from 'effect';
 import {
+  Risk,
+  RISK_META,
+  riskOfHints,
+  type ToolHints,
+} from '@kestack/connect-protocol/agent';
+import {
   COMPUTER_ARGUMENT,
   COMPUTERS_TOOL,
 } from '@kestack/connect-protocol/hub';
@@ -127,6 +133,23 @@ export const withComputer = (
   };
 };
 
+const isRisk = Schema.is(Risk);
+
+const hintsOf = decoded(
+  Schema.Struct({
+    readOnlyHint: Schema.optionalKey(Schema.Boolean),
+    destructiveHint: Schema.optionalKey(Schema.Boolean),
+  }),
+);
+
+export const withRisk = (tool: Tool): Tool => {
+  const meta = decoded(Json)(tool['_meta']) ?? {};
+  if (isRisk(meta[RISK_META])) return tool;
+  const hints: ToolHints | undefined =
+    hintsOf(tool['annotations']) ?? undefined;
+  return { ...tool, _meta: { ...meta, [RISK_META]: riskOfHints(hints) } };
+};
+
 export const listedTools = (
   tools: ReadonlyArray<Tool>,
   spots: ReadonlyArray<Spot>,
@@ -134,7 +157,7 @@ export const listedTools = (
 ): ReadonlyArray<Tool> =>
   tools
     .filter((tool) => tool.name !== COMPUTERS_TOOL)
-    .map((tool) => withComputer(tool, spots, name(tool.name)));
+    .map((tool) => withRisk(withComputer(tool, spots, name(tool.name))));
 
 const SpotSchema = {
   type: 'object',
@@ -156,6 +179,7 @@ export const computersTool = (about: string): Tool => ({
     required: ['computers'],
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
+  _meta: { [RISK_META]: 'safe' },
 });
 
 export const computersAnswer = (

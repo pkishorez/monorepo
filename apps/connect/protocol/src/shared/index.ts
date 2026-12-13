@@ -1,4 +1,43 @@
 export {
+  Effort,
+  KEY_ENV_PREFIX,
+  KeyChecked,
+  KeyInfo,
+  KeyName,
+  keyEnv,
+  ModelChoice,
+  ModelInfo,
+  Provider,
+  ProviderFound,
+  ProviderState,
+  sameModel,
+  SignedIn,
+} from './agent.js';
+export {
+  ApprovalId,
+  Attention,
+  AttentionWhy,
+  CHAT_QUERY,
+  ChatEvent,
+  ChatId,
+  ChatInfo,
+  chatLink,
+  ChatStatus,
+  ChatText,
+  ChoicesComputer,
+  HeldRisk,
+  isHeld,
+  LEARNINGS_FILE,
+  Notes,
+  readChatLink,
+  Risk,
+  RISK_META,
+  riskOfHints,
+  SKILL_FILE,
+  Tokens,
+  ToolInput,
+} from './chat.js';
+export {
   ComputerKind,
   PluginHash,
   PluginName,
@@ -29,3 +68,4 @@ export {
 } from './status.js';
 export { belowMinimum, SemVer } from './version.js';
 export type { StatusTone } from './status.js';
+export type { ToolHints } from './chat.js';

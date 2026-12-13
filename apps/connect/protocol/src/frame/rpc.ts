@@ -1,5 +1,15 @@
-import { Schema } from 'effect';
+import { Effect, Schema, Stream } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
+import {
+  ApprovalId,
+  ChatEvent,
+  ChatId,
+  ChatInfo,
+  ChatText,
+  ChoicesComputer,
+  ModelChoice,
+  Notes,
+} from '../shared/index.js';
 
 export const Touch = Schema.Literals([
   'tick',
@@ -143,6 +153,31 @@ export class HostRefused extends Schema.TaggedError<HostRefused>()(
   { why: Schema.String },
 ) {}
 
+export const AgentStart = Schema.Struct({
+  computer: Id,
+  target: Id,
+  model: ModelChoice,
+  text: ChatText,
+});
+export type AgentStart = typeof AgentStart.Type;
+
+export const AgentOfChat = Schema.Struct({ computer: Id, chat: ChatId });
+export type AgentOfChat = typeof AgentOfChat.Type;
+
+export const AgentSend = Schema.Struct({
+  ...AgentOfChat.fields,
+  text: ChatText,
+  model: Schema.optionalKey(ModelChoice),
+});
+export type AgentSend = typeof AgentSend.Type;
+
+export const AgentRespond = Schema.Struct({
+  ...AgentOfChat.fields,
+  approval: ApprovalId,
+  approve: Schema.Boolean,
+});
+export type AgentRespond = typeof AgentRespond.Type;
+
 export const HostRpc = RpcGroup.make(
   Rpc.make('Watch', {
     success: HostState,
@@ -210,4 +245,60 @@ export const HostRpc = RpcGroup.make(
     success: Schema.Void,
     error: HostRefused,
   }),
+  Rpc.make('AgentChoices', {
+    success: Schema.Array(ChoicesComputer),
+    error: HostRefused,
+  }),
+  Rpc.make('AgentChats', {
+    success: Schema.Array(ChatInfo),
+    error: HostRefused,
+  }),
+  Rpc.make('AgentStart', {
+    payload: AgentStart,
+    success: ChatEvent,
+    error: HostRefused,
+    stream: true,
+  }),
+  Rpc.make('AgentSend', {
+    payload: AgentSend,
+    success: ChatEvent,
+    error: HostRefused,
+    stream: true,
+  }),
+  Rpc.make('AgentOpen', {
+    payload: AgentOfChat,
+    success: ChatEvent,
+    error: HostRefused,
+    stream: true,
+  }),
+  Rpc.make('AgentRespond', {
+    payload: AgentRespond,
+    success: Schema.Void,
+    error: HostRefused,
+  }),
+  Rpc.make('AgentCancel', {
+    payload: AgentOfChat,
+    success: Schema.Void,
+    error: HostRefused,
+  }),
+  Rpc.make('AgentNotes', {
+    payload: { computer: Id },
+    success: Notes,
+    error: HostRefused,
+  }),
 );
+
+export const noAgents = (why: string) => {
+  const refused = () => Effect.fail(new HostRefused({ why }));
+  const streamRefused = () => Stream.fail(new HostRefused({ why }));
+  return {
+    AgentChoices: refused,
+    AgentChats: refused,
+    AgentStart: streamRefused,
+    AgentSend: streamRefused,
+    AgentOpen: streamRefused,
+    AgentRespond: refused,
+    AgentCancel: refused,
+    AgentNotes: refused,
+  } as const;
+};

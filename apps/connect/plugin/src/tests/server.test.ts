@@ -108,12 +108,32 @@ describe('Plugin.test', () => {
         expect(session['mcp-session-id']).not.toBe('');
         const listed = yield* post({ id: 2, method: 'tools/list' }, session);
         const { result } = (yield* Effect.promise(() => listed.json())) as {
-          result: { tools: ReadonlyArray<{ name: string }> };
+          result: {
+            tools: ReadonlyArray<{
+              name: string;
+              annotations?: {
+                readOnlyHint?: boolean;
+                destructiveHint?: boolean;
+              };
+              _meta?: Record<string, unknown>;
+            }>;
+          };
         };
         expect(result.tools.map(({ name }) => name)).toEqual([
           'add_note',
           'get_note',
           'forget_all',
+        ]);
+        expect(
+          result.tools.map((tool) => [
+            tool.annotations?.readOnlyHint,
+            tool.annotations?.destructiveHint,
+            tool._meta?.['connect/risk'],
+          ]),
+        ).toEqual([
+          [false, false, 'safe'],
+          [true, false, 'safe'],
+          [false, true, 'danger'],
         ]);
         const called = yield* post(
           {

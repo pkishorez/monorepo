@@ -24,6 +24,9 @@ export const ExplainerPlugin = Plugin.define({
     'Learn a topic through a series of narrated animated lessons created on this Computer.',
   minCli: '0.0.6',
   runs: ['process'],
+  keys: ['openrouter'],
+  agents: true,
+  network: true,
   tables: [explainerTable],
   actions: [
     positions,

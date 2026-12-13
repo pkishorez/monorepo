@@ -29,7 +29,7 @@ export const EchoPlugin = Plugin.define({
   minCli: '0.0.0',
   tables: [notesTable],
   actions: [
-    Action.make('echo', {
+    Action.query('echo', {
       for: 'rpc',
       input: { text: Schema.String },
       output: Schema.String,
@@ -38,22 +38,22 @@ export const EchoPlugin = Plugin.define({
       input: { to: Schema.Number },
       output: Schema.Number,
     }),
-    Action.make('remember', {
+    Action.mutation('remember', {
       for: 'rpc',
       input: { text: Schema.String },
       output: Schema.Array(Schema.String),
-      changes: true,
+      risk: 'safe',
     }),
-    Action.make('keep', {
+    Action.mutation('keep', {
       for: 'rpc',
+      risk: 'safe',
       input: { file: Schema.String },
       output: Schema.Struct({
         url: Schema.String,
         all: Schema.Array(Schema.String),
       }),
-      changes: true,
     }),
-    Action.make('echo_text', {
+    Action.query('echo_text', {
       about: 'Says back the text it is given.',
       for: 'mcp',
       input: { text: Schema.String },

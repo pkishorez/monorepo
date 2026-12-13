@@ -1,4 +1,5 @@
-import { Context, Data, Effect, type Stream } from 'effect';
+import { Context, Data, Effect, Redacted, type Stream } from 'effect';
+import { type KeyName, keyEnv } from '@kestack/connect-protocol/agent';
 import type { Caller as CallerOf } from '@kestack/connect-protocol/forward';
 import type { StatusKind } from '@kestack/connect-protocol/heartbeat';
 import type { StdTableService } from '@kestack/std-toolkit/db';
@@ -66,6 +67,20 @@ export class Apps extends Context.Service<Apps, AppsService>()(
   '@kestack/connect-plugin/Apps',
 ) {}
 
+export class KeyMissing extends Data.TaggedError('KeyMissing')<{
+  readonly name: string;
+}> {}
+
+const key = (
+  name: KeyName,
+): Effect.Effect<Redacted.Redacted<string>, KeyMissing> =>
+  Effect.suspend(() => {
+    const value = process.env[keyEnv(name)];
+    return value === undefined || value === ''
+      ? Effect.fail(new KeyMissing({ name }))
+      : Effect.succeed(Redacted.make(value));
+  });
+
 export class Caller extends Context.Service<Caller, CallerOf>()(
   '@kestack/connect-plugin/Caller',
 ) {}
@@ -90,6 +105,7 @@ export const Kit = {
   status,
   apps: Effect.map(Apps, (apps) => apps),
   caller: Effect.map(Caller, (caller) => caller),
+  key,
 } as const;
 
 const parts = (path: string) =>

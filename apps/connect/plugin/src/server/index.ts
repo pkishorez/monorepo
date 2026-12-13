@@ -22,6 +22,7 @@ export {
   Caller,
   FileFailed,
   Files,
+  KeyMissing,
   PluginCannotRun,
   Status,
   Tables,

@@ -2,7 +2,9 @@ export { Action } from './action.js';
 export { Plugin } from './plugin.js';
 export type {
   ActionFor,
+  ActionKind,
   AnyAction,
+  MutationAction,
   Fields,
   Input,
   StreamAction,

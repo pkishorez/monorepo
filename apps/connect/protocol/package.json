@@ -44,6 +44,11 @@
       "@kestack/source": "./src/releases/index.ts",
       "types": "./dist/releases/index.d.ts",
       "default": "./dist/releases/index.js"
+    },
+    "./agent": {
+      "@kestack/source": "./src/agent/index.ts",
+      "types": "./dist/agent/index.d.ts",
+      "default": "./dist/agent/index.js"
     }
   },
   "scripts": {

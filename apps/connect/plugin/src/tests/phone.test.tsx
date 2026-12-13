@@ -2,6 +2,7 @@ import { Effect, Layer, Stream, SubscriptionRef } from 'effect';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   HostRpc,
+  noAgents,
   HostRefused,
   type HostState,
   noPhone,
@@ -25,6 +26,7 @@ const makeHub = (initial: HostState) => {
   const taken: Array<string> = [];
   let readyCount = 0;
   const handlers = HostRpc.toLayer({
+    ...noAgents('no agents here'),
     Watch: () => SubscriptionRef.changes(state),
     Ready: () =>
       Effect.sync(() => {

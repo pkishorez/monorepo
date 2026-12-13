@@ -15,6 +15,10 @@ export {
   LOCAL_PAGE_SCHEME,
 } from './local.js';
 export {
+  AgentOfChat,
+  AgentRespond,
+  AgentSend,
+  AgentStart,
   Calls,
   DoorPath,
   DownloadPiece,
@@ -27,6 +31,7 @@ export {
   Insets,
   InstalledPage,
   isDoorPath,
+  noAgents,
   noPhone,
   PhoneDownload,
   PhoneOffers,

@@ -26,6 +26,7 @@ import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
 import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import type { AnyDefinition } from '../shared/index.js';
+import { type AnyCard, cardsOf } from './card.js';
 import {
   type AppOf,
   pageOf,
@@ -62,6 +63,7 @@ export interface PluginUi<D extends AnyDefinition, A extends AnyActor> {
   readonly definition: D;
   readonly App: ViewOf<A>;
   readonly Page: PageView;
+  readonly cards: ReadonlyMap<string, AnyCard>;
   readonly mount: (root: HTMLElement, options?: MountOptions) => () => void;
 }
 
@@ -539,6 +541,7 @@ interface Options<S, Rs, L> {
   readonly replicas?: Rs;
   readonly layer?: L;
   readonly fake?: FakeOption;
+  readonly cards?: ReadonlyArray<AnyCard>;
 }
 
 type UiOptions<
@@ -561,6 +564,7 @@ export const ui = <
 ): PluginUi<D, A> => {
   const replicas = (options.replicas ?? []) as ReadonlyArray<AnyReplica>;
   const own = (options.layer ?? Layer.empty) as Layer.Layer<any>;
+  const cards = cardsOf(definition, options.cards ?? []);
   const Page = pageOf({
     title: definition.title,
     shows: options.shows,
@@ -570,6 +574,7 @@ export const ui = <
     definition,
     App,
     Page,
+    cards,
     mount: (element, given = {}) => {
       if (given.transport === undefined) tellServed(null);
       const host =

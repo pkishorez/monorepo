@@ -278,8 +278,18 @@ export const listen = (
   });
 
 const describe = (plugin: PluginServer) => {
-  const { name, title, about, minCli, reach, takesLinks, runs, tools, tables } =
-    plugin.definition;
+  const {
+    name,
+    title,
+    about,
+    minCli,
+    reach,
+    takesLinks,
+    runs,
+    tools,
+    tables,
+    permissions,
+  } = plugin.definition;
   return {
     name,
     title,
@@ -291,6 +301,7 @@ const describe = (plugin: PluginServer) => {
     ...(runs.length > 1 ? {} : { runs }),
     mcp: tools.length > 0,
     tools,
+    ...(Object.keys(permissions).length === 0 ? {} : { permissions }),
     tables: tables.map((table: Parameters<typeof TableSnapshot.capture>[0]) =>
       Effect.runSync(TableSnapshot.serialize(TableSnapshot.capture(table))),
     ),

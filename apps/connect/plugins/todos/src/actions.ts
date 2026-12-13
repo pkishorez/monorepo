@@ -29,41 +29,41 @@ const Id = Schema.String.annotate({
 
 const Todos = Schema.Struct({ todos: Schema.Array(Todo) });
 
-export const listTodos = Action.make('list_todos', {
+export const listTodos = Action.query('list_todos', {
   about:
     'Every to-do on this Computer, newest first, each with its id, title, whether it is done, and when it was added (ms since the epoch).',
   output: Todos,
 });
 
-export const addTodo = Action.make('add_todo', {
+export const addTodo = Action.mutation('add_todo', {
   about:
     'Adds a to-do to this Computer, not done, and gives it back with its id.',
   input: { title: Title },
   output: Todo,
-  changes: true,
+  risk: 'safe',
 });
 
-export const setDone = Action.make('set_done', {
+export const setDone = Action.mutation('set_done', {
   about: 'Marks a to-do done or not done, and gives it back.',
   input: { id: Id, done: Schema.Boolean },
   output: Todo,
   error: TodoNotFound,
-  changes: true,
+  risk: 'safe',
 });
 
-export const removeTodo = Action.make('remove_todo', {
+export const removeTodo = Action.mutation('remove_todo', {
   about: 'Removes a to-do for good.',
   input: { id: Id },
   output: Schema.Struct({ removed: Schema.String }),
   error: TodoNotFound,
-  confirm: true,
+  risk: 'danger',
 });
 
-export const clearDone = Action.make('clear_done', {
+export const clearDone = Action.mutation('clear_done', {
   about: 'Removes every done to-do for good, and says how many went.',
   for: 'mcp',
   output: Schema.Struct({ cleared: Schema.Number }),
-  confirm: true,
+  risk: 'danger',
 });
 
 export const watch = Action.stream('watch', {

@@ -15,6 +15,7 @@ import {
   HostRefused,
   HostRpc,
   type HostState,
+  noAgents,
   type InstalledPage,
 } from '@kestack/connect-protocol/frame';
 import { server as portServer } from '@kestack/rpc-toolkit/rpc/message-port';
@@ -25,6 +26,8 @@ import { frameOf } from './elements.ts';
 import { spaceStream } from './space.ts';
 
 const WAITING_MAX = 256;
+
+const AGENTS_AWAY = 'Agents are not in this Hub yet';
 
 const bootOf = Schema.decodeUnknownOption(FrameBoot);
 
@@ -120,6 +123,7 @@ export const framesLayer = Layer.effect(
             return yield* new HostRefused({ why });
           });
         const handlers = HostRpc.toLayer({
+          ...noAgents(AGENTS_AWAY),
           Watch: () =>
             Stream.zipLatestAll(
               spaceStream(frame),

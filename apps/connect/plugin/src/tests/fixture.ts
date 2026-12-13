@@ -36,32 +36,33 @@ export const NotesPlugin = Plugin.define({
   minCli: '0.0.0',
   tables: [notesTable],
   actions: [
-    Action.make('add_note', {
+    Action.mutation('add_note', {
       about: 'Adds a note.',
       input: { text: Schema.String },
       output: Note,
-      changes: true,
+      risk: 'safe',
     }),
-    Action.make('get_note', {
+    Action.query('get_note', {
       about: 'Reads one note.',
       input: Schema.Struct({ id: Schema.String }),
       output: Note,
       error: Missing,
     }),
-    Action.make('count', { for: 'rpc', output: Schema.Number }),
-    Action.make('forget_all', {
+    Action.query('count', { for: 'rpc', output: Schema.Number }),
+    Action.mutation('forget_all', {
       about: 'Forgets every note.',
       for: 'mcp',
       output: Schema.Struct({ forgotten: Schema.Number }),
-      confirm: true,
+      risk: 'danger',
     }),
-    Action.make('keep_file', {
+    Action.mutation('keep_file', {
       for: 'rpc',
+      risk: 'safe',
       input: { path: Schema.String, text: Schema.String },
       output: Schema.String,
     }),
-    Action.make('stray', { for: 'rpc', output: Schema.String }),
-    Action.make('who', { for: 'rpc', output: Schema.String }),
+    Action.query('stray', { for: 'rpc', output: Schema.String }),
+    Action.query('who', { for: 'rpc', output: Schema.String }),
     Action.stream('ticks', {
       input: { from: Schema.Number },
       output: Schema.Number,

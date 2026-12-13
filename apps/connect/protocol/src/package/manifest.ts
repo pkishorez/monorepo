@@ -1,9 +1,11 @@
 import { Effect, Schema } from 'effect';
 import {
+  KeyName,
   PluginHash,
   PluginName,
   PluginUses,
   Reach,
+  Risk,
   Runner,
   SemVer,
 } from '../shared/index.js';
@@ -57,6 +59,23 @@ export const PackageFiles = Schema.Struct({
 });
 export type PackageFiles = typeof PackageFiles.Type;
 
+export const PackageTool = Schema.Struct({
+  name: Schema.String,
+  about: Schema.String,
+  changes: Schema.Boolean,
+  confirm: Schema.Boolean,
+  risk: Schema.optionalKey(Risk),
+});
+export type PackageTool = typeof PackageTool.Type;
+
+export const Permissions = Schema.Struct({
+  keys: Schema.optionalKey(Schema.Array(KeyName)),
+  agents: Schema.optionalKey(Schema.Boolean),
+  files: Schema.optionalKey(Schema.Boolean),
+  network: Schema.optionalKey(Schema.Boolean),
+});
+export type Permissions = typeof Permissions.Type;
+
 export const PluginPackage = Schema.Struct({
   name: PluginName,
   title: Schema.optionalKey(Schema.String),
@@ -70,6 +89,8 @@ export const PluginPackage = Schema.Struct({
   minCli: SemVer,
   files: PackageFiles,
   shared: Schema.optionalKey(Schema.Array(Schema.String)),
+  tools: Schema.optionalKey(Schema.Array(PackageTool)),
+  permissions: Schema.optionalKey(Permissions),
 });
 export type PluginPackage = typeof PluginPackage.Type;
 

@@ -10,6 +10,10 @@ export const Caller = Schema.Union([
   Schema.TaggedStruct('You', {}),
   Schema.TaggedStruct('Plugin', { name: PluginName }),
   Schema.TaggedStruct('Bot', {}),
+  Schema.TaggedStruct('Chat', {
+    plugin: PluginName,
+    computer: Schema.NonEmptyString,
+  }),
 ]);
 export type Caller = typeof Caller.Type;
 
@@ -26,6 +30,7 @@ export type Door = typeof Door.Type;
 export interface Target {
   readonly plugin: string;
   readonly door: Door;
+  readonly computer?: string | undefined;
 }
 
 export interface CallingPlugin {
@@ -47,5 +52,11 @@ export const mayCall = (caller: Caller, target: Target): boolean => {
       return caller.name === target.plugin;
     case 'Bot':
       return target.door === 'mcp';
+    case 'Chat':
+      return (
+        target.door === 'mcp' &&
+        caller.plugin === target.plugin &&
+        caller.computer === target.computer
+      );
   }
 };

@@ -1,6 +1,9 @@
 import { Schema } from 'effect';
+import type { Risk } from '@kestack/connect-protocol/agent';
 
 export type ActionFor = 'rpc' | 'mcp' | 'both';
+
+export type ActionKind = 'query' | 'mutation';
 
 export type Fields = Schema.Struct.Fields;
 
@@ -23,6 +26,8 @@ export interface Action<
   readonly output: O;
   readonly error: E;
   readonly for: F;
+  readonly kind: ActionKind;
+  readonly risk: Risk;
   readonly changes: boolean;
   readonly confirm: boolean;
 }
@@ -46,12 +51,28 @@ export type AnyAction =
   | Action<string, any, any, any, any>
   | StreamAction<string, any, any, any>;
 
+export type MutationAction = Action<string, any, any, any, any> & {
+  readonly kind: 'mutation';
+};
+
 interface Common<I extends Input | undefined, O, E> {
   readonly input?: I;
   readonly output: O;
   readonly error?: E;
-  readonly changes?: boolean;
-  readonly confirm?: boolean;
+}
+
+interface RpcOnly {
+  readonly about?: string;
+  readonly for: 'rpc';
+}
+
+interface ToAgents<F> {
+  readonly about: string;
+  readonly for?: F;
+}
+
+interface Risky {
+  readonly risk: Risk;
 }
 
 const fieldsOf = (input: Input | undefined): Fields | undefined =>
@@ -61,16 +82,38 @@ const fieldsOf = (input: Input | undefined): Fields | undefined =>
       ? (input as Schema.Struct<Fields>).fields
       : input;
 
-function make<
+const made = (
+  name: string,
+  kind: ActionKind,
+  risk: Risk,
+  options: Common<Input | undefined, Schema.Top, Schema.Top> & {
+    readonly about?: string;
+    readonly for?: ActionFor;
+  },
+): Action => ({
+  _tag: 'Action',
+  name,
+  about: options.about,
+  input: fieldsOf(options.input),
+  output: options.output,
+  error: options.error ?? Schema.Never,
+  for: options.for ?? 'both',
+  kind,
+  risk,
+  changes: kind === 'mutation',
+  confirm: risk === 'danger',
+});
+
+function query<
   const Name extends string,
   O extends Schema.Top,
   I extends Input | undefined = undefined,
   E extends Schema.Top = typeof Schema.Never,
 >(
   name: Name,
-  options: Common<I, O, E> & { readonly about?: string; readonly for: 'rpc' },
+  options: Common<I, O, E> & RpcOnly,
 ): Action<Name, FieldsOf<NoInfer<I>>, NoInfer<O>, NoInfer<E>, 'rpc'>;
-function make<
+function query<
   const Name extends string,
   O extends Schema.Top,
   I extends Input | undefined = undefined,
@@ -78,26 +121,46 @@ function make<
   const F extends 'mcp' | 'both' = 'both',
 >(
   name: Name,
-  options: Common<I, O, E> & { readonly about: string; readonly for?: F },
+  options: Common<I, O, E> & ToAgents<F>,
 ): Action<Name, FieldsOf<NoInfer<I>>, NoInfer<O>, NoInfer<E>, NoInfer<F>>;
-function make(
+function query(
   name: string,
   options: Common<Input | undefined, Schema.Top, Schema.Top> & {
     readonly about?: string;
     readonly for?: ActionFor;
   },
 ): Action {
-  return {
-    _tag: 'Action',
-    name,
-    about: options.about,
-    input: fieldsOf(options.input),
-    output: options.output,
-    error: options.error ?? Schema.Never,
-    for: options.for ?? 'both',
-    changes: (options.changes ?? false) || (options.confirm ?? false),
-    confirm: options.confirm ?? false,
-  };
+  return made(name, 'query', 'safe', options);
+}
+
+function mutation<
+  const Name extends string,
+  O extends Schema.Top,
+  I extends Input | undefined = undefined,
+  E extends Schema.Top = typeof Schema.Never,
+>(
+  name: Name,
+  options: Common<I, O, E> & RpcOnly & Risky,
+): Action<Name, FieldsOf<NoInfer<I>>, NoInfer<O>, NoInfer<E>, 'rpc'>;
+function mutation<
+  const Name extends string,
+  O extends Schema.Top,
+  I extends Input | undefined = undefined,
+  E extends Schema.Top = typeof Schema.Never,
+  const F extends 'mcp' | 'both' = 'both',
+>(
+  name: Name,
+  options: Common<I, O, E> & ToAgents<F> & Risky,
+): Action<Name, FieldsOf<NoInfer<I>>, NoInfer<O>, NoInfer<E>, NoInfer<F>>;
+function mutation(
+  name: string,
+  options: Common<Input | undefined, Schema.Top, Schema.Top> & {
+    readonly about?: string;
+    readonly for?: ActionFor;
+    readonly risk: Risk;
+  },
+): Action {
+  return made(name, 'mutation', options.risk, options);
 }
 
 const stream = <
@@ -123,4 +186,4 @@ const stream = <
   for: 'rpc',
 });
 
-export const Action = { make, stream } as const;
+export const Action = { query, mutation, stream } as const;

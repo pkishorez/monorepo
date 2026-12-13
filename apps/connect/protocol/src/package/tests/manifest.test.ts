@@ -43,6 +43,31 @@ describe('a Plugin Package', () => {
       expect(() => decode(wrong)).toThrow();
   });
 
+  it('reads each tool with its risk, and the old changes and confirm beside it, and what the Plugin asks to use', () => {
+    const decode = Schema.decodeUnknownSync(PluginPackage);
+    const tools = [
+      {
+        name: 'remove_todo',
+        about: 'Removes a to-do.',
+        changes: true,
+        confirm: true,
+        risk: 'danger',
+      },
+      { name: 'list', about: 'Lists.', changes: false, confirm: false },
+    ];
+    const permissions = { keys: ['openrouter'], agents: true, network: true };
+    const read = decode({ ...json, tools, permissions });
+    expect(read.tools).toEqual(tools);
+    expect(read.permissions).toEqual(permissions);
+    expect(decode(json).tools).toBeUndefined();
+    expect(() =>
+      decode({ ...json, tools: [{ ...tools[0], risk: 'scary' }] }),
+    ).toThrow();
+    expect(() =>
+      decode({ ...json, permissions: { keys: ['Open Router'] } }),
+    ).toThrow();
+  });
+
   it('serves each file it ships with its own type', () => {
     expect(contentTypeOf('ui.mjs')).toBe('text/javascript; charset=utf-8');
     expect(contentTypeOf('ui.css')).toBe('text/css; charset=utf-8');

@@ -18,17 +18,17 @@ const kept = <const Name extends string, const Noun extends string>(
     about: `${noun}s kept on each Computer.`,
     minCli: '0.0.0',
     actions: [
-      Action.make(`add_${noun}` as `add_${Noun}`, {
+      Action.mutation(`add_${noun}` as `add_${Noun}`, {
         about: `Adds a ${noun}.`,
         input: { text: Schema.String },
         output: Item,
-        changes: true,
+        risk: 'safe',
       }),
-      Action.make(`list_${noun}s` as `list_${Noun}s`, {
+      Action.query(`list_${noun}s` as `list_${Noun}s`, {
         about: `Lists the ${noun}s.`,
         output: Schema.Struct({ items: Schema.Array(Item) }),
       }),
-      Action.make('count', { for: 'rpc', output: Schema.Number }),
+      Action.query('count', { for: 'rpc', output: Schema.Number }),
     ],
   });
 

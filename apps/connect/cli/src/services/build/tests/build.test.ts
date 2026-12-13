@@ -29,9 +29,15 @@ afterEach(() => {
 const PLUGIN = `import { Schema } from 'effect';
 import { Action, Plugin } from '@kestack/connect-plugin';
 
-export const ping = Action.make('ping', {
+export const ping = Action.query('ping', {
   about: 'Answers pong.',
   output: Schema.String,
+});
+
+export const forget = Action.mutation('forget', {
+  about: 'Forgets every pong.',
+  output: Schema.Number,
+  risk: 'danger',
 });
 
 export const PingPlugin = Plugin.define({
@@ -40,7 +46,9 @@ export const PingPlugin = Plugin.define({
   about: 'Answers pong.',
   minCli: '0.0.6',
   tables: [],
-  actions: [ping],
+  actions: [ping, forget],
+  keys: ['openrouter'],
+  network: true,
 });
 `;
 
@@ -50,7 +58,7 @@ import { PingPlugin } from '../plugin.ts';
 import { pong } from './pong.ts';
 
 export default Plugin.server(PingPlugin, {
-  handlers: { ping: () => Effect.succeed(pong) },
+  handlers: { ping: () => Effect.succeed(pong), forget: () => Effect.succeed(0) },
 });
 `;
 
@@ -80,6 +88,35 @@ describe('a built Plugin', () => {
     expect(pkg.mcp).toBe(true);
     expect(existsSync(join(out, 'server.mjs'))).toBe(true);
     expect(existsSync(join(out, 'ui.mjs'))).toBe(false);
+  }, 120_000);
+
+  it('writes each tool with its risk and the old changes and confirm, what it asks to use, and ships its skill.md', async () => {
+    const root = pluginWithServerFolder();
+    writeFileSync(join(root, 'skill.md'), '# Ping\n\nAnswers pong.\n');
+    const { out, pkg } = await buildPackage(root);
+    expect(pkg.tools).toEqual([
+      {
+        name: 'ping',
+        about: 'Answers pong.',
+        changes: false,
+        confirm: false,
+        risk: 'safe',
+      },
+      {
+        name: 'forget',
+        about: 'Forgets every pong.',
+        changes: true,
+        confirm: true,
+        risk: 'danger',
+      },
+    ]);
+    expect(pkg.permissions).toEqual({ keys: ['openrouter'], network: true });
+    expect(readFileSync(join(out, 'skill.md'), 'utf8')).toBe(
+      '# Ping\n\nAnswers pong.\n',
+    );
+    expect(
+      JSON.parse(readFileSync(join(out, 'plugin.json'), 'utf8')).tools[1].risk,
+    ).toBe('danger');
   }, 120_000);
 
   it('refuses a folder with neither src/server.ts nor src/server/index.ts', async () => {

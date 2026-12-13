@@ -13,6 +13,7 @@ import {
   type FetchPart,
   HostRefused,
   HostRpc,
+  noAgents,
   type HostState,
   noPhone,
   zeroInsets,
@@ -115,6 +116,7 @@ const hubOf = (
     ...told,
   };
   const handlers = HostRpc.toLayer({
+    ...noAgents('no agents here'),
     Watch: () => Stream.concat(Stream.make(state), Stream.never),
     Ready: () => Effect.void,
     SetFills: () => Effect.void,

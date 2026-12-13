@@ -81,11 +81,12 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 
 ### `.`
 
-| Export          | What it does                                                                                                                                                                                                                                          |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Action.make`   | Declares one action: its input, output and error, who calls it (`rpc`, `mcp` or `both`) whether it changes data, and whether to ask first.                                                                                                            |
-| `Action.stream` | Declares a stream the UI follows.                                                                                                                                                                                                                     |
-| `Plugin.define` | Declares a Plugin: its name, title, about, Minimum CLI, tables and actions, with the RpcGroup and Toolkit they make. `takesLinks: true` offers it links shared from other apps on the phone; `runs` says it runs only as a process or only in Docker. |
+| Export            | What it does                                                                                                                                                                                                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Action.query`    | Declares one action that only reads: its input, output and error, and who calls it (`rpc`, `mcp` or `both`).                                                                                                                                                                                                           |
+| `Action.mutation` | Declares one action that changes something, with its `risk`: `safe` runs at once, `warning` and `danger` wait for the User to approve a Card in the Chat.                                                                                                                                                              |
+| `Action.stream`   | Declares a stream the UI follows.                                                                                                                                                                                                                                                                                      |
+| `Plugin.define`   | Declares a Plugin: its name, title, about, Minimum CLI, tables and actions, with the RpcGroup and Toolkit they make. `takesLinks: true` offers it links shared from other apps on the phone; `runs` says it runs only as a process or only in Docker. `keys`, `agents`, `files` and `network` say what it asks to use. |
 
 ### `./server`
 
@@ -99,6 +100,7 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 | `Plugin.status`     | Sets the line of the Plugin's Status.                                                                                                             |
 | `Plugin.apps`       | Gives the address of the one MCP over every Plugin, with a fresh Credential; only Bot sees other Plugins there.                                   |
 | `Plugin.caller`     | Says who called the action being answered.                                                                                                        |
+| `Plugin.key`        | Reads a Key the Plugin declared in `keys`, given by the CLI as `CONNECT_KEY_<NAME>`, as a Redacted value, or fails with `KeyMissing`.             |
 | `serve`             | Runs a Plugin server under the CLI; the build's `server.mjs` calls it.                                                                            |
 | `Tables`            | The Service behind `Plugin.table`.                                                                                                                |
 | `Files`             | The Service behind `Plugin.files`.                                                                                                                |
@@ -114,6 +116,7 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 | Export            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Plugin.ui`       | Makes the Plugin's UI from its root Kabuki View, what it `shows` and its Replicas: the kit's Page around the App, mounted once per account on that account's Store, with a `tidy` the Tidy page runs.                                                                                                                                                                                                                                                                                   |
+| `Card.for`        | Draws the body of the Card the Chat shows before a `warning` or `danger` mutation runs: `render({ input, data })`, with an optional `load(input, { computer })` run first. `Plugin.ui` takes them in `cards`.                                                                                                                                                                                                                                                                           |
 | `Plugin.One`      | The Props of an App that shows one Computer: the `computer` picked, and all `computers`.                                                                                                                                                                                                                                                                                                                                                                                                |
 | `Plugin.All`      | The Props of an App that shows every Computer together: `computers`.                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `Place`           | The Schema of one Computer in those Props: its name, whether it is `reachable`, whether Connect has `confirmed` that since this page opened, and what is wrong there.                                                                                                                                                                                                                                                                                                                   |
@@ -153,12 +156,12 @@ Each action is declared once, in `actions.ts`, and the server answers every
 one, typed. This is the todos Plugin's.
 
 ```ts
-export const setDone = Action.make('set_done', {
+export const setDone = Action.mutation('set_done', {
   about: 'Marks a to-do done or not done, and gives it back.',
   input: { id: Id, done: Schema.Boolean },
   output: Todo,
   error: TodoNotFound,
-  changes: true,
+  risk: 'safe',
 });
 
 export const TodosPlugin = Plugin.define({
@@ -194,8 +197,13 @@ export default Plugin.server(TodosPlugin, {
 - An action with `for: 'mcp'` or `'both'` (the default) must say what it
   does in `about`; one with `for: 'rpc'` is for the UI alone. A stream is
   for the UI alone.
-- `changes` marks a tool as not read-only for agents. `confirm: true`, for one
-  that loses something, marks it destructive too, so Bot asks before it.
+- A query is read-only for agents. A mutation says its `risk`: `safe` for a
+  small edit, `warning` for one that spends time or money, `danger` for one
+  that loses something. Its MCP tool carries `readOnlyHint`,
+  `destructiveHint` for `danger`, and `_meta['connect/risk']`; `plugin.json`
+  keeps `changes` and `confirm` for older CLIs.
+- A `skill.md` beside `package.json` tells an agent what the app is and how
+  to help with it; the build ships it in the Package.
 - A handler may use the kit's services, every declared table, and what its
   `layer` gives; anything else is a type error.
 

@@ -11,8 +11,8 @@ The CLI's own words are in [cli/CONTEXT.md](cli/CONTEXT.md) and Cloud's in
 
 ### What the User sees
 
-The User sees three words: **Computers**, **Apps** and **Bot**. Inside
-Connect, in code and docs, an App is a **Plugin**.
+The User sees two words, **Computers** and **Apps**, and a **Chat** in
+every App. Inside Connect, in code and docs, an App is a **Plugin**.
 
 **User**:
 The one person a Computer belongs to. Only they, signed in, reach it.
@@ -30,8 +30,9 @@ it an App.
 _Avoid_: App (in code and docs), Instance, module, extension, Shell Plugin (that is the monorepo's)
 
 **Bot**:
-The official `bot` Plugin: the one Plugin that may call every other
-Plugin's MCP.
+The official `bot` Plugin, removed: a Chat in each App does its work (ADR
+0063). `mayCall` and `pluginCaller` still know the Bot caller, so a `bot`
+built before cannot reach more than it did.
 _Avoid_: agent (for the Plugin), assistant
 
 ### Three boxes
@@ -95,7 +96,7 @@ _Avoid_: polling, subscription, socket, event stream
 The secret one Computer and Cloud share: the CLI makes it, sends it in every
 Heartbeat, and rotates it; Cloud signs each Forward to that Computer with it.
 Only the CLI and Cloud hold it (ADR 0041).
-_Avoid_: Key (alone), Plugin key, token
+_Avoid_: Key (alone: that is an API key), Plugin key, token
 
 **Tunnel**:
 The Cloudflare tunnel to the CLI's local port. Only Cloud calls it.
@@ -119,19 +120,20 @@ the one MCP over every Plugin.
 | `/`               | The Plugin UI's files, fetched from a Computer that runs the Plugin. Needs the cookie.                                                                                |
 | `/c/<computer>/…` | Forwarded to `/plugins/<plugin>/…` on that Computer: actions, files, `restart` and the Live line, `live`. Needs the cookie, and the Origin must be this Plugin's own. |
 
-`connect.<zone>/mcp` is the one MCP over every Plugin, for Bot: each tool is
+`connect.<zone>/mcp` is the one MCP over every Plugin, for a Chat's Door: each tool is
 named `<plugin>__<tool>` (a Plugin's name has no `_`, so the first `__`
 splits it), takes a `computer`, and a `computers` tool lists the Computers
-with their Plugins. It takes a Plugin's Credential as `Authorization:
-Bearer`, shows a Plugin only its own tools, and refuses every web page
-(ADRs 0045, 0051).
+with their Plugins. It takes a Plugin's Credential or a Chat credential as
+`Authorization: Bearer`, shows each only its own Plugin's tools, and refuses
+every web page (ADRs 0045, 0051, 0063). Every tool carries its Risk as
+`_meta['connect/risk']`.
 
 **`computer` argument**:
 The one argument Cloud adds to every MCP tool: the id of the Computer to
 run it on, one of the User's Computers the Plugin is on. Required when there
 are several, optional with one; without it the call goes to the only online
 Computer.
-_Avoid_: target, host
+_Avoid_: host, Target (that is the Computer a Chat is about)
 
 **Plugin door**:
 A Plugin's own subdomain on the one Worker: its UI, its forward, its MCP.
@@ -212,8 +214,10 @@ The std-toolkit tables a Plugin keeps on each Computer, declared in
 _Avoid_: storage, store, Collection
 
 **Action**:
-One thing a Plugin does, declared once and shared by its UI and server.
-An action goes to RPC, to MCP or to both. A stream action is RPC only.
+One thing a Plugin does, declared once and shared by its UI and server: a
+Query or a Mutation, which says its Risk. An action goes to RPC, to MCP or
+to both. A stream action is RPC only. A Plugin's actions are additive only
+(ADR 0065).
 _Avoid_: Plugin API and Plugin MCP (as two separate things), endpoint, tool (alone)
 
 **Plugin UI**:
@@ -222,7 +226,8 @@ able to open alone. It bundles its own React.
 _Avoid_: page, frontend, micro-frontend, shared modules, page shell lending
 
 **Plugin folder**:
-`plugins/<name>/` holds seven parts, plus `migrations/` when needed:
+`plugins/<name>/` in the source holds seven parts, plus `migrations/` when
+needed, and its Skill, `skill.md`, beside `package.json`:
 
 ```
 plugin.ts      Plugin.define
@@ -241,8 +246,11 @@ past one file becomes `server/`, whose `index.ts` exports what
 _Avoid_: contract, four doors, server/ and ui/ Kabuki trees as the whole Plugin
 
 **Plugin data**:
-A Plugin's own folder on a Computer: its database and its Files. It outlives
-every Version. The CLI never reads or changes it.
+A Plugin's own folder on a Computer, `plugins/<plugin>/data/`: its database
+and its Files. It outlives every Version. The CLI never reads or changes it.
+Beside it, in `plugins/<plugin>/`, the CLI keeps `package/` (the running
+Release), `agent/` (its Chats and Learnings), `tables/`, `source/` and
+`plugin.log` (ADR 0066).
 _Avoid_: storage, cache, Instance data
 
 **Files**:
@@ -274,10 +282,10 @@ the Hub or the Plugin's own page through the Forward, or over the Computer
 API. The User sees **Reload** (ADR 0056).
 _Avoid_: retry, Own reload (that is a page taking a new Version)
 
-### Three callers
+### Four callers
 
 **Caller**:
-Who a call comes from: You, a Plugin, or Bot. Every call carries one.
+Who a call comes from: You, a Plugin, Bot or a Chat. Every call carries one.
 _Avoid_: Reach, principal, role
 
 **You**:
@@ -294,7 +302,13 @@ _Avoid_: uses, links, mayReach, Plugin-to-Plugin API
 The official `bot` Plugin, through MCP only. It may call every Plugin's MCP.
 Cloud grants it only when `plugin.json` says `reach: 'all'` and the Plugin
 is the official `bot`; any other Plugin that says `reach: 'all'` is refused.
+No `bot` ships now (ADR 0063); the rule stays, as the code keeps it.
 _Avoid_: Reach (as a Cloud API), trusted Plugin
+
+**Chat caller**:
+A Chat's Door calling its Target with its Chat credential, through MCP only.
+It may call only that Plugin's tools, only on the Target (ADR 0063).
+_Avoid_: agent caller, Bot
 
 **mayCall**:
 The one function that decides whether a Caller may call a Plugin, in
@@ -307,27 +321,35 @@ User's other Computers. Cloud signs it in the Heartbeat answer, naming the
 User, the Computer and the Plugin.
 _Avoid_: Plugin key, token, CONNECT_TOKEN (that is the local one)
 
+**Chat credential**:
+What Cloud mints into a forwarded `Start`, `Send` or `Respond` so a Chat's
+Door may call its Target: it names the User, the Chat's Computer, the Plugin
+and the Target, is signed with the Chat Computer's Computer Key, and lasts
+30 minutes. Never taken for a Plugin's Credential.
+_Avoid_: Chat token, MCP token
+
 ### The kit
 
 `@kestack/connect-plugin` has three doors.
 
 **Define door**:
-`@kestack/connect-plugin`. `Action.make(name, { about?, input?, output,
-error?, for?, changes?, confirm? })` declares an action; `for` is `'rpc'`, `'mcp'` or
-`'both'` (the default); `about` is required when it goes to MCP; `changes:
-true` marks one that changes something, and `confirm: true` one Bot asks the
-User about before it calls it. `Action.stream(name, { input?,
-output, error? })` declares a stream, RPC only. `Plugin.define({ name,
-title, about, minCli, tables, actions, runs?, reach?, takesLinks? })` declares the Plugin. The
-types derive an Effect `RpcGroup` and an `effect/ai` Toolkit from it.
-_Avoid_: Plugin Contract, Plugin.answer
+`@kestack/connect-plugin`. `Action.query(name, { about?, input?, output,
+error?, for? })` declares a Query and `Action.mutation(name, { …, risk })` a
+Mutation; `for` is `'rpc'`, `'mcp'` or `'both'` (the default); `about` is
+required when it goes to MCP. `Action.stream(name, { input?, output, error?
+})` declares a stream, RPC only. `Plugin.define({ name, title, about,
+minCli, tables, actions, runs?, reach?, takesLinks?, keys?, agents?, files?,
+network? })` declares the Plugin and what it asks to use. The types derive
+an Effect `RpcGroup` and an `effect/ai` Toolkit from it.
+_Avoid_: Plugin Contract, Plugin.answer, Action.make
 
 **Server door**:
 `@kestack/connect-plugin/server`. `Plugin.server(def, { checks?, layer?, handlers })`
 takes one handler per action; a missing or mistyped one is a type error.
 The `layer` is built once at start and closed at stop. Handlers may use the
 kit services: `Plugin.table(t)` (declared tables only), `Plugin.files`,
-`Plugin.status(line)` and `Plugin.caller` (per call). `Plugin.test(def,
+`Plugin.status(line)`, `Plugin.caller` (per call) and `Plugin.key(name)`,
+a declared Key from `CONNECT_KEY_<NAME>`. `Plugin.test(def,
 server, { layer? })` runs it in memory and returns the typed client.
 _Avoid_: ConnectServerHost, Host API (for a Plugin's author)
 
@@ -340,7 +362,9 @@ watch } })` keeps each Computer's rows on the device, one Instance per
 Computer; `Plugin.mutation(replica, action, { into, optimistic, answer? })`
 writes through one action, optimistically. `Plugin.client(def).on(computer).<action>(…)` calls one
 Computer at `/c/<computer>/rpc` on the same origin. `Plugin.layer` gives
-an App the same kit in memory, for tests and Stories.
+an App the same kit in memory, for tests and Stories. `Card.for(action, {
+load?, render })` draws a Mutation's Card; `Plugin.ui` takes them in
+`cards`.
 _Avoid_: page runtime, boot, Directory (in a Plugin UI), tab, version-log
 
 **Frame**:
@@ -430,6 +454,96 @@ A Layer a Plugin brings for one thing outside it, such as `yt-dlp` or the
 network, so tests run with no real outside world.
 _Avoid_: mock, stub
 
+### Agents
+
+Every App is agent-first: a Chat over its own actions (ADRs 0063 to 0066).
+
+**Chat**:
+One conversation with an agent about one Plugin. It runs on the Computer
+that owns its model and is about its Target, both fixed once it starts. It
+knows the Skill, this Computer's Learnings and the Plugin's tools, never old
+Chats. Kept in `plugins/<plugin>/agent/chats.db` on its Computer.
+_Avoid_: conversation, thread, session (that is the provider's), Bot
+
+**Target**:
+The Computer whose Plugin a Chat is about: the one the page showed when it
+started.
+_Avoid_: host, computer argument
+
+**Door**:
+The MCP server the CLI opens on `127.0.0.1` for one Chat, with a secret for
+it alone. The agent sees only it: the Target's tools, `read_learnings` and
+`save_learning`. It lets a Query or a `safe` Mutation through and holds a
+`warning` or `danger` one as an Approval.
+_Avoid_: gate, proxy, Plugin door (that is a subdomain)
+
+**Approval**:
+A call the Door holds until the User answers: the Chat, the call, the tool,
+its exact input, its Risk, and `waiting`, `approved` or `declined`. Approve
+makes exactly that call once.
+_Avoid_: permission, confirm, request
+
+**Card**:
+What a Chat shows for an Approval: the Plugin's `render` of the input, with
+the kit's buttons. A Card shows; it never edits.
+_Avoid_: dialog, prompt, confirm
+
+**Risk**:
+How careful an agent must be with an action: `safe` runs at once, `warning`
+(it spends time or money) and `danger` (it loses something) wait for a
+Card. A Query is `safe`.
+_Avoid_: severity, level, destructive (that is the MCP hint)
+
+**Query**:
+An action that only reads, given to the agent at once. `readOnlyHint` in
+MCP.
+_Avoid_: read action, getter
+
+**Mutation**:
+An action that changes something, with a Risk. `Plugin.mutation` in the UI
+door is an optimistic write through one, not this.
+_Avoid_: command, write action, changes: true
+
+**Skill**:
+`skill.md` at the root of a Plugin's source, shipped in its Package: what
+the App is and does, written for an agent.
+_Avoid_: prompt, instructions, system prompt
+
+**Learnings**:
+`plugins/<plugin>/agent/learnings.md` on a Chat's Computer: what agents
+learned about the User's use of that Plugin there, at most about 50 entries,
+added with `save_learning`. Personal to that Computer, never synced.
+_Avoid_: memory, notes
+
+**Agent**:
+A provider on a Computer that runs Chats: `claude`, `codex`, `opencode` or
+`antigravity`, found or not, signed in or not, and turned on or off by the
+User. Signing in stays in the provider's own CLI.
+_Avoid_: harness, model, bot
+
+**Models list**:
+One ordered list per Computer of `{ provider, model, effort }`, from the
+Agents that are on. The top of the first Computer starts every new Chat; a
+Chat's chip changes only that Chat.
+_Avoid_: default model, model settings
+
+**Key**:
+An API key a Computer keeps, such as `openrouter`, in its own `secrets.db`,
+never backed up and never sent over any RPC; listed by name and last 4. A
+Plugin gets only the Keys it declares, as `CONNECT_KEY_<NAME>`.
+_Avoid_: secret, token, Computer Key (that is Cloud's)
+
+**Attention**:
+What a CLI streams to the Hub: which Plugins have a Chat waiting for an
+Approval, or one that ended while it was closed. The Hub shows a dot on the
+App's tab.
+_Avoid_: notification, badge, unread
+
+**Launcher**:
+The round button at the bottom right of every App's Page that grows into
+its Chat and shrinks back, in web-platform's `components/launcher/`.
+_Avoid_: FAB, chat button
+
 ### Sources, publishing and updates
 
 **Source**:
@@ -466,9 +580,10 @@ the CLI built. A Plugin only moves forward.
 _Avoid_: semver (for a Plugin), bundle, artifact
 
 **Package**:
-What a Release holds: `plugin.json` (name, title, about, minCli, reach, a
-summary of the MCP tools), `server.mjs`, `ui.mjs` and `ui.css`,
-`tables.json`, and `assets/`. A Computer needs no `node_modules` to run it.
+What a Release holds: `plugin.json` (name, title, about, minCli, reach, its
+MCP `tools` each with its Risk and the older `changes` and `confirm`, and
+the `permissions` it asks for), `server.mjs`, `ui.mjs` and `ui.css`,
+`tables.json`, `skill.md`, and `assets/`. A Computer needs no `node_modules` to run it.
 `ui.css` carries the Hub's theme, light and dark, and the page follows the
 theme the Hub shows.
 _Avoid_: bundle, artifact
@@ -484,8 +599,8 @@ _Avoid_: Collection, Yours, owner tag, Library, catalog
 
 **Official Plugin**:
 A Plugin on Cloud's release list, built from Connect's own repository:
-`todos`, `library` and `bot`. Only the Official `bot` gets reach `all` (ADR
-0051). Its name is taken: no other Source may use it.
+`todos` and `library`. Only an Official `bot` would get reach `all` (ADR
+0051), and there is none now. Its name is taken: no other Source may use it.
 _Avoid_: built-in plugin, core plugin
 
 **Local Plugin**:
@@ -553,15 +668,17 @@ _Avoid_: tag, collection
 
 These name things the rebuild removes. Use the word on the right.
 
-| Retired                             | Now                                            |
-| ----------------------------------- | ---------------------------------------------- |
-| Collection                          | Plugin list                                    |
-| Upload, `ke-connect upload`         | Release, Source                                |
-| Yours, owner tag                    | a Source the User added                        |
-| Reach, `/rpc/reach`                 | Caller and mayCall                             |
-| Instance                            | Plugin (once per Computer)                     |
-| Version Log as Cloud's              | Release                                        |
-| Page shell lending, shared modules  | the Plugin UI bundles its own React            |
-| `uses`, links, Plugin-to-Plugin API | none: a Plugin calls only itself; Bot uses MCP |
-| Key, Plugin key, Address, Directory | Forward, Computer Key, Credential              |
-| Computer API                        | Forward                                        |
+| Retired                             | Now                                               |
+| ----------------------------------- | ------------------------------------------------- |
+| Collection                          | Plugin list                                       |
+| Upload, `ke-connect upload`         | Release, Source                                   |
+| Yours, owner tag                    | a Source the User added                           |
+| Reach, `/rpc/reach`                 | Caller and mayCall                                |
+| Instance                            | Plugin (once per Computer)                        |
+| Version Log as Cloud's              | Release                                           |
+| Page shell lending, shared modules  | the Plugin UI bundles its own React               |
+| `uses`, links, Plugin-to-Plugin API | none: a Plugin calls only itself; a Chat uses MCP |
+| Plugin key, Address, Directory      | Forward, Computer Key, Credential                 |
+| Bot, the `bot` Plugin               | a Chat in every App                               |
+| `Action.make`, `changes`, `confirm` | Query, Mutation, Risk                             |
+| Computer API                        | Forward                                           |

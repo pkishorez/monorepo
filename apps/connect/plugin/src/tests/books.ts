@@ -20,14 +20,16 @@ export class NoSuchBook extends Schema.TaggedError<NoSuchBook>()('NoSuchBook', {
   id: Schema.String,
 }) {}
 
-export const addBook = Action.make('add_book', {
+export const addBook = Action.mutation('add_book', {
   for: 'rpc',
+  risk: 'safe',
   input: { title: Schema.String },
   output: Book,
 });
 
-export const removeBook = Action.make('remove_book', {
+export const removeBook = Action.mutation('remove_book', {
   for: 'rpc',
+  risk: 'danger',
   input: { id: Schema.String },
   output: Schema.Struct({ removed: Schema.String }),
   error: NoSuchBook,

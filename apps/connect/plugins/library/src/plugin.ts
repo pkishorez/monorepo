@@ -28,6 +28,8 @@ export const LibraryPlugin = Plugin.define({
   minCli: '0.0.6',
   runs: ['process'],
   takesLinks: true,
+  agents: true,
+  network: true,
   tables: [libraryTable],
   actions: [
     saveItem,

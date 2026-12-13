@@ -2,6 +2,12 @@ import { Schema } from 'effect';
 import { Tool, Toolkit } from 'effect/ai';
 import { Rpc, RpcGroup, type RpcSchema } from 'effect/rpc';
 import type { Runner } from '@kestack/connect-protocol/heartbeat';
+import {
+  type KeyName,
+  type Risk,
+  RISK_META,
+} from '@kestack/connect-protocol/agent';
+import type { Permissions } from '@kestack/connect-protocol/package';
 import type { IDBTableSource } from '@kestack/std-toolkit/db/idb';
 import type { Action, AnyAction, Fields, StreamAction } from './action.js';
 
@@ -55,6 +61,7 @@ export interface Definition<
   readonly reach: 'all' | undefined;
   readonly takesLinks: boolean;
   readonly runs: ReadonlyArray<Runner>;
+  readonly permissions: Permissions;
   readonly tables: ReadonlyArray<T>;
   readonly actions: ReadonlyArray<A>;
   readonly rpc: RpcGroup.RpcGroup<RpcOf<A>>;
@@ -66,6 +73,8 @@ export interface ToolSummary {
   readonly name: string;
   readonly about: string;
   readonly changes: boolean;
+  readonly confirm: boolean;
+  readonly risk: Risk;
 }
 
 export type AnyDefinition = Definition<any, any>;
@@ -93,8 +102,9 @@ const toTool = (action: Action): Tool.Any =>
     success: action.output,
     failure: action.error,
   })
-    .annotate(Tool.Readonly, !action.changes)
-    .annotate(Tool.Destructive, action.confirm);
+    .annotate(Tool.Readonly, action.kind === 'query')
+    .annotate(Tool.Destructive, action.risk === 'danger')
+    .annotate(Tool.Meta, { [RISK_META]: action.risk });
 
 const reachesRpc = (action: AnyAction) => action.for !== 'mcp';
 
@@ -110,6 +120,20 @@ const unique = (actions: ReadonlyArray<AnyAction>) => {
 
 const ANYWHERE = ['process', 'docker'] as const;
 
+const permissionsOf = (asked: {
+  readonly keys?: ReadonlyArray<KeyName>;
+  readonly agents?: boolean;
+  readonly files?: boolean;
+  readonly network?: boolean;
+}): Permissions => ({
+  ...(asked.keys === undefined || asked.keys.length === 0
+    ? {}
+    : { keys: [...new Set(asked.keys)] }),
+  ...(asked.agents === true ? { agents: true } : {}),
+  ...(asked.files === true ? { files: true } : {}),
+  ...(asked.network === true ? { network: true } : {}),
+});
+
 const define = <
   const A extends ReadonlyArray<AnyAction>,
   const T extends ReadonlyArray<PluginTable> = readonly [],
@@ -123,6 +147,10 @@ const define = <
   readonly reach?: 'all';
   readonly takesLinks?: true;
   readonly runs?: readonly [Runner, ...ReadonlyArray<Runner>];
+  readonly keys?: ReadonlyArray<KeyName>;
+  readonly agents?: boolean;
+  readonly files?: boolean;
+  readonly network?: boolean;
 }): Definition<A[number], T[number]> => {
   unique(definition.actions);
   const mcp = definition.actions.filter(reachesMcp);
@@ -134,6 +162,7 @@ const define = <
     reach: definition.reach,
     takesLinks: definition.takesLinks === true,
     runs: definition.runs ?? ANYWHERE,
+    permissions: permissionsOf(definition),
     tables: definition.tables ?? [],
     actions: definition.actions,
     rpc: RpcGroup.make(
@@ -146,6 +175,8 @@ const define = <
       name: action.name,
       about: action.about ?? action.name,
       changes: action.changes,
+      confirm: action.confirm,
+      risk: action.risk,
     })),
   };
 };

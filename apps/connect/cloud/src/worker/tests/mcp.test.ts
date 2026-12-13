@@ -3,6 +3,7 @@ import { BOT, isOfficial } from '@kestack/connect-protocol/forward';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
 import type { PluginSource } from '@kestack/connect-protocol/package';
 import { credentialCaller } from '../door/index.js';
+import { withRisk } from '../door/mcp/tools.js';
 import { fakeComputer, type Heard } from './computer.js';
 import {
   answering,
@@ -97,6 +98,7 @@ interface Tool {
     >;
     readonly required?: ReadonlyArray<string>;
   };
+  readonly _meta?: Readonly<Record<string, unknown>>;
 }
 
 const toolsAt = async (url: string, bearer: string) => {
@@ -185,6 +187,11 @@ describe('calling an app on a Computer', () => {
     expect(added.inputSchema.properties!['computer']!.enum).toEqual(['l1']);
     expect(added.inputSchema.required).toEqual(['text']);
     expect(one[1]!.inputSchema.required).toBeUndefined();
+    expect(one.map((tool) => tool._meta?.['connect/risk'])).toEqual([
+      'safe',
+      'safe',
+      'safe',
+    ]);
     await computer(ada, 'l2', ['todos'], 'Laptop');
     const many = await toolsAt(ALL, token);
     expect(many[0]!.inputSchema.properties!['computer']!.enum).toEqual([
@@ -526,5 +533,27 @@ describe('a Plugin calling MCP with its Credential', () => {
         'all',
       ),
     ).toEqual(own);
+  });
+});
+
+describe('a tool from a Plugin built before risk', () => {
+  it('gets a Risk from its hints, asking rather than not', () => {
+    const tool = (annotations: unknown) =>
+      withRisk({ name: 'x', inputSchema: {}, annotations })['_meta'];
+    expect(tool({ readOnlyHint: true })).toEqual({ 'connect/risk': 'safe' });
+    expect(tool({ readOnlyHint: false })).toEqual({
+      'connect/risk': 'warning',
+    });
+    expect(tool({ destructiveHint: true })).toEqual({
+      'connect/risk': 'danger',
+    });
+    expect(tool(undefined)).toEqual({ 'connect/risk': 'warning' });
+    expect(
+      withRisk({
+        name: 'x',
+        inputSchema: {},
+        _meta: { 'connect/risk': 'danger', other: 1 },
+      })['_meta'],
+    ).toEqual({ 'connect/risk': 'danger', other: 1 });
   });
 });

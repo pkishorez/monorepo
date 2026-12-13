@@ -51,11 +51,14 @@ where a Computer is, and a Computer answers only calls the Worker signed.
   [0044](docs/adr/0044-plugins-are-published-as-github-releases.md)
   (Releases),
   [0045](docs/adr/0045-mcp-goes-through-the-worker-with-a-token.md) (MCP),
-  [0051](docs/adr/0051-only-bot-calls-apps-and-asks-first.md) (Bot),
   [0052](docs/adr/0052-an-app-reaches-the-phone-through-the-hub.md) (the phone),
-  [0054](docs/adr/0054-an-app-page-says-when-it-has-drawn.md) (its frame) and
+  [0054](docs/adr/0054-an-app-page-says-when-it-has-drawn.md) (its frame),
   [0062](docs/adr/0062-official-apps-ship-with-the-deploy-in-a-release-list.md)
-  (official apps and the release list).
+  (official apps and the release list),
+  [0063](docs/adr/0063-every-app-is-agent-first-a-chat-over-its-own-actions.md)
+  (a Chat in every app) and
+  [0065](docs/adr/0065-actions-are-queries-and-mutations-with-a-risk.md)
+  (queries, mutations and risk).
 - Connect's own Plugins ship with the Connect deploy: each is built, named
   by its hash, and listed in the release list that Cloud serves. A preview
   keeps the archives itself; production publishes each as a GitHub Release,
