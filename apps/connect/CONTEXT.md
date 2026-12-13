@@ -380,7 +380,9 @@ _Avoid_: proxy, tunnel (that is the Computer's)
 The files of one Version of a Plugin UI the phone downloads to serve it as a
 Local page: `/connect/bundle.json` on its door lists the native
 `index.html`, `ui.mjs`, `ui.css` and `ui/assets/*` with each one's sha256
-and size, at paths relative to that list (ADR 0060).
+and size, at paths relative to that list (ADR 0060). The Local page requests
+its script and stylesheet with the Bundle Version in the query string so
+each update gets fresh URLs while the files keep their names.
 _Avoid_: package (that is what a Computer installs), App code (that is the
 Browser's cache)
 

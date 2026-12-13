@@ -91,9 +91,7 @@ describe('the bundle a door gives the phone', () => {
     expect(page.headers.get('content-type')).toContain('text/html');
     expect(page.headers.get(UI_VERSION_HEADER)).toBe('beef');
     const html = await page.text();
-    expect(html).toContain('<link rel="stylesheet" href="./ui.css">');
-    expect(html).toContain('<link rel="modulepreload" href="./ui.mjs">');
-    expect(html).toContain("await import('./ui.mjs')");
+
     expect(html).toContain('["capacitor://localhost","https://localhost"]');
     expect(html).toContain("_tag: 'FrameConnect'");
     expect(html).toContain('data-connect-ui');
@@ -104,6 +102,20 @@ describe('the bundle a door gives the phone', () => {
       '/ui/sw.js',
     ])
       expect(html).not.toContain(gone);
+  });
+
+  it('changes the stylesheet, preload and import URLs when a phone updates an open Plugin', async () => {
+    const ada = await signInWithTodos('ada');
+    for (const version of ['local-a1', 'local-b2']) {
+      await readyOn(ada, 'update1', version);
+      const page = await ask(ada, '/connect/index.html');
+      const html = await page.text();
+      const script = './ui.mjs?connect-version=' + version;
+      const style = './ui.css?connect-version=' + version;
+      expect(html).toContain(`<link rel="stylesheet" href="${style}">`);
+      expect(html).toContain(`<link rel="modulepreload" href="${script}">`);
+      expect(html).toContain(`await import("${script}")`);
+    }
   });
 
   it('asks the signed out to sign in, and answers 503 while no Computer that runs it is online', async () => {

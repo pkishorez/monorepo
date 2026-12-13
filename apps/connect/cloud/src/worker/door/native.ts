@@ -51,7 +51,7 @@ const escaped = (text: string) =>
 
 const MESSAGE_STYLES = `#message{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:Canvas;color:CanvasText;font:16px/24px system-ui,sans-serif}#message[hidden],#message [hidden],#message p:empty{display:none}#message h1{margin:0;font-size:17px;font-weight:600}#message p{margin:0;max-width:20rem;opacity:.65}#message button{margin-top:12px;min-height:44px;padding:0 20px;border:0;border-radius:10px;background:CanvasText;color:Canvas;font:500 16px/24px system-ui,sans-serif}`;
 
-const boot = (version: string) => `${ALONE}
+const boot = (version: string, script: string) => `${ALONE}
 const HUBS = ${json(HUB_ORIGINS_ON_PHONE)};
 const VERSION = ${json(version)};
 const root = document.getElementById('root');
@@ -77,7 +77,7 @@ const alone = hub !== null
       hide: () => message.remove(),
     });
 try {
-  (await import('./${UI_FILE}')).default.mount(root, {
+  (await import(${json(script)})).default.mount(root, {
     port: channel?.port1,
     onReady: () => alone?.ready(),
   });
@@ -89,6 +89,9 @@ try {
 
 export const nativeHtml = (plugin: string, version: string) => {
   const title = escaped(titled(plugin));
+  const query = new URLSearchParams({ 'connect-version': version });
+  const script = `./${UI_FILE}?${query}`;
+  const style = `./${UI_CSS_FILE}?${query}`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -98,10 +101,10 @@ export const nativeHtml = (plugin: string, version: string) => {
 <meta name="theme-color" content="${THEME_COLOR}">
 <script>${themeScript({ defaultTheme: 'dark' })}</script>
 <title>${title}</title>
-<link rel="stylesheet" href="./${UI_CSS_FILE}">
-<link rel="modulepreload" href="./${UI_FILE}">
+<link rel="stylesheet" href="${escaped(style)}">
+<link rel="modulepreload" href="${escaped(script)}">
 <style>html,body,#root{height:100%;margin:0}html[data-framed]{--safe-top:0px;--safe-right:0px;--safe-bottom:0px;--safe-left:0px}${MESSAGE_STYLES}</style>
-<script type="module">${boot(version)}</script>
+<script type="module">${boot(version, script)}</script>
 </head>
 <body><div id="root"></div><main id="message" role="status" hidden><h1></h1><p></p><button type="button" hidden>Try again</button></main></body>
 </html>
