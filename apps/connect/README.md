@@ -30,14 +30,14 @@ where a Computer is, and a Computer answers only calls the Worker signed.
 
 ## Parts
 
-| Folder                            | Package                     | What it is                                                                                                                   |
-| --------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| [`protocol/`](protocol/README.md) | `@kestack/connect-protocol` | What the CLI and Cloud say to each other: the Heartbeat, the forward, a Package.                                             |
-| [`plugin/`](plugin/README.md)     | `@kestack/connect-plugin`   | The kit a Plugin is written with: define it, serve it, draw its UI.                                                          |
-| [`cli/`](cli/README.md)           | `@kestack/connect`          | `ke-connect`: makes a machine a Computer, runs its Plugins, builds and checks one.                                           |
-| [`cloud/`](cloud/README.md)       | `@kestack/connect-cloud`    | The one Worker: the Hub, the Heartbeat, every Plugin's door and Bot's MCP.                                                   |
-| [`plugins/`](plugins/)            | `@kestack/connect-plugin-*` | Connect's own Plugins: [todos](plugins/todos/README.md), [library](plugins/library/README.md), [bot](plugins/bot/README.md). |
-| [`dev/`](dev/README.md)           | `connect-dev`               | Runs every part at once, and tests them end to end.                                                                          |
+| Folder                            | Package                     | What it is                                                                                     |
+| --------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------- |
+| [`protocol/`](protocol/README.md) | `@kestack/connect-protocol` | What the CLI and Cloud say to each other: the Heartbeat, the forward, a Package.               |
+| [`plugin/`](plugin/README.md)     | `@kestack/connect-plugin`   | The kit a Plugin is written with: define it, serve it, draw its UI.                            |
+| [`cli/`](cli/README.md)           | `@kestack/connect`          | `ke-connect`: makes a machine a Computer, runs its Plugins, builds and checks one.             |
+| [`cloud/`](cloud/README.md)       | `@kestack/connect-cloud`    | The one Worker: the Hub, the Heartbeat, every Plugin's door and Bot's MCP.                     |
+| [`plugins/`](plugins/)            | `@kestack/connect-plugin-*` | Connect's own Plugins: [todos](plugins/todos/README.md), [library](plugins/library/README.md). |
+| [`dev/`](dev/README.md)           | `connect-dev`               | Runs every part at once, and tests them end to end.                                            |
 
 ## More
 
