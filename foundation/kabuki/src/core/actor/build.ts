@@ -229,7 +229,7 @@ export type Slot<
   ? { readonly each: Function }
   : Kind extends 'while'
     ? { readonly while: Function }
-    : {});
+    : { readonly while?: never });
 
 type Bare<A> = [Types<A>['input'], Types<A>['props']] extends [void, void]
   ? true
