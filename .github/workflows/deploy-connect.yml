@@ -13,98 +13,30 @@ name: 🚀 deploy:connect
 # ke-connect it expects is on npm as latest, installs and runs.
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    types: [opened, reopened, synchronize]
-    # The changeset release PR changes only these, so it starts no run.
-    paths-ignore:
-      - '.changeset/**'
-      - '**/CHANGELOG.md'
-  workflow_dispatch:
+  workflow_call:
     inputs:
       stage:
-        description: 'Stage to deploy: prod, or pr<N> for a preview of that PR'
         required: true
         type: string
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      CLOUDFLARE_API_TOKEN:
+        required: true
 
-# A newer push to a pull request cancels the deploy of the one before and
-# starts its own. Production deploys are never cancelled.
 concurrency:
-  group: connect-${{ inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-permissions:
-  contents: read
+  group: connect-${{ inputs.stage }}
+  cancel-in-progress: false
 
 jobs:
-  detect:
-    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !startsWith(github.head_ref, 'changeset-release/')
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-    outputs:
-      affected: ${{ steps.affected.outputs.affected }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24.18.0
-
-      # The `connect-dev` package depends on Connect Cloud, ke-connect and,
-      # through Connect Cloud, every Plugin, so a change to any of them or
-      # what they build on deploys.
-      - name: Check connect affected
-        id: affected
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo 'affected=true' >> "$GITHUB_OUTPUT"
-          else
-            .github/scripts/affected.sh apps/connect/dev .github/workflows/deploy-connect.yml "$BASE"
-          fi
-
-  # Production deploys only once the checks passed for this commit, and only
-  # while the repository variable CONNECT_PROD_DEPLOYS is `on`. A preview
-  # does not wait: lint and tests run in their own workflow, and a preview is
-  # there to be tried while they do.
-  checks:
-    needs: detect
-    if: >-
-      needs.detect.outputs.affected == 'true' &&
-      (inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod') == 'prod' &&
-      vars.CONNECT_PROD_DEPLOYS == 'on'
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: read
-    uses: ./.github/workflows/checks-passed.yml
-
   deploy:
-    needs: [detect, checks]
-    if: >-
-      !cancelled() && needs.detect.outputs.affected == 'true' &&
-      (needs.checks.result == 'success' ||
-      (needs.checks.result == 'skipped' &&
-      (inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod') != 'prod'))
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # Opt-in required by the accident guard in @kestack/web-platform/app/alchemy.
       ALLOW_DEPLOY: 'true'
-      STAGE: ${{ inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod' }}
+      STAGE: ${{ inputs.stage }}
       # The branch's own commit, not the merge commit GitHub tests a pull
       # request on, so `pnpm dev:pr` can tell the preview runs what it runs.
       CONNECT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -114,25 +46,6 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - name: Validate stage
-        run: |
-          if ! printf '%s' "$STAGE" | grep -qxE 'prod|pr[0-9]+'; then
-            echo "::error::Stage must be 'prod' or 'pr<N>', got '$STAGE'." >&2
-            exit 1
-          fi
-          if [ "$STAGE" = prod ] && [ "${{ github.ref }}" != "refs/heads/main" ]; then
-            echo "::error::prod deploys only from main, not '${{ github.ref }}'." >&2
-            exit 1
-          fi
-
-      # Before the deploy, so a pull request closed while it runs is still
-      # cleaned up.
-      - name: Mark PR as having a preview
-        if: startsWith(env.STAGE, 'pr') && env.STAGE != 'prod'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${{ github.repository }}/issues/${STAGE#pr}/labels" -f 'labels[]=preview:connect' --silent
-
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -140,14 +53,13 @@ jobs:
           # `changeset status` reads where HEAD left main.
           fetch-depth: 0
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+      - name: Validate target and mark preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/preview.sh connect
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24.18.0
-          cache: pnpm
+      - uses: ./.github/actions/setup
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter connect-dev... --filter public-monorepo
@@ -247,37 +159,12 @@ jobs:
             gh api -X POST "repos/$REPO/issues/$pr/comments" -f body="$body" --silent
           fi
 
+      - name: Preview or production URL
+        run: |
+          prefix="$STAGE-"
+          if [ "$STAGE" = prod ]; then prefix=''; fi
+          echo "### https://${prefix}connect.kishore.app" >> "$GITHUB_STEP_SUMMARY"
+
       - name: State tree
         if: always()
         run: pnpm -C apps/connect/cloud exec alchemy state list --recursive || true
-
-  summary:
-    needs: [detect, checks, deploy]
-    if: always() && !startsWith(github.head_ref, 'changeset-release/')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Job summary
-        env:
-          STAGE: ${{ inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod' }}
-          AFFECTED: ${{ needs.detect.outputs.affected }}
-          CHECKS: ${{ needs.checks.result }}
-          RESULT: ${{ needs.deploy.result }}
-        run: |
-          if [ "$STAGE" = "prod" ]; then
-            url="https://connect.kishore.app"
-          else
-            url="https://$STAGE-connect.kishore.app"
-          fi
-          case "$RESULT" in
-            success) status="✅ deployed" ;;
-            failure) status="❌ failed" ;;
-            skipped) if [ "$AFFECTED" = false ]; then status="⏭️ unchanged, skipped"; elif [ "$CHECKS" = failure ]; then status="❌ the checks did not pass"; else status="⏭️ not eligible"; fi ;;
-            *) status="$RESULT" ;;
-          esac
-          {
-            echo "## Deploy — \`$STAGE\`"
-            echo ""
-            echo "| App | Status | URL |"
-            echo "| --- | --- | --- |"
-            echo "| Connect | $status | $url |"
-          } >> "$GITHUB_STEP_SUMMARY"

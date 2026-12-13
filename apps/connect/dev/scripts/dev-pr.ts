@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DEV = fileURLToPath(new URL('../.dev/', import.meta.url));
-const WORKFLOW = 'deploy-connect.yml';
+const WORKFLOW = 'release.yml';
 const WAIT_EVERY = 15_000;
 const WAIT_AT_MOST = 20 * 60_000;
 
@@ -133,8 +133,8 @@ const whyNotReady = (commit: string | null) => {
     last === undefined
       ? `No ${WORKFLOW} run found for ${branch}.`
       : last.status === 'completed'
-        ? `The last deploy, of ${short(last.headSha)}, ended ${last.conclusion}: ${last.url}`
-        : `The deploy of ${short(last.headSha)} is ${last.status.replace('_', ' ')}: ${last.url}`;
+        ? `The last workflow run, for ${short(last.headSha)}, ended ${last.conclusion}: ${last.url}`
+        : `The workflow run for ${short(last.headSha)} is ${last.status.replace('_', ' ')}: ${last.url}`;
   const what =
     commit === null
       ? `${cloud} does not answer yet.`

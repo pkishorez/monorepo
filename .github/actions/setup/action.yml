@@ -1,0 +1,15 @@
+name: Set up workspace
+description: Use the repository's pnpm version and a shared store cache on each runner.
+inputs:
+  cache:
+    description: Restore the pnpm store for jobs that install packages.
+    default: pnpm
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24.18.0
+        cache: ${{ inputs.cache }}
+        package-manager-cache: false
