@@ -8,5 +8,10 @@
     "hash": "8b889e4f7b8d7d0329cc67a43389b078d75f14c63d39550f750f6268d3009003",
     "note": "Buttons are pills and sheets rounder under a thumb, from Web Platform.",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "471ae6ce664fd253b49b8d3336911df4aa52d8ee1fe6802f0ec274838d1d1a1c",
+    "note": "Rebuilt on Web Platform's zooming immersive view.",
+    "date": "2026-12-13"
   }
 ]
