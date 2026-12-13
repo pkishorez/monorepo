@@ -13,6 +13,8 @@ import { AgentsApi, ChatsApi } from '@kestack/connect-protocol/agent';
 import { FORWARD_HEADER, signForward } from '@kestack/connect-protocol/forward';
 import { agents } from '../../agents/fake/index.js';
 import { chats } from '../../chats/fake/index.js';
+import { Live } from '../../live/contract/index.js';
+import { make as makeLive } from '../../live/real/index.js';
 import { secrets } from '../../secrets/fake/index.js';
 import { store } from '../../store/fake/index.js';
 import { Server } from '../contract/index.js';
@@ -28,6 +30,23 @@ const fakeLayer = <S, Out>(fake: {
   ) => Layer.Layer<Out>;
 }) => Layer.unwrap(Effect.map(SubscriptionRef.make(fake.initial), fake.layer));
 
+const noChats = Layer.effect(
+  Live,
+  Effect.tap(makeLive, (live) =>
+    live.reach({
+      chats: () => ({
+        model: { attention: {} },
+        operations: {
+          start: () => Effect.die('no Chats in this test'),
+          wake: () => Effect.void,
+        },
+        child: () => undefined,
+      }),
+      changes: Stream.empty,
+    }),
+  ),
+);
+
 const answering = layerAnswering.pipe(
   Layer.provide(
     Layer.mergeAll(
@@ -35,6 +54,7 @@ const answering = layerAnswering.pipe(
       fakeLayer(secrets),
       fakeLayer(chats),
       fakeLayer(store),
+      noChats,
     ),
   ),
 );

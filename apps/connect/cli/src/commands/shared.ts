@@ -12,6 +12,7 @@ import type { Door } from '../services/door/contract/index.js';
 import type { Downloads } from '../services/downloads/contract/index.js';
 import type { Heartbeat } from '../services/heartbeat/contract/index.js';
 import type { Hub } from '../services/hub/contract/index.js';
+import type { Live } from '../services/live/contract/index.js';
 import type { Locks } from '../services/locks/contract/index.js';
 import type { Releases } from '../services/releases/contract/index.js';
 import type { Runner } from '../services/runner/contract/index.js';
@@ -48,7 +49,8 @@ export interface Wiring {
     | Secrets
     | Chats
     | Door
-    | Target,
+    | Target
+    | Live,
     unknown,
     Store
   >;

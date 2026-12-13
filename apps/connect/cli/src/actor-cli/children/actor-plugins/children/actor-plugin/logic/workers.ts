@@ -9,7 +9,6 @@ import {
   type Running,
 } from '../../../../../../services/runner/contract/index.js';
 import { Secrets } from '../../../../../../services/secrets/contract/index.js';
-import { Store } from '../../../../../../services/store/contract/index.js';
 import {
   type PluginShape,
   READY_WITHIN,
@@ -78,7 +77,6 @@ const envOf = (keys: ReadonlyArray<string>) =>
 const prepare = (self: Self) =>
   Effect.gen(function* () {
     const runners = yield* Runner;
-    const store = yield* Store;
     const { model } = yield* self.get;
     if (model.runner === null) return `${model.plugin} cannot run in Docker`;
     const runner = runners.runner(model.runner);
@@ -96,7 +94,6 @@ const prepare = (self: Self) =>
       yield* Effect.logWarning(
         `${model.plugin} ${model.version} starts its tables afresh: its database is set aside as ${begun.setAside.join(', ')}`,
       );
-    if (model.fresh) yield* Effect.ignore(store.unforce(model.plugin));
     const folder = yield* runners.take({
       home: model.home,
       from: model.folder,

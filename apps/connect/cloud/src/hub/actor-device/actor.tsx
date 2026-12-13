@@ -2,6 +2,7 @@ import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Replicas } from '@kestack/std-toolkit/replica';
 import { Account, AccountView } from './children/actor-account/index.ts';
+import { HubUpdate } from './children/actor-hub-update/index.ts';
 import {
   checkingWorkers,
   data,
@@ -22,6 +23,7 @@ export const Device = DeviceShape.build({
   workers,
   data,
   provides: { capabilities: [Listing], layer: () => Replicas.layer([Listing]) },
+  children: { update: Actor.child(HubUpdate) },
   states: {
     Checking: { workers: checkingWorkers },
     SigningIn: { on: signingInUpdates, workers: signingInWorkers },

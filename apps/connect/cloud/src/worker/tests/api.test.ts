@@ -715,3 +715,63 @@ describe("the Hub's calls", () => {
     );
   });
 });
+
+describe('two changes to one app at once', () => {
+  it('keeps both when the app is turned off on two Computers at once', async () => {
+    const ada = await signInWithTodos('ada');
+    for (const id of ['both-r1', 'both-r2', 'both-r3'])
+      await runningAll(ada, (m) => m.Report(reportOf(id)));
+    await Promise.all([
+      as(ada, (m) => m.TurnOff({ id: 'both-r1', plugin: 'todos' })),
+      as(ada, (m) => m.TurnOff({ id: 'both-r2', plugin: 'todos' })),
+    ]);
+    expect((await offOf(ada, 'todos'))?.toSorted()).toEqual([
+      'both-r1',
+      'both-r2',
+    ]);
+  });
+
+  it('takes the app off the list when it is turned off on its last Computers at once', async () => {
+    const ada = await signInWithTodos('ada');
+    for (const id of ['both-l1', 'both-l2'])
+      await runningAll(ada, (m) => m.Report(reportOf(id)));
+    await Promise.all([
+      as(ada, (m) => m.TurnOff({ id: 'both-l1', plugin: 'todos' })),
+      as(ada, (m) => m.TurnOff({ id: 'both-l2', plugin: 'todos' })),
+    ]);
+    expect(await as(ada, (m) => m.PluginList())).toEqual([]);
+  });
+
+  it('keeps the app when one Computer turns it on while the last one turns it off', async () => {
+    const ada = await signInWithTodos('ada');
+    for (const id of ['both-k1', 'both-k2'])
+      await runningAll(ada, (m) => m.Report(reportOf(id)));
+    await as(ada, (m) => m.TurnOff({ id: 'both-k1', plugin: 'todos' }));
+    await Promise.all([
+      as(ada, (m) =>
+        m.TurnOn({ id: 'both-k1', plugin: 'todos', runner: 'docker' }),
+      ),
+      as(ada, (m) => m.TurnOff({ id: 'both-k2', plugin: 'todos' })),
+    ]);
+    expect(await offOf(ada, 'todos')).toEqual(['both-k2']);
+    expect(
+      (await as(ada, (m) => m.Report(reportOf('both-k1')))).plugins[0],
+    ).toMatchObject({ on: true, runner: 'docker' });
+  });
+
+  it('turns an app on and sets its Runner together, or not at all when the Computer is gone', async () => {
+    const ada = await signInWithTodos('ada');
+    await runningAll(ada, (m) => m.Report(reportOf('both-g1')));
+    await runningAll(ada, (m) => m.Report(reportOf('both-g2')));
+    await as(ada, (m) => m.TurnOff({ id: 'both-g1', plugin: 'todos' }));
+    await as(ada, (m) => m.Remove({ id: 'both-g1' }));
+    expect(
+      await as(ada, (m) =>
+        Effect.flip(
+          m.TurnOn({ id: 'both-g1', plugin: 'todos', runner: 'docker' }),
+        ),
+      ),
+    ).toMatchObject({ _tag: 'ConnectionNotFound' });
+    expect(await offOf(ada, 'todos')).toEqual(['both-g1']);
+  });
+});

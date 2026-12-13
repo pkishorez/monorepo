@@ -1,5 +1,7 @@
 import { Effect } from 'effect';
+import type { Runner } from '@kestack/connect-protocol/heartbeat';
 import {
+  ConnectionNotFound,
   type PluginEntry,
   PluginNotFound,
   PluginTaken,
@@ -14,6 +16,8 @@ import {
   sourceText,
 } from '@kestack/connect-protocol/package';
 import type { Entity } from '@kestack/std-toolkit/core';
+import type { Run } from './computers.js';
+import type { DatabaseError } from '@kestack/std-toolkit/db';
 import type { PluginRecord } from './plugin.js';
 import { cloudTable } from './table.js';
 
@@ -100,34 +104,206 @@ export const add = (userId: string, given: string, adding: Adding) =>
     });
   });
 
+export interface Placing {
+  readonly computer: string;
+  readonly runner: Runner;
+}
+
+const DEFAULT_RUN = { runner: 'process', running: true } as const;
+
+export const runsWith = (
+  runs: ReadonlyArray<Run>,
+  plugin: string,
+  change: Partial<Omit<Run, 'plugin'>>,
+) => {
+  const kept = runs.find((run) => run.plugin === plugin) ?? {
+    plugin,
+    ...DEFAULT_RUN,
+  };
+  return [
+    ...runs.filter((run) => run.plugin !== plugin),
+    { ...kept, ...change },
+  ] satisfies ReadonlyArray<Run>;
+};
+
+const offTurned = (
+  off: ReadonlyArray<string>,
+  computer: string,
+  on: boolean,
+): Array<string> => {
+  const others = off.filter((id) => id !== computer);
+  return on ? others : [...others, computer];
+};
+
+const isDatabaseError = (error: unknown): error is DatabaseError =>
+  (error as { readonly _tag?: unknown } | null)?._tag === 'DatabaseError';
+
+const failedOn = (error: DatabaseError, entity: string) =>
+  error.reason._tag === 'TransactFailed' &&
+  error.reason.operations.some(
+    ({ status, op }) =>
+      op.entityName === entity &&
+      (status === 'missing' || status === 'refused'),
+  );
+
+const lostARace = (error: DatabaseError) =>
+  error.reason._tag === 'ItemAlreadyExists' ||
+  (error.reason._tag === 'TransactFailed' &&
+    error.reason.operations.some(({ status }) => status === 'stale'));
+
+const placedOn = (
+  userId: string,
+  plugin: string,
+  { computer, runner }: Placing,
+) =>
+  cloudTable.entities.connections.tx.update(
+    { id: computer },
+    (current) => ({ plugins: runsWith(current.plugins, plugin, { runner }) }),
+    {
+      check: (current) =>
+        current.userId === userId && current.removedAt === null,
+    },
+  );
+
+const notFound = (
+  error: DatabaseError,
+  name: string,
+  computer: string | null,
+): Effect.Effect<never, ConnectionNotFound | PluginNotFound> =>
+  computer !== null && failedOn(error, 'Connection')
+    ? Effect.fail(new ConnectionNotFound({ id: computer }))
+    : failedOn(error, 'Plugin')
+      ? Effect.fail(new PluginNotFound({ name }))
+      : Effect.die(error);
+
+const committed = <A, E, R>(
+  write: Effect.Effect<A, E | DatabaseError, R>,
+  name: string,
+  computer: string | null,
+) =>
+  write.pipe(
+    Effect.retry({
+      times: 3,
+      while: (error) => isDatabaseError(error) && lostARace(error),
+    }),
+    Effect.catchIf(isDatabaseError, (error) => notFound(error, name, computer)),
+  );
+
 export const install = (
   userId: string,
   name: string,
-  computer: string,
   others: ReadonlyArray<string>,
+  placing: Placing | null,
+) =>
+  committed(
+    Effect.gen(function* () {
+      const source = { _tag: 'Official', plugin: name } as const;
+      const key = { userId, name };
+      const existing = yield* cloudTable.entities.plugins.get(key);
+      const fresh = existing === null || existing.meta._d;
+      if (existing !== null && existing.meta._d)
+        yield* cloudTable.entities.plugins.restore(key);
+      const plugin =
+        existing === null
+          ? yield* cloudTable.entities.plugins.tx.insert({
+              userId,
+              name,
+              source,
+              official: isOfficial(source),
+              off: [...others],
+            })
+          : yield* cloudTable.entities.plugins.tx.update(key, (current) => ({
+              source,
+              official: isOfficial(source),
+              off: fresh
+                ? [...others]
+                : current.off.filter((id) => id !== placing?.computer),
+            }));
+      if (placing === null) {
+        const [written] = yield* cloudTable.transact([plugin]);
+        return entryOf(written.value);
+      }
+      const run = yield* placedOn(userId, name, placing);
+      const [written] = yield* cloudTable.transact([plugin, run]);
+      return entryOf(written.value);
+    }),
+    name,
+    placing?.computer ?? null,
+  );
+
+const isLive = <A>(found: Entity<A> | null): found is Entity<A> =>
+  found !== null && !found.meta._d;
+
+export const turnOn = (
+  userId: string,
+  name: string,
+  computer: string,
+  runner: Runner | null,
+) =>
+  committed(
+    Effect.gen(function* () {
+      if (!isLive(yield* cloudTable.entities.plugins.get({ userId, name })))
+        return yield* new PluginNotFound({ name });
+      const plugin = yield* cloudTable.entities.plugins.tx.update(
+        { userId, name },
+        (current) => ({ off: offTurned(current.off, computer, true) }),
+      );
+      if (runner === null) {
+        const [written] = yield* cloudTable.transact([plugin]);
+        return entryOf(written.value);
+      }
+      const run = yield* placedOn(userId, name, { computer, runner });
+      const [written] = yield* cloudTable.transact([plugin, run]);
+      return entryOf(written.value);
+    }),
+    name,
+    computer,
+  );
+
+export const turnOff = (
+  userId: string,
+  name: string,
+  computer: string,
+  every: ReadonlyArray<string>,
 ) =>
   Effect.gen(function* () {
-    const source = { _tag: 'Official', plugin: name } as const;
-    const entry = (yield* listOf(userId)).find((each) => each.name === name);
-    return yield* upsert(userId, {
-      name,
-      source,
-      official: isOfficial(source),
-      off:
-        entry === undefined
-          ? [...others]
-          : entry.off.filter((id) => id !== computer),
-    });
-  });
+    const key = { userId, name };
+    if (!isLive(yield* cloudTable.entities.plugins.get(key)))
+      return yield* new PluginNotFound({ name });
+    const written = yield* cloudTable.entities.plugins.getAndUpdate(
+      key,
+      (current) => ({ off: offTurned(current.off, computer, false) }),
+    );
+    const offEverywhere = (off: ReadonlyArray<string>) =>
+      every.every((id) => off.includes(id));
+    if (!offEverywhere(written.value.off)) return entryOf(written.value);
+    yield* cloudTable.entities.plugins
+      .delete(key, { check: (current) => offEverywhere(current.off) })
+      .pipe(
+        Effect.catchIf(
+          (error) => error.reason._tag === 'CheckRefused',
+          () => Effect.void,
+        ),
+      );
+    return entryOf(written.value);
+  }).pipe(Effect.catchTag('DatabaseError', Effect.die));
 
 export const startOff = (userId: string, computer: string) =>
   Effect.gen(function* () {
     const list = yield* listOf(userId);
     yield* Effect.forEach(
       list.filter((entry) => !entry.off.includes(computer)),
-      (entry) => upsert(userId, { ...entry, off: [...entry.off, computer] }),
+      (entry) =>
+        cloudTable.entities.plugins.getAndUpdate(
+          { userId, name: entry.name },
+          (current) =>
+            current.off.includes(computer)
+              ? {}
+              : { off: [...current.off, computer] },
+        ),
+      { discard: true },
     );
-  });
+  }).pipe(Effect.orDie);
 
 export const remove = (userId: string, name: string) =>
   Effect.gen(function* () {
@@ -135,21 +311,4 @@ export const remove = (userId: string, name: string) =>
     if (!list.some((entry) => entry.name === name))
       return yield* new PluginNotFound({ name });
     yield* Effect.orDie(cloudTable.entities.plugins.delete({ userId, name }));
-  });
-
-export const turn = (
-  userId: string,
-  name: string,
-  computer: string,
-  on: boolean,
-) =>
-  Effect.gen(function* () {
-    const list = yield* listOf(userId);
-    const entry = list.find((each) => each.name === name);
-    if (entry === undefined) return yield* new PluginNotFound({ name });
-    const off = entry.off.filter((id) => id !== computer);
-    return yield* upsert(userId, {
-      ...entry,
-      off: on ? off : [...off, computer],
-    });
   });

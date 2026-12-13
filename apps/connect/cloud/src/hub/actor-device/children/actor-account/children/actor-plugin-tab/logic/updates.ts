@@ -3,7 +3,13 @@ import { reload } from './commands.ts';
 import { brokenOf, type PluginTabShape } from './shared/index.ts';
 
 export const init: InitOf<typeof PluginTabShape> = (input) => ({
-  model: { ...input, reloading: false, refused: null },
+  model: {
+    ...input,
+    local: false,
+    tries: 0,
+    reloading: false,
+    refused: null,
+  },
   state: { _tag: 'Finding' },
 });
 
@@ -23,10 +29,12 @@ export const updates: UpdatesOf<typeof PluginTabShape> = {
   },
   ReloadEnded: ({ refused }) => ({ model: { reloading: false, refused } }),
   ComputersChosen: () => ({ emit: { _tag: 'ComputersChosen' } }),
+  PageTookLink: ({ id }) => ({ emit: { _tag: 'LinkTaken', id } }),
 };
 
 export const findingUpdates: UpdatesOf<typeof PluginTabShape, 'Finding'> = {
   Found: ({ url, local }) => ({
+    model: { local },
     state:
       url === null
         ? { _tag: 'Unreachable' }
@@ -38,15 +46,18 @@ export const findingUpdates: UpdatesOf<typeof PluginTabShape, 'Finding'> = {
 
 export const installingUpdates: UpdatesOf<typeof PluginTabShape, 'Installing'> =
   {
-    Installed: ({ url }) => ({ state: { _tag: 'Loading', url, heard: false } }),
-    InstallFailed: ({ why }) => ({ state: { _tag: 'NotInstalled', why } }),
+    PageKept: ({ url }) => ({ state: { _tag: 'Loading', url, heard: false } }),
+    PageMissing: ({ why }) => ({ state: { _tag: 'NotInstalled', why } }),
   };
 
 export const notInstalledUpdates: UpdatesOf<
   typeof PluginTabShape,
   'NotInstalled'
 > = {
-  Retried: () => ({ state: { _tag: 'Installing' } }),
+  Retried: (_, { model }) => ({
+    model: { tries: model.tries + 1 },
+    state: { _tag: 'Installing' },
+  }),
 };
 
 export const loadingUpdates: UpdatesOf<typeof PluginTabShape, 'Loading'> = {

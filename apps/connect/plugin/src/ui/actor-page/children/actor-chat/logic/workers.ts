@@ -100,12 +100,14 @@ export const workersOf = (loaders: Loaders): WorkersOf<typeof ChatShape> => ({
       );
     },
   },
+});
+
+export const closingWorkers: WorkersOf<typeof ChatShape, 'Closing'> = {
   closing: {
-    each: ({ model }) => (model.closing === null ? [] : [model.closing]),
     run: (self) =>
       Effect.andThen(
         Effect.sleep(CLOSES_AFTER),
         self.send({ _tag: 'ClosingEnded' }),
       ),
   },
-});
+};

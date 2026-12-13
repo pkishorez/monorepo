@@ -24,6 +24,17 @@ const SETTLED: ReadonlyArray<Tab['state']['_tag']> = [
 export const hasSettled = ({ state }: Pick<Tab, 'state'>) =>
   SETTLED.includes(state._tag);
 
+const KEPT: ReadonlyArray<Tab['state']['_tag']> = [
+  'Installing',
+  'NotInstalled',
+  'Loading',
+  'Shown',
+  'Failed',
+];
+
+export const keepsPage = ({ model, state }: Pick<Full, 'model' | 'state'>) =>
+  model.local && KEPT.includes(state._tag);
+
 const withChat = (url: string, chat: string | null) => {
   if (chat === null) return url;
   const [path = url, hash] = url.split('#', 2);

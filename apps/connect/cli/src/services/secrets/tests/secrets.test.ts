@@ -133,4 +133,42 @@ describe('secrets.db', () => {
         readFileSync(join(backups, file)).toString('latin1'),
       ).not.toContain(VALUE);
   });
+
+  it('keeps one Key when it is set from two places at once, and the last value given wins', async () => {
+    const db = join(home(), 'secrets.db');
+    const kept = await withSecrets(db, (secrets) =>
+      Effect.gen(function* () {
+        yield* Effect.all(
+          [
+            secrets.set('openrouter', Redacted.make(`${VALUE}-1`)),
+            secrets.set('openrouter', Redacted.make(`${VALUE}-2`)),
+            secrets.set('openrouter', Redacted.make(`${VALUE}-3`)),
+          ],
+          { concurrency: 'unbounded' },
+        );
+        const value = yield* secrets.get('openrouter');
+        return {
+          list: yield* secrets.list,
+          value: value === null ? null : Redacted.value(value),
+        };
+      }),
+    );
+    expect(kept.list.map(({ name }) => name)).toEqual(['openrouter']);
+    expect(kept.value?.startsWith(VALUE)).toBe(true);
+  });
+
+  it('removes a Key that is not there without failing, even twice at once', async () => {
+    const db = join(home(), 'secrets.db');
+    await withSecrets(db, (secrets) =>
+      Effect.gen(function* () {
+        yield* secrets.set('openrouter', Redacted.make(VALUE));
+        yield* Effect.all(
+          [secrets.remove('openrouter'), secrets.remove('openrouter')],
+          { concurrency: 'unbounded' },
+        );
+        expect(yield* secrets.get('openrouter')).toBeNull();
+        yield* secrets.remove('openrouter');
+      }),
+    );
+  });
 });

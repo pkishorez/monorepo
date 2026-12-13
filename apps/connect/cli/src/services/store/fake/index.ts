@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
+import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
 import { ConnectionOwnedByAnother, Store } from '../contract/index.js';
 
@@ -13,6 +13,7 @@ export const StoreState = Schema.Struct({
     }),
   ),
   claims: Schema.Finite,
+  slow: Schema.Boolean,
   forced: Schema.Array(Schema.String),
   agentsOn: Schema.Array(Schema.String),
   models: Schema.Array(
@@ -24,29 +25,24 @@ export const StoreState = Schema.Struct({
   ),
 });
 
-const OF_PLUGIN = Schema.Struct({ plugin: Schema.String });
+const read = <A>(
+  state: SubscriptionRef.SubscriptionRef<StoreState>,
+  pick: (now: StoreState) => A,
+) =>
+  SubscriptionRef.changes(state).pipe(
+    Stream.filter((now) => !now.slow),
+    Stream.runHead,
+    Effect.flatMap(Effect.fromOption),
+    Effect.orDie,
+    Effect.map(pick),
+  );
 
-const withForced =
-  (
-    change: (
-      plugins: ReadonlyArray<string>,
-      plugin: string,
-    ) => ReadonlyArray<string>,
-  ) =>
-  (plugin: string, state: SubscriptionRef.SubscriptionRef<StoreState>) =>
+const forcing =
+  (plugin: string) => (state: SubscriptionRef.SubscriptionRef<StoreState>) =>
     SubscriptionRef.update(state, (now) => ({
       ...now,
-      forced: [...change(now.forced, plugin)],
+      forced: [...now.forced.filter((each) => each !== plugin), plugin],
     }));
-
-const forcing = withForced((plugins, plugin) => [
-  ...plugins.filter((each) => each !== plugin),
-  plugin,
-]);
-
-const unforcing = withForced((plugins, plugin) =>
-  plugins.filter((each) => each !== plugin),
-);
 
 export const store = Fake.make({
   name: 'store',
@@ -54,16 +50,20 @@ export const store = Fake.make({
   initial: {
     connection: null,
     claims: 0,
+    slow: false,
     forced: [],
-    agentsOn: [],
-    models: [],
+    agentsOn: ['claude'],
+    models: [{ provider: 'claude', model: 'claude-small' }],
   },
   controls: {
+    DiskSlows: Fake.control(StoreState, Schema.Struct({}), (_, state) =>
+      SubscriptionRef.update(state, (now) => ({ ...now, slow: true })),
+    ),
+    DiskCatchesUp: Fake.control(StoreState, Schema.Struct({}), (_, state) =>
+      SubscriptionRef.update(state, (now) => ({ ...now, slow: false })),
+    ),
     Forget: Fake.control(StoreState, Schema.Struct({}), (_, state) =>
       SubscriptionRef.update(state, (now) => ({ ...now, connection: null })),
-    ),
-    ForceUpdate: Fake.control(StoreState, OF_PLUGIN, ({ plugin }, state) =>
-      forcing(plugin, state),
     ),
   },
   layer: (state) =>
@@ -103,19 +103,20 @@ export const store = Fake.make({
         })),
         authWorker: () => Effect.succeed(null),
         keepAuthWorker: () => Effect.void,
-        forced: Effect.map(SubscriptionRef.get(state), ({ forced }) => forced),
-        force: (plugin) => forcing(plugin, state),
-        unforce: (plugin) => unforcing(plugin, state),
-        agentsOn: Effect.map(
-          SubscriptionRef.get(state),
-          ({ agentsOn }) => agentsOn,
-        ),
+        forced: read(state, ({ forced }) => forced),
+        force: (plugin) => forcing(plugin)(state),
+        keepForced: (plugins) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            forced: [...plugins],
+          })),
+        agentsOn: read(state, ({ agentsOn }) => agentsOn),
         keepAgentsOn: (providers) =>
           SubscriptionRef.update(state, (now) => ({
             ...now,
             agentsOn: [...providers],
           })),
-        models: Effect.map(SubscriptionRef.get(state), ({ models }) => models),
+        models: read(state, ({ models }) => models),
         keepModels: (models) =>
           SubscriptionRef.update(state, (now) => ({
             ...now,

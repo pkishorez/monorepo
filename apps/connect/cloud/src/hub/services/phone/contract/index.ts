@@ -36,12 +36,8 @@ export class Phone extends Context.Service<
       },
     ) => Effect.Effect<DownloadPiece, HostRefused>;
     readonly removeDownload: (at: AppAt, id: string) => Effect.Effect<void>;
-    readonly takeLink: (
-      at: AppAt,
-      id: string,
-    ) => Effect.Effect<void, HostRefused>;
     readonly shared: Stream.Stream<ReadonlyArray<SharedLink>>;
-    readonly hand: (link: string, at: AppAt) => Effect.Effect<void>;
+    readonly taken: (link: string) => Effect.Effect<void>;
     readonly keepAccounts: (keep: ReadonlyArray<string>) => Effect.Effect<void>;
     readonly keepComputers: (
       at: AppAt,
@@ -55,7 +51,6 @@ export class Phone extends Context.Service<
 export interface PhoneState {
   readonly offers: PhoneOffers;
   readonly downloads: ReadonlyArray<PhoneDownload>;
-  readonly links: ReadonlyArray<SharedLink>;
 }
 
 export interface AppAt {

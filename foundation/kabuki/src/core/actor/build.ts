@@ -120,30 +120,16 @@ export type Reads<Model, State, Props, R extends Requires, D> = [
       };
     };
 
-/**
- * What became of a Message an Operation, or code outside the tree, Sent:
- * `handled` by a rule, `ignored` with none for it in its State, `queued`
- * behind one being played, or `refused`, with the Runtime stopped, its
- * Instance gone, or the Message not matching its Schema.
- */
-export type Sent = 'handled' | 'ignored' | 'queued' | 'refused';
+export type { Sent } from './self.ts';
 
-export type OperationSelf<Model, State, Msg, Props = void, D = {}> = Omit<
-  Self<Model, State, Msg, Props, D>,
-  'send'
-> & {
-  /** Send the Instance a Message, from this Operation, and say what became of it. */
-  readonly send: (message: Msg) => Effect.Effect<Sent>;
-  /** Wait until what it holds passes `test`, read now and after every change: what it holds then, narrowed as the test narrows it. */
-  readonly until: {
-    <N extends Held<Model, State, Props, D>>(
-      test: (held: Held<Model, State, Props, D>) => held is N,
-    ): Effect.Effect<N>;
-    (
-      test: (held: Held<Model, State, Props, D>) => boolean,
-    ): Effect.Effect<Held<Model, State, Props, D>>;
-  };
-};
+/** What an Operation holds of its Instance: the same `self` its Workers and Provides hold. */
+export type OperationSelf<Model, State, Msg, Props = void, D = {}> = Self<
+  Model,
+  State,
+  Msg,
+  Props,
+  D
+>;
 
 export type Declared = {
   readonly args: unknown;

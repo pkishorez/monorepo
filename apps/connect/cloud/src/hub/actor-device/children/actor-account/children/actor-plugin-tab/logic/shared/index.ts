@@ -3,6 +3,7 @@ export {
   framedUrlOf,
   hasSettled,
   isOpen,
+  keepsPage,
   messageOf,
   noteOf,
   urlOf,

@@ -133,7 +133,7 @@ export function Body(self: BodyProps) {
   const lines = linesOf(self);
   const running = runningOf(self);
   const reason = reasonOf(self);
-  const answering = model.answering;
+  const { answers } = model;
   const loads = model.cards;
   const draw = useCallback(
     (line: Line) =>
@@ -144,7 +144,7 @@ export function Body(self: BodyProps) {
             card={cards.get(line.action)}
             load={cardLoadOf(loads, line.approval)}
             input={inputOf(line.action)}
-            answering={answering.includes(line.approval)}
+            answering={line.approval in answers}
             onAnswer={(approve) =>
               send({ _tag: 'Answered', approval: line.approval, approve })
             }
@@ -153,7 +153,7 @@ export function Body(self: BodyProps) {
       ) : (
         <Said line={line} />
       ),
-    [cards, inputOf, answering, loads, send],
+    [cards, inputOf, answers, loads, send],
   );
   return (
     <Launcher

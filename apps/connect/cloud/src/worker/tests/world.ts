@@ -193,13 +193,13 @@ export const runningAll = async <A, E>(
   for (const computer of joined)
     for (const { name } of list)
       await Effect.runPromise(
-        store.plugins.turn(user.id, name, computer, true),
+        store.plugins.turnOn(user.id, name, computer, null),
       );
   return as(user, program);
 };
 
 export const official = (user: User, name: string) =>
-  Effect.runPromise(store.plugins.install(user.id, name, '', []));
+  Effect.runPromise(store.plugins.install(user.id, name, [], null));
 
 export const reportOf = (
   id: string,

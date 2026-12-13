@@ -1,5 +1,6 @@
 import { Effect, type Scope } from 'effect';
 import type { FakeWorld } from '@kestack/kabuki/fake';
+import type { AnyActor } from '@kestack/kabuki/types';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
 
 export interface DevtoolsOptions {
@@ -9,8 +10,8 @@ export interface DevtoolsOptions {
   readonly world?: FakeWorld;
 }
 
-export const attach = (
-  app: AppRuntime,
+export const attach = <A extends AnyActor>(
+  app: AppRuntime<A>,
   options: DevtoolsOptions,
 ): Effect.Effect<void, never, Scope.Scope> =>
   Effect.acquireRelease(
@@ -21,7 +22,7 @@ export const attach = (
           environment: options.environment,
           ...(options.name === undefined ? {} : { name: options.name }),
           ...(options.world === undefined ? {} : { world: options.world }),
-        })(app),
+        })(app as unknown as AppRuntime),
       ),
     ),
     (stop) => Effect.sync(stop),

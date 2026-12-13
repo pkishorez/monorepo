@@ -1,15 +1,18 @@
 import type { ModelChoice, Provider } from '@kestack/connect-protocol/agent';
+import { QueryCache } from '@kestack/kabuki/query';
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
 import { removeKey, saveKey, saveModels, turnAgents } from './commands.ts';
 import {
+  computerTag,
   type ComputerPageShape,
   foundOffOf,
-  type Setup,
+  keysOf,
+  modelsOf,
+  providersOf,
   sortedModels,
   withEffort,
   withModel,
   withoutModel,
-  withTurned,
 } from './shared/index.ts';
 
 type Self = InstanceOf<typeof ComputerPageShape>;
@@ -18,131 +21,102 @@ export const init: InitOf<typeof ComputerPageShape> = ({
   account,
   computer,
 }) => ({
-  model: {
-    account,
-    computer,
-    reading: { _tag: 'Loading' },
-    busy: [],
-    failed: null,
-    found: true,
-  },
+  model: { account, computer, busy: [], failed: null, found: true },
 });
-
-const readyOf = ({ model }: Self): Setup | null =>
-  model.reading._tag === 'Ready' ? model.reading : null;
 
 const busyWith = (self: Self, what: string) =>
   self.model.busy.includes(what) ? self.model.busy : [...self.model.busy, what];
+
+const askedAgain = ({ model }: Self) =>
+  QueryCache.reload({ tags: [computerTag(model)] });
 
 const turned = (
   self: Self,
   turns: ReadonlyArray<{ readonly provider: Provider; readonly on: boolean }>,
   what: string,
 ) => {
-  const ready = readyOf(self);
-  if (ready === null || turns.length === 0 || self.model.busy.includes(what))
+  if (
+    providersOf(self) === null ||
+    turns.length === 0 ||
+    self.model.busy.includes(what)
+  )
     return {};
   const { account, computer } = self.model;
   return {
-    model: {
-      reading: { _tag: 'Ready' as const, ...withTurned(ready, turns) },
-      busy: busyWith(self, what),
-      failed: null,
-    },
+    model: { busy: busyWith(self, what), failed: null },
     command: turnAgents({ account, computer, what, turns }),
   };
 };
 
 const modelsSet = (
   self: Self,
-  change: (ready: Setup) => ReadonlyArray<ModelChoice>,
+  change: (models: ReadonlyArray<ModelChoice>) => ReadonlyArray<ModelChoice>,
 ) => {
-  const ready = readyOf(self);
-  if (ready === null) return {};
-  const models = change(ready);
+  const models = modelsOf(self);
+  if (models === null) return {};
   const { account, computer } = self.model;
   return {
-    model: {
-      reading: { _tag: 'Ready' as const, ...ready, models },
-      busy: busyWith(self, 'models'),
-      failed: null,
-    },
-    command: saveModels({ account, computer, models }),
+    model: { busy: busyWith(self, 'models'), failed: null },
+    command: saveModels({ account, computer, models: change(models) }),
+  };
+};
+
+const keyChanged = (
+  self: Self,
+  name: string,
+  write: (at: {
+    account: string;
+    computer: string;
+  }) => ReturnType<typeof removeKey>,
+) => {
+  const what = `key/${name}`;
+  if (keysOf(self) === null || self.model.busy.includes(what)) return {};
+  const { account, computer } = self.model;
+  return {
+    model: { busy: busyWith(self, what), failed: null },
+    command: write({ account, computer }),
   };
 };
 
 export const updates: UpdatesOf<typeof ComputerPageShape> = {
-  Loaded: ({ _tag, ...setup }) => ({
-    model: { reading: { _tag: 'Ready', ...setup } },
+  Written: ({ what }, { model }) => ({
+    model: { busy: model.busy.filter((each) => each !== what) },
   }),
-  LoadFailed: ({ why, tooOld }) => ({
+  WriteFailed: ({ what, attempt, why }, self) => ({
     model: {
-      reading: tooOld ? { _tag: 'TooOld' } : { _tag: 'Unreachable', why },
-    },
-  }),
-  Written: ({ what, setup }, { model }) => {
-    const busy = model.busy.filter((each) => each !== what);
-    return busy.length === 0
-      ? { model: { busy, reading: { _tag: 'Ready', ...setup } } }
-      : { model: { busy } };
-  },
-  WriteFailed: ({ what, attempt, why, tooOld }, { model }) => ({
-    model: {
-      busy: model.busy.filter((each) => each !== what),
+      busy: self.model.busy.filter((each) => each !== what),
       failed: { attempt, why },
-      reading: tooOld ? { _tag: 'TooOld' } : { _tag: 'Loading' },
     },
+    command: askedAgain(self),
   }),
-  Retried: () => ({ model: { reading: { _tag: 'Loading' }, failed: null } }),
+  Retried: (_, self) => ({
+    model: { failed: null },
+    command: askedAgain(self),
+  }),
   AgentTurned: ({ provider, on }, self) =>
     turned(self, [{ provider, on }], `agent/${provider}`),
   FoundTurnedOn: (_, self) => {
-    const ready = readyOf(self);
-    return ready === null
+    const providers = providersOf(self);
+    return providers === null
       ? {}
-      : {
-          ...turned(
-            self,
-            foundOffOf(ready).map((provider) => ({ provider, on: true })),
-            'found',
-          ),
-        };
+      : turned(
+          self,
+          foundOffOf(providers).map((provider) => ({ provider, on: true })),
+          'found',
+        );
   },
   FoundDismissed: () => ({ model: { found: false } }),
   ModelAdded: ({ model: added }, self) =>
-    modelsSet(self, (ready) => withModel(ready.models, added)),
-  ModelsSorted: ({ models }, self) =>
-    modelsSet(self, (ready) => sortedModels(ready, models)),
+    modelsSet(self, (models) => withModel(models, added)),
+  ModelsSorted: ({ models: order }, self) =>
+    modelsSet(self, (models) => sortedModels(models, order)),
   ModelEffortSet: ({ model: changed, effort }, self) =>
-    modelsSet(self, (ready) => withEffort(ready.models, changed, effort)),
+    modelsSet(self, (models) => withEffort(models, changed, effort)),
   ModelRemoved: ({ model: removed }, self) =>
-    modelsSet(self, (ready) => withoutModel(ready.models, removed)),
-  KeySaved: ({ name, value }, self) => {
-    const what = `key/${name}`;
-    if (readyOf(self) === null || self.model.busy.includes(what)) return {};
-    const { account, computer } = self.model;
-    return {
-      model: { busy: busyWith(self, what), failed: null },
-      command: saveKey({ account, computer, name, value }),
-    };
-  },
-  KeyRemoved: ({ name }, self) => {
-    const ready = readyOf(self);
-    const what = `key/${name}`;
-    if (ready === null || self.model.busy.includes(what)) return {};
-    const { account, computer } = self.model;
-    return {
-      model: {
-        reading: {
-          _tag: 'Ready',
-          ...ready,
-          keys: ready.keys.filter((key) => key.name !== name),
-        },
-        busy: busyWith(self, what),
-        failed: null,
-      },
-      command: removeKey({ account, computer, name }),
-    };
-  },
+    modelsSet(self, (models) => withoutModel(models, removed)),
+  KeySaved: ({ name, value }, self) =>
+    keyChanged(self, name, (at) => saveKey({ ...at, name, value })),
+  KeyRemoved: ({ name }, self) =>
+    keyChanged(self, name, (at) => removeKey({ ...at, name })),
   FailureDismissed: () => ({ model: { failed: null } }),
 };

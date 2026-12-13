@@ -649,21 +649,22 @@ describe('trimming a video', () => {
   it('stops a trim asked to stop just as it starts', () =>
     live(
       Effect.gen(function* () {
-        const state = tools();
+        const state = tools({ cutting: yield* Deferred.make<void>() });
         const { client } = yield* started(state);
         const { id } = yield* client.save_item({
           url: 'https://vimeo.com/1',
           want: 'download',
         });
         yield* until(client, (video) => video.state === 'ready');
-        yield* Effect.all(
+        const [, back] = yield* Effect.all(
           [
             client.trim_item({ id, choice: 'light' }),
             client.cancel_trim({ id }),
           ],
           { concurrency: 'unbounded' },
         );
-        yield* Effect.sleep('200 millis');
+        expect(back.edit).toBeNull();
+        yield* Deferred.succeed(state.cutting!, undefined);
         const item = yield* client.item_info({ id });
         expect(item.edit).toBeNull();
         expect(state.rendered).toEqual([]);

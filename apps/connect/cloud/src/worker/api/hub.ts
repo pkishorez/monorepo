@@ -143,8 +143,10 @@ export const hubHandlers = (
         const others = (yield* store.computers.list(user))
           .map((each) => each.id)
           .filter((each) => each !== id);
-        const entry = yield* store.plugins.install(user, plugin, id, others);
-        yield* store.computers.setRun(user, id, plugin, { runner });
+        const entry = yield* store.plugins.install(user, plugin, others, {
+          computer: id,
+          runner,
+        });
         yield* nudge([computer]);
         return entry;
       }),
@@ -156,18 +158,17 @@ export const hubHandlers = (
       Effect.gen(function* () {
         const user = yield* userId;
         const computer = yield* found(user, id);
-        yield* store.plugins.turn(user, plugin, id, true);
-        yield* store.computers.setRun(user, id, plugin, { runner });
+        yield* store.plugins.turnOn(user, plugin, id, runner);
         yield* nudge([computer]);
       }),
     TurnOff: ({ id, plugin }) =>
       Effect.gen(function* () {
         const user = yield* userId;
         const computer = yield* found(user, id);
-        const entry = yield* store.plugins.turn(user, plugin, id, false);
-        const computers = yield* store.computers.list(user);
-        if (computers.every((each) => entry.off.includes(each.id)))
-          yield* store.plugins.remove(user, plugin);
+        const every = (yield* store.computers.list(user)).map(
+          (each) => each.id,
+        );
+        yield* store.plugins.turnOff(user, plugin, id, every);
         yield* nudge([computer]);
       }),
     Stop: ({ id, plugin }) => run(id, plugin, false),

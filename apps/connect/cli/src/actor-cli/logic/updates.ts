@@ -11,12 +11,14 @@ export const init: InitOf<typeof CliShape> = (input) => ({
     routes: {},
     reportsAsked: 0,
     restartsAsked: {},
+    off: [],
     signIn: { at: null, refusals: 0 },
   },
   state: { _tag: 'SigningIn', who: null },
 });
 
 export const updates: UpdatesOf<typeof CliShape> = {
+  AgentsOffChanged: ({ off }) => ({ model: { off: [...off] } }),
   StopRequested: (_, { state }) =>
     state._tag === 'Stopped'
       ? {}

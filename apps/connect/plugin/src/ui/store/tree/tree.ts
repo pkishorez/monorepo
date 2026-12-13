@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema, type Stream } from 'effect';
+import { Context, Effect, Layer, Schema, Scope, type Stream } from 'effect';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { SQLite, type SQLiteDriver } from '@kestack/std-toolkit/db/sqlite';
 import {
@@ -58,7 +58,7 @@ export interface Device {
     account: string,
     host?: HostService | null,
     reachable?: ReachableOf,
-  ) => FilesService;
+  ) => Effect.Effect<FilesService, never, Scope.Scope>;
   readonly keepAccounts: (
     keep: ReadonlyArray<string>,
   ) => Effect.Effect<void, unknown>;
@@ -87,53 +87,59 @@ const opfsFiles = (
   account: string,
   host: HostService | null = null,
   reachable?: ReachableOf,
-): FilesService => {
-  const made = new Map<string, FilesAt>();
-  return {
-    at: (computer) => {
-      let found = made.get(computer);
-      if (found === undefined) {
-        const folder = folderOf(account, computer);
-        const directory = folderAt(folder, true);
-        found = {
-          directory,
-          ...keeperAt({
-            computer,
-            folder,
-            directory: () => Effect.runPromise(directory),
-            writer: writerHere,
-            host: () => host,
-            fetch: host === null ? directFetch : host.fetch,
-            onLocalPage:
-              globalThis.location !== undefined &&
-              isLocalPage(globalThis.location.href),
-            reachable: reachable?.(computer),
-          }),
-        };
-        made.set(computer, found);
-      }
-      return found;
-    },
-  };
-};
+): Effect.Effect<FilesService, never, Scope.Scope> =>
+  Effect.map(Effect.scope, (scope) => {
+    const made = new Map<string, FilesAt>();
+    return {
+      at: (computer) => {
+        let found = made.get(computer);
+        if (found === undefined) {
+          const folder = folderOf(account, computer);
+          const directory = folderAt(folder, true);
+          found = {
+            directory,
+            ...Effect.runSync(
+              Scope.provide(scope)(
+                keeperAt({
+                  computer,
+                  folder,
+                  directory: () => Effect.runPromise(directory),
+                  writer: writerHere,
+                  host: () => host,
+                  fetch: host === null ? directFetch : host.fetch,
+                  onLocalPage:
+                    globalThis.location !== undefined &&
+                    isLocalPage(globalThis.location.href),
+                  reachable: reachable?.(computer),
+                }),
+              ),
+            ),
+          };
+          made.set(computer, found);
+        }
+        return found;
+      },
+    };
+  });
 
-const memoryFiles = (): FilesService => {
-  const made = new Map<string, FilesAt>();
-  return {
-    at: (computer) => {
-      let found = made.get(computer);
-      if (found === undefined)
-        made.set(
-          computer,
-          (found = {
-            directory: Effect.succeed(null),
-            ...memoryKeeper(computer),
-          }),
-        );
-      return found;
-    },
-  };
-};
+const memoryFiles = (): Effect.Effect<FilesService> =>
+  Effect.sync(() => {
+    const made = new Map<string, FilesAt>();
+    return {
+      at: (computer) => {
+        let found = made.get(computer);
+        if (found === undefined)
+          made.set(
+            computer,
+            (found = {
+              directory: Effect.succeed(null),
+              ...memoryKeeper(computer),
+            }),
+          );
+        return found;
+      },
+    };
+  });
 
 const forget = (keep: ReadonlyArray<string>, last: string | null) =>
   last !== null && !keep.includes(last);

@@ -7,7 +7,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Effect } from 'effect';
+import { Context, Effect, Layer, type Scope } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Store } from '../contract/index.js';
 import { backupName, layer, readConnection } from '../real/index.js';
@@ -34,7 +34,7 @@ const CLOUD = 'https://connect.test';
 
 const withStore = <A, E>(
   options: ReturnType<typeof where>,
-  use: (store: Store['Service']) => Effect.Effect<A, E>,
+  use: (store: Store['Service']) => Effect.Effect<A, E, Scope.Scope>,
 ) =>
   Effect.runPromise(
     Effect.scoped(
@@ -157,5 +157,39 @@ describe('backups', () => {
       readConnection(join(options.backups, backupName('1.0.4'))),
     );
     expect(restored).toMatchObject({ owner: ADA, cloud: CLOUD });
+  });
+
+  it('loses no forced update when two writers force at once', async () => {
+    const options = where();
+    await withStore(options, (store) =>
+      Effect.gen(function* () {
+        const other = Context.get(yield* Layer.build(layer(options)), Store);
+        yield* Effect.all(
+          [
+            store.force('notes'),
+            other.force('todos'),
+            store.force('echo'),
+            other.force('notes'),
+          ],
+          { concurrency: 'unbounded' },
+        );
+        expect([...(yield* store.forced)].sort()).toEqual([
+          'echo',
+          'notes',
+          'todos',
+        ]);
+      }),
+    );
+  });
+
+  it('keeps the forced list its owner hands it, whole', async () => {
+    const options = where();
+    await withStore(options, (store) =>
+      Effect.gen(function* () {
+        yield* store.force('notes');
+        yield* store.keepForced(['todos']);
+        expect(yield* store.forced).toEqual(['todos']);
+      }),
+    );
   });
 });

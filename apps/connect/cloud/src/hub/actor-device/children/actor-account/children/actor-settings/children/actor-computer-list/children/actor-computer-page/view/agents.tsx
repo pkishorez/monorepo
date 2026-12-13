@@ -76,11 +76,13 @@ function Hint({ row }: { readonly row: AgentRow }) {
 export function Agents({
   name,
   agents,
+  checking,
   onTurn,
   onCheck,
 }: {
   readonly name: string;
   readonly agents: ReadonlyArray<AgentRow>;
+  readonly checking: boolean;
   readonly onTurn: (provider: Provider, on: boolean) => void;
   readonly onCheck: () => void;
 }) {
@@ -89,8 +91,14 @@ export function Agents({
       title="Agents"
       className="mt-0"
       end={
-        <Button variant="quiet" size="sm" onClick={onCheck}>
-          Check again
+        <Button
+          variant="quiet"
+          size="sm"
+          disabled={checking}
+          aria-live="polite"
+          onClick={onCheck}
+        >
+          {checking ? 'Checking…' : 'Check again'}
         </Button>
       }
     >

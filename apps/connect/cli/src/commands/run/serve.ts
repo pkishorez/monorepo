@@ -16,6 +16,7 @@ import { CLOUDFLARED_FILE } from '../../services/cloudflared/real/index.js';
 import { Control } from '../../services/control/contract/index.js';
 import { hold } from '../../services/control/real/index.js';
 import { Downloads } from '../../services/downloads/contract/index.js';
+import { Live } from '../../services/live/contract/index.js';
 import { layer as locksLayer } from '../../services/locks/real/index.js';
 import { SignIn } from '../../services/sign-in/contract/index.js';
 import { ConnectionStopped, foldersOf, type Wiring } from '../shared.js';
@@ -188,6 +189,15 @@ export const serve = (wiring: Wiring) => (flags: RunFlags) =>
         } satisfies Input,
         layer: Layer.succeedContext(context),
       });
+      yield* Effect.flatMap(Live, (live) =>
+        live.reach({
+          chats: () => {
+            const root = app.runtime.root;
+            return root._tag === 'SignedIn' ? root.children.chats : undefined;
+          },
+          changes: app.runtime.changes,
+        }),
+      ).pipe(Effect.provideContext(context));
       if (Option.isSome(flags.devtools)) {
         yield* attach(app, {
           url: flags.devtools.value,

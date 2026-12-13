@@ -1,9 +1,5 @@
-import { Data, Deferred, Effect, Option, Stream } from 'effect';
-import type {
-  AnyHeld,
-  OperationDefinition,
-  Tagged,
-} from '../../actor/index.ts';
+import { Data, Deferred, Effect, Stream } from 'effect';
+import type { OperationDefinition, Tagged } from '../../actor/index.ts';
 import type { From } from '../../snapshot/index.ts';
 import type { Own } from './host.ts';
 
@@ -39,18 +35,9 @@ export class Asked {
 
 const selfOf = (own: Own, name: string) => {
   const from: From = { kind: 'operation', instance: own.address, name };
-  const { send: _, ...self } = own.self;
   return {
-    ...self,
+    ...own.self,
     send: (message: Tagged) => Effect.sync(() => own.deliver(message, from)),
-    until: (test: (held: AnyHeld) => boolean) =>
-      Effect.flatMap(
-        Stream.runHead(Stream.filter(own.self.changes, test)),
-        Option.match({
-          onNone: () => Effect.never,
-          onSome: (held) => Effect.succeed(held),
-        }),
-      ),
   };
 };
 

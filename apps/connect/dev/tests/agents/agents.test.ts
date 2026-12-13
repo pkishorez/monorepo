@@ -4,8 +4,10 @@ import { RpcClient, type RpcClientError } from 'effect/rpc';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import {
+  AgentsApi,
   type ChatEvent,
   ChatsApi,
+  HUB_AGENTS_PATH,
   HUB_CHATS_PATH,
   TARGET_HEADER,
 } from '@kestack/connect-protocol/agent';
@@ -59,6 +61,25 @@ const fromHub =
       ),
     );
 
+const turnOnClaude = (computer: string) =>
+  Effect.runPromise(
+    Effect.flatMap(RpcClient.make(AgentsApi), (api) =>
+      api.SetAgent({ provider: 'claude', on: true }),
+    ).pipe(
+      Effect.scoped,
+      Effect.provide(
+        client(AgentsApi, {
+          url: `${CONNECT}${HUB_AGENTS_PATH}${computer}`,
+          headers: { cookie: COOKIE, origin: CONNECT },
+        }),
+      ),
+      Effect.provideService(FetchHttpClient.Fetch, ((
+        input: RequestInfo | URL,
+        init?: RequestInit,
+      ) => world.answer(new Request(input, init))) as typeof fetch),
+    ),
+  );
+
 const until =
   (ends: (event: ChatEvent) => boolean) =>
   <E>(events: Stream.Stream<ChatEvent, E>) =>
@@ -87,6 +108,7 @@ describe('an agent Chat, from the Hub through the Worker to the Computer', () =>
     const todos = Plugin.client(TodosPlugin).on(connection.id);
     const milk = await inTodosUi(todos.add_todo({ title: 'Buy milk' }));
 
+    await turnOnClaude(connection.id);
     const hub = fromHub(connection.id);
     const started = await hub((api) =>
       turn(

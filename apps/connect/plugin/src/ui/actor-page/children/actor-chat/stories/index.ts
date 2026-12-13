@@ -27,6 +27,12 @@ const answered =
         line.answer === answer,
     );
 
+const closing = (approval: string) => (chat: Seen) =>
+  chat.state._tag === 'Closing' && chat.state.approval === approval;
+
+const refused = (chat: Seen) =>
+  linesOf(seen(chat)).some((line) => line._tag === 'Failed');
+
 const FIRST = 'approval-2';
 
 const SECOND = 'approval-5';
@@ -41,18 +47,23 @@ export const chatStories = [
   story('opens the chat', {
     steps: [story.send({ _tag: 'Opened' })],
     expect: (chat) =>
-      chat.model.open && chipOf(seen(chat))?.computer === 'Ada-MacBook',
+      chat.model.open &&
+      chat.state._tag === 'Idle' &&
+      chipOf(seen(chat))?.computer === 'Ada-MacBook',
     next: [
       story('asks what it can do', {
         steps: [story.send({ _tag: 'Sent', text: 'What can you do here?' })],
-        expect: (chat) => streamed(chat) && holds('mark_read')(chat),
+        expect: (chat) =>
+          chat.state._tag === 'Idle' &&
+          streamed(chat) &&
+          holds('mark_read')(chat),
         next: [
           story('approves marking the book read', {
             steps: [
               story.send({ _tag: 'Answered', approval: FIRST, approve: true }),
             ],
             expect: (chat) =>
-              answered(FIRST, 'approved')(chat) && chat.model.closing === FIRST,
+              answered(FIRST, 'approved')(chat) && closing(FIRST)(chat),
           }),
           story('declines it', {
             steps: [
@@ -78,9 +89,24 @@ export const chatStories = [
                     expect: (chat) =>
                       answered(SECOND, 'approved')(chat) &&
                       chat.model.open &&
-                      chat.model.closing === null,
+                      chat.state._tag !== 'Closing',
                   }),
                 ],
+              }),
+            ],
+          }),
+          story('opens a Chat that is gone', {
+            steps: [
+              story.send({ _tag: 'ChatPicked', computer: 'ada', chat: 'gone' }),
+            ],
+            expect: (chat) => chat.state._tag === 'Refused' && refused(chat),
+            next: [
+              story('starts a new Chat', {
+                steps: [story.send({ _tag: 'NewChatAsked' })],
+                expect: (chat) =>
+                  chat.state._tag === 'Idle' &&
+                  chat.model.current === null &&
+                  !refused(chat),
               }),
             ],
           }),

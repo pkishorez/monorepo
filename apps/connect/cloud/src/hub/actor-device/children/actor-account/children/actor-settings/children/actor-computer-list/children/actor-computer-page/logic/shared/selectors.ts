@@ -1,7 +1,9 @@
+import type { QueryDefect, QueryResult } from '@kestack/kabuki/query';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type Effort,
   type KeyChecked,
+  type KeyInfo,
   type ModelChoice,
   type ModelInfo,
   type Provider,
@@ -9,9 +11,44 @@ import {
   sameModel,
 } from '@kestack/connect-protocol/agent';
 import { keyTitleOf } from '../../../../../../../../logic/shared/index.ts';
-import type { ComputerPageShape, Setup, Slip } from './shape.ts';
+import type { ComputerPageShape, Slip, Unreached } from './shape.ts';
 
-type Self = Pick<InstanceOf<typeof ComputerPageShape>, 'model' | 'props'>;
+type Asked<A> = QueryResult<A, Unreached>;
+
+interface Entry<A> {
+  readonly value: Asked<A>;
+}
+
+type Self = Pick<InstanceOf<typeof ComputerPageShape>, 'model' | 'props'> & {
+  readonly data: {
+    readonly providers: Entry<ReadonlyArray<ProviderState>>;
+    readonly models: Entry<ReadonlyArray<ModelChoice>>;
+    readonly keys: Entry<ReadonlyArray<KeyInfo>>;
+  };
+};
+
+const valueOf = <A>(result: Asked<A>): A | null =>
+  result._tag === 'Pending' ? null : result.value;
+
+const isFetching = (result: Asked<unknown>) =>
+  result._tag !== 'Pending' && result.fetching;
+
+const unreachedOf = (result: Asked<unknown>): Unreached | null => {
+  if (result._tag !== 'Failure') return null;
+  const { error } = result;
+  return error._tag === 'Unreached'
+    ? error
+    : { _tag: 'Unreached', why: (error as QueryDefect).message, tooOld: false };
+};
+
+export const providersOf = ({ data }: Pick<Self, 'data'>) =>
+  valueOf(data.providers.value);
+
+export const modelsOf = ({ data }: Pick<Self, 'data'>) =>
+  valueOf(data.models.value);
+
+export const keysOf = ({ data }: Pick<Self, 'data'>) =>
+  valueOf(data.keys.value);
 
 const TITLES: Record<Provider, string> = {
   claude: 'Claude Code',
@@ -98,14 +135,13 @@ export const providerTitleOf = (provider: Provider) => TITLES[provider];
 export const modelKeyOf = ({ provider, model }: ModelChoice) =>
   `${provider}/${model}`;
 
-export const isLoadingOnline = ({ model, props }: Self) =>
-  model.reading._tag === 'Loading' && props.computer?.online === true;
-
 export const isSignedIn = ({ found }: ProviderState) =>
   found._tag === 'Installed' && found.signedIn === true;
 
-export const foundOffOf = (setup: Setup): ReadonlyArray<Provider> =>
-  setup.providers
+export const foundOffOf = (
+  providers: ReadonlyArray<ProviderState>,
+): ReadonlyArray<Provider> =>
+  providers
     .filter((state) => !state.on && isSignedIn(state))
     .map(({ provider }) => provider);
 
@@ -160,7 +196,6 @@ export interface AppRow {
 export type ComputerPage =
   | { readonly _tag: 'Gone' }
   | { readonly _tag: 'Offline'; readonly name: string }
-  | { readonly _tag: 'Loading'; readonly name: string }
   | { readonly _tag: 'TooOld'; readonly name: string }
   | {
       readonly _tag: 'Unreachable';
@@ -170,13 +205,15 @@ export type ComputerPage =
   | {
       readonly _tag: 'Ready';
       readonly name: string;
-      readonly agents: ReadonlyArray<AgentRow>;
+      readonly agents: ReadonlyArray<AgentRow> | null;
       readonly found: ReadonlyArray<string>;
-      readonly models: ReadonlyArray<ModelRow>;
+      readonly models: ReadonlyArray<ModelRow> | null;
       readonly options: ReadonlyArray<ModelOption>;
-      readonly keys: ReadonlyArray<KeyRow>;
+      readonly keys: ReadonlyArray<KeyRow> | null;
       readonly modelsBusy: boolean;
       readonly failed: Slip | null;
+      readonly checking: boolean;
+      readonly away: string | null;
     };
 
 const standingOf = ({ found }: ProviderState): AgentStanding => {
@@ -196,10 +233,11 @@ const agentCaption = (state: ProviderState, name: string): string => {
   return `${who} · ${models} ${models === 1 ? 'model' : 'models'}`;
 };
 
-const modelInfoOf = (setup: Setup, choice: ModelChoice) => {
-  const state = setup.providers.find(
-    ({ provider }) => provider === choice.provider,
-  );
+const modelInfoOf = (
+  providers: ReadonlyArray<ProviderState>,
+  choice: ModelChoice,
+) => {
+  const state = providers.find(({ provider }) => provider === choice.provider);
   return state?.found._tag === 'Installed'
     ? state.found.models.find(({ id }) => id === choice.model)
     : undefined;
@@ -221,11 +259,14 @@ const EFFORT_TITLE: Record<Effort, string> = {
   max: 'Most',
 };
 
-export const isOnFor = (setup: Setup, provider: Provider) =>
-  setup.providers.some((state) => state.provider === provider && state.on);
+const isOnFor = (providers: ReadonlyArray<ProviderState>, provider: Provider) =>
+  providers.some((state) => state.provider === provider && state.on);
 
-export const shownModelsOf = (setup: Setup): ReadonlyArray<ModelChoice> =>
-  setup.models.filter((choice) => isOnFor(setup, choice.provider));
+const shownModelsOf = (
+  providers: ReadonlyArray<ProviderState>,
+  models: ReadonlyArray<ModelChoice>,
+): ReadonlyArray<ModelChoice> =>
+  models.filter((choice) => isOnFor(providers, choice.provider));
 
 const defaultEffort = (efforts: ReadonlyArray<Effort>): Effort | undefined =>
   efforts.includes('medium') ? 'medium' : efforts[0];
@@ -257,8 +298,11 @@ const modelRowOf = (
   efforts: effortsOf(choice, info?.efforts ?? []),
 });
 
-const optionsOf = (setup: Setup): ReadonlyArray<ModelOption> =>
-  setup.providers
+const optionsOf = (
+  providers: ReadonlyArray<ProviderState>,
+  models: ReadonlyArray<ModelChoice>,
+): ReadonlyArray<ModelOption> =>
+  providers
     .filter((state) => state.on && isSignedIn(state))
     .flatMap((state) =>
       state.found._tag === 'Installed'
@@ -277,58 +321,89 @@ const optionsOf = (setup: Setup): ReadonlyArray<ModelOption> =>
           })
         : [],
     )
-    .filter(
-      ({ choice }) => !setup.models.some((each) => sameModel(each, choice)),
-    );
+    .filter(({ choice }) => !models.some((each) => sameModel(each, choice)));
 
-export const pageOf = ({ model, props }: Self): ComputerPage => {
+const keyRowOf = (key: KeyInfo, busy: ReadonlySet<string>): KeyRow => ({
+  name: key.name,
+  title: keyTitleOf(key.name),
+  last4: key.last4,
+  checked: key.checked,
+  caption: `•••• ${key.last4} · ${CHECKED[key.checked]}`,
+  busy: busy.has(`key/${key.name}`),
+});
+
+const agentRowOf = (
+  state: ProviderState,
+  name: string,
+  busy: ReadonlySet<string>,
+): AgentRow => {
+  const standing = standingOf(state);
+  return {
+    provider: state.provider,
+    title: TITLES[state.provider],
+    on: state.on,
+    standing,
+    caption: agentCaption(state, name),
+    hint: hintOf(state.provider, standing, name),
+    busy: busy.has(`agent/${state.provider}`),
+  };
+};
+
+export const pageOf = ({ model, props, data }: Self): ComputerPage => {
   const { computer } = props;
   if (computer === null) return { _tag: 'Gone' };
   const { name } = computer;
-  const { reading } = model;
-  if (reading._tag === 'Ready') {
-    const busy = new Set(model.busy);
+  const results: ReadonlyArray<Asked<unknown>> = [
+    data.providers.value,
+    data.models.value,
+    data.keys.value,
+  ];
+  const providers = valueOf(data.providers.value);
+  const models = valueOf(data.models.value);
+  const keys = valueOf(data.keys.value);
+  if (!computer.online && providers === null) return { _tag: 'Offline', name };
+  const unreached = results.flatMap((result) => unreachedOf(result) ?? []);
+  if (unreached.some(({ tooOld }) => tooOld)) return { _tag: 'TooOld', name };
+  const lost = results.find(
+    (result) => result._tag === 'Failure' && result.value === null,
+  );
+  if (lost !== undefined)
     return {
-      _tag: 'Ready',
+      _tag: 'Unreachable',
       name,
-      agents: reading.providers.map((state) => {
-        const standing = standingOf(state);
-        return {
-          provider: state.provider,
-          title: TITLES[state.provider],
-          on: state.on,
-          standing,
-          caption: agentCaption(state, name),
-          hint: hintOf(state.provider, standing, name),
-          busy: busy.has(`agent/${state.provider}`),
-        };
-      }),
-      found: model.found ? foundOffOf(reading).map((each) => TITLES[each]) : [],
-      models: shownModelsOf(reading).map((choice) =>
-        modelRowOf(choice, modelInfoOf(reading, choice)),
-      ),
-      options: optionsOf(reading),
-      keys: reading.keys.map((key) => ({
-        name: key.name,
-        title: keyTitleOf(key.name),
-        last4: key.last4,
-        checked: key.checked,
-        caption: `•••• ${key.last4} · ${CHECKED[key.checked]}`,
-        busy: busy.has(`key/${key.name}`),
-      })),
-      modelsBusy: busy.has('models'),
-      failed: model.failed,
+      why: unreachedOf(lost)?.why ?? '',
     };
-  }
-  if (!computer.online) return { _tag: 'Offline', name };
-  switch (reading._tag) {
-    case 'Loading':
-      return { _tag: 'Loading', name };
-    case 'TooOld':
-      return { _tag: 'TooOld', name };
-    case 'Unreachable':
-      return { _tag: 'Unreachable', name, why: reading.why };
-  }
+  const busy = new Set(model.busy);
+  const said = 'This is what it said last.';
+  return {
+    _tag: 'Ready',
+    name,
+    agents:
+      providers === null
+        ? null
+        : providers.map((state) => agentRowOf(state, name, busy)),
+    found:
+      model.found && providers !== null
+        ? foundOffOf(providers).map((each) => TITLES[each])
+        : [],
+    models:
+      providers === null || models === null
+        ? null
+        : shownModelsOf(providers, models).map((choice) =>
+            modelRowOf(choice, modelInfoOf(providers, choice)),
+          ),
+    options:
+      providers === null || models === null ? [] : optionsOf(providers, models),
+    keys: keys === null ? null : keys.map((key) => keyRowOf(key, busy)),
+    modelsBusy: busy.has('models'),
+    failed: model.failed,
+    checking: results.some(isFetching),
+    away: !computer.online
+      ? `${name} is offline. ${said}`
+      : unreached.length > 0
+        ? `Couldn’t reach ${name}. ${said}`
+        : null,
+  };
 };
 
 export const appsOf = ({ props }: Self): ReadonlyArray<AppRow> =>
@@ -362,22 +437,18 @@ export const withoutModel = (
   models.filter((each) => !sameModel(each, removed));
 
 export const sortedModels = (
-  setup: Setup,
+  models: ReadonlyArray<ModelChoice>,
   order: ReadonlyArray<ModelChoice>,
 ): ReadonlyArray<ModelChoice> => [
   ...order,
-  ...setup.models.filter(
-    (each) => !order.some((sorted) => sameModel(sorted, each)),
-  ),
+  ...models.filter((each) => !order.some((sorted) => sameModel(sorted, each))),
 ];
 
 export const withTurned = (
-  setup: Setup,
+  providers: ReadonlyArray<ProviderState>,
   turns: ReadonlyArray<{ readonly provider: Provider; readonly on: boolean }>,
-): Setup => ({
-  ...setup,
-  providers: setup.providers.map((state) => {
+): ReadonlyArray<ProviderState> =>
+  providers.map((state) => {
     const turn = turns.find(({ provider }) => provider === state.provider);
     return turn === undefined ? state : { ...state, on: turn.on };
-  }),
-});
+  });

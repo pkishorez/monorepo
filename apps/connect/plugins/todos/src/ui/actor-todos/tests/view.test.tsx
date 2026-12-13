@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
 import { Transports } from '@kestack/connect-plugin/ui';
 import { TodosPlugin } from '../../../plugin.ts';
-import todosServer from '../../../server.ts';
+import todosServer from '../../../server/index.ts';
 import page from '../../index.tsx';
 
 const scope = Effect.runSync(Scope.make());

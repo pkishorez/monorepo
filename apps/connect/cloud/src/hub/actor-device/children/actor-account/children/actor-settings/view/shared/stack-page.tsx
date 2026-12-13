@@ -1,4 +1,3 @@
-import { ChevronLeftIcon } from 'lucide-react';
 import { animate, motion } from 'motion/react';
 import {
   createContext,
@@ -14,8 +13,7 @@ import {
   GestureZone,
   useBackSwipe,
 } from '@kestack/use-gesture';
-import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { PlaceHeader } from './place-header.tsx';
 
 const COMES = { type: 'spring', visualDuration: 0.22, bounce: 0 } as const;
 
@@ -97,18 +95,10 @@ function Sliding({
       style={{ x }}
       className="flex h-full flex-col bg-background outline-none"
     >
-      <Header>
-        <Button
-          variant="ghost"
-          flush="start"
-          onClick={() => leave.current()}
-          aria-label={`Back to ${back}`}
-        >
-          <ChevronLeftIcon aria-hidden />
-          {back}
-        </Button>
-        <HeaderTitle>{title}</HeaderTitle>
-      </Header>
+      <PlaceHeader
+        title={title}
+        back={{ label: back, onBack: () => leave.current() }}
+      />
       <div
         className={
           scroll

@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { SharedLink } from '@kestack/connect-protocol/frame';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
 import { Frames } from '../../../../../../../services/frames/contract/index.ts';
 import { Pages } from '../../../../../../../services/pages/contract/index.ts';
@@ -23,6 +24,7 @@ export const PluginTabShape = Actor.define('PluginTab', {
     title: Schema.String,
     chat: Schema.NullOr(Schema.String),
     standing: Standing,
+    links: Schema.Array(SharedLink),
     places: Schema.Array(
       Schema.Struct({
         id: Schema.String,
@@ -37,6 +39,8 @@ export const PluginTabShape = Actor.define('PluginTab', {
   model: Schema.Struct({
     plugin: Schema.String,
     account: Schema.String,
+    local: Schema.Boolean,
+    tries: Schema.Finite,
     reloading: Schema.Boolean,
     refused: Schema.NullOr(Schema.String),
   }),
@@ -51,8 +55,8 @@ export const PluginTabShape = Actor.define('PluginTab', {
   },
   message: {
     Found: { url: Schema.NullOr(Schema.String), local: Schema.Boolean },
-    Installed: { url: Schema.String },
-    InstallFailed: { why: Schema.String },
+    PageKept: { url: Schema.String },
+    PageMissing: { why: Schema.String },
     Reframed: { url: Schema.String },
     Loaded: {},
     PageOpening: {},
@@ -60,6 +64,7 @@ export const PluginTabShape = Actor.define('PluginTab', {
     PageFailed: { why: Schema.String },
     PageFills: { fills: Schema.Boolean },
     PageAskedSettings: {},
+    PageTookLink: { id: Schema.String },
     Retried: Schema.Struct({}).annotate({
       description:
         'Open the app’s page again after it could not open, downloading it again on the phone when it never downloaded',
@@ -77,5 +82,6 @@ export const PluginTabShape = Actor.define('PluginTab', {
     ComputersChosen: {},
     Filled: { fills: Schema.Boolean },
     SettingsAsked: {},
+    LinkTaken: { id: Schema.String },
   },
 });

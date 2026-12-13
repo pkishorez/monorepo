@@ -10,6 +10,11 @@ import {
   phoneStories,
   slowDoorStories,
 } from '../children/actor-account/stories/index.ts';
+import {
+  browserStories as hubInBrowserStories,
+  newerStories as newerHubStories,
+  phoneStories as hubOnPhoneStories,
+} from '../children/actor-hub-update/stories/index.ts';
 import { Device } from '../index.ts';
 import type { Failure, Who } from '../logic/shared/index.ts';
 
@@ -590,4 +595,19 @@ export const stories = [
       ],
     },
   ),
+  story('Opens Connect in a browser, which keeps the Hub up to date', {
+    next: [story.child('update', hubInBrowserStories)],
+  }),
+  story('Opens Connect in the phone app', {
+    steps: [Story.control('versions', 'RunHubOnPhone', {})],
+    next: [story.child('update', hubOnPhoneStories)],
+  }),
+  story('Opens Connect in the phone app while a newer Hub is out', {
+    steps: [
+      Story.control('versions', 'RunHubOnPhone', {}),
+      Story.control('versions', 'ServeNewerHub', {}),
+      Story.control('versions', 'SetHubInstall', { install: 'slow' }),
+    ],
+    next: [story.child('update', newerHubStories)],
+  }),
 ];

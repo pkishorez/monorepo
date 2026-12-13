@@ -1,5 +1,4 @@
 import {
-  type Duration,
   Effect,
   Layer,
   Option,
@@ -12,7 +11,13 @@ import { Bundle } from '@kestack/connect-protocol/forward';
 import { HUB_BUNDLE_PATH, HUB_PAGE } from '@kestack/connect-protocol/frame';
 import type { Local } from '@kestack/plugin-local-pages';
 import { Place } from '../../place/contract/index.ts';
-import { type Build, type Seen, Versions } from '../contract/index.ts';
+import {
+  type Build,
+  HubRefused,
+  type Pace,
+  type Seen,
+  Versions,
+} from '../contract/index.ts';
 import { type Reported, reported } from './report.tsx';
 
 export { PwaReport } from './report.tsx';
@@ -22,6 +27,8 @@ const VERSION_PATH = '/rpc/version';
 const CHECK_EVERY = '1 minute';
 
 const FIRST_CHECK_AFTER = '10 seconds';
+
+const INSTALL_WITHIN = '2 minutes';
 
 const LiveVersion = Schema.Struct({
   build: Schema.optionalKey(Schema.NullOr(Schema.String)),
@@ -56,6 +63,16 @@ const isNewer = (running: Build, found: Build | null) =>
 const sameSeen = (one: Seen, other: Seen) =>
   JSON.stringify(one) === JSON.stringify(other);
 
+const NOT_ON_PHONE = 'This Hub runs in a browser, which updates it.';
+
+const PACE: Pace = {
+  firstCheckAfter: FIRST_CHECK_AFTER,
+  checkEvery: CHECK_EVERY,
+  installWithin: INSTALL_WITHIN,
+};
+
+const NO_BUILD: Build = { id: null, commit: null, at: null };
+
 const inBrowser = Versions.of({
   seen: Stream.zipLatest(
     SubscriptionRef.changes(reported).pipe(
@@ -76,6 +93,14 @@ const inBrowser = Versions.of({
     })),
     Stream.changesWith(sameSeen),
   ),
+  onPhone: Effect.succeed(false),
+  pace: PACE,
+  running: Effect.succeed(NO_BUILD),
+  live,
+  install: Effect.fail(new HubRefused({ why: NOT_ON_PHONE })),
+  hidden: Effect.never,
+  useHub: Effect.fail(new HubRefused({ why: NOT_ON_PHONE })),
+  show: () => Effect.void,
 });
 
 const decodeBundle = Schema.decodeUnknownOption(Bundle);
@@ -114,72 +139,36 @@ const hidden = Effect.callback<void>((resume) => {
   );
 });
 
-export const onPhone = (
-  connect: string,
-  local: Local,
-  firstCheckAfter: Duration.Input = 0,
-) =>
+export const onPhone = (connect: string, local: Local, pace: Pace) =>
   Effect.gen(function* () {
     const pages = yield* local.list.pipe(Effect.orElseSucceed(() => []));
     const hub = pages.find(({ name }) => name === HUB_PAGE);
     const running: Build =
-      hub === undefined
-        ? { id: null, commit: null, at: null }
-        : bundled(hub.version, hub.installedAt);
-    const seen = yield* SubscriptionRef.make<Seen>({
+      hub === undefined ? NO_BUILD : bundled(hub.version, hub.installedAt);
+    const shown = yield* SubscriptionRef.make<Seen>({
       running,
       live: null,
       update: 'Ready',
     });
     const manifestUrl = `${connect}${HUB_BUNDLE_PATH}`;
-    const look = Effect.gen(function* () {
-      const found = yield* bundleAt(manifestUrl);
-      const now = yield* SubscriptionRef.updateAndGet(seen, (was) => ({
-        ...was,
-        live: found,
-      }));
-      if (found === null || found.id === running.id || now.update !== 'Ready')
-        return;
-      yield* SubscriptionRef.update(seen, (was) => ({
-        ...was,
-        update: 'Installing' as const,
-      }));
-      const installed = yield* Effect.result(
-        local.install({ name: HUB_PAGE, manifestUrl }),
-      );
-      const ready =
-        installed._tag === 'Success' &&
-        installed.success.version !== running.id;
-      yield* SubscriptionRef.update(seen, (was) => ({
-        ...was,
-        update: ready ? ('UpdateReady' as const) : ('Ready' as const),
-      }));
-    });
-    const reload = SubscriptionRef.changes(seen).pipe(
-      Stream.filter(({ update }) => update === 'UpdateReady'),
-      Stream.take(1),
-      Stream.runForEach(() =>
-        hidden.pipe(
-          Effect.andThen(
-            SubscriptionRef.update(seen, (was) => ({
-              ...was,
-              update: 'Updating' as const,
-            })),
-          ),
-          Effect.andThen(local.useHub(HUB_PAGE)),
-          Effect.ignore,
-        ),
-      ),
-    );
-    yield* Effect.forkScoped(
-      look.pipe(
-        Effect.repeat(Schedule.spaced(CHECK_EVERY)),
-        Effect.delay(firstCheckAfter),
-      ),
-    );
-    yield* Effect.forkScoped(reload);
     return Versions.of({
-      seen: SubscriptionRef.changes(seen).pipe(Stream.changesWith(sameSeen)),
+      seen: SubscriptionRef.changes(shown).pipe(Stream.changesWith(sameSeen)),
+      onPhone: Effect.succeed(true),
+      pace,
+      running: Effect.succeed(running),
+      live: bundleAt(manifestUrl),
+      install: local.install({ name: HUB_PAGE, manifestUrl }).pipe(
+        Effect.map(({ version, installedAt }) => bundled(version, installedAt)),
+        Effect.mapError((error) => new HubRefused({ why: error.message })),
+      ),
+      hidden,
+      useHub: local
+        .useHub(HUB_PAGE)
+        .pipe(
+          Effect.mapError((error) => new HubRefused({ why: error.message })),
+        ),
+      show: (seen) =>
+        Stream.runForEach(seen, (now) => SubscriptionRef.set(shown, now)),
     });
   });
 
@@ -187,8 +176,6 @@ export const versionsLayer = Layer.effect(
   Versions,
   Effect.gen(function* () {
     const { phone, connect } = yield* Place;
-    return phone === null
-      ? inBrowser
-      : yield* onPhone(connect, phone, FIRST_CHECK_AFTER);
+    return phone === null ? inBrowser : yield* onPhone(connect, phone, PACE);
   }),
 );

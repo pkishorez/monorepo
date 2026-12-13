@@ -48,9 +48,13 @@ import { agents } from '../../cli/src/services/agents/fake/index.ts';
 import { layer as chatsLayer } from '../../cli/src/services/chats/real/index.ts';
 import { Cloudflared } from '../../cli/src/services/cloudflared/contract/index.ts';
 import { Control } from '../../cli/src/services/control/contract/index.ts';
+import { hold } from '../../cli/src/services/control/real/index.ts';
+import { layer as locksLayer } from '../../cli/src/services/locks/real/index.ts';
 import { layer as computerLayer } from '../../cli/src/services/computer/real/index.ts';
 import { layer as doorLayer } from '../../cli/src/services/door/real/index.ts';
 import { layer as heartbeatLayer } from '../../cli/src/services/heartbeat/real/index.ts';
+import { Live } from '../../cli/src/services/live/contract/index.ts';
+import { make as makeLive } from '../../cli/src/services/live/real/index.ts';
 import {
   layer as releasesLayer,
   type ReleasesOptions,
@@ -323,11 +327,25 @@ export const makeWorld = async (
     const scripted = Layer.unwrap(
       Effect.map(SubscriptionRef.make(agents.initial), agents.layer),
     );
+    const live = Effect.runSync(makeLive);
+    const scope = Effect.runSync(Scope.make());
+    scopes.push(scope);
+    const held = await Effect.runPromise(
+      Scope.provide(
+        hold(own.sockets.control, computerName).pipe(
+          Effect.provide(locksLayer),
+        ),
+        scope,
+      ),
+    );
+    if (held._tag !== 'Held')
+      throw new Error(`${computerName} is already running here`);
     const agentLayer = Layer.mergeAll(
       scripted,
       chatsLayer({ plugins: own.plugins }),
       doorLayer,
       targetLayer({ cloud: cloud.url }),
+      Layer.succeed(Live, live),
     ).pipe(
       Layer.provideMerge(secretsLayer({ db: join(own.home, 'secrets.db') })),
     );
@@ -346,7 +364,7 @@ export const makeWorld = async (
             : Promise.reject(new Error('no network in tests')),
         ...releasing,
       }),
-      Layer.succeed(Control, Control.of({ answer: () => Effect.void })),
+      Layer.succeed(Control, held.control),
       Layer.succeed(
         Cloudflared,
         Cloudflared.of({
@@ -376,10 +394,17 @@ export const makeWorld = async (
         computerSocket: own.sockets.computer,
       },
     };
-    const scope = Effect.runSync(Scope.make());
-    scopes.push(scope);
-    await Effect.runPromise(
+    const running = await Effect.runPromise(
       Scope.provide(Runtime.scoped(Cli, { input, layer }), scope),
+    );
+    await Effect.runPromise(
+      live.reach({
+        chats: () => {
+          const root = running.root;
+          return root._tag === 'SignedIn' ? root.children.chats : undefined;
+        },
+        changes: running.changes,
+      }),
     );
     return {
       own,

@@ -13,12 +13,13 @@ import {
 } from '../../../server/rpc/chats/contract/index.js';
 import type { Agents } from '../../agents/contract/index.js';
 import type { Chats } from '../../chats/contract/index.js';
+import type { Live } from '../../live/contract/index.js';
 import type { Secrets } from '../../secrets/contract/index.js';
 import type { Store } from '../../store/contract/index.js';
 import { agentsHandlers } from './agents.js';
 import { chatsHandlers } from './chats.js';
 
-export type Answered = Agents | Chats | Secrets | Store;
+export type Answered = Agents | Chats | Live | Secrets | Store;
 
 export type Forwarded = (request: Request) => Promise<Response>;
 

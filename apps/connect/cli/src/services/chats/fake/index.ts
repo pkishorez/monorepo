@@ -1,31 +1,30 @@
-import {
-  Effect,
-  Layer,
-  PubSub,
-  Queue,
-  Schema,
-  Stream,
-  SubscriptionRef,
-} from 'effect';
+import { Effect, Layer, PubSub, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import type { Attention, ChatInfo } from '@kestack/connect-protocol/agent';
+import type { ChatInfo } from '@kestack/connect-protocol/agent';
 import {
+  endsAfter,
   projector,
   type Row,
-  TURN_ENDS,
 } from '../../../server/rpc/chats/contract/index.js';
 import {
   Chats,
   ChatsFailed,
   type KeptApproval,
   type KeptChat,
-  type OfKept,
 } from '../contract/index.js';
+
+const CutShort = Schema.Struct({
+  plugin: Schema.String,
+  chat: Schema.String,
+  text: Schema.NullOr(Schema.String),
+});
 
 export const ChatsState = Schema.Struct({
   chats: Schema.Finite,
   events: Schema.Finite,
   learnings: Schema.Record(Schema.String, Schema.String),
+  slow: Schema.Boolean,
+  cutShort: Schema.Array(CutShort),
 });
 
 const keyOf = (plugin: string, chat: string) => `${plugin}/${chat}`;
@@ -43,25 +42,36 @@ const infoOf = (chat: KeptChat): ChatInfo => ({
   tokens: chat.tokens,
 });
 
-const attentionOf = (chat: KeptChat): Attention | null =>
-  chat.status === 'waiting' ||
-  ((chat.status === 'done' || chat.status === 'failed') && chat.unseen)
-    ? {
-        plugin: chat.plugin,
-        computer: chat.computer,
-        chat: chat.id,
-        why: chat.status === 'waiting' ? 'waiting' : 'ended',
-        at: chat.updatedAt,
-      }
-    : null;
+const cutShortOf = (left: typeof CutShort.Type): KeptChat => ({
+  id: left.chat,
+  plugin: left.plugin,
+  computer: 'computer-1',
+  target: 'computer-1',
+  model: { provider: 'claude', model: 'claude-small' },
+  session: null,
+  title: left.text,
+  status: 'running',
+  startedAt: 1,
+  updatedAt: 1,
+  tokens: { input: 0, output: 0 },
+  next: left.text,
+  unseen: false,
+  events: 0,
+  skill: null,
+});
 
 const missing = (chat: string) =>
   new ChatsFailed({ message: `No Chat ${chat}` });
 
+const setSlow = (slow: boolean) =>
+  Fake.control(ChatsState, Schema.Struct({}), (_, state) =>
+    SubscriptionRef.update(state, (now) => ({ ...now, slow })),
+  );
+
 export const chats = Fake.make({
   name: 'chats',
   state: ChatsState,
-  initial: { chats: 0, events: 0, learnings: {} },
+  initial: { chats: 0, events: 0, learnings: {}, slow: false, cutShort: [] },
   controls: {
     LearningsWritten: Fake.control(
       ChatsState,
@@ -72,6 +82,14 @@ export const chats = Fake.make({
           learnings: { ...now.learnings, [plugin]: text },
         })),
     ),
+    DiskSlowed: setSlow(true),
+    DiskAnswered: setSlow(false),
+    TurnCutShort: Fake.control(ChatsState, CutShort, (left, state) =>
+      SubscriptionRef.update(state, (now) => ({
+        ...now,
+        cutShort: [...now.cutShort, left],
+      })),
+    ),
   },
   layer: (state) =>
     Layer.effect(
@@ -80,57 +98,74 @@ export const chats = Fake.make({
         const kept = new Map<string, KeptChat>();
         const rows = new Map<string, Array<Row>>();
         const approvals = new Map<string, Array<KeptApproval>>();
-        const followers = new Map<string, number>();
-        const cancels = new Map<string, Effect.Effect<void>>();
-        const credentials = new Map<string, string>();
         const appended = yield* PubSub.unbounded<{
           readonly key: string;
           readonly row: Row;
           readonly seq: number;
         }>();
-        const asks = yield* Queue.unbounded<OfKept>();
-        const attention = yield* SubscriptionRef.make<
-          ReadonlyMap<string, Attention>
-        >(new Map());
         let clock = 0;
-        const noted = (chat: KeptChat) =>
-          SubscriptionRef.update(attention, (held) => {
-            const next = new Map(held);
-            const seen = attentionOf(chat);
-            if (seen === null) next.delete(keyOf(chat.plugin, chat.id));
-            else next.set(keyOf(chat.plugin, chat.id), seen);
-            return next;
-          });
+        const answering = SubscriptionRef.changes(state).pipe(
+          Stream.filter((now) => !now.slow),
+          Stream.runHead,
+          Effect.asVoid,
+        );
+        const seeded = Effect.map(SubscriptionRef.get(state), (now) => {
+          for (const left of now.cutShort)
+            if (!kept.has(keyOf(left.plugin, left.chat)))
+              kept.set(keyOf(left.plugin, left.chat), cutShortOf(left));
+        });
         const chatNow = (plugin: string, chat: string) =>
-          Effect.sync(() => kept.get(keyOf(plugin, chat)) ?? null);
-        const edit: Chats['Service']['edit'] = (plugin, chat, change) =>
-          Effect.gen(function* () {
-            const held = kept.get(keyOf(plugin, chat));
-            if (held === undefined) return yield* missing(chat);
-            const asked = typeof change === 'function' ? change(held) : change;
-            const ends = asked.status === 'done' || asked.status === 'failed';
-            const next: KeptChat = {
-              ...held,
-              ...asked,
-              ...(ends && asked.unseen === undefined
-                ? { unseen: (followers.get(keyOf(plugin, chat)) ?? 0) === 0 }
-                : {}),
-              updatedAt: asked.updatedAt ?? ++clock,
-            };
-            kept.set(keyOf(plugin, chat), next);
-            if (ends) credentials.delete(keyOf(plugin, chat));
-            yield* noted(next);
-            return next;
-          });
+          Effect.andThen(
+            seeded,
+            Effect.sync(() => kept.get(keyOf(plugin, chat)) ?? null),
+          );
         return Chats.of({
           list: (plugin) =>
-            Effect.sync(() =>
-              [...kept.values()]
-                .filter((chat) => chat.plugin === plugin)
-                .sort((a, b) => b.startedAt - a.startedAt)
-                .map(infoOf),
+            Effect.andThen(
+              seeded,
+              Effect.sync(() =>
+                [...kept.values()]
+                  .filter((chat) => chat.plugin === plugin)
+                  .sort((a, b) => b.startedAt - a.startedAt)
+                  .map(infoOf),
+              ),
             ),
-          chat: chatNow,
+          kept: Effect.andThen(
+            answering,
+            Effect.andThen(
+              seeded,
+              Effect.sync(() => [...kept.values()]),
+            ),
+          ),
+          chat: (plugin, chat) =>
+            Effect.andThen(answering, chatNow(plugin, chat)),
+          approvals: (plugin, chat) =>
+            Effect.sync(() => [...(approvals.get(keyOf(plugin, chat)) ?? [])]),
+          events: (plugin, chat, { from, ends }) =>
+            Stream.unwrap(
+              Effect.gen(function* () {
+                const key = keyOf(plugin, chat);
+                const live = yield* PubSub.subscribe(appended);
+                if ((yield* chatNow(plugin, chat)) === null)
+                  return Stream.fail(missing(chat));
+                const project = projector();
+                const stored = (rows.get(key) ?? []).slice(from);
+                const last = from + stored.length - 1;
+                return endsAfter(ends)(
+                  Stream.concat(
+                    Stream.fromIterable(stored.flatMap(project)),
+                    Stream.fromSubscription(live).pipe(
+                      Stream.filter(
+                        (item) => item.key === key && item.seq > last,
+                      ),
+                      Stream.flatMap((item) =>
+                        Stream.fromIterable(project(item.row)),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
           create: (chat) =>
             Effect.gen(function* () {
               kept.set(keyOf(chat.plugin, chat.id), chat);
@@ -138,114 +173,50 @@ export const chats = Fake.make({
                 ...now,
                 chats: now.chats + 1,
               }));
-              yield* noted(chat);
             }),
-          edit,
-          append: (plugin, chat, stored) =>
+          write: (plugin, chat, writes) =>
             Effect.gen(function* () {
               const key = keyOf(plugin, chat);
-              const held = kept.get(key);
+              const held = (yield* chatNow(plugin, chat)) ?? undefined;
               if (held === undefined) return yield* missing(chat);
+              let next = held;
               const list = rows.get(key) ?? [];
-              const row: Row = {
-                id: String(list.length).padStart(9, '0'),
-                at: stored.kind === 'agent' ? stored.entry.at : stored.event.at,
-                kind: stored.kind,
-                data: JSON.stringify(
-                  stored.kind === 'agent' ? stored.entry : stored.event,
-                ),
-              };
-              list.push(row);
+              const published: Array<{ row: Row; seq: number }> = [];
+              for (const each of writes) {
+                if (each._tag === 'Row')
+                  next = {
+                    ...next,
+                    ...each.edit,
+                    updatedAt: each.edit.updatedAt ?? ++clock,
+                  };
+                else if (each._tag === 'Approval') {
+                  const approval = { ...each.approval, chat };
+                  approvals.set(
+                    key,
+                    [
+                      ...(approvals.get(key) ?? []).filter(
+                        (kept) => kept.id !== approval.id,
+                      ),
+                      approval,
+                    ].sort((a, b) => a.askedAt - b.askedAt),
+                  );
+                } else {
+                  const row: Row = {
+                    id: String(list.length).padStart(9, '0'),
+                    ...each.event,
+                  };
+                  list.push(row);
+                  published.push({ row, seq: list.length - 1 });
+                }
+              }
               rows.set(key, list);
-              kept.set(key, { ...held, events: list.length });
+              kept.set(key, { ...next, events: list.length });
               yield* SubscriptionRef.update(state, (now) => ({
                 ...now,
-                events: now.events + 1,
+                events: now.events + published.length,
               }));
-              yield* PubSub.publish(appended, {
-                key,
-                row,
-                seq: list.length - 1,
-              });
-            }),
-          events: (plugin, chat, { from, untilTurnEnds }) =>
-            Stream.unwrap(
-              Effect.gen(function* () {
-                const key = keyOf(plugin, chat);
-                followers.set(key, (followers.get(key) ?? 0) + 1);
-                yield* Effect.addFinalizer(() =>
-                  Effect.sync(() =>
-                    followers.set(
-                      key,
-                      Math.max((followers.get(key) ?? 1) - 1, 0),
-                    ),
-                  ),
-                );
-                const live = yield* PubSub.subscribe(appended);
-                const held = kept.get(key);
-                if (held === undefined) return Stream.fail(missing(chat));
-                if (from === 0 && held.unseen)
-                  yield* edit(plugin, chat, {
-                    unseen: false,
-                    updatedAt: held.updatedAt,
-                  });
-                const project = projector();
-                const stored = (rows.get(key) ?? []).slice(from);
-                const last = from + stored.length - 1;
-                const all = Stream.concat(
-                  Stream.fromIterable(stored.flatMap(project)),
-                  Stream.fromSubscription(live).pipe(
-                    Stream.filter(
-                      (item) => item.key === key && item.seq > last,
-                    ),
-                    Stream.flatMap((item) =>
-                      Stream.fromIterable(project(item.row)),
-                    ),
-                  ),
-                );
-                return untilTurnEnds
-                  ? all.pipe(
-                      Stream.takeUntil((event) => TURN_ENDS.has(event._tag)),
-                    )
-                  : all;
-              }),
-            ),
-          approvals: (plugin, chat) =>
-            Effect.sync(() => [...(approvals.get(keyOf(plugin, chat)) ?? [])]),
-          putApproval: (plugin, approval) =>
-            Effect.sync(() => {
-              const key = keyOf(plugin, approval.chat);
-              const list = (approvals.get(key) ?? []).filter(
-                (each) => each.id !== approval.id,
-              );
-              approvals.set(
-                key,
-                [...list, approval].sort((a, b) => a.askedAt - b.askedAt),
-              );
-            }),
-          answer: (plugin, { chat, approval, approve, at }) =>
-            Effect.gen(function* () {
-              const key = keyOf(plugin, chat);
-              const list = approvals.get(key) ?? [];
-              const held = list.find((each) => each.id === approval);
-              if (held === undefined)
-                return yield* new ChatsFailed({
-                  message: `This Chat holds no call ${approval}`,
-                });
-              if (held.state !== 'waiting')
-                return yield* new ChatsFailed({
-                  message: `That call was already ${held.state}`,
-                });
-              const answered: KeptApproval = {
-                ...held,
-                state: approve ? 'approved' : 'declined',
-                answeredAt: at,
-              };
-              approvals.set(
-                key,
-                list.map((each) => (each.id === approval ? answered : each)),
-              );
-              return answered;
+              for (const { row, seq } of published)
+                yield* PubSub.publish(appended, { key, row, seq });
             }),
           learnings: (plugin) =>
             Effect.map(
@@ -263,34 +234,7 @@ export const chats = Fake.make({
           skill: (plugin) =>
             Effect.succeed(`# ${plugin}\n\nA fake app for agents to try.`),
           work: (plugin) =>
-            Effect.succeed(`/fake/plugins/${plugin}/agent/work`),
-          ask: (plugin, chat) =>
-            Effect.asVoid(Queue.offer(asks, { plugin, chat })),
-          asked: Stream.fromQueue(asks),
-          keepCredential: (plugin, chat, credential) =>
-            Effect.sync(() => {
-              credentials.set(keyOf(plugin, chat), credential);
-            }),
-          credential: (plugin, chat) =>
-            Effect.sync(() => credentials.get(keyOf(plugin, chat)) ?? null),
-          running: (plugin, chat, cancel) =>
-            Effect.acquireRelease(
-              Effect.sync(() => cancels.set(keyOf(plugin, chat), cancel)),
-              () => Effect.sync(() => cancels.delete(keyOf(plugin, chat))),
-            ).pipe(Effect.asVoid),
-          cancel: (plugin, chat) =>
-            Effect.suspend(() => {
-              const cancel = cancels.get(keyOf(plugin, chat));
-              return cancel === undefined
-                ? Effect.succeed(false)
-                : Effect.as(cancel, true);
-            }),
-          attention: SubscriptionRef.changes(attention).pipe(
-            Stream.map((held) =>
-              [...held.values()].sort((a, b) => b.at - a.at),
-            ),
-          ),
-          recover: Effect.succeed([]),
+            Effect.as(answering, `/fake/plugins/${plugin}/agent/work`),
         });
       }),
     ),

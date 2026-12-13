@@ -10,7 +10,13 @@ afterEach(() => vi.unstubAllGlobals());
 
 const CONNECT = 'https://connect.kishore.test';
 
-it('installs the Hub the deploy serves beside the one it runs, then moves into it once the app is in the background', async () => {
+const PACE = {
+  firstCheckAfter: 0,
+  checkEvery: '1 minute',
+  installWithin: '1 second',
+} as const;
+
+it('reads the Hub the phone runs and the one the deploy serves, installs it and moves into it, and shows only what it is told', async () => {
   const installs: Array<string> = [];
   const used: Array<string> = [];
   vi.stubGlobal('document', {
@@ -49,18 +55,26 @@ it('installs the Hub the deploy serves beside the one it runs, then moves into i
     resetHub: Effect.void,
     shown: Effect.void,
   } satisfies Local;
-  const seen = await Effect.gen(function* () {
-    const versions: Versions['Service'] = yield* onPhone(CONNECT, local);
-    const all = yield* versions.seen.pipe(
-      Stream.takeUntil(({ update }) => update === 'Updating'),
+  const result = await Effect.gen(function* () {
+    const versions: Versions['Service'] = yield* onPhone(CONNECT, local, PACE);
+    const running = yield* versions.running;
+    const live = yield* versions.live;
+    const installed = yield* versions.install;
+    yield* versions.hidden;
+    yield* versions.useHub;
+    yield* versions.show(
+      Stream.make({ running, live, update: 'UpdateReady' as const }),
+    );
+    const [shown] = yield* versions.seen.pipe(
+      Stream.take(1),
       Stream.runCollect,
     );
-    yield* Effect.promise(() =>
-      vi.waitFor(() => expect(used).toEqual(['connect'])),
-    );
-    return all;
+    return { running, live, installed, shown };
   }).pipe(Effect.scoped, Effect.runPromise);
-  expect([...seen].map(({ update }) => update)).toContain('UpdateReady');
+  expect(result.running.id).toBe('a1a1a1a1a1');
+  expect(result.live?.id).toBe('b2b2b2b2b2');
+  expect(result.installed.id).toBe('b2b2b2b2b2');
+  expect(result.shown?.update).toBe('UpdateReady');
   expect(installs).toEqual([`${CONNECT}/connect/hub-bundle.json`]);
-  expect([...seen][0]!.running.id).toBe('a1a1a1a1a1');
+  expect(used).toEqual(['connect']);
 });

@@ -1,6 +1,8 @@
 import {
+  Deferred,
   Effect,
   Exit,
+  Fiber,
   Layer,
   Schema,
   type Scope,
@@ -25,6 +27,7 @@ import {
   addBook,
   BooksPlugin,
   booksServer,
+  markRead,
   removeBook,
   watchBooks,
 } from './books.ts';
@@ -70,6 +73,11 @@ const AddBookUnkept = Plugin.mutation(Books, addBook, {
   },
 });
 
+const MarkReadAnsweredEarly = Plugin.mutation(Books, markRead, {
+  into: 'books',
+  answer: ({ output }) => ({ put: [{ ...output, read: false }] }),
+});
+
 // @ts-expect-error its output is not a row: it says what it removes in `answer`
 Plugin.mutation(Books, removeBook, { into: 'books' });
 
@@ -93,47 +101,56 @@ const both: ReadonlyArray<Computer> = [
   { id: 'nas', name: 'NAS', online: true },
 ];
 
-const world = Effect.gen(function* () {
-  const computers = yield* SubscriptionRef.make(both);
-  const mac = yield* Server.test(BooksPlugin, booksServer(), {
-    computer: 'mac',
+const worldWith = (answering?: Deferred.Deferred<void>) =>
+  Effect.gen(function* () {
+    const computers = yield* SubscriptionRef.make(both);
+    const mac = yield* Server.test(BooksPlugin, booksServer(), {
+      computer: 'mac',
+    });
+    const nas = yield* Server.test(
+      BooksPlugin,
+      booksServer([{ id: 'n1', title: 'Dune', read: false }], answering),
+      { computer: 'nas' },
+    );
+    const transport = Transports.fake({
+      computers,
+      protocol: (computer) =>
+        computer === 'mac'
+          ? mac.protocol
+          : computer === 'nas'
+            ? nas.protocol
+            : Layer.effectContext(Effect.die(`no Computer ${computer}`)),
+    });
+    const device = memoryDevice();
+    const context = yield* Layer.build(
+      kitLayer({
+        account: 'test',
+        replicas: [Books],
+        device,
+        here: fakeHere(),
+      }).pipe(Layer.provideMerge(transport)),
+    );
+    const runtime = yield* Runtime.scoped(Shelves, {
+      layer: Layer.succeedContext(context),
+    });
+    const rows = (computer: 'mac' | 'nas') => {
+      const { value } = runtime.root.data[computer];
+      return value._tag === 'Pending'
+        ? null
+        : (value.value ?? [])
+            .map(({ id, title }) => ({ id, title }))
+            .sort((a, b) => a.title.localeCompare(b.title));
+    };
+    const readOn = (computer: 'mac' | 'nas', id: string) => {
+      const { value } = runtime.root.data[computer];
+      return value._tag === 'Pending'
+        ? null
+        : (value.value ?? []).find((book) => book.id === id)?.read;
+    };
+    return { computers, context, device, runtime, rows, readOn };
   });
-  const nas = yield* Server.test(
-    BooksPlugin,
-    booksServer([{ id: 'n1', title: 'Dune', read: true }]),
-    { computer: 'nas' },
-  );
-  const transport = Transports.fake({
-    computers,
-    protocol: (computer) =>
-      computer === 'mac'
-        ? mac.protocol
-        : computer === 'nas'
-          ? nas.protocol
-          : Layer.effectContext(Effect.die(`no Computer ${computer}`)),
-  });
-  const device = memoryDevice();
-  const context = yield* Layer.build(
-    kitLayer({
-      account: 'test',
-      replicas: [Books],
-      device,
-      here: fakeHere(),
-    }).pipe(Layer.provideMerge(transport)),
-  );
-  const runtime = yield* Runtime.scoped(Shelves, {
-    layer: Layer.succeedContext(context),
-  });
-  const rows = (computer: 'mac' | 'nas') => {
-    const { value } = runtime.root.data[computer];
-    return value._tag === 'Pending'
-      ? null
-      : (value.value ?? [])
-          .map(({ id, title }) => ({ id, title }))
-          .sort((a, b) => a.title.localeCompare(b.title));
-  };
-  return { computers, context, device, runtime, rows };
-});
+
+const world = worldWith();
 
 describe('Plugin.replica', () => {
   it('keeps each Computer’s whole list in its own Instance', () =>
@@ -218,6 +235,25 @@ describe('Plugin.mutation', () => {
         yield* eventually(() =>
           expect(rows('nas')).toEqual([{ id: added.id, title: 'Emma' }]),
         );
+      }),
+    ));
+
+  it('keeps a row the live list brought while an answer was on its way', () =>
+    live(
+      Effect.gen(function* () {
+        const answering = yield* Deferred.make<void>();
+        const { context, readOn } = yield* worldWith(answering);
+        yield* eventually(() => expect(readOn('nas', 'n1')).toBe(false));
+        const marking = yield* Effect.forkScoped(
+          MarkReadAnsweredEarly({ computer: 'nas', input: { id: 'n1' } }).pipe(
+            Effect.provide(context),
+          ),
+        );
+        yield* eventually(() => expect(readOn('nas', 'n1')).toBe(true));
+        yield* Deferred.succeed(answering, undefined);
+        yield* Fiber.join(marking);
+        yield* Effect.sleep('50 millis');
+        expect(readOn('nas', 'n1')).toBe(true);
       }),
     ));
 

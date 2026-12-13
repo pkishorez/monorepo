@@ -9,7 +9,7 @@ import {
 import type { Standing } from '../logic/shared/index.ts';
 
 const tab = (standing: Standing) => ({
-  props: { title: 'Library', chat: null, standing, places: [] },
+  props: { title: 'Library', chat: null, standing, links: [], places: [] },
   state: { _tag: 'Finding' } as const,
 });
 
@@ -29,7 +29,13 @@ describe('a plugin tab', () => {
   it('opens its page at the Chat that needs the User, as ?chat=<computer>:<chat>', () => {
     const shown = (url: string, chat: string | null) =>
       framedUrlOf({
-        props: { title: 'Notes', chat, standing: 'running', places: [] },
+        props: {
+          title: 'Notes',
+          chat,
+          standing: 'running',
+          links: [],
+          places: [],
+        },
         state: { _tag: 'Shown', url },
       });
     expect(shown('https://notes.test/', null)).toBe('https://notes.test/');
@@ -74,12 +80,24 @@ describe('a plugin tab', () => {
     ];
     expect(
       brokenOf({
-        props: { title: 'Library', chat: null, standing: 'failed', places },
+        props: {
+          title: 'Library',
+          chat: null,
+          standing: 'failed',
+          links: [],
+          places,
+        },
       }),
     ).toEqual(['mac']);
     expect(
       messageOf({
-        props: { title: 'Library', chat: null, standing: 'failed', places },
+        props: {
+          title: 'Library',
+          chat: null,
+          standing: 'failed',
+          links: [],
+          places,
+        },
         state: { _tag: 'Finding' },
       }),
     ).toMatchObject({ text: 'On mac: Install yt-dlp.', offers: 'reload' });

@@ -1,18 +1,19 @@
+import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
+import { Page } from './children/actor-page/index.ts';
 import {
   failedUpdates,
   failedWorkers,
   findingUpdates,
   findingWorkers,
   init,
+  keepsPage,
   installingUpdates,
-  installingWorkers,
   loadingUpdates,
   loadingWorkers,
   notInstalledUpdates,
   PluginTabShape,
   shownUpdates,
-  shownWorkers,
   updates,
   workers,
 } from './logic/index.ts';
@@ -22,12 +23,24 @@ export const PluginTab = PluginTabShape.build({
   init,
   on: updates,
   workers,
+  children: {
+    page: Actor.child(Page, {
+      while: keepsPage,
+      key: ({ model }) => `${model.tries}`,
+      input: ({ model }) => ({ plugin: model.plugin, account: model.account }),
+      emits: {
+        Kept: ({ url }) => ({ _tag: 'PageKept', url }),
+        Updated: ({ url }) => ({ _tag: 'Reframed', url }),
+        Missing: ({ why }) => ({ _tag: 'PageMissing', why }),
+      },
+    }),
+  },
   states: {
     Finding: { on: findingUpdates, workers: findingWorkers },
-    Installing: { on: installingUpdates, workers: installingWorkers },
+    Installing: { on: installingUpdates },
     NotInstalled: { on: notInstalledUpdates },
     Loading: { on: loadingUpdates, workers: loadingWorkers },
-    Shown: { on: shownUpdates, workers: shownWorkers },
+    Shown: { on: shownUpdates },
     Failed: { on: failedUpdates, workers: failedWorkers },
   },
 });

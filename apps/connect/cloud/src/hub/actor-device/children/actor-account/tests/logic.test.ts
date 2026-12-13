@@ -111,6 +111,7 @@ const account = (
       visited,
       attention: [],
       seen: [],
+      handed: [],
       chats: given.chats ?? [],
     },
     data: {

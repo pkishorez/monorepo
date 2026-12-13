@@ -1,5 +1,9 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance } from '@kestack/kabuki/types';
+import {
+  missingStories as missingPage,
+  stories as pageStories,
+} from '../children/actor-page/stories/index.ts';
 import { PluginTab } from '../index.ts';
 
 const story = Story.for(PluginTab);
@@ -133,6 +137,7 @@ export const phoneStories = [
         steps: [download('works'), draws],
         expect: is('Shown'),
         next: [
+          story.child('page', pageStories),
           story(
             'its Computer takes a new Version, and the phone downloads it',
             {
@@ -157,6 +162,7 @@ export const phoneStories = [
         steps: [download('fails')],
         expect: is('NotInstalled'),
         next: [
+          story.child('page', missingPage),
           story('the network comes back, and tries again', {
             steps: [download('works'), story.send({ _tag: 'Retried' })],
             expect: keeps('1.0.0'),

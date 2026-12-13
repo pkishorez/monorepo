@@ -12,6 +12,10 @@
         {
           "path": "src/actions.ts",
           "reason": "The ui/ sends these actions and holds a title to the same limit as the server."
+        },
+        {
+          "path": "src/tables.ts",
+          "reason": "The server/'s Shelf service is the one place the to-dos table is read and written, so its real/ names it."
         }
       ]
     }

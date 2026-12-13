@@ -481,6 +481,7 @@ export const tabPropsOf = (account: Account, key: string) => {
   const tab = tabOf(account, key);
   return {
     chat: chatOf(account, key.slice(PLUGIN_TAB.length)),
+    links: linksOf(account, key.slice(PLUGIN_TAB.length)),
     title: tab?.title ?? titled(key.slice(PLUGIN_TAB.length)),
     standing: tab?.standing ?? ('stopped' as const),
     places: (tab?.places ?? []).map(({ id, computer, online, shown }) => ({
@@ -527,7 +528,16 @@ export const linkAppsOf = (account: Account): ReadonlyArray<LinkApp> => {
     .sort((one, other) => rank(one.plugin) - rank(other.plugin));
 };
 
-const sharedOf = ({ data = {} }: Account) => data.shared?.value ?? [];
+export const sharedOf = ({
+  data = {},
+  model,
+}: Pick<Account, 'data' | 'model'>) =>
+  (data.shared?.value ?? []).filter(
+    ({ id }) => !model.handed.some(({ link }) => link.id === id),
+  );
+
+const linksOf = ({ model }: Account, plugin: string) =>
+  model.handed.filter((each) => each.plugin === plugin).map(({ link }) => link);
 
 export const waitingLinkOf = (account: Account) => {
   if (linkAppsOf(account).length < 2) return null;

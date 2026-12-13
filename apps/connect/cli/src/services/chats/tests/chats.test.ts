@@ -1,12 +1,12 @@
-import { Effect, Fiber } from 'effect';
+import { Effect, Fiber, Stream } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CHAT_CREDENTIAL_MAX_AGE } from '@kestack/connect-protocol/forward';
+import type { ChatEvent } from '@kestack/connect-protocol/agent';
 import { cleanUp, folder } from '../../../tests/fixtures/folders.js';
 import {
   Chats,
   type KeptApproval,
   type KeptChat,
-  type Stored,
+  type Write,
 } from '../contract/index.js';
 import { layer as chatsLayer } from '../real/index.js';
 
@@ -22,7 +22,7 @@ const chatOf = (id: string): KeptChat => ({
   model: { provider: 'claude', model: 'claude-small' },
   session: null,
   title: null,
-  status: 'running',
+  status: 'done',
   startedAt: 1,
   updatedAt: 1,
   tokens: { input: 0, output: 0 },
@@ -48,148 +48,100 @@ const approvalOf = (chat: string): KeptApproval => ({
   answeredAt: null,
 });
 
-const noted = (text: string): Stored => ({
-  kind: 'chat',
-  event: { _tag: 'Noted', text, at: 1 },
+const event = (value: ChatEvent): Write => ({
+  _tag: 'Event',
+  event: { kind: 'chat', at: value.at, data: JSON.stringify(value) },
 });
 
-const run = <A, E>(effect: Effect.Effect<A, E, Chats>, now?: () => number) =>
+const noted = (text: string) => event({ _tag: 'Noted', text, at: 1 });
+
+const ended = event({ _tag: 'Ended', outcome: 'completed', at: 2 });
+
+const run = <A, E>(effect: Effect.Effect<A, E, Chats>) =>
   Effect.runPromise(
-    effect.pipe(
-      Effect.provide(
-        chatsLayer({
-          plugins: folder(),
-          ...(now === undefined ? {} : { now }),
-        }),
-      ),
-    ),
+    effect.pipe(Effect.provide(chatsLayer({ plugins: folder() }))),
   );
 
-describe('editing a Chat', () => {
-  it('waits for an append under way and never writes back an old count of events', () => {
-    let during: (() => void) | null = null;
-    const now = () => {
-      const hook = during;
-      during = null;
-      hook?.();
-      return 5;
-    };
-    return run(
-      Effect.gen(function* () {
-        const chats = yield* Chats;
-        yield* chats.create(chatOf('c1'));
-        let raced: Fiber.Fiber<void, unknown> | null = null;
-        during = () => {
-          raced = Effect.runFork(chats.append(PLUGIN, 'c1', noted('one')));
-        };
-        yield* chats.edit(PLUGIN, 'c1', { status: 'waiting' });
-        yield* Fiber.join(raced!);
-        yield* chats.append(PLUGIN, 'c1', noted('two'));
-        const held = yield* chats.chat(PLUGIN, 'c1');
-        expect(held).toMatchObject({ status: 'waiting', events: 2 });
-      }),
-      now,
-    );
-  });
-
-  it('works out its change from the Chat as it is when it writes', () =>
+describe('writing a Chat', () => {
+  it('keeps writes in order, events and edits alike, and never loses a count of events', () =>
     run(
       Effect.gen(function* () {
         const chats = yield* Chats;
-        yield* chats.create({ ...chatOf('c2'), next: 'milk' });
-        yield* chats.edit(PLUGIN, 'c2', (held) => ({
-          next: `${held.next}\n\neggs`,
-        }));
-        expect((yield* chats.chat(PLUGIN, 'c2'))?.next).toBe('milk\n\neggs');
+        yield* chats.create(chatOf('c1'));
+        yield* Effect.all(
+          [
+            chats.write(PLUGIN, 'c1', [
+              noted('one'),
+              { _tag: 'Row', edit: { status: 'running' } },
+            ]),
+            chats.write(PLUGIN, 'c1', [
+              noted('two'),
+              { _tag: 'Row', edit: { status: 'waiting' } },
+            ]),
+          ],
+          { concurrency: 'unbounded' },
+        );
+        expect(yield* chats.chat(PLUGIN, 'c1')).toMatchObject({
+          status: 'waiting',
+          events: 2,
+        });
+      }),
+    ));
+
+  it('puts an approval in or over the one it had', () =>
+    run(
+      Effect.gen(function* () {
+        const chats = yield* Chats;
+        yield* chats.create(chatOf('c2'));
+        yield* chats.write(PLUGIN, 'c2', [
+          { _tag: 'Approval', approval: approvalOf('c2') },
+        ]);
+        yield* chats.write(PLUGIN, 'c2', [
+          {
+            _tag: 'Approval',
+            approval: { ...approvalOf('c2'), state: 'approved', answeredAt: 5 },
+          },
+        ]);
+        expect(yield* chats.approvals(PLUGIN, 'c2')).toEqual([
+          { ...approvalOf('c2'), state: 'approved', answeredAt: 5 },
+        ]);
+      }),
+    ));
+
+  it('refuses to write a Chat it does not hold', () =>
+    run(
+      Effect.gen(function* () {
+        const chats = yield* Chats;
+        const failed = yield* Effect.flip(
+          chats.write(PLUGIN, 'nope', [noted('lost')]),
+        );
+        expect(failed.message).toBe('No Chat nope');
       }),
     ));
 });
 
-describe('answering a held call', () => {
-  it('answers it once, and refuses a second answer without changing it', () =>
+describe('following a Chat', () => {
+  it('replays from an event, follows what is written later, and stops after the turn ends it was asked to', () =>
     run(
       Effect.gen(function* () {
         const chats = yield* Chats;
         yield* chats.create(chatOf('c3'));
-        yield* chats.putApproval(PLUGIN, approvalOf('c3'));
-        const answers = yield* Effect.all(
-          [true, false].map((approve) =>
-            Effect.result(
-              chats.answer(PLUGIN, {
-                chat: 'c3',
-                approval: 'a1',
-                approve,
-                at: approve ? 10 : 20,
-              }),
-            ),
-          ),
-          { concurrency: 'unbounded' },
+        yield* chats.write(PLUGIN, 'c3', [noted('before'), ended]);
+        const following = yield* Effect.forkChild(
+          Stream.runCollect(chats.events(PLUGIN, 'c3', { from: 1, ends: 2 })),
         );
-        expect(answers.filter((each) => each._tag === 'Success')).toHaveLength(
-          1,
-        );
-        const [held] = yield* chats.approvals(PLUGIN, 'c3');
-        yield* chats.putApproval(PLUGIN, { ...held!, calledAt: 15 });
-        const again = yield* Effect.flip(
-          chats.answer(PLUGIN, {
-            chat: 'c3',
-            approval: 'a1',
-            approve: true,
-            at: 30,
-          }),
-        );
-        expect(again.message).toBe(`That call was already ${held!.state}`);
-        const [after] = yield* chats.approvals(PLUGIN, 'c3');
-        expect(after).toMatchObject({
-          state: held!.state,
-          answeredAt: held!.answeredAt,
-          calledAt: 15,
-        });
-        const none = yield* Effect.flip(
-          chats.answer(PLUGIN, {
-            chat: 'c3',
-            approval: 'nope',
-            approve: true,
-            at: 30,
-          }),
-        );
-        expect(none.message).toBe('This Chat holds no call nope');
+        yield* Effect.sleep('20 millis');
+        yield* chats.write(PLUGIN, 'c3', [
+          noted('after'),
+          ended,
+          noted('late'),
+        ]);
+        const seen = Array.from(yield* Fiber.join(following));
+        expect(seen.map((each) => each._tag)).toEqual([
+          'Ended',
+          'Noted',
+          'Ended',
+        ]);
       }),
     ));
-});
-
-describe('a Chat credential', () => {
-  it('is forgotten when the Chat ends', () =>
-    run(
-      Effect.gen(function* () {
-        const chats = yield* Chats;
-        yield* chats.create(chatOf('c4'));
-        yield* chats.keepCredential(PLUGIN, 'c4', 'signed');
-        expect(yield* chats.credential(PLUGIN, 'c4')).toBe('signed');
-        yield* chats.edit(PLUGIN, 'c4', { status: 'waiting' });
-        expect(yield* chats.credential(PLUGIN, 'c4')).toBe('signed');
-        yield* chats.edit(PLUGIN, 'c4', { status: 'done' });
-        expect(yield* chats.credential(PLUGIN, 'c4')).toBeNull();
-      }),
-    ));
-
-  it('is forgotten once it is too old to use', () => {
-    let clock = 0;
-    return run(
-      Effect.gen(function* () {
-        const chats = yield* Chats;
-        yield* chats.keepCredential(PLUGIN, 'c5', 'old');
-        yield* chats.keepCredential(PLUGIN, 'c6', 'kept');
-        clock = CHAT_CREDENTIAL_MAX_AGE;
-        expect(yield* chats.credential(PLUGIN, 'c5')).toBe('old');
-        clock = CHAT_CREDENTIAL_MAX_AGE + 1;
-        expect(yield* chats.credential(PLUGIN, 'c5')).toBeNull();
-        yield* chats.keepCredential(PLUGIN, 'c7', 'new');
-        clock = 0;
-        expect(yield* chats.credential(PLUGIN, 'c6')).toBeNull();
-        expect(yield* chats.credential(PLUGIN, 'c7')).toBe('new');
-      }),
-      () => clock,
-    );
-  });
 });

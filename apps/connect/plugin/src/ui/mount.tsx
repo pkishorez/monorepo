@@ -1,30 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode, RefObject } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  Context,
-  Deferred,
-  Effect,
-  Exit,
-  Fiber,
-  Layer,
-  Scope,
-  Stream,
-} from 'effect';
-import {
-  CircleAlertIcon,
-  CloudOffIcon,
-  EraserIcon,
-  MonitorIcon,
-  WifiOffIcon,
-} from 'lucide-react';
+import { Context, Effect, Exit, Fiber, Layer, Scope, Stream } from 'effect';
 import { Runtime } from '@kestack/kabuki';
 import { Kabuki, View } from '@kestack/kabuki/react';
 import type { AppRuntime, ViewOf } from '@kestack/kabuki/react/types';
 import type { AnyActor, Needs } from '@kestack/kabuki/types';
 import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
-import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
-import { Button } from '@kestack/web-platform/ui/components/button';
 import type { AnyDefinition } from '../shared/index.js';
 import {
   type AppOf,
@@ -33,12 +15,15 @@ import {
   type Shows,
   Still,
 } from './actor-page/index.js';
+import { Accounts, accountsViewOf } from './actor-accounts/index.js';
 import { deviceWord, layer as hereLayer } from './services/here/real/index.js';
 import { Host, type HostService } from './services/host/contract/index.js';
 import { hostLayer } from './services/host/real/index.js';
+import { openingLayer } from './services/opening/real/index.js';
 import { fakeConnect } from './fake-connect.js';
 import { type AnyReplica, type KitGives, kitLayer } from './store/kit.js';
 import { type Device, deviceHere } from './store/tree/tree.js';
+import type { Transport } from './shared/index.js';
 import {
   type AnyCard,
   applyInsets,
@@ -47,9 +32,7 @@ import {
   FakeModeContext,
   type FakeOption,
   HostContext,
-  type Reach,
   tellServed,
-  Transport,
   Transports,
 } from './shared/index.js';
 
@@ -69,30 +52,45 @@ export interface PluginUi<D extends AnyDefinition, A extends AnyActor> {
   readonly mount: (root: HTMLElement, options?: MountOptions) => () => void;
 }
 
-const WAIT = 2_000;
+const pagesClosing = () => {
+  const open = new Set<Promise<void>>();
+  return {
+    opened: () => {
+      let done = () => {};
+      const closed = new Promise<void>((resolve) => (done = resolve));
+      open.add(closed);
+      void closed.then(() => open.delete(closed));
+      return done;
+    },
+    closed: () => Promise.all(open).then(() => undefined),
+  };
+};
+
+type Pages = ReturnType<typeof pagesClosing>;
 
 function Mounted({
   Page,
   title,
   layer,
-  closed,
+  pages,
 }: {
   readonly Page: PageView;
   readonly title: string;
   readonly layer: Layer.Layer<any>;
-  readonly closed: RefObject<Promise<void>>;
+  readonly pages: Pages;
 }) {
   const [runtime, setRuntime] = useState<ReturnType<
     typeof Runtime.make<PageView['actor']>
   > | null>(null);
   useEffect(() => {
+    const closed = pages.opened();
     const made = Runtime.make(Page.actor, { layer });
     setRuntime(made);
     return () => {
       setRuntime(null);
-      closed.current = made.dispose();
+      void made.dispose().then(closed, closed);
     };
-  }, [Page, layer, closed]);
+  }, [Page, layer, pages]);
   return runtime === null ? (
     <Still title={title} />
   ) : (
@@ -100,134 +98,95 @@ function Mounted({
   );
 }
 
-const notOpenedYet = (
-  title: string,
-  reach: Reach,
-): {
-  readonly icon: ReactNode;
-  readonly says: string;
-  readonly text: string;
-  readonly progress: boolean;
-} => {
-  switch (reach._tag) {
-    case 'Offline':
-      return {
-        icon: <WifiOffIcon />,
-        says: `This ${deviceWord()} is offline`,
-        text: `Nothing is saved here yet. ${title} opens once you’re back online.`,
-        progress: false,
-      };
-    case 'Silent':
-      return {
-        icon: <CloudOffIcon />,
-        says: 'Connect isn’t answering',
-        text: `${title} opens by itself once it does.`,
-        progress: true,
-      };
-    case 'Answers':
-      return {
-        icon: <MonitorIcon />,
-        says: 'Connecting…',
-        text: 'Reaching your Computers. The first time takes a moment.',
-        progress: true,
-      };
-  }
-};
-
-function NotOpenedYet({
-  title,
-  reach,
-}: {
-  readonly title: string;
-  readonly reach: Reach;
-}) {
-  const { icon, says, text, progress } = notOpenedYet(title, reach);
-  return (
-    <Still title={title}>
-      <PageMessage
-        icon={icon}
-        title={says}
-        progress={progress}
-        className="h-full"
-      >
-        {text}
-      </PageMessage>
-    </Still>
-  );
+interface Built {
+  readonly host: HostService;
+  readonly transport: Context.Context<Transport>;
 }
 
-function Clearing({
+function Opened({
+  Page,
   title,
-  failed,
-  onReload,
+  device,
+  built,
+  replicas,
+  own,
+  reload,
 }: {
+  readonly Page: PageView;
   readonly title: string;
-  readonly failed: string | null;
-  readonly onReload: () => void;
+  readonly device: Device;
+  readonly built: Built;
+  readonly replicas: ReadonlyArray<AnyReplica>;
+  readonly own: Layer.Layer<any>;
+  readonly reload: () => void;
 }) {
-  return (
-    <Still title={title}>
-      <PageMessage
-        icon={failed === null ? <EraserIcon /> : <CircleAlertIcon />}
-        title={
-          failed === null ? `Clearing ${title}…` : `Couldn’t clear all of it`
-        }
-        progress={failed === null}
-        action={
-          failed === null ? undefined : (
-            <Button onClick={onReload}>Reload</Button>
-          )
-        }
-        className="h-full"
-      >
-        {failed ?? 'The page reloads by itself.'}
-      </PageMessage>
-    </Still>
-  );
-}
-
-const follow = (
-  device: Device,
-  set: (account: string) => void,
-  reached: (reach: Reach) => void,
-  initial: string | null = null,
-) =>
-  Effect.gen(function* () {
-    let current = initial;
-    if (current !== null) {
-      set(current);
-      yield* Effect.forkScoped(
-        Effect.andThen(device.tidy, device.remember(current)).pipe(
-          Effect.ignore,
-        ),
-      );
-    } else {
-      current = yield* device.lastAccount;
-      if (current !== null) set(current);
-    }
-    const transport = yield* Transport;
-    yield* Effect.forkScoped(
-      Stream.runForEach(transport.reach, (reach) =>
-        Effect.sync(() => reached(reach)),
+  const pages = useMemo(pagesClosing, []);
+  const [runtime, setRuntime] = useState<ReturnType<
+    typeof Runtime.make<typeof Accounts>
+  > | null>(null);
+  useEffect(() => {
+    const made = Runtime.make(Accounts, {
+      layer: Layer.mergeAll(
+        Layer.succeed(Host, built.host),
+        Layer.succeedContext(built.transport),
+        openingLayer({ device, closed: pages.closed, reload }),
       ),
-    );
-    yield* Stream.runForEach(transport.session, ({ account }) =>
-      account === current
-        ? Effect.void
-        : Effect.andThen(
-            device.remember(account),
-            Effect.sync(() => {
-              current = account;
-              set(account);
-            }),
-          ),
-    );
-  });
+    });
+    setRuntime(made);
+    return () => {
+      setRuntime(null);
+      void made.dispose();
+    };
+  }, [built, device, pages, reload]);
+  const AccountsView = useMemo(() => {
+    const here = hereLayer({
+      usage: device.usage,
+      onClear: () => void runtime?.root.send({ _tag: 'ClearAsked' }),
+    });
+    const layers = new Map<string, Layer.Layer<any>>();
+    const layerOf = (account: string) => {
+      let found = layers.get(account);
+      if (found === undefined)
+        layers.set(
+          account,
+          (found = own.pipe(
+            Layer.provideMerge(
+              kitLayer({
+                account,
+                replicas,
+                device,
+                here,
+                host: Layer.succeed(Host, built.host),
+              }),
+            ),
+            Layer.provideMerge(Layer.succeedContext(built.transport)),
+          )),
+        );
+      return found;
+    };
+    return accountsViewOf({
+      title,
+      device: deviceWord(),
+      Frame: ({ children }) => <Still title={title}>{children}</Still>,
+      page: (account) => (
+        <Mounted
+          key={account}
+          Page={Page}
+          title={title}
+          layer={layerOf(account)}
+          pages={pages}
+        />
+      ),
+    });
+  }, [runtime, device, own, replicas, built, title, Page, pages]);
+  return runtime === null ? (
+    <Still title={title} />
+  ) : (
+    <Kabuki of={runtime} view={AccountsView} />
+  );
+}
 
-const whyOf = (cause: unknown) =>
-  cause instanceof Error ? cause.message : String(cause);
-
-function Accounts({
+function Hosted({
   Page,
   title,
   device,
@@ -246,128 +205,43 @@ function Accounts({
   readonly own: Layer.Layer<any>;
   readonly reload: () => void;
 }) {
-  const [given, setGiven] = useState<Context.Context<Transport> | null>(null);
-  const [hostService, setHostService] = useState<HostService | null>(null);
-  const [insetsReady, setInsetsReady] = useState(false);
-  const [account, setAccount] = useState<string | null>(null);
-  const [reach, setReach] = useState<Reach>({ _tag: 'Answers' });
-  const [waited, setWaited] = useState(false);
-  const [clearing, setClearing] = useState<{
-    readonly failed: string | null;
-  } | null>(null);
-  const sentReady = useRef(false);
-
+  const [built, setBuilt] = useState<Built | null>(null);
   useEffect(() => {
-    sentReady.current = false;
-    setInsetsReady(false);
     const scope = Effect.runSync(Scope.make());
     const fiber = Effect.runFork(
       Effect.gen(function* () {
-        const hostContext = yield* Layer.buildWithScope(host, scope);
-        const currentHost = Context.get(hostContext, Host);
-        const transportContext = yield* Layer.buildWithScope(
-          transport(currentHost),
-          scope,
+        const made = Context.get(
+          yield* Layer.buildWithScope(host, scope),
+          Host,
         );
-        setGiven(transportContext);
-        setHostService(currentHost);
-        let first = true;
-        const firstAccount = yield* Deferred.make<string | null>();
-        yield* Effect.forkIn(
-          Stream.runForEach(currentHost.state, (next) =>
-            Effect.gen(function* () {
-              if (currentHost.framed) applyInsets(next.insets, next.screen);
-              if (first) {
-                first = false;
-                setInsetsReady(true);
-                yield* Deferred.succeed(
-                  firstAccount,
-                  currentHost.framed ? (next.account ?? null) : null,
-                );
-              }
-            }),
-          ).pipe(
-            Effect.ensuring(
-              Effect.ignore(Deferred.succeed(firstAccount, null)),
-            ),
-          ),
-          scope,
-        );
-        const initial = currentHost.framed
-          ? yield* Deferred.await(firstAccount)
-          : null;
-        yield* follow(device, setAccount, setReach, initial).pipe(
-          Effect.provide(transportContext),
-          Effect.scoped,
-        );
+        const given = yield* Layer.buildWithScope(transport(made), scope);
+        setBuilt({ host: made, transport: given });
       }),
     );
-    const timer = setTimeout(() => setWaited(true), WAIT);
     return () => {
-      clearTimeout(timer);
+      setBuilt(null);
       Effect.runFork(
         Effect.andThen(Fiber.interrupt(fiber), Scope.close(scope, Exit.void)),
       );
     };
-  }, [device, transport, host]);
-
-  useEffect(() => {
-    if (hostService === null || !insetsReady || sentReady.current) return;
-    sentReady.current = true;
-    Effect.runFork(hostService.ready);
-  }, [hostService, insetsReady]);
-
-  const here = useMemo(
-    () =>
-      hereLayer({
-        usage: device.usage,
-        onClear: () => setClearing({ failed: null }),
-      }),
-    [device],
+  }, [transport, host]);
+  return (
+    <HostContext value={built?.host ?? null}>
+      {built === null ? (
+        <Still title={title} />
+      ) : (
+        <Opened
+          Page={Page}
+          title={title}
+          device={device}
+          built={built}
+          replicas={replicas}
+          own={own}
+          reload={reload}
+        />
+      )}
+    </HostContext>
   );
-  const closed = useRef(Promise.resolve());
-  const wiping = clearing !== null;
-  useEffect(() => {
-    if (!wiping) return;
-    closed.current
-      .then(() => Effect.runPromise(device.keepAccounts([])))
-      .then(reload, (cause) => setClearing({ failed: whyOf(cause) }));
-  }, [wiping, device, reload]);
-  const layer = useMemo(
-    () =>
-      given === null || hostService === null || account === null
-        ? null
-        : own.pipe(
-            Layer.provideMerge(
-              kitLayer({
-                account,
-                replicas,
-                device,
-                here,
-                host: Layer.succeed(Host, hostService),
-              }),
-            ),
-            Layer.provideMerge(Layer.succeedContext(given)),
-          ),
-    [given, hostService, account, replicas, device, here, own],
-  );
-  const content =
-    clearing !== null ? (
-      <Clearing title={title} failed={clearing.failed} onReload={reload} />
-    ) : layer !== null ? (
-      <Mounted
-        key={account}
-        Page={Page}
-        title={title}
-        layer={layer}
-        closed={closed}
-      />
-    ) : waited || reach._tag !== 'Answers' ? (
-      <NotOpenedYet title={title} reach={reach} />
-    ) : (
-      <Still title={title} />
-    );
-  return <HostContext value={hostService}>{content}</HostContext>;
 }
 
 const fakeAppOf = View.app as unknown as (
@@ -597,7 +471,7 @@ export const ui = <
           host={host}
           Page={Page}
           real={
-            <Accounts
+            <Hosted
               Page={Page}
               title={definition.title}
               device={deviceHere()}

@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Schema, Stream, SubscriptionRef } from 'effect';
+import { Effect, Layer, Option, Schema, Stream } from 'effect';
 import {
   Bundle,
   BUNDLE_PATH,
@@ -43,10 +43,9 @@ const inBrowser = (connect: string) =>
     ...shared(connect),
     local: Effect.succeed(false),
     page: () => null,
-    prepare: () => notHere('Pages open from their door in a browser.'),
-    update: () => notHere('Pages open from their door in a browser.'),
-    check: () => notHere('Pages open from their door in a browser.'),
-    kept: () => Stream.make(null),
+    kept: () => Effect.succeed(null),
+    install: () => notHere('Pages open from their door in a browser.'),
+    served: () => notHere('Pages open from their door in a browser.'),
     relay: () =>
       Stream.fail(new HostRefused({ why: 'This Hub does not relay calls.' })),
   });
@@ -72,15 +71,6 @@ const onPhone = (connect: string, local: Local) =>
   Effect.gen(function* () {
     const signIns = yield* SignIns;
     const relay = relayOver((input, init) => fetch(input, init));
-    const listed = yield* local.list.pipe(Effect.orElseSucceed(() => []));
-    const kept = yield* SubscriptionRef.make<ReadonlyMap<string, Kept>>(
-      new Map(
-        listed.map(({ name, version, installedAt, url }) => [
-          name,
-          { url: withVersion(url, version), version, installedAt },
-        ]),
-      ),
-    );
     const place = placeOfConnect(new URL(connect).hostname);
 
     const doorOf = (plugin: string) => {
@@ -97,10 +87,22 @@ const onPhone = (connect: string, local: Local) =>
           : Effect.succeed(token),
       );
 
-    const keptOf = (plugin: string) =>
-      Effect.map(SubscriptionRef.get(kept), (all) => all.get(plugin) ?? null);
+    const kept = (plugin: string) =>
+      local.list.pipe(
+        Effect.orElseSucceed(() => []),
+        Effect.map((listed) => {
+          const found = listed.find(({ name }) => name === plugin);
+          return found === undefined
+            ? null
+            : {
+                url: withVersion(found.url, found.version),
+                version: found.version,
+                installedAt: found.installedAt,
+              };
+        }),
+      );
 
-    const update = ({ plugin, account }: PageAt) =>
+    const install = ({ plugin, account }: PageAt) =>
       Effect.gen(function* () {
         const door = yield* doorOf(plugin);
         const token = yield* tokenOf(account);
@@ -122,18 +124,14 @@ const onPhone = (connect: string, local: Local) =>
               (error) => new PageRefused({ why: whyOf(plugin, error) }),
             ),
           );
-        const now: Kept = {
+        return {
           url: withVersion(url, installed.version),
           version: installed.version,
           installedAt: installed.installedAt,
-        };
-        yield* SubscriptionRef.update(kept, (all) =>
-          new Map(all).set(plugin, now),
-        );
-        return now;
+        } satisfies Kept;
       });
 
-    const check = ({ plugin, account }: PageAt) =>
+    const served = ({ plugin, account }: PageAt) =>
       Effect.gen(function* () {
         const door = yield* doorOf(plugin);
         const token = yield* tokenOf(account);
@@ -150,31 +148,16 @@ const onPhone = (connect: string, local: Local) =>
         const bundle = decodeBundle(answer);
         if (Option.isNone(bundle))
           return yield* notHere(`${plugin} has no page to download now.`);
-        const now = yield* keptOf(plugin);
-        return now?.version === bundle.value.version
-          ? null
-          : bundle.value.version;
+        return bundle.value.version;
       });
 
     return Pages.of({
       ...shared(connect),
       local: Effect.succeed(true),
       page: (plugin) => (place === null ? null : { ...place, plugin }),
-      prepare: (at) =>
-        Effect.flatMap(keptOf(at.plugin), (now) =>
-          now === null ? update(at) : Effect.succeed(now),
-        ),
-      update,
-      check,
-      kept: (plugin) =>
-        SubscriptionRef.changes(kept).pipe(
-          Stream.map((all) => all.get(plugin) ?? null),
-          Stream.changesWith(
-            (one, other) =>
-              one?.version === other?.version &&
-              one?.installedAt === other?.installedAt,
-          ),
-        ),
+      kept,
+      install,
+      served,
       relay: ({ plugin, account }, asked) =>
         Stream.unwrap(
           Effect.gen(function* () {

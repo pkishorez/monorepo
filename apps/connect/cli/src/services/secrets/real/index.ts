@@ -1,6 +1,6 @@
 import { chmodSync, closeSync, existsSync, openSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { Effect, Layer, Redacted } from 'effect';
+import { Effect, Layer, Redacted, Semaphore } from 'effect';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import type { KeyInfo } from '@kestack/connect-protocol/agent';
@@ -24,6 +24,17 @@ const ownFile = (db: string) =>
     },
     catch: failed(`${db} cannot be made`),
   });
+
+const isReason =
+  (tag: string) =>
+  (error: unknown): boolean =>
+    typeof error === 'object' &&
+    error !== null &&
+    'reason' in error &&
+    typeof error.reason === 'object' &&
+    error.reason !== null &&
+    '_tag' in error.reason &&
+    error.reason._tag === tag;
 
 export const last4Of = (value: string) => value.slice(-4);
 
@@ -58,6 +69,7 @@ export const layer = (options: SecretsOptions) =>
         Effect.mapError(failed(`${options.db} cannot be opened`)),
       );
       const table = bound.layer;
+      const oneWrite = Semaphore.withPermits(yield* Semaphore.make(1), 1);
       const rows = secretsTable.entities.secrets;
       const now = options.now ?? Date.now;
       const found = (name: string) =>
@@ -87,24 +99,40 @@ export const layer = (options: SecretsOptions) =>
               checked: 'unchecked' as const,
               setAt: now(),
             };
-            const held = yield* rows.get({ name });
-            if (held === null) yield* rows.insert(row);
-            else {
-              const { name: _, ...rest } = row;
-              yield* rows.getAndUpdate({ name }, rest);
-              if (held.meta._d === true) yield* rows.restore({ name });
-            }
+            const { name: _, ...rest } = row;
+            const replaced = rows
+              .getAndUpdate({ name }, rest)
+              .pipe(
+                Effect.flatMap((kept) =>
+                  kept.meta._d === true
+                    ? Effect.asVoid(rows.restore({ name }))
+                    : Effect.void,
+                ),
+              );
+            yield* rows.insert(row).pipe(
+              Effect.asVoid,
+              Effect.catchIf(isReason('ItemAlreadyExists'), () =>
+                replaced.pipe(
+                  Effect.catchIf(isReason('NoItemToUpdate'), () =>
+                    Effect.asVoid(rows.insert(row)),
+                  ),
+                ),
+              ),
+            );
             return infoOf(row);
           }).pipe(
+            oneWrite,
             Effect.provide(table),
             Effect.mapError(failed(`The ${name} key cannot be kept`)),
           ),
         remove: (name) =>
-          Effect.gen(function* () {
-            if ((yield* rows.get({ name })) === null) return;
-            yield* rows.getAndUpdate({ name }, { value: '', last4: '' });
-            yield* rows.danger.hardDelete({ name }, 'I KNOW WHAT I AM DOING');
-          }).pipe(
+          rows.getAndUpdate({ name }, { value: '', last4: '' }).pipe(
+            Effect.andThen(
+              rows.danger.hardDelete({ name }, 'I KNOW WHAT I AM DOING'),
+            ),
+            Effect.asVoid,
+            Effect.catchIf(isReason('NoItemToUpdate'), () => Effect.void),
+            oneWrite,
             Effect.provide(table),
             Effect.mapError(failed(`The ${name} key cannot be removed`)),
           ),

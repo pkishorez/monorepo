@@ -12,7 +12,7 @@ export function Body(self: ViewPropsOf<typeof PluginsShape>) {
   const review = reviewOf(self);
   const send = self.send;
   return (
-    <div className="flex flex-col gap-6 pb-6">
+    <div className="flex flex-col gap-4">
       {rows.length === 0 && (
         <p className="text-body text-pretty text-muted-foreground">
           No apps yet. Add one from Computers.

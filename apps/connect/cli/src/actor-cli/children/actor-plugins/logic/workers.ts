@@ -12,7 +12,9 @@ import {
   type OfPlugin,
 } from '../../../../server/rpc/computer/contract/index.js';
 import { Agents } from '../../../../services/agents/contract/index.js';
+import { ForceRefused } from '../../../../server/rpc/control/contract/index.js';
 import { Computer } from '../../../../services/computer/contract/index.js';
+import { Control } from '../../../../services/control/contract/index.js';
 import { Releases } from '../../../../services/releases/contract/index.js';
 import { Runner } from '../../../../services/runner/contract/index.js';
 import { Store } from '../../../../services/store/contract/index.js';
@@ -31,6 +33,8 @@ import {
 type Data = InstanceOf<typeof PluginsShape>;
 type Model = Data['model'];
 type PluginsSelf = SelfOf<typeof PluginsShape>;
+type RecoveringSelf = SelfOf<typeof PluginsShape, 'Recovering'>;
+type RunningSelf = SelfOf<typeof PluginsShape, 'Running'>;
 
 const listChanged = (data: Data) => {
   const next = listedOf(data.props.runs);
@@ -82,14 +86,13 @@ const heldChecks = Effect.sync((): Checks => {
     });
 });
 
-const checkOnce = (self: PluginsSelf, plugin: string, checks: Checks) =>
+const checkOnce = (self: RunningSelf, plugin: string, checks: Checks) =>
   Effect.gen(function* () {
     const { model } = yield* self.get;
     const run = model.runs[plugin];
     if (run === undefined) return;
     const releases = yield* Releases;
     const runner = yield* Runner;
-    const store = yield* Store;
     const found = yield* Effect.result(releases.newest(plugin, run.source));
     if (found._tag === 'Failure') {
       yield* Effect.logWarning(
@@ -103,15 +106,12 @@ const checkOnce = (self: PluginsSelf, plugin: string, checks: Checks) =>
     }
     const release = found.success;
     const home = homeOf(model, plugin);
-    const forced = (yield* store.forced.pipe(
-      Effect.orElseSucceed((): ReadonlyArray<string> => []),
-    )).includes(plugin);
+    const forced = model.forced.includes(plugin);
     const { last, breaks } = yield* runner.check({
       home,
       tables: release.tables,
     });
     const settles = breaks.length === 0 || release.version === last;
-    if (forced && settles) yield* Effect.ignore(store.unforce(plugin));
     const kind = runnerFor(run.runner, release.runs);
     const updating = last !== null && last !== release.version;
     const missing = !updating
@@ -137,7 +137,7 @@ const checkOnce = (self: PluginsSelf, plugin: string, checks: Checks) =>
     });
   });
 
-const release = (self: PluginsSelf, key: string) =>
+const release = (self: RunningSelf, key: string) =>
   Effect.flatMap(heldChecks, (checks) =>
     checkOnce(self, pluginOfReleaseKey(key), checks).pipe(
       Effect.andThen(
@@ -153,6 +153,75 @@ const HOST_AGAIN = Schedule.min([
   Schedule.exponential('200 millis'),
   Schedule.spaced('10 seconds'),
 ]);
+
+const RECOVER_TRIES = 5;
+
+const recover = (self: RecoveringSelf) =>
+  Effect.flatMap(Store, (store) => store.forced).pipe(
+    Effect.tapError((failed) =>
+      Effect.logWarning(`${failed.message}; trying again`),
+    ),
+    Effect.retry({ schedule: HOST_AGAIN, times: RECOVER_TRIES }),
+    Effect.catch((failed) =>
+      Effect.as(
+        Effect.logWarning(
+          `${failed.message}: no Plugin is forced to its next Release`,
+        ),
+        [] as ReadonlyArray<string>,
+      ),
+    ),
+    Effect.flatMap((forced) =>
+      self.send({ _tag: 'Recovered', forced: [...forced] }),
+    ),
+  );
+
+const keep = (self: RunningSelf, key: string) => {
+  const plugins: ReadonlyArray<string> = JSON.parse(key);
+  return Effect.flatMap(Store, (store) => store.keepForced(plugins)).pipe(
+    Effect.tapError((failed) =>
+      Effect.logWarning(`${failed.message}; trying again`),
+    ),
+    Effect.retry(HOST_AGAIN),
+    Effect.orDie,
+    Effect.andThen(self.send({ _tag: 'ForcedKept', plugins: [...plugins] })),
+  );
+};
+
+const FORCED_WITHIN = '10 seconds';
+
+const forcing = (self: PluginsSelf, plugin: string) =>
+  Effect.gen(function* () {
+    const sent = yield* self.send({ _tag: 'ForceAsked', plugin });
+    if (sent === 'refused')
+      return yield* new ForceRefused({ why: 'The Plugins have stopped' });
+    yield* self.until(
+      ({ model }) =>
+        model.stored.includes(plugin) || !model.forced.includes(plugin),
+    );
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: FORCED_WITHIN,
+      orElse: () =>
+        Effect.flatMap(self.get, ({ model }) =>
+          model.forced.includes(plugin)
+            ? Effect.logWarning(
+                `${plugin} is forced, and kept in ke-connect.db once it answers`,
+              )
+            : Effect.fail(
+                new ForceRefused({
+                  why: `${plugin} could not be forced within ${FORCED_WITHIN}`,
+                }),
+              ),
+        ),
+    }),
+  );
+
+const control = (self: PluginsSelf) =>
+  Effect.gen(function* () {
+    const held = yield* Control;
+    yield* held.answerPlugins({ force: (plugin) => forcing(self, plugin) });
+    return yield* Effect.never;
+  }).pipe(Effect.scoped);
 
 const moveDefaults = (self: PluginsSelf) =>
   Effect.gen(function* () {
@@ -261,7 +330,22 @@ export const workers: WorkersOf<typeof PluginsShape> = {
         : [JSON.stringify(props.restartsAsked)],
     run: restartsAsked,
   },
-  release: { each: ({ model }) => releaseKeys(model), run: release },
   host: { run: host },
   computer: { run: computer },
+  control: { run: control },
+};
+
+export const recoveringWorkers: WorkersOf<typeof PluginsShape, 'Recovering'> = {
+  recover: { run: recover },
+};
+
+export const runningWorkers: WorkersOf<typeof PluginsShape, 'Running'> = {
+  release: { each: ({ model }) => releaseKeys(model), run: release },
+  keep: {
+    each: ({ model }) =>
+      Equal.equals(model.forced, model.stored)
+        ? []
+        : [JSON.stringify(model.forced)],
+    run: keep,
+  },
 };

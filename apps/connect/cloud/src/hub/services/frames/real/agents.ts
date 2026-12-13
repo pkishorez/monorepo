@@ -17,12 +17,9 @@ const refused = (why: string) => new HostRefused({ why });
 
 const fromAway = ({ why }: Away) => refused(why);
 
-const linkOf = (computer: string, chat: string) => `${computer}:${chat}`;
-
 export interface AgentLine {
   readonly agents: Agents['Service'];
   readonly cloud: Cloud['Service'];
-  readonly targets: Map<string, string>;
 }
 
 const computersOf = (cloud: Cloud['Service'], account: string) =>
@@ -45,40 +42,22 @@ const yours = (
 };
 
 export const agentHandlers = (line: AgentLine, at: FrameAt) => {
-  const { agents, cloud, targets } = line;
+  const { agents, cloud } = line;
   const { account, plugin } = at;
   const on = (computer: string) => ({ account, computer });
 
-  const remember = (chats: ReadonlyArray<ChatInfo>) => {
-    for (const chat of chats)
-      targets.set(linkOf(chat.computer, chat.id), chat.target);
-    return chats;
-  };
-
-  const heard = (computer: string) => (event: ChatEvent) => {
-    if (event._tag === 'Started')
-      targets.set(linkOf(computer, event.chat), event.target);
-  };
-
   const targetOf = (computer: string, chat: string) =>
     Effect.gen(function* () {
-      const known = targets.get(linkOf(computer, chat));
-      if (known !== undefined) return known;
-      const listed = remember(
-        yield* agents
-          .chats(on(computer), plugin)
-          .pipe(Effect.mapError(fromAway)),
-      );
+      const listed = yield* agents
+        .chats(on(computer), plugin)
+        .pipe(Effect.mapError(fromAway));
       const found = listed.find(({ id }) => id === chat);
       if (found === undefined) return yield* refused('That Chat is gone.');
       return found.target;
     });
 
-  const followed = (computer: string, events: Stream.Stream<ChatEvent, Away>) =>
-    events.pipe(
-      Stream.tap((event) => Effect.sync(() => heard(computer)(event))),
-      Stream.mapError(fromAway),
-    );
+  const followed = (events: Stream.Stream<ChatEvent, Away>) =>
+    events.pipe(Stream.mapError(fromAway));
 
   return {
     AgentChoices: () =>
@@ -122,7 +101,8 @@ export const agentHandlers = (line: AgentLine, at: FrameAt) => {
               .pipe(Effect.orElseSucceed((): ReadonlyArray<ChatInfo> => [])),
           { concurrency: 'unbounded' },
         );
-        return remember(listed.flat())
+        return listed
+          .flat()
           .toSorted((one, other) => other.updatedAt - one.updatedAt)
           .slice(0, NEWEST);
       }),
@@ -137,7 +117,6 @@ export const agentHandlers = (line: AgentLine, at: FrameAt) => {
             Effect.orElseSucceed(() => null),
           );
           return followed(
-            computer,
             agents.start(on(computer), { plugin, target, model, text, skill }),
           );
         }),
@@ -146,7 +125,6 @@ export const agentHandlers = (line: AgentLine, at: FrameAt) => {
       Stream.unwrap(
         Effect.map(targetOf(computer, chat), (target) =>
           followed(
-            computer,
             agents.send(on(computer), {
               plugin,
               chat,
@@ -158,7 +136,7 @@ export const agentHandlers = (line: AgentLine, at: FrameAt) => {
         ),
       ),
     AgentOpen: ({ computer, chat }: AgentOfChat) =>
-      followed(computer, agents.open(on(computer), { plugin, chat })),
+      followed(agents.open(on(computer), { plugin, chat })),
     AgentRespond: ({ computer, chat, approval, approve }: AgentRespond) =>
       Effect.flatMap(targetOf(computer, chat), (target) =>
         agents

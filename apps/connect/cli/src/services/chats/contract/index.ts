@@ -1,7 +1,5 @@
-import { Context, Data, type Effect, type Scope, type Stream } from 'effect';
-import type { Entry } from '@kestack/ai-toolkit/agent';
+import { Context, Data, type Effect, type Stream } from 'effect';
 import type {
-  Attention,
   ChatEvent,
   ChatInfo,
   ChatStatus,
@@ -20,38 +18,26 @@ export class Chats extends Context.Service<
     readonly list: (
       plugin: string,
     ) => Effect.Effect<ReadonlyArray<ChatInfo>, ChatsFailed>;
+    readonly kept: Effect.Effect<ReadonlyArray<KeptChat>, ChatsFailed>;
     readonly chat: (
       plugin: string,
       chat: string,
     ) => Effect.Effect<KeptChat | null, ChatsFailed>;
-    readonly create: (chat: KeptChat) => Effect.Effect<void, ChatsFailed>;
-    readonly edit: (
+    readonly approvals: (
       plugin: string,
       chat: string,
-      edit: ChatEdit | ((held: KeptChat) => ChatEdit),
-    ) => Effect.Effect<KeptChat, ChatsFailed>;
-    readonly append: (
-      plugin: string,
-      chat: string,
-      stored: Stored,
-    ) => Effect.Effect<void, ChatsFailed>;
+    ) => Effect.Effect<ReadonlyArray<KeptApproval>, ChatsFailed>;
     readonly events: (
       plugin: string,
       chat: string,
       follow: Follow,
     ) => Stream.Stream<ChatEvent, ChatsFailed>;
-    readonly approvals: (
+    readonly create: (chat: KeptChat) => Effect.Effect<void, ChatsFailed>;
+    readonly write: (
       plugin: string,
       chat: string,
-    ) => Effect.Effect<ReadonlyArray<KeptApproval>, ChatsFailed>;
-    readonly putApproval: (
-      plugin: string,
-      approval: KeptApproval,
+      writes: ReadonlyArray<Write>,
     ) => Effect.Effect<void, ChatsFailed>;
-    readonly answer: (
-      plugin: string,
-      answer: Answer,
-    ) => Effect.Effect<KeptApproval, ChatsFailed>;
     readonly learnings: (plugin: string) => Effect.Effect<string, ChatsFailed>;
     readonly saveLearning: (
       plugin: string,
@@ -59,32 +45,8 @@ export class Chats extends Context.Service<
     ) => Effect.Effect<void, ChatsFailed>;
     readonly skill: (plugin: string) => Effect.Effect<string | null>;
     readonly work: (plugin: string) => Effect.Effect<string, ChatsFailed>;
-    readonly ask: (plugin: string, chat: string) => Effect.Effect<void>;
-    readonly keepCredential: (
-      plugin: string,
-      chat: string,
-      credential: string,
-    ) => Effect.Effect<void>;
-    readonly credential: (
-      plugin: string,
-      chat: string,
-    ) => Effect.Effect<string | null>;
-    readonly asked: Stream.Stream<OfKept>;
-    readonly running: (
-      plugin: string,
-      chat: string,
-      cancel: Effect.Effect<void>,
-    ) => Effect.Effect<void, never, Scope.Scope>;
-    readonly cancel: (plugin: string, chat: string) => Effect.Effect<boolean>;
-    readonly attention: Stream.Stream<ReadonlyArray<Attention>>;
-    readonly recover: Effect.Effect<ReadonlyArray<OfKept>, ChatsFailed>;
   }
 >()('Cli/service/Chats') {}
-
-export interface OfKept {
-  readonly plugin: string;
-  readonly chat: string;
-}
 
 export interface KeptChat {
   readonly id: string;
@@ -129,20 +91,20 @@ export interface KeptApproval {
   readonly answeredAt: number | null;
 }
 
-export interface Answer {
-  readonly chat: string;
-  readonly approval: string;
-  readonly approve: boolean;
+export interface Logged {
+  readonly kind: 'agent' | 'chat';
   readonly at: number;
+  readonly data: string;
 }
 
-export type Stored =
-  | { readonly kind: 'agent'; readonly entry: Entry }
-  | { readonly kind: 'chat'; readonly event: ChatEvent };
+export type Write =
+  | { readonly _tag: 'Event'; readonly event: Logged }
+  | { readonly _tag: 'Approval'; readonly approval: KeptApproval }
+  | { readonly _tag: 'Row'; readonly edit: ChatEdit };
 
 export interface Follow {
   readonly from: number;
-  readonly untilTurnEnds: boolean;
+  readonly ends: number | null;
 }
 
 export interface NewLearning {

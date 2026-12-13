@@ -17,9 +17,12 @@ import {
   type Adding,
   install,
   listOf,
+  type Placing,
   remove as removePlugin,
-  turn,
+  turnOff,
+  turnOn,
 } from './plugins.js';
+import type { Runner } from '@kestack/connect-protocol/heartbeat';
 
 export type CloudTable = StdTableService<'connections'>;
 
@@ -52,13 +55,23 @@ export const storeOver = <E>(table: Layer.Layer<CloudTable, E>) => {
       install: (
         userId: string,
         name: string,
-        computer: string,
         others: ReadonlyArray<string>,
-      ) => over(install(userId, name, computer, others)),
+        placing: Placing | null,
+      ) => over(install(userId, name, others, placing)),
       remove: (userId: string, name: string) =>
         over(removePlugin(userId, name)),
-      turn: (userId: string, name: string, computer: string, on: boolean) =>
-        over(turn(userId, name, computer, on)),
+      turnOn: (
+        userId: string,
+        name: string,
+        computer: string,
+        runner: Runner | null,
+      ) => over(turnOn(userId, name, computer, runner)),
+      turnOff: (
+        userId: string,
+        name: string,
+        computer: string,
+        every: ReadonlyArray<string>,
+      ) => over(turnOff(userId, name, computer, every)),
     },
   };
 };

@@ -11,6 +11,7 @@ import {
 import { Reach } from '@kestack/connect-protocol/package';
 import { Agents } from '../../../../../services/agents/contract/index.js';
 import { Computer } from '../../../../../services/computer/contract/index.js';
+import { Control } from '../../../../../services/control/contract/index.js';
 import { Releases } from '../../../../../services/releases/contract/index.js';
 import { Runner } from '../../../../../services/runner/contract/index.js';
 import { Secrets } from '../../../../../services/secrets/contract/index.js';
@@ -55,8 +56,8 @@ const Counts = Schema.Record(Schema.String, Schema.Finite);
 
 export const PluginsShape = Actor.define('Plugins', {
   description:
-    'Every Plugin this Computer runs: the newest Release of each that keeps its stored data readable, one child per Plugin, and the Host API they tell their Status to',
-  requires: [Runner, Releases, Computer, Store, Agents, Secrets],
+    'Every Plugin this Computer runs: the newest Release of each that keeps its stored data readable, one child per Plugin, the Host API they tell their Status to, and the Plugins whose next Release is taken even though it sets their data aside',
+  requires: [Runner, Releases, Computer, Control, Store, Agents, Secrets],
   input: Input,
   props: { runs: Schema.Array(PluginRun), restartsAsked: Counts },
   model: {
@@ -71,8 +72,17 @@ export const PluginsShape = Actor.define('Plugins', {
     hostPort: Schema.NullOr(Schema.Finite),
     places: Schema.Record(Schema.String, Place),
     said: Schema.Record(Schema.String, Said),
+    forced: Schema.Array(Schema.String),
+    stored: Schema.Array(Schema.String),
+  },
+  state: {
+    Recovering: {},
+    Running: {},
   },
   message: {
+    Recovered: { forced: Schema.Array(Schema.String) },
+    ForceAsked: { plugin: Schema.String },
+    ForcedKept: { plugins: Schema.Array(Schema.String) },
     PluginsListed: { plugins: Schema.Array(PluginRun) },
     ReleaseFound: {
       plugin: Schema.String,

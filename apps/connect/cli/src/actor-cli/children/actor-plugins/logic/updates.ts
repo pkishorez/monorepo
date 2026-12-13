@@ -124,6 +124,21 @@ const chosen = (model: Model, found: Found) => {
 const isCurrent = (model: Model, key: string) =>
   pluginKeys(model).includes(key);
 
+const withForced = (
+  model: Model,
+  answer: { readonly model?: Partial<Model> },
+  forced: ReadonlyArray<string>,
+) =>
+  Equal.equals(forced, model.forced)
+    ? answer
+    : { ...answer, model: { ...answer.model, forced: [...forced] } };
+
+const unforced = (model: Model, plugin: string) =>
+  model.forced.filter((each) => each !== plugin);
+
+const settles = ({ breaks, release, last }: Found) =>
+  breaks.length === 0 || release.version === last;
+
 const restarted = (
   model: Model,
   plugins: ReadonlyArray<string>,
@@ -157,8 +172,28 @@ export const init: InitOf<typeof PluginsShape> = (input) => ({
     hostPort: null,
     places: {},
     said: {},
+    forced: [],
+    stored: [],
   },
+  state: { _tag: 'Recovering' },
 });
+
+export const recoveringUpdates: UpdatesOf<typeof PluginsShape, 'Recovering'> = {
+  Recovered: ({ forced }, { model }) => ({
+    model: {
+      forced: [
+        ...forced,
+        ...model.forced.filter((plugin) => !forced.includes(plugin)),
+      ],
+      stored: [...forced],
+    },
+    state: { _tag: 'Running' },
+  }),
+};
+
+export const runningUpdates: UpdatesOf<typeof PluginsShape, 'Running'> = {
+  ForcedKept: ({ plugins }) => ({ model: { stored: [...plugins] } }),
+};
 
 export const updates: UpdatesOf<typeof PluginsShape> = {
   PluginsListed: ({ plugins }, { model }) => {
@@ -167,8 +202,18 @@ export const updates: UpdatesOf<typeof PluginsShape> = {
       ? {}
       : told(model, settled(model, { runs: next }));
   },
+  ForceAsked: ({ plugin }, { model }) =>
+    model.forced.includes(plugin)
+      ? {}
+      : { model: { forced: [...model.forced, plugin] } },
   ReleaseFound: (found, { model }) =>
-    Object.hasOwn(model.runs, found.plugin) ? chosen(model, found) : {},
+    Object.hasOwn(model.runs, found.plugin)
+      ? withForced(
+          model,
+          chosen(model, found),
+          settles(found) ? unforced(model, found.plugin) : model.forced,
+        )
+      : {},
   ReleaseFailed: ({ plugin, why }, { model }) =>
     !Object.hasOwn(model.runs, plugin) || Object.hasOwn(model.taken, plugin)
       ? {}
@@ -178,9 +223,15 @@ export const updates: UpdatesOf<typeof PluginsShape> = {
   HostOpened: ({ port }) => ({ model: { hostPort: port } }),
   PluginPrepared: ({ key, port, token }, { model }) =>
     isCurrent(model, key)
-      ? told(model, {
-          places: { ...model.places, [key]: { port, token } },
-        })
+      ? withForced(
+          model,
+          told(model, {
+            places: { ...model.places, [key]: { port, token } },
+          }),
+          model.taken[pluginOfKey(key)]?.fresh === true
+            ? unforced(model, pluginOfKey(key))
+            : model.forced,
+        )
       : {},
   StatusSet: ({ key, token, status }, { model }) =>
     isCurrent(model, key)

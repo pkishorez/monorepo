@@ -5,7 +5,7 @@ import { createServer, type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Effect, Exit, Layer, Scope } from 'effect';
+import { Effect, Exit, Fiber, Layer, Scope } from 'effect';
 import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -212,6 +212,37 @@ describe('the Process Runner', () => {
   it(
     'gives back the exit code and the last lines',
     () => exitsWithItsCode('process'),
+    30_000,
+  );
+
+  it(
+    'starts a Plugin on a data folder only once the one before it there has stopped',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const host = yield* fakeHost();
+          const runner = (yield* Runner).runner('process');
+          const first = yield* startOf(fixture('bare.mjs'), host.port);
+          const before = yield* Scope.make();
+          const running = yield* Effect.orDie(
+            runner.start(first).pipe(Scope.provide(before)),
+          );
+          yield* answered(first.port, TOKEN);
+          const second = {
+            ...first,
+            port: yield* Effect.orDie((yield* Runner).port),
+          };
+          const next = yield* Effect.forkChild(
+            Effect.orDie(runner.start(second)),
+          );
+          yield* Effect.sleep('300 millis');
+          expect(next.pollUnsafe()).toBeUndefined();
+          yield* Scope.close(before, Exit.void);
+          expect((yield* running.exited).log).toContain('bare is stopping');
+          yield* Fiber.join(next);
+          expect((yield* answered(second.port, TOKEN)).status).toBe(200);
+        }),
+      ),
     30_000,
   );
 

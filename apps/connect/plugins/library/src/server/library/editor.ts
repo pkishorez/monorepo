@@ -1,22 +1,8 @@
-import {
-  Clock,
-  Context,
-  Data,
-  Effect,
-  Exit,
-  Fiber,
-  Layer,
-  Ref,
-  Result,
-  Schema,
-  Stream,
-  SubscriptionRef,
-} from 'effect';
+import { Clock, Data, Effect, Exit, Result, Schema } from 'effect';
 import { Plugin } from '@kestack/connect-plugin/server';
 import {
   Cut as Gone,
   type Cuts,
-  type Item,
   Line,
   type Summary,
   type Transcript,
@@ -43,14 +29,10 @@ import {
   type Word,
 } from './edit/index.ts';
 import {
-  edited,
-  fetchAgain,
   fileOf,
+  filesOf,
   folderOf,
-  found,
-  inTurn,
-  Library,
-  listed,
+  type Library,
   mediaDropped,
 } from './library.ts';
 import { readJson, writeJson } from './json.ts';
@@ -63,6 +45,9 @@ import {
   SOUND_RATE,
   Workshop,
 } from './services.ts';
+import type { Row, Trimming } from './services/shelf/contract/index.ts';
+
+type Item = Row;
 
 const LANGUAGES: Readonly<Record<string, string>> = {
   de: 'German',
@@ -129,18 +114,6 @@ class Refused extends Data.TaggedError('Refused')<{
   readonly why: string;
 }> {}
 
-interface Running {
-  readonly id: string;
-  readonly fiber: Fiber.Fiber<void, unknown>;
-}
-
-export class Editor extends Context.Service<
-  Editor,
-  { readonly running: Ref.Ref<Running | null> }
->()('Library/server/Editor') {}
-
-const filesOf = Effect.map(Library, ({ files }) => files);
-
 export const notesFor = (id: string) =>
   Effect.flatMap(filesOf, (files) =>
     readJson(files, notesOf(id), Notes as Schema.Codec<Notes, unknown>),
@@ -158,24 +131,34 @@ export const heardFor = (id: string) =>
     ),
   );
 
-const editOf = (id: string) => Effect.map(found(id), (video) => video.edit);
+interface Editing {
+  readonly edit: () => Edit;
+  readonly stepped: (change: Partial<Edit>) => Effect.Effect<void>;
+  readonly ended: Trimming['ended'];
+}
 
-const changed = (id: string, change: Partial<Edit>) =>
-  Effect.gen(function* () {
-    const now = yield* editOf(id);
-    if (now === null) return;
-    yield* edited(id, { edit: { ...now, ...change } });
-  }).pipe(Effect.catchTag('ItemNotFound', () => Effect.void));
+const editing = (row: Row, told: Trimming): Editing => {
+  let edit = row.edit!;
+  return {
+    edit: () => edit,
+    stepped: (change) =>
+      Effect.suspend(() => {
+        edit = { ...edit, ...change };
+        return told.stepped(change);
+      }),
+    ended: told.ended,
+  };
+};
 
-const failed = (id: string, why: string) =>
+const failed = (id: string, editor: Editing, why: string) =>
   Effect.gen(function* () {
     const before = yield* notesFor(id);
-    yield* changed(
-      id,
-      before === null
-        ? { state: 'failed', error: why }
-        : { ...before.edit, error: why },
-    );
+    yield* editor.ended({
+      edit:
+        before === null
+          ? { ...editor.edit(), state: 'failed', error: why }
+          : { ...editor.edit(), ...before.edit, error: why },
+    });
   });
 
 const STEP_WORDS: Readonly<Record<EditStep, string>> = {
@@ -187,11 +170,9 @@ const STEP_WORDS: Readonly<Record<EditStep, string>> = {
   summing: 'writing the summary',
 };
 
-type Stepping =
-  | Effect.Services<ReturnType<typeof changed>>
-  | Effect.Services<ReturnType<typeof Plugin.status>>;
+type Stepping = Effect.Services<ReturnType<typeof Plugin.status>>;
 
-const stepper = (video: Item) =>
+const stepper = (video: Item, editor: Editing) =>
   Effect.map(Effect.context<Stepping>(), (context) => {
     let shown = -1;
     let current: EditStep | null = null;
@@ -201,7 +182,7 @@ const stepper = (video: Item) =>
       current = step;
       shown = percent;
       return Effect.andThen(
-        changed(video.id, { step, progress: percent / 100 }),
+        editor.stepped({ step, progress: percent / 100 }),
         Plugin.status(
           `${video.want === 'summary' ? 'Summing up' : 'Trimming'} ${video.title}: ${STEP_WORDS[step]} ${percent}%`,
         ),
@@ -414,11 +395,14 @@ const shortsDropped = (id: string, but: string | null = null) =>
       if (path !== but) yield* Effect.ignore(files.remove(path));
   });
 
-const onlySummed = (video: Item, words: ReadonlyArray<Word>, step: Step) =>
+const onlySummed = (
+  video: Item,
+  editor: Editing,
+  words: ReadonlyArray<Word>,
+  step: Step,
+) =>
   Effect.gen(function* () {
     const files = yield* filesOf;
-    const now = yield* editOf(video.id);
-    if (now === null) return;
     yield* step('summing', 0);
     const lines = whole(sentences(words));
     const summary = yield* summed(video, lines).pipe(
@@ -431,7 +415,12 @@ const onlySummed = (video: Item, words: ReadonlyArray<Word>, step: Step) =>
       ),
     );
     if (summary === null) return yield* new Refused({ why: UNREADABLE });
-    const done: Edit = { ...now, state: 'ready', progress: 1, error: null };
+    const done: Edit = {
+      ...editor.edit(),
+      state: 'ready',
+      progress: 1,
+      error: null,
+    };
     yield* Effect.uninterruptible(
       Effect.gen(function* () {
         yield* writeJson(files, notesOf(video.id), {
@@ -441,7 +430,7 @@ const onlySummed = (video: Item, words: ReadonlyArray<Word>, step: Step) =>
           summary,
           why: null,
         } satisfies Notes);
-        yield* edited(video.id, { edit: done, file: null, size: null });
+        yield* editor.ended({ edit: done, file: null, size: null });
         yield* mediaDropped(video.id);
         yield* shortsDropped(video.id);
       }),
@@ -452,6 +441,7 @@ const WORTH_CUTTING = 0.03;
 
 const shortened = (
   video: Item,
+  editor: Editing,
   choice: Choice,
   words: ReadonlyArray<Word>,
   { file, pcm, probe }: Sound,
@@ -460,8 +450,7 @@ const shortened = (
   Effect.gen(function* () {
     const files = yield* filesOf;
     const workshop = yield* Workshop;
-    const now = yield* editOf(video.id);
-    const askedAt = now?.askedAt ?? (yield* Clock.currentTimeMillis);
+    const askedAt = editor.edit().askedAt;
     const before = yield* notesFor(video.id);
     const all = sentences(words);
     let missing: string | null = null;
@@ -551,7 +540,7 @@ const shortened = (
               })),
           ...notes,
         } satisfies Notes);
-        yield* edited(video.id, { edit: done });
+        yield* editor.ended({ edit: done });
         yield* shortsDropped(video.id, done.file);
       });
     if (!tight) yield* step('cutting', 0);
@@ -569,10 +558,12 @@ const shortened = (
     );
   });
 
-const trim = (video: Item, choice: Choice) =>
-  Effect.gen(function* () {
-    const step = yield* stepper(video);
-    yield* changed(video.id, {
+export const trim = (video: Row, told: Trimming) => {
+  const editor = editing(video, told);
+  const choice = editor.edit().choice;
+  return Effect.gen(function* () {
+    const step = yield* stepper(video, editor);
+    yield* editor.stepped({
       state: 'working',
       error: null,
       missing: null,
@@ -584,78 +575,46 @@ const trim = (video: Item, choice: Choice) =>
     yield* step('listening', 0);
     const { words, sound } = yield* listened(video, step);
     yield* sound === null || video.want === 'summary'
-      ? onlySummed(video, words, step)
-      : shortened(video, choice, words, sound, step);
+      ? onlySummed(video, editor, words, step)
+      : shortened(video, editor, choice, words, sound, step);
   }).pipe(
     Effect.catchTags({
-      Refused: ({ why }) => failed(video.id, why),
-      WorkFailed: ({ why }) => failed(video.id, why),
+      Refused: ({ why }) => failed(video.id, editor, why),
+      WorkFailed: ({ why }) => failed(video.id, editor, why),
       SpeechFailed: ({ why }) =>
-        failed(video.id, `Speech to text failed: ${why}`),
+        failed(video.id, editor, `Speech to text failed: ${why}`),
       FileFailed: ({ why }) =>
-        failed(video.id, `A file could not be kept: ${why}`),
+        failed(video.id, editor, `A file could not be kept: ${why}`),
     }),
     Effect.catchDefect((defect) =>
       Effect.andThen(
         Effect.logError('A trim broke', defect),
-        failed(video.id, 'Something broke on this video. Try it again.'),
+        failed(
+          video.id,
+          editor,
+          'Something broke on this video. Try it again.',
+        ),
       ),
     ),
     Effect.asVoid,
   );
+};
 
-const nextOf = (videos: ReadonlyArray<Item>) =>
-  [...videos]
-    .filter(({ edit }) => edit?.state === 'queued')
-    .sort((a, b) => a.edit!.askedAt - b.edit!.askedAt);
-
-const changedFrom = (seen: ReadonlyArray<Item>) =>
-  Effect.flatMap(Library, ({ list }) =>
-    Stream.runHead(
-      Stream.filter(SubscriptionRef.changes(list), (now) => now !== seen),
-    ),
-  );
-
-const started = Effect.gen(function* () {
-  const { running } = yield* Editor;
-  const waiting = nextOf(yield* listed);
-  for (const video of waiting) {
-    if (video.state === 'failed') {
-      yield* changed(video.id, {
-        state: 'failed',
-        error: 'The download failed.',
-      });
-      continue;
-    }
-    if (video.state !== 'ready') {
-      if (video.edit?.step !== 'waiting')
-        yield* changed(video.id, { step: 'waiting' });
-      continue;
-    }
-    const fiber = yield* Effect.forkChild(trim(video, video.edit!.choice));
-    yield* Ref.set(running, { id: video.id, fiber });
-    return fiber;
-  }
-  return yield* listed;
-});
-
-const once = Effect.gen(function* () {
-  const { running } = yield* Editor;
-  const next = yield* inTurn(started);
-  if (!Fiber.isFiber(next)) return yield* Effect.asVoid(changedFrom(next));
-  yield* Fiber.await(next);
-  yield* Ref.set(running, null);
-  yield* Plugin.status('Ready');
-});
-
-export const stopped = (id: string) =>
-  Effect.gen(function* () {
-    const { running } = yield* Editor;
-    const now = yield* Ref.get(running);
-    if (now !== null && now.id === id) yield* Fiber.interrupt(now.fiber);
+const fetchAgain = (row: Row, change: Partial<Row>) =>
+  Effect.as(mediaDropped(row.id), {
+    ...row,
+    ...change,
+    state: 'queued' as const,
+    progress: 0,
+    error: null,
+    file: null,
+    size: null,
   });
 
-const toSummary = (video: Item, choice: Choice) =>
+const toSummary = (
+  video: Row,
+  choice: Choice,
+): Effect.Effect<Row, never, Library> =>
   Effect.gen(function* () {
     const { id } = video;
     const files = yield* filesOf;
@@ -669,13 +628,14 @@ const toSummary = (video: Item, choice: Choice) =>
       );
       yield* mediaDropped(id);
       yield* shortsDropped(id);
-      return yield* edited(id, {
+      return {
+        ...video,
         ...ready,
-        want: 'summary',
+        want: 'summary' as const,
         edit,
         file: null,
         size: null,
-      });
+      };
     }
     const change = {
       want: 'summary',
@@ -683,13 +643,17 @@ const toSummary = (video: Item, choice: Choice) =>
     } as const;
     yield* shortsDropped(id);
     yield* Effect.ignore(files.remove(notesOf(id)));
-    if (video.file !== null) return yield* edited(id, { ...change, ...ready });
-    if ((yield* heardFor(id)) === null) return yield* fetchAgain(id, change);
+    if (video.file !== null) return { ...video, ...change, ...ready };
+    if ((yield* heardFor(id)) === null) return yield* fetchAgain(video, change);
     yield* mediaDropped(id);
-    return yield* edited(id, { ...change, ...ready });
+    return { ...video, ...change, ...ready };
   });
 
-const toVideo = (video: Item, want: 'ready' | 'download', choice: Choice) =>
+const toVideo = (
+  video: Row,
+  want: 'ready' | 'download',
+  choice: Choice,
+): Effect.Effect<Row, never, Library> =>
   Effect.gen(function* () {
     const { id } = video;
     const change = {
@@ -704,43 +668,34 @@ const toVideo = (video: Item, want: 'ready' | 'download', choice: Choice) =>
     const coming =
       video.want !== 'summary' &&
       (video.state === 'queued' || video.state === 'downloading');
-    return yield* coming || video.file === fileOf(id)
-      ? edited(id, change)
-      : fetchAgain(id, change);
+    return coming || video.file === fileOf(id)
+      ? { ...video, ...change }
+      : yield* fetchAgain(video, change);
   });
 
-export const arranged = (id: string, want: Want, choice: Choice) =>
-  Effect.gen(function* () {
-    yield* found(id);
-    yield* stopped(id);
-    const video = yield* found(id);
-    return yield* want === 'summary'
-      ? toSummary(video, choice)
-      : toVideo(video, want, choice);
-  });
+export const arranged = (video: Row, want: Want, choice: Choice) =>
+  want === 'summary' ? toSummary(video, choice) : toVideo(video, want, choice);
 
-export const cancelled = (id: string) =>
+export const cancelled = (row: Row): Effect.Effect<Row, never, Library> =>
   Effect.gen(function* () {
-    const { edit } = yield* found(id);
-    if (edit === null || edit.state === 'ready') return yield* found(id);
-    yield* stopped(id);
-    const { want } = yield* found(id);
-    const notes = yield* notesFor(id);
-    if (notes !== null) return yield* edited(id, { edit: notes.edit });
-    return yield* edited(
-      id,
-      want === 'summary'
-        ? { edit: { ...edit, state: 'failed', error: 'It was stopped.' } }
-        : { want: 'download', edit: null },
-    );
+    const { edit, want } = row;
+    if (edit === null || edit.state === 'ready') return row;
+    const notes = yield* notesFor(row.id);
+    if (notes !== null) return { ...row, edit: notes.edit };
+    return want === 'summary'
+      ? {
+          ...row,
+          edit: { ...edit, state: 'failed' as const, error: 'It was stopped.' },
+        }
+      : { ...row, want: 'download' as const, edit: null };
   });
 
 export const transcriptOf = (
-  id: string,
+  video: Row,
   version: 'original' | 'trimmed' | undefined,
 ): Effect.Effect<Transcript, never, Library> =>
   Effect.gen(function* () {
-    const video = yield* Effect.orDie(found(id));
+    const { id } = video;
     const ready = video.edit?.state === 'ready' && video.edit.file !== null;
     const which = version ?? (ready ? 'trimmed' : 'original');
     const language = video.language;
@@ -782,9 +737,9 @@ export const transcriptOf = (
         };
   });
 
-export const summaryOf = (id: string): Effect.Effect<Summary, never, Library> =>
+export const summaryOf = (video: Row): Effect.Effect<Summary, never, Library> =>
   Effect.gen(function* () {
-    const video = yield* Effect.orDie(found(id));
+    const { id } = video;
     const notes = yield* notesFor(id);
     if (notes === null || notes.summary === null)
       return {
@@ -804,9 +759,9 @@ export const summaryOf = (id: string): Effect.Effect<Summary, never, Library> =>
     return { id, ready: true, why: null, ...notes.summary };
   });
 
-export const cutsFor = (id: string): Effect.Effect<Cuts, never, Library> =>
+export const cutsFor = (video: Row): Effect.Effect<Cuts, never, Library> =>
   Effect.gen(function* () {
-    const video = yield* Effect.orDie(found(id));
+    const { id } = video;
     const notes = video.edit?.state === 'ready' ? yield* notesFor(id) : null;
     return {
       id,
@@ -814,14 +769,3 @@ export const cutsFor = (id: string): Effect.Effect<Cuts, never, Library> =>
       cuts: notes?.removed ?? [],
     };
   });
-
-export const editing = Layer.effect(
-  Editor,
-  Effect.gen(function* () {
-    const editor = { running: yield* Ref.make<Running | null>(null) };
-    yield* Effect.forkScoped(
-      Effect.forever(once).pipe(Effect.provideService(Editor, editor)),
-    );
-    return editor;
-  }),
-);

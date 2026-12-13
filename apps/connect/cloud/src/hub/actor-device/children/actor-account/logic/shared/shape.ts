@@ -238,6 +238,9 @@ export const AccountShape = Actor.define('Account', {
     tab: Schema.NullOr(Schema.String),
     visited: Schema.Array(Schema.String),
     linked: Schema.Array(Schema.String),
+    handed: Schema.Array(
+      Schema.Struct({ link: SharedLink, plugin: Schema.String }),
+    ),
     later: Schema.Array(Schema.String),
     filled: Schema.Array(Schema.String),
     attention: Schema.Array(Attention),
@@ -258,6 +261,7 @@ export const AccountShape = Actor.define('Account', {
   message: {
     TabFilled: { tab: Schema.String, fills: Schema.Boolean },
     ComputerSettingsAsked: {},
+    LinkTaken: { link: Schema.String },
     AttentionHeard: {
       computer: Schema.String,
       attention: Schema.Array(Attention),

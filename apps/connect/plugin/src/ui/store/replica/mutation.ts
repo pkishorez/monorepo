@@ -72,6 +72,7 @@ type Held = {
   readonly computer: string;
   readonly input: unknown;
   readonly pending: string;
+  readonly askedAt: string;
   output?: unknown;
   before?: ReadonlyMap<string, unknown>;
 };
@@ -118,18 +119,16 @@ export const mutation = <
   const encode = Schema.encodeEffect(
     schema.entity as unknown as Schema.Codec<unknown, Wire>,
   );
-  const wireOf = (value: unknown, removed: boolean) =>
-    Effect.flatMap(nextUlid, (_u) =>
-      encode({
-        value,
-        meta: {
-          _e: schema.name,
-          _v: schema.latestVersion,
-          _u,
-          _d: removed,
-        },
-      }),
-    ).pipe(Effect.orDie);
+  const wireOf = (value: unknown, removed: boolean, _u: string) =>
+    encode({
+      value,
+      meta: {
+        _e: schema.name,
+        _v: schema.latestVersion,
+        _u,
+        _d: removed,
+      },
+    }).pipe(Effect.orDie);
   const rowsAt = (computer: string) =>
     (replica.at(computer) as Record<string, unknown>)[into] as Rows;
   const definition = definitionOf(replica);
@@ -165,14 +164,17 @@ export const mutation = <
             })
           : { put: [output as RowOf<R, K>] };
         const putWires = yield* Effect.forEach(put, (row) =>
-          wireOf(row, false),
+          wireOf(row, false, held.askedAt),
         );
         const removedWires = yield* Effect.forEach(
           removed.flatMap((id) => {
             const row = held.before?.get(id);
             return row === undefined ? [] : [row as Record<string, unknown>];
           }),
-          (row) => wireOf(withoutMeta(row), true),
+          (row) =>
+            Effect.flatMap(nextUlid, (_u) =>
+              wireOf(withoutMeta(row), true, _u),
+            ),
         );
         return [...putWires, ...removedWires] as ReadonlyArray<Wire>;
       }),
@@ -180,7 +182,13 @@ export const mutation = <
 
   return ({ computer, input }) =>
     Effect.gen(function* () {
-      const held: Held = { computer, input, pending: yield* nextUlid };
+      const askedAt = yield* nextUlid;
+      const held: Held = {
+        computer,
+        input,
+        pending: yield* nextUlid,
+        askedAt,
+      };
       yield* changed(held).pipe(
         Effect.catchCause((cause) =>
           'output' in held && !Cause.hasInterrupts(cause)

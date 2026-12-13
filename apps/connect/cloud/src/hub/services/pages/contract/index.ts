@@ -15,10 +15,9 @@ export class Pages extends Context.Service<
     readonly open: (url: string) => Effect.Effect<void>;
     readonly local: Effect.Effect<boolean>;
     readonly page: (plugin: string) => HostPage | null;
-    readonly prepare: (at: PageAt) => Effect.Effect<Kept, PageRefused>;
-    readonly update: (at: PageAt) => Effect.Effect<Kept, PageRefused>;
-    readonly check: (at: PageAt) => Effect.Effect<string | null, PageRefused>;
-    readonly kept: (plugin: string) => Stream.Stream<Kept | null>;
+    readonly kept: (plugin: string) => Effect.Effect<Kept | null>;
+    readonly install: (at: PageAt) => Effect.Effect<Kept, PageRefused>;
+    readonly served: (at: PageAt) => Effect.Effect<string, PageRefused>;
     readonly relay: (
       at: PageAt,
       asked: FetchAsked,

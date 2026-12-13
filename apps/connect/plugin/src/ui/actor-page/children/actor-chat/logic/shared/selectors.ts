@@ -14,7 +14,10 @@ type Data = InstanceOf<typeof ChatShape>;
 
 type Model = Data['model'];
 
-type Seen = { readonly model: Model };
+type Seen = {
+  readonly model: Model;
+  readonly state: Data['state'];
+};
 
 export type Line =
   | { readonly _tag: 'Said'; readonly key: string; readonly text: string }
@@ -57,8 +60,9 @@ export const startedOf = ({ model }: Seen) => {
   return started?._tag === 'Started' ? started : null;
 };
 
-export const runningOf = ({ model }: Seen): boolean => {
-  if (model.starting) return true;
+export const runningOf = (data: Seen): boolean => {
+  const { model } = data;
+  if (data.state._tag === 'Starting') return true;
   if (model.current === null) return false;
   const last = model.events.at(-1);
   return last !== undefined && !ends(last);
@@ -159,7 +163,11 @@ const add = (building: Building, event: ChatEvent, at: number) => {
 };
 
 export const linesOf = (data: Seen): ReadonlyArray<Line> => {
-  const { events, pending, refused } = data.model;
+  const { events } = data.model;
+  const { state } = data;
+  const pending =
+    state._tag === 'Starting' || state._tag === 'Sending' ? state.text : null;
+  const refused = state._tag === 'Refused' ? state.why : null;
   const building: Building = {
     lines: [],
     blocks: new Map(),

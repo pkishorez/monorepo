@@ -1,5 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
+import { QueryCache } from '@kestack/kabuki/query';
 import { Store } from '@kestack/std-toolkit/replica';
 import { Accounts } from '../../services/accounts/contract/index.ts';
 import { Phone } from '../../services/phone/contract/index.ts';
@@ -54,6 +55,7 @@ export const signOut = Command.make('signOut', {
   run: ({ id }) =>
     Effect.flatMap(Accounts, (accounts) => accounts.signOut(id)).pipe(
       Effect.ignore,
+      Effect.andThen(QueryCache.clearEffect),
       Effect.as({ _tag: 'SignOutEnded' as const }),
     ),
 });
@@ -63,6 +65,7 @@ export const signOutAll = Command.make('signOutAll', {
   run: () =>
     Effect.flatMap(Accounts, (accounts) => accounts.signOutAll).pipe(
       Effect.ignore,
+      Effect.andThen(QueryCache.clearEffect),
       Effect.as({ _tag: 'SignOutEnded' as const }),
     ),
 });

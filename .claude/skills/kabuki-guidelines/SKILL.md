@@ -181,6 +181,12 @@ server/
   service's `real/`, so a Toolkit's handlers share the services the routes
   use. The host serves the one MCP endpoint every Toolkit registers on.
 - A server Service is keyed `'<Root>/server/<Name>'`: `'Monoverse/server/Snapshots'`.
+- A server that runs a Runtime changes it only through Operations. A
+  handler reaches the Instance, `runtime.root`, `runtime.at(address)` or
+  `instance.child(slot, key)` for one of `each`, and asks it:
+  `yield* chat.operations.prompt(args)`. The Operation `send`s and waits
+  `until`; the handler never writes a row the Actor owns. See
+  [State has one owner](#state-has-one-owner).
 
 `services/` and `capabilities/` are Effect contexts: a `Context.Service`
 and the Layers that implement it. `rpc/` and `http/` are a wire format:
@@ -355,6 +361,79 @@ review.
    `// @ts-expect-error <reason>`, `/// <reference … />` and bundler hints
    such as `/* @vite-ignore */`. Why, and every other lint rule, is in
    [docs/lint-rules.md](../../../devtools/monoverse/docs/lint-rules.md).
+
+## State has one owner
+
+Everything that changes over time belongs to one Actor, and only that
+Actor changes it. The rest of the app asks it. Review checks every rule
+here; lint does not.
+
+1. **One writer.** Every piece of state that changes over time, a row, a
+   status column, a `Ref`, a `Map`, a file, has exactly one owning Actor.
+   A service's `real/` keeps no `Ref`, `SubscriptionRef`, `Map` or
+   module-level `let` of lifecycle; only caches of data that never
+   changes, named `*Cache`.
+2. **Lifecycle is States.** No `starting`, `pending`, `busy` or `closing`
+   flag in a Model. A stored status mirrors one Actor's State, and only
+   that Actor's Command or Worker writes it.
+3. **Handlers send, they never write.** RPC, MCP and HTTP handlers and CLI
+   commands change state only through an Operation, which `send`s and
+   then waits `until`, bounded with `Effect.timeout`. They read only
+   through `data`, a Query or `runtime.changes`.
+4. **Workers report, Updates decide.** A Worker ends by sending one
+   past-tense Message and never writes a status. Its body is wrapped so a
+   defect becomes `…Failed`; no Instance stays `Running`. A Worker past
+   about 80 lines needs a written reason, else it becomes a Child Actor.
+5. **No check-then-act across an await.** A read-modify-write on storage
+   happens only inside the owning Actor, or as one atomic update computed
+   from `current`.
+6. **Say how it comes back.** An Actor whose state outlives the process
+   has a `Recovering` State that loads its rows and sends `Recovered`,
+   with Stories for "crashed while Running" and "a message arrives while
+   Ending".
+7. **Reads are cached.** What was shown once shows at once next time, and
+   is refreshed behind it:
+   - Rows in a std-toolkit table are read through its Replica, as
+     `Replica.read(…).result` in the Shape's `data` and `.follow(…)` in
+     the build. The Store keeps them on the device (the kit's
+     `SqliteStore` on OPFS, `apps/connect/plugin/src/ui/store/tree/tree.ts`),
+     so a Read shows them before any request and its Strategy fetches
+     behind it. See
+     [the Replica README](../../../foundation/toolkits/std-toolkit/src/replica/README.md)
+     and `apps/connect/plugins/todos/src/ui/actor-todos/logic/shared/shape.ts`.
+   - A plain request and answer, with no table, is a Kabuki `Query`
+     read through `data`, never a fetch per mount or per Worker start.
+     The Query cache shows an answer it holds and fetches a stale one
+     behind it; give the Query a `staleTime`, `tags` to reload by, and
+     `persist: true` when it should outlive a reload. See
+     [query.md](../../../foundation/kabuki/docs/query.md).
+   - Loading shows only for `Pending`, the first load ever, as a
+     `Skeleton` (`@kestack/web-platform/ui/components/skeleton`) shaped
+     like the content.
+     `Success` with `fetching` or `stale`, and `Failure` with a `value`,
+     draw the value: never a spinner in place of what is known.
+
+Where Kabuki does not fit, such as Cloud's per-request Worker isolates,
+the same rules hold through atomic updates computed from `current`.
+
+The review checks, one per rule:
+
+1. A `real/` holding a `Ref`, `SubscriptionRef`, `Map` or `let` that
+   changes, not named `*Cache`; or a table, row or file written from two
+   places.
+2. A boolean or string flag in a Model that names a phase; a status
+   column written outside its Actor.
+3. A handler or CLI command that writes a store, a `Ref` or a row, or
+   `send`s and then polls; an `until` with no bound in a handler.
+4. A Worker that writes a status, ends without a Message, or lets a
+   defect escape; a Worker over 80 lines with no reason given.
+5. A `get` then `set` on storage with an `await` or `yield*` between,
+   outside the owning Actor; an atomic update that ignores `current`.
+6. An Actor with stored state and no `Recovering` State, or without the
+   two Stories.
+7. A fetch in a Worker or Command whose answer is put in the Model for a
+   View to show; table rows read by a request instead of a Replica; a
+   spinner or `Loading…` drawn for anything but `Pending`.
 
 ## The loop
 

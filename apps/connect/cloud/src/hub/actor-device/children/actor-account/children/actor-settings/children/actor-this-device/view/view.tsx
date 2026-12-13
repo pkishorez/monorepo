@@ -12,7 +12,7 @@ import {
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   appsOf,
@@ -129,14 +129,22 @@ function Storage({ self }: { readonly self: Self }) {
     >
       <List className={INSET_LIST_CLASS} aria-label="Storage on this device">
         {kept === null ? (
-          <ListItem className={INSET_ITEM_CLASS}>
-            <div role="status" className={rowClass({ press: false })}>
-              <ListText>
-                <ListTitle>Measuring…</ListTitle>
-              </ListText>
-              <Spinner aria-hidden />
-            </div>
-          </ListItem>
+          [0, 1].map((row) => (
+            <ListItem key={row} className={INSET_ITEM_CLASS}>
+              <div
+                role="status"
+                aria-label="Measuring what Connect keeps"
+                className={rowClass({ press: false })}
+              >
+                <span className="flex min-w-0 flex-1">
+                  <Skeleton
+                    className={row === 0 ? 'h-3.5 w-32' : 'h-3.5 w-24'}
+                  />
+                </span>
+                <Skeleton className="h-3 w-12" />
+              </div>
+            </ListItem>
+          ))
         ) : (
           <Stored self={self} kept={kept} />
         )}

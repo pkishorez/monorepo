@@ -43,7 +43,9 @@ export class Store extends Context.Service<
     ) => Effect.Effect<void, StoreFailed>;
     readonly forced: Effect.Effect<ReadonlyArray<string>, StoreFailed>;
     readonly force: (plugin: string) => Effect.Effect<void, StoreFailed>;
-    readonly unforce: (plugin: string) => Effect.Effect<void, StoreFailed>;
+    readonly keepForced: (
+      plugins: ReadonlyArray<string>,
+    ) => Effect.Effect<void, StoreFailed>;
     readonly agentsOn: Effect.Effect<ReadonlyArray<string>, StoreFailed>;
     readonly keepAgentsOn: (
       providers: ReadonlyArray<string>,
