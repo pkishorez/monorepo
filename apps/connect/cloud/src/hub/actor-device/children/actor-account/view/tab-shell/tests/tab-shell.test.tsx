@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TabShell, TabShellPanel } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -16,7 +16,7 @@ const TABS = [
   { id: 'computers', label: 'Computers', icon: <svg />, end: true },
 ];
 
-const draw = (current: string, chosen: Array<string> = []) => {
+const draw = (current: string, chosen: Array<string> = [], filled = false) => {
   const host = document.createElement('div');
   const root = createRoot(host);
   act(() =>
@@ -25,6 +25,7 @@ const draw = (current: string, chosen: Array<string> = []) => {
         aria-label="Connect"
         tabs={TABS}
         current={current}
+        filled={filled}
         onSelect={(id) => chosen.push(id)}
       >
         <TabShellPanel id="todos">
@@ -40,6 +41,45 @@ const draw = (current: string, chosen: Array<string> = []) => {
 };
 
 describe('TabShell', () => {
+  it('keeps the tab bar while a page fills the screen, slid away under it and out of reach', () => {
+    const { host, root } = draw('todos', [], true);
+    const bar = host.querySelector('nav') as HTMLElement;
+    expect(bar).not.toBeNull();
+    expect(bar.hasAttribute('data-filled')).toBe(true);
+    expect(bar.hasAttribute('inert')).toBe(true);
+    expect(bar.className).toContain('data-filled:translate-y-full');
+    expect(bar.className).toContain('transition-[translate]');
+    act(() => root.unmount());
+  });
+
+  it('floats the tab bar over the page while it slides back, so the page never jumps in size', () => {
+    vi.useFakeTimers();
+    const { host, root } = draw('todos', [], true);
+    const bar = () => host.querySelector('nav') as HTMLElement;
+    expect(bar().hasAttribute('data-overlaid')).toBe(true);
+    act(() =>
+      root.render(
+        <TabShell
+          aria-label="Connect"
+          tabs={TABS}
+          current="todos"
+          onSelect={() => {}}
+        >
+          <TabShellPanel id="todos">
+            <iframe title="Todos" />
+          </TabShellPanel>
+        </TabShell>,
+      ),
+    );
+    expect(bar().hasAttribute('data-filled')).toBe(false);
+    expect(bar().hasAttribute('data-overlaid')).toBe(true);
+    act(() => vi.advanceTimersByTime(300));
+    expect(bar().hasAttribute('data-overlaid')).toBe(false);
+    expect(bar().className).toContain('data-overlaid:absolute');
+    act(() => root.unmount());
+    vi.useRealTimers();
+  });
+
   it('marks the current tab, and names each by its description when it has one', () => {
     const { host, root } = draw('computers');
     const tabs = [...host.querySelectorAll('nav button')];

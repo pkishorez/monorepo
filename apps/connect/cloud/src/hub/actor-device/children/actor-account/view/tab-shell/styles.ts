@@ -27,3 +27,6 @@ export const LABEL_CLASS =
 
 export const BADGE_CLASS =
   'pointer-events-none absolute top-0.5 right-3 flex rounded-full ring-2 ring-background';
+
+export const BAR_MOTION_CLASS =
+  'relative z-10 translate-y-0 transition-[translate] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] data-overlaid:absolute data-overlaid:inset-x-0 data-overlaid:bottom-0 data-filled:translate-y-full data-filled:duration-200 motion-reduce:transition-none';

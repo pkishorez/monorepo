@@ -1,8 +1,15 @@
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { ReactNode } from 'react';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   BADGE_CLASS,
+  BAR_MOTION_CLASS,
   END_CLASS,
   FRAME_CLASS,
   LABEL_CLASS,
@@ -50,6 +57,23 @@ const subscribeWidth = (onChange: () => void) => {
 
 const wideNow = () =>
   typeof matchMedia === 'function' && matchMedia(WIDE).matches;
+
+const RETURN_MS = 280;
+
+function useOverlaid(filled: boolean): boolean {
+  const [was, setWas] = useState(filled);
+  const [returning, setReturning] = useState(false);
+  if (was !== filled) {
+    setWas(filled);
+    setReturning(!filled);
+  }
+  useEffect(() => {
+    if (!returning) return;
+    const timer = setTimeout(() => setReturning(false), RETURN_MS);
+    return () => clearTimeout(timer);
+  }, [returning]);
+  return filled || returning;
+}
 
 function useTabShell(): { readonly wide: boolean } {
   return {
@@ -121,10 +145,18 @@ export function TabShell({
   const start = tabs.filter((tab) => tab.end !== true);
   const end = tabs.filter((tab) => tab.end === true);
   const { wide } = useTabShell();
+  const overlaid = useOverlaid(filled);
   return (
     <div className={cn(FRAME_CLASS, className)}>
-      {filled && !wide ? null : !wide ? (
-        <TabBar aria-label={props['aria-label']}>
+      {!wide ? (
+        <TabBar
+          aria-label={props['aria-label']}
+          aria-hidden={filled || undefined}
+          inert={filled}
+          data-filled={filled ? '' : undefined}
+          data-overlaid={overlaid ? '' : undefined}
+          className={BAR_MOTION_CLASS}
+        >
           {start.length > 0 && (
             <TabBarGroup>
               {start.map((tab) => (
