@@ -29,7 +29,7 @@ export function Told() {
         about="Press it: a check, and its words say Copied, for a second and a half."
         code={'<CopyButton text="v1.4.2" label="Copy the version">'}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <CopyButton text="v1.4.2" label="Copy the version" />
           <CopyButton text="v1.4.2" label="Copy the version">
             Copy
@@ -42,7 +42,7 @@ export function Told() {
         code="navigator.clipboard.writeText rejects"
       >
         <Refusing>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <CopyButton text="v1.4.2" label="Copy the version" />
             <CopyButton text="v1.4.2" label="Copy the version">
               Copy

@@ -34,7 +34,7 @@ import { Panel } from '../../../shared/panel/index.ts';
 
 function Phone({ children }: { readonly children: ReactNode }) {
   return (
-    <div className="relative mx-auto flex h-140 w-90 max-w-full transform-gpu flex-col overflow-hidden rounded-3xl border border-border bg-background">
+    <div className="relative mx-auto flex h-140 w-90 max-w-full transform-gpu flex-col overflow-hidden rounded-3xl border border-border bg-background [&_[data-place=page]>div.overflow-y-auto]:overscroll-y-auto">
       {children}
     </div>
   );

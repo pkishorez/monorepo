@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { useRouter } from '@kestack/kabuki/routing';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { Sidebar as Menu } from '@kestack/web-platform/ui/blocks/sidebar';
@@ -11,8 +11,16 @@ import { Progress } from './progress.tsx';
 import { SiteNav } from './site-nav.tsx';
 import { DocsThumbPicker } from './thumb-picker.tsx';
 
+function followPage(change: () => void) {
+  window.addEventListener('scroll', change, { passive: true });
+  return () => window.removeEventListener('scroll', change);
+}
+
+const atStart = () => window.scrollX <= 0;
+
 export function Layout({ children }: { readonly children: ReactNode }) {
   const { route } = useRouter<Route>();
+  const atLeft = useSyncExternalStore(followPage, atStart, () => true);
   const inPackage = packageAt(route) !== undefined;
   return (
     <GestureProvider>
@@ -24,7 +32,7 @@ export function Layout({ children }: { readonly children: ReactNode }) {
           WebkitTouchCallout: 'default',
         }}
       >
-        <Menu breakpoint="lg" swipe={inPackage}>
+        <Menu breakpoint="lg" swipe={inPackage && atLeft}>
           <Progress />
           <Header />
           <div className="flex flex-1 flex-col lg:flex-row">
