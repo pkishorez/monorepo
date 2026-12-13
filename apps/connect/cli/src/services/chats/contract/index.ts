@@ -28,7 +28,7 @@ export class Chats extends Context.Service<
     readonly edit: (
       plugin: string,
       chat: string,
-      edit: ChatEdit,
+      edit: ChatEdit | ((held: KeptChat) => ChatEdit),
     ) => Effect.Effect<KeptChat, ChatsFailed>;
     readonly append: (
       plugin: string,
@@ -48,6 +48,10 @@ export class Chats extends Context.Service<
       plugin: string,
       approval: KeptApproval,
     ) => Effect.Effect<void, ChatsFailed>;
+    readonly answer: (
+      plugin: string,
+      answer: Answer,
+    ) => Effect.Effect<KeptApproval, ChatsFailed>;
     readonly learnings: (plugin: string) => Effect.Effect<string, ChatsFailed>;
     readonly saveLearning: (
       plugin: string,
@@ -123,6 +127,13 @@ export interface KeptApproval {
   readonly told: boolean;
   readonly askedAt: number;
   readonly answeredAt: number | null;
+}
+
+export interface Answer {
+  readonly chat: string;
+  readonly approval: string;
+  readonly approve: boolean;
+  readonly at: number;
 }
 
 export type Stored =

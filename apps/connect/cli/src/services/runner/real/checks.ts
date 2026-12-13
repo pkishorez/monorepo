@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { Duration, Effect, Option, Schema } from 'effect';
-import { ChecksFailed, PluginEnv } from '@kestack/connect-protocol/heartbeat';
+import { ChecksFailed } from '@kestack/connect-protocol/heartbeat';
+import { passedEnv } from './env.js';
 
 const WITHIN = Duration.seconds(30);
 
@@ -8,20 +9,13 @@ const decode = Schema.decodeUnknownOption(Schema.fromJsonString(ChecksFailed));
 
 const lastLine = (text: string) => text.trim().split(/\r?\n/).at(-1) ?? '';
 
-const withoutPluginEnv = (env: NodeJS.ProcessEnv) => {
-  const names: ReadonlyArray<string> = Object.values(PluginEnv);
-  return Object.fromEntries(
-    Object.entries(env).filter(([name]) => !names.includes(name)),
-  );
-};
-
 export const answeredChecks = (program: string, args: ReadonlyArray<string>) =>
   Effect.callback<ReadonlyArray<string>>((resume) => {
     const child = execFile(
       program,
       [...args],
       {
-        env: withoutPluginEnv(process.env),
+        env: passedEnv(process.env),
         timeout: Duration.toMillis(WITHIN),
       },
       (error, stdout, stderr) => {

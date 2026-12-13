@@ -24,8 +24,12 @@ export const Door = Schema.Literals([
   'mcp',
   'restart',
   'live',
+  'agents',
+  'chats',
 ]);
 export type Door = typeof Door.Type;
+
+const HUB_DOORS: ReadonlySet<Door> = new Set(['agents', 'chats']);
 
 export interface Target {
   readonly plugin: string;
@@ -49,7 +53,7 @@ export const mayCall = (caller: Caller, target: Target): boolean => {
     case 'You':
       return true;
     case 'Plugin':
-      return caller.name === target.plugin;
+      return caller.name === target.plugin && !HUB_DOORS.has(target.door);
     case 'Bot':
       return target.door === 'mcp';
     case 'Chat':

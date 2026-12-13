@@ -8,7 +8,7 @@ import {
   TARGET_HEADER,
 } from '@kestack/connect-protocol/agent';
 import { isHubOnPhone } from '@kestack/connect-protocol/frame';
-import { signChatCredential } from '@kestack/connect-protocol/forward';
+import { mayCall, signChatCredential } from '@kestack/connect-protocol/forward';
 import { EVERY_PLUGIN } from '@kestack/connect-protocol/live';
 import { nameOf, problem, signedOut } from './answers.js';
 import { type DoorComputer, reachable, send } from './forward.js';
@@ -155,7 +155,10 @@ export const hubAgentsOver =
       : 'agents';
     const prefix = line === 'chats' ? HUB_CHATS_PATH : HUB_AGENTS_PATH;
     const id = url.pathname.replace(/\/+$/, '').slice(prefix.length);
-    if (!COMPUTER.test(id))
+    if (
+      !COMPUTER.test(id) ||
+      !mayCall({ _tag: 'You' }, { plugin: EVERY_PLUGIN, door: line })
+    )
       return problem(404, 'ComputerNotFound', `You have no Computer ${id}.`);
     const principal = await options.whoIs(request).catch(() => undefined);
     if (principal === undefined)

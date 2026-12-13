@@ -139,14 +139,14 @@ export const chatsHandlers = ChatsApi.toLayer(
             const from = kept.events;
             yield* prompted(kept, send.text);
             yield* Effect.mapError(
-              chats.edit(kept.plugin, kept.id, {
+              chats.edit(kept.plugin, kept.id, (held) => ({
                 next:
-                  kept.next === null
+                  held.next === null
                     ? send.text
-                    : `${kept.next}\n\n${send.text}`,
+                    : `${held.next}\n\n${send.text}`,
                 status: 'running',
                 ...(send.model === undefined ? {} : { model: send.model }),
-              }),
+              })),
               refusedOf,
             );
             yield* keep(kept.plugin, kept.id, send.credential);
@@ -166,27 +166,13 @@ export const chatsHandlers = ChatsApi.toLayer(
       Respond: (respond) =>
         Effect.gen(function* () {
           const kept = yield* found(respond.plugin, respond.chat);
-          const approvals = yield* Effect.mapError(
-            chats.approvals(kept.plugin, kept.id),
-            refusedOf,
-          );
-          const approval = approvals.find(
-            (each) => each.id === respond.approval,
-          );
-          if (approval === undefined)
-            return yield* new ChatRefused({
-              why: `This Chat holds no call ${respond.approval}`,
-            });
-          if (approval.state !== 'waiting')
-            return yield* new ChatRefused({
-              why: `That call was already ${approval.state}`,
-            });
           const at = yield* Clock.currentTimeMillis;
-          yield* Effect.mapError(
-            chats.putApproval(kept.plugin, {
-              ...approval,
-              state: respond.approve ? 'approved' : 'declined',
-              answeredAt: at,
+          const approval = yield* Effect.mapError(
+            chats.answer(kept.plugin, {
+              chat: kept.id,
+              approval: respond.approval,
+              approve: respond.approve,
+              at,
             }),
             refusedOf,
           );

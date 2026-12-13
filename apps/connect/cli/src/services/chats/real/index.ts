@@ -33,9 +33,11 @@ import {
   ModelChoice,
   SKILL_FILE,
 } from '@kestack/connect-protocol/agent';
+import { CHAT_CREDENTIAL_MAX_AGE } from '@kestack/connect-protocol/forward';
 import { PluginName } from '@kestack/connect-protocol/package';
 import {
   type ApprovalState,
+  type ChatEdit,
   Chats,
   ChatsFailed,
   type KeptApproval,
@@ -107,6 +109,16 @@ const rowOf = (chat: KeptChat): ChatRow => ({
   model: { ...chat.model },
   tokens: { ...chat.tokens },
 });
+
+const writtenOf = (edit: ChatEdit): ChatEdit =>
+  Object.fromEntries(
+    Object.entries(edit)
+      .filter(([, value]) => value !== undefined)
+      .map(([name, value]) => [
+        name,
+        typeof value === 'object' && value !== null ? { ...value } : value,
+      ]),
+  ) as ChatEdit;
 
 const approvalOf = (row: ApprovalRow): KeptApproval => ({
   ...row,
@@ -210,7 +222,10 @@ export const layer = (options: ChatsOptions) =>
       >(new Map());
       const followers = new Map<string, number>();
       const cancels = new Map<string, Effect.Effect<void>>();
-      const credentials = new Map<string, string>();
+      const credentials = new Map<
+        string,
+        { readonly value: string; readonly at: number }
+      >();
       const now = options.now ?? Date.now;
       const scope = yield* Effect.scope;
 
@@ -306,28 +321,31 @@ export const layer = (options: ChatsOptions) =>
         chat: string,
         change: Parameters<Chats['Service']['edit']>[2],
       ) =>
-        Effect.gen(function* () {
-          const held = yield* chatNow(plugin, chat);
-          if (held === null)
-            return yield* new ChatsFailed({ message: `No Chat ${chat}` });
-          const ends = change.status === 'done' || change.status === 'failed';
-          const next: KeptChat = {
-            ...held,
-            ...change,
-            ...(ends && change.unseen === undefined
-              ? { unseen: (followers.get(keyOf(plugin, chat)) ?? 0) === 0 }
-              : {}),
-            updatedAt: change.updatedAt ?? now(),
-          };
-          const { id: _, ...rest } = rowOf(next);
-          yield* inTable(
-            plugin,
-            `Chat ${chat} cannot be kept`,
-            rows.chats.getAndUpdate({ id: chat }, rest),
-          );
-          yield* noted(next);
-          return next;
-        });
+        writing.withPermits(1)(
+          Effect.gen(function* () {
+            const held = yield* chatNow(plugin, chat);
+            if (held === null)
+              return yield* new ChatsFailed({ message: `No Chat ${chat}` });
+            const asked = typeof change === 'function' ? change(held) : change;
+            const ends = asked.status === 'done' || asked.status === 'failed';
+            const written = writtenOf({
+              ...asked,
+              ...(ends && asked.unseen === undefined
+                ? { unseen: (followers.get(keyOf(plugin, chat)) ?? 0) === 0 }
+                : {}),
+              updatedAt: asked.updatedAt ?? now(),
+            });
+            const next: KeptChat = { ...held, ...written };
+            yield* inTable(
+              plugin,
+              `Chat ${chat} cannot be kept`,
+              rows.chats.getAndUpdate({ id: chat }, written),
+            );
+            if (ends) credentials.delete(keyOf(plugin, chat));
+            yield* noted(next);
+            return next;
+          }),
+        );
 
       const storedRows = (plugin: string, chat: string, from: number) =>
         inTable(
@@ -485,6 +503,33 @@ export const layer = (options: ChatsOptions) =>
               }
             }),
           ),
+        answer: (plugin, { chat, approval, approve, at }) =>
+          writing.withPermits(1)(
+            Effect.gen(function* () {
+              const key = { chat, id: approval };
+              const found = yield* inTable(
+                plugin,
+                `Approval ${approval} cannot be read`,
+                rows.approvals.get(key),
+              );
+              if (found === null || found.meta._d === true)
+                return yield* new ChatsFailed({
+                  message: `This Chat holds no call ${approval}`,
+                });
+              const held = approvalOf(found.value);
+              if (held.state !== 'waiting')
+                return yield* new ChatsFailed({
+                  message: `That call was already ${held.state}`,
+                });
+              const state: ApprovalState = approve ? 'approved' : 'declined';
+              yield* inTable(
+                plugin,
+                `Approval ${approval} cannot be kept`,
+                rows.approvals.getAndUpdate(key, { state, answeredAt: at }),
+              );
+              return { ...held, state, answeredAt: at };
+            }),
+          ),
         learnings: readLearnings,
         saveLearning: (plugin, learning) =>
           writing.withPermits(1)(
@@ -532,10 +577,21 @@ export const layer = (options: ChatsOptions) =>
         asked: Stream.fromQueue(asks),
         keepCredential: (plugin, chat, credential) =>
           Effect.sync(() => {
-            credentials.set(keyOf(plugin, chat), credential);
+            const at = now();
+            for (const [key, kept] of credentials)
+              if (at - kept.at > CHAT_CREDENTIAL_MAX_AGE)
+                credentials.delete(key);
+            credentials.set(keyOf(plugin, chat), { value: credential, at });
           }),
         credential: (plugin, chat) =>
-          Effect.sync(() => credentials.get(keyOf(plugin, chat)) ?? null),
+          Effect.sync(() => {
+            const key = keyOf(plugin, chat);
+            const kept = credentials.get(key);
+            if (kept === undefined) return null;
+            if (now() - kept.at <= CHAT_CREDENTIAL_MAX_AGE) return kept.value;
+            credentials.delete(key);
+            return null;
+          }),
         running: (plugin, chat, cancel) =>
           Effect.acquireRelease(
             Effect.sync(() => cancels.set(keyOf(plugin, chat), cancel)),

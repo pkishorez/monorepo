@@ -1,4 +1,5 @@
 import { Effect, Layer, Stream, SubscriptionRef } from 'effect';
+import type { RunInput } from '@kestack/ai-toolkit/agent';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Agents } from '../../../../services/agents/contract/index.js';
 import { agents } from '../../../../services/agents/fake/index.js';
@@ -13,7 +14,17 @@ import {
   type TargetState,
 } from '../../../../services/target/fake/index.js';
 import { cleanUp, folder } from '../../../../tests/fixtures/folders.js';
-import { runTurns } from '../children/actor-chat/logic/workers/turn.js';
+import { CODEX_ARGS } from '../../../../services/agents/real/index.js';
+import {
+  FIELD_MAX,
+  makeGate,
+  TITLE_MAX,
+} from '../children/actor-chat/logic/workers/gate.js';
+import {
+  nativeFor,
+  runTurns,
+  takeNext,
+} from '../children/actor-chat/logic/workers/turn.js';
 
 afterEach(cleanUp);
 
@@ -38,11 +49,12 @@ const chatOf = (id: string, next: string): KeptChat => ({
   skill: null,
 });
 
-const worldOf = (plugins: string) =>
+const worldOf = (plugins: string, dies = false) =>
   Effect.gen(function* () {
     const calls = yield* SubscriptionRef.make<TargetState>(target.initial);
     const agentsState = yield* SubscriptionRef.make(agents.initial);
     const prompts: Array<string> = [];
+    const inputs: Array<RunInput> = [];
     const told = Layer.effect(
       Agents,
       Effect.map(Effect.service(Agents), (inner) =>
@@ -52,7 +64,9 @@ const worldOf = (plugins: string) =>
             Effect.map(inner.agent(provider), (harness) => ({
               ...harness,
               run: (input) => {
+                if (dies) throw new Error('the harness broke');
                 prompts.push(input.prompt);
+                inputs.push(input);
                 return harness.run(input);
               },
               send: (input) => {
@@ -71,7 +85,7 @@ const worldOf = (plugins: string) =>
     );
     const made = (yield* SubscriptionRef.get(calls)).calls;
     expect(made).toEqual([]);
-    return { calls, layer, prompts };
+    return { calls, layer, prompts, inputs };
   });
 
 const turn = (chat: string) =>
@@ -206,6 +220,132 @@ describe('the Door', () => {
         ).pipe(Effect.provide(layer));
         expect(after[0][0]).toMatchObject({ state: 'declined', told: true });
         expect(after[1]?.status).toBe('done');
+      }),
+    ));
+});
+
+describe('what an agent may use in a Chat', () => {
+  it('runs the agent with only the Door’s tools and the web', () =>
+    run(
+      Effect.gen(function* () {
+        const { layer, inputs } = yield* worldOf(folder());
+        yield* begin(chatOf('chat-n', 'hello')).pipe(Effect.provide(layer));
+        expect(inputs[0]?.native).toEqual(nativeFor('claude'));
+      }),
+    ));
+
+  it('gives Claude only web search and fetch, and denies its own tools', () => {
+    expect(nativeFor('claude')).toMatchObject({
+      tools: ['WebSearch', 'WebFetch'],
+      allowedTools: ['mcp__connect', 'WebSearch', 'WebFetch'],
+    });
+    const denied = (nativeFor('claude') as { disallowedTools: Array<string> })
+      .disallowedTools;
+    for (const tool of ['Bash', 'Read', 'Write', 'Edit', 'Glob', 'Grep'])
+      expect(denied).toContain(tool);
+  });
+
+  it('denies OpenCode everything but the Door’s tools and the web, the last rule winning', () => {
+    expect(nativeFor('opencode')).toEqual({
+      permissions: [
+        { action: '*', resource: '*', effect: 'deny' },
+        { action: 'connect_*', resource: '*', effect: 'allow' },
+        { action: 'webfetch', resource: '*', effect: 'allow' },
+        { action: 'websearch', resource: '*', effect: 'allow' },
+      ],
+    });
+  });
+
+  it('runs Antigravity in its sandbox, and Codex with no shell', () => {
+    expect(nativeFor('antigravity')).toEqual({ flags: { sandbox: true } });
+    const disabled = CODEX_ARGS.filter(
+      (_, at) => CODEX_ARGS[at - 1] === '--disable',
+    );
+    expect(disabled).toContain('shell_tool');
+    expect(disabled).toContain('view_image');
+  });
+});
+
+describe('a turn that breaks', () => {
+  it('ends the Chat failed instead of leaving it running', () =>
+    run(
+      Effect.gen(function* () {
+        const { layer } = yield* worldOf(folder(), true);
+        yield* begin(chatOf('chat-d', 'hello')).pipe(Effect.provide(layer));
+        const [chat, last] = yield* Effect.flatMap(Chats, (chats) =>
+          Effect.all([
+            chats.chat(PLUGIN, 'chat-d'),
+            chats
+              .events(PLUGIN, 'chat-d', { from: 0, untilTurnEnds: true })
+              .pipe(
+                Stream.runCollect,
+                Effect.map((events) => events.at(-1)),
+              ),
+          ]),
+        ).pipe(Effect.provide(layer));
+        expect(chat?.status).toBe('failed');
+        expect(last).toMatchObject({ _tag: 'Failed' });
+      }),
+    ));
+});
+
+describe('the message waiting for the next turn', () => {
+  it('is cleared only when it is still the one the turn took', () => {
+    expect(takeNext('milk', 'milk')).toBeNull();
+    expect(takeNext('milk', 'milk\n\nand eggs')).toBe('and eggs');
+    expect(takeNext('milk', 'eggs')).toBe('eggs');
+    expect(takeNext(null, 'eggs')).toBe('eggs');
+    expect(takeNext(null, null)).toBeNull();
+  });
+});
+
+describe('saving a learning', () => {
+  const save = (args: Record<string, string>) =>
+    Effect.gen(function* () {
+      const plugins = folder();
+      const calls = yield* SubscriptionRef.make<TargetState>(target.initial);
+      const layer = Layer.mergeAll(
+        chatsLayer({ plugins }),
+        target.layer(calls),
+      );
+      return yield* Effect.gen(function* () {
+        const gate = yield* makeGate({
+          plugin: PLUGIN,
+          chat: 'chat-l',
+          at: Effect.succeed({
+            plugin: PLUGIN,
+            target: 'computer-2',
+            credential: null,
+            local: null,
+          }),
+        });
+        const called = yield* gate.call('save_learning', args);
+        const kept = yield* Effect.flatMap(Chats, (chats) =>
+          chats.learnings(PLUGIN),
+        );
+        return { called, kept };
+      }).pipe(Effect.provide(layer));
+    });
+
+  it(`refuses a title over ${TITLE_MAX} characters or a field over ${FIELD_MAX}`, () =>
+    run(
+      Effect.gen(function* () {
+        for (const args of [
+          { title: 'x'.repeat(TITLE_MAX + 1), learned: 'a', why: 'b' },
+          { title: 'Titles', learned: 'a'.repeat(FIELD_MAX + 1), why: 'b' },
+          { title: 'Titles', learned: 'a', why: 'b'.repeat(FIELD_MAX + 1) },
+        ]) {
+          const { called, kept } = yield* save(args);
+          expect(called.isError).toBe(true);
+          expect(kept).toBe('');
+        }
+        const { called, kept } = yield* save({
+          title: 'x'.repeat(TITLE_MAX),
+          learned: 'a'.repeat(FIELD_MAX),
+          why: 'b',
+        });
+        expect(called.isError).not.toBe(true);
+        expect(kept).toContain('x'.repeat(TITLE_MAX));
       }),
     ));
 });

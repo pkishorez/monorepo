@@ -107,16 +107,18 @@ export const chats = Fake.make({
           Effect.gen(function* () {
             const held = kept.get(keyOf(plugin, chat));
             if (held === undefined) return yield* missing(chat);
-            const ends = change.status === 'done' || change.status === 'failed';
+            const asked = typeof change === 'function' ? change(held) : change;
+            const ends = asked.status === 'done' || asked.status === 'failed';
             const next: KeptChat = {
               ...held,
-              ...change,
-              ...(ends && change.unseen === undefined
+              ...asked,
+              ...(ends && asked.unseen === undefined
                 ? { unseen: (followers.get(keyOf(plugin, chat)) ?? 0) === 0 }
                 : {}),
-              updatedAt: change.updatedAt ?? ++clock,
+              updatedAt: asked.updatedAt ?? ++clock,
             };
             kept.set(keyOf(plugin, chat), next);
+            if (ends) credentials.delete(keyOf(plugin, chat));
             yield* noted(next);
             return next;
           });
@@ -220,6 +222,30 @@ export const chats = Fake.make({
                 key,
                 [...list, approval].sort((a, b) => a.askedAt - b.askedAt),
               );
+            }),
+          answer: (plugin, { chat, approval, approve, at }) =>
+            Effect.gen(function* () {
+              const key = keyOf(plugin, chat);
+              const list = approvals.get(key) ?? [];
+              const held = list.find((each) => each.id === approval);
+              if (held === undefined)
+                return yield* new ChatsFailed({
+                  message: `This Chat holds no call ${approval}`,
+                });
+              if (held.state !== 'waiting')
+                return yield* new ChatsFailed({
+                  message: `That call was already ${held.state}`,
+                });
+              const answered: KeptApproval = {
+                ...held,
+                state: approve ? 'approved' : 'declined',
+                answeredAt: at,
+              };
+              approvals.set(
+                key,
+                list.map((each) => (each.id === approval ? answered : each)),
+              );
+              return answered;
             }),
           learnings: (plugin) =>
             Effect.map(

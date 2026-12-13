@@ -4,11 +4,12 @@ import { CHECKS_FLAG, PluginEnv } from '@kestack/connect-protocol/heartbeat';
 import type { PluginRunner, RunnerStart } from '../../contract/index.js';
 import { answeredChecks } from '../checks.js';
 import { stopChild, watched } from '../child.js';
+import { passedEnv } from '../env.js';
 
 const HOST = '127.0.0.1';
 
-const envOf = (start: RunnerStart, cloud: string) => ({
-  ...process.env,
+export const envOf = (start: RunnerStart, cloud: string) => ({
+  ...passedEnv(process.env),
   [PluginEnv.listen]: `${HOST}:${start.port}`,
   [PluginEnv.data]: start.data,
   [PluginEnv.computer]: start.computer,

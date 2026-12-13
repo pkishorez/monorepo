@@ -53,7 +53,11 @@ export const resultOf = (called: Called) => textOf(called).slice(0, RESULT_MAX);
 
 export const newId = () => randomBytes(9).toString('base64url');
 
-const LEARNING_FIELD = { type: 'string', maxLength: 400 };
+export const TITLE_MAX = 80;
+
+export const FIELD_MAX = 400;
+
+const LEARNING_FIELD = { type: 'string', maxLength: FIELD_MAX };
 
 const learningTools: ReadonlyArray<Tool> = [
   {
@@ -74,7 +78,7 @@ const learningTools: ReadonlyArray<Tool> = [
     inputSchema: {
       type: 'object',
       properties: {
-        title: { type: 'string', maxLength: 80 },
+        title: { type: 'string', maxLength: TITLE_MAX },
         learned: LEARNING_FIELD,
         why: LEARNING_FIELD,
       },
@@ -202,6 +206,14 @@ export const makeGate = (parts: GateParts) =>
         if (title === '' || learned === '' || why === '')
           return refused(
             'A learning needs a title, what was learned and why it matters.',
+          );
+        if (
+          title.length > TITLE_MAX ||
+          learned.length > FIELD_MAX ||
+          why.length > FIELD_MAX
+        )
+          return refused(
+            `A learning's title is at most ${TITLE_MAX} characters, and what was learned and why it matters at most ${FIELD_MAX} each.`,
           );
         yield* chats.saveLearning(plugin, {
           title,

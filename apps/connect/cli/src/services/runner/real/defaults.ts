@@ -88,6 +88,10 @@ export const take = (asked: TakeAsked): Effect.Effect<string, MoveFailed> =>
     try: () => {
       const { folder } = asked.home;
       const target = join(folder, PACKAGE);
+      if (existsSync(folder))
+        for (const entry of readdirSync(folder))
+          if (isTemporary(entry))
+            rmSync(join(folder, entry), { recursive: true, force: true });
       if (sameRelease(asked.from, target)) return target;
       const fresh = join(folder, `.package-${process.pid}-${Date.now()}`);
       const old = `${fresh}-old`;

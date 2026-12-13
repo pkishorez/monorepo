@@ -48,6 +48,17 @@ forward. Cloud never stores or sees any of it.
 - **A Plugin gets only the Keys it declares** (`keys: ['openrouter']` in
   `Plugin.define`), as `CONNECT_KEY_<NAME>` in its server's environment, read
   through the kit's `Plugin.key('openrouter')`.
+- **A Plugin gets nothing else of the Computer's environment** but what
+  programs need to run: `PATH`, `HOME`, `USER`, `SHELL`, `TMPDIR`, the locale
+  (`LANG`, `LC_*`), `XDG_*`, proxies and certificates, `NODE_OPTIONS`, the
+  Windows basics, and where `codex` and `claude` keep their sign-in
+  (`CODEX_HOME`, `CLAUDE_CONFIG_DIR`); then what Connect sets and its
+  declared Keys. Its setup checks get the same list. A provider API key such
+  as `ANTHROPIC_API_KEY` never reaches a Plugin, so a Plugin's agent work
+  uses the provider's own sign-in. The list is `runner/real/env.ts`.
+- **OpenCode runs inside the CLI** (its SDK hosts it in the CLI's process,
+  with no child of its own), so the OpenRouter Key it uses is in the CLI's
+  own environment while OpenCode is on. That list is why no Plugin sees it.
 - **A Plugin may run its own agent work** with ai-toolkit directly (AI
   Explainer's renders). It reads the Computer's Models list through the kit
   to choose a model. The CLI does not record that work; the Plugin does.
@@ -126,20 +137,49 @@ the Chat.
     the result to the agent as its next turn; Decline tells it so.
   - It works the same for every provider (they run with `policy: 'ask'` and
     `setup.defaults: 'none'`) and survives a restart.
-  - Every other tool is denied: a shell, file edits and the provider's own
-    tools are refused with "Only this app's own tools and the web may be
-    used in this Chat". Only the Door's tools and web search and fetch are
-    allowed when the provider asks for them. No web search setting is
-    passed yet, so Codex and OpenCode search the web only if they do so
-    by default.
+  - Every other tool is denied, first by the provider itself
+    (`nativeFor` in the Chat's `turn.ts`, and `CODEX_ARGS` in Agents'
+    `real/`):
+    - Claude gets `tools: ['WebSearch', 'WebFetch']`, `allowedTools` the
+      Door's server and those two, and `disallowedTools` its shell, file and
+      task tools.
+    - Codex starts with `--disable shell_tool` (no `exec_command`, no
+      `write_stdin`) and without `view_image`, image generation, the browser
+      and computer use. What is left that touches files, `apply_patch`, asks
+      first under the read-only sandbox, and is refused.
+    - OpenCode gets the permissions deny `*`, then allow the Door's tools
+      (`connect_*`), `webfetch` and `websearch`; the last rule that matches
+      wins, and a tool denied outright is not even shown.
+    - Antigravity runs `agy acp --sandbox`. Its ACP server takes no
+      settings, and its default agent ignores `disableBuiltInTools`, so a
+      read inside the Chat's empty `agent/work/` folder may run without
+      asking; anything else asks.
+  - Whatever still asks is refused with "Only this app's own tools and the
+    web may be used in this Chat". Only the Door's tools and web search and
+    fetch are allowed. No web search setting is passed yet, so Codex and
+    OpenCode search the web only if they do so by default.
+  - Each call is answered once: `Chats.answer` checks and writes the
+    answer under the Chats lock and changes only its state and when, so a
+    second Approve or Decline is refused ("That call was already
+    approved") and never makes the call again.
+  - A Chat is edited only under the same lock, writing just the fields it
+    changes. A turn takes the waiting message by comparing it with what it
+    read, so a message Sent meanwhile waits for the next turn. A turn that
+    fails or breaks after it started ends the Chat `failed` with a `Failed`
+    event.
   - Recover Bot's gate: `git show 7bea8b945^:apps/connect/plugins/bot/...`.
 - **Reaching the Target**: the Door calls `connect.<zone>/mcp` with a **Chat
   credential** that Cloud mints into the forwarded `Start`, naming the User,
   the Plugin and the Target, and good only for that Plugin's tools on that
   Computer. `mayCall` gains the row. When the Target is the Chat's own
   Computer the Door may call the Plugin's server locally.
+- **Only You reach the agents and Chats lines.** The Hub's routes
+  `/rpc/agents/<computer>` and `/rpc/chats/<computer>` ask
+  `mayCall({ _tag: 'You' }, { plugin: 'connect', door: 'agents' | 'chats' })`;
+  no Plugin, Bot or Chat may use those doors.
 - **The credential lives in memory.** The CLI keeps a Chat's credential only
-  in memory, never on disk. It is good for 30 minutes
+  in memory, never on disk, and forgets it when the Chat ends (`done` or
+  `failed`) or once it is too old. It is good for 30 minutes
   (`CHAT_CREDENTIAL_MAX_AGE`), and the Hub mints a fresh one with every
   `Start`, `Send` and `Respond`, so a Chat left open, or a CLI restarted,
   picks it up again at the User's next message or answer.
@@ -149,7 +189,9 @@ the Chat.
 - **Learnings**: `plugins/<plugin>/agent/learnings.md` on the Chat's
   Computer. Personal to that Computer; never synced. Read into the system
   prompt at start; `save_learning` adds or updates one entry; the system
-  prompt says when and how. Format, at most ~50 entries, merged not repeated:
+  prompt says when and how. The Door refuses a title over 80 characters or
+  a field over 400, and the file keeps the newest 50 entries. Format, merged
+  not repeated:
 
   ```
   ## <short title>
@@ -202,6 +244,15 @@ Everything about a Plugin lives in its one folder, nested:
 ├── source/    reserved for source files
 └── plugin.log
 ```
+
+`package/` is replaced by copying the Release beside it as
+`.package-<pid>-<time>` and renaming it into place. Any such folder left by a
+crash is removed the next time a Release is taken; nothing else there is
+touched. A Release is taken only by a Plugin's own `run` Worker, before it
+starts its server. A new Version or a restart is a new Plugin key, and Kabuki
+closes the old one's Scope, which stops its server, before it starts the new
+one's Workers (Kabuki ADR 0012), so `package/` never changes under a running
+server.
 
 The cache keeps only downloaded archives and the Version being checked.
 Removing an app keeps its folder; `ke-connect remove --delete-data`
@@ -260,3 +311,11 @@ fake mode too.
 
 What the User accepted is kept per browser, in that Account's local
 listing: another browser asks again.
+
+## Later
+
+- A Plugin's page can call `AgentStart` and `AgentRespond` without a gesture
+  from the User, so it could approve its own held call. The approval Card
+  will be drawn by the Hub, outside the Frame.
+- The Chat credential is signed with the Computer's key, so it limits nothing
+  beyond the one User's Computers: any of them could mint one for another.

@@ -1,7 +1,12 @@
 import { Cause, Clock, Effect, Exit, Stream } from 'effect';
-import type { AgentService, Entry, Request } from '@kestack/ai-toolkit/agent';
+import type {
+  AgentService,
+  Entry,
+  Natives,
+  Request,
+} from '@kestack/ai-toolkit/agent';
 import { agent as projection } from '@kestack/ai-toolkit/projection';
-import type { Tokens } from '@kestack/connect-protocol/agent';
+import type { Provider, Tokens } from '@kestack/connect-protocol/agent';
 import { Agents } from '../../../../../../../services/agents/contract/index.js';
 import {
   Chats,
@@ -32,6 +37,63 @@ const DENY = new Set(['deny', 'decline', 'reject', 'no', 'cancel']);
 
 const NOT_HERE =
   'Only this app’s own tools and the web may be used in this Chat.';
+
+const WEB_TOOLS = ['WebSearch', 'WebFetch'];
+
+const CLAUDE_DENIED = [
+  'Bash',
+  'BashOutput',
+  'KillShell',
+  'Read',
+  'Write',
+  'Edit',
+  'MultiEdit',
+  'NotebookEdit',
+  'Glob',
+  'Grep',
+  'LS',
+  'Task',
+  'Agent',
+  'TodoWrite',
+  'Skill',
+  'SlashCommand',
+  'ListMcpResourcesTool',
+  'ReadMcpResourceTool',
+];
+
+const doorNamespace = Door.SERVER.replace(/[^A-Za-z0-9_-]/g, '_');
+
+export const nativeFor = (provider: Provider): Natives[Provider] => {
+  switch (provider) {
+    case 'claude':
+      return {
+        tools: [...WEB_TOOLS],
+        allowedTools: [`mcp__${Door.SERVER}`, ...WEB_TOOLS],
+        disallowedTools: [...CLAUDE_DENIED],
+      } satisfies Natives['claude'];
+    case 'opencode':
+      return {
+        permissions: [
+          { action: '*', resource: '*', effect: 'deny' },
+          { action: `${doorNamespace}_*`, resource: '*', effect: 'allow' },
+          { action: 'webfetch', resource: '*', effect: 'allow' },
+          { action: 'websearch', resource: '*', effect: 'allow' },
+        ],
+      } as Natives['opencode'];
+    case 'antigravity':
+      return { flags: { sandbox: true } } satisfies Natives['antigravity'];
+    case 'codex':
+      return {} satisfies Natives['codex'];
+  }
+};
+
+export const takeNext = (seen: string | null, now: string | null) => {
+  if (seen === null) return now;
+  if (now === seen) return null;
+  return now !== null && now.startsWith(`${seen}\n\n`)
+    ? now.slice(seen.length + 2)
+    : now;
+};
 
 export interface TurnParts {
   readonly plugin: string;
@@ -190,10 +252,10 @@ export const runTurn = (parts: TurnParts) =>
     }
     for (const approval of told)
       yield* chats.putApproval(plugin, { ...approval, told: true });
-    let chat: KeptChat = yield* chats.edit(plugin, id, {
-      next: null,
+    let chat: KeptChat = yield* chats.edit(plugin, id, (now) => ({
+      next: takeNext(held.next, now.next),
       status: 'running',
-    });
+    }));
 
     const agent = yield* Effect.result(agents.agent(chat.model.provider));
     if (agent._tag === 'Failure') {
@@ -226,6 +288,7 @@ export const runTurn = (parts: TurnParts) =>
           : { effort: chat.model.effort }),
       },
       policy: { level: 'ask' as const },
+      native: nativeFor(chat.model.provider),
       stream: BATCH,
       setup: {
         defaults: 'none' as const,
@@ -292,8 +355,12 @@ export const runTurn = (parts: TurnParts) =>
         kind: 'chat',
         event: { _tag: 'Ended', outcome: 'cancelled', tokens, at },
       });
-      yield* chats.edit(plugin, id, { status: 'done', tokens, next: null });
-      return false;
+      yield* chats.edit(
+        plugin,
+        id,
+        more ? { tokens } : { status: 'done', tokens },
+      );
+      return more;
     }
     if (Exit.isFailure(exit) || end === null || end.status === 'failed') {
       const why = Exit.isFailure(exit)
@@ -323,18 +390,41 @@ export const runTurn = (parts: TurnParts) =>
     return false;
   }).pipe(Effect.scoped);
 
+const markFailed = (parts: TurnParts, why: string) =>
+  Effect.gen(function* () {
+    const chats = yield* Chats;
+    const held = yield* chats.chat(parts.plugin, parts.chat);
+    if (held === null || held.status !== 'running') return;
+    yield* chats.append(parts.plugin, parts.chat, {
+      kind: 'chat',
+      event: { _tag: 'Failed', why, at: yield* Clock.currentTimeMillis },
+    });
+    yield* chats.edit(parts.plugin, parts.chat, { status: 'failed' });
+  }).pipe(
+    Effect.catchCause((cause) =>
+      Effect.logWarning(
+        `Chat ${parts.chat} in ${parts.plugin} could not be marked failed: ${whyOf(cause)}`,
+      ),
+    ),
+  );
+
 export const runTurns = (parts: TurnParts) =>
   Effect.gen(function* () {
     let again = true;
     while (again)
       again = yield* runTurn(parts).pipe(
-        Effect.catch((failed) =>
-          Effect.as(
-            Effect.logWarning(
-              `A turn of Chat ${parts.chat} in ${parts.plugin} failed: ${'message' in failed ? failed.message : String(failed)}`,
-            ),
-            false,
-          ),
+        Effect.catchCause((cause) =>
+          Cause.hasInterruptsOnly(cause)
+            ? Effect.interrupt
+            : Effect.as(
+                Effect.andThen(
+                  Effect.logWarning(
+                    `A turn of Chat ${parts.chat} in ${parts.plugin} failed: ${whyOf(cause)}`,
+                  ),
+                  markFailed(parts, whyOf(cause)),
+                ),
+                false,
+              ),
         ),
       );
   });

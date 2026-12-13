@@ -9,6 +9,10 @@ import {
 
 const DOORS: ReadonlyArray<Door> = [...Door.literals];
 
+const HUB: ReadonlyArray<Door> = ['agents', 'chats'];
+
+const PLUGIN_DOORS = DOORS.filter((door) => !HUB.includes(door));
+
 const you: Caller = { _tag: 'You' };
 
 const todos: Caller = { _tag: 'Plugin', name: 'todos' };
@@ -24,9 +28,28 @@ describe('who may call a Plugin', () => {
         expect(mayCall(you, { plugin, door })).toBe(true);
   });
 
-  it('lets a Plugin call itself through every door', () => {
-    for (const door of DOORS)
+  it('lets a Plugin call itself through every door but the Hub’s', () => {
+    for (const door of PLUGIN_DOORS)
       expect(mayCall(todos, { plugin: 'todos', door })).toBe(true);
+  });
+
+  it('lets only You reach a Computer’s agents and Chats', () => {
+    const connect: Caller = { _tag: 'Plugin', name: 'connect' };
+    const onTarget: Caller = {
+      _tag: 'Chat',
+      plugin: 'connect',
+      computer: 'c1',
+    };
+    for (const door of HUB) {
+      expect(mayCall(you, { plugin: 'connect', door })).toBe(true);
+      for (const caller of [todos, connect, bot, chat, onTarget]) {
+        expect(mayCall(caller, { plugin: 'connect', door })).toBe(false);
+        expect(
+          mayCall(caller, { plugin: 'connect', door, computer: 'c1' }),
+        ).toBe(false);
+        expect(mayCall(caller, { plugin: 'todos', door })).toBe(false);
+      }
+    }
   });
 
   it('refuses a Plugin calling another Plugin', () => {

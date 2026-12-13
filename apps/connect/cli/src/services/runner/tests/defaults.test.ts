@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { Effect } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanUp, folder } from '../../../tests/fixtures/folders.js';
-import { moveDefaults } from '../real/defaults.js';
+import { moveDefaults, take } from '../real/defaults.js';
 
 afterEach(cleanUp);
 
@@ -71,5 +71,29 @@ describe('moving the default Instance’s folder up into its Plugin’s', () => 
     move(home);
     expect(move(home)).toEqual({ moved: [], left: [], packages: [] });
     expect(read(home, 'todos/data/todos.db')).toBe('rows');
+  });
+});
+
+describe('taking a Release into its package folder', () => {
+  it('clears a half-made package left by a crash, and never touches the data', () => {
+    const home = folder();
+    write(home, 'todos/data/todos.db', 'rows');
+    write(home, 'todos/.package-12-34/server.mjs', 'half');
+    write(home, 'todos/.package-56-78-old/server.mjs', 'old');
+    write(home, 'cache/todos/0.0.2/plugin.json', '{"version":"0.0.2"}');
+    const taken = Effect.runSync(
+      take({
+        home: {
+          folder: join(home, 'plugins', 'todos'),
+          data: join(home, 'plugins', 'todos', 'data'),
+          log: join(home, 'plugins', 'todos', 'plugin.log'),
+        },
+        from: join(home, 'plugins', 'cache', 'todos', '0.0.2'),
+      }),
+    );
+    expect(taken).toBe(join(home, 'plugins', 'todos', 'package'));
+    expect(listed(home, 'todos')).toEqual(['data', 'package']);
+    expect(read(home, 'todos/data/todos.db')).toBe('rows');
+    expect(read(home, 'todos/package/plugin.json')).toBe('{"version":"0.0.2"}');
   });
 });

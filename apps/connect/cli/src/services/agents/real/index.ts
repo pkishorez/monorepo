@@ -29,6 +29,15 @@ export const OPENROUTER = 'openrouter';
 
 export const OPENROUTER_ENV = 'OPENROUTER_API_KEY';
 
+export const CODEX_ARGS = [
+  'shell_tool',
+  'view_image',
+  'image_generation',
+  'browser_use',
+  'computer_use',
+  'in_app_browser',
+].flatMap((feature) => ['--disable', feature]);
+
 const refused = (why: string) => new AgentsRefused({ why });
 
 const messageOf = (cause: unknown) =>
@@ -73,11 +82,10 @@ const harnessOf = (
         Scope.Scope
       >;
     case 'codex':
-      return Effect.flatMap(makeCodex(), makeAgent) as Effect.Effect<
-        AgentService,
-        never,
-        Scope.Scope
-      >;
+      return Effect.flatMap(
+        makeCodex({ args: CODEX_ARGS }),
+        makeAgent,
+      ) as Effect.Effect<AgentService, never, Scope.Scope>;
     case 'opencode':
       return Effect.flatMap(
         makeOpenCode({ defaults: 'none' }),
