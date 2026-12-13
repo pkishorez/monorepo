@@ -83,10 +83,7 @@ export type LauncherProps = {
   readonly header?: ReactNode;
   /** What is held at the foot, above the software keyboard, such as a Composer. */
   readonly dock?: ReactNode;
-  /**
-   * Focused as it opens: at once with a mouse or keys, and once it looks
-   * open on a touch screen.
-   */
+  /** Focused as it opens with a mouse or keys, never on a touch screen. */
   readonly focusOnOpen?: RefObject<HTMLElement | null> | undefined;
   /** Where it is put: the end of `<body>` by default. */
   readonly container?: HTMLElement | null | undefined;
@@ -185,6 +182,9 @@ const storeWidth = (width: number) => {
 const radiusOf = (element: Element) =>
   Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
 
+const headOf = (element: Element) =>
+  Number.parseFloat(getComputedStyle(element).paddingTop) || 0;
+
 type Moving = Array<AnimationPlaybackControls>;
 
 type Axis = 'x' | 'y';
@@ -275,6 +275,7 @@ function Surface({
         latest.current.large && content.current !== null
           ? radiusOf(content.current)
           : 0,
+      head: content.current === null ? 0 : headOf(content.current),
     });
   };
 
@@ -288,10 +289,9 @@ function Surface({
     }
   };
 
-  const focusIn = (settled: boolean) => {
+  const focusIn = () => {
     const wanted = focusOnOpen?.current ?? null;
-    const coarse = matches('(pointer: coarse)');
-    if (wanted !== null && (!coarse || settled))
+    if (wanted !== null && !matches('(pointer: coarse)'))
       return wanted.focus({ preventScroll: true });
     if (!box.current?.contains(document.activeElement))
       box.current?.focus({ preventScroll: true });
@@ -314,14 +314,13 @@ function Surface({
       for (const each of rises) each.jump(0);
       shown.jump(0);
       moving.current.push(animate(shown, 1, FADES));
-      focusIn(true);
+      focusIn();
       return;
     }
     for (let index = 0; index < PARTS; index += 1) {
       if (parts[index]!.get() < 1) rises[index]!.jump(CONTENT_RISE);
     }
-    focusIn(false);
-    waiting.current.push(nearly(opened, 1, () => focusIn(true)));
+    focusIn();
     if (opened.get() >= CONTENT_FROM) reveal();
     else {
       let revealed = false;
@@ -398,7 +397,7 @@ function Surface({
   }, [open]);
 
   useLayoutEffect(() => {
-    if (open) focusIn(true);
+    if (open) focusIn();
     return () => {
       for (const each of moving.current) each.stop();
     };
@@ -416,6 +415,7 @@ function Surface({
         ? null
         : new ResizeObserver(() => measure());
     sizes?.observe(outer);
+    if (content.current !== null) sizes?.observe(content.current);
     addEventListener('resize', measure);
     return () => {
       sizes?.disconnect();

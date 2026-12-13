@@ -38,5 +38,10 @@
     "hash": "81a46655aec79e37538afbea50303f443a40641fe47e29e4af48bf0afaa021b8",
     "note": "Chat on a phone fills the page and keeps the tab bar, its Composer just above it",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "61d22e44f81d40a1c49e8053ae0f237718c7959b3c1358fba7b61ada478cfcda",
+    "note": "The chat's Composer sits above the keyboard on a phone, and the field is not focused on touch",
+    "date": "2026-12-13"
   }
 ]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { insetsOf, roomOf } from '../real/space.ts';
+import { insetsOf, keyboardOf, roomOf } from '../real/space.ts';
 
 const PHONE = { top: 62, right: 0, bottom: 34, left: 0 };
 
@@ -50,5 +50,39 @@ describe('the room an app frame leaves for what the Hub draws over it', () => {
     expect(
       roomOf(EDGES, FRAME, [{ top: 0, right: 88, bottom: 852, left: 0 }]),
     ).toEqual(EDGES);
+  });
+});
+
+describe('the software keyboard, seen in the Hub’s visual viewport', () => {
+  const PAGE = { width: 393, height: 852 };
+
+  it('is a box over the foot of the page while it is up', () => {
+    expect(keyboardOf({ offsetTop: 0, height: 516, scale: 1 }, PAGE)).toEqual({
+      top: 516,
+      right: 393,
+      bottom: 852,
+      left: 0,
+    });
+  });
+
+  it('is nothing while it is down, or while the page is zoomed', () => {
+    expect(
+      keyboardOf({ offsetTop: 0, height: 852, scale: 1 }, PAGE),
+    ).toBeNull();
+    expect(
+      keyboardOf({ offsetTop: 0, height: 426, scale: 2 }, PAGE),
+    ).toBeNull();
+    expect(keyboardOf(null, PAGE)).toBeNull();
+  });
+
+  it('covers the foot of a frame further than the tab bar, so it is the room kept there', () => {
+    const frame = { top: 62, right: 393, bottom: 852, left: 0 };
+    const keyboard = keyboardOf({ offsetTop: 0, height: 516, scale: 1 }, PAGE)!;
+    expect(
+      roomOf({ top: 0, right: 0, bottom: 34, left: 0 }, frame, [
+        { top: 746, right: 393, bottom: 852, left: 0 },
+        keyboard,
+      ]),
+    ).toEqual({ top: 0, right: 0, bottom: 336, left: 0 });
   });
 });

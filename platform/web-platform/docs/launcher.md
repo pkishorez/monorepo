@@ -61,11 +61,13 @@ so tuning it is one file.
 - Open, Tab and Shift+Tab stay inside it, and it is a modal dialog to a
   screen reader. Closed, focus goes back to what had it before, or the
   button.
-- `focusOnOpen` is focused at once with a mouse or keys, and once the
-  panel looks open on a touch screen, 98% of the way; until then the
-  dialog itself has focus.
+- `focusOnOpen` is focused at once with a mouse or keys. On a touch screen
+  the dialog itself has focus, so the keyboard rises only when the field is
+  tapped.
 - Escape closes it, unless a menu or a list is open over it.
 - On a phone the panel keeps to the visual viewport while the software
   keyboard is up, so the dock stays over the keyboard, and the bottom safe
-  area counts as nothing then. In a frame on iOS the page is never told
-  the keyboard's height, so there the browser's own scroll is all there is.
+  area counts as nothing then. In a frame on iOS the page never sees the
+  keyboard; whoever frames it must count the keyboard in `--safe-bottom`,
+  as Connect's Hub does, and the dock keeps above that.
+- The × keeps by the header wherever the panel's top padding puts it.

@@ -17,6 +17,7 @@ const GEOMETRY: Geometry = {
   side: { left: 580, top: 0, right: 1000, bottom: 800 },
   full: { left: 0, top: 0, right: 1000, bottom: 800 },
   radius: 16,
+  head: 0,
 };
 
 const release = (offset: number, velocity: number, furthest = offset) => ({
@@ -38,6 +39,12 @@ describe('the Launcher’s motion', () => {
   it('keeps the + at the centre of the button and of the close button', () => {
     expect(crossOf(GEOMETRY, 0, 0)).toEqual({ x: 956, y: 756 });
     expect(crossOf(GEOMETRY, 1, 0)).toEqual({ x: 972, y: 28 });
+  });
+
+  it('keeps the × by the header when the header sits below the screen’s top edge', () => {
+    const below = { ...GEOMETRY, head: 62 };
+    expect(crossOf(below, 0, 0)).toEqual({ x: 956, y: 756 });
+    expect(crossOf(below, 1, 0)).toEqual({ x: 972, y: 90 });
   });
 
   it('lets the button’s color go by a third of the way', () => {

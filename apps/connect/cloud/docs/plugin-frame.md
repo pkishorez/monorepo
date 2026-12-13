@@ -39,6 +39,20 @@ would move everything in the app while the view was coming in. The bar
 marks itself `data-covers-frames`, and the room it takes, measured where it
 rests, is part of the frame's `insets`; `screen` is the screen's own edges.
 
+## The keyboard over a frame
+
+A frame on iOS never sees the software keyboard: its own visual viewport
+keeps its size. The Hub's does shrink, so the Hub counts the keyboard as
+one more box over the frame's foot, in both `insets` and `screen`, and a
+page's `--safe-bottom` lifts its Composer above it.
+
+iOS also scrolls the Hub's document to bring a focused field into view.
+The Hub's document has nothing to scroll, and a scrolled Hub moved every
+frame up while the room was measured from there: after the keyboard went
+down an app kept that scroll as room at its top. So while a frame is
+watched the Hub scrolls straight back, and measures again on every scroll
+and every change to its visual viewport.
+
 ## The pages Worker's name
 
 The Worker on `*-plugin.<zone>` was first made by a one-off deploy whose

@@ -73,6 +73,7 @@ export type Geometry = {
   readonly side: Rect;
   readonly full: Rect;
   readonly radius: number;
+  readonly head: number;
 };
 
 const NOWHERE: Rect = { left: 0, top: 0, right: 0, bottom: 0 };
@@ -84,6 +85,7 @@ export const NO_GEOMETRY: Geometry = {
   side: NOWHERE,
   full: NOWHERE,
   radius: 0,
+  head: 0,
 };
 
 const between = (from: number, to: number, at: number) =>
@@ -117,7 +119,10 @@ export const CROSS_INSET = BUTTON_SIZE / 2;
 
 export const crossOf = (geometry: Geometry, opened: number, grown: number) => {
   const rect = rectOf(geometry, opened, grown);
-  return { x: rect.right - CROSS_INSET, y: rect.top + CROSS_INSET };
+  return {
+    x: rect.right - CROSS_INSET,
+    y: rect.top + CROSS_INSET + geometry.head * clamp(opened),
+  };
 };
 
 export const fillOf = (opened: number) => clamp(1 - opened / FILL_FADES_BY);

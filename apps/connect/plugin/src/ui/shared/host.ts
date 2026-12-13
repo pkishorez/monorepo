@@ -22,13 +22,18 @@ const EDGES = ['top', 'right', 'bottom', 'left'] as const;
 
 const MOST = 200;
 
-const room = (value: number) => Math.min(MOST, Math.max(0, value));
+const mostAt = (edge: (typeof EDGES)[number]) =>
+  edge === 'bottom' ? Math.max(MOST, innerHeight) : MOST;
+
+const room = (value: number, most: number) =>
+  Math.min(most, Math.max(0, value));
 
 export const applyInsets = (insets: Insets, screen: Insets = insets): void => {
   if (typeof document === 'undefined') return;
   const style = document.documentElement.style;
   for (const edge of EDGES) {
-    style.setProperty(`--safe-${edge}`, `${room(insets[edge])}px`);
-    style.setProperty(`--screen-${edge}`, `${room(screen[edge])}px`);
+    const most = mostAt(edge);
+    style.setProperty(`--safe-${edge}`, `${room(insets[edge], most)}px`);
+    style.setProperty(`--screen-${edge}`, `${room(screen[edge], most)}px`);
   }
 };

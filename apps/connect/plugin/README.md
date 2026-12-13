@@ -57,7 +57,8 @@ SQLite and its worker are inlined into each Plugin's `ui.mjs`.
 `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`, each
 falling back to `env(safe-area-inset-*)`. In the Hub's frame they are the
 room the Hub measures at each edge of the frame: the screen's edge, or on a
-phone the Hub's tab bar, which floats over the foot of the frame. An
+phone the Hub's tab bar, which floats over the foot of the frame, or the
+software keyboard while it is up, which a frame on iOS never sees itself. An
 immersive view has the whole screen, so it keeps only to the screen's own
 edges, `--screen-top`, `--screen-right`, `--screen-bottom` and
 `--screen-left`: `Immersive` and `PageShell`'s `immersive` set `--safe-*` to

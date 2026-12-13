@@ -47,7 +47,8 @@ glossary's: see [CONTEXT.md](../CONTEXT.md) and, for Code, `apps/code/CONTEXT.md
   as it opens, so the whole box is seen first.
 - Never put a field in a drawer. It sits where the keyboard rises, and can only
   get out of the way by knowing the keyboard's height. In a frame, as every
-  Connect app is, iOS never tells it.
+  Connect app is, iOS never tells it; only what Connect's Hub counts in
+  `--safe-bottom` keeps a field above it.
 
 ## Choosing from a list
 

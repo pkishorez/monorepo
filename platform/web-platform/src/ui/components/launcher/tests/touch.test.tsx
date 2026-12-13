@@ -29,7 +29,7 @@ afterEach(() => {
   MotionGlobalConfig.instantAnimations = false;
 });
 
-it('focuses on a touch screen only once it looks open, the dialog until then', async () => {
+it('never focuses its field on a touch screen, which would raise the keyboard unasked, only the dialog', async () => {
   const field = createRef<HTMLTextAreaElement>();
   act(() =>
     root.render(
@@ -46,5 +46,8 @@ it('focuses on a touch screen only once it looks open, the dialog until then', a
       .click(),
   );
   await act(() => new Promise((done) => setTimeout(done, 300)));
-  expect(document.activeElement).toBe(field.current);
+  expect(document.activeElement).not.toBe(field.current);
+  expect(document.activeElement).toBe(
+    document.querySelector('[data-slot="launcher-panel"]'),
+  );
 });

@@ -27,6 +27,14 @@ it('applies safe-area insets to the root CSS variables and clamps them', () => {
   expect(style.getPropertyValue('--screen-bottom')).toBe('34px');
 });
 
+it('lets the bottom room reach as far as the software keyboard does, but no further than the page', () => {
+  applyInsets({ top: 0, right: 0, bottom: 336, left: 0 });
+  const style = document.documentElement.style;
+  expect(style.getPropertyValue('--safe-bottom')).toBe('336px');
+  applyInsets({ top: 0, right: 0, bottom: 99999, left: 0 });
+  expect(style.getPropertyValue('--safe-bottom')).toBe(`${innerHeight}px`);
+});
+
 it('keeps the room a page leaves apart from the screen’s own edges, which an immersive view uses', () => {
   applyInsets(
     { top: 0, right: 0, bottom: 106, left: 0 },
