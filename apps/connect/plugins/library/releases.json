@@ -3,5 +3,10 @@
     "hash": "4c4aa5d3953452b8825ecaba7397472bbd08638a9ff3cc6b7e0bc484a4fc98bf",
     "note": "First release from Connect's own deploy.",
     "date": "2026-12-12"
+  },
+  {
+    "hash": "a88236bbd2de4008bec524d8a500780e7580cee57b39ddb2d71b82bb78f66081",
+    "note": "Buttons are pills and sheets rounder under a thumb, from Web Platform.",
+    "date": "2026-12-13"
   }
 ]
