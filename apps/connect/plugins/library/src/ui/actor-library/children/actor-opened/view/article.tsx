@@ -1,7 +1,6 @@
 import { GlobeIcon } from 'lucide-react';
 import { type ReactNode, useSyncExternalStore } from 'react';
 import { Schema } from 'effect';
-import { useWholeScreen } from '@kestack/connect-plugin/ui';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Drawer,
@@ -204,7 +203,6 @@ export function Article({ self }: { readonly self: Self }) {
   const connected = useConnected();
   const framed =
     item.state === 'ready' && item.framed && connected && canFrame(item.url);
-  useWholeScreen(true);
   return (
     <>
       <div className={COLUMN}>

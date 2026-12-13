@@ -7,7 +7,8 @@ import { fakeHost } from '../ui/services/host/fake/index.ts';
 import {
   applyInsets,
   HostContext,
-  useWholeScreen,
+  Immersive,
+  useImmersive,
 } from '../ui/shared/index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -23,6 +24,17 @@ it('applies safe-area insets to the root CSS variables and clamps them', () => {
   expect(style.getPropertyValue('--safe-right')).toBe('0px');
   expect(style.getPropertyValue('--safe-bottom')).toBe('34px');
   expect(style.getPropertyValue('--safe-left')).toBe('200px');
+  expect(style.getPropertyValue('--screen-bottom')).toBe('34px');
+});
+
+it('keeps the room a page leaves apart from the screen’s own edges, which an immersive view uses', () => {
+  applyInsets(
+    { top: 0, right: 0, bottom: 106, left: 0 },
+    { top: 0, right: 0, bottom: 34, left: 0 },
+  );
+  const style = document.documentElement.style;
+  expect(style.getPropertyValue('--safe-bottom')).toBe('106px');
+  expect(style.getPropertyValue('--screen-bottom')).toBe('34px');
 });
 
 it('asks the Host for the whole screen, and gives it back when it leaves', () => {
@@ -31,7 +43,7 @@ it('asks the Host for the whole screen, and gives it back when it leaves', () =>
     Effect.scoped(Layer.build(layer).pipe(Effect.map(Context.get(Host)))),
   );
   const Filling = ({ on }: { readonly on: boolean }) => {
-    useWholeScreen(on);
+    useImmersive(on);
     return null;
   };
   const root = createRoot(document.createElement('div'));
@@ -52,4 +64,28 @@ it('asks the Host for the whole screen, and gives it back when it leaves', () =>
   );
   act(() => root.unmount());
   expect(host.fills).toEqual([true, false]);
+});
+
+it('draws an immersive view over the page on the screen’s own edges, and asks for the whole screen while it shows', () => {
+  const { layer, host } = fakeHost({ framed: true });
+  const service = Effect.runSync(
+    Effect.scoped(Layer.build(layer).pipe(Effect.map(Context.get(Host)))),
+  );
+  const box = document.createElement('div');
+  const root = createRoot(box);
+  const draw = (shown: boolean) =>
+    act(() =>
+      root.render(
+        <HostContext value={service}>
+          <Immersive shown={shown} aria-label="Player" />
+        </HostContext>,
+      ),
+    );
+  draw(true);
+  const view = box.querySelector('[aria-label="Player"]') as HTMLElement;
+  expect(view.className).toContain('fixed');
+  expect(view.className).toContain('[--safe-bottom:var(--screen-bottom)]');
+  draw(false);
+  expect(host.fills).toEqual([true, false]);
+  act(() => root.unmount());
 });

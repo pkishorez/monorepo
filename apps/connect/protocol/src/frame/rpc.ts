@@ -82,6 +82,7 @@ export type InstalledPage = typeof InstalledPage.Type;
 
 export const HostState = Schema.Struct({
   insets: Insets,
+  screen: Schema.optionalKey(Insets),
   offers: PhoneOffers,
   downloads: Schema.Array(PhoneDownload),
   links: Schema.Array(SharedLink),

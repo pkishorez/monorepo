@@ -134,23 +134,23 @@ What the Hub and a page it frames say to each other. The page posts
 `FrameConnect` with a `MessagePort`, or `FrameFailed`, then the two speak
 `HostRpc` over the port (ADRs 0052, 0060).
 
-| Export                           | What it does                                                                                                    |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `FrameBoot`                      | The Schema of what a page posts first: `FrameConnect`, with its port, or `FrameFailed` with `why`.              |
-| `HostRpc`                        | The RPC group the Hub serves its frame: `Watch`, `Ready`, `SetFills`, the Phone line, and `Fetch`.              |
-| `HostState`                      | What `Watch` streams: `insets`, `offers`, `downloads`, `links`, and `page` and `calls` when the Hub knows them. |
-| `HostPage`                       | The Plugin, stage and zone a page is for, which a Local page cannot read from its host.                         |
-| `Calls`                          | `direct` or `relay`: how the page calls its own door. Left out means `direct`.                                  |
-| `FetchAsked`                     | One relayed call: `method`, `path` on the page's own door, `headers`, and an optional `body`.                   |
-| `FetchPart`                      | What `Fetch` streams back: one `Head` with `status` and `headers`, then `Bytes`.                                |
-| `isDoorPath`, `DoorPath`         | Whether a path is one a page may relay: under `/c/` or `/connect/`, with no `.`, `..` or `//`.                  |
-| `isLocalPage`                    | Whether an address is a Local page the phone serves, on `kestack-page:` or under `.kestack-page.invalid`.       |
-| `HUB_ORIGINS_ON_PHONE`           | `capacitor://localhost` and `https://localhost`, the Hub's origins inside Connect's apps.                       |
-| `Insets`, `PhoneOffers`, `Touch` | The frame's space, what the phone offers, and a tap's feel.                                                     |
-| `PhoneDownload`, `DownloadPiece` | A download the phone runs for the page, and one piece of it read back.                                          |
-| `SharedLink`                     | A link another app shared, waiting for the page to take it.                                                     |
-| `HostRefused`                    | The error when the Hub will not do what was asked, with `why`.                                                  |
-| `noPhone`, `zeroInsets`          | What a page is given where there is no phone, and no space to keep clear.                                       |
+| Export                           | What it does                                                                                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FrameBoot`                      | The Schema of what a page posts first: `FrameConnect`, with its port, or `FrameFailed` with `why`.                                                                                 |
+| `HostRpc`                        | The RPC group the Hub serves its frame: `Watch`, `Ready`, `SetFills`, the Phone line, and `Fetch`.                                                                                 |
+| `HostState`                      | What `Watch` streams: `insets`, the room a page keeps clear, and `screen`, the screen's own edges; `offers`, `downloads`, `links`, and `page` and `calls` when the Hub knows them. |
+| `HostPage`                       | The Plugin, stage and zone a page is for, which a Local page cannot read from its host.                                                                                            |
+| `Calls`                          | `direct` or `relay`: how the page calls its own door. Left out means `direct`.                                                                                                     |
+| `FetchAsked`                     | One relayed call: `method`, `path` on the page's own door, `headers`, and an optional `body`.                                                                                      |
+| `FetchPart`                      | What `Fetch` streams back: one `Head` with `status` and `headers`, then `Bytes`.                                                                                                   |
+| `isDoorPath`, `DoorPath`         | Whether a path is one a page may relay: under `/c/` or `/connect/`, with no `.`, `..` or `//`.                                                                                     |
+| `isLocalPage`                    | Whether an address is a Local page the phone serves, on `kestack-page:` or under `.kestack-page.invalid`.                                                                          |
+| `HUB_ORIGINS_ON_PHONE`           | `capacitor://localhost` and `https://localhost`, the Hub's origins inside Connect's apps.                                                                                          |
+| `Insets`, `PhoneOffers`, `Touch` | The frame's space, what the phone offers, and a tap's feel.                                                                                                                        |
+| `PhoneDownload`, `DownloadPiece` | A download the phone runs for the page, and one piece of it read back.                                                                                                             |
+| `SharedLink`                     | A link another app shared, waiting for the page to take it.                                                                                                                        |
+| `HostRefused`                    | The error when the Hub will not do what was asked, with `why`.                                                                                                                     |
+| `noPhone`, `zeroInsets`          | What a page is given where there is no phone, and no space to keep clear.                                                                                                          |
 
 ### `@kestack/connect-protocol/live`
 

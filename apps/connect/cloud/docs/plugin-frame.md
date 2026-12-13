@@ -30,6 +30,15 @@ alone falls back to the screen's safe areas. A Plugin's page pads with
 these variables, never with `env()` directly, which is why the Todos
 composer sits in `PageShell`'s dock instead of web-platform's `Dock`.
 
+## The tab bar floats over an app
+
+On a phone the Hub's tab bar floats over the foot of an app's frame
+instead of sitting under it, so the frame keeps one size while the bar
+slides away for an immersive view and back. A frame that grew or shrank
+would move everything in the app while the view was coming in. The bar
+marks itself `data-covers-frames`, and the room it takes, measured where it
+rests, is part of the frame's `insets`; `screen` is the screen's own edges.
+
 ## The pages Worker's name
 
 The Worker on `*-plugin.<zone>` was first made by a one-off deploy whose

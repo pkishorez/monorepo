@@ -1,11 +1,12 @@
 import {
   createContext,
   useContext,
-  useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   BADGE_CLASS,
@@ -17,6 +18,7 @@ import {
   PANEL_CLASS,
   PANELS_CLASS,
   PILL_CLASS,
+  ROOM_CLASS,
   START_CLASS,
   TAB_CLASS,
   WIDE,
@@ -58,21 +60,20 @@ const subscribeWidth = (onChange: () => void) => {
 const wideNow = () =>
   typeof matchMedia === 'function' && matchMedia(WIDE).matches;
 
-const RETURN_MS = 280;
-
-function useOverlaid(filled: boolean): boolean {
-  const [was, setWas] = useState(filled);
-  const [returning, setReturning] = useState(false);
-  if (was !== filled) {
-    setWas(filled);
-    setReturning(!filled);
-  }
-  useEffect(() => {
-    if (!returning) return;
-    const timer = setTimeout(() => setReturning(false), RETURN_MS);
-    return () => clearTimeout(timer);
-  }, [returning]);
-  return filled || returning;
+function useHeight<T extends HTMLElement>(on: boolean) {
+  const ref = useRef<T>(null);
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!on || element === null) return setHeight(0);
+    const measure = () => setHeight(element.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(element);
+    return () => sizes.disconnect();
+  }, [on]);
+  return { ref, height };
 }
 
 function useTabShell(): { readonly wide: boolean } {
@@ -145,16 +146,20 @@ export function TabShell({
   const start = tabs.filter((tab) => tab.end !== true);
   const end = tabs.filter((tab) => tab.end === true);
   const { wide } = useTabShell();
-  const overlaid = useOverlaid(filled);
+  const bar = useHeight<HTMLElement>(!wide);
   return (
-    <div className={cn(FRAME_CLASS, className)}>
+    <div
+      className={cn(FRAME_CLASS, className)}
+      style={{ '--tab-bar-room': `${bar.height}px` } as CSSProperties}
+    >
       {!wide ? (
         <TabBar
+          ref={bar.ref}
           aria-label={props['aria-label']}
           aria-hidden={filled || undefined}
           inert={filled}
           data-filled={filled ? '' : undefined}
-          data-overlaid={overlaid ? '' : undefined}
+          data-covers-frames=""
           className={BAR_MOTION_CLASS}
         >
           {start.length > 0 && (
@@ -213,10 +218,12 @@ export function TabShell({
 
 export function TabShellPanel({
   id,
+  bleed = false,
   className,
   children,
 }: {
   readonly id: string;
+  readonly bleed?: boolean;
   readonly className?: string;
   readonly children: ReactNode;
 }) {
@@ -225,7 +232,12 @@ export function TabShellPanel({
     <section
       data-tab-panel={id}
       inert={!shown}
-      className={cn(PANEL_CLASS, !shown && 'invisible', className)}
+      className={cn(
+        PANEL_CLASS,
+        !bleed && ROOM_CLASS,
+        !shown && 'invisible',
+        className,
+      )}
     >
       {children}
     </section>

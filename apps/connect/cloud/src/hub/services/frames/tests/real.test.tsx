@@ -188,6 +188,7 @@ it('connects a MessagePort from the app’s own frame and runs HostRpc over it',
   expect(result.firstState).toEqual([
     {
       insets: { top: 0, right: 0, bottom: 0, left: 0 },
+      screen: { top: 0, right: 0, bottom: 0, left: 0 },
       offers: { feel: false, notify: false, download: false, links: false },
       downloads: [],
       links: [],

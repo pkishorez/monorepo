@@ -63,6 +63,7 @@ export function ItemPage({
   return (
     <PageShell
       fill
+      immersive={item.kind !== 'video'}
       inner={{
         title: item.title,
         line: `${item.source} · ${whereIs(item)}`,

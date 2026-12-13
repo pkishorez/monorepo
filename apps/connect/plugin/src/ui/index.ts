@@ -28,12 +28,18 @@ export {
   Transports,
 } from './shared/index.js';
 export { Account } from './shared/index.js';
-export { HostContext, useHost, useWholeScreen } from './shared/index.js';
+export {
+  HostContext,
+  Immersive,
+  useHost,
+  useImmersive,
+} from './shared/index.js';
 export { Host } from './services/host/contract/index.js';
 export { fakeHost } from './services/host/fake/index.js';
 export { Files } from './store/tree/files.js';
 export { KeepFailed, KeptFile } from './store/tree/kept/index.js';
 export { fakeConnect } from './fake-connect.js';
+export type { ImmersiveProps } from './shared/index.js';
 export type { Client } from './client.js';
 export type { PluginUi, MountOptions } from './mount.js';
 export type {

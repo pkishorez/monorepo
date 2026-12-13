@@ -43,8 +43,8 @@ An open bookmark is its own page, in a frame, when its site allows that, with
 its summary and text in a drawer over it. The Computer checks the page's
 headers as it reads it, and keeps the answer as `framed`. Where the site does
 not, or there is no internet, its text shows instead. The frame is sandboxed,
-so the page cannot move the app. On a phone the Hub hides its tabs meanwhile,
-asked with the kit's `useWholeScreen`.
+so the page cannot move the app. The page is immersive: on a phone the Hub
+slides its tab bar away meanwhile.
 
 On a phone it is swiped: between Up next and the Vault; a row in Up next to
 the right for Done, a row in a folder to the left to put it back in Up next;

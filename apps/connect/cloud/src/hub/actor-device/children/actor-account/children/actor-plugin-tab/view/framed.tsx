@@ -26,7 +26,11 @@ export function Framed({
       {...mark}
       allow="clipboard-read; clipboard-write; fullscreen"
       ready={ready}
-      fallback={<Opening title={title} doing="Opening" />}
+      fallback={
+        <div className="pb-(--tab-bar-room)">
+          <Opening title={title} doing="Opening" />
+        </div>
+      }
       onLoad={onLoad}
       className="min-h-0 w-full flex-1"
     />

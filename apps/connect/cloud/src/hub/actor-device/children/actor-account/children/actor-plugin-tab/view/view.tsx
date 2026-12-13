@@ -26,17 +26,19 @@ export function Body(self: ViewPropsOf<typeof PluginTabShape>) {
     );
   if (message !== null)
     return (
-      <Telling
-        message={message}
-        reloading={model.reloading}
-        note={noteOf(self)}
-        onReload={() => send({ _tag: 'ReloadChosen' })}
-        onRetry={() => send({ _tag: 'Retried' })}
-        onComputers={() => send({ _tag: 'ComputersChosen' })}
-      />
+      <div className="flex min-h-0 flex-1 flex-col pb-(--tab-bar-room)">
+        <Telling
+          message={message}
+          reloading={model.reloading}
+          note={noteOf(self)}
+          onReload={() => send({ _tag: 'ReloadChosen' })}
+          onRetry={() => send({ _tag: 'Retried' })}
+          onComputers={() => send({ _tag: 'ComputersChosen' })}
+        />
+      </div>
     );
   return (
-    <div className="grid min-h-0 flex-1 place-items-center">
+    <div className="grid min-h-0 flex-1 place-items-center pb-(--tab-bar-room)">
       <Opening
         title={props.title}
         doing={self._tag === 'Installing' ? 'Downloading' : 'Opening'}

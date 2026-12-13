@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TabShell, TabShellPanel } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -52,11 +52,18 @@ describe('TabShell', () => {
     act(() => root.unmount());
   });
 
-  it('floats the tab bar over the page while it slides back, so the page never jumps in size', () => {
-    vi.useFakeTimers();
-    const { host, root } = draw('todos', [], true);
-    const bar = () => host.querySelector('nav') as HTMLElement;
-    expect(bar().hasAttribute('data-overlaid')).toBe(true);
+  it('floats the tab bar over the panels and says it covers app frames, so a frame never changes size when the bar slides', () => {
+    const { host, root } = draw('todos');
+    const bar = host.querySelector('nav') as HTMLElement;
+    expect(bar.hasAttribute('data-covers-frames')).toBe(true);
+    expect(bar.className).toContain('absolute');
+    expect(bar.hasAttribute('data-filled')).toBe(false);
+    act(() => root.unmount());
+  });
+
+  it('keeps the Hub’s own panels clear of the bar, and lets an app’s frame run under it', () => {
+    const host = document.createElement('div');
+    const root = createRoot(host);
     act(() =>
       root.render(
         <TabShell
@@ -65,19 +72,20 @@ describe('TabShell', () => {
           current="todos"
           onSelect={() => {}}
         >
-          <TabShellPanel id="todos">
+          <TabShellPanel id="todos" bleed>
             <iframe title="Todos" />
+          </TabShellPanel>
+          <TabShellPanel id="computers">
+            <p>Computers</p>
           </TabShellPanel>
         </TabShell>,
       ),
     );
-    expect(bar().hasAttribute('data-filled')).toBe(false);
-    expect(bar().hasAttribute('data-overlaid')).toBe(true);
-    act(() => vi.advanceTimersByTime(300));
-    expect(bar().hasAttribute('data-overlaid')).toBe(false);
-    expect(bar().className).toContain('data-overlaid:absolute');
+    const panel = (id: string) =>
+      host.querySelector(`[data-tab-panel="${id}"]`) as HTMLElement;
+    expect(panel('computers').className).toContain('pb-(--tab-bar-room)');
+    expect(panel('todos').className).not.toContain('pb-(--tab-bar-room)');
     act(() => root.unmount());
-    vi.useRealTimers();
   });
 
   it('marks the current tab, and names each by its description when it has one', () => {

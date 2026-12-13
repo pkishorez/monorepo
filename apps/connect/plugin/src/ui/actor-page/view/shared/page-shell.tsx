@@ -10,6 +10,7 @@ import type { ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeftIcon } from 'lucide-react';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import { SCREEN_EDGES, useImmersive } from '../../../shared/index.js';
 import type { Line } from '../../logic/shared/index.js';
 import { Bar } from './bar.js';
 import { GUTTER, HAIRLINE, WIDE } from './classes.js';
@@ -27,6 +28,7 @@ export interface PageShellProps {
   };
   readonly dock?: ReactNode;
   readonly fill?: boolean;
+  readonly immersive?: boolean;
   readonly children?: ReactNode;
 }
 
@@ -102,8 +104,10 @@ export function PageShell({
   inner,
   dock,
   fill = false,
+  immersive = false,
   children,
 }: PageShellProps) {
+  useImmersive(immersive);
   const page = useContext(PageContext);
   const layer = useContext(PageLayerContext);
   const [under, setUnder] = useState(false);
@@ -123,7 +127,9 @@ export function PageShell({
     return () => covered(false);
   }, [alone, covered]);
   const shell = (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <div
+      className={`flex h-full min-h-0 flex-col bg-background ${immersive ? SCREEN_EDGES : ''}`}
+    >
       {inner !== undefined && (
         <Bar
           title={<InnerTitle {...inner} />}

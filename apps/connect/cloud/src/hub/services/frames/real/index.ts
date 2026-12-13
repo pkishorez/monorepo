@@ -22,7 +22,7 @@ import { type Kept, Pages } from '../../pages/contract/index.ts';
 import { Phone } from '../../phone/contract/index.ts';
 import { type FrameAt, type FrameEvent, Frames } from '../contract/index.ts';
 import { frameOf } from './elements.ts';
-import { insetsStream } from './space.ts';
+import { spaceStream } from './space.ts';
 
 const WAITING_MAX = 256;
 
@@ -122,13 +122,14 @@ export const framesLayer = Layer.effect(
         const handlers = HostRpc.toLayer({
           Watch: () =>
             Stream.zipLatestAll(
-              insetsStream(frame),
+              spaceStream(frame),
               phone.state(at),
               local ? pages.kept(at.plugin) : Stream.make(null),
               SubscriptionRef.changes(asked),
             ).pipe(
-              Stream.map(([insets, state, kept, now]): HostState => ({
-                insets,
+              Stream.map(([space, state, kept, now]): HostState => ({
+                insets: space.insets,
+                screen: space.screen,
                 offers: state.offers,
                 downloads: state.downloads,
                 links: state.links,

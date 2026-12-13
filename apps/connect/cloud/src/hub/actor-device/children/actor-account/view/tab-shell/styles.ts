@@ -1,12 +1,14 @@
 export const WIDE = '(min-width: 48rem)';
 
 export const FRAME_CLASS =
-  'flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground md:flex-row';
+  'relative flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground md:flex-row';
 
 export const PANELS_CLASS =
   'relative order-first min-h-0 min-w-0 flex-1 md:order-none';
 
 export const PANEL_CLASS = 'absolute inset-0 flex flex-col';
+
+export const ROOM_CLASS = 'pb-(--tab-bar-room)';
 
 export const NAV_CLASS =
   'relative flex shrink-0 items-stretch border-t-(length:--hairline) border-border bg-background pt-1 pr-[calc(0.375rem+env(safe-area-inset-right))] pb-[max(0.25rem,env(safe-area-inset-bottom))] pl-[calc(0.375rem+env(safe-area-inset-left))] md:w-22 md:flex-col md:border-t-0 md:border-r-(length:--hairline) md:pt-[calc(0.75rem+env(safe-area-inset-top))] md:pr-0 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:pl-0';
@@ -29,4 +31,4 @@ export const BADGE_CLASS =
   'pointer-events-none absolute top-0.5 right-3 flex rounded-full ring-2 ring-background';
 
 export const BAR_MOTION_CLASS =
-  'relative z-10 translate-y-0 transition-[translate] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] data-overlaid:absolute data-overlaid:inset-x-0 data-overlaid:bottom-0 data-filled:translate-y-full data-filled:duration-200 motion-reduce:transition-none';
+  'absolute inset-x-0 bottom-0 z-10 translate-y-0 transition-[translate] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] data-filled:translate-y-full data-filled:duration-200 motion-reduce:transition-none';

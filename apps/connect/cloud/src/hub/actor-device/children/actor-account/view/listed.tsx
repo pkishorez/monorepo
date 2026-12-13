@@ -66,7 +66,7 @@ export function Listed({
     >
       <TabShellPanel id={COMPUTERS_TAB}>{computers}</TabShellPanel>
       {tabs.map((tab) => (
-        <TabShellPanel key={tab.key} id={tab.key}>
+        <TabShellPanel key={tab.key} id={tab.key} bleed>
           {tab.view}
         </TabShellPanel>
       ))}

@@ -7,7 +7,7 @@ export const HostContext = createContext<HostService | null>(null);
 
 export const useHost = (): HostService | null => useContext(HostContext);
 
-export const useWholeScreen = (wanted: boolean): void => {
+export const useImmersive = (wanted: boolean): void => {
   const host = useHost();
   useEffect(() => {
     if (!wanted || host === null) return;
@@ -24,9 +24,11 @@ const MOST = 200;
 
 const room = (value: number) => Math.min(MOST, Math.max(0, value));
 
-export const applyInsets = (insets: Insets): void => {
+export const applyInsets = (insets: Insets, screen: Insets = insets): void => {
   if (typeof document === 'undefined') return;
   const style = document.documentElement.style;
-  for (const edge of EDGES)
+  for (const edge of EDGES) {
     style.setProperty(`--safe-${edge}`, `${room(insets[edge])}px`);
+    style.setProperty(`--screen-${edge}`, `${room(screen[edge])}px`);
+  }
 };

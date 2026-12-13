@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { insetsOf } from '../real/space.ts';
+import { insetsOf, roomOf } from '../real/space.ts';
 
 const PHONE = { top: 62, right: 0, bottom: 34, left: 0 };
 
@@ -32,5 +32,23 @@ describe('the room an app frame keeps clear of the screen’s edges', () => {
         { width: 393, height: 852 },
       ),
     ).toBeNull();
+  });
+});
+
+describe('the room an app frame leaves for what the Hub draws over it', () => {
+  const FRAME = { top: 62, right: 393, bottom: 852, left: 0 };
+  const EDGES = { top: 0, right: 0, bottom: 34, left: 0 };
+
+  it('is the tab bar’s height at the foot of a frame the bar floats over', () => {
+    expect(
+      roomOf(EDGES, FRAME, [{ top: 746, right: 393, bottom: 852, left: 0 }]),
+    ).toEqual({ top: 0, right: 0, bottom: 106, left: 0 });
+  });
+
+  it('is only the screen’s edge where nothing floats over the frame', () => {
+    expect(roomOf(EDGES, FRAME, [])).toEqual(EDGES);
+    expect(
+      roomOf(EDGES, FRAME, [{ top: 0, right: 88, bottom: 852, left: 0 }]),
+    ).toEqual(EDGES);
   });
 });

@@ -55,11 +55,13 @@ SQLite and its worker are inlined into each Plugin's `ui.mjs`.
 
 `PageShell` keeps clear of the notch and the home indicator with
 `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`, each
-falling back to `env(safe-area-inset-*)`. In the Hub's frame, iOS gives a
-page the screen's home-indicator room though the Hub's tab bar already
-keeps clear of it, so the page asks the Hub (`FrameInsetsAsked`) and sets
-them from the room the Hub measures at each edge of the frame
-(`FrameInsets`). Everything a page and the Hub say to each other is in
+falling back to `env(safe-area-inset-*)`. In the Hub's frame they are the
+room the Hub measures at each edge of the frame: the screen's edge, or on a
+phone the Hub's tab bar, which floats over the foot of the frame. An
+immersive view has the whole screen, so it keeps only to the screen's own
+edges, `--screen-top`, `--screen-right`, `--screen-bottom` and
+`--screen-left`: `Immersive` and `PageShell`'s `immersive` set `--safe-*` to
+them for everything inside. Everything a page and the Hub say to each other is in
 `@kestack/connect-protocol/frame`, and the kit's side of it in `ui/frame/`.
 
 ## Install
@@ -138,7 +140,7 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 | `Reach`           | The Schema of whether this page reaches Connect: it answers, this device is offline, or it is silent and why.                                                                                                                                                                                                                                                                                                                                        |
 | `PageShell`       | The layout of an App inside its Page: buttons at the top right (`end`), a page opened from another (`inner`, with its own title, line and way back), a dock at the foot, and the gutter. With `fill` it is as wide as it can be and never scrolls: what it holds does.                                                                                                                                                                               |
 | `PageStack`       | An App’s pages, each over the one before it and moving as one with its title. On a phone a page slides over and a swipe to the right goes back; from 768px it is a large page in the middle, which Escape or a press outside closes. The page below keeps its place. Each is a `PageShell`, with `inner` from the second on. `over` holds the App’s dialogs, drawers and toasts: beside `PageStack` they would be out of reach while a page is open. |
-| `useWholeScreen`  | While it is given `true`, the Hub hides its tabs on a phone, so the App has the whole screen. Opened outside the Hub it does nothing.                                                                                                                                                                                                                                                                                                                |
+| `Immersive`       | A view over the page with the whole screen, such as a player: on a phone the Hub slides its tab bar away while it shows (`shown`), and what is inside keeps to the screen's own edges. `PageShell`'s `immersive` does the same for a whole page, and `useImmersive(wanted)` only asks the Hub. Outside the Hub there is no tab bar to move.                                                                                                          |
 | `NotSaved`        | One red line for a change a Computer did not take, with Try again.                                                                                                                                                                                                                                                                                                                                                                                   |
 | `fakeConnect`     | Computers, their Status and this phone's network as a Fake's state and Controls, for an App's Stories.                                                                                                                                                                                                                                                                                                                                               |
 

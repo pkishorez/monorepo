@@ -269,7 +269,7 @@ function Accounts({
         yield* Effect.forkIn(
           Stream.runForEach(currentHost.state, (next) =>
             Effect.gen(function* () {
-              if (currentHost.framed) applyInsets(next.insets);
+              if (currentHost.framed) applyInsets(next.insets, next.screen);
               if (first) {
                 first = false;
                 setInsetsReady(true);
