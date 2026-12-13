@@ -1,4 +1,4 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import {
   AsData,
   Copying,
@@ -11,14 +11,18 @@ import {
   Streaming,
 } from './components/examples.tsx';
 
-<ThemeSwitch />
-
 Code shows source the way it reads best: in a quiet box, in the mono,
 each word in the color of what it is, with a way to copy it. Diff shows
 a change to a file the way a tool call does: a row per line, what it
 adds and what it takes away.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Compare syntax colors and copy a snippet.">
+  <Languages />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Code, Diff } from '@kestack/web-platform/ui/blocks/code';
@@ -60,8 +64,6 @@ Switch the theme above to see both.
 It knows every language CodeMirror does, over a hundred and forty. Here
 are the ones you're likely to meet. Pick one: the first press loads its
 parser.
-
-<Languages />
 
 ### Naming the language
 

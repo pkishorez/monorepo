@@ -1,14 +1,18 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Fallbacks, Live } from './components/fallbacks.tsx';
-
-<ThemeSwitch />
 
 An iframe shows another page in a box, and only once that page has
 loaded. Until then the box shows the page's own background with a
 fallback at its center, so it never shows the white a browser, iOS
 above all, paints into a frame whose page has not drawn yet.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Reload the frame and watch the handoff from fallback to content.">
+  <Live />
+</Lab>
+
+## How it works
 
 ```tsx
 import { IFrame } from '@kestack/web-platform/ui/components/iframe';
@@ -22,8 +26,6 @@ import { IFrame } from '@kestack/web-platform/ui/components/iframe';
 
 `className` goes on the box, which sizes the page. Every other prop an
 `<iframe>` takes, such as `allow` or `sandbox`, goes on the frame.
-
-<Live />
 
 When the page loads, the fallback fades out and is gone, and the page
 fades in. A new `src` hides the page again until it has loaded.

@@ -1,13 +1,17 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Digits } from './components/digits.tsx';
 import { Families } from './components/families.tsx';
 import { TypeScale } from './components/type-scale.tsx';
 
-<ThemeSwitch />
-
 Text in the new UI is set in two families and eight roles. A component never picks
 a font size: it names the role its text plays, and the role brings the size,
 line height, weight and letter spacing with it.
+
+<ThemeSwitch />
+
+<Lab hint="Compare letter shapes at the same size before choosing a role.">
+  <Families />
+</Lab>
 
 ## Using a role
 
@@ -26,8 +30,6 @@ when a design really needs to break from it.
 One sans for every word, one mono for anything read character by character.
 Roles differ by size and weight, never by a second face, and every theme
 uses the same two.
-
-<Families />
 
 ## The roles
 

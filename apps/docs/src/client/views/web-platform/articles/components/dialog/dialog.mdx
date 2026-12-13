@@ -1,7 +1,5 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A dialog is a side task over the page, to finish or to leave: edit a
 profile, share a link, fill in a few details. The page waits behind it.
@@ -10,7 +8,13 @@ For something small about one control use a
 fields sits at the top, clear of the keyboard, and one with none can show
 as a [Drawer](/web-platform/drawer), a sheet from the bottom.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Open the editor, focus the field and cancel. Check where focus returns.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -48,8 +52,6 @@ The trigger and the close buttons draw nothing of their own: render each
 as a Button. A `DialogClose` with an `action` runs it before the dialog
 closes; return its Promise, and the dialog stays open, the button
 pending, until it settles.
-
-<Examples />
 
 Dialog is built on UI SDK's Dialog, which handles the behavior: the page
 inert and still behind it, focus kept inside and given back, Escape, and

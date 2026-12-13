@@ -1,12 +1,16 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Inbox } from './components/inbox.tsx';
-
-<ThemeSwitch />
 
 Empty is what a place shows when it has nothing in it yet: what is
 missing, and how to fill it.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Clear the inbox and try the action offered when it is empty.">
+  <Inbox />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -26,8 +30,7 @@ import {
     Messages you send and receive show up here.
   </EmptyDescription>
   <EmptyActions>
-    <Button variant="secondary">Import contacts</Button>
-    <Button>New message</Button>
+    <Button onClick={restore}>Restore message</Button>
   </EmptyActions>
 </Empty>;
 ```
@@ -37,10 +40,6 @@ leads the description below it, which is in `body` and stops near 65
 characters a line. The icon sits in a soft circle and screen readers skip
 it. On a narrow screen the buttons stack full width, the primary one last
 and nearest the thumb; where there is room they sit in a row.
-
-## Try it
-
-<Inbox />
 
 ## When to use it
 

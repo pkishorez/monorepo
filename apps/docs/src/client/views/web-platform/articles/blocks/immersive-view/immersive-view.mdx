@@ -1,0 +1,42 @@
+import { Lab, ThemeSwitch } from '../../shared/panel/index.ts';
+import { Sample } from './components/example.tsx';
+
+An immersive view opens from its trigger and leaves the previous screen in place underneath.
+
+<ThemeSwitch />
+
+<Lab hint="Pull down on the picture and reverse direction. Then try Close or Escape.">
+  <Sample />
+</Lab>
+
+## How it works
+
+Keep the trigger mounted. Pass its element as `source` and remove the
+viewer when `onClose` runs. Use the supplied `close` function to start
+the return transition.
+
+```tsx
+import {
+  DismissRegion,
+  ImmersiveView,
+} from '@kestack/web-platform/ui/blocks/immersive-view';
+
+<ImmersiveView title="Lesson" source={trigger} onClose={clearSelection}>
+  {(close) => (
+    <>
+      <DismissRegion>
+        <Picture />
+      </DismissRegion>
+      <Button onClick={close}>Close</Button>
+    </>
+  )}
+</ImmersiveView>;
+```
+
+## Touch and keyboard
+
+Provide a `GestureProvider` around the app. Only put the picture inside
+`DismissRegion`. Keep the seek bar, notes and other scrollable content
+outside it. Omit the region entirely for an embedded website.
+
+Try both versions in the [full-screen examples](/web-platform/examples).

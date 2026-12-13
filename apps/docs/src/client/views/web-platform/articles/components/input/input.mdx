@@ -1,12 +1,16 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { States } from './components/states.tsx';
-
-<ThemeSwitch />
 
 An input takes a line of text: a name, an email address, a search.
 A textarea takes lines of it, in the same box.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Enter text and compare focus, disabled and invalid states.">
+  <States />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Field, FieldLabel } from '@kestack/web-platform/ui/components/field';
@@ -44,8 +48,6 @@ The clear button shows only while there is text, and Escape clears it too.
 Input is built on UI SDK's Input, which handles the behavior: the value,
 why it changed, the field around it and the form. This page shows how
 each state looks.
-
-<States />
 
 ## Touch and mouse
 

@@ -1,12 +1,16 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Loading } from './components/loading.tsx';
-
-<ThemeSwitch />
 
 A skeleton is a muted block in the shape of content that is still
 loading, so the page keeps its layout until the content lands.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Switch between loading and loaded content. Watch the layout.">
+  <Loading />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
@@ -19,9 +23,7 @@ A skeleton has no size of its own: give it the size of what it stands
 for through `className`. Screen readers skip it, so mark what holds it
 with `aria-busy` while it loads.
 
-## Try it
-
-<Loading />
+## Reduced motion
 
 A skeleton pulses gently. Where someone has asked for less motion, it
 holds still.

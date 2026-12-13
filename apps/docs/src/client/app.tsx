@@ -15,6 +15,12 @@ const AppView = View.make(AppLive, (self) => {
   const { Home, Kabuki, StdToolkit, WebPlatform, Dune } = self.children;
   const { route } = self.props;
   if (
+    WebPlatform &&
+    route.page?._tag === 'WebPlatform' &&
+    route.page.page?._tag === 'Example'
+  )
+    return <WebPlatformView instance={WebPlatform} />;
+  if (
     Kabuki &&
     route.page?._tag === 'Kabuki' &&
     (route.page.page?._tag === 'Demo' ||

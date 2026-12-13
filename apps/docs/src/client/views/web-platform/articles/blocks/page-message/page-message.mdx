@@ -1,13 +1,17 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Moments } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A page message is what a whole page says when it has nothing to show: what
 is happening, what to do about it, and at most one thing to press. For an
 empty place inside a page, use Empty.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Compare the first load with an empty or failed result.">
+  <Moments />
+</Lab>
+
+## How it works
 
 ```tsx
 import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
@@ -31,8 +35,6 @@ The icon, the title, two lines of sentence and one action each have their own
 place, counted from the top. A page that goes from connecting to away to not
 working only changes its words, which cross-fade in 150ms. Nothing fades the
 first time, so a page that opens on a message is simply there.
-
-<Moments />
 
 ## Work under way
 

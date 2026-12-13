@@ -1,3 +1,10 @@
+import themePicker, {
+  headings as themePickerHeadings,
+} from './blocks/theme-picker/theme-picker.mdx';
+import immersiveView, {
+  headings as immersiveViewHeadings,
+} from './blocks/immersive-view/immersive-view.mdx';
+import examples, { headings as exampleHeadings } from './examples/examples.mdx';
 import type { WebPlatformSlug as Slug } from '../../../../pages/index.ts';
 import { page } from '../../shared/index.ts';
 import type { Page } from '../../shared/index.ts';
@@ -132,6 +139,7 @@ import composition, {
 } from '@kestack/web-platform/ui/composition.md';
 
 export const WEB_PLATFORM: Record<Slug, Page> = {
+  examples: page(examples, exampleHeadings),
   tokens: page(tokens, tokensHeadings),
   type: page(type_, typeHeadings),
   density: page(density, densityHeadings),
@@ -168,6 +176,8 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   avatar: page(avatar, avatarHeadings),
   resizable: page(resizable, resizableHeadings),
   'account-switcher': page(accountSwitcher, accountSwitcherHeadings),
+  'immersive-view': page(immersiveView, immersiveViewHeadings),
+  'theme-picker': page(themePicker, themePickerHeadings),
   gallery: page(gallery, galleryHeadings),
   list: page(list, listHeadings),
   'app-shell': page(appShell, appShellHeadings),

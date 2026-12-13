@@ -1,13 +1,17 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Form } from './components/form.tsx';
 import { States } from './components/states.tsx';
-
-<ThemeSwitch />
 
 A field holds a control with its label, a description and any error,
 and ties them together, so a screen reader reads them as one.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Focus a field through its label and compare the validation states.">
+  <States />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -40,8 +44,6 @@ it.
 Field is built on UI SDK's Field, which handles the behavior: the ids
 that tie the parts together, when errors show, and disabling. This page
 shows how each state looks.
-
-<States />
 
 ## In a form
 

@@ -272,6 +272,17 @@ const TABLE = [
             summary: 'Who is signed in, and a menu to switch, add or sign out.',
           },
           {
+            slug: 'immersive-view',
+            title: 'Immersive view',
+            summary:
+              'Open an item full screen and choose where a drag can dismiss it.',
+          },
+          {
+            slug: 'theme-picker',
+            title: 'Theme picker',
+            summary: 'Choose a palette from a menu of live previews.',
+          },
+          {
             slug: 'gallery',
             title: 'Gallery',
             summary: 'Things on the page, opened over it to look at closely.',
@@ -370,6 +381,21 @@ const TABLE = [
             slug: 'composition',
             title: 'Principles',
             summary: 'How components combine into a screen.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Examples',
+    groups: [
+      {
+        docs: [
+          {
+            slug: 'examples',
+            title: 'Full-screen examples',
+            summary:
+              'Try complete interactions in a new tab, from a single swipe to a media library.',
           },
         ],
       },

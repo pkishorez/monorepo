@@ -1,4 +1,4 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import {
   Cards,
   FromAButton,
@@ -6,14 +6,18 @@ import {
   ScrolledList,
 } from './components/examples.tsx';
 
-<ThemeSwitch />
-
 A gallery opens things on the page over it, one at a time, to look at
 closely. Press an item and it flies out of its place into the middle of
 the screen; close it and it flies back. An item can be anything: a
 photo, a card, a chart.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Open a photo, zoom in, then return to its thumbnail.">
+  <Photos />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Gallery, GalleryItem } from '@kestack/web-platform/ui/blocks/gallery';
@@ -43,8 +47,6 @@ gallery as its `view` when it has one, or as the same children again.
 The squares are cropped photos. Open one, and its crop opens out to the
 whole photo as it grows; close it, and the crop closes again as it
 lands.
-
-<Photos />
 
 ## Cards
 

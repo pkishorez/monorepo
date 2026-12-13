@@ -1,14 +1,18 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Retry, Variants } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A stale banner is one sentence at the top of a screen that is showing a
 saved copy instead of live data: the phone is offline, or a refresh
 failed. It says how old the copy is, so the reader knows how far to
 trust it.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Compare a saved copy with a failed refresh.">
+  <Variants />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
@@ -39,8 +43,6 @@ last, to place it.
   but the refresh failed. Its words stay in full ink, and only the icon
   and the ring take the failed color, so it reads as one refresh that
   failed rather than an alarm. It may carry one `action`.
-
-<Variants />
 
 ## The app's colors
 

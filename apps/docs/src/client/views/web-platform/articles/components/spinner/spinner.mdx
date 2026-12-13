@@ -1,12 +1,16 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Sizes } from './components/sizes.tsx';
-
-<ThemeSwitch />
 
 A spinner is a ring that turns while work is under way and nobody knows
 how long it will take.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Check legibility at each size and against another theme.">
+  <Sizes />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
@@ -21,8 +25,6 @@ says it is busy, give it `aria-hidden` and it is only drawn. It takes the
 color of the text around it.
 
 ## Sizes
-
-<Sizes />
 
 The ring turns at a steady speed. Where someone has asked for less
 motion, it stops turning and pulses instead, so it still shows that

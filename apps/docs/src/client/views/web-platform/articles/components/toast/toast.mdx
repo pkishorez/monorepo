@@ -1,13 +1,17 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Kinds } from './components/kinds.tsx';
-
-<ThemeSwitch />
 
 A toast is a short message about something that just happened, like a
 saved change. It goes away on its own, and can offer one action, like
 Undo.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Trigger several messages. Hover over one to pause its timer.">
+  <Kinds />
+</Lab>
+
+## How it works
 
 Mount a `Toaster` once, near the app's root, then call `toast` from
 anywhere:
@@ -37,9 +41,7 @@ close button screen readers call "Close". Pass `closeLabel` to say it in the pag
 toast differently, build your own region from `ToastRegion`, `Toast`,
 `ToastTitle`, `ToastDescription`, `ToastAction` and `ToastClose`.
 
-## Try it
-
-<Kinds />
+## Position and timing
 
 On a phone a toast rises at the bottom of the screen, above the home bar
 and the keyboard, within reach of a thumb. Where there is room it sits at

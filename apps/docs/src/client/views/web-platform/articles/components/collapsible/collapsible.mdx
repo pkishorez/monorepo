@@ -1,17 +1,21 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
 import { Held } from './components/held.tsx';
 import { Kept } from './components/kept.tsx';
 import { Trigger } from './components/trigger.tsx';
-
-<ThemeSwitch />
 
 A collapsible is a quiet line that shows and hides what is under it:
 a tool's long output, the steps behind an answer, details most people
 skip. The line says what is folded, in a few words, and a chevron after
 it turns down once it is open.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Expand the section and close it again with the keyboard.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -44,8 +48,6 @@ press it.
 
 It starts closed. `defaultOpen` starts it open, for what most people
 will want to read, such as why something failed.
-
-<Examples />
 
 ## The trigger
 

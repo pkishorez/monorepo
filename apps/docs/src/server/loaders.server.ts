@@ -6,7 +6,7 @@ import {
   STD_TOOLKIT_CONTENTS,
   WEB_PLATFORM_CONTENTS,
 } from '../pages/shared/content/index.ts';
-import { router } from '../pages/index.ts';
+import { EXAMPLES, router } from '../pages/index.ts';
 
 const loaders = router.loaders({
   'Kabuki.Doc': {
@@ -16,6 +16,14 @@ const loaders = router.loaders({
   'StdToolkit.Doc': {
     paths: () =>
       Effect.succeed(STD_TOOLKIT_CONTENTS.slugs.map((slug) => ({ slug }))),
+  },
+  'WebPlatform.Example': {
+    paths: () =>
+      Effect.succeed(
+        (Object.keys(EXAMPLES) as Array<keyof typeof EXAMPLES>).map(
+          (example) => ({ example }),
+        ),
+      ),
   },
   'WebPlatform.Doc': {
     paths: () =>

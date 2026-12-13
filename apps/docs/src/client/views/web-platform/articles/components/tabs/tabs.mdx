@@ -1,13 +1,17 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 Tabs split one place into a few sections, one shown at a time, and let
 you move between them without leaving it. On a phone, a swipe left or
 right goes to the next or the previous tab.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Swipe between panels or focus a tab and use the arrow keys.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -40,8 +44,6 @@ or `aria-labelledby` when a heading above it says what the tabs are.
 A panel with nothing in it says "No content available" rather than show
 a blank space. Pass `empty` to say something else, such as the same in
 the page's language.
-
-<Examples />
 
 Tabs is built on UI SDK's Tabs, which handles the behavior: arrow keys,
 Home and End, one tab stop, and pairing each tab with its panel for

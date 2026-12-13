@@ -1,14 +1,18 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Dividers, Rows } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A list is rows the way a settings screen has them: flat, edge to edge,
 with a hairline between them that starts where the text does. The
 spacing, the insets, where a dot sits and the denser rows under a mouse
 are built in, so a screen only says what each row holds.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Focus a row and use the arrow keys, Home and End.">
+  <Rows />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -45,9 +49,7 @@ import {
 ```
 
 Click a row, then use ↑ and ↓ to move between the instances, Home and
-End to jump to the ends:
-
-<Rows />
+End to jump to the ends.
 
 ## The parts
 

@@ -1,15 +1,19 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Playground } from './components/playground.tsx';
 import { InPlace, Sizes } from './components/sizes.tsx';
 import { States } from './components/states.tsx';
 import { Variants } from './components/variants.tsx';
 
-<ThemeSwitch />
-
 A button runs an action. Its variant says how much that action weighs,
 and it shows when the action is working, so it can't run twice.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Change the label, size and variant. Press the button twice while it saves.">
+  <Playground />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -20,10 +24,6 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 Return the Promise from `onClick`, and the button shows it is pending
 until it settles, ignoring presses meanwhile. Pass `className` only to
 place it: a margin, a width in a layout.
-
-## Try it
-
-<Playground />
 
 ## Variants
 

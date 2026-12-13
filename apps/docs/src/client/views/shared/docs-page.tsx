@@ -26,18 +26,28 @@ export function DocsPage({
   const doc = docOf(slug);
   const section = sectionOf(slug);
   const group = groupOf(slug);
+  const compact =
+    id === 'web-platform' && slug !== 'composition' && slug !== 'examples';
   const { Content, headings } = page;
   return (
     <div className={column}>
       <main className="min-w-0 py-8 lg:py-10">
         <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_12rem]">
-          <article className="min-w-0 space-y-8">
+          <article
+            className={compact ? 'min-w-0 space-y-4' : 'min-w-0 space-y-8'}
+          >
             <header className="space-y-3">
               <p className={label}>
                 {section.title}
                 {group.title && ` · ${group.title}`}
                 {section.path && (
-                  <code className="ml-2 font-mono text-[11px] font-normal">
+                  <code
+                    className={
+                      compact
+                        ? 'ml-2 hidden font-mono text-caption font-normal sm:inline'
+                        : 'ml-2 font-mono text-[11px] font-normal'
+                    }
+                  >
                     {section.path}
                   </code>
                 )}
@@ -45,9 +55,11 @@ export function DocsPage({
               <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
                 {doc.title}
               </h1>
-              <p className="text-lg text-pretty text-muted-foreground">
-                {doc.summary}
-              </p>
+              {!compact && (
+                <p className="text-lg text-pretty text-muted-foreground">
+                  {doc.summary}
+                </p>
+              )}
             </header>
             <FoldedToc headings={headings} />
             <div className="max-w-3xl">

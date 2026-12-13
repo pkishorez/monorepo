@@ -79,3 +79,18 @@ describe('ThemePicker', () => {
     expect(trigger().hasAttribute('data-open')).toBe(false);
   });
 });
+
+it('can show the current name without changing the accessible scope', () => {
+  act(() =>
+    root.render(
+      <ThemePicker
+        label="Playground theme"
+        showName
+        value="forest"
+        onValueChange={() => {}}
+      />,
+    ),
+  );
+  expect(trigger().textContent).toContain('Forest');
+  expect(trigger().getAttribute('aria-label')).toBe('Playground theme');
+});

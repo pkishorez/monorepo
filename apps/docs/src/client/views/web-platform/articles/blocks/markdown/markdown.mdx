@@ -1,4 +1,4 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import {
   Answer,
   Blocks,
@@ -12,14 +12,18 @@ import {
   Text,
 } from './components/examples.tsx';
 
-<ThemeSwitch />
-
 Markdown draws words a person or a model wrote as calm prose, set for
 reading: 16px on a 27px line, paragraphs further apart than lines,
 headings a step up in size rather than weight, and a list's markers
 hung muted in a gutter of their own.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Read the answer at phone width and check long lines.">
+  <Answer />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
@@ -40,8 +44,6 @@ link's click when it returns true.
 | `block`       | Wraps each block drawn: `(at, drawn) => …`.                      |
 | `from`        | The first block drawn; those before it are left out.             |
 | `className`   | For placing it, and setting how its words break.                 |
-
-<Answer />
 
 ## A block at a time
 

@@ -1,13 +1,17 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Themes } from './components/themes.tsx';
-
-<ThemeSwitch />
 
 The theme an app shows, for the whole page. A person picks it once, it
 is kept in a cookie the whole site shares, and it is on the page before
 the first paint, so a dark page never flashes white while it loads.
-Every page on the site, and every frame inside one, follows a pick at
-once.
+The header picker changes the website. The playground picker saves a
+separate choice for all Web Platform demos and full-screen examples.
+
+<ThemeSwitch />
+
+<Lab hint="Compare the same surfaces in every palette.">
+  <Themes />
+</Lab>
 
 ## The themes
 
@@ -15,9 +19,7 @@ Five themes, each light or dark. A theme is only values for the
 [tokens](/web-platform/tokens): the components draw the same classes in
 every one.
 
-<Themes />
-
-## Using it
+## How it works
 
 Make the app's theme once, and hand it to the Document:
 

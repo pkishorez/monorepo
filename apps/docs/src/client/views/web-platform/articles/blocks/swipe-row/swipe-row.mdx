@@ -1,13 +1,17 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Rows } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A swipe row is a row a finger swipes aside to do its one action. It shows
 what it does behind it as it goes, and past 40% of its width, or on a
 quick flick, it slides out and closes its gap.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Swipe right on a task or press Done. Reset to try again.">
+  <Rows />
+</Lab>
+
+## How it works
 
 ```tsx
 import { SwipeRow } from '@kestack/web-platform/ui/blocks/swipe-row';
@@ -31,13 +35,6 @@ out of the list there. To bring a row back, draw it with a new `key`.
 `direction` is the way the finger goes, left by default. `label` is what
 shows behind it, a trash can and "Delete" by default, and `tone="quiet"`
 draws it in muted colors. `enabled={false}` turns the swipe off.
-
-## Try it
-
-On a phone, swipe a row to the right to mark it done. Each row also has
-a button that does the same.
-
-<Rows />
 
 ## When to use it
 

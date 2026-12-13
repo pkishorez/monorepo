@@ -1,14 +1,18 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 A scroll area is a region that scrolls inside itself, with a thin
 scrollbar drawn in the tokens in place of the browser's. Use it where a
 part of the screen holds more than fits: a list in a panel, a row of
 cards, a log.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Scroll inside the panel, then continue down the page.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import { ScrollArea } from '@kestack/web-platform/ui/components/scroll-area';
@@ -22,8 +26,6 @@ Give it its size through `className`, which goes on the area. Every
 other prop goes on the viewport, the element that scrolls, so `role`,
 `aria-label` and `onScroll` mean what they would on any scroller.
 `orientation` is `vertical`, the default, `horizontal` or `both`.
-
-<Examples />
 
 ScrollArea is built on UI SDK's ScrollArea, where the browser still does
 the scrolling: the wheel, a finger, the keys and find in page all work

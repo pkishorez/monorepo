@@ -1,13 +1,26 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Durations } from './components/durations.tsx';
 import { Easings } from './components/easings.tsx';
 import { Spring } from './components/spring.tsx';
 
-<ThemeSwitch />
-
 Motion in the new UI is feedback, not decoration. It says that a click landed,
 where something came from, or where it went, and then it gets out of the
 way. Most changes don't animate at all, and the ones that do are short.
+
+<ThemeSwitch />
+
+<Lab hint="Compare how each curve starts and stops.">
+  <Easings />
+</Lab>
+
+## How touch works
+
+Use a Gesture Zone for each region with its own gesture. While the finger
+moves, follow it directly. When the finger lifts, settle from its release
+speed. A short drag that reverses should return to its starting point.
+
+Try the [immersive view](/web-platform/immersive-view). Compare a drag on
+the picture with a drag on the content underneath.
 
 ## Using motion
 
@@ -34,9 +47,7 @@ Ask how often a person will see it:
 
 If an animation answers no question, cut it.
 
-## The curves
-
-<Easings />
+## Color changes
 
 Hover and color changes use `transition-colors` as it is: 150ms on
 Tailwind's own soft curve. Spinners and progress use `ease-linear`.

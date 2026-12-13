@@ -1,16 +1,20 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
 import { Held } from './components/held.tsx';
 import { Options } from './components/options.tsx';
 import { States } from './components/states.tsx';
 
-<ThemeSwitch />
-
 A segmented control picks one of a few short options, all in view, and
 the choice applies at once: a view, a level, a mode. The checked option
 sits on a pill that slides to it.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Change the selection and check how the active mark follows.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import {
@@ -46,8 +50,6 @@ first. For many options, or long ones, use a
 
 `default` is as tall as a field beside it. `size="sm"` is for a small
 setting under something larger, as in a popover.
-
-<Examples />
 
 ## Options
 

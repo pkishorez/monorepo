@@ -415,3 +415,34 @@ Apps compose web-platform's components; they never restyle them.
 - **One `Toaster` per app,** near the root. A toast reports something
   that just happened. Its action is a shortcut, like Undo, never the only
   way to do something.
+
+## Opening something full screen
+
+Keep the collection mounted while its viewer is open. A person who closes
+the viewer should find the same tab, scroll position and focused row.
+Use the item they pressed as the origin of the transition. Give an item
+opened without a visible source a simple fade. Under reduced motion,
+skip the travel in both directions.
+
+| Surface  | Where a gesture starts             | Result                                |
+| -------- | ---------------------------------- | ------------------------------------- |
+| Video    | Picture                            | Drag down to close, reverse to cancel |
+| Timeline | Seek control                       | Scrub without moving the viewer       |
+| Notes    | Text below the video               | Scroll independently                  |
+| Tabs     | Panel with no competing row action | Move between peers                    |
+| Website  | Inside the frame                   | Leave the interaction to the site     |
+
+Keep a visible Close control outside the frame. Let Escape return to the
+originating item when the viewer owns keyboard focus. Keep the title
+beside the content if a separate title bar would repeat it.
+
+## Review a journey
+
+Start with one action and its return path. Use the real controls with
+sample data. Try an empty list, a slow response, a lost connection and a
+retry before wiring up live services. Test with a thumb, then repeat with
+a pointer and keyboard. Check what stays put when a gesture is cancelled.
+
+Try the [full-screen examples](/web-platform/examples) in order, finishing
+with the library. Switch tabs, scroll several rows, open a lesson and
+return to the same spot.

@@ -1,7 +1,5 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { SidebarShell, TabShell } from './components/examples.tsx';
-
-<ThemeSwitch />
 
 An app's screen is not one block. It is put together from a few, each
 doing one thing, in the order the app writes them: a **Sidebar** beside
@@ -9,6 +7,12 @@ the page, a **Page** with its **Header** above what scrolls, and a **Tab
 Bar** at the foot. Nothing is fixed to an edge: where a part sits is
 where it is in the markup, and the screen's width changes it only through
 the classes the app gives it.
+
+<ThemeSwitch />
+
+<Lab hint="Navigate between sections, then try the narrow layout.">
+  <SidebarShell />
+</Lab>
 
 ## The parts
 
@@ -62,8 +66,6 @@ page steps back off it.
   </div>
 </Sidebar>
 ```
-
-<SidebarShell />
 
 ## A page and a tab bar
 

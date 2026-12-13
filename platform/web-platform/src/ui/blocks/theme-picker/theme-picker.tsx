@@ -1,4 +1,4 @@
-import { CheckIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { useState } from 'react';
 import { cn, THEMES, THEME_DEFINITIONS } from '../../foundations/index.ts';
 import type { Theme } from '../../foundations/index.ts';
@@ -35,6 +35,8 @@ export interface ThemePickerProps<Picked extends Theme> {
   readonly themes?: ReadonlyArray<Picked>;
   /** The button's name for screen readers, "Theme" by default. */
   readonly label?: string;
+  /** Show the selected theme next to its swatch. */
+  readonly showName?: boolean;
   /** Added last to the button's classes. */
   readonly className?: string;
 }
@@ -49,6 +51,7 @@ export function ThemePicker<Picked extends Theme = Theme>({
   onValueChange,
   themes = THEMES as ReadonlyArray<Picked>,
   label = 'Theme',
+  showName = false,
   className,
 }: ThemePickerProps<Picked>) {
   const [open, setOpen] = useState(false);
@@ -60,7 +63,7 @@ export function ThemePicker<Picked extends Theme = Theme>({
         render={
           <Button
             variant="ghost"
-            size="icon"
+            size={showName ? 'default' : 'icon'}
             className={cn('shrink-0', className)}
           />
         }
@@ -72,6 +75,12 @@ export function ThemePicker<Picked extends Theme = Theme>({
             background: `linear-gradient(135deg, ${shown.background} 50%, ${shown.foreground} 50%)`,
           }}
         />
+        {showName && (
+          <>
+            {titleOf(value)}
+            <ChevronDownIcon aria-hidden />
+          </>
+        )}
       </PopoverTrigger>
       <PopoverContent align="end" className={PANEL_CLASS}>
         <PopoverTitle className={TITLE_CLASS}>{label}</PopoverTitle>

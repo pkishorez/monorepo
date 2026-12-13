@@ -1,4 +1,4 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
 import { Held } from './components/held.tsx';
 import { Sides } from './components/sides.tsx';
@@ -6,13 +6,17 @@ import { Disabled, Pressing } from './components/states.tsx';
 import { Timing } from './components/timing.tsx';
 import { Words } from './components/words.tsx';
 
-<ThemeSwitch />
-
 A tooltip is a few words that name a control or add a hint, shown when
 the pointer rests on it or keyboard focus reaches it. A finger has no
 hover, so a tooltip is never the only way to learn something.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Focus a trigger with Tab or hover over it. Press Escape to dismiss.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -41,8 +45,6 @@ Tooltip is UI SDK's, drawn in the tokens. UI SDK does the rest: it
 waits 600ms before the first tip opens and opens the next at once, so
 moving along a toolbar reads as one tip following the pointer; Escape
 closes it; it flips away from the screen's edges.
-
-<Examples />
 
 ## Parts
 

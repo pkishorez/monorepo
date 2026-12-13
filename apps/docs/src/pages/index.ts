@@ -26,7 +26,12 @@ export {
   shelved,
 } from './shared/content/index.ts';
 export { StdToolkitDocLive, StdToolkitLive } from './std-toolkit/index.ts';
-export { WebPlatformDocLive, WebPlatformLive } from './web-platform/index.ts';
+export {
+  EXAMPLES,
+  ExampleLive,
+  WebPlatformDocLive,
+  WebPlatformLive,
+} from './web-platform/index.ts';
 
 export type {
   Contents,

@@ -1,15 +1,19 @@
-import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
 import { Looks } from './components/looks.tsx';
 import { Told } from './components/told.tsx';
-
-<ThemeSwitch />
 
 A copy button copies some text, and says for a moment whether it
 worked: a check once the text is on the clipboard, a cross where the
 browser refused. After a second and a half it is a copy button again.
 
-## Using it
+<ThemeSwitch />
+
+<Lab hint="Copy twice and watch the confirmation return to its idle state.">
+  <Examples />
+</Lab>
+
+## How it works
 
 ```tsx
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
@@ -35,8 +39,6 @@ action under content is, and takes a Button's `variant`, `size` and
 
 An icon alone beside what it copies, or words where an icon alone would
 be unclear. `flush` puts its icon or its words on the content's edge.
-
-<Examples />
 
 ## A press
 
