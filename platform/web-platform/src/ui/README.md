@@ -139,7 +139,7 @@ ui/
     motion/              the curves, the durations and the spring
     layers/              which thing sits over which: the only z-index values
     cn/                  joins class names, told the text roles and the sizes
-    theme/               the theme a page shows, kept in one cookie, and its script for the head
+    theme/               the theme a page shows, kept in one cookie (local storage in an app), and its script for the head
   components/
     shared/              the surfaces several components draw: the field box, the popup, a popup's row, the sheet
     button/

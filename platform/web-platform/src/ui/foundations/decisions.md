@@ -74,6 +74,13 @@ replaced it and why.
   everyone, so the server never draws a theme; the script in the head
   reads the cookie and marks `<html>` before the first paint. A cookie,
   not local storage, so every app on one domain can share the pick.
+- **A page that is no website keeps the pick in local storage.** iOS
+  keeps cookies only for `http` and `https` pages, so a phone app's page,
+  served from `capacitor://localhost`, would lose a cookie at once and
+  show the default the next time it was focused or shown. Such a page
+  keeps the pick in local storage under the same name, and never reads a
+  cookie; a website never reads local storage. One store per page, so
+  there is only ever one answer.
 - **The page's color before any stylesheet.** The script sets the
   theme's background on `<html>` and in the `theme-color` meta, and its
   color scheme, so nothing flashes white while CSS loads.
@@ -215,7 +222,7 @@ replaced it and why.
 - **An exit takes the step below its entrance:** a 250ms dialog leaves in
   200ms, 20 to 30% quicker, as the skill asks. Press, at 150ms, stays at
   150ms.
-- **One spring for anything that follows a finger,** from Motion:
+- **One spring for anything that follows a finger,** from Motion, used by the Drawer, the back swipe and every whole-screen close:
   `{ type: 'spring', visualDuration: 0.2, bounce: 0 }`. A spring carries
   on from the finger's speed, where a curve starts again from rest. No
   bounce in product screens. It was 0.5s until the Gallery used it: a

@@ -2,7 +2,7 @@ import type { Theme } from '../tokens/index.ts';
 import { THEME_COOKIE } from './model.ts';
 
 export const NAMES = {
-  cookie: THEME_COOKIE,
+  key: THEME_COOKIE,
   switch: 'ui-theme:switch',
   stop: 'ui-theme:stop',
   shown: 'ui-theme',
@@ -47,19 +47,24 @@ export function runtime(config: RuntimeConfig): void {
     document.cookie === '' ? [] : document.cookie.split('; ');
 
   const inCookie = (): string | undefined => {
-    const prefix = `${names.cookie}=`;
+    const prefix = `${names.key}=`;
     const found = cookies().find((part) => part.startsWith(prefix));
     return found === undefined ? undefined : found.slice(prefix.length);
   };
 
+  const inCookies = /^https?:$/.test(location.protocol);
+
+  const stored = (): string | undefined =>
+    inCookies ? inCookie() : (localStorage.getItem(names.key) ?? undefined);
+
   const kept = (): Theme => {
-    const fromCookie = inCookie();
-    return known(fromCookie) ? fromCookie : fallback;
+    const theme = stored();
+    return known(theme) ? theme : fallback;
   };
 
   const sharedDomain = (): string | undefined => {
     const labels = location.hostname.split('.');
-    const probe = `${names.cookie}-domain=1`;
+    const probe = `${names.key}-domain=1`;
     for (let from = labels.length - 2; from >= 0; from -= 1) {
       const domain = labels.slice(from).join('.');
       document.cookie = `${probe}; Domain=${domain}; Path=/; SameSite=Lax`;
@@ -72,10 +77,11 @@ export function runtime(config: RuntimeConfig): void {
   };
 
   const keep = (theme: Theme): void => {
+    if (!inCookies) return localStorage.setItem(names.key, theme);
     const domain = sharedDomain();
     const scope = domain === undefined ? '' : `; Domain=${domain}`;
     const secure = location.protocol === 'https:' ? '; Secure' : '';
-    document.cookie = `${names.cookie}=${theme}; Path=/; Max-Age=31536000; SameSite=Lax${scope}${secure}`;
+    document.cookie = `${names.key}=${theme}; Path=/; Max-Age=31536000; SameSite=Lax${scope}${secure}`;
   };
 
   const freezeTransitions = (): (() => void) => {
@@ -201,12 +207,19 @@ export function runtime(config: RuntimeConfig): void {
     on,
   );
   window.addEventListener('focus', refresh, on);
+  window.addEventListener(
+    'storage',
+    (event) => {
+      if (event.key === names.key) refresh();
+    },
+    on,
+  );
   document.addEventListener('visibilitychange', refresh, on);
   window.cookieStore?.addEventListener(
     'change',
     (event) => {
       const changed = [...event.changed, ...event.deleted];
-      if (changed.some((cookie) => cookie.name === names.cookie)) refresh();
+      if (changed.some((cookie) => cookie.name === names.key)) refresh();
     },
     on,
   );
