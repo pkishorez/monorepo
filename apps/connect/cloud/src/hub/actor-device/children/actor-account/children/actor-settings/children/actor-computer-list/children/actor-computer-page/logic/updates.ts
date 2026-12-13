@@ -6,6 +6,7 @@ import {
   foundOffOf,
   type Setup,
   sortedModels,
+  withEffort,
   withModel,
   withoutModel,
   withTurned,
@@ -112,6 +113,8 @@ export const updates: UpdatesOf<typeof ComputerPageShape> = {
     modelsSet(self, (ready) => withModel(ready.models, added)),
   ModelsSorted: ({ models }, self) =>
     modelsSet(self, (ready) => sortedModels(ready, models)),
+  ModelEffortSet: ({ model: changed, effort }, self) =>
+    modelsSet(self, (ready) => withEffort(ready.models, changed, effort)),
   ModelRemoved: ({ model: removed }, self) =>
     modelsSet(self, (ready) => withoutModel(ready.models, removed)),
   KeySaved: ({ name, value }, self) => {

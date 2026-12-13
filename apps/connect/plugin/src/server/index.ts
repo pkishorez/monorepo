@@ -23,6 +23,7 @@ export {
   FileFailed,
   Files,
   KeyMissing,
+  Models,
   PluginCannotRun,
   Status,
   Tables,
@@ -31,9 +32,11 @@ export type {
   AppsAt,
   AppsService,
   FilesService,
+  ModelsService,
   StatusService,
   TablesService,
 } from './services.js';
 export type { Check } from './checks.js';
+export type { ModelChoice, Provider } from '@kestack/connect-protocol/agent';
 export type { Handler, Handlers, KitServices, PluginServer } from './server.js';
 export type { Tested } from './test.js';

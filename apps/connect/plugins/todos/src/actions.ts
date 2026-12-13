@@ -57,6 +57,7 @@ export const removeTodo = Action.mutation('remove_todo', {
   output: Schema.Struct({ removed: Schema.String }),
   error: TodoNotFound,
   risk: 'danger',
+  example: { id: '6f1c2a9e-4b7d-4e3a-9c58-2d0b7e41a6f3' },
 });
 
 export const clearDone = Action.mutation('clear_done', {

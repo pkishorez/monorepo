@@ -1,8 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Schema } from 'effect';
-import { isLocalName } from '@kestack/connect-protocol/package';
+import {
+  isLocalName,
+  PACKAGE_FILE,
+  PluginPackageJson,
+} from '@kestack/connect-protocol/package';
 import {
   ReleaseList,
   ReleaseListJson,
@@ -21,20 +25,42 @@ const Package = Schema.fromJsonString(
   Schema.Struct({ description: Schema.optional(Schema.String) }),
 );
 
+const BUILT = join('dist', 'package');
+
 const titleOf = (name: string) =>
   `${name.slice(0, 1).toUpperCase()}${name.slice(1)}`;
 
-const fromFolders = (): ReleaseList =>
+export const builtManifestOf = (path: string) =>
+  join(path, BUILT, PACKAGE_FILE);
+
+const decodeBuilt = Schema.decodeUnknownOption(PluginPackageJson);
+
+const permissionsOf = (path: string, name: string) => {
+  const file = builtManifestOf(path);
+  if (!existsSync(file)) return {};
+  const built = decodeBuilt(readFileSync(file, 'utf8'));
+  return built._tag === 'Some' &&
+    built.value.name === name &&
+    built.value.permissions !== undefined
+    ? { permissions: built.value.permissions }
+    : {};
+};
+
+export const pluginFoldersIn = (plugins: string): ReadonlyArray<string> =>
+  readdirSync(plugins, { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        !isLocalName(entry.name) &&
+        existsSync(join(plugins, entry.name, 'package.json')),
+    )
+    .map(({ name }) => join(plugins, name));
+
+export const fromFolders = (plugins: string = PLUGINS): ReleaseList =>
   Schema.decodeUnknownSync(ReleaseList)(
-    readdirSync(PLUGINS, { withFileTypes: true })
-      .filter(
-        (entry) =>
-          entry.isDirectory() &&
-          !isLocalName(entry.name) &&
-          existsSync(join(PLUGINS, entry.name, 'package.json')),
-      )
-      .map(({ name }) => {
-        const path = join(PLUGINS, name);
+    pluginFoldersIn(plugins)
+      .map((path) => {
+        const name = basename(path);
         const { description } = Schema.decodeUnknownSync(Package)(
           readFileSync(join(path, 'package.json'), 'utf8'),
         );
@@ -45,6 +71,7 @@ const fromFolders = (): ReleaseList =>
           note: NOTE,
           builtAt: null,
           from: { _tag: 'Folder', path },
+          ...permissionsOf(path, name),
         };
       })
       .toSorted((one, other) => one.name.localeCompare(other.name)),
@@ -75,6 +102,9 @@ export const releases = (): Plugin => ({
       this.addWatchFile(file);
       return `export default ${JSON.stringify(fromFile(file))};\n`;
     }
-    return `export default ${JSON.stringify(command === 'serve' ? fromFolders() : [])};\n`;
+    if (command !== 'serve') return 'export default [];\n';
+    for (const path of pluginFoldersIn(PLUGINS))
+      this.addWatchFile(builtManifestOf(path));
+    return `export default ${JSON.stringify(fromFolders())};\n`;
   },
 });

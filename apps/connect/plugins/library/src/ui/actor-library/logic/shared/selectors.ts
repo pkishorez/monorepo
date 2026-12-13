@@ -1,7 +1,6 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { Place } from '@kestack/connect-plugin/ui';
-import { cleanLink, isVideoLink, sameLink, siteOf } from '../../../../links.ts';
-import type { Kind } from '../../../../tables.ts';
+import { sameLink } from '../../../../links.ts';
 import {
   type Change,
   type LibraryShape,
@@ -274,7 +273,7 @@ export const shelvesOf = (data: Data): ReadonlyArray<Shelf> =>
 
 export const targetOf = (data: Data): Place | null => {
   const places = reachableOf(data);
-  const wanted = data.model.draft?.computer ?? data.model.computer;
+  const wanted = data.model.computer;
   return places.find(({ id }) => id === wanted) ?? places[0] ?? null;
 };
 
@@ -290,35 +289,6 @@ const savedAt = (data: Data, { computer, url }: Link) => {
 export const savedAlreadyOf = (data: Data, link: string) => {
   const key = sameLink(link);
   return allOf(data).find((item) => sameLink(item.url) === key) ?? null;
-};
-
-export interface Drafted {
-  readonly link: string;
-  readonly site: string;
-  readonly guessed: Kind;
-  readonly kind: Kind;
-  readonly already: Shown | null;
-}
-
-export const draftedOf = (data: Data): Drafted | null => {
-  const { draft } = data.model;
-  const link = draft === null ? null : cleanLink(draft.url);
-  if (draft === null || link === null) return null;
-  const guessed = isVideoLink(link) ? 'video' : 'bookmark';
-  return {
-    link,
-    site: siteOf(link),
-    guessed,
-    kind: draft.kind ?? guessed,
-    already: savedAlreadyOf(data, link),
-  };
-};
-
-export const canSaveOf = (data: Data) => {
-  const drafted = draftedOf(data);
-  return (
-    drafted !== null && drafted.already === null && targetOf(data) !== null
-  );
 };
 
 export const sharedReadyOf = (data: Data): ReadonlyArray<string> =>

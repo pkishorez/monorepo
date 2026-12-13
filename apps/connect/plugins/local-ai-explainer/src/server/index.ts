@@ -17,12 +17,12 @@ import {
   Stream,
   SubscriptionRef,
 } from 'effect';
-import { Plugin } from '@kestack/connect-plugin/server';
+import { Models, Plugin } from '@kestack/connect-plugin/server';
 import type { Series, CatalogItem, Setup } from '../actions.ts';
 import { ExplainerPlugin } from '../plugin.ts';
 import { migrate } from './migrations/index.ts';
 import { load, change } from './store.ts';
-import { configure } from './key.ts';
+import { forgetOldKey, keyState } from './key.ts';
 import { production } from './production.ts';
 
 class Queue extends Context.Service<
@@ -42,6 +42,7 @@ const open = Layer.effect(
     const root = process.env['PLUGIN_DATA'];
     if (!root) throw new Error('Missing Plugin data folder');
     mkdirSync(root, { recursive: true });
+    yield* forgetOldKey(root);
     const files = yield* Plugin.files;
     yield* Plugin.status('Opening AI Explainer');
     yield* migrate(root, files);
@@ -69,7 +70,8 @@ const open = Layer.effect(
           phase === 'failed' ? 'warning' : 'success',
         );
       });
-    const studio = production(root);
+    const models = yield* Models;
+    const studio = production(root, models.list);
     const work = (id: string) =>
       Effect.gen(function* () {
         const job = (yield* SubscriptionRef.get(queue)).find(
@@ -319,9 +321,8 @@ export default Plugin.server(ExplainerPlugin, {
       ),
     mark_watched: (input) =>
       Effect.map(applyEdit({ _tag: 'Mark', ...input }), Boolean),
-    openrouter_status: () => configure(process.env['PLUGIN_DATA']!),
-    set_openrouter_key: ({ key }) =>
-      configure(process.env['PLUGIN_DATA']!, key),
+    openrouter_status: () => keyState,
+    set_openrouter_key: () => keyState,
     create_explainer: (request) =>
       Effect.map(
         applyEdit({ _tag: 'Create', id: crypto.randomUUID(), request }),

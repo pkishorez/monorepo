@@ -1,5 +1,6 @@
-import { EllipsisIcon, PlusIcon } from 'lucide-react';
-import type { ModelChoice } from '@kestack/connect-protocol/agent';
+import { useState } from 'react';
+import { CheckIcon, EllipsisIcon, PlusIcon } from 'lucide-react';
+import type { Effort, ModelChoice } from '@kestack/connect-protocol/agent';
 import {
   List,
   ListCaption,
@@ -37,6 +38,7 @@ export function Models({
   busy,
   onAdd,
   onSort,
+  onEffort,
   onRemove,
 }: {
   readonly name: string;
@@ -45,10 +47,18 @@ export function Models({
   readonly busy: boolean;
   readonly onAdd: (model: ModelChoice) => void;
   readonly onSort: (models: ReadonlyArray<ModelChoice>) => void;
+  readonly onEffort: (model: ModelChoice, effort: Effort) => void;
   readonly onRemove: (model: ModelChoice) => void;
 }) {
   const adding = useOpened();
+  const picking = useOpened();
+  const [pickingKey, setPickingKey] = useState<string | null>(null);
   const byKey = new Map(models.map((row) => [row.key, row.choice]));
+  const picked = models.find((row) => row.key === pickingKey) ?? null;
+  const pickEffort = (row: ModelRow) => {
+    setPickingKey(row.key);
+    picking.onOpenChange(true);
+  };
   return (
     <ListSection
       title="Models"
@@ -80,17 +90,34 @@ export function Models({
         >
           {(row, moves) => (
             <div className="flex items-center gap-1 pr-1">
-              <div
-                className={cn(
-                  rowClass({ lines: 2, press: false }),
-                  'min-w-0 flex-1',
-                )}
-              >
-                <ListText>
-                  <ListTitle>{row.title}</ListTitle>
-                  <ListCaption>{row.caption}</ListCaption>
-                </ListText>
-              </div>
+              {row.efforts.length > 1 ? (
+                <button
+                  type="button"
+                  aria-label={`${row.title}, ${row.caption}. Change effort`}
+                  className={cn(
+                    rowClass({ lines: 2 }),
+                    'min-w-0 flex-1 text-left',
+                  )}
+                  onClick={() => pickEffort(row)}
+                >
+                  <ListText>
+                    <ListTitle>{row.title}</ListTitle>
+                    <ListCaption>{row.caption}</ListCaption>
+                  </ListText>
+                </button>
+              ) : (
+                <div
+                  className={cn(
+                    rowClass({ lines: 2, press: false }),
+                    'min-w-0 flex-1',
+                  )}
+                >
+                  <ListText>
+                    <ListTitle>{row.title}</ListTitle>
+                    <ListCaption>{row.caption}</ListCaption>
+                  </ListText>
+                </div>
+              )}
               <Menu>
                 <MenuTrigger
                   render={<Button variant="ghost" size="icon" />}
@@ -99,6 +126,11 @@ export function Models({
                   <EllipsisIcon aria-hidden />
                 </MenuTrigger>
                 <MenuContent side="bottom" align="end" className="w-44">
+                  {row.efforts.length > 1 && (
+                    <MenuItem onClick={() => pickEffort(row)}>
+                      Change effort
+                    </MenuItem>
+                  )}
                   <MenuItem
                     disabled={moves.up === null}
                     onClick={() => moves.up?.()}
@@ -121,6 +153,43 @@ export function Models({
           )}
         </Sortable>
       )}
+      <Sheet
+        opened={picking}
+        title={picked === null ? 'Effort' : `Effort for ${picked.title}`}
+        description="More effort thinks longer before it answers, and costs more."
+      >
+        <List
+          className={INSET_LIST_CLASS}
+          aria-label={
+            picked === null ? 'Efforts' : `Efforts for ${picked.title}`
+          }
+        >
+          {(picked?.efforts ?? []).map((option) => (
+            <ListItem key={option.effort} className={INSET_ITEM_CLASS}>
+              <DialogClose
+                render={
+                  <button
+                    type="button"
+                    aria-pressed={option.picked}
+                    className={cn(rowClass(), 'w-full text-left')}
+                  />
+                }
+                onClick={() => {
+                  if (picked !== null && !option.picked)
+                    onEffort(picked.choice, option.effort);
+                }}
+              >
+                <ListText>
+                  <ListTitle>{option.title}</ListTitle>
+                </ListText>
+                {option.picked && (
+                  <CheckIcon aria-hidden className="size-4 shrink-0" />
+                )}
+              </DialogClose>
+            </ListItem>
+          ))}
+        </List>
+      </Sheet>
       <Sheet
         opened={adding}
         title="Add a model"

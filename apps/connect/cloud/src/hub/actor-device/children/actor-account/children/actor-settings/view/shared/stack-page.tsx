@@ -1,6 +1,14 @@
 import { ChevronLeftIcon } from 'lucide-react';
 import { animate, motion } from 'motion/react';
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
+import { createPortal } from 'react-dom';
 import {
   GestureProvider,
   GestureZone,
@@ -13,6 +21,10 @@ const COMES = { type: 'spring', visualDuration: 0.22, bounce: 0 } as const;
 
 const OVER =
   '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+
+export const StackHost = createContext<HTMLElement | null>(null);
+
+const open: Array<object> = [];
 
 const isStill = () =>
   window.matchMedia === undefined ||
@@ -55,10 +67,13 @@ function Sliding({
 
   useEffect(() => {
     const before = document.activeElement;
+    const self = {};
+    open.push(self);
     sheet.current?.focus({ preventScroll: true });
     const pressed = (event: KeyboardEvent) => {
       if (
         event.key === 'Escape' &&
+        open.at(-1) === self &&
         !event.isComposing &&
         document.querySelector(OVER) === null
       )
@@ -66,6 +81,7 @@ function Sliding({
     };
     addEventListener('keydown', pressed);
     return () => {
+      open.splice(open.indexOf(self), 1);
       removeEventListener('keydown', pressed);
       if (before instanceof HTMLElement && before.isConnected)
         before.focus({ preventScroll: true });
@@ -107,11 +123,13 @@ function Sliding({
 }
 
 export function StackPage(props: StackPageProps) {
-  return (
+  const host = useContext(StackHost);
+  const page = (
     <GestureProvider>
       <GestureZone className="absolute inset-0 isolate z-10">
         <Sliding {...props} />
       </GestureZone>
     </GestureProvider>
   );
+  return host === null ? page : createPortal(page, host);
 }

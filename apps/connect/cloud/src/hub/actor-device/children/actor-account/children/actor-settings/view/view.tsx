@@ -5,7 +5,12 @@ import {
   SmartphoneIcon,
   UserRoundIcon,
 } from 'lucide-react';
-import { type ReactNode, useCallback, useSyncExternalStore } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import {
@@ -29,7 +34,7 @@ import {
   INSET_LIST_CLASS,
 } from '../../../view/shared/index.ts';
 import { AccountPanel } from './account-panel.tsx';
-import { StackPage } from './shared/index.ts';
+import { StackHost, StackPage } from './shared/index.ts';
 
 type Self = ViewPropsOf<typeof SettingsShape> & {
   readonly computerList: ReactNode;
@@ -144,6 +149,7 @@ function Places({
 
 function Wide({ self }: { readonly self: Self }) {
   const place = shownPlaceOf(self);
+  const [host, setHost] = useState<HTMLElement | null>(null);
   return (
     <div className="flex h-full min-h-0">
       <nav
@@ -154,14 +160,17 @@ function Wide({ self }: { readonly self: Self }) {
         <Places self={self} current={place} />
       </nav>
       <section
+        ref={setHost}
         aria-label={placeTitleOf(place)}
-        className="flex min-w-0 flex-1 flex-col"
+        className="relative flex min-w-0 flex-1 flex-col"
       >
         <Header>
           <HeaderTitle>{placeTitleOf(place)}</HeaderTitle>
         </Header>
         <div className="relative min-h-0 flex-1">
-          <PlaceBody self={self} place={place} />
+          <StackHost value={host}>
+            <PlaceBody self={self} place={place} />
+          </StackHost>
         </div>
       </section>
     </div>
@@ -170,8 +179,9 @@ function Wide({ self }: { readonly self: Self }) {
 
 function Narrow({ self }: { readonly self: Self }) {
   const place = self.model.place;
+  const [host, setHost] = useState<HTMLElement | null>(null);
   return (
-    <div className="relative h-full overflow-hidden">
+    <div ref={setHost} className="relative h-full overflow-hidden">
       <div className="flex h-full flex-col" inert={place !== null}>
         <Header>
           <HeaderTitle>Settings</HeaderTitle>
@@ -188,7 +198,9 @@ function Narrow({ self }: { readonly self: Self }) {
           scroll={false}
           onBack={() => self.send({ _tag: 'PlaceLeft' })}
         >
-          <PlaceBody self={self} place={place} />
+          <StackHost value={host}>
+            <PlaceBody self={self} place={place} />
+          </StackHost>
         </StackPage>
       )}
     </div>

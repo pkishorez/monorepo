@@ -8,14 +8,7 @@ import {
   Account,
   KeptFile,
 } from '@kestack/connect-plugin/ui';
-import {
-  KeyState,
-  Request,
-  positions,
-  journal,
-  catalog,
-  setup,
-} from '../../../../actions.ts';
+import { positions, journal, catalog, setup } from '../../../../actions.ts';
 import { ExplainerPlugin } from '../../../../plugin.ts';
 
 export const ExplainerReplica = Plugin.replica(ExplainerPlugin, {
@@ -69,8 +62,6 @@ export const PositionsOn = Replica.read('PositionsOn', {
         .orderBy(({ event }) => event.at, 'asc'),
 });
 
-export const Key = Schema.Redacted(Schema.String, { disallowJsonEncode: true });
-
 export const Pending = Schema.Struct({
   id: Schema.String,
   lesson: Schema.Int,
@@ -78,8 +69,6 @@ export const Pending = Schema.Struct({
   done: Schema.NullOr(Schema.Boolean),
 });
 export type Pending = typeof Pending.Type;
-
-const Draft = Schema.Struct({ ...Request.fields, topic: Schema.String });
 
 const Watching = Schema.Struct({
   id: Schema.String,
@@ -98,7 +87,7 @@ const asked = <F extends Schema.Struct.Fields>(
 
 export const ExplainerShape = Actor.define('Explainer', {
   description:
-    'Narrated lesson series made on one Computer. Home shows the lesson to continue and every series with its progress; a series opens as a page of its lessons; a lesson plays in the Watch, which shrinks to a mini player while you browse. Settings, setup and how a series was made sit behind their own pages.',
+    'Narrated lesson series made on one Computer. Home shows the lesson to continue and every series with its progress; a series opens as a page of its lessons; a lesson plays in the Watch, which shrinks to a mini player while you browse. Settings, setup and how a series was made sit behind their own pages. A new series is asked for in the chat with the app’s agent.',
   requires: [ExplainerReplica, Transport, Files, Account],
   props: Plugin.One,
   model: {
@@ -106,15 +95,9 @@ export const ExplainerShape = Actor.define('Explainer', {
     pending: Schema.Array(Pending),
     notice: Schema.String,
     problem: Schema.String,
-    unsaved: Schema.Array(
-      Schema.Struct({ id: Schema.String, request: Request }),
-    ),
-    draft: Schema.NullOr(Draft),
     folder: Schema.NullOr(Schema.String),
     history: Schema.Boolean,
     settings: Schema.Boolean,
-    keyState: Schema.NullOr(KeyState),
-    checking: Schema.Boolean,
     watching: Schema.NullOr(Watching),
   },
   data: {
@@ -131,12 +114,7 @@ export const ExplainerShape = Actor.define('Explainer', {
     Linked: { url: Schema.String, src: Schema.String },
     LinkFailed: { url: Schema.String },
     WatchFailed: { url: Schema.String, done: Schema.Boolean },
-    Configured: { state: KeyState, computer: Schema.String },
-    Failed: {
-      id: Schema.String,
-      computer: Schema.String,
-      request: Schema.Union([Request, Schema.String]),
-    },
+    Failed: { id: Schema.String, computer: Schema.String },
     SeriesOpened: asked(
       { id: Schema.String },
       'Open one series, by its id, as a page of its lessons',
@@ -147,7 +125,7 @@ export const ExplainerShape = Actor.define('Explainer', {
     ),
     SettingsOpened: asked(
       {},
-      'Open Settings: the video tools on this Computer and the OpenRouter key',
+      'Open Settings: the video tools on this Computer, and where its OpenRouter key is set',
     ),
     BackPressed: asked({}, 'Go back from the page on top'),
     LessonOpened: asked(
@@ -176,29 +154,9 @@ export const ExplainerShape = Actor.define('Explainer', {
       { id: Schema.String, lesson: Schema.Int, text: Schema.String },
       'Save a direction note for one lesson, read by the agent next time',
     ),
-    KeySubmitted: asked(
-      { token: Key },
-      'Save the OpenRouter key typed in the password field, as a one-use redacted value',
-    ),
-    KeyRemoved: asked({}, 'Remove the saved OpenRouter key from this Computer'),
-    Opened: asked({}, 'Open the form for a new series'),
-    Closed: asked({}, 'Close the new series form without creating it'),
-    Edited: asked(
-      Draft.fields,
-      'Set the topic, agent, model, narrator and direction of the new series',
-    ),
-    Submitted: asked({}, 'Create the new series on this Computer'),
     Retried: asked(
       { id: Schema.String },
       'Make a failed series again from its first unfinished lesson',
-    ),
-    Resent: asked(
-      { id: Schema.String },
-      'Send a series the Computer never confirmed again, with its first id',
-    ),
-    Dismissed: asked(
-      { id: Schema.String },
-      'Forget a series the Computer never confirmed',
     ),
   },
 });

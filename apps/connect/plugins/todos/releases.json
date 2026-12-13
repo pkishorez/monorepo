@@ -18,5 +18,10 @@
     "hash": "ec126285b0c3d04db3722d182c4cb2f68f407eb6612a5caebf9d394cccd299fe",
     "note": "Rebuilt on the kit's Watch and fake mode.",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "d8b1ccc942753d1165c4b22d7d88255f57fc72bd9c893f51dedf422078b67410",
+    "note": "Agent-first: the kit's + opens a Chat that adds to-dos; removing one shows a Card with the to-do.",
+    "date": "2026-12-13"
   }
 ]

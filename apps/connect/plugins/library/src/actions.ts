@@ -179,6 +179,11 @@ export const saveItem = Action.mutation('save_item', {
   output: Item,
   error: NotALink,
   risk: 'warning',
+  example: {
+    url: 'https://www.youtube.com/watch?v=8pTEmbeENF4',
+    want: 'ready',
+    trim: 'normal',
+  },
 });
 
 export const listItems = Action.query('list_items', {
@@ -240,6 +245,7 @@ export const retryItem = Action.mutation('retry_item', {
   output: Item,
   error: ItemNotFound,
   risk: 'warning',
+  example: { id: 'trip' },
 });
 
 export const removeItem = Action.mutation('remove_item', {
@@ -249,6 +255,7 @@ export const removeItem = Action.mutation('remove_item', {
   output: Schema.Struct({ removed: Schema.String }),
   error: ItemNotFound,
   risk: 'danger',
+  example: { id: 'abroad' },
 });
 
 export const wantItem = Action.mutation('want_item', {
@@ -258,6 +265,7 @@ export const wantItem = Action.mutation('want_item', {
   output: Item,
   error: ItemNotFound,
   risk: 'danger',
+  example: { id: 'abroad', want: 'summary' },
 });
 
 export const trimItem = Action.mutation('trim_item', {
@@ -267,6 +275,7 @@ export const trimItem = Action.mutation('trim_item', {
   output: Item,
   error: ItemNotFound,
   risk: 'warning',
+  example: { id: 'talk', choice: 'light' },
 });
 
 export const cancelTrim = Action.mutation('cancel_trim', {

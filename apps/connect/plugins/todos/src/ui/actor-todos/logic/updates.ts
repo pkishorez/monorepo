@@ -1,7 +1,6 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
 import { save } from './commands.ts';
 import {
-  canAddOf,
   type Change,
   rowOf,
   type TodosShape,
@@ -13,7 +12,7 @@ import {
 type Data = InstanceOf<typeof TodosShape>;
 
 export const init: InitOf<typeof TodosShape> = () => ({
-  model: { draft: '', latest: [], unsaved: [] },
+  model: { latest: [], unsaved: [] },
 });
 
 const saving = ({ model, props }: Data, change: Change) => ({
@@ -21,19 +20,10 @@ const saving = ({ model, props }: Data, change: Change) => ({
   command: save({ computer: props.computer.id, change }),
 });
 
-const changing = (data: Data, change: Exclude<Change, { _tag: 'Add' }>) =>
+const changing = (data: Data, change: Change) =>
   rowOf(data, change.id)?.writable === true ? saving(data, change) : {};
 
 export const updates: UpdatesOf<typeof TodosShape> = {
-  Drafted: ({ title }) => ({ model: { draft: title } }),
-  AddAsked: (_, data) => {
-    if (!canAddOf(data)) return {};
-    const { model, command } = saving(data, {
-      _tag: 'Add',
-      title: data.model.draft.trim(),
-    });
-    return { model: { ...model, draft: '' }, command };
-  },
   Marked: ({ id, done }, data) => changing(data, { _tag: 'Mark', id, done }),
   Removed: ({ id }, data) => changing(data, { _tag: 'Remove', id }),
   RetryAsked: ({ change }, data) =>

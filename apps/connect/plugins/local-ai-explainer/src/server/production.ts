@@ -20,10 +20,12 @@ import {
 } from '@kestack/ai-toolkit/agent';
 import { makeClaude } from '@kestack/ai-toolkit/harness/claude/real';
 import { makeCodex } from '@kestack/ai-toolkit/harness/codex/real';
+import type { ModelChoice } from '@kestack/connect-plugin/server';
 import type { Request, Series } from '../actions.ts';
 import { parsePlan, skill, type Plan } from './lesson.ts';
 import { answerOf, remember } from './store.ts';
-import { keyFor } from './key.ts';
+import { KEYS_PLACE, openRouterKey } from './key.ts';
+import { type Chosen, chooseModel } from './model.ts';
 import { composition, render } from './studio.ts';
 
 const path = [
@@ -39,6 +41,7 @@ const childEnv = {
   CONNECT_TOKEN: '',
   CONNECT_CREDENTIAL: '',
   OPENROUTER_API_KEY: '',
+  CONNECT_KEY_OPENROUTER: '',
 };
 const executable = (name: string) =>
   path
@@ -96,7 +99,7 @@ const collect = <H extends Harness>(
     if (!answer) throw Error('The agent closed without an answer.');
     return answer;
   });
-const research = (request: Request, cwd: string, log: Log) =>
+const research = (request: Request, model: Chosen, cwd: string, log: Log) =>
   Effect.scoped(
     Effect.gen(function* () {
       const input = {
@@ -109,7 +112,7 @@ const research = (request: Request, cwd: string, log: Log) =>
           JSON.stringify(request.direction ?? 'automatic'),
         setup: { defaults: 'none' as const },
         policy: { level: 'ask' as const },
-        ...(request.model ? { model: { id: request.model } } : {}),
+        ...(model.id === undefined ? {} : { model }),
       };
       const answer =
         request.agent === 'claude'
@@ -157,6 +160,7 @@ const run = (
     delete env['CONNECT_TOKEN'];
     delete env['CONNECT_CREDENTIAL'];
     delete env['OPENROUTER_API_KEY'];
+    delete env['CONNECT_KEY_OPENROUTER'];
     if (key) env['OPENROUTER_API_KEY'] = key;
     const child = promisify(execFile)(command, args, {
       cwd,
@@ -176,7 +180,10 @@ const save = (file: string, value: unknown) => {
   writeFileSync(file + '.writing', JSON.stringify(value));
   renameSync(file + '.writing', file);
 };
-export const production = (root: string) => {
+export const production = (
+  root: string,
+  models: Effect.Effect<ReadonlyArray<ModelChoice>> = Effect.succeed([]),
+) => {
   const studio = join(root, 'studio-v1');
   return {
     setup: () =>
@@ -224,9 +231,9 @@ export const production = (root: string) => {
       }),
     plan: (job: Series, log: Log) =>
       Effect.gen(function* () {
-        if (job.voice === 'gemini' && !keyFor(root))
+        if (job.voice === 'gemini' && !(yield* openRouterKey))
           throw new Error(
-            'Open Settings to save an OpenRouter key, or choose Kokoro.',
+            'Add an OpenRouter key in ' + KEYS_PLACE + ', or choose Kokoro.',
           );
         const saved = yield* answerOf(job.id);
         if (saved) return parsePlan(saved);
@@ -246,10 +253,11 @@ export const production = (root: string) => {
             topic: job.topic,
             direction: job.direction,
             agent: job.agent,
-            model: job.model,
+            model: job.model || chooseModel(job, yield* models).id || 'default',
           }),
         );
-        const answer = yield* research(job, cwd, log);
+        const model = chooseModel(job, yield* models);
+        const answer = yield* research(job, model, cwd, log);
         if (answer.status !== 'completed') {
           yield* remember(
             job.id,
@@ -295,7 +303,7 @@ export const production = (root: string) => {
             output + '.part.mp4',
             executable('whisper') ?? '',
           ],
-          voice === 'gemini' ? keyFor(root) : undefined,
+          voice === 'gemini' ? yield* openRouterKey : undefined,
           (line) => {
             logged = logged
               .then(() => Effect.runPromise(log(line, '')))

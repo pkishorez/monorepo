@@ -131,7 +131,7 @@ export function Body(self: ViewPropsOf<typeof ComputersShape>) {
             onOpenChange: (open) => !open && send({ _tag: 'AddLeft' }),
           }}
           title={`Add ${asking.title} to ${asking.computer}?`}
-          description={`${asking.title} asks to:`}
+          description={`What ${asking.title} may do there:`}
           permissions={asking.permissions}
           action="Add"
           onConfirm={() => send({ _tag: 'AddConfirmed' })}

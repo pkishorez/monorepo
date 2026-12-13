@@ -25,6 +25,8 @@ import {
   Caller,
   Files,
   type FilesService,
+  Models,
+  type ModelsService,
   PluginCannotRun,
   Status,
   type StatusService,
@@ -37,6 +39,7 @@ export type KitServices<D> =
   | Files
   | Status
   | Apps
+  | Models
   | StdTableService<TableNameOf<D>>;
 
 type InputOf<I> = [I] extends [Fields] ? Schema.Struct<I>['Type'] : void;
@@ -107,6 +110,7 @@ export interface KitParts {
   readonly files: FilesService;
   readonly status: StatusService;
   readonly apps: AppsService;
+  readonly models: ModelsService;
 }
 
 export const started = (
@@ -120,6 +124,7 @@ export const started = (
       Context.add(Files, parts.files),
       Context.add(Status, parts.status),
       Context.add(Apps, parts.apps),
+      Context.add(Models, parts.models),
     );
     for (const table of plugin.definition.tables as ReadonlyArray<PluginTable>)
       context = Context.merge(context, yield* tables.open(table));

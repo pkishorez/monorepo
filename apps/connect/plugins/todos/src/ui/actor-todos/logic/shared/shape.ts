@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { Plugin, Transport } from '@kestack/connect-plugin/ui';
-import { TITLE_MAX, watch } from '../../../../actions.ts';
+import { watch } from '../../../../actions.ts';
 import { TodosPlugin } from '../../../../plugin.ts';
 
 export const TodosReplica = Plugin.replica(TodosPlugin, {
@@ -21,7 +21,6 @@ export const TodosOn = Replica.read('TodosOn', {
 });
 
 export const Change = Schema.TaggedUnion({
-  Add: { title: Schema.String },
   Mark: { id: Schema.String, done: Schema.Boolean },
   Remove: { id: Schema.String },
 });
@@ -50,20 +49,11 @@ export const TodosShape = Actor.define('Todos', {
   requires: [TodosReplica, Transport],
   props: Plugin.One,
   model: {
-    draft: Schema.String,
     latest: Schema.Array(Asked),
     unsaved: Schema.Array(Unsaved),
   },
   data: { todos: TodosOn.result },
   message: {
-    Drafted: asked(
-      { title: Schema.String.check(Schema.isMaxLength(TITLE_MAX)) },
-      'Type the title of the next to-do',
-    ),
-    AddAsked: asked(
-      {},
-      'Add the typed to-do to the Computer shown, at once; refused while it is away',
-    ),
     Marked: asked(
       { id: Schema.String, done: Schema.Boolean },
       'Mark one to-do of the Computer shown, by its id, done or not done; refused while that Computer is away',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerOf, claudeArgs } from '../server/claude.ts';
+import { answerOf, argsFor, claudeArgs } from '../server/claude.ts';
 import {
   encoderArgs,
   offLength,
@@ -92,6 +92,20 @@ describe('asking Claude', () => {
         '--no-session-persistence',
       ]),
     );
+  });
+
+  it('runs the first Claude model of the Computer’s Models list, else its own default', () => {
+    expect(
+      argsFor([
+        { provider: 'codex', model: 'gpt-5.5' },
+        { provider: 'claude', model: 'claude-sonnet-5', effort: 'high' },
+        { provider: 'claude', model: 'claude-opus-5-5' },
+      ]),
+    ).toEqual([...claudeArgs, '--model', 'claude-sonnet-5']);
+    expect(argsFor([{ provider: 'codex', model: 'gpt-5.5' }])).toEqual(
+      claudeArgs,
+    );
+    expect(argsFor([])).toEqual(claudeArgs);
   });
 
   it('reads its answer, and says plainly when it cannot', () => {

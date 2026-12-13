@@ -424,9 +424,6 @@ describe('Library', () => {
     live(
       Effect.gen(function* () {
         const { app } = yield* openedWith({ asked: 'example.com/post' });
-        yield* four(app);
-        yield* until(app, () => seen(app)?.model.draft !== null);
-        seen(app)?.send({ _tag: 'SaveAsked' });
         const post = () =>
           itemsIn(app).find(({ url }) => url === 'https://example.com/post');
         yield* until(app, () => post()?.state === 'ready');
@@ -444,36 +441,34 @@ describe('Library', () => {
       }),
     ));
 
-  it('drops the link it was opened with once it is saved', () =>
+  it('saves the link it was opened with to Up next, and drops it', () =>
     live(
       Effect.gen(function* () {
         const { app, address } = yield* openedWith({
           asked: 'https://youtu.be/dQw4w9WgXcQ?si=1',
         });
-        yield* four(app);
-        yield* until(app, () => seen(app)?.model.draft !== null);
-        seen(app)?.send({ _tag: 'SaveAsked' });
         yield* until(app, () =>
           itemsIn(app).some(
-            ({ url }) => url === 'https://youtu.be/dQw4w9WgXcQ',
+            ({ url, next }) => url === 'https://youtu.be/dQw4w9WgXcQ' && next,
           ),
         );
-        yield* until(app, () => seen(app)?.model.draft === null);
+        yield* until(app, () => seen(app)?.model.shared.length === 0);
         expect(yield* SubscriptionRef.get(address)).toBeNull();
+        expect(seen(app)?.model.notice?.text).toBe('Added to Up next');
       }),
     ));
 
-  it('saves nothing while the form holds something that is not a link', () =>
+  it('saves nothing when it is opened with something that is not a link', () =>
     live(
       Effect.gen(function* () {
         const { app, address } = yield* openedWith({ asked: 'not a link' });
         yield* four(app);
-        yield* until(app, () => seen(app)?.model.draft !== null);
-        seen(app)?.send({ _tag: 'SaveAsked' });
-        yield* Effect.sleep('50 millis');
-        expect(seen(app)?.model.draft?.url).toBe('not a link');
+        yield* until(app, () => seen(app)?.model.notice !== null);
+        expect(seen(app)?.model.notice?.text).toBe(
+          'Not saved: that isn’t a link',
+        );
         expect(itemsIn(app)).toHaveLength(4);
-        expect(yield* SubscriptionRef.get(address)).toBe('not a link');
+        expect(yield* SubscriptionRef.get(address)).toBeNull();
       }),
     ));
 
@@ -481,12 +476,10 @@ describe('Library', () => {
     live(
       Effect.gen(function* () {
         let answer: Answer = 'answers';
-        const { app } = yield* openedWith({ answer: () => answer });
+        const { app, address } = yield* openedWith({ answer: () => answer });
         yield* four(app);
         answer = 'waits';
-        seen(app)?.send({ _tag: 'AddOpened' });
-        seen(app)?.send({ _tag: 'Drafted', url: 'vimeo.com/22' });
-        seen(app)?.send({ _tag: 'SaveAsked' });
+        yield* SubscriptionRef.set(address, 'vimeo.com/22');
         yield* until(app, () =>
           itemsIn(app).some(
             ({ url, state, pending }) =>

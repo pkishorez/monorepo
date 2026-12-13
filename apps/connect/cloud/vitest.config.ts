@@ -5,7 +5,13 @@ export default defineConfig({
   ...source,
   test: {
     projects: [
-      { extends: true, test: { name: 'node', include: ['src/**/*.test.ts'] } },
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          include: ['src/**/*.test.ts', 'infra/**/*.test.ts'],
+        },
+      },
       {
         extends: true,
         test: {

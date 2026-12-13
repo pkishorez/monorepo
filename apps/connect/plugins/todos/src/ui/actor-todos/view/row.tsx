@@ -117,7 +117,7 @@ export function Row({
   readonly onRemove: () => void;
   readonly onRetry: () => void;
 }) {
-  const removable = todo.writable || todo.unsaved?._tag === 'Add';
+  const removable = todo.writable;
   const { shown, toggle } = useSettling(todo.done, onMark);
   const removeOn = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== 'Delete' && event.key !== 'Backspace') return;

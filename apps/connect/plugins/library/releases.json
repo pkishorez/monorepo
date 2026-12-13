@@ -18,5 +18,10 @@
     "hash": "53c9ccca51f2a8f9cbd47ae94dbcfa8e82f1b496b32b7b1d5b5afdd08a750fa2",
     "note": "Plays a video in Watch, which shrinks to a mini player, and runs on fake data in fake mode.",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "6f6815eef1a510dd9febb6719b4cc6bff031949af6bc9ec63ef881992dc58a10",
+    "note": "Agent-first: the kit's + opens a Chat, saving a link shows a Card, and summaries use the Computer's first Claude model.",
+    "date": "2026-12-13"
   }
 ]

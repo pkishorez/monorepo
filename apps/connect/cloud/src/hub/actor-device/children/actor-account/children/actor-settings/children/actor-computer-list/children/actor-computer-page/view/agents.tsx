@@ -2,6 +2,7 @@ import {
   CircleCheckIcon,
   CircleDashedIcon,
   DownloadIcon,
+  ExternalLinkIcon,
   KeyRoundIcon,
 } from 'lucide-react';
 import {
@@ -42,37 +43,34 @@ function StandingIcon({ row }: { readonly row: AgentRow }) {
   }
 }
 
-function Hint({
-  row,
-  name,
-}: {
-  readonly row: AgentRow;
-  readonly name: string;
-}) {
-  if (row.standing === 'signedOut')
-    return (
-      <div className="flex flex-col gap-1.5 px-(--gutter) pb-3">
-        <p className="text-caption text-pretty text-muted-foreground">
-          Run <code className="font-mono">{row.signIn}</code> on {name}, then
-          come back.
-        </p>
-        <CommandLine command={row.signIn} label={`Copy ${row.signIn}`} />
-      </div>
-    );
-  if (row.standing === 'missing')
-    return (
-      <div className="flex flex-col gap-1.5 px-(--gutter) pb-3">
-        <p className="flex items-center gap-1.5 text-caption text-pretty text-muted-foreground">
+function Hint({ row }: { readonly row: AgentRow }) {
+  const { hint } = row;
+  if (hint === null) return null;
+  return (
+    <div className="flex flex-col items-start gap-1.5 pr-(--gutter) pb-3 pl-[calc(var(--gutter)+48px)]">
+      <p className="flex items-center gap-1.5 text-caption text-pretty text-muted-foreground">
+        {row.standing === 'missing' && (
           <DownloadIcon aria-hidden className="size-3.5 shrink-0" />
-          To use it, install it on {name}:
-        </p>
-        <CommandLine
-          command={row.install}
-          label={`Copy the install command for ${row.title}`}
-        />
-      </div>
-    );
-  return null;
+        )}
+        {hint.text}
+      </p>
+      {hint.command !== null && (
+        <div className="self-stretch">
+          <CommandLine command={hint.command} label={`Copy ${hint.command}`} />
+        </div>
+      )}
+      {hint.link !== null && (
+        <Button
+          variant="secondary"
+          size="sm"
+          render={<a href={hint.link.url} target="_blank" rel="noreferrer" />}
+        >
+          {hint.link.label}
+          <ExternalLinkIcon aria-hidden />
+        </Button>
+      )}
+    </div>
+  );
 }
 
 export function Agents({
@@ -124,7 +122,7 @@ export function Agents({
                 onCheckedChange={(on: boolean) => onTurn(row.provider, on)}
               />
             </label>
-            <Hint row={row} name={name} />
+            <Hint row={row} />
           </ListItem>
         ))}
       </List>

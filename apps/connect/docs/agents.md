@@ -6,8 +6,8 @@ that knows the app (its Skill), remembers what it learned on this Computer
 wants to change something risky, it asks first with a Card, and the User
 approves in the chat.
 
-This doc is the build brief. The decisions are ADRs 0063–0066. Words are in
-[CONTEXT.md](../CONTEXT.md).
+This doc was the build brief and now says what was built. The decisions
+are ADRs 0063–0066. Words are in [CONTEXT.md](../CONTEXT.md).
 
 ## The tree
 
@@ -28,8 +28,11 @@ forward. Cloud never stores or sees any of it.
 
 - **Agents**: the providers ai-toolkit supports (`claude`, `codex`,
   `opencode`, `antigravity`). The CLI asks ai-toolkit's `status` for each:
-  installed, version, signed in, account, models. The User turns each on or
-  off. Signing in stays in the provider's own CLI for now (`claude login`…).
+  installed, version, signed in, account, models with their efforts. The
+  User turns each on or off. Signing in stays with the provider for now:
+  `claude` (then sign in), `codex login`, Antigravity's own app for `agy`.
+  OpenCode runs inside the CLI through its SDK, so it is never missing; it
+  is signed in once it has a provider, such as the Computer's OpenRouter Key.
 - **Models**: one ordered list per Computer of `{provider, model, effort}`,
   picked from the models of the Agents that are on, sorted by drag across
   providers. It is the model picker everywhere. The top entry of the first
@@ -59,7 +62,12 @@ Settings becomes a list of places: a sidebar on desktop, a Stack on the phone.
   provider: on/off with models when signed in; "Run `claude login` on
   <Computer>" with a copy button when installed but signed out; an install
   hint when missing; a banner offering to turn on what was found when nothing
-  is on), **Models** (the ordered list, add from on Agents, drag, remove),
+  is on). A hint shows a command only where ai-toolkit's harness docs name
+  one (`claude`, `codex login`, `npm install -g @openai/codex`); otherwise
+  it links to the provider's own site (Claude Code, OpenCode, Antigravity).
+  **Models** (the ordered list: add from on Agents at the model's default
+  effort, change the effort from the row when the model has more than one,
+  drag, remove),
   **Keys** (name, last 4, checked state; add or replace in a Dialog with a
   password field; remove), and the apps it runs.
 - **Apps**: the catalog, updates, on/off per Computer, and each app's
@@ -116,15 +124,25 @@ the Chat.
     the agent "waiting for the User's approval", and the turn ends;
   - Approve makes exactly that call once with exactly that input and gives
     the result to the agent as its next turn; Decline tells it so.
-  - It works the same for every provider (they run with `policy: 'ask'`,
-    `setup.defaults: 'none'`, web search and fetch on, shell left as the
-    provider's default for now) and survives a restart.
+  - It works the same for every provider (they run with `policy: 'ask'` and
+    `setup.defaults: 'none'`) and survives a restart.
+  - Every other tool is denied: a shell, file edits and the provider's own
+    tools are refused with "Only this app's own tools and the web may be
+    used in this Chat". Only the Door's tools and web search and fetch are
+    allowed when the provider asks for them. No web search setting is
+    passed yet, so Codex and OpenCode search the web only if they do so
+    by default.
   - Recover Bot's gate: `git show 7bea8b945^:apps/connect/plugins/bot/...`.
 - **Reaching the Target**: the Door calls `connect.<zone>/mcp` with a **Chat
   credential** that Cloud mints into the forwarded `Start`, naming the User,
   the Plugin and the Target, and good only for that Plugin's tools on that
   Computer. `mayCall` gains the row. When the Target is the Chat's own
   Computer the Door may call the Plugin's server locally.
+- **The credential lives in memory.** The CLI keeps a Chat's credential only
+  in memory, never on disk. It is good for 30 minutes
+  (`CHAT_CREDENTIAL_MAX_AGE`), and the Hub mints a fresh one with every
+  `Start`, `Send` and `Respond`, so a Chat left open, or a CLI restarted,
+  picks it up again at the User's next message or answer.
 - **Skill**: `skill.md` at the root of a Plugin's source, shipped in its
   Package. The Hub reads it from the Target (`Notes`) and passes it in
   `Start`.
@@ -141,7 +159,9 @@ the Chat.
   ```
 
 - **Attention**: the CLI streams which Plugins have a Chat waiting for
-  approval, or one that ended while its Chat was closed.
+  approval, or one that ended while its Chat was closed. In the Hub it is
+  kept by the Account actor, which follows every online Computer's stream
+  and gives each Plugin tab its dot.
 
 ## 5. The Agent RPC
 
@@ -172,8 +192,9 @@ Everything about a Plugin lives in its one folder, nested:
 
 ```
 <computer>/plugins/<plugin>/
-├── package/   the running Release: plugin.json, server.mjs, ui.mjs, ui.css,
-│              tables.json, skill.md, assets/
+├── package/   a copy of the running Release (not a link into the cache):
+│              plugin.json, server.mjs, ui.mjs, ui.css, tables.json,
+│              skill.md, assets/
 ├── data/      Plugin data: plugin.db, files/   (the CLI never touches it)
 ├── agent/     the CLI's for this Plugin: learnings.md, chats.db
 ├── tables/    the tables.json of every Version it ran (exists)
@@ -182,7 +203,8 @@ Everything about a Plugin lives in its one folder, nested:
 ```
 
 The cache keeps only downloaded archives and the Version being checked.
-Removing an app keeps `agent/`.
+Removing an app keeps its folder; `ke-connect remove --delete-data`
+deletes all of it but `agent/`, so its Chats and Learnings stay.
 
 ## 7. The chat UI
 
@@ -228,3 +250,12 @@ is added and again when an update asks for more:
 - `agents: true` → "Runs AI agents on this Computer"
 - `files: true` → "Reads and writes files"
 - `network: true` → "Uses the network"
+
+The build writes them into `plugin.json`. `ke-connect releases` copies each
+Plugin's into the release list, and the dev Hub's list reads them from each
+Plugin's built `dist/package/plugin.json` (written the first time its
+Computer builds it), so the Apps page and both confirms show them outside
+fake mode too.
+
+What the User accepted is kept per browser, in that Account's local
+listing: another browser asks again.

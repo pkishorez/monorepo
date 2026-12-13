@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import {
+  Effort,
   KeyInfo,
   KeyName,
   ModelChoice,
@@ -89,6 +90,13 @@ export const ComputerPageShape = Actor.define('ComputerPage', {
           'Put the models in this order, across agents; apps try the first one first',
       },
     ),
+    ModelEffortSet: Schema.Struct({
+      model: ModelChoice,
+      effort: Effort,
+    }).annotate({
+      description:
+        'Give one model on the list a different effort; how hard it thinks, from low to most',
+    }),
     ModelRemoved: Schema.Struct({ model: ModelChoice }).annotate({
       description: 'Take one model off the list apps may use',
     }),

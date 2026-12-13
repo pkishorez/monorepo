@@ -5,6 +5,7 @@ import {
   client as overPort,
   server as serveOver,
 } from '@kestack/rpc-toolkit/rpc/message-port';
+import type { ModelChoice } from '@kestack/connect-protocol/agent';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import type {
   ActionsOf,
@@ -110,7 +111,11 @@ const overChannel = (definition: AnyDefinition, handlers: Layer.Layer<any>) =>
 export const test = <D extends AnyDefinition>(
   definition: D,
   plugin: PluginServer<D>,
-  options: { readonly computer?: string; readonly apps?: AppsAt } = {},
+  options: {
+    readonly computer?: string;
+    readonly apps?: AppsAt;
+    readonly models?: ReadonlyArray<ModelChoice>;
+  } = {},
 ): Effect.Effect<Tested<D>, unknown, Scope.Scope> =>
   Effect.gen(function* () {
     const scope = yield* Effect.scope;
@@ -130,6 +135,7 @@ export const test = <D extends AnyDefinition>(
             ? Effect.fail(new AppsAway({ why: 'this test has no apps' }))
             : Effect.succeed(options.apps),
       },
+      models: { list: Effect.succeed(options.models ?? []) },
     });
     const handlers = Layer.succeedContext(
       yield* Layer.build(rpcHandlers(plugin as PluginServer, context)),

@@ -1,15 +1,10 @@
-import { ExplainerReplica, Key, pathOf } from './shared/index.ts';
-import { Effect, Exit, Redacted, Schema } from 'effect';
+import { ExplainerReplica, pathOf } from './shared/index.ts';
+import { Effect, Exit, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Plugin, Files } from '@kestack/connect-plugin/ui';
-import { editCatalog, queued, patchFor, Request } from '../../../actions.ts';
+import { editCatalog, queued, patchFor } from '../../../actions.ts';
 import { ExplainerPlugin } from '../../../plugin.ts';
 const client = Plugin.client(ExplainerPlugin);
-const takeKey = (key: typeof Key.Type) => {
-  const value = Redacted.value(key);
-  Redacted.wipeUnsafe(key);
-  return value;
-};
 export const save = Plugin.mutation(ExplainerReplica, editCatalog, {
   into: 'catalog',
   optimistic: ({ computer, input: { edit } }) => {
@@ -23,29 +18,16 @@ export const save = Plugin.mutation(ExplainerReplica, editCatalog, {
       });
   },
 });
-export const submit = Command.make('submit', {
-  args: Schema.Struct({
-    computer: Schema.String,
-    original: Schema.NullOr(Schema.String),
-    request: Schema.Union([Request, Schema.String]),
-  }),
-  run: ({ computer, request, original }) => {
-    const edit =
-      typeof request === 'string'
-        ? { _tag: 'Retry' as const, id: request }
-        : {
-            _tag: 'Create' as const,
-            id: original ?? crypto.randomUUID(),
-            request,
-          };
-    return Effect.map(
-      Effect.exit(save({ computer, input: { edit } })),
+export const retry = Command.make('retry', {
+  args: Schema.Struct({ computer: Schema.String, id: Schema.String }),
+  run: ({ computer, id }) =>
+    Effect.map(
+      Effect.exit(save({ computer, input: { edit: { _tag: 'Retry', id } } })),
       (exit) =>
         Exit.isSuccess(exit)
           ? undefined
-          : { _tag: 'Failed' as const, id: edit.id, request, computer },
-    );
-  },
+          : { _tag: 'Failed' as const, id, computer },
+    ),
 });
 
 export const link = Command.make('link', {
@@ -67,33 +49,6 @@ export const link = Command.make('link', {
         onSuccess: (src) => ({ _tag: 'Linked' as const, url, src }),
         onFailure: () => ({ _tag: 'LinkFailed' as const, url }),
       });
-    }),
-});
-
-export const configure = Command.make('configure', {
-  args: Schema.Struct({
-    computer: Schema.String,
-    operation: Schema.Literals(['read', 'save', 'remove']),
-    token: Schema.NullOr(Key),
-  }),
-  run: ({ computer, operation, token }) =>
-    Effect.gen(function* () {
-      const api = client.on(computer);
-      const key =
-        operation === 'save'
-          ? token === null
-            ? undefined
-            : takeKey(token)
-          : null;
-      const state =
-        key === undefined
-          ? ('unavailable' as const)
-          : yield* (
-              operation === 'read'
-                ? api.openrouter_status()
-                : api.set_openrouter_key({ key })
-            ).pipe(Effect.orElseSucceed(() => 'unavailable' as const));
-      return { _tag: 'Configured' as const, state, computer };
     }),
 });
 

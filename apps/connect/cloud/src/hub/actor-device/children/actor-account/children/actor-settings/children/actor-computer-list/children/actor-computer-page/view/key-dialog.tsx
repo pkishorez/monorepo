@@ -35,6 +35,7 @@ export function KeyDialog({
   const [value, setValue] = useState('');
   const chosen = name.trim();
   const named = NAME.test(chosen);
+  const misnamed = chosen !== '' && !named;
   const ready = named && value.trim() !== '';
   return (
     <Dialog
@@ -62,7 +63,7 @@ export function KeyDialog({
           }}
         >
           {replacing === null && (
-            <Field invalid={chosen !== '' && !named}>
+            <Field invalid={misnamed}>
               <FieldLabel>Name</FieldLabel>
               <Input
                 value={name}
@@ -77,9 +78,11 @@ export function KeyDialog({
               <FieldDescription>
                 The name an app asks for, such as openrouter.
               </FieldDescription>
-              <FieldError match>
-                Use lowercase letters, digits and _, starting with a letter.
-              </FieldError>
+              {misnamed && (
+                <FieldError match>
+                  Use lowercase letters, digits and _, starting with a letter.
+                </FieldError>
+              )}
             </Field>
           )}
           <Field>

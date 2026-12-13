@@ -19,10 +19,13 @@ shows it, so the table is the truth across a restart and every `watch`
 hears each change, from the UI or from an agent.
 
 Its UI is one Kabuki Actor, `Todos`, with `shows: 'one'`: the to-dos of the
-Computer the kit's Page gives it, which is where a new to-do goes.
+Computer the kit's Page gives it. It has no add field: the kit's "+" opens a
+Chat whose agent adds to-dos with `add_todo`, and removing one through the
+Chat shows a Card (`ui/actor-todos/view/cards.tsx`) with the to-do it would
+remove.
 `TodosReplica` (`Plugin.replica` over `watch`) keeps each
 Computer's to-dos on this device, one Instance per Computer, so a reload
-offline still shows them, read-only. Adding, marking and removing are
+offline still shows them, read-only. Marking and removing are
 `Plugin.mutation`s: the change shows at once. One the Computer did not take
 says so on its own row, with Try again.
 
@@ -41,9 +44,12 @@ pnpm -F @kestack/connect-plugin-todos test
 - `ui/actor-todos/tests/stories.test.ts` plays every Story on three fake
   Computers, each running the real server in memory, one of which can stop
   answering.
-- `ui/actor-todos/tests/actor.test.ts` checks that an add shows at once, a
-  failed one goes back with why, and a page opened again offline shows the
-  to-dos it kept (`Plugin.layer` over one `MemoryStore`).
+- `ui/actor-todos/tests/actor.test.ts` checks that a to-do added on the
+  Computer shows, a mark shows at once, a failed removal goes back with Try
+  again, and a page opened again offline shows the to-dos it kept
+  (`Plugin.layer` over one `MemoryStore`).
+- `ui/actor-todos/tests/cards.test.tsx` loads and draws the Cards for
+  `remove_todo` and `clear_done`.
 
 ### Check it before a Release
 

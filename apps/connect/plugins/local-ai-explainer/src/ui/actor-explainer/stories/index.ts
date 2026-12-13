@@ -17,15 +17,10 @@ const rows = (explainer: Seen) =>
 const job = (explainer: Seen, id: string) =>
   rows(explainer)?.find((row) => row.id === id) ?? null;
 
-const titled = (explainer: Seen, topic: string) =>
-  rows(explainer)?.find((row) => row.topic === topic) ?? null;
-
 const away = (computer: string) =>
   Story.control('connect', 'ComputerGoesAway', { computer });
 
 const goesOn = Story.control('connect', 'MakingGoesOn', {});
-
-const TOPIC = 'How tides work';
 
 const watching = (explainer: Seen) => explainer.model.watching;
 
@@ -34,68 +29,11 @@ export const stories = [
     'Opens AI Explainer with one Computer online, which has made nothing yet',
     {
       about:
-        'Only the studio Computer can be reached, and it has made no series: the empty screen, with one button to start.',
+        'Only the studio Computer can be reached, and it has made no series: the empty screen points to the chat, where the agent proposes a series for the User to approve.',
       steps: [away('ada')],
       expect: (explainer) =>
         explainer.props?.computer.id === 'studio' &&
         rows(explainer)?.length === 0,
-      next: [
-        story('starts a new series', {
-          about:
-            'The form asks only for a topic; the agent, narrator and length wait under Options.',
-          steps: [
-            story.send({ _tag: 'Opened' }),
-            story.send({
-              _tag: 'Edited',
-              topic: TOPIC,
-              agent: 'codex',
-              model: '',
-              voice: 'kokoro',
-            }),
-          ],
-          expect: (explainer) => explainer.model.draft?.topic === TOPIC,
-          next: [
-            story('creates it', {
-              about:
-                'The series shows at once, before the Computer answers. Making it holds until the fake lets it go on.',
-              steps: [story.send({ _tag: 'Submitted' })],
-              expect: (explainer) =>
-                explainer.model.draft === null &&
-                titled(explainer, TOPIC)?.state === 'working',
-              next: [
-                story('making lessons goes on', {
-                  about:
-                    'Every lesson is made, and the series is ready to watch.',
-                  steps: [goesOn],
-                  expect: (explainer) =>
-                    titled(explainer, TOPIC)?.state === 'ready' &&
-                    titled(explainer, TOPIC)?.lessons.every(
-                      ({ url }) => url,
-                    ) === true,
-                }),
-                story('making lessons fails', {
-                  about:
-                    'The series says why it stopped, and offers to try again.',
-                  steps: [
-                    Story.control('connect', 'MakingFails', {
-                      why: 'Codex isn’t signed in on this Computer. Run codex login, then try again.',
-                    }),
-                  ],
-                  expect: (explainer) =>
-                    titled(explainer, TOPIC)?.state === 'failed' &&
-                    titled(explainer, TOPIC)?.progress.startsWith('Codex') ===
-                      true,
-                }),
-              ],
-            }),
-            story('closes without creating it', {
-              steps: [story.send({ _tag: 'Closed' })],
-              expect: (explainer) =>
-                explainer.model.draft === null && rows(explainer)?.length === 0,
-            }),
-          ],
-        }),
-      ],
     },
   ),
   story('Opens AI Explainer with one Computer online, which has series', {
@@ -247,33 +185,9 @@ export const stories = [
       }),
       story('opens Settings', {
         about:
-          'The video tools on this Computer, and the OpenRouter key Gemini narration needs.',
+          'The video tools on this Computer, and where the OpenRouter key Gemini narration needs is set: Settings → Computers → Keys.',
         steps: [story.send({ _tag: 'SettingsOpened' })],
-        expect: (explainer) =>
-          explainer.model.settings &&
-          !explainer.model.checking &&
-          explainer.model.keyState === 'missing',
-        next: [
-          story('another device saves a key, and it opens Settings again', {
-            about:
-              'Settings asks the Computer each time it opens; a key typed here is covered by the view test, since a one-use key can’t be replayed.',
-            steps: [
-              Story.control('connect', 'KeySavedElsewhere', {}),
-              story.send({ _tag: 'BackPressed' }),
-              story.send({ _tag: 'SettingsOpened' }),
-            ],
-            expect: (explainer) =>
-              !explainer.model.checking && explainer.model.keyState === 'saved',
-            next: [
-              story('removes it', {
-                steps: [story.send({ _tag: 'KeyRemoved' })],
-                expect: (explainer) =>
-                  !explainer.model.checking &&
-                  explainer.model.keyState === 'missing',
-              }),
-            ],
-          }),
-        ],
+        expect: (explainer) => explainer.model.settings,
       }),
     ],
   }),

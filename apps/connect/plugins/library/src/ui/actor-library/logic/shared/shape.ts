@@ -4,7 +4,6 @@ import { Host, Plugin, Transport } from '@kestack/connect-plugin/ui';
 import {
   FOLDER_MAX,
   Item,
-  LINK_MAX,
   TrimChoice,
   Version,
   WantChoice,
@@ -46,8 +45,6 @@ export const Seen = Schema.Struct({
 export type Seen = typeof Seen.Type;
 
 const FolderName = Schema.String.check(Schema.isMaxLength(FOLDER_MAX));
-
-const LinkText = Schema.String.check(Schema.isMaxLength(LINK_MAX));
 
 const Folder = Schema.NullOr(FolderName);
 
@@ -96,16 +93,6 @@ export const Shown = Schema.Struct({
   unsaved: Schema.NullOr(Unsaved),
 });
 export type Shown = typeof Shown.Type;
-
-export const Draft = Schema.Struct({
-  url: LinkText,
-  kind: Schema.NullOr(Kind),
-  want: WantChoice,
-  next: Schema.Boolean,
-  folder: Folder,
-  computer: Schema.NullOr(Schema.String),
-});
-export type Draft = typeof Draft.Type;
 
 export const Link = Schema.Struct({
   computer: Schema.String,
@@ -170,7 +157,6 @@ export const LibraryShape = Actor.define('Library', {
     noted: Schema.Boolean,
     playing: Schema.NullOr(Where),
     minimized: Schema.Boolean,
-    draft: Schema.NullOr(Draft),
     filing: Schema.NullOr(Where),
     naming: Schema.Boolean,
     choosing: Schema.NullOr(Link),
@@ -181,7 +167,11 @@ export const LibraryShape = Actor.define('Library', {
     removing: Schema.NullOr(Where),
     notice: Schema.NullOr(Notice),
     shared: Schema.Array(
-      Schema.Struct({ id: Schema.String, url: Schema.String }),
+      Schema.Struct({
+        id: Schema.String,
+        url: Schema.String,
+        host: Schema.Boolean,
+      }),
     ),
   },
   message: {
@@ -212,23 +202,6 @@ export const LibraryShape = Actor.define('Library', {
     ),
     NotesOpened: asked({}, 'Show the summary of the open bookmark'),
     NotesClosed: asked({}, 'Close the summary of the open bookmark'),
-    AddOpened: asked({}, 'Open the form that adds a link'),
-    Drafted: asked(
-      {
-        url: Schema.optionalKey(LinkText),
-        kind: Schema.optionalKey(Kind),
-        want: Schema.optionalKey(WantChoice),
-        next: Schema.optionalKey(Schema.Boolean),
-        folder: Schema.optionalKey(Folder),
-        computer: Schema.optionalKey(Schema.String),
-      },
-      'Fill in the form that adds a link: the link, whether it is a video or a bookmark when its link does not tell, what to keep of it, Up next or the Vault and its folder there, and the Computer to keep it',
-    ),
-    AddClosed: asked({}, 'Close the form that adds a link, saving nothing'),
-    SaveAsked: asked(
-      {},
-      'Save the link in the form; one that is saved already, on any Computer, is not saved twice',
-    ),
     Finished: one(
       'Done with one item of Up next: it goes to the Vault, back to its folder or to Unsorted',
     ),

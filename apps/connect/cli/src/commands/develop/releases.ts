@@ -105,6 +105,9 @@ const releasedFrom = (
         hash,
         url: urlOf(asset, releaseTagOf(pkg.name, hash)),
       },
+      ...(pkg.permissions === undefined
+        ? {}
+        : { permissions: pkg.permissions }),
     };
     return {
       release,

@@ -1,5 +1,5 @@
 import {
-  statSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
@@ -107,32 +107,23 @@ it('queues through MCP, persists partial progress and resumes only unfinished le
   );
 });
 
-it('checks the key before replacing it and keeps it out of MCP and Files', async () => {
-  vi.stubEnv('OPENROUTER_API_KEY', '');
-  const check = vi
-    .fn()
-    .mockResolvedValueOnce(new Response('{}'))
-    .mockResolvedValueOnce(new Response('', { status: 401 }));
-  vi.stubGlobal('fetch', check);
+it('reads the OpenRouter key from Connect’s Keys, saves none, and forgets the old key file', async () => {
+  writeFileSync(join(root, 'openrouter.key'), 'sk-or-old-example');
+  vi.stubEnv('CONNECT_KEY_OPENROUTER', '');
   await Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
-        const { client, files, tool } = yield* tested;
+        const { client, files } = yield* tested;
+        expect(existsSync(join(root, 'openrouter.key'))).toBe(false);
         expect(yield* client.openrouter_status()).toBe('missing');
-        const key = 'sk-or-test-example-only';
-        expect(yield* client.set_openrouter_key({ key })).toBe('saved');
-        const path = join(root, 'openrouter.key');
-        expect(statSync(path).mode & 0o777).toBe(0o600);
         expect(
-          yield* client.set_openrouter_key({ key: key + '-invalid' }),
-        ).toBe('invalid');
+          yield* client.set_openrouter_key({ key: 'sk-or-test-example-only' }),
+        ).toBe('missing');
+        vi.stubEnv('CONNECT_KEY_OPENROUTER', 'sk-or-from-settings');
         expect(yield* client.openrouter_status()).toBe('saved');
+        expect(yield* client.set_openrouter_key({ key: null })).toBe('saved');
+        expect(existsSync(join(root, 'openrouter.key'))).toBe(false);
         expect(files()).toEqual([]);
-        expect(
-          (yield* Effect.exit(tool('set_openrouter_key', { key: null })))._tag,
-        ).toBe('Failure');
-        expect(yield* client.openrouter_status()).toBe('saved');
-        expect(yield* client.set_openrouter_key({ key: null })).toBe('missing');
       }),
     ),
   );

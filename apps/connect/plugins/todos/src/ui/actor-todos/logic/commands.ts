@@ -1,19 +1,8 @@
 import { Cause, Effect, Exit } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Plugin } from '@kestack/connect-plugin/ui';
-import { addTodo, removeTodo, setDone } from '../../../actions.ts';
+import { removeTodo, setDone } from '../../../actions.ts';
 import { type Change, TodosReplica, Unsaved } from './shared/index.ts';
-
-const AddTodo = Plugin.mutation(TodosReplica, addTodo, {
-  into: 'todos',
-  optimistic: ({ computer, input, pending }) =>
-    TodosReplica.at(computer).todos.insert({
-      id: pending,
-      title: input.title,
-      done: false,
-      createdAt: Date.now(),
-    }),
-});
 
 const SetDone = Plugin.mutation(TodosReplica, setDone, {
   into: 'todos',
@@ -47,10 +36,6 @@ const isGone = (exit: Exit.Failure<unknown, unknown>) => {
 
 const run = (computer: string, change: Change) => {
   switch (change._tag) {
-    case 'Add':
-      return Effect.asVoid(
-        AddTodo({ computer, input: { title: change.title } }),
-      );
     case 'Mark':
       return Effect.asVoid(
         SetDone({ computer, input: { id: change.id, done: change.done } }),

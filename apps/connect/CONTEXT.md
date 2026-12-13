@@ -348,9 +348,11 @@ _Avoid_: Plugin Contract, Plugin.answer, Action.make
 takes one handler per action; a missing or mistyped one is a type error.
 The `layer` is built once at start and closed at stop. Handlers may use the
 kit services: `Plugin.table(t)` (declared tables only), `Plugin.files`,
-`Plugin.status(line)`, `Plugin.caller` (per call) and `Plugin.key(name)`,
-a declared Key from `CONNECT_KEY_<NAME>`. `Plugin.test(def,
-server, { layer? })` runs it in memory and returns the typed client.
+`Plugin.status(line)`, `Plugin.caller` (per call), `Plugin.key(name)`,
+a declared Key from `CONNECT_KEY_<NAME>`, and `Plugin.models`, the
+Computer's Models list in order, empty when its CLI is too old to say.
+`Plugin.test(def, server, { layer?, models? })` runs it in memory and returns
+the typed client.
 _Avoid_: ConnectServerHost, Host API (for a Plugin's author)
 
 **UI door**:
@@ -524,7 +526,8 @@ _Avoid_: harness, model, bot
 **Models list**:
 One ordered list per Computer of `{ provider, model, effort }`, from the
 Agents that are on. The top of the first Computer starts every new Chat; a
-Chat's chip changes only that Chat.
+Chat's chip changes only that Chat. A Plugin that runs its own agent work
+reads it through `Plugin.models` and takes the first entry it can run.
 _Avoid_: default model, model settings
 
 **Key**:

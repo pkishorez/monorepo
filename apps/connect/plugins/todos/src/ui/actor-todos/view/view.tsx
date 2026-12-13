@@ -4,14 +4,12 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { PageShell } from '@kestack/connect-plugin/ui';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import {
-  canAddOf,
   doneOf,
   isPending,
   openOf,
   type Shown,
   type TodosShape,
 } from '../logic/shared/index.ts';
-import { Composer } from './composer.tsx';
 import { Done } from './done.tsx';
 import { Todos } from './todos.tsx';
 
@@ -35,7 +33,7 @@ function Loading() {
 
 function Nothing({ computer }: BodyProps['props']) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-8 pb-16 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-8 text-center">
       <CircleDashedIcon
         aria-hidden
         strokeWidth={1.5}
@@ -44,7 +42,7 @@ function Nothing({ computer }: BodyProps['props']) {
       <p className="text-lede font-medium text-balance">Nothing to do</p>
       {computer.reachable && (
         <p className="max-w-72 text-body text-pretty text-muted-foreground">
-          Add one below. It’s kept on {computer.name}.
+          Press + and ask to add one. It’s kept on {computer.name}.
         </p>
       )}
     </div>
@@ -61,10 +59,7 @@ function Content({ self }: { readonly self: BodyProps }) {
     online: props.computer.reachable,
     onMark: (id: string, isDone: boolean) =>
       send({ _tag: 'Marked', id, done: isDone }),
-    onRemove: ({ id, unsaved }: Shown) =>
-      unsaved?._tag === 'Add'
-        ? send({ _tag: 'Dropped', change: unsaved })
-        : send({ _tag: 'Removed', id }),
+    onRemove: ({ id }: Shown) => send({ _tag: 'Removed', id }),
     onRetry: ({ unsaved }: Shown) => {
       if (unsaved !== null) send({ _tag: 'RetryAsked', change: unsaved });
     },
@@ -91,20 +86,12 @@ function Content({ self }: { readonly self: BodyProps }) {
 }
 
 export function Body(self: BodyProps) {
-  const { model, props, send } = self;
+  const { props } = self;
   return (
-    <PageShell
-      dock={
-        <Composer
-          draft={model.draft}
-          computer={props.computer}
-          canAdd={canAddOf(self)}
-          onDraft={(title) => send({ _tag: 'Drafted', title })}
-          onAdd={() => send({ _tag: 'AddAsked' })}
-        />
-      }
-    >
-      <Content key={props.computer.id} self={self} />
+    <PageShell>
+      <div className="flex flex-1 flex-col pb-16">
+        <Content key={props.computer.id} self={self} />
+      </div>
     </PageShell>
   );
 }

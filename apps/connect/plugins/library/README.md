@@ -32,7 +32,9 @@ restart cut short is taken up again. An item's Files are in `items/<id>/`, and
 deleting it deletes them.
 
 Its UI shows every Computer together (`shows: 'all'`), or one that is picked.
-`Library` is the root Actor: the two tabs, the add form and the Vault. It
+`Library` is the root Actor: the two tabs and the Vault. Adding is the
+kit's chat: `save_item` and the other asking actions show Cards from
+`view/cards.tsx`, and a link in `?add=` is saved straight to Up next. It
 places a `Rows` for each Computer, which holds that Computer's items in a
 Replica, so they show offline too, and an `Opened` for each item on screen:
 `opened`, the bookmark in the stack, and `playing`, the video in the Watch.

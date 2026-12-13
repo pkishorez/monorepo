@@ -475,9 +475,6 @@ const opened = (state: State, seeded: boolean) =>
     }),
   );
 
-const keyFor = (key: string | null): typeof KeyState.Type =>
-  key === null ? 'missing' : key.startsWith('sk-or-') ? 'saved' : 'invalid';
-
 const changes = <A>(
   pick: (rows: Rows['Service']) => SubscriptionRef.SubscriptionRef<A>,
 ) =>
@@ -524,8 +521,8 @@ const fakeServer = (state: State, seeded: boolean) =>
         ),
       openrouter_status: () =>
         Effect.map(SubscriptionRef.get(state), ({ studio }) => studio.key),
-      set_openrouter_key: ({ key }) =>
-        Effect.as(changeStudio(state, { key: keyFor(key) }), keyFor(key)),
+      set_openrouter_key: () =>
+        Effect.map(SubscriptionRef.get(state), ({ studio }) => studio.key),
     },
   });
 
@@ -568,14 +565,6 @@ export const connect = Fake.make({
       World,
       told({}, 'The video tools are ready, and queued series start'),
       (_, state) => changeStudio(state, { tools: 'ready', toolsWhy: '' }),
-    ),
-    KeySavedElsewhere: Fake.control(
-      World,
-      told(
-        {},
-        'An OpenRouter key is saved on the Computer from another device or an MCP client',
-      ),
-      (_, state) => changeStudio(state, { key: 'saved' }),
     ),
     MakingHolds: Fake.control(
       World,

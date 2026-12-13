@@ -2,7 +2,6 @@ import { CloudOffIcon, SparklesIcon, XIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   appsOf,
   type ComputerPageShape,
@@ -130,20 +129,24 @@ function Setup({ self }: { readonly self: Self }) {
       );
     case 'Ready':
       return (
-        <div className="flex flex-col gap-4">
-          {page.failed !== null && (
-            <Failure
-              attempt={page.failed.attempt}
-              reason={page.failed.why}
-              onDismiss={() => send({ _tag: 'FailureDismissed' })}
-            />
-          )}
-          {page.found.length > 0 && (
-            <Banner
-              found={page.found}
-              onTurnOn={() => send({ _tag: 'FoundTurnedOn' })}
-              onDismiss={() => send({ _tag: 'FoundDismissed' })}
-            />
+        <div className="flex flex-col">
+          {(page.failed !== null || page.found.length > 0) && (
+            <div className="mb-4 flex flex-col gap-4">
+              {page.failed !== null && (
+                <Failure
+                  attempt={page.failed.attempt}
+                  reason={page.failed.why}
+                  onDismiss={() => send({ _tag: 'FailureDismissed' })}
+                />
+              )}
+              {page.found.length > 0 && (
+                <Banner
+                  found={page.found}
+                  onTurnOn={() => send({ _tag: 'FoundTurnedOn' })}
+                  onDismiss={() => send({ _tag: 'FoundDismissed' })}
+                />
+              )}
+            </div>
           )}
           <Agents
             name={page.name}
@@ -160,6 +163,9 @@ function Setup({ self }: { readonly self: Self }) {
             busy={page.modelsBusy}
             onAdd={(model) => send({ _tag: 'ModelAdded', model })}
             onSort={(models) => send({ _tag: 'ModelsSorted', models })}
+            onEffort={(model, effort) =>
+              send({ _tag: 'ModelEffortSet', model, effort })
+            }
             onRemove={(model) => send({ _tag: 'ModelRemoved', model })}
           />
           <Keys
@@ -176,7 +182,7 @@ function Setup({ self }: { readonly self: Self }) {
 export function Body(self: Self) {
   const name = self.props.computer?.name ?? 'This Computer';
   return (
-    <div className={cn(COLUMN_CLASS, 'gap-2')}>
+    <div className={COLUMN_CLASS}>
       <Setup self={self} />
       <Apps name={name} apps={appsOf(self)} />
     </div>

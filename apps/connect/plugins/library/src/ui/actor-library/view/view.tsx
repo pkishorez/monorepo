@@ -1,5 +1,4 @@
 import { Schema } from 'effect';
-import { PlusIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { PageShell, PageStack } from '@kestack/connect-plugin/ui';
 import {
@@ -21,7 +20,6 @@ import {
   placeName,
   View,
 } from '../logic/shared/index.ts';
-import { Add } from './add.tsx';
 import { Choosing } from './choosing.tsx';
 import { Filing, Naming, Remove, Rename } from './filing.tsx';
 import { ItemPage } from './item.tsx';
@@ -32,23 +30,6 @@ import { Nothing, Waiting } from './shared/index.ts';
 import { KindSwitch, OnlyFrom, SearchField, Tools } from './tools.tsx';
 import { Troubles } from './trouble.tsx';
 import { Vault } from './vault.tsx';
-
-function AddButton({ self }: { readonly self: Self }) {
-  return (
-    <div
-      className={`pointer-events-none fixed inset-x-0 bottom-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom))+var(--watch-room,0px))] z-sticky mx-auto flex w-full max-w-3xl justify-end pr-[max(1rem,var(--safe-right,env(safe-area-inset-right)))] @3xl/page:pr-8`}
-    >
-      <button
-        type="button"
-        aria-label="Add a video or bookmark"
-        onClick={() => self.send({ _tag: 'AddOpened' })}
-        className="pointer-events-auto flex size-14 touch-manipulation items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg outline-none transition-[scale,background-color] duration-150 ease-out select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:active:scale-97 pointer-fine:hover:bg-primary/90"
-      >
-        <PlusIcon aria-hidden strokeWidth={2.25} className="size-6" />
-      </button>
-    </div>
-  );
-}
 
 function Found({ self }: { readonly self: Self }) {
   const items = foundOf(self);
@@ -66,7 +47,7 @@ function Next({ self }: { readonly self: Self }) {
   return heardOf(self) ? (
     <Nothing
       title="All caught up"
-      text="Press + to line up something to watch or read."
+      text="Press + and ask to line up something to watch or read."
     />
   ) : (
     <Waiting />
@@ -119,7 +100,10 @@ function Place({
       <OnlyFrom self={self} />
       {mixed && <KindSwitch self={self} />}
       {shown.length === 0 ? (
-        <Nothing title="Nothing here" text="Press + to keep something." />
+        <Nothing
+          title="Nothing here"
+          text="Press + and ask to keep something here."
+        />
       ) : (
         <Rows self={self} items={shown} label="Kept" />
       )}
@@ -141,7 +125,6 @@ function Main({
         <SearchField self={self} />
         {isSearching(self) ? <Found self={self} /> : children}
       </div>
-      <AddButton self={self} />
     </PageShell>
   );
 }
@@ -176,7 +159,6 @@ export function Body({ opened, playing, ...self }: BodyProps) {
       over={
         <>
           {playing}
-          <Add self={self} />
           <Choosing self={self} />
           <Filing self={self} />
           <Naming self={self} />

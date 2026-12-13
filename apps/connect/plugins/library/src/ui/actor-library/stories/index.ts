@@ -13,8 +13,6 @@ import { Library } from '../index.ts';
 import {
   allOf,
   choosingOf,
-  type Draft,
-  draftedOf,
   filingOf,
   foldersOf,
   foundOf,
@@ -87,14 +85,8 @@ const stopsAnswering = (computer: string) =>
 const failedAt = (where: Where) => (seen: Seen) =>
   itemAt(seen, where)?.unsaved?.change._tag ?? null;
 
-const drafts = (given: Partial<Pick<Draft, 'url' | 'next' | 'folder'>>) => [
-  story.send({ _tag: 'AddOpened' }),
-  story.send({ _tag: 'Drafted', ...given }),
-];
-
-const saves = (...given: Parameters<typeof drafts>) => [
-  ...drafts(...given),
-  story.send({ _tag: 'SaveAsked' }),
+const saves = (url: string) => [
+  Story.control('address', 'OpenedWithLink', { url }),
 ];
 
 const unsaved = {
@@ -344,7 +336,7 @@ const finishing = [
 
 const troubles = [
   story('Ada-MacBook stops answering, and a link isn’t saved', {
-    steps: [stopsAnswering('ada'), ...saves({ url: unsaved.url })],
+    steps: [stopsAnswering('ada'), ...saves(unsaved.url)],
     expect: when(
       (seen) =>
         seen.model.unsaved.length === 1 && savedAs(unsaved.url)(seen) === null,
@@ -367,17 +359,11 @@ const troubles = [
     ],
   }),
   story('the web can’t be reached, and a post isn’t read', {
-    steps: [
-      Story.control('connect', 'WebUnreachable', {}),
-      ...saves({ url: POST }),
-    ],
+    steps: [Story.control('connect', 'WebUnreachable', {}), ...saves(POST)],
     expect: when((seen) => savedAs(POST)(seen)?.state === 'failed'),
   }),
   story('a download takes a while', {
-    steps: [
-      Story.control('connect', 'DownloadsHold', {}),
-      ...saves({ url: SHORT }),
-    ],
+    steps: [Story.control('connect', 'DownloadsHold', {}), ...saves(SHORT)],
     expect: when((seen) => savedAs(SHORT)(seen)?.state === 'downloading'),
     next: [
       story('it goes on', {
@@ -390,35 +376,21 @@ const troubles = [
 
 const adding = [
   story('adds a video, which downloads and gets its short version', {
-    steps: saves({ url: 'youtu.be/dQw4w9WgXcQ' }),
+    steps: saves('youtu.be/dQw4w9WgXcQ'),
     expect: when((seen) => {
       const item = savedAs(SHORT)(seen);
       return item !== null && item.next && isShort(item);
     }),
     next: [
-      story('pastes it again', {
-        steps: drafts({ url: YOUTUBE }),
-        expect: when((seen) => draftedOf(seen)?.already !== null),
+      story('is given it again, written another way', {
+        steps: saves(YOUTUBE),
+        expect: when(
+          (seen) =>
+            seen.model.notice?.text.startsWith('Saved already') === true &&
+            allOf(seen).filter((item) => item.url === SHORT).length === 1,
+        ),
       }),
     ],
-  }),
-  story('adds a post straight to a new folder', {
-    steps: saves({ url: POST, next: false, folder: 'Reading' }),
-    expect: when(
-      (seen) =>
-        isReady(POST)(seen) && savedAs(POST)(seen)?.folder === 'Reading',
-    ),
-  }),
-  story('adds a video, to keep just its summary', {
-    steps: [
-      ...drafts({ url: SHORT }),
-      story.send({ _tag: 'Drafted', want: 'summary' }),
-      story.send({ _tag: 'SaveAsked' }),
-    ],
-    expect: when((seen) => {
-      const item = savedAs(SHORT)(seen);
-      return item?.edit?.state === 'ready' && item.fileUrl === null;
-    }),
   }),
   story('runs into trouble', { next: troubles }),
 ];
@@ -597,32 +569,20 @@ export const stories = [
           story('keeps one', { next: keeping }),
         ],
       }),
-      story('adds something', {
-        steps: [story.send({ _tag: 'AddOpened' })],
-        expect: when((seen) => seen.model.draft?.next === true),
-        next: adding,
-      }),
+      story('adds something from a link', { next: adding }),
       story('looks for something', { next: sorting }),
     ],
   }),
   story('Opens Library from a link to save', {
+    about:
+      'A link in ?add= is saved straight to Up next, as a shared link is; the + opens the chat, which saves with a Card.',
     steps: [Story.control('address', 'OpenedWithLink', { url: POST })],
-    expect: when((seen) => seen.model.draft?.url === POST),
-    next: [
-      story('saves it on Studio, and opens it', {
-        steps: [
-          story.send({ _tag: 'Drafted', computer: 'studio' }),
-          story.send({ _tag: 'SaveAsked' }),
-        ],
-        expect: when((seen) => savedAs(POST)(seen)?.computer === 'studio'),
-      }),
-      story('does not save it', {
-        steps: [story.send({ _tag: 'AddClosed' })],
-        expect: when(
-          (seen) => seen.model.draft === null && savedAs(POST)(seen) === null,
-        ),
-      }),
-    ],
+    expect: when(
+      (seen) =>
+        seen.model.shared.length === 0 &&
+        savedAs(POST)(seen)?.next === true &&
+        seen.model.notice?.text === 'Added to Up next',
+    ),
   }),
   story('Opens Library as a link is shared from another app on the phone', {
     steps: [Story.control('connect', 'LinkShared', { url: YOUTUBE })],

@@ -37,10 +37,23 @@ export const Series = Schema.Struct({
 export type Series = typeof Series.Type;
 export const create = Action.mutation('create_explainer', {
   about:
-    'Queue a researched video series. Use kokoro for local speech or gemini for paid OpenRouter speech. Call explainer_status with the returned id until ready or failed. Only ready means complete.',
+    'Queue a researched video series. Use kokoro for local speech or gemini for paid OpenRouter speech, which needs an OpenRouter key in Settings → Computers → Keys. An empty model takes the first model of that agent in the Computer’s Models list, else the agent’s default. Call explainer_status with the returned id until ready or failed. Only ready means complete.',
   input: Request.fields,
   output: Series,
   risk: 'warning',
+  example: {
+    topic: 'How HTTPS keeps a connection private',
+    agent: 'claude',
+    model: '',
+    voice: 'kokoro',
+    direction: {
+      count: 3,
+      minutes: 2,
+      goal: 'A web developer who has never looked inside TLS',
+      style: 'Calm whiteboard diagrams',
+      music: true,
+    },
+  },
 });
 export const status = Action.query('explainer_status', {
   about:
@@ -57,6 +70,7 @@ export const retry = Action.mutation('retry_explainer', {
   input: { id: Schema.String },
   output: Schema.NullOr(Series),
   risk: 'warning',
+  example: { id: '4f1c2a9e-8b7d-4c3e-9a1f-2d6b5e7c8a90' },
 });
 export const watch = Action.stream('watch', { output: Schema.Array(Series) });
 
@@ -69,10 +83,14 @@ export const KeyState = Schema.Literals([
 ]);
 export const keyStatus = Action.query('openrouter_status', {
   for: 'rpc',
+  about:
+    'Whether this Computer gave AI Explainer an OpenRouter key: saved or missing. Keys are set in Settings → Computers → Keys.',
   output: KeyState,
 });
 export const setKey = Action.mutation('set_openrouter_key', {
   for: 'rpc',
+  about:
+    'Kept for older pages: it saves nothing and gives back whether a key is there. Keys are set in Settings → Computers → Keys.',
   input: { key: Schema.NullOr(Schema.String) },
   output: KeyState,
   risk: 'safe',

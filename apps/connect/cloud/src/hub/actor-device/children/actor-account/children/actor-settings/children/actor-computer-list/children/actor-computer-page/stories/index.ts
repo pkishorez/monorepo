@@ -52,7 +52,11 @@ export const stories = [
         page.agents.find((row) => row.provider === 'codex')?.standing ===
           'signedOut' &&
         page.agents.find((row) => row.provider === 'antigravity')?.standing ===
-          'missing',
+          'missing' &&
+        page.agents.find((row) => row.provider === 'codex')?.hint?.command ===
+          'codex login' &&
+        page.agents.find((row) => row.provider === 'antigravity')?.hint
+          ?.command === null,
     ),
     next: [
       story('turns Claude Code off, which takes Sonnet off the list', {
@@ -95,6 +99,20 @@ export const stories = [
       story('puts Qwen3 Coder first', {
         steps: [story.send({ _tag: 'ModelsSorted', models: [QWEN, SONNET] })],
         expect: ready((page) => modelTitles(page) === 'Qwen3 Coder,Sonnet 4.5'),
+      }),
+      story('gives Sonnet high effort, and offers only its own efforts', {
+        steps: [
+          story.send({ _tag: 'ModelEffortSet', model: SONNET, effort: 'high' }),
+        ],
+        expect: ready(
+          (page) =>
+            page.models[0]?.caption === 'Claude Code · High effort' &&
+            page.models[0].efforts
+              .filter(({ picked }) => picked)
+              .map(({ effort }) => effort)
+              .join() === 'high' &&
+            page.models[1]?.efforts.length === 0,
+        ),
       }),
       story('removes Sonnet', {
         steps: [story.send({ _tag: 'ModelRemoved', model: SONNET })],

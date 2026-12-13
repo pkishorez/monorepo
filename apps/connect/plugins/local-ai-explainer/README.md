@@ -16,7 +16,7 @@ From this folder, run the following once for a Computer signed in to Connect. Us
 pnpm exec ke-connect add .
 ```
 
-Install and sign in to Codex or Claude Code on the Computer. On startup, the server checks its pinned dependencies, installs missing packages with npm, and prepares a headless browser and the local Kokoro voice. The queue waits for setup while existing videos remain available. For Gemini, open **Settings** (the gear on the home page) on the selected Computer to save, replace or remove the API key. The Plugin checks it with OpenRouter before saving it in an owner-only file in its private data folder. If no key is stored, the Plugin uses `OPENROUTER_API_KEY` from the Connect process. Gemini sends narration to OpenRouter. Either agent may use paid inference.
+Install and sign in to Codex or Claude Code on the Computer. On startup, the server checks its pinned dependencies, installs missing packages with npm, and prepares a headless browser and the local Kokoro voice. The queue waits for setup while existing videos remain available. For Gemini, add an OpenRouter key for the Computer in Connect's **Settings → Computers → Keys**; the Plugin reads it as `CONNECT_KEY_OPENROUTER` and keeps no copy (an `openrouter.key` file left by an older Version is deleted at start). A new series is asked for in the app's chat: the agent proposes it on a Card and starts it once you approve. Gemini sends narration to OpenRouter. Either agent may use paid inference.
 
 ## Exports
 

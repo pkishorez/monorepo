@@ -1,5 +1,9 @@
 import { Context, Data, Effect, Redacted, type Stream } from 'effect';
-import { type KeyName, keyEnv } from '@kestack/connect-protocol/agent';
+import {
+  type KeyName,
+  keyEnv,
+  type ModelChoice,
+} from '@kestack/connect-protocol/agent';
 import type { Caller as CallerOf } from '@kestack/connect-protocol/forward';
 import type { StatusKind } from '@kestack/connect-protocol/heartbeat';
 import type { StdTableService } from '@kestack/std-toolkit/db';
@@ -67,6 +71,14 @@ export class Apps extends Context.Service<Apps, AppsService>()(
   '@kestack/connect-plugin/Apps',
 ) {}
 
+export interface ModelsService {
+  readonly list: Effect.Effect<ReadonlyArray<ModelChoice>>;
+}
+
+export class Models extends Context.Service<Models, ModelsService>()(
+  '@kestack/connect-plugin/Models',
+) {}
+
 export class KeyMissing extends Data.TaggedError('KeyMissing')<{
   readonly name: string;
 }> {}
@@ -106,6 +118,7 @@ export const Kit = {
   apps: Effect.map(Apps, (apps) => apps),
   caller: Effect.map(Caller, (caller) => caller),
   key,
+  models: Effect.flatMap(Models, (models) => models.list),
 } as const;
 
 const parts = (path: string) =>

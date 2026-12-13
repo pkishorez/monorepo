@@ -129,8 +129,9 @@ The monoverse lint checks these; never add an exception to get past one.
   `src/actions.ts` as `doors`, each with its reason, and `src/tables.ts`
   when its `ui/` or `server/` needs it, so they reach them.
 
-A Plugin's folder has seven parts, plus `migrations/` when needed (ADR
-0042):
+A Plugin's folder has seven parts, plus `migrations/` when needed, and
+its Skill, `skill.md`, beside `package.json`, which the build ships in its
+Package (ADRs 0042, 0063):
 
 ```
 plugin.ts      Plugin.define

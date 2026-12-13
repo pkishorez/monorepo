@@ -113,19 +113,17 @@ const movesTo = (folder: string) =>
     chip?.click();
   });
 
-it('offers the link it is opened with, saves it, and drops it from the address', async () => {
+it('saves the link it is opened with to Up next, and drops it from the address', async () => {
   history.replaceState(null, '', `/?add=${encodeURIComponent(LINK)}&tab=1`);
   const { ada, unmount } = await mounted();
-  await says('A talk worth watching', 'Add to Library', 'Get it ready');
-  const field = document.querySelector<HTMLInputElement>('input[type="url"]');
-  expect(field?.value).toBe(LINK);
-  press('Save');
+  await says('A talk worth watching');
   await vi.waitFor(() => expect(location.search).toBe('?tab=1'), {
     timeout: 5_000,
   });
   await says('Added to Up next');
   const { items } = await Effect.runPromise(ada.client.list_items({}));
   expect(items.map(({ url }) => url)).toContain(LINK);
+  expect(buttonOf('Add a video or bookmark')).toBeUndefined();
   unmount();
 }, 20_000);
 

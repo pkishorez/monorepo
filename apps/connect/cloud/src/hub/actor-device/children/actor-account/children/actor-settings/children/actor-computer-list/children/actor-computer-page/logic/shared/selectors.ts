@@ -3,6 +3,7 @@ import {
   type Effort,
   type KeyChecked,
   type ModelChoice,
+  type ModelInfo,
   type Provider,
   type ProviderState,
   sameModel,
@@ -19,18 +20,71 @@ const TITLES: Record<Provider, string> = {
   antigravity: 'Antigravity',
 };
 
-const SIGN_IN: Record<Provider, string> = {
-  claude: 'claude login',
-  codex: 'codex login',
-  opencode: 'opencode auth login',
-  antigravity: 'antigravity login',
+export interface AgentHint {
+  readonly text: string;
+  readonly command: string | null;
+  readonly link: { readonly url: string; readonly label: string } | null;
+}
+
+const said = (
+  text: string,
+  more: Partial<Pick<AgentHint, 'command' | 'link'>> = {},
+): AgentHint => ({
+  text,
+  command: more.command ?? null,
+  link: more.link ?? null,
+});
+
+const SIGN_IN: Record<Provider, (name: string) => AgentHint> = {
+  claude: (name) =>
+    said(`Run claude on ${name} and sign in, then check again.`, {
+      command: 'claude',
+    }),
+  codex: (name) =>
+    said(`Run codex login on ${name}, then check again.`, {
+      command: 'codex login',
+    }),
+  opencode: () =>
+    said('Add an OpenRouter key under Keys, and OpenCode uses it.'),
+  antigravity: (name) =>
+    said(`Open Antigravity on ${name} and sign in, then check again.`, {
+      link: { url: 'https://antigravity.google', label: 'Antigravity' },
+    }),
 };
 
-const INSTALL: Record<Provider, string> = {
-  claude: 'npm install -g @anthropic-ai/claude-code',
-  codex: 'npm install -g @openai/codex',
-  opencode: 'npm install -g opencode-ai',
-  antigravity: 'npm install -g @google/antigravity',
+const INSTALL: Record<Provider, (name: string) => AgentHint> = {
+  claude: (name) =>
+    said(`To use it, install Claude Code on ${name}.`, {
+      link: { url: 'https://claude.com/claude-code', label: 'Claude Code' },
+    }),
+  codex: (name) =>
+    said(`To use it, install it on ${name}:`, {
+      command: 'npm install -g @openai/codex',
+    }),
+  opencode: (name) =>
+    said(`To use it, install OpenCode on ${name}.`, {
+      link: { url: 'https://opencode.ai', label: 'OpenCode' },
+    }),
+  antigravity: (name) =>
+    said(`To use it, install Antigravity and its agy command on ${name}.`, {
+      link: { url: 'https://antigravity.google', label: 'Antigravity' },
+    }),
+};
+
+const hintOf = (
+  provider: Provider,
+  standing: AgentStanding,
+  name: string,
+): AgentHint | null => {
+  switch (standing) {
+    case 'signedOut':
+      return SIGN_IN[provider](name);
+    case 'missing':
+      return INSTALL[provider](name);
+    case 'ready':
+    case 'unsure':
+      return null;
+  }
 };
 
 const CHECKED: Record<KeyChecked, string> = {
@@ -63,9 +117,14 @@ export interface AgentRow {
   readonly on: boolean;
   readonly standing: AgentStanding;
   readonly caption: string;
-  readonly signIn: string;
-  readonly install: string;
+  readonly hint: AgentHint | null;
   readonly busy: boolean;
+}
+
+export interface EffortOption {
+  readonly effort: Effort;
+  readonly title: string;
+  readonly picked: boolean;
 }
 
 export interface ModelRow {
@@ -73,6 +132,7 @@ export interface ModelRow {
   readonly choice: ModelChoice;
   readonly title: string;
   readonly caption: string;
+  readonly efforts: ReadonlyArray<EffortOption>;
 }
 
 export interface ModelOption {
@@ -153,6 +213,14 @@ const EFFORT: Record<Effort, string> = {
   max: 'Most effort',
 };
 
+const EFFORT_TITLE: Record<Effort, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  xhigh: 'Extra high',
+  max: 'Most',
+};
+
 export const isOnFor = (setup: Setup, provider: Provider) =>
   setup.providers.some((state) => state.provider === provider && state.on);
 
@@ -161,6 +229,33 @@ export const shownModelsOf = (setup: Setup): ReadonlyArray<ModelChoice> =>
 
 const defaultEffort = (efforts: ReadonlyArray<Effort>): Effort | undefined =>
   efforts.includes('medium') ? 'medium' : efforts[0];
+
+const effortsOf = (
+  choice: ModelChoice,
+  efforts: ReadonlyArray<Effort>,
+): ReadonlyArray<EffortOption> => {
+  if (efforts.length < 2) return [];
+  const picked = choice.effort ?? defaultEffort(efforts);
+  return efforts.map((effort) => ({
+    effort,
+    title: EFFORT_TITLE[effort],
+    picked: effort === picked,
+  }));
+};
+
+const modelRowOf = (
+  choice: ModelChoice,
+  info: ModelInfo | undefined,
+): ModelRow => ({
+  key: modelKeyOf(choice),
+  choice,
+  title: info?.name ?? choice.model,
+  caption: [
+    TITLES[choice.provider],
+    ...(choice.effort === undefined ? [] : [EFFORT[choice.effort]]),
+  ].join(' · '),
+  efforts: effortsOf(choice, info?.efforts ?? []),
+});
 
 const optionsOf = (setup: Setup): ReadonlyArray<ModelOption> =>
   setup.providers
@@ -196,26 +291,22 @@ export const pageOf = ({ model, props }: Self): ComputerPage => {
     return {
       _tag: 'Ready',
       name,
-      agents: reading.providers.map((state) => ({
-        provider: state.provider,
-        title: TITLES[state.provider],
-        on: state.on,
-        standing: standingOf(state),
-        caption: agentCaption(state, name),
-        signIn: SIGN_IN[state.provider],
-        install: INSTALL[state.provider],
-        busy: busy.has(`agent/${state.provider}`),
-      })),
+      agents: reading.providers.map((state) => {
+        const standing = standingOf(state);
+        return {
+          provider: state.provider,
+          title: TITLES[state.provider],
+          on: state.on,
+          standing,
+          caption: agentCaption(state, name),
+          hint: hintOf(state.provider, standing, name),
+          busy: busy.has(`agent/${state.provider}`),
+        };
+      }),
       found: model.found ? foundOffOf(reading).map((each) => TITLES[each]) : [],
-      models: shownModelsOf(reading).map((choice) => ({
-        key: modelKeyOf(choice),
-        choice,
-        title: modelInfoOf(reading, choice)?.name ?? choice.model,
-        caption: [
-          TITLES[choice.provider],
-          ...(choice.effort === undefined ? [] : [EFFORT[choice.effort]]),
-        ].join(' · '),
-      })),
+      models: shownModelsOf(reading).map((choice) =>
+        modelRowOf(choice, modelInfoOf(reading, choice)),
+      ),
       options: optionsOf(reading),
       keys: reading.keys.map((key) => ({
         name: key.name,
@@ -256,6 +347,13 @@ export const withModel = (
   added: ModelChoice,
 ): ReadonlyArray<ModelChoice> =>
   models.some((each) => sameModel(each, added)) ? models : [...models, added];
+
+export const withEffort = (
+  models: ReadonlyArray<ModelChoice>,
+  changed: ModelChoice,
+  effort: Effort,
+): ReadonlyArray<ModelChoice> =>
+  models.map((each) => (sameModel(each, changed) ? { ...each, effort } : each));
 
 export const withoutModel = (
   models: ReadonlyArray<ModelChoice>,

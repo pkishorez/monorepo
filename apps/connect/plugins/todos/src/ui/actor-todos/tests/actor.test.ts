@@ -88,55 +88,42 @@ const titles = (app: App) => rowsOf(app).map(({ title }) => title);
 const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
-const added = (app: App, title: string) => {
-  seen(app)?.send({ _tag: 'Drafted', title });
-  seen(app)?.send({ _tag: 'AddAsked' });
-};
-
 describe('Todos', () => {
-  it('shows an added to-do at once, before its Computer answers', () =>
-    live(
-      Effect.gen(function* () {
-        let answer: Answer = 'answers';
-        const { app } = yield* opened({ answer: () => answer });
-        yield* ready(app);
-        answer = 'waits';
-        added(app, 'Buy milk');
-        yield* until(app, () => titles(app).includes('Buy milk'));
-        expect(rowsOf(app)[0]?._meta).toBeUndefined();
-      }),
-    ));
-
-  it('keeps the to-do once its Computer answers', () =>
+  it('shows a to-do added on its Computer, as by its agent', () =>
     live(
       Effect.gen(function* () {
         const { app, ada } = yield* opened({});
         yield* ready(app);
-        added(app, 'Buy milk');
+        yield* ada.client.add_todo({ title: 'Buy milk' });
         yield* until(app, () =>
           rowsOf(app).some(
             ({ title, _meta }) => title === 'Buy milk' && _meta !== undefined,
           ),
         );
         expect(titles(app)).toEqual(['Buy milk']);
-        const { todos } = yield* ada.client.list_todos();
-        expect(todos.map(({ title }) => title)).toEqual(['Buy milk']);
       }),
     ));
 
-  it('sets an added to-do apart, to try again, when its Computer fails', () =>
+  it('tries a removal again once its Computer answers', () =>
     live(
       Effect.gen(function* () {
         let answer: Answer = 'answers';
-        const { app } = yield* opened({ answer: () => answer });
-        yield* ready(app);
+        const { app, ada } = yield* opened({ answer: () => answer });
+        const milk = yield* ada.client.add_todo({ title: 'Buy milk' });
+        yield* until(app, () => titles(app).includes('Buy milk'));
         answer = 'fails';
-        added(app, 'Buy milk');
+        seen(app)?.send({ _tag: 'Removed', id: milk.id });
+        yield* until(app, (now) => now.model.unsaved.length === 1);
+        answer = 'answers';
+        seen(app)?.send({
+          _tag: 'RetryAsked',
+          change: { _tag: 'Remove', id: milk.id },
+        });
         yield* until(
           app,
-          (now) =>
-            now.model.unsaved.length === 1 && !titles(app).includes('Buy milk'),
+          (now) => now.model.unsaved.length === 0 && titles(app).length === 0,
         );
+        expect((yield* ada.client.list_todos()).todos).toEqual([]);
       }),
     ));
 

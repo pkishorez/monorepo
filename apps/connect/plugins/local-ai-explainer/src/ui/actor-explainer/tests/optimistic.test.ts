@@ -135,7 +135,7 @@ const ready = (app: App) =>
 const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
-for (const action of ['Create', 'Retry', 'Mark'] as const) {
+for (const action of ['Retry', 'Mark'] as const) {
   for (const reject of [false, true]) {
     it(
       action +
@@ -150,25 +150,13 @@ for (const action of ['Create', 'Retry', 'Mark'] as const) {
             const actor = seen(app)!;
             const hasEdit = (rows: readonly CatalogItem[]) =>
               rows.some((row) =>
-                action === 'Create'
-                  ? row.topic === 'Effect TS'
-                  : action === 'Retry'
-                    ? row.id === 'failed' && row.state === 'queued'
-                    : row.watched.includes(0),
+                action === 'Retry'
+                  ? row.id === 'failed' && row.state === 'queued'
+                  : row.watched.includes(0),
               );
             const changed = () => hasEdit(rowsOf(app));
             hold();
-            if (action === 'Create') {
-              actor.send({ _tag: 'Opened' });
-              actor.send({
-                _tag: 'Edited',
-                topic: 'Effect TS',
-                agent: 'codex',
-                model: '',
-                voice: 'kokoro',
-              });
-              actor.send({ _tag: 'Submitted' });
-            } else if (action === 'Retry')
+            if (action === 'Retry')
               actor.send({ _tag: 'Retried', id: 'failed' });
             else
               actor.send({
@@ -178,7 +166,6 @@ for (const action of ['Create', 'Retry', 'Mark'] as const) {
                 done: true,
               });
             yield* until(app, changed);
-            expect(seen(app)?.model.draft).toBeNull();
             const ids = rowsOf(app).map((row) => row.id);
             const catalog = ada.client.catalog();
             yield* catalog.pipe(
@@ -188,29 +175,8 @@ for (const action of ['Create', 'Retry', 'Mark'] as const) {
               ),
             );
             if (reject) {
-              if (action === 'Create') {
-                actor.send({ _tag: 'Opened' });
-                actor.send({
-                  _tag: 'Edited',
-                  topic: 'Another topic',
-                  agent: 'claude',
-                  model: '',
-                  voice: 'gemini',
-                });
-              }
               yield* Deferred.fail(gate, 'offline');
-              yield* until(
-                app,
-                (now) =>
-                  !changed() &&
-                  (action === 'Create'
-                    ? now.model.unsaved.length === 1
-                    : !!now.model.problem),
-              );
-              if (action === 'Create') {
-                expect(seen(app)?.model.draft?.topic).toBe('Another topic');
-                expect(seen(app)?.model.unsaved[0]?.id).toBe(ids[0]);
-              }
+              yield* until(app, (now) => !changed() && !!now.model.problem);
             } else {
               yield* Deferred.succeed(gate, undefined);
               yield* catalog.pipe(

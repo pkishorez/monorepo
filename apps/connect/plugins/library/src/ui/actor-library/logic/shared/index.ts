@@ -1,7 +1,6 @@
 export {
   Ask,
   Change,
-  Draft,
   LibraryReplica,
   LibraryShape,
   Link,
@@ -16,13 +15,11 @@ export {
 } from './shape.ts';
 export {
   allOf,
-  canSaveOf,
   choosingOf,
   coversOf,
   computerKeysOf,
   computerOf,
   copyKeysOf,
-  draftedOf,
   filingOf,
   foldersOf,
   foundOf,
@@ -67,4 +64,4 @@ export {
   whereOfKey,
   without,
 } from './selectors.ts';
-export type { Drafted, Shelf } from './selectors.ts';
+export type { Shelf } from './selectors.ts';

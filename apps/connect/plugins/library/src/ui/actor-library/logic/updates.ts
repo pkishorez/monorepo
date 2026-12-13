@@ -18,11 +18,8 @@ import {
 } from './commands.ts';
 import {
   type Ask,
-  canSaveOf,
   type Change,
   copyKeysOf,
-  type Draft,
-  draftedOf,
   holdersOf,
   isLatestOf,
   isReachable,
@@ -59,7 +56,6 @@ export const init: InitOf<typeof LibraryShape> = () => ({
     noted: false,
     playing: null,
     minimized: false,
-    draft: null,
     filing: null,
     naming: false,
     choosing: null,
@@ -96,15 +92,6 @@ const placeOf = ({ computer, id, next, folder }: Shown): Notice['undo'] => ({
   id,
   next,
   folder,
-});
-
-const blank = ({ model }: Data): Draft => ({
-  url: '',
-  kind: null,
-  want: 'ready',
-  next: model.place === null && model.view === 'next',
-  folder: model.place === UNSORTED ? null : model.place,
-  computer: null,
 });
 
 const writable = (data: Data, where: Where | null) => {
@@ -357,8 +344,8 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
     const item = itemAt(data, { computer, id });
     if (item === null) return {};
     return item.kind === 'video'
-      ? { model: { playing: { computer, id }, minimized: false, draft: null } }
-      : { model: { opened: { computer, id }, noted: false, draft: null } };
+      ? { model: { playing: { computer, id }, minimized: false } }
+      : { model: { opened: { computer, id }, noted: false } };
   },
   ItemAsked: ({ ask, ...where }, data) => asked(data, where, ask),
   WatchMinimized: () => ({ model: { minimized: true } }),
@@ -368,50 +355,25 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
     model.opened === null ? {} : { model: { noted: true } },
   NotesClosed: () => ({ model: { noted: false } }),
   ItemClosed: () => ({ model: { opened: null } }),
-  AddOpened: (_, data) => ({ model: { draft: blank(data), notice: null } }),
-  LinkAsked: ({ url }, data) => ({ model: { draft: { ...blank(data), url } } }),
-  Drafted: ({ _tag, ...given }, { model }) =>
-    model.draft === null
+  LinkAsked: ({ url }, data) => {
+    const { shared } = data.model;
+    if (cleanLink(url) === null)
+      return {
+        command: drop({}),
+        model: { notice: told(data, 'Not saved: that isn’t a link', url) },
+      };
+    return shared.some((each) => !each.host && each.url === url)
       ? {}
-      : { model: { draft: { ...model.draft, ...given } } },
-  AddClosed: () => ({ model: { draft: null }, command: drop({}) }),
-  SaveAsked: (_, data) => {
-    const { draft } = data.model;
-    const drafted = draftedOf(data);
-    const target = targetOf(data);
-    if (!canSaveOf(data) || !draft || !drafted || !target) return {};
-    const folder = draft.next ? null : spelledOf(data, draft.folder);
-    const { model, command } = changing(data, target.id, {
-      _tag: 'Save',
-      url: drafted.link,
-      kind: draft.kind,
-      want: draft.want,
-      next: draft.next,
-      folder,
-      link: null,
-    });
-    return {
-      command: [...command, drop({})],
-      model: {
-        ...model,
-        draft: null,
-        query: null,
-        view: draft.next ? 'next' : 'vault',
-        place: draft.next ? null : data.model.place,
-        notice: told(
-          data,
-          draft.next
-            ? 'Added to Up next'
-            : `In the Vault, under ${folder ?? 'Unsorted'}`,
-          drafted.site,
-        ),
-      },
-    };
+      : {
+          model: {
+            shared: [...shared, { id: `add:${url}`, url, host: false }],
+          },
+        };
   },
   LinkShared: ({ id, url }, { model }) =>
     model.shared.some((each) => each.id === id)
       ? {}
-      : { model: { shared: [...model.shared, { id, url }] } },
+      : { model: { shared: [...model.shared, { id, url, host: true }] } },
   SharedPicked: ({ id }, data) => {
     const shared = data.model.shared.find((each) => each.id === id);
     const target = targetOf(data);
@@ -419,10 +381,11 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
     const link = cleanLink(shared.url);
     const already = link === null ? null : savedAlreadyOf(data, link);
     const left = data.model.shared.filter((each) => each.id !== id);
+    const taken = shared.host ? decline({ link: id }) : drop({});
     if (already !== null) {
       const { model, command } = sharedAgain(data, already);
       return {
-        command: [...command, decline({ link: id })],
+        command: [...command, taken],
         model: { ...model, shared: left },
       };
     }
@@ -433,10 +396,10 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
       want: 'ready',
       next: true,
       folder: null,
-      link: id,
+      link: shared.host ? id : null,
     });
     return {
-      command,
+      command: shared.host ? command : [...command, drop({})],
       model: {
         ...model,
         shared: left,

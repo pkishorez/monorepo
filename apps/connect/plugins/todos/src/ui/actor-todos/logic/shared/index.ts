@@ -1,5 +1,4 @@
 export {
-  canAddOf,
   doneOf,
   isPending,
   openOf,

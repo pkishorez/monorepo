@@ -3,7 +3,6 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import { List, ListSection } from '@kestack/web-platform/ui/blocks/list';
 import {
   Empty,
-  EmptyActions,
   EmptyDescription,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
@@ -72,17 +71,9 @@ export function Home({ self }: { readonly self: Self }) {
       <Empty className="flex-1">
         <EmptyTitle>What would you like to learn?</EmptyTitle>
         <EmptyDescription>
-          Name a topic and {self.props.computer.name} makes a short narrated
-          series about it.
+          Press + and ask for a series on any topic. {self.props.computer.name}{' '}
+          researches it and makes short narrated lessons.
         </EmptyDescription>
-        <EmptyActions>
-          <Button
-            disabled={!self.props.computer.reachable}
-            onClick={() => self.send({ _tag: 'Opened' })}
-          >
-            New series
-          </Button>
-        </EmptyActions>
       </Empty>
     );
   return (

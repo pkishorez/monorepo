@@ -47,7 +47,12 @@ import {
   toolHandlers,
   toolNames,
 } from '../server.js';
-import { AppsAway, type AppsService, PluginCannotRun } from '../services.js';
+import {
+  AppsAway,
+  type AppsService,
+  type ModelsService,
+  PluginCannotRun,
+} from '../services.js';
 import { diskFiles, FILES_DOOR, FILES_FOLDER } from './files.js';
 
 const whyOf = (error: unknown): string =>
@@ -80,6 +85,8 @@ const TELL_TRIES = 10;
 
 const AGAIN_AFTER = '200 millis';
 
+const MODELS_WAIT = '5 seconds';
+
 const fromEnv = (variable: string) => {
   const value = process.env[variable];
   if (!value) throw new NotStartedByConnect(variable);
@@ -103,7 +110,7 @@ const addressOf = (listen: string) => {
   return { host: listen.slice(0, at).replace(/^\[(.*)\]$/, '$1'), port };
 };
 
-const hostClient = (place: PluginPlace) =>
+export const hostClient = (place: PluginPlace) =>
   Effect.gen(function* () {
     const protocol = yield* Layer.build(
       RpcClient.layerProtocolHttp({
@@ -146,6 +153,12 @@ const hostClient = (place: PluginPlace) =>
                 })),
               ),
       } satisfies AppsService,
+      models: {
+        list: client.Models().pipe(
+          Effect.timeout(MODELS_WAIT),
+          Effect.catchCause(() => Effect.succeed([])),
+        ),
+      } satisfies ModelsService,
     };
   });
 
@@ -201,6 +214,7 @@ const serving = (
   connect: {
     readonly say: (status: HostStatus) => Effect.Effect<void>;
     readonly apps: AppsService;
+    readonly models: ModelsService;
   },
 ) =>
   Effect.gen(function* () {
@@ -237,6 +251,7 @@ const serving = (
           connect.say({ _tag: 'Line', text, kind }),
       },
       apps: connect.apps,
+      models: connect.models,
     });
     const routes = Layer.mergeAll(
       rpcRoutes(plugin, rpcHandlers(plugin, context)),

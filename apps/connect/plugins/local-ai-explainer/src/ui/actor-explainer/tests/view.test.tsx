@@ -50,7 +50,7 @@ const rowsOf = (label: string) =>
 const press = (key: string) =>
   window.dispatchEvent(new KeyboardEvent('keydown', { key }));
 
-it('reads calm, plays a lesson in the Watch, and keeps the key out of sight', async () => {
+it('reads calm, plays a lesson in the Watch, and points to Settings for the key', async () => {
   writeFileSync(
     join(home, 'series.json'),
     JSON.stringify([
@@ -93,34 +93,17 @@ it('reads calm, plays a lesson in the Watch, and keeps the key out of sight', as
   expect(rowsOf('Series')).toHaveLength(1);
   expect(root.textContent).not.toContain('Kokoro');
 
-  button('New series')?.click();
-  await vi.waitFor(() => expect(button('Create')).toBeTruthy());
-  button('Cancel')?.click();
-  await vi.waitFor(() => expect(button('Create')).toBeUndefined());
+  expect(button('New series')).toBeUndefined();
 
   button('Settings')?.click();
   await vi.waitFor(() =>
-    expect(rowsOf('Gemini narration')[0]?.textContent).toContain('Not set'),
-  );
-  rowsOf('Gemini narration')[0]?.click();
-  await vi.waitFor(() =>
-    expect(
-      document.querySelector('input[type="password"]:enabled'),
-    ).toBeTruthy(),
-  );
-  const field = document.querySelector<HTMLInputElement>(
-    'input[type="password"]',
-  )!;
-  field.value = 'invalid';
-  field.form?.requestSubmit();
-  await vi.waitFor(() =>
-    expect(rowsOf('Gemini narration')[0]?.textContent).toContain(
-      'OpenRouter refused this key',
-    ),
+    expect(root.textContent).toContain('Settings → Computers → Keys'),
   );
   expect(document.querySelector('input[type="password"]')).toBeNull();
   press('Escape');
-  await vi.waitFor(() => expect(rowsOf('Gemini narration')).toHaveLength(0));
+  await vi.waitFor(() =>
+    expect(root.textContent).not.toContain('Settings → Computers → Keys'),
+  );
 
   rowsOf('Series')[0]?.click();
   await vi.waitFor(() => expect(rowsOf('Lessons')).toHaveLength(1));

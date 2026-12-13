@@ -29,7 +29,11 @@ afterEach(() => {
 const sha256 = (text: string) =>
   createHash('sha256').update(text).digest('hex');
 
-const packageOf = (name: string, source: string) => {
+const packageOf = (
+  name: string,
+  source: string,
+  permissions?: Readonly<Record<string, unknown>>,
+) => {
   const files: Record<string, string> = {
     'server.mjs': `console.log(${JSON.stringify(source)});\n`,
     'tables.json': '[]\n',
@@ -43,6 +47,7 @@ const packageOf = (name: string, source: string) => {
     files: Object.fromEntries(
       Object.entries(files).map(([file, text]) => [file, sha256(text)]),
     ),
+    ...(permissions === undefined ? {} : { permissions }),
   });
   return files;
 };
@@ -59,12 +64,29 @@ const hashOf = (files: Readonly<Record<string, string>>) =>
     ),
   );
 
-const plugin = (root: string, name: string, source = 'one') => {
+const PERMISSIONS_FILE = 'permissions.json';
+
+const plugin = (
+  root: string,
+  name: string,
+  source = 'one',
+  permissions?: Readonly<Record<string, unknown>>,
+) => {
   mkdirSync(root, { recursive: true });
   writeFileSync(join(root, 'package.json'), JSON.stringify({ name }));
   writeFileSync(join(root, 'source.txt'), source);
+  if (permissions !== undefined)
+    writeFileSync(join(root, PERMISSIONS_FILE), JSON.stringify(permissions));
   return root;
 };
+
+const permissionsIn = (root: string) =>
+  existsSync(join(root, PERMISSIONS_FILE))
+    ? (JSON.parse(readFileSync(join(root, PERMISSIONS_FILE), 'utf8')) as Record<
+        string,
+        unknown
+      >)
+    : undefined;
 
 const building = () => {
   const built: Array<string> = [];
@@ -80,6 +102,7 @@ const building = () => {
           const files = packageOf(
             name,
             readFileSync(join(root, 'source.txt'), 'utf8'),
+            permissionsIn(root),
           );
           const out = join(root, 'dist', 'package');
           mkdirSync(out, { recursive: true });
@@ -252,6 +275,20 @@ describe('ke-connect releases', () => {
         `^notes  ${notes.slice(0, 12)}  [0-9.]+ kB\\ntodos  ${todos.slice(0, 12)}  [0-9.]+ kB$`,
       ),
     );
+  });
+
+  it('carries the permissions each Plugin asks for in its plugin.json, and none when it names none', async () => {
+    const { wiring } = building();
+    const root = folder();
+    const permissions = { keys: ['openrouter'], agents: true, network: true };
+    plugin(join(root, 'explainer'), 'explainer', 'one', permissions);
+    plugin(join(root, 'todos'), 'todos');
+    const out = join(folder(), 'out');
+    said();
+    await run(releases(wiring)(root, flags(out)));
+    const [explainer, todos] = listIn(out);
+    expect(explainer?.permissions).toEqual(permissions);
+    expect(todos).not.toHaveProperty('permissions');
   });
 
   it('leaves out a Local Plugin, which runs only on the Computer that builds it', async () => {

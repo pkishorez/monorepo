@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Effect, Layer } from 'effect';
+import { type ModelChoice, Models } from '@kestack/connect-plugin/server';
 import { Judge, JudgeAway } from './library/index.ts';
 
 const away = (why: string) => new JudgeAway({ why });
@@ -24,6 +25,15 @@ export const claudeArgs: ReadonlyArray<string> = [
   '--no-session-persistence',
 ];
 
+export const argsFor = (
+  models: ReadonlyArray<ModelChoice>,
+): ReadonlyArray<string> => {
+  const chosen = models.find(({ provider }) => provider === 'claude');
+  return chosen === undefined
+    ? claudeArgs
+    : [...claudeArgs, '--model', chosen.model];
+};
+
 interface Ran {
   readonly missing: boolean;
   readonly code: number;
@@ -31,11 +41,11 @@ interface Ran {
   readonly err: string;
 }
 
-const run = (cwd: string, prompt: string) =>
+const run = (cwd: string, prompt: string, args: ReadonlyArray<string>) =>
   Effect.callback<Ran>((resume) => {
     const child = execFile(
       'claude',
-      [...claudeArgs],
+      [...args],
       { cwd, timeout: TIMEOUT, maxBuffer: LIMIT, encoding: 'utf8' },
       (error, out, err) => {
         const code =
@@ -81,31 +91,35 @@ export const answerOf = (
   return text.trim() === '' ? { why: 'Claude Code gave no answer.' } : { text };
 };
 
-export const claude = Layer.succeed(Judge, {
-  ask: (prompt) =>
-    Effect.acquireUseRelease(
-      Effect.tryPromise({
-        try: () => mkdtemp(join(tmpdir(), 'library-judge-')),
-        catch: () => away('A folder for Claude Code could not be made.'),
-      }),
-      (cwd) =>
-        Effect.gen(function* () {
-          const ran = yield* run(cwd, prompt);
-          if (ran.missing)
-            return yield* away(
-              'Claude Code is not installed on this Computer.',
-            );
-          const answer = answerOf(ran.out);
-          if ('text' in answer && ran.code === 0) return answer.text;
-          if ('why' in answer && ran.out.trim() !== '')
-            return yield* away(answer.why);
-          const said = ran.err.trim().split('\n').slice(-1)[0] ?? '';
-          return yield* away(
-            /log ?in|sign ?in|auth/i.test(said)
-              ? 'Claude Code is not signed in on this Computer.'
-              : `Claude Code stopped: ${said.slice(0, 200) || `exit ${ran.code}`}`,
-          );
+export const claude = Layer.effect(
+  Judge,
+  Effect.map(Models, (models) => ({
+    ask: (prompt: string) =>
+      Effect.acquireUseRelease(
+        Effect.tryPromise({
+          try: () => mkdtemp(join(tmpdir(), 'library-judge-')),
+          catch: () => away('A folder for Claude Code could not be made.'),
         }),
-      (cwd) => Effect.promise(() => rm(cwd, { recursive: true, force: true })),
-    ),
-});
+        (cwd) =>
+          Effect.gen(function* () {
+            const ran = yield* run(cwd, prompt, argsFor(yield* models.list));
+            if (ran.missing)
+              return yield* away(
+                'Claude Code is not installed on this Computer.',
+              );
+            const answer = answerOf(ran.out);
+            if ('text' in answer && ran.code === 0) return answer.text;
+            if ('why' in answer && ran.out.trim() !== '')
+              return yield* away(answer.why);
+            const said = ran.err.trim().split('\n').slice(-1)[0] ?? '';
+            return yield* away(
+              /log ?in|sign ?in|auth/i.test(said)
+                ? 'Claude Code is not signed in on this Computer.'
+                : `Claude Code stopped: ${said.slice(0, 200) || `exit ${ran.code}`}`,
+            );
+          }),
+        (cwd) =>
+          Effect.promise(() => rm(cwd, { recursive: true, force: true })),
+      ),
+  })),
+);
