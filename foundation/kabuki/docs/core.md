@@ -125,6 +125,18 @@ When a Message throws, the rest of the queue is still played, and then the
 Message enters may be left by the next before subscribers are told. It also
 subscribes, to learn that the Runtime was let go, which no Message says.
 
+**One `self` for all of an Instance's own work.** A Worker, a Provide and an
+Operation hold the same `self`: its `send` says what became of the Message,
+and its `until` reads `changes`, so it never misses a State. A Worker that
+Sends as it starts usually hears `queued`, since it starts while the Message
+that started it is played. Only an Operation's Sends are marked as its own in
+the History. `until` has no timeout of its own: `Effect.timeout` runs on the
+Clock the Runtime was made with, so a TestClock moves it too.
+
+**A keyed Child is found by its key** with `child(slot, key)`, a walk of the
+slot's list, read fresh each time. An Address cannot be built from a key
+alone, since it carries how many times the slot was Invoked.
+
 **Stopping is at once; finishing is not.** A stopped Runtime refuses Messages
 straight away, while its Workers' finalizers may still run. Starting again
 waits for those. When nothing is still stopping it starts at once, so no

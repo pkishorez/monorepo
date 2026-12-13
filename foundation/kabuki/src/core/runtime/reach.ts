@@ -53,6 +53,15 @@ type Typed<A> = {
         LiveInstance<ActorOf<KidsIn<A, T>[K]>>
       >;
     };
+    /**
+     * Its Child of the `each` slot `slot` with key `key`, the one
+     * `children[slot]` holds under it; none if that slot is not in its
+     * State now, or no Child has that key.
+     */
+    child<K extends EachSlot<A>>(
+      slot: K,
+      key: string,
+    ): (LiveInstance<EachActor<A, K>> & { readonly key: string }) | undefined;
     /** What its Workers are doing now. */
     readonly workers: ReadonlyArray<WorkerStatus>;
     /** The Operations it answers, in every State. */
@@ -91,6 +100,23 @@ type Typed<A> = {
   };
 }[Types<A>['state']['_tag']];
 
+type EachSlot<A> = {
+  [T in Types<A>['state']['_tag']]: {
+    [K in keyof KidsIn<A, T>]: KidsIn<A, T>[K] extends {
+      readonly each: Function;
+    }
+      ? K
+      : never;
+  }[keyof KidsIn<A, T>];
+}[Types<A>['state']['_tag']] &
+  string;
+
+type EachActor<A, K> = {
+  [T in Types<A>['state']['_tag']]: K extends keyof KidsIn<A, T>
+    ? ActorOf<KidsIn<A, T>[K]>
+    : never;
+}[Types<A>['state']['_tag']];
+
 interface Untyped {
   readonly _tag: string;
   readonly address: Address;
@@ -100,6 +126,7 @@ interface Untyped {
   readonly props: unknown;
   readonly data: AnyHeld['data'];
   readonly children: Readonly<Record<string, Untyped | ReadonlyArray<Untyped>>>;
+  child(slot: string, key: string): Untyped | undefined;
   readonly workers: ReadonlyArray<WorkerStatus>;
   readonly operations: Readonly<Record<string, (args?: unknown) => Answering>>;
   readonly stopped: boolean;
@@ -174,6 +201,23 @@ const live = (
             live(app, root, slots[slot]!.definition, instance);
           return [slot, isMany(held) ? held.map(child) : child(held)];
         }),
+      );
+    },
+    child: (slot: string, key: string) => {
+      const { state, children } = now();
+      const held = Object.hasOwn(children, slot) ? children[slot] : undefined;
+      const found =
+        held && isMany(held)
+          ? held.find((each) => each.key === key)
+          : undefined;
+      return (
+        found &&
+        live(
+          app,
+          root,
+          definition.children[state._tag]![slot]!.definition,
+          found,
+        )
       );
     },
     get workers() {

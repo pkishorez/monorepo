@@ -4,8 +4,10 @@ import {
   Deferred,
   Effect,
   Exit,
+  Option,
   Pull,
   Scope,
+  Stream,
   SubscriptionRef,
 } from 'effect';
 import type {
@@ -66,17 +68,24 @@ export const makeOwn = (
     id: instance.address,
     send: (message) =>
       Effect.flatMap(Effect.service(Sending), (from) =>
-        Effect.sync(
-          () =>
-            void host.send(
-              instance.address,
-              message,
-              from ?? { kind: 'provides', instance: instance.address },
-            ),
+        Effect.sync(() =>
+          host.send(
+            instance.address,
+            message,
+            from ?? { kind: 'provides', instance: instance.address },
+          ),
         ),
       ),
     get: SubscriptionRef.get(data),
     changes: SubscriptionRef.changes(data),
+    until: (test: (held: AnyHeld) => boolean) =>
+      Effect.flatMap(
+        Stream.runHead(Stream.filter(SubscriptionRef.changes(data), test)),
+        Option.match({
+          onNone: () => Effect.never,
+          onSome: (held) => Effect.succeed(held),
+        }),
+      ),
     now: Effect.sync(host.now),
   };
 
