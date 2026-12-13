@@ -28,5 +28,10 @@
     "hash": "0ab5d654249e3771c8abe355d23dbc5472f5063a71524134345893b846b83861",
     "note": "Chat: tidier spacing, an Open Settings button when no agent is ready, and the fake agent runs what it proposes",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "7aeb0d4bf6301126deea1535a8644bf0c6bf83016509d608dcebc103c3f1fa7d",
+    "note": "Rebuilt on the Chat fixes: Chats deny other tools and keep state under one lock",
+    "date": "2026-12-13"
   }
 ]
