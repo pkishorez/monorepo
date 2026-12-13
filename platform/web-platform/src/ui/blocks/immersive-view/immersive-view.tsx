@@ -99,7 +99,7 @@ export function ImmersiveView({
         event.preventDefault();
         close();
       }}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-foreground backdrop:bg-transparent"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-foreground"
     >
       <motion.div
         className="size-full"
@@ -111,8 +111,12 @@ export function ImmersiveView({
         }}
       >
         <motion.div
-          style={reduced ? {} : { y: offset, scale }}
-          className="flex size-full flex-col overflow-hidden bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+          style={{
+            paddingBlock:
+              'env(safe-area-inset-top) env(safe-area-inset-bottom)',
+            ...(reduced ? {} : { y: offset, scale }),
+          }}
+          className="flex size-full flex-col overflow-hidden bg-background"
         >
           <Drag.Provider value={{ offset, close }}>
             {children(close)}
