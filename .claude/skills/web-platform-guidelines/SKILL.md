@@ -34,7 +34,7 @@ The user says these words and means exactly these things. Use them back.
 | **Watch**        | A video, with more about it, that keeps playing while you browse | Pinned at the top, details under it; swipe down for a mini player | A large page; minimized, a card at the bottom right |
 | **Toast**        | Something happened; perhaps Undo, or one next step               | Above the bottom edge                                             | Bottom right                                        |
 | **Dock**         | The main action of a page, held in sight                         | At the thumb                                                      | At the foot of the page                             |
-| **Launcher**     | A companion to the whole page, such as a chat with its agent     | A round button at the bottom right that grows into the screen     | The same button, growing into a panel on the right  |
+| **Launcher**     | A companion to the whole page, such as a chat with its agent     | A round button at the bottom right that grows into the page       | The same button, growing into a panel on the right  |
 
 In code: `Tabs`, `Drawer`, `Dialog`, `Menu`, `ContextMenu`, `Popover`,
 `Launcher` and `Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar`,

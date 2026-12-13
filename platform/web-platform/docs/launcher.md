@@ -38,9 +38,11 @@ so tuning it is one file.
   device. Its expand button grows it to the whole window, the clip carried
   between the two on the In-out curve in 250ms; from the keyboard it
   jumps.
-- Below 48rem it is the whole screen, and `onFillsScreen` says so as it
-  starts to open and as it starts to close, so a tab bar around the page
-  moves with it.
+- Below 48rem it fills the page it is on and nothing more: it never asks
+  for the screen, so a tab bar around or over the page stays in sight.
+  Its header and dock keep to the room the host gives (`--safe-top`,
+  `--safe-bottom`), the device's safe areas when there is no host, so the
+  dock sits just above a tab bar, or at the screen's foot without one.
 
 ## Closing by a swipe
 

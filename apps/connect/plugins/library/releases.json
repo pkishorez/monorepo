@@ -33,5 +33,10 @@
     "hash": "7aeb0d4bf6301126deea1535a8644bf0c6bf83016509d608dcebc103c3f1fa7d",
     "note": "Rebuilt on the Chat fixes: Chats deny other tools and keep state under one lock",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "81a46655aec79e37538afbea50303f443a40641fe47e29e4af48bf0afaa021b8",
+    "note": "Chat on a phone fills the page and keeps the tab bar, its Composer just above it",
+    "date": "2026-12-13"
   }
 ]

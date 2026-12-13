@@ -365,8 +365,8 @@ Apps compose web-platform's components; they never restyle them.
   on, takes `modal={false}`.
 - **A Launcher is a companion, not a task.** One round button at the
   bottom right of a page, growing into a panel that stays beside the page
-  on a desktop and takes the screen on a phone: a chat with an agent about
-  the page. One per page, and never a "+" for adding: that is a Dialog.
+  on a desktop and fills the page on a phone, leaving a tab bar around it
+  in sight: a chat with an agent about the page. One per page, and never a "+" for adding: that is a Dialog.
 - **A toast tells; these ask.** Nothing that needs an answer goes in a
   toast, and nothing that only reports goes in a dialog.
 - **A tooltip is a few words, never the only way.** It names an icon

@@ -170,19 +170,6 @@ describe('Launcher', () => {
     expect(document.activeElement).toBe(body);
   });
 
-  it('says it fills the screen on a phone, and not on a desktop', () => {
-    const fills = vi.fn();
-    render({ onFillsScreen: fills });
-    act(() => launcherButton().click());
-    expect(fills).toHaveBeenLastCalledWith(true);
-    press('Escape');
-    expect(fills).toHaveBeenLastCalledWith(false);
-    large = true;
-    render({ onFillsScreen: fills, defaultOpen: false });
-    act(() => launcherButton().click());
-    expect(fills).toHaveBeenLastCalledWith(false);
-  });
-
   it('grows to the whole window from its expand button on a desktop', () => {
     large = true;
     render();

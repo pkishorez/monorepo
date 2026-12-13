@@ -31,7 +31,7 @@ _Avoid_: app shell in prose (the PWA's App Shell is what boots offline), layout,
 **Launcher**:
 The round button at the bottom right of a page that grows into a panel and
 shrinks back into itself, as one surface: on the right on a desktop, the
-whole screen on a phone. `components/launcher`.
+whole page on a phone, never what is around it. `components/launcher`.
 _Avoid_: FAB, chat button
 
 **Sidebar Effect**:

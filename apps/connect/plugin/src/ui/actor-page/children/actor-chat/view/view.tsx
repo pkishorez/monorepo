@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import {
   BotOffIcon,
   CircleAlertIcon,
@@ -24,7 +24,7 @@ import {
 } from '@kestack/web-platform/ui/components/empty';
 import { Launcher } from '@kestack/web-platform/ui/components/launcher';
 import type { Fields } from '../../../../../shared/index.js';
-import { type AnyCard, useImmersive } from '../../../../shared/index.js';
+import type { AnyCard } from '../../../../shared/index.js';
 import {
   cardLoadOf,
   type ChatShape,
@@ -130,8 +130,6 @@ function Said({ line }: { readonly line: Line }) {
 export function Body(self: BodyProps) {
   const { model, props, send, cards, inputOf } = self;
   const field = useRef<HTMLTextAreaElement>(null);
-  const [fills, setFills] = useState(false);
-  useImmersive(model.open && fills);
   const lines = linesOf(self);
   const running = runningOf(self);
   const reason = reasonOf(self);
@@ -163,7 +161,6 @@ export function Body(self: BodyProps) {
       open={model.open}
       onOpenChange={(open) => send({ _tag: open ? 'Opened' : 'Closed' })}
       focusOnOpen={field}
-      onFillsScreen={setFills}
       header={<Header self={self} />}
       dock={
         <Composer

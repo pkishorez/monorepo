@@ -88,8 +88,6 @@ export type LauncherProps = {
    * open on a touch screen.
    */
   readonly focusOnOpen?: RefObject<HTMLElement | null> | undefined;
-  /** It took the whole screen, as on a phone, or gave it back: for a tab bar around the page. */
-  readonly onFillsScreen?: ((fills: boolean) => void) | undefined;
   /** Where it is put: the end of `<body>` by default. */
   readonly container?: HTMLElement | null | undefined;
   /** For the frame around the app, to give the panel other edges to keep to. */
@@ -103,9 +101,10 @@ export type LauncherProps = {
  * back into itself, as one surface.
  *
  * On a desktop the panel stands on the right, resized from its left edge
- * and grown to the whole window with its expand button. On a phone it is
- * the whole screen, closed by its ×, Escape, a swipe right from the left
- * edge or pulling the header down.
+ * and grown to the whole window with its expand button. On a phone it fills
+ * the page it is on, and never what is around it, such as a tab bar; it is
+ * closed by its ×, Escape, a swipe right from the left edge or pulling the
+ * header down.
  */
 export function Launcher({
   open: kept,
@@ -197,7 +196,6 @@ function Surface({
   header,
   dock,
   focusOnOpen,
-  onFillsScreen,
   className,
   children,
   open,
@@ -233,8 +231,8 @@ function Surface({
     useMotionValue(0),
   ] as const;
 
-  const latest = useRef({ open, setOpen, large, full, onFillsScreen });
-  latest.current = { open, setOpen, large, full, onFillsScreen };
+  const latest = useRef({ open, setOpen, large, full });
+  latest.current = { open, setOpen, large, full };
   const was = useRef(open);
   const moving = useRef<Moving>([]);
   const waiting = useRef<Array<() => void>>([]);
@@ -302,7 +300,6 @@ function Surface({
   const begin = () => {
     stop();
     measure();
-    latest.current.onFillsScreen?.(!latest.current.large);
     const active = document.activeElement;
     restore.current =
       active instanceof HTMLElement && !box.current?.contains(active)
@@ -346,7 +343,6 @@ function Surface({
   const end = () => {
     stop();
     measure();
-    latest.current.onFillsScreen?.(false);
     const thrown = dragged.current;
     dragged.current = null;
     const back = restore.current ?? button.current;
@@ -402,10 +398,7 @@ function Surface({
   }, [open]);
 
   useLayoutEffect(() => {
-    if (open) {
-      latest.current.onFillsScreen?.(!large);
-      focusIn(true);
-    }
+    if (open) focusIn(true);
     return () => {
       for (const each of moving.current) each.stop();
     };
