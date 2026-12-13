@@ -3,7 +3,7 @@ import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
 import { fakeConnect, Plugin } from '@kestack/connect-plugin/ui';
 import { Fake } from '@kestack/kabuki/fake';
 import { TodosPlugin } from '../../../plugin.ts';
-import server from '../../../server.ts';
+import server from '../../../server/index.ts';
 import { TodosReplica } from '../index.ts';
 
 const World = Schema.Struct(fakeConnect.fields);

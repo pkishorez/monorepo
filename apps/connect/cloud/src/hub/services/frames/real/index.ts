@@ -16,11 +16,12 @@ import {
   HostRpc,
   type HostState,
   type InstalledPage,
+  type SharedLink,
 } from '@kestack/connect-protocol/frame';
 import { server as portServer } from '@kestack/rpc-toolkit/rpc/message-port';
 import { Agents } from '../../agents/contract/index.ts';
 import { Cloud } from '../../cloud/contract/index.ts';
-import { type Kept, Pages } from '../../pages/contract/index.ts';
+import { Pages } from '../../pages/contract/index.ts';
 import { Phone } from '../../phone/contract/index.ts';
 import { type FrameAt, type FrameEvent, Frames } from '../contract/index.ts';
 import { agentHandlers } from './agents.ts';
@@ -36,24 +37,15 @@ const keyOf = ({ plugin, account }: FrameAt) => `${plugin}/${account}`;
 const sameAt = (one: FrameAt, other: FrameAt) =>
   one.plugin === other.plugin && one.account === other.account;
 
-interface Asked {
-  readonly newer: string | null;
-  readonly busy: InstalledPage['busy'];
-  readonly failed: string | null;
+interface Shown {
+  readonly installed: InstalledPage | null;
+  readonly links: ReadonlyArray<SharedLink>;
 }
 
-const NOTHING_ASKED: Asked = { newer: null, busy: null, failed: null };
+const NOTHING_SHOWN: Shown = { installed: null, links: [] };
 
-const installedOf = (kept: Kept | null, asked: Asked): InstalledPage | null =>
-  kept === null
-    ? null
-    : {
-        version: kept.version,
-        installedAt: kept.installedAt,
-        newer: asked.newer === kept.version ? null : asked.newer,
-        busy: asked.busy,
-        failed: asked.failed,
-      };
+const sameShown = (one: Shown, other: Shown) =>
+  JSON.stringify(one) === JSON.stringify(other);
 
 export const framesLayer = Layer.effect(
   Frames,
@@ -61,11 +53,10 @@ export const framesLayer = Layer.effect(
     const phone = yield* Phone;
     const pages = yield* Pages;
     const local = yield* pages.local;
-    const line = {
-      agents: yield* Agents,
-      cloud: yield* Cloud,
-      targets: new Map<string, string>(),
-    };
+    const line = { agents: yield* Agents, cloud: yield* Cloud };
+    const shown = yield* SubscriptionRef.make<ReadonlyMap<string, Shown>>(
+      new Map(),
+    );
     const bus = yield* PubSub.unbounded<{
       readonly at: FrameAt;
       readonly event: FrameEvent;
@@ -74,6 +65,27 @@ export const framesLayer = Layer.effect(
 
     const emit = (at: FrameAt, event: FrameEvent) =>
       PubSub.publish(bus, { at, event });
+
+    const shownAt = (at: FrameAt) =>
+      SubscriptionRef.changes(shown).pipe(
+        Stream.map((all) => all.get(keyOf(at)) ?? NOTHING_SHOWN),
+        Stream.changesWith(sameShown),
+      );
+
+    const showing =
+      <K extends keyof Shown>(field: K) =>
+      (at: FrameAt, values: Stream.Stream<Shown[K]>) => {
+        const put = (value: Shown[K]) =>
+          SubscriptionRef.update(shown, (all) =>
+            new Map(all).set(keyOf(at), {
+              ...(all.get(keyOf(at)) ?? NOTHING_SHOWN),
+              [field]: value,
+            }),
+          );
+        return Stream.runForEach(values, put).pipe(
+          Effect.ensuring(put(NOTHING_SHOWN[field])),
+        );
+      };
 
     const closeAll = Effect.forEach(
       Array.from(scopes.values()),
@@ -95,59 +107,33 @@ export const framesLayer = Layer.effect(
         }
         const scope = yield* Scope.make();
         scopes.set(key, scope);
-        const asked = yield* SubscriptionRef.make(NOTHING_ASKED);
         const page = pages.page(at.plugin);
-        const ask = <A, E>(
-          busy: NonNullable<Asked['busy']>,
-          work: Effect.Effect<A, E>,
-          done: (value: A) => Asked,
-          whyOf: (error: E) => string,
-        ) =>
-          Effect.gen(function* () {
-            if ((yield* SubscriptionRef.get(asked)).busy !== null)
-              return yield* new HostRefused({ why: 'It is busy already.' });
-            yield* SubscriptionRef.update(asked, (now) => ({
-              ...now,
-              busy,
-              failed: null,
-            }));
-            const exit = yield* Effect.exit(work);
-            if (Exit.isSuccess(exit)) {
-              yield* SubscriptionRef.set(asked, done(exit.value));
-              return exit.value;
-            }
-            const failure = Exit.findErrorOption(exit);
-            const why = Option.isSome(failure)
-              ? whyOf(failure.value)
-              : 'It stopped.';
-            yield* SubscriptionRef.update(asked, (now) => ({
-              ...now,
-              busy: null,
-              failed: why,
-            }));
-            return yield* new HostRefused({ why });
-          });
+        const asking = (event: FrameEvent) =>
+          local
+            ? Effect.asVoid(emit(at, event))
+            : Effect.fail(
+                new HostRefused({ why: 'This app’s page is not kept here.' }),
+              );
         const handlers = HostRpc.toLayer({
           ...agentHandlers(line, at),
           Watch: () =>
             Stream.zipLatestAll(
               spaceStream(frame),
               phone.state(at),
-              local ? pages.kept(at.plugin) : Stream.make(null),
-              SubscriptionRef.changes(asked),
+              shownAt(at),
             ).pipe(
-              Stream.map(([space, state, kept, now]): HostState => ({
+              Stream.map(([space, state, now]): HostState => ({
                 insets: space.insets,
                 screen: space.screen,
                 offers: state.offers,
                 downloads: state.downloads,
-                links: state.links,
+                links: now.links,
                 account: at.account,
                 ...(local
                   ? {
                       page,
                       calls: 'relay' as const,
-                      installed: installedOf(kept, now),
+                      installed: now.installed,
                     }
                   : {}),
               })),
@@ -162,25 +148,18 @@ export const framesLayer = Layer.effect(
           Download: (input) => phone.download(at, input),
           ReadDownload: (input) => phone.readDownload(at, input),
           RemoveDownload: ({ id }) => phone.removeDownload(at, id),
-          TakeLink: ({ id }) => phone.takeLink(at, id),
+          TakeLink: ({ id }) =>
+            Effect.gen(function* () {
+              const now = (yield* SubscriptionRef.get(shown)).get(keyOf(at));
+              if (!(now?.links ?? []).some((link) => link.id === id))
+                return yield* new HostRefused({
+                  why: 'This link was not given to this app',
+                });
+              yield* emit(at, { _tag: 'LinkTaken', id });
+            }),
           Fetch: (fetched) => pages.relay(at, fetched),
-          CheckForUpdate: () =>
-            ask(
-              'checking',
-              pages.check(at),
-              (newer) => ({ ...NOTHING_ASKED, newer }),
-              ({ why }) => why,
-            ).pipe(Effect.asVoid),
-          UpdateNow: () =>
-            ask(
-              'updating',
-              pages.update(at),
-              () => NOTHING_ASKED,
-              ({ why }) => why,
-            ).pipe(
-              Effect.flatMap(({ url }) => emit(at, { _tag: 'Updated', url })),
-              Effect.asVoid,
-            ),
+          CheckForUpdate: () => asking({ _tag: 'CheckAsked' }),
+          UpdateNow: () => asking({ _tag: 'UpdateAsked' }),
         });
         yield* Layer.buildWithScope(
           portServer(HostRpc, port).pipe(Layer.provide(handlers)),
@@ -230,6 +209,8 @@ export const framesLayer = Layer.effect(
           Stream.filter((each) => sameAt(each.at, at)),
           Stream.map(({ event }) => event),
         ),
+      showInstalled: showing('installed'),
+      showLinks: showing('links'),
     });
   }),
 );

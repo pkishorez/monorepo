@@ -1,5 +1,6 @@
-import { Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { Query, QueryCache } from '@kestack/kabuki/query';
 import {
   Effort,
   KeyInfo,
@@ -8,26 +9,67 @@ import {
   Provider,
   ProviderState,
 } from '@kestack/connect-protocol/agent';
-import { Agents } from '../../../../../../../../../../../services/agents/contract/index.ts';
+import {
+  Agents,
+  type Away,
+  type ComputerAt,
+} from '../../../../../../../../../../../services/agents/contract/index.ts';
 import {
   Computer,
   Plugin,
 } from '../../../../../../../../logic/shared/index.ts';
 
-export const Setup = Schema.Struct({
-  providers: Schema.Array(ProviderState),
-  models: Schema.Array(ModelChoice),
-  keys: Schema.Array(KeyInfo),
+export const Unreached = Schema.TaggedStruct('Unreached', {
+  why: Schema.String,
+  tooOld: Schema.Boolean,
 });
-export type Setup = typeof Setup.Type;
+export type Unreached = typeof Unreached.Type;
 
-export const Reading = Schema.Union([
-  Schema.TaggedStruct('Loading', {}),
-  Schema.TaggedStruct('TooOld', {}),
-  Schema.TaggedStruct('Unreachable', { why: Schema.String }),
-  Schema.TaggedStruct('Ready', Setup.fields),
-]);
-export type Reading = typeof Reading.Type;
+const At = Schema.Struct({ account: Schema.String, computer: Schema.String });
+
+export const computerTag = ({ account, computer }: ComputerAt) =>
+  `computer:${account}/${computer}`;
+
+const unreached = (away: Away): Unreached => ({
+  _tag: 'Unreached',
+  why: away.why,
+  tooOld: away.tooOld,
+});
+
+const asked = <A>(
+  part: string,
+  success: Schema.Codec<A, unknown, never, never>,
+  ask: (agents: Agents['Service'], at: ComputerAt) => Effect.Effect<A, Away>,
+) =>
+  Query.make(`ComputerPage.${part}`, {
+    args: At,
+    success,
+    error: Unreached,
+    run: (at) =>
+      Effect.flatMap(Agents, (agents) => ask(agents, at)).pipe(
+        Effect.mapError(unreached),
+      ),
+    staleTime: 30_000,
+    gcTime: 30 * 60_000,
+    tags: (at) => [computerTag(at), `${computerTag(at)}/${part}`],
+    persist: true,
+  });
+
+export const AskedProviders = asked(
+  'providers',
+  Schema.Array(ProviderState),
+  (agents, at) => agents.providers(at),
+);
+
+export const AskedModels = asked(
+  'models',
+  Schema.Array(ModelChoice),
+  (agents, at) => agents.models(at),
+);
+
+export const AskedKeys = asked('keys', Schema.Array(KeyInfo), (agents, at) =>
+  agents.keys(at),
+);
 
 export const Slip = Schema.Struct({
   attempt: Schema.String,
@@ -37,8 +79,8 @@ export type Slip = typeof Slip.Type;
 
 export const ComputerPageShape = Actor.define('ComputerPage', {
   description:
-    'One Computer’s own page, read live from it and never kept in Cloud: its AI agents and whether each is signed in, the models apps may use in order, the keys it holds, and the apps it runs',
-  requires: [Agents],
+    'One Computer’s own page, read from it through the Query cache, shown at once from what it said last and asked again behind it, never kept in Cloud: its AI agents and whether each is signed in, the models apps may use in order, the keys it holds, and the apps it runs',
+  requires: [Agents, QueryCache],
   input: Schema.Struct({ account: Schema.String, computer: Schema.String }),
   props: {
     computer: Schema.NullOr(Computer),
@@ -47,20 +89,21 @@ export const ComputerPageShape = Actor.define('ComputerPage', {
   model: {
     account: Schema.String,
     computer: Schema.String,
-    reading: Reading,
     busy: Schema.Array(Schema.String),
     failed: Schema.NullOr(Slip),
     found: Schema.Boolean,
   },
+  data: {
+    providers: AskedProviders.result,
+    models: AskedModels.result,
+    keys: AskedKeys.result,
+  },
   message: {
-    Loaded: Setup.fields,
-    LoadFailed: { why: Schema.String, tooOld: Schema.Boolean },
-    Written: { what: Schema.String, setup: Setup },
+    Written: { what: Schema.String },
     WriteFailed: {
       what: Schema.String,
       attempt: Schema.String,
       why: Schema.String,
-      tooOld: Schema.Boolean,
     },
     Retried: Schema.Struct({}).annotate({
       description:

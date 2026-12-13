@@ -24,6 +24,7 @@ export {
   pendingOf,
   PLUGIN_TAB,
   pluginTabsOf,
+  sharedOf,
   shownOf,
   soleHandOf,
   soleHandsOf,

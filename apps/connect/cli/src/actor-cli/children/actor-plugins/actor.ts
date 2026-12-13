@@ -6,6 +6,10 @@ import {
   pluginInputOf,
   pluginKeys,
   PluginsShape,
+  recoveringUpdates,
+  recoveringWorkers,
+  runningUpdates,
+  runningWorkers,
   saidOf,
   updates,
   workers,
@@ -15,6 +19,10 @@ export const Plugins = PluginsShape.build({
   init,
   on: updates,
   workers,
+  states: {
+    Recovering: { on: recoveringUpdates, workers: recoveringWorkers },
+    Running: { on: runningUpdates, workers: runningWorkers },
+  },
   children: {
     plugins: Actor.child(Plugin, {
       each: ({ model }) => pluginKeys(model),

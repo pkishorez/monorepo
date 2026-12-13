@@ -1,0 +1,69 @@
+import { Context, Data, type Effect, type Stream } from 'effect';
+import type { Stopped } from '@kestack/kabuki';
+import type {
+  Attention,
+  ChatEvent,
+  ChatNotFound,
+  ChatRefused,
+  ModelChoice,
+} from '@kestack/connect-protocol/agent';
+
+export class NotLive extends Data.TaggedError('NotLive')<{
+  readonly why: string;
+}> {}
+
+export class Live extends Context.Service<
+  Live,
+  {
+    readonly chats: Effect.Effect<LiveChats, NotLive>;
+    readonly changes: Stream.Stream<unknown>;
+    readonly reach: (running: Running) => Effect.Effect<void>;
+  }
+>()('Cli/service/Live') {}
+
+export interface Running {
+  readonly chats: () => LiveChats | undefined;
+  readonly changes: Stream.Stream<unknown>;
+}
+
+type Refused = ChatNotFound | ChatRefused | Stopped;
+
+export interface LiveChats {
+  readonly model: { readonly attention: Readonly<Record<string, Attention>> };
+  readonly operations: {
+    readonly start: (args: {
+      readonly plugin: string;
+      readonly target: string;
+      readonly model: ModelChoice;
+      readonly skill: string | null;
+    }) => Effect.Effect<{ readonly chat: string }, ChatRefused | Stopped>;
+    readonly wake: (args: {
+      readonly plugin: string;
+      readonly chat: string;
+    }) => Effect.Effect<void, Stopped>;
+  };
+  child(slot: 'chats', key: string): LiveChat | undefined;
+}
+
+export interface LiveChat {
+  readonly operations: {
+    readonly prompt: (args: {
+      readonly text: string;
+      readonly model?: ModelChoice;
+      readonly credential?: string;
+    }) => Effect.Effect<
+      { readonly from: number; readonly before: number },
+      Refused
+    >;
+    readonly answer: (args: {
+      readonly approval: string;
+      readonly approve: boolean;
+      readonly credential?: string;
+    }) => Effect.Effect<void, Refused>;
+    readonly cancel: () => Effect.Effect<void, Refused>;
+    readonly follow: (args: {
+      readonly from: number;
+      readonly ends: number | null;
+    }) => Stream.Stream<ChatEvent, Refused>;
+  };
+}

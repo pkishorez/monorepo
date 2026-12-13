@@ -86,10 +86,15 @@ const drive = Effect.gen(function* () {
   const session = yield* KabukiSession;
   const treeNow = () =>
     Effect.map(session.step({}), (stepped) => tree(stepped.tree));
-  const until = (expected: Record<string, string>) =>
-    treeNow().pipe(
+  const sorted = (given: Record<string, string>) =>
+    JSON.stringify(
+      Object.entries(given).sort(([a], [b]) => a.localeCompare(b)),
+    );
+  const until = (asked: Record<string, string>) => {
+    const expected = { Agents: 'Ready', ...asked };
+    return treeNow().pipe(
       Effect.repeat({
-        until: (now) => JSON.stringify(now) === JSON.stringify(expected),
+        until: (now) => sorted(now) === sorted(expected),
         schedule: Schedule.spaced('20 millis'),
       }),
       Effect.timeoutOrElse({
@@ -104,6 +109,7 @@ const drive = Effect.gen(function* () {
           ),
       }),
     );
+  };
   const run = (fake: string, control: string, payload: object = {}) =>
     session.control({ fake, control, payload });
   const fakeState = (name: string) =>
@@ -131,11 +137,11 @@ const drive = Effect.gen(function* () {
 const signedIn = (plugins: Record<string, string>) => ({
   Cli: 'SignedIn',
   Tunnel: 'Active',
-  Plugins: 'Single',
+  Plugins: 'Running',
   ...Object.fromEntries(
     Object.entries(plugins).map(([key, state]) => [`Plugin ${key}`, state]),
   ),
-  Chats: 'Single',
+  Chats: 'Ready',
 });
 
 describe('the Cli in DevTools, on its Fakes', () => {
@@ -236,7 +242,7 @@ describe('the Cli in DevTools, on its Fakes', () => {
           yield* Effect.sleep('300 millis');
           yield* until(signedIn({ [short('notes', 2)]: 'Ready' }));
 
-          yield* run('store', 'ForceUpdate', { plugin: 'notes' });
+          yield* run('control', 'ForceUpdate', { plugin: 'notes' });
           yield* until(signedIn({ [short('notes', 3)]: 'Ready' }));
           expect((yield* fakeState('store'))?.['forced']).toEqual([]);
 

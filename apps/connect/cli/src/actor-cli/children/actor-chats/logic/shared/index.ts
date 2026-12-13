@@ -1,8 +1,9 @@
 export { ChatsShape } from './shape.js';
 export {
+  attentionOf,
   chatInputOf,
   chatKeys,
-  liveKeyOf,
-  liveOfChild,
+  isAwake,
+  keyOf,
   localOf,
 } from './selectors.js';

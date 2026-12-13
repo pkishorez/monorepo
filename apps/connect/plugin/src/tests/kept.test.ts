@@ -1,4 +1,12 @@
-import { Context, Effect, Layer, Stream, SubscriptionRef } from 'effect';
+import {
+  Context,
+  Effect,
+  Exit,
+  Layer,
+  Scope,
+  Stream,
+  SubscriptionRef,
+} from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   HostRefused,
@@ -6,14 +14,21 @@ import {
 } from '@kestack/connect-protocol/frame';
 import { Host, type HostService } from '../ui/services/host/contract/index.ts';
 import { fakeHost } from '../ui/services/host/fake/index.ts';
-import { keeperAt, type KeptFile } from '../ui/store/tree/kept/kept.ts';
+import { keeperAt as scopedKeeperAt } from '../ui/store/tree/kept/kept.ts';
 import {
   fileOf,
+  type KeptFile,
   PIECE,
+  type Place,
   readKept,
   resumeAt,
-} from '../ui/store/tree/kept/records.ts';
-import type { Writer } from '../ui/store/tree/kept/writer.ts';
+  type Writer,
+} from '../ui/store/tree/kept/shared/index.ts';
+
+const keeperAt = (place: Place) =>
+  Effect.runSync(
+    Scope.provide(Effect.runSync(Scope.make()))(scopedKeeperAt(place)),
+  );
 
 const taken = (bytes: Uint8Array) =>
   structuredClone(bytes, { transfer: [bytes.buffer] });
@@ -550,5 +565,78 @@ describe('keeping a file on this device', () => {
     expect(linked).toBe(0);
     expect(phone.called).toContain('Read');
     expect(phone.called).not.toContain('Download');
+  });
+
+  it('stops writing once the account it belongs to is closed', async () => {
+    const at = disk();
+    let go: () => void = () => undefined;
+    const scope = Effect.runSync(Scope.make());
+    const keeper = Effect.runSync(
+      Scope.provide(scope)(
+        scopedKeeperAt({
+          computer: 'c1',
+          folder: ['x'],
+          directory: async () => at.folder,
+          writer: () => at.writer,
+          host: () => null,
+          fetch: async () =>
+            new Response(
+              new ReadableStream<Uint8Array>({
+                start: (control) => {
+                  control.enqueue(new Uint8Array(PIECE).fill(7));
+                  go = () => {
+                    control.enqueue(new Uint8Array(PIECE).fill(7));
+                    control.close();
+                  };
+                },
+              }),
+            ),
+        }),
+      ),
+    );
+    await Effect.runPromise(
+      keeper.keep({ key: 'talk', title: 'Talk', path: 'videos/talk.mp4' }),
+    );
+    while (at.files.get('talk.mp4')?.byteLength !== PIECE)
+      await new Promise((done) => setTimeout(done, 1));
+    await Effect.runPromise(Scope.close(scope, Exit.void));
+    go();
+    await new Promise((done) => setTimeout(done, 20));
+    expect(at.files.get('talk.mp4')?.byteLength).toBe(PIECE);
+    expect(at.files.has('talk.json')).toBe(false);
+    expect(at.files.has('talk.keeping.json')).toBe(true);
+  });
+
+  it('keeps once when asked twice at the same time, and fails a keep asked after its account closed', async () => {
+    const at = disk();
+    let fetched = 0;
+    const scope = Effect.runSync(Scope.make());
+    const keeper = Effect.runSync(
+      Scope.provide(scope)(
+        scopedKeeperAt({
+          computer: 'c1',
+          folder: ['x'],
+          directory: async () => at.folder,
+          writer: () => at.writer,
+          host: () => null,
+          fetch: async () => {
+            fetched += 1;
+            return new Response(bytes(10));
+          },
+        }),
+      ),
+    );
+    const file = { key: 'talk', title: 'Talk', path: 'videos/talk.mp4' };
+    await Effect.runPromise(
+      Effect.all([keeper.keep(file), keeper.keep(file)], {
+        concurrency: 'unbounded',
+      }),
+    );
+    expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
+    expect(fetched).toBeLessThanOrEqual(2);
+    expect(at.files.get('talk.mp4')).toEqual(bytes(10));
+    await Effect.runPromise(Scope.close(scope, Exit.void));
+    const failed = await Effect.runPromise(Effect.flip(keeper.keep(file)));
+    expect(failed._tag).toBe('KeepFailed');
   });
 });

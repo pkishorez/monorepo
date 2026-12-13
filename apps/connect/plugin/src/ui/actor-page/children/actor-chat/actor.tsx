@@ -3,8 +3,13 @@ import type { AnyAction } from '../../../../shared/index.js';
 import type { AnyCard } from '../../../shared/index.js';
 import {
   ChatShape,
+  closingUpdates,
+  closingWorkers,
   init,
   type Loaders,
+  refusedUpdates,
+  sendingUpdates,
+  startingUpdates,
   updates,
   workersOf,
 } from './logic/index.js';
@@ -26,6 +31,12 @@ export const chatOf = (options: {
     init,
     on: updates,
     workers: workersOf(loaders),
+    states: {
+      Starting: { on: startingUpdates },
+      Sending: { on: sendingUpdates },
+      Refused: { on: refusedUpdates },
+      Closing: { on: closingUpdates, workers: closingWorkers },
+    },
   });
   const ChatView = View.make(Chat, (self) => (
     <Body {...self} cards={cards} inputOf={inputOf} />

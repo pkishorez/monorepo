@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Effect, Layer } from 'effect';
 import { connect, KabukiDevtools } from '@kestack/devtools-kabuki/app';
 import type { KabukiDevtoolsProps } from '@kestack/devtools-kabuki/app';
+import { QueryStore } from '@kestack/kabuki/query';
 import { Start } from '@kestack/kabuki/start';
 import { document } from '@kestack/web-platform/app/document';
 import { DeviceView, router, Theme } from './hub/actor-device/index.ts';
@@ -46,6 +47,9 @@ export default Start.app({
     ),
   }),
   layer,
+  queryCache: {
+    store: fakeWorld ? QueryStore.memory() : QueryStore.indexedDb('connect'),
+  },
   attach: import.meta.env.DEV
     ? [connect(fakeWorld ? { world: fakeWorld } : {})]
     : [],

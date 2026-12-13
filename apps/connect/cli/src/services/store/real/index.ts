@@ -20,10 +20,22 @@ export { keConnectTable } from './table.js';
 
 const BUSY_TIMEOUT = 5_000;
 
+const FORCE_RETRIES = 10;
+
+const whyOf = (cause: unknown) =>
+  cause instanceof Error && cause.message !== ''
+    ? cause.message
+    : typeof cause === 'object' &&
+        cause !== null &&
+        'reason' in cause &&
+        typeof cause.reason === 'object' &&
+        cause.reason !== null &&
+        '_tag' in cause.reason
+      ? String(cause.reason._tag)
+      : String(cause);
+
 const failed = (what: string) => (cause: unknown) =>
-  new StoreFailed({
-    message: `${what}: ${cause instanceof Error ? cause.message : String(cause)}`,
-  });
+  new StoreFailed({ message: `${what}: ${whyOf(cause)}` });
 
 const ownFile = (db: string) =>
   Effect.try({
@@ -94,18 +106,27 @@ export const layer = (
         Effect.provide(table),
         Effect.mapError(failed('The forced updates cannot be read')),
       );
-      const keepForced = (
-        change: (plugins: ReadonlyArray<string>) => ReadonlyArray<string>,
-      ) =>
-        Effect.flatMap(forced, (plugins) =>
-          keConnectTable.entities.forced
-            .set({ plugins: [...change(plugins)] })
-            .pipe(
-              Effect.provide(table),
-              Effect.asVoid,
-              Effect.mapError(failed('The forced updates cannot be kept')),
-            ),
-        );
+      const keepForced = (plugins: ReadonlyArray<string>) =>
+        keConnectTable.entities.forced
+          .set({ plugins: [...plugins] })
+          .pipe(
+            Effect.provide(table),
+            Effect.asVoid,
+            Effect.mapError(failed('The forced updates cannot be kept')),
+          );
+      const force = (plugin: string) =>
+        keConnectTable.entities.forced
+          .getAndUpdate(
+            ({ plugins }) => ({
+              plugins: [...plugins.filter((each) => each !== plugin), plugin],
+            }),
+            { retries: FORCE_RETRIES },
+          )
+          .pipe(
+            Effect.provide(table),
+            Effect.asVoid,
+            Effect.mapError(failed('The forced updates cannot be kept')),
+          );
       const single = <A>(
         what: string,
         read: Effect.Effect<A, unknown, never>,
@@ -192,13 +213,8 @@ export const layer = (
               Effect.mapError(failed('The Auth Worker cannot be kept')),
             ),
         forced,
-        force: (plugin) =>
-          keepForced((plugins) => [
-            ...plugins.filter((each) => each !== plugin),
-            plugin,
-          ]),
-        unforce: (plugin) =>
-          keepForced((plugins) => plugins.filter((each) => each !== plugin)),
+        force,
+        keepForced,
         signInTable,
       });
     }),

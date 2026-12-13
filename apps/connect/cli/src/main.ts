@@ -12,6 +12,7 @@ import { layer as computerLayer } from './services/computer/real/index.js';
 import { layer as doorLayer } from './services/door/real/index.js';
 import { layer as downloadsLayer } from './services/downloads/real/index.js';
 import { layer as heartbeatLayer } from './services/heartbeat/real/index.js';
+import { layer as liveLayer } from './services/live/real/index.js';
 import { layer as hubLayer } from './services/hub/real/index.js';
 import { layer as locksLayer } from './services/locks/real/index.js';
 import { layer as releasesLayer } from './services/releases/real/index.js';
@@ -53,6 +54,7 @@ const agentLayer = (own: ComputerFolders, cloud: string) =>
     chatsLayer({ plugins: own.plugins }),
     doorLayer,
     targetLayer({ cloud }),
+    liveLayer,
   ).pipe(
     Layer.provideMerge(secretsLayer({ db: join(own.home, 'secrets.db') })),
   );

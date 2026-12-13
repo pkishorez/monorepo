@@ -1,6 +1,11 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { type Seen, Versions } from '../contract/index.ts';
+import {
+  type Build,
+  HubRefused,
+  type Seen,
+  Versions,
+} from '../contract/index.ts';
 
 const COMMITS = [
   '5e0c7a91d2b34f68a1c9e0f2b3d4a5c6e7f80912',
@@ -19,11 +24,42 @@ type FakeBuild = typeof FakeBuild.Type;
 
 const Cloud = Schema.Literals(['answering', 'slow', 'unreachable']);
 
+const Install = Schema.Literals(['works', 'slow', 'fails']);
+
+const SeenBuild = Schema.Struct({
+  id: Schema.NullOr(Schema.String),
+  commit: Schema.NullOr(Schema.String),
+  at: Schema.NullOr(Schema.String),
+});
+
+const FakeSeen = Schema.Struct({
+  running: SeenBuild,
+  live: Schema.NullOr(SeenBuild),
+  update: Schema.Literals([
+    'Unsupported',
+    'Installing',
+    'Ready',
+    'UpdateReady',
+    'Updating',
+  ]),
+});
+
+const PhoneHub = Schema.Struct({
+  running: Schema.String,
+  live: Schema.String,
+  install: Install,
+  away: Schema.Boolean,
+  used: Schema.NullOr(Schema.String),
+  shown: Schema.NullOr(FakeSeen),
+});
+type PhoneHub = typeof PhoneHub.Type;
+
 const VersionsFakeState = Schema.Struct({
   running: FakeBuild,
   live: FakeBuild,
   update: Schema.Literals(['Ready', 'UpdateReady', 'Updating']),
   cloud: Cloud,
+  hub: Schema.NullOr(PhoneHub),
 });
 type VersionsFakeState = typeof VersionsFakeState.Type;
 
@@ -55,10 +91,54 @@ const seenOf = ({ running, live, update, cloud }: VersionsFakeState): Seen => ({
 const sameSeen = (one: Seen, other: Seen) =>
   JSON.stringify(one) === JSON.stringify(other);
 
+const FIRST_HUB = 'hub-1';
+
+const hubBuild = (version: string): Build => ({
+  id: version,
+  commit: version,
+  at: null,
+});
+
+const nextHub = (version: string) =>
+  `hub-${Number(version.slice('hub-'.length)) + 1}`;
+
+const onPhoneHub = (
+  state: SubscriptionRef.SubscriptionRef<VersionsFakeState>,
+  change: (hub: PhoneHub) => PhoneHub,
+) =>
+  SubscriptionRef.updateEffect(state, (now) =>
+    now.hub === null
+      ? Effect.fail('The Hub does not run in the phone app.')
+      : Effect.succeed({ ...now, hub: change(now.hub) }),
+  );
+
+const hubWhen = (
+  state: SubscriptionRef.SubscriptionRef<VersionsFakeState>,
+  holds: (hub: PhoneHub) => boolean,
+) =>
+  Stream.runHead(
+    Stream.filter(
+      SubscriptionRef.changes(state),
+      ({ hub }) => hub !== null && holds(hub),
+    ),
+  ).pipe(
+    Effect.flatMap((found) =>
+      found._tag === 'Some' && found.value.hub !== null
+        ? Effect.succeed(found.value.hub)
+        : Effect.never,
+    ),
+  );
+
 export const versions = Fake.make({
   name: 'versions',
   state: VersionsFakeState,
-  initial: { running: first, live: first, update: 'Ready', cloud: 'answering' },
+  initial: {
+    running: first,
+    live: first,
+    update: 'Ready',
+    cloud: 'answering',
+    hub: null,
+  },
   controls: {
     PutOutNewerBuild: Fake.control(
       VersionsFakeState,
@@ -137,6 +217,50 @@ export const versions = Fake.make({
       ({ cloud }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, cloud })),
     ),
+    RunHubOnPhone: Fake.control(
+      VersionsFakeState,
+      Schema.Struct({}).annotate({
+        description:
+          'The Hub runs in Connect’s phone app, from a copy the phone keeps, so it downloads each newer Hub and moves into it itself.',
+      }),
+      (_, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          hub: {
+            running: FIRST_HUB,
+            live: FIRST_HUB,
+            install: 'works' as const,
+            away: false,
+            used: null,
+            shown: null,
+          },
+        })),
+    ),
+    ServeNewerHub: Fake.control(
+      VersionsFakeState,
+      Schema.Struct({}).annotate({
+        description:
+          'A deploy serves a newer Hub than the one the phone app runs.',
+      }),
+      (_, state) =>
+        onPhoneHub(state, (hub) => ({ ...hub, live: nextHub(hub.live) })),
+    ),
+    SetHubInstall: Fake.control(
+      VersionsFakeState,
+      Schema.Struct({ install: Install }).annotate({
+        description:
+          'How the phone downloads a newer Hub: works at once, slow until set to works, or fails as with no network.',
+      }),
+      ({ install }, state) => onPhoneHub(state, (hub) => ({ ...hub, install })),
+    ),
+    PutAppAway: Fake.control(
+      VersionsFakeState,
+      Schema.Struct({}).annotate({
+        description:
+          'The phone app goes to the background, where the Hub may move into a newer one unseen.',
+      }),
+      (_, state) => onPhoneHub(state, (hub) => ({ ...hub, away: true })),
+    ),
   },
   layer: (state) =>
     Layer.succeed(
@@ -144,9 +268,47 @@ export const versions = Fake.make({
       Versions.of({
         seen: SubscriptionRef.changes(state).pipe(
           Stream.filter(({ cloud }) => cloud !== 'slow'),
-          Stream.map(seenOf),
+          Stream.map((now) => now.hub?.shown ?? seenOf(now)),
           Stream.changesWith(sameSeen),
         ),
+        onPhone: Effect.map(
+          SubscriptionRef.get(state),
+          ({ hub }) => hub !== null,
+        ),
+        pace: {
+          firstCheckAfter: 0,
+          checkEvery: '1 minute',
+          installWithin: '1 second',
+        },
+        running: Effect.map(SubscriptionRef.get(state), ({ hub }) =>
+          hubBuild(hub?.running ?? FIRST_HUB),
+        ),
+        live: Effect.map(SubscriptionRef.get(state), ({ hub, cloud }) =>
+          hub === null || cloud === 'unreachable' ? null : hubBuild(hub.live),
+        ),
+        install: Effect.flatMap(
+          hubWhen(state, ({ install }) => install !== 'slow'),
+          (hub) =>
+            hub.install === 'fails'
+              ? Effect.fail(
+                  new HubRefused({
+                    why: 'Couldn’t download the Hub: the phone is offline.',
+                  }),
+                )
+              : Effect.succeed(hubBuild(hub.live)),
+        ),
+        hidden: Effect.asVoid(hubWhen(state, ({ away }) => away)),
+        useHub: Effect.asVoid(
+          onPhoneHub(state, (hub) => ({ ...hub, used: hub.live })).pipe(
+            Effect.orDie,
+          ),
+        ),
+        show: (seen) =>
+          Stream.runForEach(seen, (shown) =>
+            SubscriptionRef.update(state, (now) =>
+              now.hub === null ? now : { ...now, hub: { ...now.hub, shown } },
+            ),
+          ),
       }),
     ),
 });

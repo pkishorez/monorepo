@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
 import { type Transport, Transports } from '@kestack/connect-plugin/ui';
 import { TodosPlugin } from '../../../plugin.ts';
-import server from '../../../server.ts';
+import server from '../../../server/index.ts';
 import { cards } from '../index.ts';
 
 let scope = Effect.runSync(Scope.make());

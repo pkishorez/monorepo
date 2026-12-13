@@ -1,13 +1,9 @@
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname } from 'node:path';
-import { Duration, Effect } from 'effect';
+import { Duration, Effect, Semaphore } from 'effect';
 import type { Runner as Kind } from '@kestack/connect-protocol/heartbeat';
-import {
-  type PluginRunner,
-  type Running,
-  StartFailed,
-} from '../contract/index.js';
+import { type PluginRunner, StartFailed } from '../contract/index.js';
 import { dockerRunner } from './docker/runner.js';
 import { processRunner } from './process/runner.js';
 
@@ -18,31 +14,39 @@ const RUNNERS: Record<Kind, (cloud: string) => PluginRunner> = {
 
 const GONE = Duration.seconds(30);
 
-const running = new Map<string, Running>();
+const folders = () => {
+  const folderLocks = new Map<string, Semaphore.Semaphore>();
+  return (data: string) => {
+    const found = folderLocks.get(data);
+    if (found !== undefined) return found;
+    const made = Semaphore.makeUnsafe(1);
+    folderLocks.set(data, made);
+    return made;
+  };
+};
 
-const previousGone = (data: string) =>
-  Effect.suspend(() => {
-    const previous = running.get(data);
-    return previous === undefined
-      ? Effect.succeed(true)
-      : previous.exited.pipe(
-          Effect.as(true),
-          Effect.timeoutOrElse({
-            duration: GONE,
-            orElse: () => Effect.succeed(false),
-          }),
-        );
-  });
+const ownFolder =
+  (folderOf: (data: string) => Semaphore.Semaphore) =>
+  (start: { readonly id: string; readonly data: string }) =>
+    Semaphore.takeScoped(folderOf(start.data), 1).pipe(
+      Effect.timeoutOrElse({
+        duration: GONE,
+        orElse: () =>
+          Effect.fail(
+            new StartFailed({ why: `The ${start.id} before it did not stop` }),
+          ),
+      }),
+    );
 
-const oneAtATime = (runner: PluginRunner): PluginRunner => ({
+const oneAtATime = (
+  runner: PluginRunner,
+  folderOf: (data: string) => Semaphore.Semaphore,
+): PluginRunner => ({
   available: runner.available,
   checks: runner.checks,
   start: (start) =>
     Effect.gen(function* () {
-      if (!(yield* previousGone(start.data)))
-        return yield* new StartFailed({
-          why: `The ${start.id} before it did not stop`,
-        });
+      yield* ownFolder(folderOf)(start);
       yield* Effect.try({
         try: () => {
           mkdirSync(start.data, { recursive: true, mode: 0o700 });
@@ -53,26 +57,15 @@ const oneAtATime = (runner: PluginRunner): PluginRunner => ({
             why: `Could not make ${start.data}: ${cause instanceof Error ? cause.message : String(cause)}`,
           }),
       });
-      const started = yield* runner.start(start);
-      running.set(start.data, started);
-      yield* Effect.forkDetach(
-        started.exited.pipe(
-          Effect.andThen(
-            Effect.sync(() => {
-              if (running.get(start.data) === started)
-                running.delete(start.data);
-            }),
-          ),
-        ),
-      );
-      return started;
+      return yield* runner.start(start);
     }),
 });
 
-export const runnerOf =
-  (cloud: string) =>
-  (kind: Kind): PluginRunner =>
-    oneAtATime(RUNNERS[kind](cloud));
+export const runnersOf = (cloud: string) => {
+  const folderOf = folders();
+  return (kind: Kind): PluginRunner =>
+    oneAtATime(RUNNERS[kind](cloud), folderOf);
+};
 
 export const freePort = Effect.callback<number, StartFailed>((resume) => {
   const probe = createServer();

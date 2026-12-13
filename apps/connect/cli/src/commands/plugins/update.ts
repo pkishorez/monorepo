@@ -2,6 +2,9 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Console, Effect, Schema } from 'effect';
 import { PluginName } from '@kestack/connect-protocol/package';
+import type { ComputerFolders } from '../../folders/index.js';
+import { hold } from '../../services/control/real/index.js';
+import { layer as locksLayer } from '../../services/locks/real/index.js';
 import { Store } from '../../services/store/contract/index.js';
 import { confirmed, foldersOf, type Wiring } from '../shared.js';
 
@@ -12,6 +15,32 @@ export interface UpdateFlags {
   readonly force: boolean;
   readonly yes: boolean;
 }
+
+const forced = (wiring: Wiring, own: ComputerFolders, plugin: string) =>
+  Effect.gen(function* () {
+    const held = yield* hold(own.sockets.control, own.name).pipe(
+      Effect.provide(locksLayer),
+      Effect.mapError((error) => new Error(error.message)),
+    );
+    if (held._tag === 'AlreadyRunning') {
+      yield* held.client.force({ plugin }).pipe(
+        Effect.catchTags({
+          ForceRefused: ({ why }) => Effect.fail(new Error(why)),
+          RpcClientError: (error) =>
+            Effect.fail(
+              new Error(
+                `${own.name} is running but did not answer: ${error.message}. Restart it with this CLI, then run this again`,
+              ),
+            ),
+        }),
+      );
+      return `Forced: ${own.name} takes ${plugin}'s newest Release within seconds`;
+    }
+    yield* Effect.flatMap(Store, (store) => store.force(plugin)).pipe(
+      Effect.provide(wiring.store(own)),
+    );
+    return `Forced: ${own.name} takes ${plugin}'s newest Release the next time it runs`;
+  }).pipe(Effect.scoped);
 
 export const update =
   (wiring: Wiring) => (plugin: string, flags: UpdateFlags) =>
@@ -37,11 +66,5 @@ export const update =
       );
       const sure = yield* confirmed(`Force ${plugin}'s update?`, flags.yes);
       if (!sure) return;
-      yield* Effect.flatMap(Store, (store) => store.force(plugin)).pipe(
-        Effect.provide(wiring.store(own)),
-        Effect.scoped,
-      );
-      yield* Console.log(
-        `Forced: ${own.name} takes ${plugin}'s newest Release the next time it looks, within seconds while it runs`,
-      );
+      yield* Console.log(yield* forced(wiring, own, plugin));
     });

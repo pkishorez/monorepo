@@ -25,6 +25,7 @@ import {
 } from '../../../services/computer/contract/index.js';
 import {
   type Answers,
+  type PluginsAnswers,
   Control,
 } from '../../../services/control/contract/index.js';
 import {
@@ -121,6 +122,7 @@ export const world = (options: WorldOptions = {}) => {
   const credentials = new Map<string, string>();
   let server: ServerOptions | null = null;
   let answers: Answers | null = null;
+  let pluginsAnswers: PluginsAnswers | null = null;
   let computerAt: string | null = null;
   let computerAnswers: ComputerAnswers | null = null;
   let host: HostAnswers | null = null;
@@ -169,11 +171,15 @@ export const world = (options: WorldOptions = {}) => {
     keepAuthWorker: () => Effect.void,
     forced: Effect.sync(() => [...forced]),
     force: (plugin) => Effect.sync(() => void forced.add(plugin)),
-    unforce: (plugin) => Effect.sync(() => void forced.delete(plugin)),
+    keepForced: (plugins) =>
+      Effect.sync(() => {
+        forced.clear();
+        for (const plugin of plugins) forced.add(plugin);
+      }),
     signInTable: Layer.empty as never,
-    agentsOn: Effect.succeed([]),
+    agentsOn: Effect.succeed(['claude']),
     keepAgentsOn: () => Effect.void,
-    models: Effect.succeed([]),
+    models: Effect.succeed([{ provider: 'claude', model: 'claude-small' }]),
     keepModels: () => Effect.void,
   });
 
@@ -195,6 +201,16 @@ export const world = (options: WorldOptions = {}) => {
         () =>
           Effect.sync(() => {
             answers = null;
+          }),
+      ),
+    answerPlugins: (given) =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          pluginsAnswers = given;
+        }),
+        () =>
+          Effect.sync(() => {
+            pluginsAnswers = null;
           }),
       ),
   });
@@ -446,7 +462,12 @@ export const world = (options: WorldOptions = {}) => {
     begun: () => [...begun],
     ran: (plugin: string) => ran.get(plugin) ?? null,
     forced: () => [...forced],
-    force: (plugin: string) => void forced.add(plugin),
+    force: (plugin: string) =>
+      Effect.suspend(() =>
+        pluginsAnswers === null
+          ? Effect.die(new Error('The Plugins are not answering'))
+          : pluginsAnswers.force(plugin),
+      ),
     running: () => [...running.keys()].sort(),
     server: () => server,
     answers: () => answers,

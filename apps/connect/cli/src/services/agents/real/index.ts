@@ -3,7 +3,9 @@ import {
   Effect,
   Exit,
   Layer,
+  Option,
   Redacted,
+  Ref,
   Scope,
   Semaphore,
 } from 'effect';
@@ -18,16 +20,13 @@ import type {
   ProviderState,
 } from '@kestack/connect-protocol/agent';
 import { Secrets } from '../../secrets/contract/index.js';
-import { Store } from '../../store/contract/index.js';
 import { AgentsRefused } from '@kestack/connect-protocol/agent';
-import { Agents } from '../contract/index.js';
-import { choicesOf, keptOf, offIn, onOf, PROVIDERS, twiceIn } from './setup.js';
+import { Agents, type SettingsAnswers } from '../contract/index.js';
+import { choicesOf, openRouterConfig, PROVIDERS } from './setup.js';
 
 const STATUS_WITHIN = Duration.seconds(20);
 
 export const OPENROUTER = 'openrouter';
-
-export const OPENROUTER_ENV = 'OPENROUTER_API_KEY';
 
 export const CODEX_ARGS = [
   'shell_tool',
@@ -73,6 +72,7 @@ export const foundOf = (
 
 const harnessOf = (
   provider: Provider,
+  openRouterKey: string | null,
 ): Effect.Effect<AgentService, never, Scope.Scope> => {
   switch (provider) {
     case 'claude':
@@ -88,7 +88,14 @@ const harnessOf = (
       ) as Effect.Effect<AgentService, never, Scope.Scope>;
     case 'opencode':
       return Effect.flatMap(
-        makeOpenCode({ defaults: 'none' }),
+        makeOpenCode({
+          defaults: 'none',
+          ...(openRouterKey === null
+            ? {}
+            : {
+                host: { config: { content: openRouterConfig(openRouterKey) } },
+              }),
+        }),
         makeAgent,
       ) as Effect.Effect<AgentService, never, Scope.Scope>;
     case 'antigravity':
@@ -109,8 +116,8 @@ interface Held {
 export const layer = Layer.effect(
   Agents,
   Effect.gen(function* () {
-    const store = yield* Store;
     const secrets = yield* Secrets;
+    const answering = yield* Ref.make(Option.none<SettingsAnswers>());
     const held = new Map<Provider, Held>();
     const lock = yield* Semaphore.make(1);
     yield* Effect.addFinalizer(() =>
@@ -118,9 +125,15 @@ export const layer = Layer.effect(
         Scope.close(scope, Exit.void),
       ),
     );
-    const on = Effect.map(store.agentsOn, onOf).pipe(
-      Effect.mapError(({ message }) => refused(message)),
+    const answers = Effect.flatMap(
+      Ref.get(answering),
+      Option.match({
+        onNone: () =>
+          Effect.fail(refused('The Agents settings are not loaded yet')),
+        onSome: Effect.succeed,
+      }),
     );
+    const settings = Effect.flatMap(answers, (given) => given.settings);
     const openRouterKey = secrets.get(OPENROUTER).pipe(
       Effect.map((value) => (value === null ? null : Redacted.value(value))),
       Effect.orElseSucceed(() => null),
@@ -135,12 +148,8 @@ export const layer = Layer.effect(
             held.delete(provider);
             yield* Scope.close(found.scope, Exit.void);
           }
-          if (provider === 'opencode') {
-            if (key === null) delete process.env[OPENROUTER_ENV];
-            else process.env[OPENROUTER_ENV] = key;
-          }
           const scope = yield* Scope.make();
-          const made = yield* harnessOf(provider).pipe(
+          const made = yield* harnessOf(provider, key).pipe(
             Scope.provide(scope),
             Effect.catchDefect((defect) =>
               Effect.andThen(
@@ -157,7 +166,7 @@ export const layer = Layer.effect(
           return made;
         }),
       );
-    const stateOf = (provider: Provider, turnedOn: ReadonlySet<string>) =>
+    const stateOf = (provider: Provider, turnedOn: ReadonlyArray<Provider>) =>
       agent(provider).pipe(
         Effect.flatMap((made) => made.status),
         Effect.map(foundOf),
@@ -168,48 +177,26 @@ export const layer = Layer.effect(
         Effect.orElseSucceed(() => UNKNOWN),
         Effect.map((found): ProviderState => ({
           provider,
-          on: turnedOn.has(provider),
+          on: turnedOn.includes(provider),
           found,
         })),
       );
     return Agents.of({
-      providers: Effect.flatMap(on, (turnedOn) =>
-        Effect.forEach(PROVIDERS, (provider) => stateOf(provider, turnedOn), {
+      providers: Effect.flatMap(settings, ({ on }) =>
+        Effect.forEach(PROVIDERS, (provider) => stateOf(provider, on), {
           concurrency: 'unbounded',
         }),
       ),
       setAgent: (provider, turnOn) =>
-        Effect.gen(function* () {
-          const now = yield* on;
-          if (turnOn) now.add(provider);
-          else now.delete(provider);
-          yield* store
-            .keepAgentsOn(PROVIDERS.filter((each) => now.has(each)))
-            .pipe(Effect.mapError(({ message }) => refused(message)));
-        }),
-      models: Effect.gen(function* () {
-        const turnedOn = yield* on;
-        const kept = yield* store.models.pipe(
-          Effect.mapError(({ message }) => refused(message)),
-        );
-        return choicesOf(kept, turnedOn);
-      }),
+        Effect.flatMap(answers, (given) => given.setAgent(provider, turnOn)),
+      models: Effect.map(settings, choicesOf),
       setModels: (models) =>
-        Effect.gen(function* () {
-          const turnedOn = yield* on;
-          const off = offIn(models, turnedOn);
-          if (off.length > 0)
-            return yield* refused(
-              `Turn ${off[0]!.provider} on before adding ${off[0]!.model}`,
-            );
-          const twice = twiceIn(models);
-          if (twice.length > 0)
-            return yield* refused(`${twice[0]!.model} is listed twice`);
-          yield* store
-            .keepModels(keptOf(models))
-            .pipe(Effect.mapError(({ message }) => refused(message)));
-        }),
+        Effect.flatMap(answers, (given) => given.setModels(models)),
       agent,
+      answer: (given) =>
+        Effect.acquireRelease(Ref.set(answering, Option.some(given)), () =>
+          Ref.set(answering, Option.none()),
+        ),
     });
   }),
 );

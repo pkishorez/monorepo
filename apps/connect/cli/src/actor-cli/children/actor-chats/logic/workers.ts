@@ -1,28 +1,37 @@
-import { Effect, Stream } from 'effect';
+import { Effect } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import { Chats } from '../../../../services/chats/contract/index.js';
-import type { ChatsShape } from './shared/index.js';
+import { attentionOf, type ChatsShape } from './shared/index.js';
 
-type ChatsSelf = SelfOf<typeof ChatsShape>;
-
-const asked = (self: ChatsSelf) =>
+const recover = (self: SelfOf<typeof ChatsShape, 'Recovering'>) =>
   Effect.gen(function* () {
     const chats = yield* Chats;
-    const again = yield* chats.recover.pipe(
+    const { model } = yield* self.get;
+    const kept = yield* chats.kept.pipe(
       Effect.tapError((failed) =>
         Effect.logWarning(`Chats could not be recovered: ${failed.message}`),
       ),
       Effect.orElseSucceed(() => []),
     );
-    for (const { plugin, chat } of again)
-      yield* self.send({ _tag: 'TurnAsked', plugin, chat });
-    yield* chats.asked.pipe(
-      Stream.runForEach(({ plugin, chat }) =>
-        self.send({ _tag: 'TurnAsked', plugin, chat }),
-      ),
-    );
+    yield* self.send({
+      _tag: 'Recovered',
+      cutShort: kept
+        .filter((chat) => chat.status === 'running')
+        .map((chat) => ({ plugin: chat.plugin, chat: chat.id })),
+      attention: kept.flatMap((chat) => {
+        const seen = attentionOf(
+          model.computerId,
+          chat.plugin,
+          chat.id,
+          chat.status,
+          chat.unseen,
+          chat.updatedAt,
+        );
+        return seen === null ? [] : [seen];
+      }),
+    });
   });
 
-export const workers: WorkersOf<typeof ChatsShape> = {
-  asked: { run: asked },
+export const recoveringWorkers: WorkersOf<typeof ChatsShape, 'Recovering'> = {
+  recover: { run: recover },
 };

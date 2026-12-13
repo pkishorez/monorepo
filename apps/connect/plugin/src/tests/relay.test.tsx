@@ -310,3 +310,47 @@ it('relays from a page the phone serves, even when the Hub says direct, and take
   channel.port2.close();
   await door.dispose();
 });
+
+it('opens on its own when the Hub’s Watch fails before it says anything', async () => {
+  const door = doorOf();
+  const hub = hubOf(door);
+  const channel = new MessageChannel();
+  const failing = HostRpc.toLayer({
+    ...noAgents('no agents here'),
+    Watch: () => Stream.die(new Error('the Hub closed its watch')),
+    Ready: () => Effect.void,
+    SetFills: () => Effect.void,
+    Feel: () => Effect.void,
+    Notify: () => Effect.void,
+    Download: () => Effect.fail(new HostRefused({ why: 'none' })),
+    ReadDownload: () => Effect.fail(new HostRefused({ why: 'none' })),
+    RemoveDownload: () => Effect.void,
+    CheckForUpdate: () => Effect.void,
+    UpdateNow: () => Effect.void,
+    OpenSettings: () => Effect.void,
+    TakeLink: () => Effect.void,
+    Fetch: () => Stream.fail(new HostRefused({ why: 'none' })),
+  });
+  void hub;
+  const seen = await Effect.scoped(
+    Effect.gen(function* () {
+      yield* Layer.build(
+        portServer(HostRpc, channel.port2).pipe(Layer.provide(failing)),
+      );
+      const host = yield* Host;
+      const offers = yield* host.offers;
+      const state = yield* Stream.runHead(host.state);
+      return {
+        offers,
+        insets: state._tag === 'Some' ? state.value.insets : null,
+      };
+    }).pipe(
+      Effect.provide(framedHost(channel.port1)),
+      Effect.timeout('2 seconds'),
+    ),
+  ).pipe(Effect.runPromise);
+  expect(seen).toEqual({ offers: noPhone, insets: zeroInsets });
+  channel.port1.close();
+  channel.port2.close();
+  await door.dispose();
+});

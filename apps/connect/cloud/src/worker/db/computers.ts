@@ -10,7 +10,7 @@ import {
   type Statuses,
 } from '@kestack/connect-protocol/heartbeat';
 import type { ConnectionRecord } from './connection.js';
-import { startOff } from './plugins.js';
+import { runsWith, startOff } from './plugins.js';
 import { cloudTable } from './table.js';
 
 export interface Signer {
@@ -225,8 +225,6 @@ export const rename = (
     return true;
   }).pipe(Effect.orDie);
 
-const DEFAULT_RUN = { runner: 'process', running: true } as const;
-
 export const setRun = (
   userId: string,
   id: string,
@@ -235,17 +233,8 @@ export const setRun = (
 ) =>
   Effect.gen(function* () {
     if ((yield* ownedLive(userId, id)) === null) return false;
-    yield* cloudTable.entities.connections.getAndUpdate({ id }, (current) => {
-      const kept = current.plugins.find((run) => run.plugin === plugin) ?? {
-        plugin,
-        ...DEFAULT_RUN,
-      };
-      return {
-        plugins: [
-          ...current.plugins.filter((run) => run.plugin !== plugin),
-          { ...kept, ...change },
-        ],
-      };
-    });
+    yield* cloudTable.entities.connections.getAndUpdate({ id }, (current) => ({
+      plugins: runsWith(current.plugins, plugin, change),
+    }));
     return true;
   }).pipe(Effect.orDie);

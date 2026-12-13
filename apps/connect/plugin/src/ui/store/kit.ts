@@ -65,7 +65,7 @@ export const kitLayer = <const Rs extends ReadonlyArray<AnyReplica>>(options: {
             reach._tag === 'Answers' &&
             computers.some((each) => each.id === computer && usable(each)),
         ).pipe(Stream.changes);
-      return device.files(account, current, reachable);
+      return yield* device.files(account, current, reachable);
     }),
   );
   return Layer.mergeAll(

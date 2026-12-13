@@ -1,22 +1,43 @@
-import { Effect } from 'effect';
+import { Clock, Effect } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
-import type { ChatShape } from '../shared/index.js';
-import { runTurns } from './turn.js';
+import { type ChatShape, isOff } from '../shared/index.js';
+import { call } from './call.js';
+import { log } from './log.js';
+import { recover } from './recover.js';
+import { turn } from './turn.js';
 
-type ChatSelf = SelfOf<typeof ChatShape, 'Running'>;
+const turnedOff = (self: SelfOf<typeof ChatShape>) =>
+  Effect.flatMap(Clock.currentTimeMillis, (at) =>
+    self.send({ _tag: 'CancelAsked', at }),
+  );
 
-const turns = (self: ChatSelf) =>
-  Effect.gen(function* () {
-    const { model } = yield* self.get;
-    yield* runTurns({
-      plugin: model.plugin,
-      chat: model.chat,
-      computerId: model.computerId,
-      local: Effect.map(self.get, ({ props }) => props.local),
-    });
-    yield* self.send({ _tag: 'TurnsDone' });
-  });
+export const workers: WorkersOf<typeof ChatShape> = {
+  turnedOff: {
+    each: (data) =>
+      (data.state._tag === 'Running' || data.state._tag === 'Waiting') &&
+      isOff(data)
+        ? [data.state._tag]
+        : [],
+    run: turnedOff,
+  },
+  log: {
+    each: ({ model }) =>
+      model.unkept.length > 0 ? [String(model.written)] : [],
+    run: log,
+  },
+  turn: {
+    each: ({ state }) =>
+      state._tag === 'Running' || state._tag === 'Cancelling'
+        ? [String(state.turn)]
+        : [],
+    run: turn,
+  },
+};
 
-export const runningWorkers: WorkersOf<typeof ChatShape, 'Running'> = {
-  turns: { run: turns },
+export const recoveringWorkers: WorkersOf<typeof ChatShape, 'Recovering'> = {
+  recover: { run: recover },
+};
+
+export const callingWorkers: WorkersOf<typeof ChatShape, 'Calling'> = {
+  call: { run: call },
 };

@@ -1,4 +1,5 @@
 import { Actor } from '@kestack/kabuki';
+import { Agents } from './children/actor-agents/index.js';
 import { Chats } from './children/actor-chats/index.js';
 import { Plugins } from './children/actor-plugins/index.js';
 import { Tunnel } from './children/actor-tunnel/index.js';
@@ -18,6 +19,13 @@ export const Cli = CliShape.build({
   init,
   on: updates,
   workers,
+  children: {
+    agents: Actor.child(Agents, {
+      emits: {
+        OffChanged: ({ off }) => ({ _tag: 'AgentsOffChanged', off }),
+      },
+    }),
+  },
   states: {
     SigningIn: { on: signingInUpdates, workers: signingInWorkers },
     SignedIn: {
@@ -66,7 +74,7 @@ export const Cli = CliShape.build({
         }),
         chats: Actor.child(Chats, {
           input: ({ state }) => ({ computerId: state.who.connection.id }),
-          props: ({ model }) => ({ locals: localsOf(model) }),
+          props: ({ model }) => ({ locals: localsOf(model), off: model.off }),
         }),
       },
     },

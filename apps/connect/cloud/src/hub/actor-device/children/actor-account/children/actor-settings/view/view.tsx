@@ -12,7 +12,6 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import {
   List,
   ListCaption,
@@ -34,7 +33,12 @@ import {
   INSET_LIST_CLASS,
 } from '../../../view/shared/index.ts';
 import { AccountPanel } from './account-panel.tsx';
-import { StackHost, StackPage } from './shared/index.ts';
+import {
+  COLUMN_CLASS,
+  PlaceHeader,
+  StackHost,
+  StackPage,
+} from './shared/index.ts';
 
 type Self = ViewPropsOf<typeof SettingsShape> & {
   readonly computerList: ReactNode;
@@ -64,15 +68,17 @@ const ICONS: Record<Place, typeof MonitorIcon> = {
   device: SmartphoneIcon,
 };
 
-const COLUMN_CLASS =
-  'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))] @3xl/page:px-8';
-
-const HEADER_COLUMN_CLASS = 'mx-auto w-full max-w-3xl @3xl/page:px-4';
-
 function Scrolled({ children }: { readonly children: ReactNode }) {
   return (
     <div className="h-full overflow-y-auto overscroll-contain">
-      <div className={COLUMN_CLASS}>{children}</div>
+      <div
+        className={cn(
+          COLUMN_CLASS,
+          'pt-3 pb-[calc(2rem+env(safe-area-inset-bottom))]',
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 }
@@ -113,7 +119,11 @@ function Places({
         const Icon = ICONS[row.place];
         const shown = row.place === current;
         return (
-          <ListItem key={row.place} className={INSET_ITEM_CLASS}>
+          <ListItem
+            key={row.place}
+            divider="check"
+            className={INSET_ITEM_CLASS}
+          >
             <button
               type="button"
               aria-current={shown ? 'page' : undefined}
@@ -156,9 +166,9 @@ function Wide({ self }: { readonly self: Self }) {
     <div className="flex h-full min-h-0">
       <nav
         aria-label="Settings"
-        className="flex w-72 shrink-0 flex-col gap-4 overflow-y-auto border-r border-border/60 px-4 pt-4 pb-6"
+        className="flex w-72 shrink-0 flex-col overflow-y-auto border-r border-border/60 px-4 pb-6"
       >
-        <h1 className="px-1 text-title">Settings</h1>
+        <h1 className="px-2 pt-7.5 pb-5 text-lede font-semibold">Settings</h1>
         <Places self={self} current={place} />
       </nav>
       <section
@@ -166,11 +176,7 @@ function Wide({ self }: { readonly self: Self }) {
         aria-label={placeTitleOf(place)}
         className="relative flex min-w-0 flex-1 flex-col"
       >
-        <div className={HEADER_COLUMN_CLASS}>
-          <Header>
-            <HeaderTitle>{placeTitleOf(place)}</HeaderTitle>
-          </Header>
-        </div>
+        <PlaceHeader title={placeTitleOf(place)} heading="h2" />
         <div className="relative min-h-0 flex-1">
           <StackHost value={host}>
             <PlaceBody self={self} place={place} />
@@ -187,9 +193,7 @@ function Narrow({ self }: { readonly self: Self }) {
   return (
     <div ref={setHost} className="relative h-full overflow-hidden">
       <div className="flex h-full flex-col" inert={place !== null}>
-        <Header>
-          <HeaderTitle>Settings</HeaderTitle>
-        </Header>
+        <PlaceHeader title="Settings" />
         <Scrolled>
           <Places self={self} current={null} />
         </Scrolled>

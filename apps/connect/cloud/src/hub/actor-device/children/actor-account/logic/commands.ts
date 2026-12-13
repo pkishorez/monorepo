@@ -45,16 +45,16 @@ const kept = (args: { readonly account: string; readonly tab: string }) =>
   );
 
 export const handLink = Command.make('handLink', {
-  args: Schema.Struct({
-    account: Schema.String,
-    link: Schema.String,
-    plugin: Schema.String,
-  }),
-  run: ({ account, link, plugin }) =>
+  args: Schema.Struct({ account: Schema.String, plugin: Schema.String }),
+  run: ({ account, plugin }) =>
     Effect.gen(function* () {
       const phone = yield* Phone;
-      yield* phone.hand(link, { plugin, account });
       yield* phone.feel('success');
       yield* kept({ account, tab: `${PLUGIN_TAB}${plugin}` });
     }),
+});
+
+export const takeLink = Command.make('takeLink', {
+  args: Schema.Struct({ link: Schema.String }),
+  run: ({ link }) => Effect.flatMap(Phone, (phone) => phone.taken(link)),
 });

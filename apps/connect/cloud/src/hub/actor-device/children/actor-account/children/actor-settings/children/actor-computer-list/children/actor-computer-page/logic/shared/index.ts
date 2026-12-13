@@ -1,9 +1,11 @@
 export {
   appsOf,
   foundOffOf,
-  isLoadingOnline,
+  keysOf,
   modelKeyOf,
+  modelsOf,
   pageOf,
+  providersOf,
   providerTitleOf,
   sortedModels,
   withEffort,
@@ -11,7 +13,15 @@ export {
   withoutModel,
   withTurned,
 } from './selectors.ts';
-export { ComputerPageShape, Reading, Setup, Slip } from './shape.ts';
+export {
+  AskedKeys,
+  AskedModels,
+  AskedProviders,
+  computerTag,
+  ComputerPageShape,
+  Slip,
+  Unreached,
+} from './shape.ts';
 export type {
   AgentHint,
   AgentRow,

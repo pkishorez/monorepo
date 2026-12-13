@@ -9,7 +9,7 @@ import { pageOfHost } from '@kestack/connect-protocol/forward';
 import { directFetch } from '../../../shared/index.js';
 import { type AgentHost, Host } from '../contract/index.js';
 
-const STANDALONE_STATE: HostState = {
+export const STANDALONE_STATE: HostState = {
   insets: zeroInsets,
   offers: noPhone,
   downloads: [],

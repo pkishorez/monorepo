@@ -14,8 +14,9 @@ export const start = Command.make('start', {
     target: Schema.String,
     model: ModelChoice,
     text: Schema.String,
+    turn: Schema.Finite,
   }),
-  run: (input) =>
+  run: ({ turn, ...input }) =>
     Effect.gen(function* () {
       const { agent } = yield* Host;
       const first = yield* Stream.runHead(agent.start(input));
@@ -25,12 +26,18 @@ export const start = Command.make('start', {
             _tag: 'ChatBegan' as const,
             computer: started.computer,
             chat: started.chat,
+            turn,
           }
         : {
-            _tag: 'Refused' as const,
+            _tag: 'StartFailed' as const,
             why: 'The agent didn’t start. Try again.',
+            turn,
           };
-    }).pipe(Effect.catch((error) => Effect.succeed(refusedOf(error)))),
+    }).pipe(
+      Effect.catch(({ why }) =>
+        Effect.succeed({ _tag: 'StartFailed' as const, why, turn }),
+      ),
+    ),
 });
 
 export const send = Command.make('send', {
@@ -39,12 +46,15 @@ export const send = Command.make('send', {
     chat: Schema.String,
     text: Schema.String,
     model: Schema.optionalKey(ModelChoice),
+    turn: Schema.Finite,
   }),
-  run: (input) =>
+  run: ({ turn, ...input }) =>
     Effect.flatMap(Host, ({ agent }) =>
       Stream.runHead(agent.send(input)).pipe(
         Effect.as(undefined),
-        Effect.catch((error) => Effect.succeed(refusedOf(error))),
+        Effect.catch(({ why }) =>
+          Effect.succeed({ _tag: 'SendFailed' as const, why, turn }),
+        ),
       ),
     ),
 });

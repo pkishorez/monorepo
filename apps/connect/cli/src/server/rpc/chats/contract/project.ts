@@ -1,7 +1,20 @@
+import { Stream } from 'effect';
 import { agent } from '@kestack/ai-toolkit/projection';
 import type { ChatEvent } from '@kestack/connect-protocol/agent';
 
 export const TURN_ENDS = new Set<ChatEvent['_tag']>(['Ended', 'Failed']);
+
+export const endsAfter =
+  (ends: number | null) =>
+  <E, R>(
+    events: Stream.Stream<ChatEvent, E, R>,
+  ): Stream.Stream<ChatEvent, E, R> => {
+    if (ends === null) return events;
+    let left = ends;
+    return events.pipe(
+      Stream.takeUntil((event) => TURN_ENDS.has(event._tag) && --left <= 0),
+    );
+  };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

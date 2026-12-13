@@ -1,4 +1,5 @@
 import { Effect, Schema, Stream } from 'effect';
+import { QueryCache } from '@kestack/kabuki/query';
 import { PluginStatus } from '@kestack/connect-protocol/heartbeat';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { Replica, Store, wholeList } from '@kestack/std-toolkit/replica';
@@ -166,7 +167,16 @@ export type Failure = typeof Failure.Type;
 export const DeviceShape = Page.define({
   render: 'client',
   metadata: { title: 'Connect' },
-  requires: [Accounts, Network, Databases, Pages, Cloud, Store, Phone],
+  requires: [
+    Accounts,
+    Network,
+    Databases,
+    Pages,
+    Cloud,
+    Store,
+    Phone,
+    QueryCache,
+  ],
   data: {
     online: { schema: Schema.Boolean, initial: true },
   },

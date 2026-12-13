@@ -15,7 +15,7 @@ import type { ChatEvent } from '@kestack/connect-protocol/agent';
 import { Agents, Away } from '../../agents/contract/index.ts';
 import { Cloud, type Computer } from '../../cloud/contract/index.ts';
 import { Framed } from '../../../actor-device/children/actor-account/children/actor-plugin-tab/view/framed.tsx';
-import { type Kept, PageRefused, Pages } from '../../pages/contract/index.ts';
+import { PageRefused, Pages } from '../../pages/contract/index.ts';
 import { Phone } from '../../phone/contract/index.ts';
 import { Frames } from '../contract/index.ts';
 import { framesLayer } from '../real/index.ts';
@@ -98,15 +98,14 @@ const quietPhone = Layer.succeed(
   Phone,
   Phone.of({
     offers: Effect.succeed(noPhone),
-    state: () => Stream.make({ offers: noPhone, downloads: [], links: [] }),
+    state: () => Stream.make({ offers: noPhone, downloads: [] }),
     feel: () => Effect.void,
     notify: () => Effect.void,
     download: () => Effect.fail(new HostRefused({ why: 'no phone' })),
     readDownload: () => Effect.fail(new HostRefused({ why: 'no phone' })),
     removeDownload: () => Effect.void,
-    takeLink: () => Effect.fail(new HostRefused({ why: 'no phone' })),
     shared: Stream.make([]),
-    hand: () => Effect.void,
+    taken: () => Effect.void,
     keepAccounts: () => Effect.void,
     keepComputers: () => Effect.void,
     tapped: Stream.empty,
@@ -114,7 +113,7 @@ const quietPhone = Layer.succeed(
   }),
 );
 
-const pagesOf = (local: boolean, kept: Kept | null = null) =>
+const pagesOf = (local: boolean) =>
   Layer.succeed(
     Pages,
     Pages.of({
@@ -123,15 +122,9 @@ const pagesOf = (local: boolean, kept: Kept | null = null) =>
       open: () => Effect.void,
       local: Effect.succeed(local),
       page: (plugin) => ({ stage: null, plugin, zone: 'kishore.test' }),
-      prepare: () => Effect.fail(new PageRefused({ why: 'unused' })),
-      update: () =>
-        Effect.succeed({
-          url: `${LOCAL}?connect-version=2`,
-          version: '2',
-          installedAt: 2,
-        }),
-      check: () => Effect.succeed('2'),
-      kept: () => Stream.make(kept),
+      kept: () => Effect.succeed(null),
+      install: () => Effect.fail(new PageRefused({ why: 'unused' })),
+      served: () => Effect.fail(new PageRefused({ why: 'unused' })),
       relay: (at, asked) =>
         Stream.make(
           {
@@ -320,15 +313,34 @@ it('hears boot failure from the app’s frame and ignores strangers', async () =
   page.done();
 });
 
-it('relays a Local page’s calls to its door, tells it which Plugin it is, and updates it when asked', async () => {
+const INSTALLED = {
+  version: '1',
+  installedAt: 1,
+  newer: null,
+  busy: null,
+  failed: null,
+};
+
+const LINK = { id: 'shared-1', url: 'https://example.test/a', at: 1 };
+
+it('relays a Local page’s calls to its door, shows what the page Actor keeps, and passes on what the page asks', async () => {
   const page = draw(`${LOCAL}?connect-version=1`);
   page.sized(700);
   const channel = new MessageChannel();
   const result = await Effect.scoped(
     Effect.gen(function* () {
       const frames = yield* Frames;
+      yield* Effect.forkChild(
+        frames.showInstalled(
+          AT,
+          Stream.concat(Stream.make(INSTALLED), Stream.never),
+        ),
+      );
+      yield* Effect.forkChild(
+        frames.showLinks(AT, Stream.concat(Stream.make([LINK]), Stream.never)),
+      );
       const listening = yield* Effect.forkChild(
-        frames.events(AT).pipe(Stream.take(2), Stream.runCollect),
+        frames.events(AT).pipe(Stream.take(4), Stream.runCollect),
       );
       yield* Effect.sleep('10 millis');
       page.say({ _tag: FRAME_CONNECT }, 'kestack-page://todos', [
@@ -346,26 +358,25 @@ it('relays a Local page’s calls to its door, tells it which Plugin it is, and 
       const parts = yield* rpc
         .Fetch({ method: 'GET', path: '/connect/computers', headers: {} })
         .pipe(Stream.runCollect);
+      const stranger = yield* rpc
+        .TakeLink({ id: 'not-given' })
+        .pipe(Effect.flip);
       yield* rpc.CheckForUpdate();
-      const [checked] = yield* rpc
-        .Watch()
-        .pipe(Stream.take(1), Stream.runCollect);
       yield* rpc.UpdateNow();
+      yield* rpc.TakeLink({ id: LINK.id });
       const events = yield* Fiber.join(listening);
-      return { state, parts: [...parts], checked, events: [...events] };
+      return { state, parts: [...parts], stranger, events: [...events] };
     }),
   ).pipe(
     Effect.provide(
       framesLayer.pipe(
         Layer.provide(
-          Layer.merge(
+          Layer.mergeAll(
             quietPhone,
-            pagesOf(true, {
-              url: `${LOCAL}?connect-version=1`,
-              version: '1',
-              installedAt: 1,
-            }),
-          ).pipe(Layer.merge(Layer.merge(agentsStub, cloudOf(COMPUTERS)))),
+            pagesOf(true),
+            agentsStub,
+            cloudOf(COMPUTERS),
+          ),
         ),
       ),
     ),
@@ -374,13 +385,8 @@ it('relays a Local page’s calls to its door, tells it which Plugin it is, and 
   expect(result.state).toMatchObject({
     page: { stage: null, plugin: 'todos', zone: 'kishore.test' },
     calls: 'relay',
-    installed: {
-      version: '1',
-      installedAt: 1,
-      newer: null,
-      busy: null,
-      failed: null,
-    },
+    installed: INSTALLED,
+    links: [LINK],
   });
   expect(result.parts).toEqual([
     { _tag: 'Head', status: 200, headers: { 'x-plugin': 'todos' } },
@@ -389,10 +395,12 @@ it('relays a Local page’s calls to its door, tells it which Plugin it is, and 
       bytes: Uint8Array.from(new TextEncoder().encode('/connect/computers')),
     },
   ]);
-  expect(result.checked?.installed?.newer).toBe('2');
+  expect(result.stranger).toBeInstanceOf(HostRefused);
   expect(result.events).toEqual([
     { _tag: 'Connected' },
-    { _tag: 'Updated', url: `${LOCAL}?connect-version=2` },
+    { _tag: 'CheckAsked' },
+    { _tag: 'UpdateAsked' },
+    { _tag: 'LinkTaken', id: LINK.id },
   ]);
   channel.port1.close();
   channel.port2.close();
@@ -426,7 +434,7 @@ it('answers a page’s Agent calls for its own Plugin only, streaming each Chat'
         })
         .pipe(Stream.runCollect);
       const sent = yield* rpc
-        .AgentSend({ computer: 'mac', chat: 'c1', text: 'More' })
+        .AgentSend({ computer: 'mac', chat: 'mac-1', text: 'More' })
         .pipe(Stream.runCollect);
       yield* rpc.AgentRespond({
         computer: 'mac',
@@ -472,7 +480,13 @@ it('answers a page’s Agent calls for its own Plugin only, streaming each Chat'
       text: 'Tidy',
       skill: 'todos on mini',
     },
-    { send: 'mac', plugin: 'todos', chat: 'c1', target: 'mini', text: 'More' },
+    {
+      send: 'mac',
+      plugin: 'todos',
+      chat: 'mac-1',
+      target: 'mini',
+      text: 'More',
+    },
     {
       respond: 'mac',
       plugin: 'todos',

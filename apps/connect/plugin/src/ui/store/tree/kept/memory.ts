@@ -1,5 +1,10 @@
 import { Effect, SubscriptionRef } from 'effect';
-import { filesUrl, type Keeper, KeepFailed, type KeptFile } from './kept.js';
+import {
+  filesUrl,
+  type Keeper,
+  KeepFailed,
+  type KeptFile,
+} from './shared/index.js';
 
 const FAKE_SIZE = 48_000;
 

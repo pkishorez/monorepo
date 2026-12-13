@@ -1,5 +1,6 @@
 import {
   Context,
+  Deferred,
   Effect,
   Layer,
   Schema,
@@ -63,7 +64,10 @@ class Shelf extends Context.Service<
 
 let made = 0;
 
-export const booksServer = (start: ReadonlyArray<Book> = []) =>
+export const booksServer = (
+  start: ReadonlyArray<Book> = [],
+  answering?: Deferred.Deferred<void>,
+) =>
   Server.server<typeof BooksPlugin, Shelf>(BooksPlugin, {
     layer: Layer.effect(Shelf, SubscriptionRef.make(start)),
     handlers: {
@@ -95,12 +99,16 @@ export const booksServer = (start: ReadonlyArray<Book> = []) =>
             const book = books.find((each) => each.id === id);
             if (book === undefined) return Effect.fail(new NoSuchBook({ id }));
             const read = { ...book, read: true };
-            return Effect.as(
-              SubscriptionRef.set(
-                shelf,
-                books.map((each) => (each.id === id ? read : each)),
+            return SubscriptionRef.set(
+              shelf,
+              books.map((each) => (each.id === id ? read : each)),
+            ).pipe(
+              Effect.andThen(
+                answering === undefined
+                  ? Effect.void
+                  : Deferred.await(answering),
               ),
-              read,
+              Effect.as(read),
             );
           }),
         ),

@@ -1,45 +1,69 @@
-import { randomBytes } from 'node:crypto';
-import { Clock, Effect, Stream } from 'effect';
-import type { ModelChoice } from '@kestack/connect-protocol/agent';
+import { Effect, Stream } from 'effect';
+import type { Attention, ModelChoice } from '@kestack/connect-protocol/agent';
 import {
   ChatNotFound,
   ChatRefused,
   ChatsApi,
 } from '../../../server/rpc/chats/contract/index.js';
 import { Agents } from '../../agents/contract/index.js';
-import { Chats, type KeptChat } from '../../chats/contract/index.js';
-import { Store } from '../../store/contract/index.js';
+import { Chats } from '../../chats/contract/index.js';
+import { Live, type LiveChat } from '../../live/contract/index.js';
 
-const newChatId = (at: number) =>
-  `${at.toString(36).padStart(9, '0')}${randomBytes(6).toString('base64url')}`;
+const ASKED_WITHIN = '30 seconds';
 
-const refusedOf = (failed: { readonly message: string }) =>
-  new ChatRefused({ why: failed.message });
+type Refusal =
+  | ChatNotFound
+  | ChatRefused
+  | { readonly _tag: string; readonly message: string };
+
+const refusedOf = (failed: Refusal): ChatNotFound | ChatRefused =>
+  failed._tag === 'ChatNotFound' || failed._tag === 'ChatRefused'
+    ? (failed as ChatNotFound | ChatRefused)
+    : new ChatRefused({
+        why:
+          failed._tag === 'Stopped'
+            ? 'ke-connect is stopping'
+            : failed._tag === 'TimeoutError'
+              ? 'The Chat did not answer in time'
+              : 'why' in failed
+                ? String(failed.why)
+                : failed.message,
+      });
+
+const asked = <A, E extends Refusal>(effect: Effect.Effect<A, E>) =>
+  effect.pipe(Effect.timeout(ASKED_WITHIN), Effect.mapError(refusedOf));
+
+const keyOf = (plugin: string, chat: string) => `${plugin}/${chat}`;
+
+const sameAttention = (
+  a: ReadonlyArray<Attention>,
+  b: ReadonlyArray<Attention>,
+) =>
+  a.length === b.length &&
+  a.every(
+    (each, at) =>
+      each.chat === b[at]!.chat &&
+      each.why === b[at]!.why &&
+      each.at === b[at]!.at,
+  );
 
 export const chatsHandlers = ChatsApi.toLayer(
   Effect.gen(function* () {
     const chats = yield* Chats;
     const agents = yield* Agents;
-    const store = yield* Store;
+    const live = yield* Live;
 
-    const found = (plugin: string, chat: string) =>
-      Effect.flatMap(
-        Effect.mapError(chats.chat(plugin, chat), refusedOf),
-        (kept) =>
-          kept === null
-            ? Effect.fail(new ChatNotFound({ chat }))
-            : Effect.succeed(kept),
-      );
-
-    const computerId = Effect.flatMap(
-      Effect.mapError(store.connection, refusedOf),
-      (connection) =>
-        connection === null
-          ? Effect.fail(
-              new ChatRefused({ why: 'This Computer is not signed in' }),
-            )
-          : Effect.succeed(connection.id),
-    );
+    const reach = (plugin: string, chat: string) =>
+      Effect.gen(function* () {
+        const held = yield* asked(live.chats);
+        yield* asked(held.operations.wake({ plugin, chat }));
+        const found: LiveChat | undefined = held.child(
+          'chats',
+          keyOf(plugin, chat),
+        );
+        if (found === undefined) return yield* new ChatNotFound({ chat });
+        return found;
+      });
 
     const usable = (model: ModelChoice) =>
       Effect.flatMap(
@@ -57,158 +81,95 @@ export const chatsHandlers = ChatsApi.toLayer(
               ),
       );
 
-    const keep = (plugin: string, chat: string, credential?: string) =>
-      credential === undefined || credential === ''
-        ? Effect.void
-        : chats.keepCredential(plugin, chat, credential);
+    const follow = (chat: LiveChat, from: number, ends: number | null) =>
+      Stream.mapError(chat.operations.follow({ from, ends }), refusedOf);
 
-    const follow = (plugin: string, chat: string, from: number) =>
-      Stream.mapError(
-        chats.events(plugin, chat, { from, untilTurnEnds: true }),
-        refusedOf,
-      );
-
-    const prompted = (kept: KeptChat, text: string) =>
-      Effect.flatMap(Clock.currentTimeMillis, (at) =>
-        Effect.mapError(
-          chats.append(kept.plugin, kept.id, {
-            kind: 'chat',
-            event: { _tag: 'Prompted', text, at },
-          }),
-          refusedOf,
-        ),
-      );
+    const credentialOf = (credential: string | undefined) =>
+      credential === undefined || credential === '' ? {} : { credential };
 
     return {
-      Chats: ({ plugin }) => Effect.mapError(chats.list(plugin), refusedOf),
+      Chats: ({ plugin }) =>
+        Effect.mapError(
+          chats.list(plugin),
+          ({ message }) => new ChatRefused({ why: message }),
+        ),
       Start: (start) =>
         Stream.unwrap(
           Effect.gen(function* () {
             yield* usable(start.model);
-            const computer = yield* computerId;
-            const at = yield* Clock.currentTimeMillis;
-            const kept: KeptChat = {
-              id: newChatId(at),
-              plugin: start.plugin,
-              computer,
-              target: start.target,
-              model: start.model,
-              session: null,
-              title: null,
-              status: 'running',
-              startedAt: at,
-              updatedAt: at,
-              tokens: { input: 0, output: 0 },
-              next: start.text,
-              unseen: false,
-              events: 0,
-              skill: start.skill,
-            };
-            yield* Effect.mapError(chats.create(kept), refusedOf);
-            yield* Effect.mapError(
-              chats.append(kept.plugin, kept.id, {
-                kind: 'chat',
-                event: {
-                  _tag: 'Started',
-                  chat: kept.id,
-                  computer,
-                  target: kept.target,
-                  model: kept.model,
-                  at,
-                },
+            const held = yield* asked(live.chats);
+            const { chat } = yield* asked(
+              held.operations.start({
+                plugin: start.plugin,
+                target: start.target,
+                model: start.model,
+                skill: start.skill,
               }),
-              refusedOf,
             );
-            yield* prompted(kept, start.text);
-            yield* keep(kept.plugin, kept.id, start.credential);
-            yield* chats.ask(kept.plugin, kept.id);
-            return follow(kept.plugin, kept.id, 0);
+            const found = held.child('chats', keyOf(start.plugin, chat));
+            if (found === undefined) return yield* new ChatNotFound({ chat });
+            yield* asked(
+              found.operations.prompt({
+                text: start.text,
+                ...credentialOf(start.credential),
+              }),
+            );
+            return follow(found, 0, 1);
           }),
         ),
       Send: (send) =>
         Stream.unwrap(
           Effect.gen(function* () {
-            const kept = yield* found(send.plugin, send.chat);
-            if (
-              send.model !== undefined &&
-              send.model.provider !== kept.model.provider
-            )
-              return yield* new ChatRefused({
-                why: `This Chat runs on ${kept.model.provider}; start a new Chat for ${send.model.provider}`,
-              });
-            const from = kept.events;
-            yield* prompted(kept, send.text);
-            yield* Effect.mapError(
-              chats.edit(kept.plugin, kept.id, (held) => ({
-                next:
-                  held.next === null
-                    ? send.text
-                    : `${held.next}\n\n${send.text}`,
-                status: 'running',
+            const found = yield* reach(send.plugin, send.chat);
+            const { from, before } = yield* asked(
+              found.operations.prompt({
+                text: send.text,
                 ...(send.model === undefined ? {} : { model: send.model }),
-              })),
-              refusedOf,
+                ...credentialOf(send.credential),
+              }),
             );
-            yield* keep(kept.plugin, kept.id, send.credential);
-            yield* chats.ask(kept.plugin, kept.id);
-            return follow(kept.plugin, kept.id, from);
+            return follow(found, from, before + 1);
           }),
         ),
       Open: ({ plugin, chat }) =>
         Stream.unwrap(
-          Effect.map(found(plugin, chat), () =>
-            Stream.mapError(
-              chats.events(plugin, chat, { from: 0, untilTurnEnds: false }),
-              refusedOf,
-            ),
-          ),
+          Effect.map(reach(plugin, chat), (found) => follow(found, 0, null)),
         ),
       Respond: (respond) =>
-        Effect.gen(function* () {
-          const kept = yield* found(respond.plugin, respond.chat);
-          const at = yield* Clock.currentTimeMillis;
-          const approval = yield* Effect.mapError(
-            chats.answer(kept.plugin, {
-              chat: kept.id,
+        Effect.flatMap(reach(respond.plugin, respond.chat), (found) =>
+          asked(
+            found.operations.answer({
               approval: respond.approval,
               approve: respond.approve,
-              at,
+              ...credentialOf(respond.credential),
             }),
-            refusedOf,
-          );
-          yield* Effect.mapError(
-            chats.append(kept.plugin, kept.id, {
-              kind: 'chat',
-              event: {
-                _tag: 'ApprovalAnswered',
-                approval: approval.id,
-                approved: respond.approve,
-                at,
-              },
-            }),
-            refusedOf,
-          );
-          yield* Effect.mapError(
-            chats.edit(kept.plugin, kept.id, { status: 'running' }),
-            refusedOf,
-          );
-          yield* keep(kept.plugin, kept.id, respond.credential);
-          yield* chats.ask(kept.plugin, kept.id);
-        }),
+          ),
+        ),
       Cancel: ({ plugin, chat }) =>
-        Effect.flatMap(found(plugin, chat), () =>
-          Effect.asVoid(chats.cancel(plugin, chat)),
+        Effect.flatMap(reach(plugin, chat), (found) =>
+          asked(found.operations.cancel()),
         ),
       Notes: ({ plugin }) =>
         Effect.gen(function* () {
           const skill = yield* chats.skill(plugin);
           const learnings = yield* Effect.mapError(
             chats.learnings(plugin),
-            refusedOf,
+            ({ message }) => new ChatRefused({ why: message }),
           );
           return { skill, learnings };
         }),
-      Attention: () => chats.attention,
+      Attention: () =>
+        live.changes.pipe(
+          Stream.mapEffect(() => Effect.option(live.chats)),
+          Stream.map((held) =>
+            held._tag === 'None'
+              ? []
+              : Object.values(held.value.model.attention).sort(
+                  (a, b) => b.at - a.at,
+                ),
+          ),
+          Stream.changesWith(sameAttention),
+        ),
     };
   }),
 );

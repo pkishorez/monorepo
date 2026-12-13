@@ -6,22 +6,39 @@ import {
   ChatsShape,
   init,
   localOf,
+  operations,
+  readyUpdates,
+  recoveringUpdates,
+  recoveringWorkers,
   updates,
-  workers,
 } from './logic/index.js';
 
 export const Chats = ChatsShape.build({
   init,
   on: updates,
-  workers,
+  operations,
   children: {
     chats: Actor.child(Chat, {
       each: ({ model }) => chatKeys(model),
       input: ({ model }, key) => chatInputOf(model, key),
-      props: ({ props }, key) => ({ local: localOf(props, key) }),
+      props: ({ props }, key) => ({
+        local: localOf(props, key),
+        off: props.off,
+      }),
       emits: {
-        TurnsEnded: (_, key) => ({ _tag: 'TurnsEnded', key }),
+        Noticed: ({ status, unseen, at }, key) => ({
+          _tag: 'Noticed',
+          key,
+          status,
+          unseen,
+          at,
+        }),
+        Missing: (_, key) => ({ _tag: 'Missing', key }),
       },
     }),
+  },
+  states: {
+    Recovering: { on: recoveringUpdates, workers: recoveringWorkers },
+    Ready: { on: readyUpdates },
   },
 });

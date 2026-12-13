@@ -1,4 +1,4 @@
-export { PluginTabShape } from './shared/index.ts';
+export { keepsPage, PluginTabShape } from './shared/index.ts';
 export {
   failedUpdates,
   findingUpdates,
@@ -12,8 +12,6 @@ export {
 export {
   failedWorkers,
   findingWorkers,
-  installingWorkers,
   loadingWorkers,
-  shownWorkers,
   workers,
 } from './workers.ts';

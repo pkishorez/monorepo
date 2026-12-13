@@ -9,6 +9,7 @@ import type {
   Statuses,
 } from '@kestack/connect-protocol/heartbeat';
 import type {
+  ConnectionNotFound,
   PluginEntry,
   PluginNotFound,
   PluginTaken,
@@ -90,18 +91,24 @@ export interface ApiStore {
     readonly install: (
       userId: string,
       name: string,
-      computer: string,
       others: ReadonlyArray<string>,
-    ) => Effect.Effect<PluginEntry>;
+      placing: { readonly computer: string; readonly runner: Runner } | null,
+    ) => Effect.Effect<PluginEntry, ConnectionNotFound | PluginNotFound>;
     readonly remove: (
       userId: string,
       name: string,
     ) => Effect.Effect<void, PluginNotFound>;
-    readonly turn: (
+    readonly turnOn: (
       userId: string,
       name: string,
       computer: string,
-      on: boolean,
+      runner: Runner | null,
+    ) => Effect.Effect<PluginEntry, ConnectionNotFound | PluginNotFound>;
+    readonly turnOff: (
+      userId: string,
+      name: string,
+      computer: string,
+      every: ReadonlyArray<string>,
     ) => Effect.Effect<PluginEntry, PluginNotFound>;
   };
 }

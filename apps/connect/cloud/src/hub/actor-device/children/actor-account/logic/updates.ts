@@ -1,9 +1,10 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
-import { handLink, keepTab } from './commands.ts';
+import { handLink, keepTab, takeLink } from './commands.ts';
 import { chatLink } from '@kestack/connect-protocol/agent';
 import {
   attentionKeyOf,
   PLUGIN_TAB,
+  sharedOf,
   SETTINGS_TAB,
   unreadOf,
 } from './shared/index.ts';
@@ -17,6 +18,7 @@ export const init: InitOf<typeof AccountShape> = ({ id }) => ({
     tab: null,
     visited: [],
     linked: [],
+    handed: [],
     later: [],
     filled: [],
     attention: [],
@@ -66,12 +68,25 @@ export const updates: UpdatesOf<typeof AccountShape> = {
     model: opened(model, tab),
     command: keepTab({ account: model.id, tab }),
   }),
-  LinkAppChosen: ({ link, plugin }, { model }) => ({
+  LinkAppChosen: ({ link, plugin }, account) => {
+    const { model } = account;
+    const found = sharedOf(account).find(({ id }) => id === link);
+    return found === undefined
+      ? {}
+      : {
+          model: {
+            ...shown(model, `${PLUGIN_TAB}${plugin}`),
+            linked: [plugin, ...model.linked.filter((each) => each !== plugin)],
+            handed: [...model.handed, { link: found, plugin }],
+          },
+          command: handLink({ account: model.id, plugin }),
+        };
+  },
+  LinkTaken: ({ link }, { model }) => ({
     model: {
-      ...shown(model, `${PLUGIN_TAB}${plugin}`),
-      linked: [plugin, ...model.linked.filter((each) => each !== plugin)],
+      handed: model.handed.filter((each) => each.link.id !== link),
     },
-    command: handLink({ account: model.id, link, plugin }),
+    command: takeLink({ link }),
   }),
   ComputerSettingsAsked: (_, { model }) => ({
     model: {

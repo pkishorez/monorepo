@@ -1,13 +1,5 @@
-import { EllipsisIcon, ShieldAlertIcon } from 'lucide-react';
+import { EllipsisIcon, MonitorIcon, ShieldAlertIcon } from 'lucide-react';
 import { useId } from 'react';
-import {
-  List,
-  ListCaption,
-  ListItem,
-  ListText,
-  ListTitle,
-  rowClass,
-} from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Menu,
@@ -23,10 +15,10 @@ import {
   ConfirmSheet,
   Failure,
   GlyphTile,
-  INSET_ITEM_CLASS,
-  INSET_LIST_CLASS,
   useOpened,
 } from '../../../../../view/shared/index.ts';
+
+const INDENT = 'ml-16';
 
 export function PluginCard({
   row,
@@ -47,13 +39,13 @@ export function PluginCard({
       aria-labelledby={heading}
       aria-busy={row.removing || undefined}
       className={cn(
-        'transition-opacity duration-200 ease-out motion-reduce:transition-none',
+        'rounded-card bg-foreground/[0.025] ring-1 ring-border/70 ring-inset transition-opacity duration-200 ease-out motion-reduce:transition-none',
         row.removing && 'pointer-events-none opacity-50',
       )}
     >
-      <header className="flex items-center gap-3 pb-2">
+      <header className="flex items-center gap-3 py-3 pr-2 pl-4">
         <GlyphTile plugin={row.plugin} title={row.title} />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-1 flex-col">
           <h2 id={heading} className="truncate text-bar">
             {row.title}
           </h2>
@@ -63,7 +55,7 @@ export function PluginCard({
         </div>
         <Menu>
           <MenuTrigger
-            render={<Button variant="ghost" size="icon" flush="end" />}
+            render={<Button variant="ghost" size="icon" />}
             aria-label={`More for ${row.title}`}
           >
             <EllipsisIcon aria-hidden />
@@ -76,49 +68,69 @@ export function PluginCard({
         </Menu>
       </header>
       {row.uses.length > 0 && (
-        <p className="pb-2 text-caption text-pretty text-muted-foreground">
+        <p
+          className={cn(
+            INDENT,
+            'pr-4 pb-3 text-caption text-pretty text-muted-foreground',
+          )}
+        >
           {row.uses.join(' · ')}
         </p>
       )}
-      {row.asksMore && (
-        <div className="mb-2 flex items-center gap-3 rounded-lg bg-muted/60 py-1.5 pr-1.5 pl-3">
-          <ShieldAlertIcon
-            aria-hidden
-            className="size-4 shrink-0 text-muted-foreground"
-          />
-          <p className="min-w-0 flex-1 text-label text-pretty">
-            Its update asks to use more.
-          </p>
-          <Button size="sm" variant="secondary" onClick={onReview}>
-            Review
-          </Button>
+      {(row.asksMore || failure !== null) && (
+        <div className={cn(INDENT, 'flex flex-col gap-2 pr-4 pb-3')}>
+          {row.asksMore && (
+            <div className="flex items-center gap-3 rounded-surface bg-muted/60 py-1.5 pr-1.5 pl-3">
+              <ShieldAlertIcon
+                aria-hidden
+                className="size-4 shrink-0 text-muted-foreground"
+              />
+              <p className="min-w-0 flex-1 text-label text-pretty">
+                Its update asks to use more.
+              </p>
+              <Button size="sm" variant="secondary" onClick={onReview}>
+                Review
+              </Button>
+            </div>
+          )}
+          {failure !== null && (
+            <Failure
+              attempt={failure.attempt}
+              reason={failure.reason}
+              onRetry={() => onChange(failure.change)}
+              onDismiss={() => onDismiss(failure.id)}
+            />
+          )}
         </div>
       )}
-      {failure !== null && (
-        <Failure
-          className="mb-2"
-          attempt={failure.attempt}
-          reason={failure.reason}
-          onRetry={() => onChange(failure.change)}
-          onDismiss={() => onDismiss(failure.id)}
-        />
-      )}
       {row.places.length > 0 && (
-        <List
-          className={INSET_LIST_CLASS}
+        <ul
           aria-label={`Computers that run ${row.title}`}
+          className={cn(INDENT, 'pb-1')}
         >
           {row.places.map((place) => (
-            <ListItem key={place.computer} className={INSET_ITEM_CLASS}>
-              <label className={rowClass({ press: false })}>
-                <ListText>
-                  <ListTitle>{place.name}</ListTitle>
-                  {place.busy && (
-                    <ListCaption>
-                      {place.on ? 'Turning on…' : 'Turning off…'}
-                    </ListCaption>
+            <li
+              key={place.computer}
+              className="border-t-(length:--hairline) border-border/70"
+            >
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 pr-4">
+                <MonitorIcon
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+                <span
+                  className={cn(
+                    'min-w-0 flex-1 truncate text-label font-normal',
+                    !place.on && 'text-muted-foreground',
                   )}
-                </ListText>
+                >
+                  {place.name}
+                </span>
+                {place.busy && (
+                  <span className="shrink-0 text-caption text-muted-foreground">
+                    {place.on ? 'Turning on…' : 'Turning off…'}
+                  </span>
+                )}
                 <Switch
                   checked={place.on}
                   disabled={place.busy}
@@ -143,7 +155,7 @@ export function PluginCard({
               </label>
               {place.failure !== null && (
                 <Failure
-                  className="mr-(--gutter) mb-2 ml-(--gutter)"
+                  className="mr-4 mb-3"
                   attempt={place.failure.attempt}
                   reason={place.failure.reason}
                   onDismiss={() =>
@@ -151,9 +163,9 @@ export function PluginCard({
                   }
                 />
               )}
-            </ListItem>
+            </li>
           ))}
-        </List>
+        </ul>
       )}
       <ConfirmSheet
         opened={removing}

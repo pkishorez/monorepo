@@ -3,7 +3,14 @@ import type {
   ChatEvent,
   ChoicesComputer,
 } from '@kestack/connect-protocol/agent';
-import { init, updates } from '../logic/index.ts';
+import {
+  closingUpdates,
+  init,
+  refusedUpdates,
+  sendingUpdates,
+  startingUpdates,
+  updates,
+} from '../logic/index.ts';
 import {
   cardKeysOf,
   chipOf,
@@ -16,6 +23,13 @@ import {
 } from '../logic/shared/index.ts';
 
 type Model = ReturnType<typeof init>['model'];
+
+type State =
+  | { readonly _tag: 'Idle' }
+  | { readonly _tag: 'Starting'; readonly text: string; readonly turn: number }
+  | { readonly _tag: 'Sending'; readonly text: string; readonly turn: number }
+  | { readonly _tag: 'Refused'; readonly why: string }
+  | { readonly _tag: 'Closing'; readonly approval: string };
 
 const SONNET = {
   provider: 'claude',
@@ -41,21 +55,37 @@ const modelOf = (change: Partial<Model> = {}): Model => ({
   ...change,
 });
 
-const selfOf = (change: Partial<Model> = {}) =>
+const IDLE: State = { _tag: 'Idle' };
+
+const selfOf = (change: Partial<Model> = {}, state: State = IDLE) =>
   ({
     model: modelOf(change),
+    state,
     props: { title: 'Books', target: 'ada' },
   }) as never;
 
+const blocks: Record<State['_tag'], Readonly<Record<string, unknown>>> = {
+  Idle: {},
+  Starting: startingUpdates,
+  Sending: sendingUpdates,
+  Refused: refusedUpdates,
+  Closing: closingUpdates,
+};
+
 const on = (
-  tag: keyof typeof updates,
+  tag: string,
   message: Readonly<Record<string, unknown>>,
   change: Partial<Model> = {},
-) =>
-  (updates[tag] as (message: unknown, self: unknown) => any)(
-    { _tag: tag, ...message },
-    selfOf(change),
-  );
+  state: State = IDLE,
+) => {
+  const rule = (blocks[state._tag][tag] ??
+    (updates as Readonly<Record<string, unknown>>)[tag]) as
+    | ((message: unknown, self: unknown) => any)
+    | undefined;
+  return rule === undefined
+    ? {}
+    : rule({ _tag: tag, ...message }, selfOf(change, state));
+};
 
 const started: ChatEvent = {
   _tag: 'Started',
@@ -133,8 +163,14 @@ describe('the transcript', () => {
   });
 
   it('shows what was sent before the agent hears it', () => {
-    const lines = linesOf(selfOf({ starting: true, pending: 'Hi' }));
+    const lines = linesOf(
+      selfOf({}, { _tag: 'Starting', text: 'Hi', turn: 1 }),
+    );
     expect(lines.map((line) => line._tag)).toEqual(['Said', 'Doing']);
+    const refused = linesOf(selfOf({}, { _tag: 'Refused', why: 'No agent' }));
+    expect(refused).toEqual([
+      { _tag: 'Failed', key: 'refused', why: 'No agent' },
+    ]);
   });
 
   it('marks a held change answered once the answer is heard', () => {
@@ -199,12 +235,13 @@ describe('the agent chip', () => {
 describe('a Chat', () => {
   it('starts on the chosen agent, for the Computer the page shows', () => {
     const result = on('Sent', { text: ' Hello ' }, { choices: CHOICES });
-    expect(result.model).toMatchObject({ starting: true, pending: 'Hello' });
+    expect(result.state).toEqual({ _tag: 'Starting', text: 'Hello', turn: 1 });
     expect(result.command.args).toEqual({
       computer: 'ada',
       target: 'ada',
       model: SONNET,
       text: 'Hello',
+      turn: 1,
     });
   });
 
@@ -265,19 +302,50 @@ describe('a Chat', () => {
     const warning = on(
       'Responded',
       { approval: 'a1', approved: true, why: null },
-      { current: OPEN, events: [started, held], answering: ['a1'] },
+      { current: OPEN, events: [started, held], answers: { a1: true } },
     );
-    expect(warning.model).toEqual({ answering: [], closing: 'a1' });
+    expect(warning).toEqual({ state: { _tag: 'Closing', approval: 'a1' } });
     const danger = on(
       'Responded',
       { approval: 'a1', approved: true, why: null },
       {
         current: OPEN,
         events: [started, { ...held, risk: 'danger' }],
-        answering: ['a1'],
+        answers: { a1: true },
       },
     );
-    expect(danger.model).toEqual({ answering: [] });
+    expect(danger).toEqual({});
+    expect(
+      on(
+        'ClosingEnded',
+        {},
+        { open: true },
+        { _tag: 'Closing', approval: 'a1' },
+      ),
+    ).toEqual({ model: { open: false }, state: IDLE });
+  });
+
+  it('answers a held change once, and takes the answer back if it fails', () => {
+    const self = { current: OPEN, events: [started, held] };
+    const first = on('Answered', { approval: 'a1', approve: true }, self);
+    expect(first.model).toEqual({ answers: { a1: true } });
+    expect(
+      on(
+        'Answered',
+        { approval: 'a1', approve: false },
+        { ...self, answers: { a1: true } },
+      ),
+    ).toEqual({});
+    expect(
+      on(
+        'Responded',
+        { approval: 'a1', approved: false, why: 'Gone' },
+        { ...self, answers: { a1: true } },
+      ),
+    ).toEqual({
+      model: { answers: {} },
+      state: { _tag: 'Refused', why: 'Gone' },
+    });
   });
 
   it('loads a Card only for a held change whose Card loads, once', () => {
@@ -313,6 +381,78 @@ describe('a Chat', () => {
         }),
       ),
     ).toBe(false);
+  });
+});
+
+describe('a turn that comes back late', () => {
+  const starting: State = { _tag: 'Starting', text: 'Hi', turn: 2 };
+
+  it('follows the Chat its own start began, still showing what was sent', () => {
+    expect(
+      on('ChatBegan', { ...OPEN, turn: 2 }, { turns: 2 }, starting),
+    ).toMatchObject({
+      model: { current: OPEN, events: [] },
+      state: { _tag: 'Sending', text: 'Hi', turn: 2 },
+    });
+  });
+
+  it('never takes over once the person started over', () => {
+    const fresh = on('NewChatAsked', {}, { turns: 2 }, starting);
+    expect(fresh.state).toEqual(IDLE);
+    expect(on('ChatBegan', { ...OPEN, turn: 2 }, { turns: 2 })).toEqual({});
+    expect(
+      on(
+        'ChatBegan',
+        { ...OPEN, turn: 2 },
+        { turns: 2 },
+        {
+          _tag: 'Refused',
+          why: 'No',
+        },
+      ),
+    ).toEqual({});
+  });
+
+  it('never takes over from a newer start', () => {
+    const newer: State = { _tag: 'Starting', text: 'Again', turn: 3 };
+    expect(on('ChatBegan', { ...OPEN, turn: 2 }, { turns: 3 }, newer)).toEqual(
+      {},
+    );
+    expect(
+      on('StartFailed', { why: 'Old', turn: 2 }, { turns: 3 }, newer),
+    ).toEqual({});
+  });
+
+  it('shows a failed start only while it is the start in flight', () => {
+    expect(
+      on('StartFailed', { why: 'No agent', turn: 2 }, {}, starting),
+    ).toEqual({ state: { _tag: 'Refused', why: 'No agent' } });
+    expect(on('StartFailed', { why: 'No agent', turn: 2 })).toEqual({});
+    expect(
+      on(
+        'SendFailed',
+        { why: 'Late', turn: 1 },
+        {},
+        {
+          _tag: 'Sending',
+          text: 'Hi',
+          turn: 2,
+        },
+      ),
+    ).toEqual({});
+  });
+
+  it('settles a message once the agent hears it', () => {
+    const sending: State = { _tag: 'Sending', text: 'Hi', turn: 2 };
+    const prompted: ChatEvent = { _tag: 'Prompted', text: 'Hi', at: 1 };
+    const result = on(
+      'Heard',
+      { ...OPEN, event: prompted },
+      { current: OPEN, events: [started] },
+      sending,
+    );
+    expect(result.state).toEqual(IDLE);
+    expect(result.model.events).toEqual([started, prompted]);
   });
 });
 

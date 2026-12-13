@@ -192,6 +192,86 @@ neither, leave it out.
 - **Built from components, in tokens.** Something missing is added to
   web-platform, with its docs page, and never drawn in an app.
 
+## What good UI is here
+
+Most of what makes a screen feel right is small and invisible. These are
+the calls to make every time, with Connect's Settings as the example.
+
+**Spacing comes from one scale.** 4, 8, 12, 16, 24, 32px (`1` `2` `3` `4`
+`6` `8`), and `gap` on the parent, never a margin on each child.
+
+- A page's column is `max-w-3xl`, 16px from the edge on a phone (with the
+  safe areas), 32px on a wide page. Its title and its content start on
+  the same line: Settings' `COLUMN_CLASS` is shared by `PlaceHeader` and
+  every place under it.
+- A page title has room above it: 24px under the notch, or a 44px Back
+  row then the title. Title to first section: about 20px. Section to
+  section: 28px (`ListSection`). Inside a card: 12px top and bottom,
+  16px at the sides.
+- Gaps follow how close things belong: a caption sits under its title
+  with no gap, a card's parts 12px apart, cards 16px apart.
+
+**Hierarchy by subtraction.** Make the one thing that matters plain and
+let the rest recede, never everything louder.
+
+- One title per column, in `text-screen`. A sidebar's own title is
+  smaller (`text-lede`, semibold) so the page beside it leads.
+- A section title is `text-caption` muted; a row title `text-control`;
+  what belongs under a row is quieter still: `text-label` at normal
+  weight, muted when off.
+- Color, not weight, shows a state. Nothing bolds on hover or press.
+
+**Group and nest so ownership reads at a glance.** What belongs to a thing
+sits inside its surface and starts under its name.
+
+- Apps: each App is one `rounded-card` with a hairline ring; its glyph,
+  name and "⋯" on top; what it may use as one muted line under the name;
+  its Computers as rows indented to the name (`ml-16`), split by
+  hairlines, each with its switch at the card's right edge. A Computer
+  never floats as a peer of the App.
+- A hairline starts where the text starts, never under an icon.
+- Radius by role: `rounded-card`, `rounded-surface`, `rounded-control`,
+  `rounded-inset`; never `rounded-lg` or a pixel value.
+
+**One primary action in a region.** Section actions ("Add", "Check again")
+are `quiet` and small; a filled button only for the one next step, such
+as a banner's "Turn on".
+
+**Loading: shown once, then never again.** (Kabuki rule 7.)
+
+- Reads are cached: a Replica for table rows, a Kabuki `Query` with
+  `staleTime`, `tags` and `persist` for a plain request. A revisit draws
+  what it knew at once and asks again behind it.
+- Only `Pending`, the first load ever, draws a `Skeleton`, shaped like the
+  rows it stands for: same row height, lead, two lines, its switch or
+  "⋯". Section titles are real text even while their rows load, so
+  nothing jumps when the rows land.
+- A refresh behind what is shown is at most a quiet word in place: the
+  Computer page's "Check again" reads "Checking…". Never a spinner over
+  content, never content swapped back to a skeleton.
+- A failure with something known keeps it and says so in one line:
+  "Couldn't reach Ada-MacBook. This is what it said last." with Check
+  again. Only with nothing known does the page become the error.
+- Slow parts load apart: each section of the Computer page has its own
+  Query, so Keys show while agents are still being checked.
+- Low-stakes writes are optimistic: a switch, a reorder, a model's effort
+  change at once (a Mutation's `optimistic` patch) and roll back with why
+  if refused. A key, a removal or anything that can't be undone waits for
+  the answer and says so on its row ("Saving…").
+
+**Motion** follows How it moves: 150ms `ease-out` for presses and hovers,
+200ms for menus, the sheet curve for drawers, a spring of
+`visualDuration` 0.22 for a Stack page. Content that arrives from a read
+is simply there: no fade or slide on load.
+
+**Touch targets.** 44px tall for every row, switch row and button under a
+thumb; a whole row is the label of its switch, so tapping the name works.
+
+**Empty and failed states** say what goes there and how to get it, in one
+sentence and one button: "No keys on Ada-MacBook. An app that needs one
+asks for it by name." A failure names what failed and offers Retry or
+Check again, never "Something went wrong".
+
 ## Before it is done
 
 Look at it at phone size with touch, then at desktop size with a mouse, in a

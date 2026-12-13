@@ -25,7 +25,6 @@ const PhoneFakeState = Schema.Struct({
     }),
   ),
   waiting: Schema.Array(SharedLink),
-  handed: Schema.Array(Schema.Struct({ link: SharedLink, at: At })),
   taken: Schema.Array(Schema.String),
   downloads: Schema.Array(Schema.Struct({ at: At, download: PhoneDownload })),
   shared: Schema.Finite,
@@ -81,7 +80,6 @@ export const phone = Fake.make({
     felt: [],
     notified: [],
     waiting: [],
-    handed: [],
     taken: [],
     downloads: [],
     shared: 0,
@@ -125,9 +123,6 @@ export const phone = Fake.make({
               downloads: now.downloads
                 .filter((each) => same(each.at, at))
                 .map(({ download }) => download),
-              links: now.handed
-                .filter((each) => same(each.at, at))
-                .map(({ link }) => link),
             })),
           ),
         feel: (touch) =>
@@ -187,16 +182,6 @@ export const phone = Fake.make({
               (each) => !(same(each.at, at) && each.download.id === id),
             ),
           })),
-        takeLink: (_at, id) =>
-          Effect.flatMap(SubscriptionRef.get(state), (now) =>
-            now.where === 'browser'
-              ? Effect.fail(browserRefused)
-              : SubscriptionRef.update(state, (then) => ({
-                  ...then,
-                  handed: then.handed.filter(({ link }) => link.id !== id),
-                  taken: [...then.taken, id],
-                })),
-          ),
         shared: SubscriptionRef.changes(state).pipe(
           Stream.map((now) => (now.where === 'app' ? now.waiting : [])),
           Stream.changesWith(
@@ -205,17 +190,12 @@ export const phone = Fake.make({
               other.map(({ id }) => id).join(),
           ),
         ),
-        hand: (link, at) =>
-          SubscriptionRef.update(state, (now) => {
-            const found = now.waiting.find(({ id }) => id === link);
-            return found === undefined
-              ? now
-              : {
-                  ...now,
-                  waiting: now.waiting.filter(({ id }) => id !== link),
-                  handed: [...now.handed, { link: found, at }],
-                };
-          }),
+        taken: (link) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            waiting: now.waiting.filter(({ id }) => id !== link),
+            taken: [...now.taken, link],
+          })),
         keepAccounts: (keep) =>
           SubscriptionRef.update(state, (now) => ({
             ...now,

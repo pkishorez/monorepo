@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Stream, SubscriptionRef } from 'effect';
+import { Effect, Layer, Option, PubSub, Stream } from 'effect';
 import {
   FILE_LINK_PREFIX,
   pageOrigin,
@@ -38,6 +38,18 @@ const own = (at: AppAt, download: Download): PhoneDownload | null =>
 
 const refused = (why: string) => Effect.fail(new HostRefused({ why }));
 
+type Heard<A> =
+  | { readonly _tag: 'Listed'; readonly all: ReadonlyArray<A> }
+  | { readonly _tag: 'Changed'; readonly one: A };
+
+const folded = <A extends { readonly id: string }>(
+  now: ReadonlyArray<A>,
+  heard: Heard<A>,
+): ReadonlyArray<A> =>
+  heard._tag === 'Listed'
+    ? heard.all
+    : [...now.filter(({ id }) => id !== heard.one.id), heard.one];
+
 const hidden = () =>
   typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
@@ -59,9 +71,8 @@ const browserLayer = Layer.effect(
       download: () => refused('Connect runs in a browser here'),
       readDownload: () => refused('Connect runs in a browser here'),
       removeDownload: () => Effect.void,
-      takeLink: () => refused('Connect runs in a browser here'),
       shared: Stream.make([]),
-      hand: () => Effect.void,
+      taken: () => Effect.void,
       keepAccounts: () => Effect.void,
       keepComputers: () => Effect.void,
       tapped: Stream.empty,
@@ -101,56 +112,49 @@ const phoneLayer = Layer.effect(
       download: downloadSupport._tag === 'Background',
       links: shareSupport._tag === 'Receives',
     };
-    const allDownloads = yield* SubscriptionRef.make<ReadonlyArray<Download>>(
-      [],
-    );
-    const handed = yield* SubscriptionRef.make<
-      ReadonlyArray<{ readonly link: SharedLink; readonly at: AppAt }>
-    >([]);
-    const waiting = yield* SubscriptionRef.make<ReadonlyArray<SharedLink>>([]);
+    const relist = yield* PubSub.unbounded<void>();
 
-    if (offers.download) {
-      const seen = new Set<string>();
-      yield* Effect.forkScoped(
-        Stream.runForEach(downloads.changes, (changed) =>
-          Effect.andThen(
-            Effect.sync(() => void seen.add(changed.id)),
-            SubscriptionRef.update(allDownloads, (now) => [
-              ...now.filter(({ id }) => id !== changed.id),
-              changed,
-            ]),
+    if (offers.download && typeof document !== 'undefined')
+      yield* Effect.acquireRelease(
+        Effect.sync(() => {
+          const onVisible = () => {
+            if (document.visibilityState === 'visible')
+              PubSub.publishUnsafe(relist, undefined);
+          };
+          document.addEventListener('visibilitychange', onVisible);
+          return onVisible;
+        }),
+        (onVisible) =>
+          Effect.sync(() =>
+            document.removeEventListener('visibilitychange', onVisible),
           ),
-        ),
       );
-      yield* Effect.forkScoped(
-        Effect.flatMap(downloads.list, (fresh) =>
-          SubscriptionRef.update(allDownloads, (now) => [
-            ...fresh.filter(({ id }) => !seen.has(id)),
-            ...now,
-          ]),
-        ).pipe(Effect.ignore),
-      );
-      if (typeof document !== 'undefined') {
-        yield* Effect.acquireRelease(
-          Effect.sync(() => {
-            const onVisible = () => {
-              if (document.visibilityState !== 'visible') return;
-              Effect.runFork(
-                Effect.flatMap(downloads.list, (fresh) =>
-                  SubscriptionRef.set(allDownloads, fresh),
-                ).pipe(Effect.ignore),
-              );
-            };
-            document.addEventListener('visibilitychange', onVisible);
-            return onVisible;
-          }),
-          (onVisible) =>
-            Effect.sync(() =>
-              document.removeEventListener('visibilitychange', onVisible),
+
+    const listed = Effect.orElseSucceed(
+      downloads.list,
+      (): ReadonlyArray<Download> => [],
+    );
+
+    const nativeDownloads: Stream.Stream<ReadonlyArray<Download>> =
+      offers.download
+        ? Stream.merge(
+            Stream.concat(
+              Stream.make(undefined),
+              Stream.fromPubSub(relist),
+            ).pipe(
+              Stream.mapEffect(() => listed),
+              Stream.map((all): Heard<Download> => ({ _tag: 'Listed', all })),
             ),
-        );
-      }
-    }
+            downloads.changes.pipe(
+              Stream.map((one): Heard<Download> => ({ _tag: 'Changed', one })),
+            ),
+          ).pipe(
+            Stream.scan<ReadonlyArray<Download>, Heard<Download>>(
+              () => [],
+              folded,
+            ),
+          )
+        : Stream.make([]);
 
     const notify = (title: string, body: string, data: string) =>
       Effect.gen(function* () {
@@ -165,38 +169,44 @@ const phoneLayer = Layer.effect(
       if (now._tag === 'NeedsPermission') yield* Effect.ignore(now.request);
     });
 
-    if (shareSupport._tag === 'Receives') {
-      const arrived = (links: ReadonlyArray<SharedLink>) =>
-        SubscriptionRef.update(waiting, (now) => [
-          ...now,
-          ...links.filter((link) => now.every(({ id }) => id !== link.id)),
-        ]);
-      yield* Effect.forkScoped(
-        Effect.all(
-          [
-            Stream.runForEach(shareSupport.received, (link) => arrived([link])),
-            Effect.flatMap(shareSupport.waiting, arrived),
-          ],
-          { concurrency: 'unbounded', discard: true },
-        ),
-      );
-    }
+    const sharedLinks: Stream.Stream<ReadonlyArray<SharedLink>> =
+      shareSupport._tag === 'Receives'
+        ? Stream.merge(
+            Stream.concat(
+              Stream.make(undefined),
+              Stream.fromPubSub(relist),
+            ).pipe(
+              Stream.mapEffect(() =>
+                Effect.orElseSucceed(
+                  shareSupport.waiting,
+                  (): ReadonlyArray<SharedLink> => [],
+                ),
+              ),
+              Stream.map((all): Heard<SharedLink> => ({ _tag: 'Listed', all })),
+            ),
+            shareSupport.received.pipe(
+              Stream.map((one): Heard<SharedLink> => ({
+                _tag: 'Changed',
+                one,
+              })),
+            ),
+          ).pipe(
+            Stream.scan<ReadonlyArray<SharedLink>, Heard<SharedLink>>(
+              () => [],
+              folded,
+            ),
+          )
+        : Stream.make([]);
 
     const removing = (unwanted: (id: string) => boolean) =>
       offers.download
-        ? Effect.flatMap(downloads.list, (all) =>
+        ? Effect.flatMap(listed, (all) =>
             Effect.forEach(
               all.filter(({ id }) => unwanted(id)),
-              ({ id }) =>
-                Effect.andThen(
-                  downloads.remove(id),
-                  SubscriptionRef.update(allDownloads, (now) =>
-                    now.filter((each) => each.id !== id),
-                  ),
-                ),
+              ({ id }) => downloads.remove(id),
               { discard: true },
             ),
-          )
+          ).pipe(Effect.andThen(PubSub.publish(relist, undefined)))
         : Effect.void;
 
     const idOf = (at: AppAt, inner: string) => `${prefixOf(at)}${inner}`;
@@ -204,28 +214,14 @@ const phoneLayer = Layer.effect(
     return Phone.of({
       offers: Effect.succeed(offers),
       state: (at) =>
-        Stream.zipLatestAll(
-          SubscriptionRef.changes(allDownloads).pipe(
-            Stream.map((all) =>
-              all.flatMap((download) => {
-                const mine = own(at, download);
-                return mine === null ? [] : [mine];
-              }),
-            ),
-          ),
-          SubscriptionRef.changes(handed).pipe(
-            Stream.map((now) =>
-              now
-                .filter(
-                  (each) =>
-                    each.at.plugin === at.plugin &&
-                    each.at.account === at.account,
-                )
-                .map(({ link }) => link),
-            ),
-          ),
-        ).pipe(
-          Stream.map(([list, links]) => ({ offers, downloads: list, links })),
+        nativeDownloads.pipe(
+          Stream.map((all) => ({
+            offers,
+            downloads: all.flatMap((download) => {
+              const mine = own(at, download);
+              return mine === null ? [] : [mine];
+            }),
+          })),
         ),
       feel: feel ?? (() => Effect.void),
       notify: (at, { title, body }) => notify(title, body, at.plugin),
@@ -269,47 +265,19 @@ const phoneLayer = Layer.effect(
           .pipe(
             Effect.mapError((error) => new HostRefused({ why: error.message })),
           ),
-      removeDownload: (at, inner) => {
-        const id = idOf(at, inner);
-        return Effect.andThen(
-          downloads.remove(id),
-          SubscriptionRef.update(allDownloads, (now) =>
-            now.filter((each) => each.id !== id),
-          ),
-        );
-      },
-      takeLink: (at, id) =>
-        Effect.gen(function* () {
-          const now = yield* SubscriptionRef.get(handed);
-          const mine = now.some(
-            (each) =>
-              each.link.id === id &&
-              each.at.plugin === at.plugin &&
-              each.at.account === at.account,
-          );
-          if (!mine)
-            return yield* refused('This link was not given to this app');
-          yield* SubscriptionRef.set(
-            handed,
-            now.filter((each) => each.link.id !== id),
-          );
-          if (shareSupport._tag === 'Receives') yield* shareSupport.taken(id);
-        }),
-      shared: SubscriptionRef.changes(waiting),
-      hand: (link, at) =>
-        Effect.gen(function* () {
-          const found = (yield* SubscriptionRef.get(waiting)).find(
-            ({ id }) => id === link,
-          );
-          if (found === undefined) return;
-          yield* SubscriptionRef.update(waiting, (now) =>
-            now.filter(({ id }) => id !== link),
-          );
-          yield* SubscriptionRef.update(handed, (now) => [
-            ...now,
-            { link: found, at },
-          ]);
-        }),
+      removeDownload: (at, inner) =>
+        Effect.andThen(
+          downloads.remove(idOf(at, inner)),
+          PubSub.publish(relist, undefined),
+        ),
+      shared: sharedLinks,
+      taken: (link) =>
+        shareSupport._tag === 'Receives'
+          ? Effect.andThen(
+              shareSupport.taken(link),
+              PubSub.publish(relist, undefined),
+            )
+          : Effect.void,
       keepAccounts: (keep) =>
         removing((id) => !keep.includes(id.split('/')[1] ?? '')),
       keepComputers: (at, keep) =>

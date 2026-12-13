@@ -1,20 +1,10 @@
-import {
-  Clock,
-  Context,
-  Effect,
-  FiberMap,
-  Layer,
-  Result,
-  Schema,
-  Semaphore,
-} from 'effect';
-import { Block, type Item, type Summary, type Text } from '../../actions.ts';
+import { Clock, Effect, Result, Schema } from 'effect';
+import { Block, type Summary, type Text } from '../../actions.ts';
 import { askTwice, decodePageSummary, pagePrompt } from './edit/index.ts';
 import { readJson, writeJson } from './json.ts';
-import { edited, folderOf, found, Library, listed } from './library.ts';
+import { filesOf, folderOf, type Library } from './library.ts';
 import { Judge, type Page, Pages } from './services.ts';
-
-const AT_ONCE = 2;
+import type { Reading, Row } from './services/shelf/contract/index.ts';
 
 const ENOUGH = 400;
 
@@ -34,21 +24,13 @@ const Notes = Schema.Struct({
 
 type Notes = typeof Notes.Type;
 
-export class Reader extends Context.Service<
-  Reader,
-  {
-    readonly reading: FiberMap.FiberMap<string>;
-    readonly turns: Semaphore.Semaphore;
-  }
->()('Library/server/Reader') {}
-
 const notesFor = (id: string) =>
-  Effect.flatMap(Library, ({ files }) =>
+  Effect.flatMap(filesOf, (files) =>
     readJson(files, summaryPath(id), Notes as Schema.Codec<Notes, unknown>),
   );
 
 const textFor = (id: string) =>
-  Effect.flatMap(Library, ({ files }) =>
+  Effect.flatMap(filesOf, (files) =>
     readJson(
       files,
       textPath(id),
@@ -58,7 +40,7 @@ const textFor = (id: string) =>
 
 const none = (why: string): Notes => ({ overview: '', points: [], why });
 
-const summed = (item: Item, page: Page) =>
+const summed = (item: Row, page: Page) =>
   Effect.gen(function* () {
     if (page.why !== null) return none(page.why);
     const text = page.blocks.map((block) => block.text).join('\n');
@@ -85,26 +67,27 @@ const summed = (item: Item, page: Page) =>
     ),
   );
 
-const read = (id: string) =>
+export const read = (row: Row, told: Reading) =>
   Effect.gen(function* () {
-    const item = yield* found(id);
-    const page = yield* Effect.flatMap(Pages, (pages) => pages.read(item.url));
-    const known = yield* edited(id, {
-      title: page.title ?? item.title,
-      about: page.about ?? item.about,
-      picture: page.picture ?? item.picture,
+    const page = yield* Effect.flatMap(Pages, (pages) => pages.read(row.url));
+    const change = {
+      title: page.title ?? row.title,
+      about: page.about ?? row.about,
+      picture: page.picture ?? row.picture,
       framed: page.framed,
-    });
-    const { files } = yield* Library;
+    };
+    yield* told.known(change);
+    const known = { ...row, ...change };
+    const files = yield* filesOf;
     if (known.want !== 'summary' && page.blocks.length > 0)
       yield* Effect.ignore(
-        writeJson(files, textPath(id), { blocks: page.blocks }),
+        writeJson(files, textPath(row.id), { blocks: page.blocks }),
       );
     const notes = yield* summed(known, page);
-    const before = yield* notesFor(id);
+    const before = yield* notesFor(row.id);
     if (notes.why === null || before === null || before.why !== null)
-      yield* Effect.ignore(writeJson(files, summaryPath(id), notes));
-    yield* edited(id, {
+      yield* Effect.ignore(writeJson(files, summaryPath(row.id), notes));
+    yield* told.ended({
       state: 'ready',
       progress: 1,
       error: null,
@@ -113,37 +96,26 @@ const read = (id: string) =>
   }).pipe(
     Effect.catchTag('PageAway', ({ why }) =>
       Effect.gen(function* () {
-        const kept = yield* notesFor(id);
-        yield* edited(id, {
+        const kept = yield* notesFor(row.id);
+        yield* told.ended({
           state: kept === null ? 'failed' : 'ready',
           progress: kept === null ? 0 : 1,
           error: why,
         });
       }),
     ),
-    Effect.catchTag('ItemNotFound', () => Effect.void),
     Effect.catchDefect((defect) =>
       Effect.andThen(
         Effect.logError('Reading a page broke', defect),
-        Effect.ignore(edited(id, { state: 'ready', progress: 1 })),
+        told.ended({ state: 'ready', progress: 1 }),
       ),
     ),
   );
 
-export const readLater = (id: string) =>
-  Effect.flatMap(Reader, ({ reading, turns }) =>
-    Effect.asVoid(FiberMap.run(reading, id, turns.withPermits(1)(read(id)))),
-  );
-
-export const unread = (id: string) =>
-  Effect.flatMap(Reader, ({ reading }) => FiberMap.remove(reading, id));
-
 export const textDropped = (id: string) =>
-  Effect.flatMap(Library, ({ files }) =>
-    Effect.ignore(files.remove(textPath(id))),
-  );
+  Effect.flatMap(filesOf, (files) => Effect.ignore(files.remove(textPath(id))));
 
-export const textOf = (item: Item): Effect.Effect<Text, never, Library> =>
+export const textOf = (item: Row): Effect.Effect<Text, never, Library> =>
   Effect.gen(function* () {
     const kept = item.want === 'summary' ? null : yield* textFor(item.id);
     const why =
@@ -163,7 +135,7 @@ export const textOf = (item: Item): Effect.Effect<Text, never, Library> =>
   });
 
 export const pageSummaryOf = (
-  item: Item,
+  item: Row,
 ): Effect.Effect<Summary, never, Library> =>
   Effect.gen(function* () {
     const notes = item.state === 'ready' ? yield* notesFor(item.id) : null;
@@ -186,20 +158,3 @@ export const pageSummaryOf = (
       chapters: [],
     };
   });
-
-export const reading = Layer.effect(
-  Reader,
-  Effect.gen(function* () {
-    const reader = {
-      reading: yield* FiberMap.make<string>(),
-      turns: yield* Semaphore.make(AT_ONCE),
-    };
-    const left = (yield* listed).filter(
-      ({ kind, state }) => kind === 'bookmark' && state !== 'ready',
-    );
-    yield* Effect.forEach(left, ({ id }) => readLater(id), {
-      discard: true,
-    }).pipe(Effect.provideService(Reader, reader));
-    return reader;
-  }),
-);

@@ -1154,6 +1154,24 @@ describe('Releases and the data a Plugin keeps', () => {
       }),
     ));
 
+  it('keeps every force asked at once, and the one the store held before it ran', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: todos('1'),
+          forced: ['echo'],
+        });
+        yield* start(host);
+        yield* eventually(() => expect(host.running()).toEqual(['todos@1']));
+        yield* Effect.all(
+          [host.force('notes'), host.force('code'), host.force('notes')],
+          { concurrency: 'unbounded' },
+        );
+        expect([...host.forced()].sort()).toEqual(['code', 'echo', 'notes']);
+      }),
+    ));
+
   it('takes a forced Release fresh: the old database is set aside, never deleted, and the force is used up', () =>
     timed(
       Effect.gen(function* () {
@@ -1173,7 +1191,7 @@ describe('Releases and the data a Plugin keeps', () => {
           (answers) => (answers === null ? Effect.void : answers.reportNow),
         );
         yield* passUntil(() => typeof reportedTodos(host)?.update === 'string');
-        host.force('todos');
+        yield* host.force('todos');
         yield* TestClock.adjust('15 seconds');
         yield* passUntil(() => host.running().includes('todos@2'));
         expect(host.running()).toEqual(['todos@2']);

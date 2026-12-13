@@ -21,11 +21,8 @@ import {
   openedOf,
 } from '../logic/shared/index.ts';
 import { Failure, INSET_LIST_CLASS } from '../../../../../view/shared/index.ts';
-import { StackPage } from '../../../view/shared/index.ts';
+import { COLUMN_CLASS, StackPage } from '../../../view/shared/index.ts';
 import { Sortable } from './shared/index.ts';
-
-const COLUMN_CLASS =
-  'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))] @3xl/page:px-8';
 
 const ITEM_CLASS =
   "relative rounded-control bg-background before:pointer-events-none before:absolute before:top-0 before:right-2 before:left-(--gutter) before:border-t-(length:--hairline) before:border-border before:content-[''] first:before:hidden";
@@ -44,7 +41,12 @@ export function Body(
         className="h-full overflow-y-auto overscroll-contain"
         inert={opened !== null}
       >
-        <div className={cn(COLUMN_CLASS, 'flex flex-col gap-3')}>
+        <div
+          className={cn(
+            COLUMN_CLASS,
+            'flex flex-col gap-3 pt-3 pb-[calc(2rem+env(safe-area-inset-bottom))]',
+          )}
+        >
           {model.failed !== null && (
             <Failure
               attempt="Couldn’t sort your Computers."

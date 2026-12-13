@@ -14,7 +14,7 @@ import {
 import { directFetch } from '../../../shared/index.js';
 import { Host } from '../contract/index.js';
 import { relayFetch } from './relay.js';
-import { pageHere } from './standalone.js';
+import { pageHere, STANDALONE_STATE } from './standalone.js';
 
 const refusedOf = (cause: unknown): HostRefused =>
   cause instanceof HostRefused
@@ -67,6 +67,12 @@ export const framedHost = (port: Port): Layer.Layer<Host> =>
             ),
           ),
           Effect.ignore,
+          Effect.ensuring(
+            Effect.andThen(
+              SubscriptionRef.update(current, (now) => now ?? STANDALONE_STATE),
+              Deferred.succeed(first, STANDALONE_STATE),
+            ),
+          ),
         ),
       );
 

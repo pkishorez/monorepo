@@ -2,7 +2,7 @@ import { Effect, Fiber, type Scope, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Plugin } from '@kestack/connect-plugin/server';
 import { TodosPlugin } from '../plugin.ts';
-import server from '../server.ts';
+import server from '../server/index.ts';
 
 const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));

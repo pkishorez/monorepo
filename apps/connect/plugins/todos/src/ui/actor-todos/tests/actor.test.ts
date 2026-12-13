@@ -6,7 +6,7 @@ import { Runtime } from '@kestack/kabuki';
 import type { LiveInstance } from '@kestack/kabuki/types';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { TodosPlugin } from '../../../plugin.ts';
-import server from '../../../server.ts';
+import server from '../../../server/index.ts';
 import page from '../../index.tsx';
 import { type Todos, TodosReplica } from '../index.ts';
 

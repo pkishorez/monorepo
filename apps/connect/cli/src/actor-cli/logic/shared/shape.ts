@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { Provider } from '@kestack/connect-protocol/agent';
 import {
   ComputerKind,
   PluginRun,
@@ -83,6 +84,7 @@ export const CliShape = Actor.define('Cli', {
     routes: Routes,
     reportsAsked: Schema.Finite,
     restartsAsked: Schema.Record(Schema.String, Schema.Finite),
+    off: Schema.Array(Provider),
     signIn: Schema.Struct({
       at: Schema.NullOr(Schema.Finite),
       refusals: Schema.Finite,
@@ -105,6 +107,7 @@ export const CliShape = Actor.define('Cli', {
     PluginsChanged: { plugins: Reported, routes: Routes },
     ReportRequested: {},
     RestartAsked: { plugin: Schema.String },
+    AgentsOffChanged: { off: Schema.Array(Provider) },
     StopRequested: {},
   },
 });

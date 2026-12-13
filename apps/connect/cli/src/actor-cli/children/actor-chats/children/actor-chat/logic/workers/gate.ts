@@ -1,10 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Clock, Effect } from 'effect';
 import { isHeld } from '@kestack/connect-protocol/agent';
-import {
-  Chats,
-  type KeptApproval,
-} from '../../../../../../../services/chats/contract/index.js';
+import { Chats } from '../../../../../../../services/chats/contract/index.js';
 import type {
   Called,
   Gate,
@@ -15,7 +12,7 @@ import {
   type TargetAt,
   type TargetTool,
 } from '../../../../../../../services/target/contract/index.js';
-import { LEARNINGS_TOOLS, WAIT } from './prompt.js';
+import { type Approval, LEARNINGS_TOOLS, WAIT } from '../shared/index.js';
 
 type Args = Readonly<Record<string, unknown>>;
 
@@ -110,6 +107,8 @@ export interface GateParts {
   readonly plugin: string;
   readonly chat: string;
   readonly at: Effect.Effect<TargetAt>;
+  readonly hold: (approval: Approval) => Effect.Effect<unknown>;
+  readonly note: (text: string, at: number) => Effect.Effect<unknown>;
 }
 
 export const makeGate = (parts: GateParts) =>
@@ -126,58 +125,27 @@ export const makeGate = (parts: GateParts) =>
       ),
     );
     const note = (text: string) =>
-      Effect.flatMap(Clock.currentTimeMillis, (at) =>
-        chats.append(plugin, chat, {
-          kind: 'chat',
-          event: { _tag: 'Noted', text, at },
-        }),
-      ).pipe(Effect.ignore);
+      Effect.flatMap(Clock.currentTimeMillis, (at) => parts.note(text, at));
     const hold = (tool: TargetTool, args: Args) =>
       Effect.gen(function* () {
-        const input = canonical(args);
-        const waiting = (yield* chats.approvals(plugin, chat)).some(
-          (row) =>
-            row.state === 'waiting' &&
-            row.tool === tool.name &&
-            row.input === input,
-        );
-        if (waiting) return refused(WAIT);
-        const at = yield* Clock.currentTimeMillis;
         const id = newId();
-        const approval: KeptApproval = {
+        yield* parts.hold({
           id,
-          chat,
           call: `call-${id}`,
           tool: tool.name,
-          input,
+          input: canonical(args),
           risk: tool.risk === 'danger' ? 'danger' : 'warning',
           state: 'waiting',
           result: null,
           failed: false,
           calledAt: null,
           told: false,
-          askedAt: at,
+          askedAt: yield* Clock.currentTimeMillis,
           answeredAt: null,
-        };
-        yield* chats.putApproval(plugin, approval);
-        yield* chats.append(plugin, chat, {
-          kind: 'chat',
-          event: {
-            _tag: 'ApprovalHeld',
-            approval: id,
-            call: approval.call,
-            action: tool.name,
-            input: JSON.parse(input) as Record<string, never>,
-            risk: approval.risk,
-            at,
-          },
+          by: null,
         });
         return refused(WAIT);
-      }).pipe(
-        Effect.catch((failed) =>
-          Effect.succeed(refused(`It could not be held: ${failed.message}`)),
-        ),
-      );
+      });
     const pass = (tool: TargetTool, args: Args) =>
       Effect.gen(function* () {
         const at = yield* parts.at;

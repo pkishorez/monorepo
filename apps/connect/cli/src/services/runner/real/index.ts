@@ -3,17 +3,16 @@ import { Runner } from '../contract/index.js';
 import { moveDefaults, take } from './defaults.js';
 import { begin, check } from './fresh.js';
 import { host } from './host.js';
-import { freePort, runnerOf } from './runners.js';
+import { freePort, runnersOf } from './runners.js';
 
 export const layer = (cloud: string, packages: string) =>
-  Layer.succeed(
-    Runner,
+  Layer.sync(Runner, () =>
     Runner.of({
       moveDefaults: moveDefaults(packages),
       check,
       begin,
       take,
-      runner: runnerOf(cloud),
+      runner: runnersOf(cloud),
       port: freePort,
       host,
     }),

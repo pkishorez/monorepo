@@ -1,5 +1,6 @@
 import { FakeWorld } from '@kestack/kabuki/fake';
 import type { Input } from './actor-cli/index.js';
+import { openings } from './actor-cli/stories/index.js';
 import { agents } from './services/agents/fake/index.js';
 import { chats } from './services/chats/fake/index.js';
 import { cloudflared } from './services/cloudflared/fake/index.js';
@@ -32,7 +33,8 @@ export const fakes = [
   target,
 ] as const;
 
-export const makeWorld = () => FakeWorld.make([...fakes]);
+export const makeWorld = () =>
+  FakeWorld.make([...fakes], { stories: openings });
 
 export const devInput = (
   settings: Partial<Omit<Input['settings'], 'tunnel'>> & {

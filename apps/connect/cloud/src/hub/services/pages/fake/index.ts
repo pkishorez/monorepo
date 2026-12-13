@@ -99,25 +99,23 @@ const downloaded = (state: Ref, { plugin }: PageAt) =>
 const phoneOf = (state: Ref) => ({
   local: Effect.map(SubscriptionRef.get(state), ({ phone }) => phone),
   page: (plugin: string) => ({ stage: null, plugin, zone: 'kishore.app' }),
-  prepare: (at: PageAt) =>
-    Effect.flatMap(SubscriptionRef.get(state), (now) => {
-      const kept = keptOf(now, at.plugin);
-      return kept === null ? downloaded(state, at) : Effect.succeed(kept);
-    }),
-  update: (at: PageAt) => downloaded(state, at),
-  check: ({ plugin }: PageAt) =>
-    Effect.map(SubscriptionRef.get(state), (now) => {
-      const door = now.doors[plugin] ?? FIRST_VERSION;
-      return now.kept[plugin]?.version === door ? null : door;
-    }),
   kept: (plugin: string) =>
-    SubscriptionRef.changes(state).pipe(
-      Stream.map((now) => keptOf(now, plugin)),
-      Stream.changesWith(
-        (one, other) =>
-          one?.version === other?.version &&
-          one?.installedAt === other?.installedAt,
+    Effect.map(SubscriptionRef.get(state), (now) => keptOf(now, plugin)),
+  install: (at: PageAt) => downloaded(state, at),
+  served: ({ plugin }: PageAt) =>
+    Effect.flatMap(
+      Stream.runHead(
+        Stream.filter(
+          SubscriptionRef.changes(state),
+          ({ host }) => host !== 'slow',
+        ),
       ),
+      (now) =>
+        now._tag === 'Some' && now.value.host === 'answering'
+          ? Effect.succeed(now.value.doors[plugin] ?? FIRST_VERSION)
+          : Effect.fail(
+              new PageRefused({ why: `Couldn’t reach ${plugin}’s door.` }),
+            ),
     ),
   relay: () =>
     Stream.fail(new HostRefused({ why: 'In fake mode no door answers.' })),
@@ -140,7 +138,7 @@ export const pages = Fake.make({
       PagesFakeState,
       Schema.Struct({ host: Host }).annotate({
         description:
-          'Makes finding an app’s address slow, so it is still being found until the host answers, or unreachable, as on a host with no app doors beside it.',
+          'Makes finding an app’s address, or asking its door which Version it serves, slow until the host answers, or unreachable, as on a host with no app doors beside it.',
       }),
       ({ host }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, host })),
