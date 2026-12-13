@@ -1,1 +1,5 @@
-export { ImmersiveView, DismissRegion } from './immersive-view.tsx';
+export {
+  DismissRegion,
+  ImmersiveHero,
+  ImmersiveView,
+} from './immersive-view.tsx';

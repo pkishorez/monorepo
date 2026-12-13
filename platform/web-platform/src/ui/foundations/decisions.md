@@ -63,6 +63,11 @@ replaced it and why.
 - **Light and dark take paper's corners, 6px,** not shadcn's 10px: crisper,
   so controls read as tools rather than soft cards. Midnight and forest
   keep rounder corners of their own.
+- **What is held in the hand is round, whatever the theme.** Under a
+  thumb a button is a pill and a sheet's top corners are 32px, the same
+  curve as the tab bar's capsule, so the pieces a thumb reaches read as
+  one family. Under a mouse a button keeps the theme's corner, as a
+  tool should.
 - **Most values are still shadcn's.** They get tuned once real
   components show where they look wrong.
 

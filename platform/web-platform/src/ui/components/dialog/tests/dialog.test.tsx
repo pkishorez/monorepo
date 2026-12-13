@@ -251,7 +251,7 @@ describe('Dialog', () => {
     expect(slot('dialog-content')).toBeNull();
     const sheet = slot('drawer-content');
     expect(sheet?.getAttribute('data-side')).toBe('bottom');
-    expect(classes(sheet)).toContain('rounded-t-2xl');
+    expect(classes(sheet)).toContain('rounded-t-[2rem]');
     expect(classes(sheet)).toContain('max-w-lg');
     expect(sheet?.firstElementChild).toBe(slot('dialog-grip'));
     expect(slot('dialog-grip')?.getAttribute('aria-hidden')).toBe('true');

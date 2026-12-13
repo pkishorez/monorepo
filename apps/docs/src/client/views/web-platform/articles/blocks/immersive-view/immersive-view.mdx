@@ -33,6 +33,28 @@ import {
 </ImmersiveView>;
 ```
 
+## Growing out of a thumbnail
+
+Wrap the one thing the trigger stood for, such as the video behind a
+thumbnail, in `ImmersiveHero`, and pass the thumbnail itself as `source`.
+The hero flies from the thumbnail to its place, its corners easing to
+square, while the page and everything else fade in around it. Closing
+flies it back. Give the hero the thumbnail's shape, a 16:9 box for a 16:9
+thumbnail, so it scales without stretching. Without a hero, the whole
+view grows out of `source`.
+
+```tsx
+<ImmersiveView title="First light" source={thumbnail} onClose={clear}>
+  {(close) => (
+    <DismissRegion>
+      <ImmersiveHero className="aspect-video w-full">
+        <video src="/first-light.mp4" />
+      </ImmersiveHero>
+    </DismissRegion>
+  )}
+</ImmersiveView>
+```
+
 ## Touch and keyboard
 
 Provide a `GestureProvider` around the app. Only put the picture inside

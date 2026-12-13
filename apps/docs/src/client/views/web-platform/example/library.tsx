@@ -35,6 +35,7 @@ const titles = [
 type Item = {
   readonly title: string;
   readonly video: boolean;
+  readonly image: string;
   readonly source: HTMLElement;
 };
 type Mode = 'offline' | 'video' | 'reader' | 'library';
@@ -58,31 +59,40 @@ export function Library({ mode }: { readonly mode: Mode }) {
   }, [progress, online, working]);
   function card(title: string, video: boolean) {
     const large = mode !== 'library';
+    const image = large
+      ? '/first-light.jpg'
+      : '/study-' + (titles.indexOf(title) % 3) + '.jpg';
     return (
       <button
         key={title}
         type="button"
         disabled={!online && progress < 100}
-        onClick={(event) => open({ title, video, source: event.currentTarget })}
+        onClick={(event) =>
+          open({
+            title,
+            video,
+            image,
+            source:
+              event.currentTarget.querySelector<HTMLElement>('[data-thumb]') ??
+              event.currentTarget,
+          })
+        }
         className={`flex w-full gap-4 rounded-xl py-3 text-left transition-opacity active:opacity-70 disabled:opacity-50 ${large ? 'flex-col' : 'items-center'}`}
       >
         <span
+          data-thumb
           className={`relative grid aspect-video shrink-0 place-items-center overflow-hidden rounded-xl bg-muted ${large ? 'w-full' : 'w-28'}`}
         >
           {video ? (
             <>
               <img
                 alt=""
-                src={
-                  large
-                    ? '/first-light.jpg'
-                    : '/study-' + (titles.indexOf(title) % 3) + '.jpg'
-                }
+                src={image}
                 className="absolute inset-0 size-full object-cover"
               />
               <PlayIcon
                 aria-hidden
-                className="relative size-8 rounded-full bg-black/60 fill-white p-2 text-white"
+                className={`relative rounded-full bg-black/40 fill-white text-white backdrop-blur-md ${large ? 'size-14 p-4' : 'size-8 p-2'}`}
               />
             </>
           ) : (
@@ -224,6 +234,7 @@ export function Library({ mode }: { readonly mode: Mode }) {
             item.video ? (
               <Player
                 title={item.title}
+                poster={item.image}
                 start={positions.current.get(item.title) ?? 0}
                 remember={(time) => positions.current.set(item.title, time)}
                 close={close}
