@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   DismissRegion,
   ImmersiveHero,
+  useImmersiveProgress,
 } from '@kestack/web-platform/ui/blocks/immersive-view';
+import { motion, useTransform } from 'motion/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Tabs,
@@ -93,6 +95,11 @@ export function Player({
   const [scrubbing, setScrubbing] = useState(false);
   const [touched, touch] = useState(0);
   const pointer = useRef('mouse');
+  const controlsArrive = useTransform(
+    useImmersiveProgress(),
+    [0.75, 1],
+    [0, 1],
+  );
 
   useEffect(() => {
     if (!shown || !playing || scrubbing) return;
@@ -160,7 +167,7 @@ export function Player({
               const mouseTogglesPlaybackTapTogglesControls =
                 pointer.current === 'mouse';
               if (mouseTogglesPlaybackTapTogglesControls) toggle();
-              else if (shown && playing) setShown(false);
+              else if (shown) setShown(false);
               else reveal();
             }}
             onKeyDown={(event) => {
@@ -211,119 +218,128 @@ export function Player({
               </video>
             </ImmersiveHero>
 
-            <div
-              {...{ [THEME_ATTRIBUTE]: 'dark' }}
-              data-shown={shown || error ? '' : undefined}
-              className="pointer-events-none absolute inset-0 bg-transparent text-white opacity-0 transition-opacity duration-200 ease-out data-shown:pointer-events-auto data-shown:opacity-100"
+            <motion.div
+              style={{ opacity: controlsArrive }}
+              className="pointer-events-none absolute inset-0"
             >
               <div
-                aria-hidden
-                className="absolute inset-0 bg-[linear-gradient(to_bottom,oklch(0_0_0/0.55),transparent_28%,transparent_62%,oklch(0_0_0/0.7))]"
-              />
-              <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-                <VideoControl label="Close video" onClick={close}>
-                  <ChevronDownIcon />
-                </VideoControl>
-                <VideoControl label="Captions" pressed={cc} onClick={captions}>
-                  <CaptionsIcon
-                    className={cc ? 'fill-current/20' : undefined}
-                  />
-                </VideoControl>
-              </div>
-
-              <div className="absolute inset-0 m-auto flex h-fit items-center justify-center gap-8">
-                {error ? (
-                  <div className="grid justify-items-center gap-3 text-center">
-                    <p>The video didn’t load.</p>
-                    <Button
-                      variant="secondary"
-                      className="rounded-full"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setError(false);
-                        media.current?.load();
-                      }}
-                    >
-                      Try again
-                    </Button>
-                  </div>
-                ) : (
-                  <>
-                    <VideoControl
-                      label={`Back ${SKIP_S} seconds`}
-                      onClick={() => (jump(time - SKIP_S), reveal())}
-                    >
-                      <RotateCcwIcon />
-                    </VideoControl>
-                    <VideoControl
-                      large
-                      label={playing ? 'Pause' : 'Play'}
-                      onClick={toggle}
-                    >
-                      {playing ? <PauseIcon /> : <PlayIcon />}
-                    </VideoControl>
-                    <VideoControl
-                      label={`Forward ${SKIP_S} seconds`}
-                      onClick={() => (jump(time + SKIP_S), reveal())}
-                    >
-                      <RotateCwIcon />
-                    </VideoControl>
-                  </>
-                )}
-              </div>
-
-              <div
-                data-zone-gesture="disabled"
-                className="absolute inset-x-0 bottom-0 px-3 pb-1"
-                onClick={(event) => event.stopPropagation()}
+                {...{ [THEME_ATTRIBUTE]: 'dark' }}
+                data-shown={shown || error ? '' : undefined}
+                className="pointer-events-none absolute inset-0 bg-transparent text-white opacity-0 transition-opacity duration-200 ease-out data-shown:pointer-events-auto data-shown:opacity-100"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-caption font-medium tabular-nums">
-                    {clock(time)}
-                    <span className="text-white/60"> / {clock(length)}</span>
-                  </span>
+                <div
+                  aria-hidden
+                  className="absolute inset-0 bg-[linear-gradient(to_bottom,oklch(0_0_0/0.55),transparent_28%,transparent_62%,oklch(0_0_0/0.7))]"
+                />
+                <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+                  <VideoControl label="Close video" onClick={close}>
+                    <ChevronDownIcon />
+                  </VideoControl>
                   <VideoControl
-                    label={expanded ? 'Show notes' : 'Fill the screen'}
-                    pressed={expanded}
-                    onClick={() => (setExpanded(!expanded), reveal())}
+                    label="Captions"
+                    pressed={cc}
+                    onClick={captions}
                   >
-                    {expanded ? <MinimizeIcon /> : <MaximizeIcon />}
+                    <CaptionsIcon
+                      className={cc ? 'fill-current/20' : undefined}
+                    />
                   </VideoControl>
                 </div>
+
+                <div className="absolute inset-0 m-auto flex h-fit items-center justify-center gap-8">
+                  {error ? (
+                    <div className="grid justify-items-center gap-3 text-center">
+                      <p>The video didn’t load.</p>
+                      <Button
+                        variant="secondary"
+                        className="rounded-full"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setError(false);
+                          media.current?.load();
+                        }}
+                      >
+                        Try again
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      <VideoControl
+                        label={`Back ${SKIP_S} seconds`}
+                        onClick={() => (jump(time - SKIP_S), reveal())}
+                      >
+                        <RotateCcwIcon />
+                      </VideoControl>
+                      <VideoControl
+                        large
+                        label={playing ? 'Pause' : 'Play'}
+                        onClick={toggle}
+                      >
+                        {playing ? <PauseIcon /> : <PlayIcon />}
+                      </VideoControl>
+                      <VideoControl
+                        label={`Forward ${SKIP_S} seconds`}
+                        onClick={() => (jump(time + SKIP_S), reveal())}
+                      >
+                        <RotateCwIcon />
+                      </VideoControl>
+                    </>
+                  )}
+                </div>
+
                 <div
-                  className="group/seek relative h-6"
-                  data-scrubbing={scrubbing ? '' : undefined}
+                  data-zone-gesture="disabled"
+                  className="absolute inset-x-0 bottom-0 px-3 pb-1"
+                  onClick={(event) => event.stopPropagation()}
                 >
-                  <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/25 transition-[scale] duration-150 ease-out group-data-scrubbing/seek:scale-y-150">
-                    <div
-                      className="h-full rounded-full bg-white"
-                      style={{ width: `${progress}%` }}
-                    />
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-caption font-medium tabular-nums">
+                      {clock(time)}
+                      <span className="text-white/60"> / {clock(length)}</span>
+                    </span>
+                    <VideoControl
+                      label={expanded ? 'Show notes' : 'Fill the screen'}
+                      pressed={expanded}
+                      onClick={() => (setExpanded(!expanded), reveal())}
+                    >
+                      {expanded ? <MinimizeIcon /> : <MaximizeIcon />}
+                    </VideoControl>
                   </div>
                   <div
-                    aria-hidden
-                    className="absolute top-1/2 size-3.5 -translate-1/2 rounded-full bg-white shadow-sm transition-[scale] duration-150 ease-out group-data-scrubbing/seek:scale-125"
-                    style={{ left: `${progress}%` }}
-                  />
-                  <input
-                    className="absolute inset-x-0 top-1/2 h-11 w-full -translate-y-1/2 cursor-pointer appearance-none opacity-0"
-                    type="range"
-                    min={0}
-                    max={length}
-                    step={0.1}
-                    value={time}
-                    aria-label="Seek"
-                    aria-valuetext={`${clock(time)} of ${clock(length)}`}
-                    onPointerDown={() => setScrubbing(true)}
-                    onPointerUp={() => (setScrubbing(false), reveal())}
-                    onPointerCancel={() => setScrubbing(false)}
-                    onChange={(event) =>
-                      jump(event.currentTarget.valueAsNumber)
-                    }
-                  />
+                    className="group/seek relative h-6"
+                    data-scrubbing={scrubbing ? '' : undefined}
+                  >
+                    <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/25 transition-[scale] duration-150 ease-out group-data-scrubbing/seek:scale-y-150">
+                      <div
+                        className="h-full rounded-full bg-white"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                    <div
+                      aria-hidden
+                      className="absolute top-1/2 size-3.5 -translate-1/2 rounded-full bg-white shadow-sm transition-[scale] duration-150 ease-out group-data-scrubbing/seek:scale-125"
+                      style={{ left: `${progress}%` }}
+                    />
+                    <input
+                      className="absolute inset-x-0 top-1/2 h-11 w-full -translate-y-1/2 cursor-pointer appearance-none opacity-0"
+                      type="range"
+                      min={0}
+                      max={length}
+                      step={0.1}
+                      value={time}
+                      aria-label="Seek"
+                      aria-valuetext={`${clock(time)} of ${clock(length)}`}
+                      onPointerDown={() => setScrubbing(true)}
+                      onPointerUp={() => (setScrubbing(false), reveal())}
+                      onPointerCancel={() => setScrubbing(false)}
+                      onChange={(event) =>
+                        jump(event.currentTarget.valueAsNumber)
+                      }
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             <div
               aria-hidden

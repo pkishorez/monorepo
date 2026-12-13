@@ -21,7 +21,7 @@ export const ExampleView = View.make(ExampleLive, ({ props }) => {
       >
         <main
           key={round}
-          className="mx-auto flex h-full max-w-3xl flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className={`relative mx-auto flex h-full max-w-3xl flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] ${example === 'library' ? '' : 'pb-[max(1rem,env(safe-area-inset-bottom))]'}`}
         >
           <header className="mb-4 flex items-center justify-between gap-3">
             <h1 className="text-xl font-semibold tracking-tight">

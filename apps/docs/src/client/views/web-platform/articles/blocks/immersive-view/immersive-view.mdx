@@ -35,13 +35,18 @@ import {
 
 ## Growing out of a thumbnail
 
-Wrap the one thing the trigger stood for, such as the video behind a
-thumbnail, in `ImmersiveHero`, and pass the thumbnail itself as `source`.
-The hero flies from the thumbnail to its place, its corners easing to
-square, while the page and everything else fade in around it. Closing
-flies it back. Give the hero the thumbnail's shape, a 16:9 box for a 16:9
-thumbnail, so it scales without stretching. Without a hero, the whole
-view grows out of `source`.
+The whole view is one surface that grows out of `source`, clipped to its
+shape and corners, on a spring with no bounce. It closes back the same
+way from wherever it is: mid-open, or mid-pull with a finger. Wrap the one
+thing the trigger stood for, such as the video behind a thumbnail, in
+`ImmersiveHero` and pass the thumbnail as `source`, so the video lands on
+the thumbnail exactly. Give the hero the thumbnail's shape, a 16:9 box for
+a 16:9 thumbnail. Without a hero, the view's top grows out of `source`.
+
+`onCloseStart` runs the moment it starts to close, to bring back a tab bar
+it hid without waiting. `useImmersiveProgress()` gives how far it has
+opened, from 0 to 1, for anything that should arrive last, such as video
+controls.
 
 ```tsx
 <ImmersiveView title="First light" source={thumbnail} onClose={clear}>

@@ -18,29 +18,52 @@ import {
 } from 'motion/react';
 import { EASINGS, SPRING, cn } from '../../foundations/index.ts';
 
-const EASE_OUT = `cubic-bezier(${EASINGS[0].curve.join(', ')})`;
+const OPEN = { type: 'spring', visualDuration: 0.5, bounce: 0 } as const;
+const CLOSE = { type: 'spring', visualDuration: 0.36, bounce: 0 } as const;
+const CLOSED_AT = 0.01;
+const FADE = { duration: 0.2, ease: EASINGS[0].curve } as const;
+const SCRIM_OPACITY = 0.25;
+const DRAG_CORNER_PX = 40;
 
-const HERO_FLIGHT = {
-  type: 'spring',
-  visualDuration: 0.38,
-  bounce: 0,
-} as const;
-const HERO_RETURN = { type: 'spring', visualDuration: 0.3, bounce: 0 } as const;
-
-const Drag = createContext<{
-  offset: MotionValue<number>;
-  close: () => void;
-} | null>(null);
-
-type Flight = {
-  readonly ref: RefObject<HTMLDivElement | null>;
-  readonly x: MotionValue<number>;
-  readonly y: MotionValue<number>;
-  readonly scale: MotionValue<number>;
-  readonly radius: MotionValue<number>;
+type Box = {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
 };
 
-const Hero = createContext<Flight | null>(null);
+type Zoom = {
+  readonly source: Box;
+  readonly sourceRadius: number;
+  readonly anchor: Box;
+  readonly target: Box;
+  readonly targetRadius: number;
+  readonly width: number;
+  readonly height: number;
+};
+
+const View = createContext<{
+  readonly hero: RefObject<HTMLDivElement | null>;
+  readonly progress: MotionValue<number>;
+  readonly offset: MotionValue<number>;
+  readonly close: () => void;
+} | null>(null);
+
+const boxOf = (rect: DOMRect): Box => ({
+  left: rect.left,
+  top: rect.top,
+  width: rect.width,
+  height: rect.height,
+});
+
+const mix = (from: number, to: number, p: number) => from + (to - from) * p;
+
+/** How far the view has opened, from 0 at its trigger to 1 at full screen. */
+export function useImmersiveProgress(): MotionValue<number> {
+  const view = useContext(View);
+  const opened = useMotionValue(1);
+  return view?.progress ?? opened;
+}
 
 /** Only touches starting inside this region may dismiss the viewer. */
 export function DismissRegion({ children }: { readonly children: ReactNode }) {
@@ -52,26 +75,26 @@ export function DismissRegion({ children }: { readonly children: ReactNode }) {
 }
 
 function Tracking({ children }: { readonly children: ReactNode }) {
-  const drag = useContext(Drag);
+  const view = useContext(View);
   const swipe = useSwipe({
     direction: 'down',
     reversal: 24,
-    onCommit: () => drag?.close(),
+    onCommit: () => view?.close(),
     onCancel: () => {
-      if (drag) void animate(drag.offset, 0, SPRING);
+      if (view) void animate(view.offset, 0, SPRING);
     },
   });
   useMotionValueEvent(swipe.offset, 'change', (value) =>
-    drag?.offset.set(value),
+    view?.offset.set(value),
   );
   return children;
 }
 
 /**
- * The one thing that grows out of the trigger, such as the video a thumbnail stood for.
+ * The one thing the trigger stood for, such as the video behind a thumbnail.
  *
- * Give it the trigger's shape (a 16:9 box for a 16:9 thumbnail) so it
- * scales without stretching. Everything else in the view fades in around it.
+ * The view opens with it laid over the trigger, and closes back into it.
+ * Give it the trigger's shape, a 16:9 box for a 16:9 thumbnail.
  */
 export function ImmersiveHero({
   className,
@@ -81,104 +104,107 @@ export function ImmersiveHero({
   readonly className?: string;
   readonly children: ReactNode;
 }) {
-  const flight = useContext(Hero);
+  const view = useContext(View);
   return (
-    <motion.div
-      ref={flight?.ref ?? null}
+    <div
+      ref={view?.hero ?? null}
       data-immersive-hero=""
       className={cn('relative overflow-hidden', className)}
-      style={
-        flight
-          ? {
-              x: flight.x,
-              y: flight.y,
-              scale: flight.scale,
-              borderRadius: flight.radius,
-              transformOrigin: '0 0',
-            }
-          : {}
-      }
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 
-function siblingsUpTo(root: HTMLElement, hero: HTMLElement) {
-  const list: HTMLElement[] = [];
-  let node: HTMLElement = hero;
-  while (node !== root && node.parentElement) {
-    for (const sibling of Array.from(node.parentElement.children)) {
-      if (sibling !== node && sibling instanceof HTMLElement)
-        list.push(sibling);
-    }
-    node = node.parentElement;
-  }
-  return list;
-}
-
-/** Leave the trigger mounted so focus and motion can return to it. */
+/**
+ * A full-screen view that grows out of its trigger and shrinks back into it.
+ *
+ * The whole view is one surface, clipped to the trigger's shape and
+ * corners, so it reads as the trigger itself opening. A pull down on a
+ * `DismissRegion` carries it with the finger. Keep the trigger mounted so
+ * focus and motion can return to it; it is hidden while the view is open.
+ */
 export function ImmersiveView({
   source,
   title,
+  onCloseStart,
   onClose,
   children,
 }: {
-  /** What it opens from: the thumbnail an `ImmersiveHero` grows out of, or the trigger. */
+  /** What it opens from: the thumbnail its `ImmersiveHero` stands for, or the trigger. */
   readonly source: HTMLElement;
   readonly title: string;
+  /** The moment it starts to close, to bring back what it covered at once. */
+  readonly onCloseStart?: () => void;
+  /** Once it has closed: remove it. */
   readonly onClose: () => void;
   readonly children: (close: () => void) => ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const page = useRef<HTMLDivElement>(null);
-  const content = useRef<HTMLDivElement>(null);
-  const backdrop = useRef<HTMLDivElement>(null);
+  const surface = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLDivElement>(null);
+  const zoom = useRef<Zoom | null>(null);
   const closing = useRef(false);
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() === true;
+  const progress = useMotionValue(1);
   const offset = useMotionValue(0);
-  const shrink = useTransform(offset, [0, 350], [1, 0.85]);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const scale = useMotionValue(1);
-  const radius = useMotionValue(0);
+  const shrink = useTransform(offset, [0, 400], [1, 0.82], { clamp: false });
+  const dragRadius = useTransform(offset, [0, 160], [0, DRAG_CORNER_PX]);
+  const dragClip = useTransform(dragRadius, (r) => `inset(0px round ${r}px)`);
+  const scrim = useTransform(progress, [0, 1], [0, SCRIM_OPACITY]);
 
-  function heroAtSource() {
-    const element = hero.current;
-    if (reduced || !element || !source.isConnected) return null;
+  const transform = useTransform(() => {
+    const z = zoom.current;
+    const p = progress.get();
+    if (!z) return 'none';
+    const scale = mix(z.source.width, z.target.width, p) / z.anchor.width;
+    const x = mix(z.source.left, z.target.left, p) - scale * z.anchor.left;
+    const y = mix(z.source.top, z.target.top, p) - scale * z.anchor.top;
+    return `translate(${x}px, ${y}px) scale(${scale})`;
+  });
+
+  const clipPath = useTransform(() => {
+    const z = zoom.current;
+    const p = progress.get();
+    if (!z) return 'none';
+    const scale = mix(z.source.width, z.target.width, p) / z.anchor.width;
+    const startBottom =
+      z.anchor.top + (z.anchor.width * z.source.height) / z.source.width;
+    const top = mix(z.anchor.top, 0, p);
+    const left = mix(z.anchor.left, 0, p);
+    const right = mix(z.width - z.anchor.left - z.anchor.width, 0, p);
+    const bottom = mix(z.height - startBottom, 0, p);
+    const radius = mix(z.sourceRadius, z.targetRadius, p) / scale;
+    return `inset(${top}px ${right}px ${bottom}px ${left}px round ${radius}px)`;
+  });
+
+  const opacity = useTransform(() => (zoom.current ? 1 : progress.get()));
+
+  function measure(): Zoom | null {
+    const view = surface.current;
+    if (reduced || !view || !source.isConnected) return null;
     const from = source.getBoundingClientRect();
     if (!from.width || !from.height) return null;
-    const k = shrink.get();
-    const now = element.getBoundingClientRect();
-    const left = now.left - k * x.get();
-    const top = now.top - k * y.get();
-    const width = now.width / scale.get();
-    if (!width) return null;
-    const s = from.width / width;
-    const r = parseFloat(getComputedStyle(source).borderTopLeftRadius) || 0;
+    const frame = view.getBoundingClientRect();
+    const anchor = hero.current
+      ? boxOf(hero.current.getBoundingClientRect())
+      : boxOf(frame);
+    if (!anchor.width || !frame.height) return null;
     return {
-      x: (from.left - left) / k,
-      y: (from.top - top) / k,
-      scale: s,
-      radius: r / (s * k),
+      source: boxOf(from),
+      sourceRadius:
+        parseFloat(getComputedStyle(source).borderTopLeftRadius) || 0,
+      anchor: {
+        left: anchor.left - frame.left,
+        top: anchor.top - frame.top,
+        width: anchor.width,
+        height: anchor.height,
+      },
+      target: anchor,
+      targetRadius: 0,
+      width: frame.width,
+      height: frame.height,
     };
-  }
-
-  function zoomFrom() {
-    const rect = source.getBoundingClientRect();
-    return reduced || !source.isConnected || !rect.width
-      ? { opacity: 0 }
-      : {
-          x: rect.left + rect.width / 2 - window.innerWidth / 2,
-          y: rect.top + rect.height / 2 - window.innerHeight / 2,
-          scale: Math.min(
-            1,
-            rect.width / window.innerWidth,
-            rect.height / window.innerHeight,
-          ),
-          opacity: 0,
-        };
   }
 
   useLayoutEffect(() => {
@@ -187,47 +213,10 @@ export function ImmersiveView({
     const previous = root.style.overflow;
     element.showModal();
     root.style.overflow = 'hidden';
-    const start = heroAtSource();
-    if (start && content.current && backdrop.current && hero.current) {
-      const rest = siblingsUpTo(content.current, hero.current);
-      source.style.visibility = 'hidden';
-      x.set(start.x);
-      y.set(start.y);
-      scale.set(start.scale);
-      radius.set(start.radius);
-      void animate(x, 0, HERO_FLIGHT);
-      void animate(y, 0, HERO_FLIGHT);
-      void animate(scale, 1, HERO_FLIGHT);
-      void animate(radius, 0, HERO_FLIGHT);
-      backdrop.current.animate?.([{ opacity: 0 }, { opacity: 1 }], {
-        duration: 250,
-        easing: EASE_OUT,
-        fill: 'backwards',
-      });
-      for (const node of rest)
-        node.animate?.(
-          [
-            { opacity: 0, transform: 'translateY(12px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: 300, delay: 80, easing: EASE_OUT, fill: 'backwards' },
-        );
-    } else if (page.current) {
-      const from = zoomFrom();
-      page.current.style.opacity = '0';
-      void animate(
-        page.current,
-        'x' in from
-          ? {
-              x: [from.x, 0],
-              y: [from.y, 0],
-              scale: [from.scale, 1],
-              opacity: [0, 1],
-            }
-          : { opacity: [0, 1] },
-        reduced ? { duration: 0.12 } : SPRING,
-      );
-    }
+    zoom.current = measure();
+    if (zoom.current) source.style.visibility = 'hidden';
+    progress.jump(0);
+    void animate(progress, 1, zoom.current ? OPEN : FADE);
     return () => {
       root.style.overflow = previous;
       source.style.visibility = '';
@@ -238,31 +227,35 @@ export function ImmersiveView({
   function close() {
     if (closing.current) return;
     closing.current = true;
-    const end = heroAtSource();
-    if (end && content.current && backdrop.current && hero.current) {
-      for (const node of siblingsUpTo(content.current, hero.current))
-        node.animate?.([{ opacity: 0 }], {
-          duration: 120,
-          easing: EASE_OUT,
-          fill: 'forwards',
-        });
-      backdrop.current.animate?.([{ opacity: 0 }], {
-        duration: 200,
-        easing: EASE_OUT,
-        fill: 'forwards',
-      });
-      void animate(x, end.x, HERO_RETURN);
-      void animate(y, end.y, HERO_RETURN);
-      void animate(radius, end.radius, HERO_RETURN);
-      void animate(scale, end.scale, HERO_RETURN).then(onClose);
-      return;
+    onCloseStart?.();
+    const z = zoom.current;
+    const view = surface.current;
+    if (z && view && source.isConnected) {
+      const now = boxOf((hero.current ?? view).getBoundingClientRect());
+      const from = source.getBoundingClientRect();
+      const anchored = progress.get() > 0.999;
+      const scale = now.width / z.anchor.width;
+      if (anchored) {
+        zoom.current = {
+          ...z,
+          source: from.width ? boxOf(from) : z.source,
+          target: now,
+          targetRadius: dragRadius.get() * scale,
+        };
+        offset.jump(0);
+      } else void animate(offset, 0, CLOSE);
     }
-    if (!page.current) return onClose();
-    void animate(
-      page.current,
-      zoomFrom(),
-      reduced ? { duration: 0.12 } : SPRING,
-    ).then(onClose);
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      stop();
+      onClose();
+    };
+    const stop = progress.on('change', (p) => {
+      if (p <= CLOSED_AT) finish();
+    });
+    void animate(progress, 0, zoom.current ? CLOSE : FADE).then(finish);
   }
 
   return (
@@ -275,32 +268,41 @@ export function ImmersiveView({
       }}
       className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-foreground backdrop:bg-transparent"
     >
-      <div ref={page} className="size-full">
+      <motion.div
+        aria-hidden
+        className="absolute inset-0 bg-black"
+        style={{ opacity: scrim }}
+      />
+      <motion.div
+        className="absolute inset-0"
+        style={
+          reduced
+            ? {}
+            : {
+                y: offset,
+                scale: shrink,
+                transformOrigin: '50% 0%',
+                clipPath: dragClip,
+              }
+        }
+      >
         <motion.div
+          ref={surface}
           style={{
+            transform,
+            clipPath,
+            opacity,
+            transformOrigin: '0 0',
             paddingBlock:
               'env(safe-area-inset-top) env(safe-area-inset-bottom)',
-            ...(reduced ? {} : { y: offset, scale: shrink }),
           }}
-          className="relative flex size-full flex-col overflow-hidden"
+          className="flex size-full flex-col overflow-hidden bg-background will-change-transform"
         >
-          <div
-            ref={backdrop}
-            aria-hidden
-            className="absolute inset-0 bg-background"
-          />
-          <Drag.Provider value={{ offset, close }}>
-            <Hero.Provider value={{ ref: hero, x, y, scale, radius }}>
-              <div
-                ref={content}
-                className="relative flex min-h-0 flex-1 flex-col"
-              >
-                {children(close)}
-              </div>
-            </Hero.Provider>
-          </Drag.Provider>
+          <View.Provider value={{ hero, progress, offset, close }}>
+            {children(close)}
+          </View.Provider>
         </motion.div>
-      </div>
+      </motion.div>
     </dialog>
   );
 }

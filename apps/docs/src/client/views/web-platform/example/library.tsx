@@ -7,7 +7,11 @@ import { LibraryIcon, BookmarkIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { IFrame } from '@kestack/web-platform/ui/components/iframe';
-import { ImmersiveView } from '@kestack/web-platform/ui/blocks/immersive-view';
+import {
+  DismissRegion,
+  ImmersiveView,
+} from '@kestack/web-platform/ui/blocks/immersive-view';
+import { THEME_ATTRIBUTE } from '@kestack/web-platform/ui/foundations';
 import {
   Tabs,
   TabsList,
@@ -15,7 +19,7 @@ import {
   TabsPanels,
   TabsTab,
 } from '@kestack/web-platform/ui/components/tabs';
-import { FileTextIcon, PlayIcon, XIcon } from 'lucide-react';
+import { ChevronDownIcon, PlayIcon } from 'lucide-react';
 import { Player } from './player.tsx';
 
 const titles = [
@@ -42,6 +46,7 @@ type Mode = 'offline' | 'video' | 'reader' | 'library';
 
 export function Library({ mode }: { readonly mode: Mode }) {
   const [item, open] = useState<Item | null>(null);
+  const [leaving, leave] = useState(false);
   const positions = useRef(new Map<string, number>());
   const [bookmarks, showBookmarks] = useState(false);
   const [saved, save] = useState<readonly string[]>([]);
@@ -77,11 +82,12 @@ export function Library({ mode }: { readonly mode: Mode }) {
               event.currentTarget,
           })
         }
-        className={`flex w-full gap-4 rounded-xl py-3 text-left transition-opacity active:opacity-70 disabled:opacity-50 ${large ? 'flex-col' : 'items-center'}`}
+        className={`group flex w-full gap-4 rounded-xl py-3 text-left outline-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 ${large ? 'flex-col' : 'items-center'}`}
       >
         <span
           data-thumb
-          className={`relative grid aspect-video shrink-0 place-items-center overflow-hidden rounded-xl bg-muted ${large ? 'w-full' : 'w-28'}`}
+          {...(video ? {} : { [THEME_ATTRIBUTE]: 'paper' })}
+          className={`relative grid aspect-video shrink-0 place-items-center overflow-hidden rounded-xl bg-muted shadow-[0_0_0_1px_oklch(0_0_0/0.06)] transition-[scale] duration-150 ease-out group-active:scale-97 ${large ? 'w-full' : 'w-28'}`}
         >
           {video ? (
             <>
@@ -96,10 +102,21 @@ export function Library({ mode }: { readonly mode: Mode }) {
               />
             </>
           ) : (
-            <FileTextIcon
+            <span
               aria-hidden
-              className="size-8 text-muted-foreground"
-            />
+              className={`absolute inset-0 bg-background font-serif text-foreground ${large ? 'p-6' : 'p-2.5'}`}
+            >
+              <span
+                className={`block font-sans font-semibold tracking-wide text-primary uppercase ${large ? 'text-xs' : 'text-[0.5rem]'}`}
+              >
+                Field notes
+              </span>
+              <span
+                className={`mt-1 block leading-none tracking-tight ${large ? 'text-4xl' : 'text-sm'}`}
+              >
+                {title}
+              </span>
+            </span>
           )}
         </span>
         <span>
@@ -131,6 +148,7 @@ export function Library({ mode }: { readonly mode: Mode }) {
                         (index + i) % 2 === 0,
                       ),
                     )}
+                    <div aria-hidden className="h-28" />
                   </TabsPanel>
                 ))}
               </TabsPanels>
@@ -145,19 +163,26 @@ export function Library({ mode }: { readonly mode: Mode }) {
                 Open an article in Library and choose Save to find it here.
               </p>
             )}
+            <div aria-hidden className="h-28" />
           </div>
           <div
-            className={`transition-transform duration-200 motion-reduce:transition-none ${item ? 'translate-y-full' : ''}`}
+            className={`pointer-events-none absolute inset-x-0 bottom-0 transition-[translate] duration-300 ease-out motion-reduce:transition-none ${item && !leaving ? 'translate-y-full' : ''}`}
           >
-            <TabBar aria-label="Places">
-              <TabBarGroup>
+            <div
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-background from-30% to-transparent"
+            />
+            <TabBar
+              aria-label="Places"
+              className="pointer-events-none relative bg-transparent"
+            >
+              <TabBarGroup className="pointer-events-auto">
                 <TabBarItem
                   aria-label="Library"
                   current={!bookmarks}
                   onClick={() => showBookmarks(false)}
                 >
                   <LibraryIcon aria-hidden />
-                  Library
                 </TabBarItem>
                 <TabBarItem
                   aria-label="Saved"
@@ -165,7 +190,6 @@ export function Library({ mode }: { readonly mode: Mode }) {
                   onClick={() => showBookmarks(true)}
                 >
                   <BookmarkIcon aria-hidden />
-                  Saved
                 </TabBarItem>
               </TabBarGroup>
             </TabBar>
@@ -228,7 +252,11 @@ export function Library({ mode }: { readonly mode: Mode }) {
         <ImmersiveView
           title={item.title}
           source={item.source}
-          onClose={() => open(null)}
+          onCloseStart={() => leave(true)}
+          onClose={() => {
+            open(null);
+            leave(false);
+          }}
         >
           {(close) =>
             item.video ? (
@@ -240,32 +268,53 @@ export function Library({ mode }: { readonly mode: Mode }) {
                 close={close}
               />
             ) : (
-              <>
+              <div
+                {...{ [THEME_ATTRIBUTE]: 'paper' }}
+                className="flex min-h-0 flex-1 flex-col bg-background text-foreground"
+              >
+                <DismissRegion>
+                  <header className="flex items-center gap-2 px-2 pt-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Close article"
+                      onClick={close}
+                    >
+                      <ChevronDownIcon />
+                    </Button>
+                    <p className="min-w-0 flex-1 truncate text-center text-label">
+                      {item.title}
+                    </p>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Save"
+                      aria-pressed={saved.includes(item.title)}
+                      onClick={() =>
+                        save(
+                          saved.includes(item.title)
+                            ? saved.filter((t) => t !== item.title)
+                            : [...saved, item.title],
+                        )
+                      }
+                    >
+                      <BookmarkIcon
+                        className={
+                          saved.includes(item.title)
+                            ? 'fill-current text-primary'
+                            : undefined
+                        }
+                      />
+                    </Button>
+                  </header>
+                </DismissRegion>
                 <IFrame
                   title={item.title}
                   sandbox=""
                   className="min-h-0 flex-1"
                   src="/field-notes.html"
                 />
-                <div className="flex justify-between border-t border-border p-2">
-                  <Button variant="ghost" onClick={close}>
-                    <XIcon />
-                    Close
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      save(
-                        saved.includes(item.title)
-                          ? saved.filter((t) => t !== item.title)
-                          : [...saved, item.title],
-                      )
-                    }
-                  >
-                    {saved.includes(item.title) ? 'Unsave' : 'Save'}
-                  </Button>
-                </div>
-              </>
+              </div>
             )
           }
         </ImmersiveView>
