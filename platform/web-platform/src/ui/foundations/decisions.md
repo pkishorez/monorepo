@@ -58,8 +58,24 @@ replaced it and why.
   theme whose scheme is dark, generated from the theme list, so a new
   dark theme needs nothing more. An illustration or a canvas may need it;
   a component never does.
-- **One corner radius per theme.** `rounded-sm` to `rounded-4xl` are
-  multiples of it, so a theme rounds everything at once.
+- **One corner radius per theme, five roles drawn from it.** A component
+  never picks a size such as `rounded-lg`; it names what it is:
+  `rounded-control` for what is pressed or typed in, `rounded-surface` for
+  what holds controls (a menu, a popover, a toast), `rounded-inset` for
+  what sits inside a control or a row, `rounded-card` for content on the
+  page, `rounded-sheet` for a dialog. A theme still rounds everything at
+  once, and every pair keeps its proportion.
+- **Nested corners share a centre.** A surface's corner is a control's
+  plus the 4px around it, and an inset's is a control's less the 8px
+  around it, so the gap between two curves stays even all the way round.
+  Copying the outer corner onto the inner one pinches it; this is what
+  made Forest's theme previews look like blobs in their rows.
+- **Small things stay small.** Anything under about 40px takes the inset
+  corner, which never goes under 3px and never grows with a round theme
+  the way a multiplier does: a 32px tile with a 13px corner is a blob.
+- **A pill only inside a pill.** `rounded-full` is for what is a capsule
+  everywhere (a pill tab, a badge, a switch, a button under a thumb); a
+  rounded rectangle never holds one flush to its edge.
 - **Light and dark take paper's corners, 6px,** not shadcn's 10px: crisper,
   so controls read as tools rather than soft cards. Midnight and forest
   keep rounder corners of their own.

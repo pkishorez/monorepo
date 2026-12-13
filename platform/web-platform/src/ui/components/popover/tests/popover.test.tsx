@@ -120,7 +120,7 @@ describe('Popover', () => {
   it('draws its trigger as the Button it is rendered as', () => {
     draw();
     expect(trigger()?.textContent).toBe('Share');
-    expect(classes(trigger())).toContain('rounded-lg');
+    expect(classes(trigger())).toContain('rounded-control');
   });
 
   it('keeps a touch on its panel from any Gesture Zone around it', () => {

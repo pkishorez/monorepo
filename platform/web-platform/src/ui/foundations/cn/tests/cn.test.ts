@@ -20,6 +20,14 @@ describe('cn', () => {
     );
   });
 
+  it('lets a corner role or another corner replace a role', () => {
+    expect(cn('rounded-control', 'rounded-full')).toBe('rounded-full');
+    expect(cn('rounded-inset', 'rounded-card')).toBe('rounded-card');
+    expect(cn('rounded-surface', 'rounded-t-sheet')).toBe(
+      'rounded-surface rounded-t-sheet',
+    );
+  });
+
   it('drops what is false or missing', () => {
     expect(cn('a', false, undefined, null, 'b')).toBe('a b');
   });

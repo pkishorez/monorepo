@@ -1,7 +1,7 @@
 import { EditorView } from '@codemirror/view';
 
 export const CHIP_CLASS =
-  'rounded-md bg-foreground/8 px-1 py-px font-medium box-decoration-clone';
+  'rounded-inset bg-foreground/8 px-1 py-px font-medium box-decoration-clone';
 
 export const THEME = EditorView.theme({
   '&': {

@@ -10,7 +10,7 @@ export const PLACE_CLASS =
   'absolute left-1/2 w-[min(15rem,calc(100vw-3rem))] -translate-x-1/2';
 
 export const CARD_CLASS =
-  'absolute inset-x-0 top-0 origin-top overflow-hidden rounded-xl border border-border bg-popover p-1 shadow-lg';
+  'absolute inset-x-0 top-0 origin-top overflow-hidden rounded-surface border border-border bg-popover p-1 shadow-lg';
 
 export const VEIL_CLASS = 'pointer-events-none absolute inset-0 bg-background';
 
@@ -20,7 +20,7 @@ export const ROW_CLASS =
   'relative flex h-8 items-center gap-2 px-2.5 text-label [&_svg]:relative [&_svg]:size-3.5 [&_svg]:shrink-0';
 
 export const MARK_CLASS =
-  'absolute inset-x-0 top-0 h-8 rounded-lg bg-foreground/8 transition-colors duration-150 data-behind:bg-foreground/5';
+  'absolute inset-x-0 top-0 h-8 rounded-control bg-foreground/8 transition-colors duration-150 data-behind:bg-foreground/5';
 
 export const HERE_CLASS =
   'relative size-1.5 shrink-0 rounded-full bg-muted-foreground';

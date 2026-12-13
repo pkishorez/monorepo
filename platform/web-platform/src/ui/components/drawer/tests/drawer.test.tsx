@@ -122,7 +122,7 @@ describe('Drawer', () => {
     const content = slot('dialog-content');
     expect(content?.getAttribute('data-presentation')).toBe('dialog');
     expect(classes(content)).toContain('m-auto');
-    expect(classes(content)).toContain('rounded-2xl');
+    expect(classes(content)).toContain('rounded-sheet');
     expect(classes(content)).not.toContain('rounded-t-[2rem]');
   });
 

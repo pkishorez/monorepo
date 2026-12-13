@@ -1,7 +1,7 @@
 import { cn } from '../../foundations/index.ts';
 
 const REST =
-  'rounded-xl transition-[scale,background-color] duration-200 ease-out select-none [-webkit-tap-highlight-color:transparent]';
+  'rounded-card transition-[scale,background-color] duration-200 ease-out select-none [-webkit-tap-highlight-color:transparent]';
 
 const HOLDING = cn(
   'data-holding:not-data-open:bg-foreground/8 data-holding:not-data-open:delay-100',

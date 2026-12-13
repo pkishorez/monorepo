@@ -14,4 +14,4 @@ export const ITEM_CLASS =
 export const FIRST_CLASS = 'flow-root min-w-0 pt-4';
 
 export const JUMP_CLASS =
-  'absolute bottom-3 left-1/2 z-sticky -translate-x-1/2 rounded-lg border border-border bg-background shadow-lg';
+  'absolute bottom-3 left-1/2 z-sticky -translate-x-1/2 rounded-control border border-border bg-background shadow-lg';

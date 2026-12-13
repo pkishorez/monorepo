@@ -237,7 +237,7 @@ const GROUPS = [
       {
         title: 'Radius',
         token: 'radius',
-        what: 'The corner of a field or a button. rounded-sm to rounded-4xl scale it.',
+        what: 'The theme’s one corner. Components round with its roles, rounded-control, -surface, -inset, -card and -sheet, never a size.',
         uses: ['Buttons', 'Fields', 'Cards', 'Menus'],
       },
     ],

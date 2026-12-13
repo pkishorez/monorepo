@@ -1,1 +1,2 @@
-export const SKELETON_CLASS = 'rounded-md bg-muted motion-safe:animate-pulse';
+export const SKELETON_CLASS =
+  'rounded-inset bg-muted motion-safe:animate-pulse';

@@ -7,7 +7,7 @@
 export type StaleBannerVariant = 'stale' | 'failed';
 
 export const BANNER_CLASS =
-  'flex items-start gap-3 rounded-xl py-3 pr-3 pl-3.5 text-label font-normal text-pretty [&_b]:font-semibold [&_strong]:font-semibold';
+  'flex items-start gap-3 rounded-card py-3 pr-3 pl-3.5 text-label font-normal text-pretty [&_b]:font-semibold [&_strong]:font-semibold';
 
 export const VARIANT_CLASS = {
   stale:

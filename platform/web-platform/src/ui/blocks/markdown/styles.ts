@@ -62,9 +62,10 @@ export const CODE_CLASS = 'not-prose my-[1.25em]';
 
 export const MEDIA_CLASS = 'my-[1.25em] flex flex-wrap gap-2';
 
-export const IMAGE_CLASS = 'my-0 max-h-[28rem] rounded-lg';
+export const IMAGE_CLASS = 'my-0 max-h-[28rem] rounded-card';
 
-export const VIDEO_CLASS = 'my-0 max-h-[28rem] max-w-full rounded-lg bg-muted';
+export const VIDEO_CLASS =
+  'my-0 max-h-[28rem] max-w-full rounded-card bg-muted';
 
 export const TABLE_SCROLL_CLASS = cn(
   'not-prose my-[1.25em] overflow-x-auto',

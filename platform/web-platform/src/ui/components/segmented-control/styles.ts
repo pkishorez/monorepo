@@ -3,16 +3,16 @@ import { cn } from '../../foundations/index.ts';
 export type SegmentedControlSize = 'default' | 'sm';
 
 export const ROOT_CLASS =
-  'relative isolate inline-flex max-w-full items-center gap-0.5 rounded-lg bg-muted p-0.5 data-disabled:opacity-50';
+  'relative isolate inline-flex max-w-full items-center gap-0.5 rounded-[calc(var(--radius-control)+0.125rem)] bg-muted p-0.5 data-disabled:opacity-50';
 
 export const INDICATOR_CLASS = cn(
   'pointer-events-none absolute top-(--segmented-control-indicator-top) left-0 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) translate-x-(--segmented-control-indicator-left)',
-  'rounded-md bg-background shadow-sm opacity-0 data-visible:opacity-100',
+  'rounded-control bg-background shadow-sm opacity-0 data-visible:opacity-100',
   'transition-[translate,width] duration-200 ease-out data-[activation-direction=none]:transition-none motion-reduce:transition-none',
 );
 
 const ITEM = cn(
-  'relative inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md whitespace-nowrap text-muted-foreground outline-none select-none',
+  'relative inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-control whitespace-nowrap text-muted-foreground outline-none select-none',
   'transition-[color] duration-150 ease-out not-data-disabled:hover:text-foreground data-checked:text-foreground',
   'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
   'data-disabled:cursor-not-allowed data-disabled:opacity-50',

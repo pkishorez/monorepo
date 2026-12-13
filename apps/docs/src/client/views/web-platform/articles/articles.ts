@@ -131,6 +131,9 @@ import chat, { headings as chatHeadings } from './blocks/chat/chat.mdx';
 import promptEditor, {
   headings as promptEditorHeadings,
 } from './blocks/prompt-editor/prompt-editor.mdx';
+import corners, {
+  headings as cornersHeadings,
+} from './foundations/corners/corners.mdx';
 import depth, {
   headings as depthHeadings,
 } from './foundations/depth/depth.mdx';
@@ -146,6 +149,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   motion: page(motion, motionHeadings),
   layers: page(layers, layersHeadings),
   depth: page(depth, depthHeadings),
+  corners: page(corners, cornersHeadings),
   theme: page(theme, themeHeadings),
   button: page(button, buttonHeadings),
   menu: page(menu, menuHeadings),

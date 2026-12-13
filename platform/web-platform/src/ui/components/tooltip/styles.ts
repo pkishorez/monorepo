@@ -1,7 +1,7 @@
 import { cn } from '../../foundations/index.ts';
 
 export const CONTENT_CLASS = cn(
-  'max-w-64 rounded-md bg-foreground px-2.5 py-1 text-caption text-balance text-background',
+  'max-w-64 rounded-inset bg-foreground px-2.5 py-1 text-caption text-balance text-background',
   'origin-(--transform-origin) transition-[opacity,scale] duration-200 ease-out',
   'data-starting-style:scale-96 data-starting-style:opacity-0',
   'data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-in',

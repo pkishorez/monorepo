@@ -10,7 +10,7 @@ export type ButtonStyle = {
 };
 
 const LAYOUT =
-  'group/button relative inline-flex shrink-0 items-center justify-center rounded-lg pointer-coarse:rounded-full text-label whitespace-nowrap select-none';
+  'group/button relative inline-flex shrink-0 items-center justify-center rounded-control pointer-coarse:rounded-full text-label whitespace-nowrap select-none';
 
 const MOTION =
   'transition-[color,background-color,scale] duration-150 ease-out';

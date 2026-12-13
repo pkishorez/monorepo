@@ -149,6 +149,11 @@ Apps compose web-platform's components; they never restyle them.
   type, color or radius: no `h-11`, `px-2`, `text-[17px]`, `font-normal`,
   `text-muted-foreground`, `rounded-full` or `active:scale-100` on a
   component.
+- **Round by role, not by size.** An app's own surface takes
+  `rounded-card` on the page, `rounded-surface` when it holds rows a few
+  pixels in, `rounded-control` for what is pressed and `rounded-inset`
+  for what sits inside that: never `rounded-lg` or a pixel value. See
+  Corners in the foundations.
 - **Use what it offers:** a variant, a size, a prop such as `flush`, a
   part such as `ListTitle`, a text role, a density utility.
 - **If something is missing, add it here.** A look an app needs is a new

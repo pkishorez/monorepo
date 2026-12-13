@@ -152,7 +152,7 @@ describe('rowClass', () => {
     expect(drawn).toContain('px-(--gutter)');
     for (const name of [
       'lg:mx-2',
-      'lg:rounded-md',
+      'lg:rounded-control',
       'lg:px-[calc(var(--gutter)-0.5rem)]',
     ])
       expect(drawn).toContain(name);

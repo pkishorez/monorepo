@@ -53,7 +53,7 @@ describe('Input', () => {
     expect(drawn).toContain('w-64');
     expect(drawn).not.toContain('w-full');
     expect(drawn).toContain('rounded-full');
-    expect(drawn).not.toContain('rounded-lg');
+    expect(drawn).not.toContain('rounded-control');
   });
 
   it('marks itself disabled', () => {

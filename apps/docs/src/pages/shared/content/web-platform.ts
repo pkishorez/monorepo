@@ -43,6 +43,11 @@ const TABLE = [
             summary: 'Shadows for what floats, and the hairline.',
           },
           {
+            slug: 'corners',
+            title: 'Corners',
+            summary: 'Five corner roles from one radius, and how they nest.',
+          },
+          {
             slug: 'theme',
             title: 'Theme',
             summary:

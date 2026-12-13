@@ -24,7 +24,7 @@ export const BACKDROP_CLASS = cn(
 export const SHEET_BACKDROP_CLASS = cn('fixed inset-0', DIM);
 
 export const CONTENT_CLASS = cn(
-  'fixed inset-x-0 top-0 bottom-(--keyboard-inset,0px) m-auto flex h-fit max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)] w-[calc(100vw-2rem)] max-w-md flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none',
+  'fixed inset-x-0 top-0 bottom-(--keyboard-inset,0px) m-auto flex h-fit max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)] w-[calc(100vw-2rem)] max-w-md flex-col gap-4 overflow-y-auto overscroll-contain rounded-sheet border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none',
   '[--surface:var(--popover)] [--surface-gutter:1.5rem] [--surface-pad:1rem] [--surface-top:-0.5rem]',
   'transition-[opacity,scale] duration-250 ease-out',
   'data-starting-style:scale-96 data-starting-style:opacity-0',

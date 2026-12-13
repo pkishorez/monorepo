@@ -2,7 +2,7 @@ export const MESSAGE_CLASS =
   'flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto overscroll-contain px-8 pt-22 pb-8 text-center';
 
 export const ICON_CLASS =
-  'mb-4.5 grid size-16 shrink-0 place-items-center rounded-[18px] bg-muted text-muted-foreground [&_svg]:pointer-events-none [&_svg]:size-7 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]';
+  'mb-4.5 grid size-16 shrink-0 place-items-center rounded-card bg-muted text-muted-foreground [&_svg]:pointer-events-none [&_svg]:size-7 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]';
 
 export const TITLE_CLASS = 'max-w-sm text-lede font-semibold text-balance';
 

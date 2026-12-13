@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import {
+  renderCornersCss,
   renderDensityCss,
   renderDepthCss,
   renderLayersCss,
@@ -15,6 +16,7 @@ const FILES = [
   ['motion/motion.css', renderMotionCss],
   ['layers/layers.css', renderLayersCss],
   ['depth/depth.css', renderDepthCss],
+  ['corners/corners.css', renderCornersCss],
 ] as const;
 
 for (const [file, render] of FILES) {

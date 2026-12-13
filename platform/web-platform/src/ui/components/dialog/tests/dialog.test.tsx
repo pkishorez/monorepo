@@ -93,7 +93,7 @@ describe('Dialog', () => {
     const content = slot('dialog-content');
     expect(content?.getAttribute('data-presentation')).toBe('dialog');
     expect(classes(content)).toContain('m-auto');
-    expect(classes(content)).toContain('rounded-2xl');
+    expect(classes(content)).toContain('rounded-sheet');
     expect(classes(content)).toContain('bg-popover');
   });
 
@@ -236,7 +236,7 @@ describe('Dialog', () => {
     const trigger = document.querySelector<HTMLElement>(
       'button[aria-haspopup]',
     );
-    expect(classes(trigger)).toContain('rounded-lg');
+    expect(classes(trigger)).toContain('rounded-control');
     act(() => trigger?.click());
     expect(slot('dialog-content')).not.toBeNull();
   });

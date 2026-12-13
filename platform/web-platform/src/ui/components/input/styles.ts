@@ -24,10 +24,10 @@ export const INPUT_GROUP_CLASS = cn(
 );
 
 export const INPUT_CLEAR_CLASS = cn(
-  '-me-3 flex h-full w-11 shrink-0 cursor-default items-center justify-center rounded-lg text-muted-foreground',
+  '-me-3 flex h-full w-11 shrink-0 cursor-default items-center justify-center rounded-control text-muted-foreground',
   'transition-[color,background-color] duration-150 ease-out',
   'hover:bg-foreground/5 hover:text-foreground active:text-foreground',
   'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
   'touch-manipulation [-webkit-tap-highlight-color:transparent]',
-  'pointer-fine:-me-1.5 pointer-fine:size-6 pointer-fine:rounded-sm',
+  'pointer-fine:-me-1.5 pointer-fine:size-6 pointer-fine:rounded-inset',
 );
