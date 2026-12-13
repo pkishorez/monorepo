@@ -1,4 +1,6 @@
+import { motion, useMotionValue } from 'motion/react';
 import {
+  createDialogController,
   DialogBackdrop as BackdropPrimitive,
   DialogClose as ClosePrimitive,
   DialogContent as ContentPrimitive,
@@ -9,20 +11,6 @@ import {
 } from '@ui-sdk/react/dialog';
 import type { DialogProps as PrimitiveProps } from '@ui-sdk/react/dialog';
 import {
-  createDrawerController,
-  DrawerBackdrop as SheetBackdropPrimitive,
-  DrawerClose as SheetClosePrimitive,
-  DrawerContent as SheetContentPrimitive,
-  DrawerDescription as SheetDescriptionPrimitive,
-  Drawer as SheetPrimitive,
-  DrawerTitle as SheetTitlePrimitive,
-  DrawerTrigger as SheetTriggerPrimitive,
-} from '@ui-sdk/react/drawer';
-import type {
-  DrawerProps as SheetPrimitiveProps,
-  SheetPhysics,
-} from '@ui-sdk/react/drawer';
-import {
   createContext,
   useContext,
   useState,
@@ -31,29 +19,25 @@ import {
 import type { ComponentProps, FocusEvent, ReactNode } from 'react';
 import { cn } from '../../foundations/index.ts';
 import {
-  ABOVE_CLASS,
   ACTIONS_CLASS,
   BACKDROP_CLASS,
   BAR_CLASS,
   CONTENT_CLASS,
   DESCRIPTION_CLASS,
-  GRIP_CLASS,
   LAYER_CLASS,
   SHEET_BACKDROP_CLASS,
   SHEET_BODY_CLASS,
-  SHEET_CLASS,
+  SHEET_CONTENT_CLASS,
+  SHEET_DIM_CLASS,
   TITLE_CLASS,
   TOP_CLASS,
 } from './styles.ts';
+import { SheetBody } from './sheet.tsx';
 import { isField, typedIn } from './typing.ts';
 
-const Sheet = createContext(false);
+const SwipeAway = createContext<(() => boolean) | undefined>(undefined);
 
 const AtTop = createContext(false);
-
-const PressAbove = createContext<((event: Event) => void) | undefined>(
-  undefined,
-);
 
 const PHONE = '(max-width: 640px) and (pointer: coarse)';
 
@@ -69,11 +53,6 @@ const onPhone = () => window.matchMedia(PHONE).matches;
 const watchTouch = watchOf(TOUCH);
 const onTouch = () => window.matchMedia(TOUCH).matches;
 const onServer = () => false;
-
-const PINNED: Partial<SheetPhysics> = {
-  rubberBandDimension: 20,
-  rubberBand: 2 / 3,
-};
 
 export type DialogProps = Omit<PrimitiveProps, 'presentation'> & {
   /**
@@ -100,7 +79,7 @@ export function Dialog({ phone = 'dialog', ...props }: DialogProps) {
   const open = props.open ?? opened;
   const [sheet, setSheet] = useState(wanted);
   if (!open && sheet !== wanted) setSheet(wanted);
-  const [own] = useState(() => createDrawerController());
+  const [own] = useState(() => createDialogController());
   const controller = props.controller ?? own;
 
   const onOpenChange: DialogProps['onOpenChange'] = (next, details) => {
@@ -108,43 +87,28 @@ export function Dialog({ phone = 'dialog', ...props }: DialogProps) {
     if (!details.canceled) setOpened(next);
   };
 
-  if (!sheet) {
-    return (
-      <Sheet value={false}>
-        <AtTop value={phone === 'top'}>
-          <Primitive
-            {...props}
-            presentation="dialog"
-            onOpenChange={onOpenChange}
-          />
-        </AtTop>
-      </Sheet>
-    );
-  }
-
-  const refused =
-    props.dismissible === false || props.closeOnOutsidePress === false;
-  const pressAbove = (event: Event) => {
-    const press = {
-      reason: 'outside-press',
-      event: event as MouseEvent,
-    } as const;
-    if (refused) props.onDismissAttempt?.(press);
-    else controller.close(press);
+  const swipeAway = () => {
+    if (props.dismissible === false) {
+      props.onDismissAttempt?.({
+        reason: 'swipe',
+        event: new Event('swipe'),
+      } as Parameters<NonNullable<DialogProps['onDismissAttempt']>>[0]);
+      return false;
+    }
+    return controller.close({ reason: 'swipe' });
   };
+
   return (
-    <Sheet value={true}>
-      <PressAbove
-        value={(props.modal ?? true) === true ? pressAbove : undefined}
-      >
-        <SheetPrimitive
-          {...({ ...props, controller, onOpenChange } as SheetPrimitiveProps)}
-          side="bottom"
-          driver="pointer"
-          physics={PINNED}
+    <SwipeAway value={sheet ? swipeAway : undefined}>
+      <AtTop value={!sheet && phone === 'top'}>
+        <Primitive
+          {...props}
+          controller={controller}
+          presentation="dialog"
+          onOpenChange={onOpenChange}
         />
-      </PressAbove>
-    </Sheet>
+      </AtTop>
+    </SwipeAway>
   );
 }
 
@@ -152,10 +116,7 @@ export type DialogTriggerProps = ComponentProps<typeof TriggerPrimitive>;
 
 /** The button that opens the dialog, undrawn: render it as a Button. */
 export function DialogTrigger(props: DialogTriggerProps) {
-  const Part = useContext(Sheet)
-    ? (SheetTriggerPrimitive as typeof TriggerPrimitive)
-    : TriggerPrimitive;
-  return <Part {...props} />;
+  return <TriggerPrimitive {...props} />;
 }
 
 export type DialogContentProps = Omit<
@@ -201,49 +162,52 @@ export function DialogContent({
   inline,
   ...props
 }: DialogContentProps) {
-  const sheet = useContext(Sheet);
-  const pressAbove = useContext(PressAbove);
+  const swipeAway = useContext(SwipeAway);
   const atTop = useContext(AtTop);
+  const shown = useMotionValue(1);
   const opensWithNoFieldInFocus =
-    useSyncExternalStore(watchTouch, onTouch, onServer) && atTop;
+    useSyncExternalStore(watchTouch, onTouch, onServer) &&
+    (atTop || swipeAway !== undefined);
   return (
     <div
       data-slot="dialog-layer"
       data-zone-gesture="disabled"
       className={LAYER_CLASS}
     >
-      {sheet ? (
+      {swipeAway ? (
         <>
-          <SheetBackdropPrimitive
+          <BackdropPrimitive
             data-zone-gesture="disabled"
             className={SHEET_BACKDROP_CLASS}
-          />
-          <SheetContentPrimitive
-            {...(props as ComponentProps<typeof SheetContentPrimitive>)}
+          >
+            <motion.div
+              className={SHEET_DIM_CLASS}
+              style={{ opacity: shown }}
+            />
+          </BackdropPrimitive>
+          <ContentPrimitive
+            {...props}
+            {...(opensWithNoFieldInFocus
+              ? { initialFocus: 'content' as const }
+              : {})}
+            data-drawer=""
             data-zone-gesture="disabled"
-            className={cn(SHEET_CLASS, className)}
+            className={SHEET_CONTENT_CLASS}
             onBlur={(event: FocusEvent<HTMLElement>) => {
               lowerWithKeyboard(event);
               props.onBlur?.(event as never);
             }}
           >
-            <div
-              aria-hidden="true"
-              data-slot="dialog-grip"
-              className={GRIP_CLASS}
-            />
-            {pressAbove ? (
-              <div
-                aria-hidden="true"
-                data-above=""
-                className={ABOVE_CLASS}
-                onClick={(event) => pressAbove(event.nativeEvent)}
-              />
-            ) : null}
-            <div data-slot="dialog-body" className={SHEET_BODY_CLASS}>
-              {children}
-            </div>
-          </SheetContentPrimitive>
+            <SheetBody
+              className={className}
+              shown={shown}
+              onSwipeAway={swipeAway}
+            >
+              <div data-slot="dialog-body" className={SHEET_BODY_CLASS}>
+                {children}
+              </div>
+            </SheetBody>
+          </ContentPrimitive>
         </>
       ) : (
         <>
@@ -279,10 +243,7 @@ export type DialogTitleProps = Omit<
 
 /** Names the dialog, for the eye and for screen readers. */
 export function DialogTitle({ className, ...props }: DialogTitleProps) {
-  const Part = useContext(Sheet)
-    ? (SheetTitlePrimitive as typeof TitlePrimitive)
-    : TitlePrimitive;
-  return <Part {...props} className={cn(TITLE_CLASS, className)} />;
+  return <TitlePrimitive {...props} className={cn(TITLE_CLASS, className)} />;
 }
 
 export type DialogDescriptionProps = Omit<
@@ -298,10 +259,12 @@ export function DialogDescription({
   className,
   ...props
 }: DialogDescriptionProps) {
-  const Part = useContext(Sheet)
-    ? (SheetDescriptionPrimitive as typeof DescriptionPrimitive)
-    : DescriptionPrimitive;
-  return <Part {...props} className={cn(DESCRIPTION_CLASS, className)} />;
+  return (
+    <DescriptionPrimitive
+      {...props}
+      className={cn(DESCRIPTION_CLASS, className)}
+    />
+  );
 }
 
 export type DialogBarProps = Omit<ComponentProps<'div'>, 'className'> & {
@@ -349,8 +312,5 @@ export type DialogCloseProps = ComponentProps<typeof ClosePrimitive>;
 
 /** A button that closes the dialog, undrawn: render it as a Button. */
 export function DialogClose(props: DialogCloseProps) {
-  const Part = useContext(Sheet)
-    ? (SheetClosePrimitive as typeof ClosePrimitive)
-    : ClosePrimitive;
-  return <Part {...props} />;
+  return <ClosePrimitive {...props} />;
 }

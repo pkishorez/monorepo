@@ -154,11 +154,11 @@ export function GestureZone({
   return (
     <ZoneContext value={{ tracker, motion, element }}>
       <div
+        {...props}
         ref={attach}
         data-slot="gesture-zone"
         data-trapped={trapped ? '' : undefined}
         style={{ ...ZONE_STYLE, ...style }}
-        {...props}
       >
         {children}
       </div>

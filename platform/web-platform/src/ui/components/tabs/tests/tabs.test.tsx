@@ -52,12 +52,47 @@ const CLOCK = [
   'performance',
 ] as const;
 
+const POINTER = {
+  touchstart: 'pointerdown',
+  touchmove: 'pointermove',
+  touchend: 'pointerup',
+} as const;
+
+const press = (
+  target: Element,
+  type: keyof typeof POINTER,
+  x: number,
+  y: number,
+) => {
+  const pointer = new MouseEvent(POINTER[type], {
+    bubbles: true,
+    cancelable: true,
+    clientX: x,
+    clientY: y,
+    button: 0,
+  });
+  Object.assign(pointer, {
+    pointerId: 1,
+    pointerType: 'touch',
+    isPrimary: true,
+  });
+  target.dispatchEvent(pointer);
+  const place = { identifier: 1, clientX: x, clientY: y, target };
+  const event = Object.assign(
+    new Event(type, { bubbles: true, cancelable: type !== 'touchend' }),
+    {
+      touches: type === 'touchend' ? [] : [place],
+      targetTouches: type === 'touchend' ? [] : [place],
+      changedTouches: [place],
+    },
+  );
+  target.dispatchEvent(event);
+  return event;
+};
+
 const touch = (type: 'touchstart' | 'touchend') =>
   act(() => {
-    const event = Object.assign(new Event(type), {
-      touches: type === 'touchstart' ? [{}] : [],
-    });
-    viewport().dispatchEvent(event);
+    press(panelsOf()[0]!, type, 100, 100);
   });
 
 const draw = (node: ReactNode) => act(() => root.render(node));
@@ -316,13 +351,7 @@ describe('Tabs', () => {
       act(() => {
         clock += 16 + wait;
         vi.advanceTimersByTime(16 + wait);
-        const place = { identifier: 1, clientX: x, clientY: y };
-        const event = Object.assign(new Event(type, { bubbles: true }), {
-          touches: type === 'touchend' ? [] : [place],
-          changedTouches: [place],
-        });
-        Object.defineProperty(event, 'timeStamp', { value: clock });
-        panelsOf()[0]!.dispatchEvent(event);
+        press(panelsOf()[0]!, type, x, y);
         viewport().dispatchEvent(new Event('scroll'));
       });
     const touchScreen = () => {
@@ -356,15 +385,12 @@ describe('Tabs', () => {
     it('keeps the browser from scrolling the panels it moves', () => {
       touchScreen();
       finger('touchstart', 250);
-      const move = Object.assign(
-        new Event('touchmove', { bubbles: true, cancelable: true }),
-        {
-          touches: [{ identifier: 1, clientX: 200, clientY: 100 }],
-          changedTouches: [{ identifier: 1, clientX: 200, clientY: 100 }],
-        },
-      );
-      act(() => panelsOf()[0]!.dispatchEvent(move));
-      expect(move.defaultPrevented).toBe(true);
+      finger('touchmove', 240);
+      let move: Event | undefined;
+      act(() => {
+        move = press(panelsOf()[0]!, 'touchmove', 200, 100);
+      });
+      expect(move?.defaultPrevented).toBe(true);
     });
 
     it('moves the panels with the finger, the mark with them, and never past the first', () => {
@@ -372,11 +398,11 @@ describe('Tabs', () => {
       finger('touchstart', 250);
       finger('touchmove', 240);
       finger('touchmove', 150);
-      expect(viewport().scrollLeft).toBe(90);
+      expect(viewport().scrollLeft).toBe(100);
       expect(viewport().style.getPropertyValue('scroll-snap-type')).toBe(
         'none',
       );
-      expect(indicator().style.translate).toBe('34px 0');
+      expect(parseFloat(indicator().style.translate)).toBeCloseTo(112 / 3);
       finger('touchmove', 400);
       expect(viewport().scrollLeft).toBe(0);
     });

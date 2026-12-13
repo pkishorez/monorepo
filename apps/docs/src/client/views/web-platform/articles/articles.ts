@@ -75,6 +75,7 @@ import accountSwitcher, {
 import swipeRow, {
   headings as swipeRowHeadings,
 } from './blocks/swipe-row/swipe-row.mdx';
+import watch, { headings as watchHeadings } from './blocks/watch/watch.mdx';
 import toast, { headings as toastHeadings } from './components/toast/toast.mdx';
 import spinner, {
   headings as spinnerHeadings,
@@ -192,6 +193,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   'prompt-editor': page(promptEditor, promptEditorHeadings),
   'thumb-picker': page(thumbPicker, thumbPickerHeadings),
   'swipe-row': page(swipeRow, swipeRowHeadings),
+  watch: page(watch, watchHeadings),
   'status-dot': page(statusDot, statusDotHeadings),
   freshness: page(freshness, freshnessHeadings),
   'page-message': page(pageMessage, pageMessageHeadings),

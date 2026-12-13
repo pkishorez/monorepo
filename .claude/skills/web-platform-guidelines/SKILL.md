@@ -20,23 +20,24 @@ enough on its own; three files hold the detail, read when you need it:
 
 The user says these words and means exactly these things. Use them back.
 
-| Word             | What it is for                                     | On a phone                                  | On a desktop                                     |
-| ---------------- | -------------------------------------------------- | ------------------------------------------- | ------------------------------------------------ |
-| **Page**         | One place, with its title and its one main action  | Full screen                                 | The middle column, or beside a Sidebar           |
-| **Tabs**         | 2 to 5 views of one place                          | Swipe between them, or tap                  | Click                                            |
-| **Stack**        | Opening one thing from a list, and going back      | A whole page slides in; swipe right is back | A large page over the list; Back, or Esc, leaves |
-| **Sidebar**      | Going between many places                          | A drawer from the left                      | Always beside the page                           |
-| **Drawer**       | A question, or a few choices, answered by tapping  | A sheet from the bottom; swipe down closes  | A small dialog in the middle                     |
-| **Dialog**       | Anything with a field to type in                   | At the top, clear of the keyboard           | In the middle                                    |
-| **Menu**         | A few actions behind a "⋯" button                  | Beside its button                           | Beside its button                                |
-| **Context menu** | The same actions, from the thing itself            | Long press                                  | Right-click                                      |
-| **Popover**      | A little more about one control                    | Beside it                                   | Beside it                                        |
-| **Toast**        | Something happened; perhaps Undo, or one next step | Above the bottom edge                       | Bottom right                                     |
-| **Dock**         | The main action of a page, held in sight           | At the thumb                                | At the foot of the page                          |
+| Word             | What it is for                                                   | On a phone                                                        | On a desktop                                        |
+| ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
+| **Page**         | One place, with its title and its one main action                | Full screen                                                       | The middle column, or beside a Sidebar              |
+| **Tabs**         | 2 to 5 views of one place                                        | Swipe between them, or tap                                        | Click                                               |
+| **Stack**        | Opening one thing from a list, and going back                    | A whole page slides in; swipe right is back                       | A large page over the list; Back, or Esc, leaves    |
+| **Sidebar**      | Going between many places                                        | A drawer from the left                                            | Always beside the page                              |
+| **Drawer**       | A question, or a few choices, answered by tapping                | A sheet from the bottom; swipe down closes                        | A small dialog in the middle                        |
+| **Dialog**       | Anything with a field to type in                                 | At the top, clear of the keyboard                                 | In the middle                                       |
+| **Menu**         | A few actions behind a "⋯" button                                | Beside its button                                                 | Beside its button                                   |
+| **Context menu** | The same actions, from the thing itself                          | Long press                                                        | Right-click                                         |
+| **Popover**      | A little more about one control                                  | Beside it                                                         | Beside it                                           |
+| **Watch**        | A video, with more about it, that keeps playing while you browse | Pinned at the top, details under it; swipe down for a mini player | A large page; minimized, a card at the bottom right |
+| **Toast**        | Something happened; perhaps Undo, or one next step               | Above the bottom edge                                             | Bottom right                                        |
+| **Dock**         | The main action of a page, held in sight                         | At the thumb                                                      | At the foot of the page                             |
 
 In code: `Tabs`, `Drawer`, `Dialog`, `Menu`, `ContextMenu`, `Popover` and
-`Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar` and
-`List` are `ui/blocks/*`; a Connect App's Page is `PageShell`, with its Dock,
+`Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar`,
+`List` and `Watch` are `ui/blocks/*`; a Connect App's Page is `PageShell`, with its Dock,
 and its Stack is `PageStack`, both from `@kestack/connect-plugin/ui`.
 
 ## Which one
@@ -45,12 +46,13 @@ Ask in this order and stop at the first yes.
 
 1. Can it happen at once and be undone? **Do it, and say so in a Toast** with
    Undo. Never ask first.
-2. Is it opening one thing to look at? **Stack.**
-3. Is it another view of the same place? **Tabs.**
-4. Is there anything to type, even after a tap? **Dialog**, `phone="top"`.
-5. Is it one question, or a choice made by tapping? **Drawer.**
-6. Is it a list of actions on one thing? **Context menu**, with its "⋯".
-7. Can it not be undone? **Drawer** that asks, its button repeating the verb:
+2. Is it a video to watch, with more about it? **Watch.**
+3. Is it opening one thing to look at? **Stack.**
+4. Is it another view of the same place? **Tabs.**
+5. Is there anything to type, even after a tap? **Dialog**, `phone="top"`.
+6. Is it one question, or a choice made by tapping? **Drawer.**
+7. Is it a list of actions on one thing? **Context menu**, with its "⋯".
+8. Can it not be undone? **Drawer** that asks, its button repeating the verb:
    "Delete", never "OK".
 
 Never: a field in a Drawer. A Dialog that opens because something finished.
@@ -91,6 +93,15 @@ page, or a drawer from the left.
   or a thin circle.
 - **Swipes are the fast way, never the only way.** Each has a button, or a
   place in the menu, that does the same.
+- **One system for every swipe: `@kestack/use-gesture`.** A swipe, a drag,
+  a sheet pulled down, panels paged: each is a `useSwipe` or one of its
+  patterns in a `GestureZone`. Never a library's own drag code, and never
+  touch or pointer listeners of a component's own: two systems fight over
+  one finger, and one that misses a lift is stuck until the screen closes.
+- **Whatever stacks goes back with a swipe right,** a page, a whole-screen
+  view, or a screen inside a drawer, from anywhere on it. A `GestureZone`
+  inside a Dialog or Drawer sets `data-zone-gesture="auto"`, since the
+  Dialog turns gestures off for its content.
 - **One meaning each way.** Swipe right is back, or Done on a row. Swipe left
   is the next tab, or puts a finished row back. Swipe down closes a Drawer.
   With a Sidebar, right opens it and left closes it.
@@ -125,19 +136,34 @@ page, or a drawer from the left.
 Motion answers a touch or shows where something came from. If it does
 neither, leave it out.
 
-| What                                             | How                                                                               |
-| ------------------------------------------------ | --------------------------------------------------------------------------------- |
-| A press, a hover                                 | 150ms, `ease-out`; a pressed button is `scale-97`                                 |
-| A menu, a toast, a tooltip                       | 200ms, `ease-out`, from what opened it, `scale-96` to full and never from nothing |
-| A dialog, a drawer                               | 250ms, `ease-out`                                                                 |
-| A page in a Stack                                | 350ms, or a spring with no bounce after a swipe                                   |
-| Something already on screen that moves           | `ease-in-out`                                                                     |
-| Leaving                                          | One step quicker and quieter than it came                                         |
-| Anything from the keyboard, or done all day long | Not at all                                                                        |
+| What                                             | How                                                                                            |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| A press, a hover                                 | 150ms, `ease-out`; a pressed button is `scale-97`                                              |
+| A menu, a toast, a tooltip                       | 200ms, `ease-out`, from what opened it, `scale-96` to full and never from nothing              |
+| A dialog, a drawer                               | 250ms on the sheet curve `cubic-bezier(0.32, 0.72, 0, 1)`, leaving in 200ms                    |
+| A page or a whole screen coming in from a tap    | a spring, `visualDuration` 0.22 to 0.3, no bounce                                              |
+| A finger moving something                        | 1:1 with the finger: no easing, no duration, tension past its ends                             |
+| Let go: leaving, springing back, settling        | `SPRING` from the foundations, `visualDuration` 0.2, no bounce, seeded with the finger's speed |
+| Paging a whole screen after a flick              | a spring, `visualDuration` 0.25, no bounce, seeded with the finger's speed                     |
+| Something already on screen that moves           | `ease-in-out`                                                                                  |
+| Leaving                                          | One step quicker and quieter than it came: 200ms, or `SPRING`                                  |
+| Anything from the keyboard, or done all day long | Not at all                                                                                     |
 
 - Only position, scale and opacity move, and colors fade. Never a height, a
   width or a margin, and never `transition-all`.
 - What can be reversed midway is a transition or a spring, never a keyframe.
+- **Never type a spring of your own.** Use `SPRING` from
+  `@kestack/web-platform/ui/foundations`, or a number from this table.
+- **Act when it looks done, not when the spring stops.** A spring with no
+  bounce spends as long again creeping the last pixel: Motion's
+  `onComplete` comes about twice its `visualDuration` late. Close, pop or
+  report a screen once it is about 98% of the way.
+- **What belongs together starts together.** Once a close is decided, the
+  screen leaves and everything it changed comes back at the same moment,
+  such as Connect's tab bar giving back a whole screen, never one after the
+  other.
+- **Nothing jumps in size while it moves.** A bar that slides away or back
+  floats over the page while it moves, and only then takes its room.
 - Under reduced motion nothing travels or scales; colors and opacity still
   fade.
 - A toast waits while it is read: held, hovered, or in a hidden window.

@@ -7,6 +7,11 @@ export type TabsMotion = {
   readonly bindList: (list: HTMLElement, indicator: HTMLElement) => () => void;
   readonly bindPanels: (panels: HTMLElement) => () => void;
   readonly show: (value: string | null) => void;
+  readonly canSwipe: (way: 'left' | 'right') => boolean;
+  readonly hold: (down: boolean) => void;
+  readonly grab: () => void;
+  readonly pull: (dx: number) => void;
+  readonly drop: (vx: number) => void;
   select: Select;
 };
 
@@ -28,7 +33,7 @@ const FLICK_LOOKAHEAD_MS = 120;
 
 const STILL_BEFORE_LIFT_MS = 60;
 
-const FLICK_PX_PER_MS = 0.3;
+const FLICK_PX_PER_S = 300;
 
 const GESTURE_ZONE_ATTRIBUTE = 'data-zone-gesture';
 
@@ -560,8 +565,66 @@ export function createTabsMotion(): TabsMotion {
     if (next !== undefined && next !== value) motion.select(next, event);
   };
 
+  let grabbed: number | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
   const motion: TabsMotion = {
     select: () => undefined,
+
+    canSwipe(way) {
+      const all = panels();
+      const at = all.findIndex((panel) => valueOf(panel) === value);
+      if (at < 0 || all.length < 2) return false;
+      const next = (way === 'left') !== rtl();
+      return next ? at < all.length - 1 : at > 0;
+    },
+
+    hold(down) {
+      clearTimeout(timer);
+      holding = down || grabbed !== undefined;
+      if (down || grabbed !== undefined) return;
+      timer = setTimeout(() => settle(new Event('scrollend')), REST_MS);
+    },
+
+    grab() {
+      if (viewport === null) return;
+      gliding?.();
+      clearTimeout(released);
+      holding = true;
+      rest = position();
+      move = null;
+      grabbed = viewport.scrollLeft;
+      viewport.style.setProperty('scroll-snap-type', 'none');
+    },
+
+    pull(dx) {
+      if (viewport === null || grabbed === undefined) return;
+      const room = viewport.scrollWidth - viewport.clientWidth;
+      const [low, high] = rtl() ? [-room, 0] : [0, room];
+      viewport.scrollLeft = Math.min(high, Math.max(low, grabbed - dx));
+    },
+
+    drop(vx) {
+      const element = viewport;
+      if (element === null || grabbed === undefined) return;
+      grabbed = undefined;
+      holding = false;
+      const at = position();
+      if (at === undefined) return;
+      const flick = Math.abs(vx) > FLICK_PX_PER_S;
+      const ahead = vx * (rtl() ? 1 : -1) > 0;
+      const index = Math.min(
+        panels().length - 1,
+        Math.max(
+          0,
+          flick ? (ahead ? Math.ceil(at) : Math.floor(at)) : Math.round(at),
+        ),
+      );
+      if (Math.abs(at - index) < 0.001) {
+        element.style.removeProperty('scroll-snap-type');
+        settle(new Event('scrollend'));
+      } else glide(index, at);
+    },
 
     bindList(element, mark) {
       list = element;
@@ -599,7 +662,6 @@ export function createTabsMotion(): TabsMotion {
 
     bindPanels(element) {
       viewport = element;
-      let timer: ReturnType<typeof setTimeout> | undefined;
       const native = 'onscrollend' in element;
       const onScroll = (event: Event) => {
         const at = position() ?? landed;
@@ -614,102 +676,7 @@ export function createTabsMotion(): TabsMotion {
         clearTimeout(timer);
         timer = setTimeout(() => settle(event), REST_MS);
       };
-      let swipe: {
-        readonly id: number;
-        x: number;
-        readonly y: number;
-        dragging: boolean;
-        left: number;
-        last: number;
-        time: number;
-        speed: number;
-      } | null = null;
-      const onDown = (event: TouchEvent) => {
-        holding = true;
-        if (swipe?.dragging === true) return;
-        const finger = event.touches[0];
-        swipe =
-          event.touches.length !== 1 || finger === undefined
-            ? null
-            : {
-                id: finger.identifier,
-                x: finger.clientX,
-                y: finger.clientY,
-                dragging: false,
-                left: 0,
-                last: finger.clientX,
-                time: event.timeStamp,
-                speed: 0,
-              };
-      };
-      const onMove = (event: TouchEvent) => {
-        const id = swipe?.id;
-        const finger = [...event.changedTouches].find(
-          (each) => each.identifier === id,
-        );
-        if (swipe === null || finger === undefined) return;
-        if (!swipe.dragging) {
-          const across = Math.abs(finger.clientX - swipe.x);
-          const down = Math.abs(finger.clientY - swipe.y);
-          if (Math.max(across, down) < DRAG_START_PX) return;
-          const room = element.scrollWidth - element.clientWidth;
-          const left = Math.abs(element.scrollLeft);
-          const back = finger.clientX > swipe.x !== rtl();
-          if (down >= across || (back ? left <= 0 : left >= room - 1)) {
-            swipe = null;
-            return;
-          }
-          gliding?.();
-          rest = position();
-          move = null;
-          swipe.dragging = true;
-          swipe.x = swipe.last = finger.clientX;
-          swipe.left = element.scrollLeft;
-          element.style.setProperty('scroll-snap-type', 'none');
-        }
-        if (event.cancelable) event.preventDefault();
-        const room = element.scrollWidth - element.clientWidth;
-        const [low, high] = rtl() ? [-room, 0] : [0, room];
-        const left = swipe.left - (finger.clientX - swipe.x);
-        element.scrollLeft = Math.min(high, Math.max(low, left));
-        swipe.speed =
-          (finger.clientX - swipe.last) /
-          Math.max(1, event.timeStamp - swipe.time);
-        swipe.last = finger.clientX;
-        swipe.time = event.timeStamp;
-      };
-      const letGoOf = (event: TouchEvent) => {
-        const ended = swipe;
-        swipe = null;
-        const at = position();
-        if (ended === null || !ended.dragging || at === undefined) return false;
-        const moving = event.timeStamp - ended.time < STILL_BEFORE_LIFT_MS;
-        const flick = moving && Math.abs(ended.speed) > FLICK_PX_PER_MS;
-        const ahead = ended.speed * (rtl() ? 1 : -1) > 0;
-        const index = Math.min(
-          panels().length - 1,
-          Math.max(
-            0,
-            flick ? (ahead ? Math.ceil(at) : Math.floor(at)) : Math.round(at),
-          ),
-        );
-        if (Math.abs(at - index) < 0.001) {
-          element.style.removeProperty('scroll-snap-type');
-          settle(event);
-        } else glide(index, at);
-        return true;
-      };
-      const onUp = (event: TouchEvent) => {
-        if (event.touches.length > 0) return;
-        holding = false;
-        clearTimeout(timer);
-        if (!letGoOf(event)) timer = setTimeout(() => settle(event), REST_MS);
-      };
       element.addEventListener('scroll', onScroll, { passive: true });
-      element.addEventListener('touchstart', onDown, { passive: true });
-      element.addEventListener('touchmove', onMove, { passive: false });
-      element.addEventListener('touchend', onUp, { passive: true });
-      element.addEventListener('touchcancel', onUp, { passive: true });
       if (native) element.addEventListener('scrollend', settle);
       const resize =
         typeof ResizeObserver === 'undefined'
@@ -733,10 +700,7 @@ export function createTabsMotion(): TabsMotion {
         resize?.disconnect();
         guard.disconnect();
         element.removeEventListener('scroll', onScroll);
-        element.removeEventListener('touchstart', onDown);
-        element.removeEventListener('touchmove', onMove);
-        element.removeEventListener('touchend', onUp);
-        element.removeEventListener('touchcancel', onUp);
+        grabbed = undefined;
         holding = false;
         element.removeEventListener('scrollend', settle);
         if (viewport === element) viewport = null;

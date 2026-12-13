@@ -17,39 +17,38 @@ to use each is in [composition.md](../src/ui/composition.md#over-the-page).
 - **A Drawer is `<Dialog phone="drawer">` under its own name.** It has
   Dialog's parts and classes and keeps no styles of its own.
 - **The parts inside are the same in every shape,** so a dialog is written
-  once. UI SDK names the sheet's description after its drawer, so both
-  names are placed alike.
+  once.
 
 ## The sheet
 
-The sheet is UI SDK's Drawer, moved by its pointer driver rather than by
-the browser's scrolling, for two things a sheet must do:
+The sheet is UI SDK's Dialog, which keeps focus, Esc, the dim and what a
+screen reader hears, drawn at the bottom. A swipe moves it through
+use-gesture, like every other swipe, so the sheet, the tabs inside it and
+the stack under it share one Gesture and never fight
+([touch.md](./touch.md)). UI SDK's own Drawer is not used: its drag code
+listens apart from use-gesture, and a finger lift it misses leaves it
+stuck mid-drag, ignoring every touch after.
 
-- **Letting go decides.** Once a swipe has dismissed it, it is leaving,
-  and a finger can't catch it and pull it back.
-- **It is pinned to the bottom.** It can be pulled down, never up off the
-  edge. Pulled up, it gives with capped tension and springs back, never
-  more than 20px: UI SDK's rubber band with a 20px reach and a 2/3 slope,
-  `d / (1.5 + d / 20)`. Its surface runs on below it, so no gap opens
-  under it.
-
-More:
-
-- **The space over the sheet is the sheet's too.** UI SDK moves a sheet
-  only from a touch that lands in it, so an empty part of the sheet, a
-  screen tall, sits above it. A swipe down there moves the sheet, and a
-  tap there is a press outside: it closes the sheet, or is refused and
-  reported as one outside the box is. So the sheet always has a
-  controller, the app's or its own. A dialog with `modal` other than true
-  leaves the page usable and keeps no such space.
-- **The dialog and its dim are off limits to any Gesture Zone**
-  (`data-zone-gesture="disabled"`), since UI SDK moves the sheet under the
-  finger itself: a swipe on either never also opens a sidebar. The layer
-  around them carries the mark too, and so do they, as UI SDK may put
-  them elsewhere in the page.
-- **The sheet's dim has no fade of its own.** UI SDK sets its opacity as
-  the sheet moves, which fades its blur with it. The box's dim fades with
-  the box instead.
+- **It follows the finger down from the first pixel.** Let go past a third
+  of its height, counting where its speed would carry it, or flicked down,
+  it springs off and closes. Brought back first, or let go short, it
+  springs back. Both springs take 250ms with no bounce, and start at the
+  finger's speed.
+- **It is pinned to the bottom.** Pulled up, it gives with capped tension,
+  `d / (1.5 + |d| / 24)`, and springs back. Its surface runs on below it,
+  so no gap opens under it.
+- **What scrolls inside it keeps the finger** until it is at its top; then
+  a swipe down moves the sheet. use-gesture decides this.
+- **It rises in 250ms and leaves in 200ms,** on the drawer curve. Under
+  reduced motion it fades instead.
+- **The dim fades as the sheet goes down,** with the finger, so a sheet
+  half gone has half its dim.
+- **A press on the dim is a press outside:** it closes the sheet, or is
+  refused and reported, as for a box. A sheet that can't be dismissed says
+  so for a swipe too, with reason `swipe`, and springs back.
+- **The sheet is a trapped Gesture Zone,** so a swipe on it never also
+  opens a sidebar or goes back. Its dim and the layer around it keep the
+  `data-zone-gesture="disabled"` mark.
 - **A sheet goes down with the keyboard, not after it.** UI SDK lowers a
   sheet only once the screen says the keyboard has gone, which a phone
   says when it has finished hiding, then slides for 250ms more: the sheet

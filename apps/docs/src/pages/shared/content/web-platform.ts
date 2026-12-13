@@ -293,6 +293,12 @@ const TABLE = [
             summary: 'Things on the page, opened over it to look at closely.',
           },
           {
+            slug: 'watch',
+            title: 'Watch',
+            summary:
+              'A video’s own page, which a swipe shrinks into a mini player that keeps playing.',
+          },
+          {
             slug: 'list',
             title: 'List',
             summary:

@@ -2,8 +2,8 @@
 
 How the smaller blocks behave, and why. The larger ones have pages of their
 own: [chat.md](./chat.md), [code.md](./code.md),
-[markdown.md](./markdown.md), [sidebar.md](./sidebar.md) and
-[swipe-row.md](./swipe-row.md).
+[markdown.md](./markdown.md), [sidebar.md](./sidebar.md),
+[swipe-row.md](./swipe-row.md) and [watch.md](./watch.md).
 
 ## Page and Header
 

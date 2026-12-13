@@ -12,17 +12,24 @@ A switch turns a setting on or off, and the setting applies at once.
 ## How it works
 
 ```tsx
-import { Switch } from '@kestack/web-platform/ui/components/switch';
+import { SwitchRow } from '@kestack/web-platform/ui/components/switch';
 
-<label className="flex items-center justify-between gap-3">
-  Wi-Fi
-  <Switch checked={wifi} onCheckedChange={setWifi} />
-</label>;
+<SwitchRow
+  title="Wi-Fi"
+  caption="Joins known networks by itself"
+  checked={wifi}
+  onCheckedChange={setWifi}
+/>;
 ```
 
-Wrap the switch and its text in a label, so a tap on the text toggles it
-too. The label names the setting and stays the same whether it is on or
-off.
+A setting in a list is a `SwitchRow`: its title, an optional caption and
+the switch, in one label. A press anywhere on the row flips it, and the
+row washes the moment it is touched, with no delay. Disabled, a press on
+the row shakes the switch and changes nothing. The title names the
+setting and stays the same whether it is on or off.
+
+A switch on its own, such as in a toolbar, is a `Switch` with an
+`aria-label`, or wrapped in a `label` with its text.
 
 Use a switch when a change applies the moment it happens, with no Save
 button. When the choice waits for a form to be sent, use a

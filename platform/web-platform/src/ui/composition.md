@@ -326,6 +326,7 @@ Apps compose web-platform's components; they never restyle them.
   reaches it. The text comes after a checkbox or a radio and before a
   switch.
 - **A switch's label names the setting** and stays the same, on or off.
+  A setting in a list is a `SwitchRow`: the whole row is its label.
 - **A radio group is named,** by a `FieldLabel`, `aria-label` or
   `aria-labelledby`.
 - **"Select all" is a `CheckboxGroup` with a `parent` checkbox;** never

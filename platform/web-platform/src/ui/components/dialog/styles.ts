@@ -21,7 +21,19 @@ export const BACKDROP_CLASS = cn(
   'data-starting-style:opacity-0 data-starting-style:backdrop-blur-[0px] data-ending-style:opacity-0 data-ending-style:backdrop-blur-[0px] data-ending-style:duration-200',
 );
 
-export const SHEET_BACKDROP_CLASS = cn('fixed inset-0', DIM);
+export const SHEET_BACKDROP_CLASS = cn(
+  'fixed inset-0 touch-none transition-opacity duration-250 ease-out',
+  'data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-200',
+);
+
+export const SHEET_DIM_CLASS = cn('absolute inset-0', DIM);
+
+export const SHEET_CONTENT_CLASS = cn(
+  'fixed inset-x-0 bottom-0 mx-auto flex max-h-[calc(100dvh-3rem)] w-full max-w-lg flex-col outline-none',
+  'transition-[translate,opacity] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)]',
+  'data-starting-style:translate-y-full data-ending-style:translate-y-full data-ending-style:duration-200',
+  'motion-reduce:data-starting-style:translate-y-0 motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:translate-y-0 motion-reduce:data-ending-style:opacity-0',
+);
 
 export const CONTENT_CLASS = cn(
   'fixed inset-x-0 top-0 bottom-(--keyboard-inset,0px) m-auto flex h-fit max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)] w-[calc(100vw-2rem)] max-w-md flex-col gap-4 overflow-y-auto overscroll-contain rounded-sheet border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none',
@@ -40,14 +52,11 @@ export const TOP_CLASS = cn(
   'max-sm:pointer-coarse:data-typing:max-h-[calc(56svh-max(1rem,var(--safe-top,env(safe-area-inset-top))))]',
 );
 
-export const SHEET_CLASS = SHEET;
+export const SHEET_CLASS = cn(SHEET, 'min-h-0');
 
 export const SHEET_BODY_CLASS = cn(SHEET_BODY, PARTS);
 
 export const GRIP_CLASS = SHEET_GRIP;
-
-export const ABOVE_CLASS =
-  'absolute -inset-x-[100vw] bottom-full h-dvh cursor-default';
 
 export const TITLE_CLASS = 'text-lede';
 

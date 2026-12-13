@@ -5,11 +5,19 @@ import {
   TabsTab as TabPrimitive,
   createTabsController,
 } from '@ui-sdk/react/tabs';
+import {
+  GestureProvider,
+  GestureZone,
+  useGesture,
+  useSwipe,
+} from '@kestack/use-gesture';
+import type { SwipeRelease } from '@kestack/use-gesture/types';
 import { InboxIcon } from 'lucide-react';
 import {
   Children,
   createContext,
   use,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -240,6 +248,7 @@ export function TabsTab({ className, children, ...props }: TabsTabProps) {
  */
 export function TabsPanels({
   className,
+  children,
   onScrollCapture,
   ...props
 }: TabsPanelsProps) {
@@ -266,16 +275,98 @@ export function TabsPanels({
   };
   return (
     <InPanelsContext value={true}>
-      <div
-        {...props}
-        ref={panels}
-        onScrollCapture={onScroll}
-        data-slot="tabs-panels"
-        data-under={fill && scrolledUnderRow ? '' : undefined}
-        className={cn(PANELS_CLASS, fill && FILL_PANELS_CLASS, className)}
-      />
+      <GestureProvider>
+        <GestureZone className="contents">
+          <PanelsSwipe
+            motion={motion}
+            value={value}
+            count={Children.count(children)}
+          />
+          <div
+            {...props}
+            ref={panels}
+            onScrollCapture={onScroll}
+            data-slot="tabs-panels"
+            data-under={fill && scrolledUnderRow ? '' : undefined}
+            className={cn(PANELS_CLASS, fill && FILL_PANELS_CLASS, className)}
+          >
+            {children}
+          </div>
+        </GestureZone>
+      </GestureProvider>
     </InPanelsContext>
   );
+}
+
+type Way = 'left' | 'right';
+
+function PanelsSwipe({
+  motion,
+  value,
+  count,
+}: {
+  readonly motion: TabsMotion;
+  readonly value: string | null;
+  readonly count: number;
+}) {
+  const [ways, setWays] = useState({ left: false, right: false });
+  useEffect(() => {
+    const left = motion.canSwipe('left');
+    const right = motion.canSwipe('right');
+    setWays((now) =>
+      now.left === left && now.right === right ? now : { left, right },
+    );
+  }, [motion, value, count]);
+  const owner = useRef<Way | null>(null);
+  const moved = useRef(false);
+  const swipeOf = (way: Way) => {
+    const sign = way === 'right' ? 1 : -1;
+    const drop = (at?: SwipeRelease) => {
+      if (owner.current !== way) return;
+      owner.current = null;
+      motion.drop(sign * (at?.velocity ?? 0));
+    };
+    return {
+      enabled: ways[way],
+      direction: way,
+      fingers: 1,
+      onStart: () => {
+        owner.current = way;
+        moved.current = true;
+        motion.grab();
+      },
+      onCommit: drop,
+      onCancel: (_reason: unknown, at?: SwipeRelease) => drop(at),
+    } as const;
+  };
+  const left = useSwipe(swipeOf('left'));
+  const right = useSwipe(swipeOf('right'));
+  useEffect(
+    () =>
+      left.along.on('change', (along) => {
+        if (owner.current === 'left') motion.pull(-along);
+      }),
+    [left.along, motion],
+  );
+  useEffect(
+    () =>
+      right.along.on('change', (along) => {
+        if (owner.current === 'right') motion.pull(along);
+      }),
+    [right.along, motion],
+  );
+  useGesture({
+    onStart: () => {
+      moved.current = false;
+      motion.hold(true);
+    },
+    onEnd: (_pointers, end) => {
+      if (moved.current) end.preventClick();
+      moved.current = false;
+      motion.hold(false);
+    },
+  });
+  return null;
 }
 
 /**

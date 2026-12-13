@@ -46,17 +46,17 @@ pnpm add @kestack/use-gesture react
 
 ### `@kestack/use-gesture`
 
-| Export             | What it does                                                                                                   |
-| ------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `GestureProvider`  | Follows every finger for the Gesture Zones inside it and runs one Gesture at a time; put one at the root.      |
-| `GestureZone`      | A `div` where the app can own touch; zones nest, and a Gesture is heard by its zone and each zone around it.   |
-| `useGesture`       | Reads every finger of each Gesture its nearest zone hears, as Motion values, and never classifies it.          |
-| `useSwipe`         | The Swipe: fingers moving one way, with live offset, velocity and whether letting go now would Commit.         |
-| `useSidebar`       | A panel that follows a swipe open or shut from one side of the screen and settles by the finger's momentum.    |
-| `useBackSwipe`     | A stacked screen dragged 1:1 off to the right, which leaves past half its width or on a flick, then goes back. |
-| `useForwardSwipe`  | The screen just gone back from, drawn back in 1:1 from the right edge by a swipe left, to go forward to it.    |
-| `usePullToRefresh` | A swipe down at the top of a list that the indicator follows, refreshing when let go past its distance.        |
-| `tension`          | Capped tension: px pulled past a limit, as the px something moves, each giving less and never reaching it.     |
+| Export             | What it does                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GestureProvider`  | Follows every finger for the Gesture Zones inside it and runs one Gesture at a time; put one at the root.                                  |
+| `GestureZone`      | A `div` where the app can own touch; zones nest, and a Gesture is heard by its zone and each zone around it. It keeps its own `data-slot`. |
+| `useGesture`       | Reads every finger of each Gesture its nearest zone hears, as Motion values, and never classifies it.                                      |
+| `useSwipe`         | The Swipe: fingers moving one way, with live offset, velocity and whether letting go now would Commit.                                     |
+| `useSidebar`       | A panel that follows a swipe open or shut from one side of the screen and settles by the finger's momentum.                                |
+| `useBackSwipe`     | A stacked screen dragged 1:1 off to the right, which leaves past half its width or on a flick, then goes back.                             |
+| `useForwardSwipe`  | The screen just gone back from, drawn back in 1:1 from the right edge by a swipe left, to go forward to it.                                |
+| `usePullToRefresh` | A swipe down at the top of a list that the indicator follows, refreshing when let go past its distance.                                    |
+| `tension`          | Capped tension: px pulled past a limit, as the px something moves, each giving less and never reaching it.                                 |
 
 ### `@kestack/use-gesture/types`
 

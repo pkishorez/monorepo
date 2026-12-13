@@ -71,6 +71,13 @@ Whoever opens a Picker chooses its Picker Mode for touch:
 
 ## Gestures
 
+- **Every swipe and drag goes through use-gesture,** never a library's own
+  drag code or listeners of a component's own. use-gesture follows each
+  finger to its lift even when the element it landed on leaves the page,
+  and decides once which one swipe, or the browser, takes a touch. Two
+  systems would each take the same finger, and one that misses a lift is
+  stuck. The Drawer, Tabs, the stack's back swipe, the Sidebar and swipe
+  rows all use it. A long press is UI SDK's, as below.
 - Swipe right opens the Sidebar, swipe left closes it, whatever its Sidebar Effect.
 - Swipe a Session row left to right to Settle it; on a Settled row, to
   un-Settle it. It commits past about 40% of the row or on a fast flick, slides

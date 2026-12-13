@@ -61,21 +61,23 @@ them is in [composition.md](../src/ui/composition.md#tabs).
   between two, the mark is there too, and each tab's label is lit by how
   much of its panel is in view. When they come to rest on a panel, its tab is
   selected.
-- A finger's swipe is ours, not the browser's. The browser's snap is slow to
-  land and holds on to the next touch. So the panels follow the finger, and
-  when it lets go they slide to the nearest panel, or the next one on a flick,
-  in 200ms, easing out, with no bounce. Snap is off while they slide, or it
-  would pull each frame back to a panel.
+- A finger's swipe is use-gesture's, not the browser's, as every swipe is
+  ([touch.md](./touch.md)). The browser's snap is slow to land and holds on
+  to the next touch. So the panels follow the finger from where it landed,
+  and when it lets go they slide to the nearest panel, or the next one on a
+  flick, in 200ms, easing out, with no bounce. Snap is off while they slide,
+  or it would pull each frame back to a panel.
 - A trackpad or a wheel scrolls them as the browser does, and `snap-always`
   on each panel stops a hard flick from skipping a tab.
 - Up and down stays the browser's: only a finger moving sideways first takes
-  the panels. `touch-action: pan-y pinch-zoom` keeps the browser off sideways
-  where it can, and the move is cancelled where it can't, as inside something
-  that scrolls of its own. Two fingers are a pinch, not a swipe.
-- A finger moving past the first or the last panel is not the panels': a
-  Gesture Zone's swipe, such as one that pulls out a sidebar, gets it.
-  `overscroll-x-none` stops the panels at the ends with no rubber band, and
-  keeps a swipe there from going back a page.
+  the panels. `touch-action: pan-y pinch-zoom` keeps the browser off
+  sideways, and use-gesture reads it, so it knows the panels can't scroll
+  that way under a finger. Something inside that scrolls sideways of its own
+  keeps its touches. Two fingers are a pinch, not a swipe.
+- A swipe toward no panel, past the first or the last, is not the panels':
+  the zones around them get it, such as a back swipe or a sidebar.
+  `overscroll-x-none` stops the panels at the ends with no rubber band.
+- No tab is selected while a finger rests on the panels.
 - Some browsers miss `scrollend` after a swipe, so a 150ms rest in the scroll
   events counts as the end too. A finger lifting may leave the panels still
   with no scroll after it, so they are looked at again once they have had

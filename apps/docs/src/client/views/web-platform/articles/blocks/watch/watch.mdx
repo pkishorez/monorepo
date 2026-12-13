@@ -1,0 +1,77 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Videos } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A watch page is a video's own page: the video pinned at the top and what
+is known about it scrolling under it. Swiped down, it shrinks into a mini
+player that keeps playing at the bottom, and the app under it is usable
+again. A press on the mini player opens the page again.
+
+## Using it
+
+```tsx
+import { Watch } from '@kestack/web-platform/ui/blocks/watch';
+
+<Watch
+  video={<video src={clip.src} playsInline controls />}
+  title={clip.title}
+  line={`${clip.channel} · ${clip.length}`}
+  minimized={minimized}
+  onMinimizedChange={setMinimized}
+  onClose={() => setPlaying(null)}
+>
+  <Actions clip={clip} />
+  <Description clip={clip} />
+</Watch>;
+```
+
+`video` is the player. It is drawn once and moved by a transform alone,
+never drawn again, so the same element keeps playing whether the page is
+full or minimized. `title` and `line` head the details and name it in the
+mini player; `children` is everything else under the title.
+
+The app keeps whether it is minimized, in `minimized` and
+`onMinimizedChange`, as a Kabuki app keeps it in its Actor's model, or
+leaves it to the Watch with `defaultMinimized`. `onClose` runs once the
+mini player looks gone: stop drawing the Watch there. To play something
+else, draw it with a new `key`.
+
+It is put at the end of `<body>`, or in `container`. `pageClassName` is
+for the frame around an app: Connect's kit sets the page's edges to the
+screen's own with it.
+
+## Try it
+
+Watch one, then swipe the video down, or press its chevron, or Escape.
+The clock in the video keeps counting through every change.
+
+<Videos />
+
+## Touch
+
+- **Swipe the page down** and the video follows the finger 1:1 to the
+  bottom, the details fading under it. Let go past about a third of the
+  way, or with a flick, and it settles into the mini player; short of
+  that, it springs back. Pulled up, it gives with tension.
+- While the details are scrolled down, a swipe down scrolls them; at
+  their top it moves the page.
+- **On the mini player**, a press or a swipe up opens the page again, and
+  a swipe down takes it away, as Close does.
+- Every swipe has a button: the chevron at the video's top left
+  minimizes, and the mini player has Play or Pause, and Close. Each is
+  44px under a thumb.
+
+## Under a mouse
+
+A mouse never swipes it. From 768px the page is large in the middle of
+the screen, over a dim that minimizes it when pressed, and the mini
+player is a small card at the bottom right. Escape minimizes.
+
+## How it moves
+
+Letting go settles on `SPRING`, seeded with the finger's speed; opening
+again from a press is a spring of 0.25s with no bounce. Close is called
+when the mini player is 98% of the way out, not when its spring stops.
+Under reduced motion nothing travels or scales: the page and the mini
+player swap, and what comes in fades.

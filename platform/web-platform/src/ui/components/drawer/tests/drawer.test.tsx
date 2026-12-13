@@ -98,9 +98,8 @@ describe('Drawer', () => {
     phone = true;
     draw();
     await open();
-    const sheet = slot('drawer-content');
-    expect(sheet?.getAttribute('data-side')).toBe('bottom');
-    expect(sheet?.getAttribute('data-driver')).toBe('pointer');
+    expect(slot('dialog-content')?.hasAttribute('data-drawer')).toBe(true);
+    const sheet = document.querySelector<HTMLElement>('[data-sheet]');
     expect(classes(sheet)).toContain('rounded-t-[2rem]');
     expect(classes(sheet)).not.toContain('m-auto');
     expect(sheet?.firstElementChild).toBe(slot('dialog-grip'));
@@ -112,8 +111,8 @@ describe('Drawer', () => {
     await open();
     phone = false;
     draw();
-    expect(slot('drawer-content')?.hasAttribute('data-open')).toBe(true);
-    expect(slot('dialog-content')).toBeNull();
+    expect(slot('dialog-content')?.hasAttribute('data-open')).toBe(true);
+    expect(document.querySelector<HTMLElement>('[data-sheet]')).not.toBeNull();
   });
 
   it('is a dialog in the middle of the screen on anything else', async () => {
@@ -149,7 +148,12 @@ describe('Drawer', () => {
     phone = true;
     draw();
     await open();
-    for (const name of ['dialog-layer', 'drawer-content', 'drawer-backdrop']) {
+    expect(
+      document
+        .querySelector<HTMLElement>('[data-sheet]')
+        ?.getAttribute('data-zone-gesture'),
+    ).toBe('auto');
+    for (const name of ['dialog-layer', 'dialog-content', 'dialog-backdrop']) {
       expect(slot(name)?.getAttribute('data-zone-gesture')).toBe('disabled');
     }
   });

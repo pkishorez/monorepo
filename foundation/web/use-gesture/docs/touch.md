@@ -39,7 +39,10 @@ wins:
 3. The zone is `enabled` there, or a listener captures where the finger
    landed: the zone.
 4. Something that can still scroll that way, between the finger and the
-   zone that would take the touch, keeps it: the browser. This passes over
+   zone that would take the touch, keeps it: the browser. It counts only
+   where `touch-action`, from the finger up to it, lets the browser pan
+   that way: panels that scroll sideways under `pan-y` are moved by the
+   zone, not the browser. This passes over
    any zone inside that does not want the touch, such as a list's swiped
    rows under its pull to refresh. A finger moving up scrolls the content
    down.

@@ -42,6 +42,15 @@ the numbers and choices in `src/patterns/` and `src/swipe/`.
 
 ## The Back and Forward Swipes
 
+- The screen leaves and springs back on one spring, `visualDuration`
+  0.2 with no bounce, seeded with the finger's speed: the same one web-platform
+  uses for anything a finger lets go of. Leaving is quicker than any screen
+  comes in.
+- `onBack` runs once the screen is 98% gone, not when the spring comes to
+  rest. A spring with no bounce creeps the last pixels for about as long
+  again as it took to look gone, so waiting for its rest held up whatever
+  the app did next by 300ms.
+
 - Fingers take the screen from wherever it is, even short of rest while it
   still settles in from a back. It follows from there. Only past where it
   was taken, or past rest, does it give with tension.

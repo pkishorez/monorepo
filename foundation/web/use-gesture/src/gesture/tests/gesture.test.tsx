@@ -330,7 +330,7 @@ describe('GestureProvider, GestureZone and useGesture', () => {
       expect(onDirection).toHaveBeenCalledWith('down');
     });
 
-    const sideways = () => {
+    const sideways = (touchAction?: string) => {
       const onDirection = vi.fn();
       const onEnd = vi.fn();
       act(() =>
@@ -343,7 +343,13 @@ describe('GestureProvider, GestureZone and useGesture', () => {
                 onDirection={onDirection}
                 onEnd={onEnd}
               />
-              <div data-testid="row" style={{ overflowX: 'auto' }} />
+              <div
+                data-testid="row"
+                style={{
+                  overflowX: 'auto',
+                  ...(touchAction ? { touchAction } : {}),
+                }}
+              />
             </GestureZone>
           </GestureProvider>,
         ),
@@ -371,6 +377,17 @@ describe('GestureProvider, GestureZone and useGesture', () => {
       expect(move?.defaultPrevented).toBe(false);
       expect(onDirection).not.toHaveBeenCalled();
       expect(onEnd.mock.lastCall?.[1]).toMatchObject({ interrupted: true });
+    });
+
+    it('takes a sideways touch on a scroller the browser may only pan up and down', () => {
+      const { row, onDirection } = sideways('pan-y pinch-zoom');
+      let move: Event | undefined;
+      act(() => {
+        pointer('pointermove', row, 1, 104, 100);
+        move = touch('touchmove', row, 104, 100);
+      });
+      expect(move?.defaultPrevented).toBe(true);
+      expect(onDirection).toHaveBeenCalledWith('right');
     });
 
     const overField = (focused: boolean) => {

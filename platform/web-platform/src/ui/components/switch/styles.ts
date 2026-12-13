@@ -39,3 +39,17 @@ export const THUMB_CLASS = cn(
   'rtl:data-checked:-translate-x-5 rtl:pointer-fine:data-checked:-translate-x-4',
   'transition-[translate] duration-200 ease-out motion-reduce:transition-none',
 );
+
+export const ROW_CLASS = cn(
+  'flex min-h-14 cursor-pointer items-center gap-3 py-2 select-none',
+  'transition-colors duration-150 ease-out not-data-disabled:hover:bg-foreground/5 not-data-disabled:active:bg-foreground/8',
+  'data-disabled:cursor-not-allowed',
+  TOUCH,
+  '[-webkit-touch-callout:none]',
+);
+
+export const ROW_TITLE_CLASS =
+  'block truncate text-control in-data-disabled:text-muted-foreground';
+
+export const ROW_CAPTION_CLASS =
+  'block text-caption text-pretty text-muted-foreground';

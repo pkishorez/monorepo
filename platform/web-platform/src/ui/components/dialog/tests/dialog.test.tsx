@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from '../index.ts';
 import type { DialogProps } from '../index.ts';
+import { closes } from '../sheet.tsx';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -83,6 +84,15 @@ const draw = (props: Partial<DialogProps> = {}) =>
 
 const slot = (name: string) =>
   document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
+
+const pressOn = (element: Element | null) =>
+  act(() => {
+    for (const type of ['pointerdown', 'pointerup', 'click']) {
+      element?.dispatchEvent(
+        new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }),
+      );
+    }
+  });
 
 const classes = (element: Element | null) =>
   element?.className.split(' ') ?? [];
@@ -248,47 +258,39 @@ describe('Dialog', () => {
 
   it('is a sheet from the bottom on a phone when asked to be a drawer', () => {
     draw({ phone: 'drawer', defaultOpen: true });
-    expect(slot('dialog-content')).toBeNull();
-    const sheet = slot('drawer-content');
-    expect(sheet?.getAttribute('data-side')).toBe('bottom');
+    const content = slot('dialog-content');
+    expect(content?.hasAttribute('data-drawer')).toBe(true);
+    expect(classes(content)).toContain('bottom-0');
+    expect(classes(content)).toContain('data-starting-style:translate-y-full');
+    const sheet = document.querySelector<HTMLElement>('[data-sheet]');
+    expect(sheet?.parentElement).toBe(content);
     expect(classes(sheet)).toContain('rounded-t-[2rem]');
     expect(classes(sheet)).toContain('max-w-lg');
     expect(sheet?.firstElementChild).toBe(slot('dialog-grip'));
     expect(slot('dialog-grip')?.getAttribute('aria-hidden')).toBe('true');
-    expect(slot('drawer-title')?.textContent).toBe('Edit profile');
+    expect(slot('dialog-title')?.textContent).toBe('Edit profile');
     expect(classes(slot('dialog-actions'))).toContain('flex-col');
-  });
-
-  it('moves its sheet by pointer, so letting go decides', () => {
-    draw({ phone: 'drawer', defaultOpen: true });
-    expect(slot('drawer-content')?.getAttribute('data-driver')).toBe('pointer');
   });
 
   it('runs its sheet’s surface on below it, so a pull past open shows no gap', () => {
     draw({ phone: 'drawer', defaultOpen: true });
-    const sheet = slot('drawer-content');
+    const sheet = document.querySelector<HTMLElement>('[data-sheet]');
     expect(classes(sheet)).toContain('after:top-[calc(100%-1px)]');
     expect(classes(sheet)).toContain('after:bg-popover');
   });
 
-  it('makes the space over its sheet part of the sheet, where a tap is a press outside', () => {
+  it('closes on a press on the dim over its sheet', () => {
     const reasons: Array<string> = [];
     draw({
       phone: 'drawer',
       defaultOpen: true,
       onOpenChange: (_open, details) => reasons.push(details.reason),
     });
-    const above = document.querySelector<HTMLElement>('[data-above]');
-    expect(above?.parentElement).toBe(slot('drawer-content'));
-    expect(above?.getAttribute('aria-hidden')).toBe('true');
-    expect(classes(above)).toContain('bottom-full');
-    expect(classes(above)).toContain('h-dvh');
-    act(() => above?.click());
+    pressOn(slot('dialog-backdrop'));
     expect(reasons).toEqual(['outside-press']);
-    expect(slot('drawer-content')?.hasAttribute('data-open')).not.toBe(true);
   });
 
-  it('refuses a tap over its sheet, and says so, while it can’t be dismissed', () => {
+  it('refuses a press on the dim, and says so, while it can’t be dismissed', () => {
     const attempts: Array<string> = [];
     draw({
       phone: 'drawer',
@@ -296,32 +298,47 @@ describe('Dialog', () => {
       dismissible: false,
       onDismissAttempt: (details) => attempts.push(details.reason),
     });
-    act(() => document.querySelector<HTMLElement>('[data-above]')?.click());
+    pressOn(slot('dialog-backdrop'));
     expect(attempts).toEqual(['outside-press']);
-    expect(slot('drawer-content')?.hasAttribute('data-open')).toBe(true);
-  });
-
-  it('keeps no space over a sheet that leaves the page usable', () => {
-    draw({ phone: 'drawer', defaultOpen: true, modal: false });
-    expect(slot('drawer-content')).not.toBeNull();
-    expect(document.querySelector('[data-above]')).toBeNull();
+    expect(slot('dialog-content')?.hasAttribute('data-open')).toBe(true);
   });
 
   it('scrolls what its sheet holds inside the sheet', () => {
     draw({ phone: 'drawer', defaultOpen: true });
     const body = slot('dialog-body');
-    expect(body?.parentElement).toBe(slot('drawer-content'));
+    expect(body?.parentElement).toBe(
+      document.querySelector<HTMLElement>('[data-sheet]'),
+    );
     expect(classes(body)).toContain('overflow-y-auto');
     expect(classes(body)).toContain('min-h-0');
-    expect(slot('drawer-title')?.parentElement).toBe(body);
+    expect(slot('dialog-title')?.parentElement).toBe(body);
     expect(slot('dialog-actions')?.parentElement).toBe(body);
   });
 
-  it('keeps a touch on its sheet or its dim from any Gesture Zone', () => {
+  it('takes a swipe on its sheet with use-gesture, and keeps touches from any zone around it', () => {
     draw({ phone: 'drawer', defaultOpen: true });
-    for (const name of ['dialog-layer', 'drawer-content', 'drawer-backdrop']) {
+    expect(
+      document
+        .querySelector<HTMLElement>('[data-sheet]')
+        ?.getAttribute('data-zone-gesture'),
+    ).toBe('auto');
+    for (const name of ['dialog-layer', 'dialog-content', 'dialog-backdrop']) {
       expect(slot(name)?.getAttribute('data-zone-gesture')).toBe('disabled');
     }
+  });
+
+  it('leaves when let go far enough down or flicked, and not when brought back', () => {
+    const at = (offset: number, velocity: number, furthest = offset) => ({
+      offset,
+      velocity,
+      projected: offset,
+      furthest,
+    });
+    expect(closes(40, at(40, 0), 400)).toBe(false);
+    expect(closes(160, at(160, 0), 400)).toBe(true);
+    expect(closes(40, at(40, 800), 400)).toBe(true);
+    expect(closes(160, at(160, -300), 400)).toBe(false);
+    expect(closes(160, at(160, 0, 240), 400)).toBe(false);
   });
 
   it('keeps a touch on it or its dim from any Gesture Zone around it', () => {

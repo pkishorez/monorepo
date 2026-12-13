@@ -68,9 +68,10 @@ const PROJECTION = 0.15;
 
 const LEAVE_SPRING = {
   type: 'spring',
-  visualDuration: 0.28,
+  visualDuration: 0.2,
   bounce: 0,
 } as const;
+const GONE = 0.98;
 const STAY_SPRING = { type: 'spring', visualDuration: 0.2, bounce: 0 } as const;
 
 export const leaves = (from: number, at: SwipeRelease, width: number) =>
@@ -124,7 +125,10 @@ export function useBackSwipe(options: BackSwipeOptions): BackSwipe {
     const gone = measure();
     if (latest.current.springOff === false)
       return latest.current.onBack({ from, velocity });
+    let told = false;
     const done = () => {
+      if (told) return;
+      told = true;
       animation.current = undefined;
       x.jump(gone);
       latest.current.onBack({ from, velocity });
@@ -136,6 +140,9 @@ export function useBackSwipe(options: BackSwipeOptions): BackSwipe {
     animation.current = animate(x, gone, {
       ...LEAVE_SPRING,
       velocity,
+      onUpdate: (at) => {
+        if (at >= gone * GONE) done();
+      },
       onComplete: done,
     });
   };
