@@ -10,11 +10,10 @@ import {
   Schema,
 } from 'effect';
 import type { Fiber, Scope } from 'effect';
-import { Command } from '../core/index.ts';
+import { Command } from '../../../core/index.ts';
 import type { AnyQuery, Query, QueryPatch } from './query.ts';
-import { QueryDefect } from './result.ts';
-import type { QueryResult } from './result.ts';
-import type { QueryStore, StoredAnswer } from './store.ts';
+import { QueryDefect } from './query.ts';
+import type { QueryResult } from './query.ts';
 
 type AnyResult = QueryResult<unknown, unknown>;
 
@@ -45,16 +44,10 @@ interface Entry {
   staleTimer: Fiber.Fiber<unknown, unknown> | null;
 }
 
-/** What `QueryCache.layer` takes. */
 export interface QueryCacheOptions {
-  /** How long an answer stays fresh, in milliseconds, unless its Query says: 0. */
   readonly staleTime?: number;
-  /** How long a key no one reads is kept, in milliseconds, unless its Query says: 5 minutes. */
   readonly gcTime?: number;
-  /** How many keys are kept at most, the least recently used dropped first: 50. */
   readonly maxEntries?: number;
-  /** Where the answers of Queries with `persist` are kept. */
-  readonly store?: QueryStore;
 }
 
 export interface Optimistic<A, E, R> {
@@ -161,13 +154,9 @@ export const keyOf = (query: AnyQuery, args: unknown) =>
 const build = (options: QueryCacheOptions | undefined) =>
   Effect.gen(function* () {
     const scope = yield* Effect.scope;
-    const store = options?.store;
     const maxEntries = options?.maxEntries ?? 50;
     const entries = new Map<string, Entry>();
     const tagged = new Map<string, Set<Entry>>();
-    const kept = new Map<string, StoredAnswer>(
-      store ? (yield* store.load).map((answer) => [answer.key, answer]) : [],
-    );
     let mutations = 0;
 
     const staleTimeOf = (entry: Entry) =>
@@ -329,14 +318,6 @@ const build = (options: QueryCacheOptions | undefined) =>
           gc: null,
           staleTimer: null,
         };
-        const answer = query.persist ? kept.get(key) : undefined;
-        if (answer)
-          try {
-            const value = Schema.decodeUnknownSync(query.success)(answer.value);
-            entry.value = { value, at: answer.at };
-          } catch {
-            kept.delete(key);
-          }
         for (const tag of entry.tags) {
           const keys = tagged.get(tag) ?? new Set();
           keys.add(entry);
@@ -348,20 +329,6 @@ const build = (options: QueryCacheOptions | undefined) =>
       evict(entry);
       return entry;
     };
-
-    const persist = (entry: Entry) =>
-      Effect.suspend(() => {
-        if (!store || !entry.query.persist || !entry.value) return Effect.void;
-        const answer: StoredAnswer = {
-          key: entry.key,
-          value: Schema.encodeUnknownSync(entry.query.success)(
-            entry.value.value,
-          ),
-          at: entry.value.at,
-        };
-        kept.set(entry.key, answer);
-        return store.save(answer);
-      });
 
     const lift = (entry: Entry, id: number) => {
       entry.patches = entry.patches.filter((patch) => patch.id !== id);
@@ -385,7 +352,6 @@ const build = (options: QueryCacheOptions | undefined) =>
           entry.error = null;
           entry.failures = 0;
           entry.stale = false;
-          yield* persist(entry);
         } else if (Cause.hasFails(exit.cause)) {
           entry.error = { error: Cause.squash(exit.cause) };
           entry.failures += 1;
@@ -459,7 +425,6 @@ const build = (options: QueryCacheOptions | undefined) =>
         entry.error = null;
         entry.failures = 0;
         entry.stale = false;
-        yield* persist(entry);
         yield* notify(entry);
         yield* timeStale(entry);
         yield* idle(entry);
@@ -489,7 +454,6 @@ const build = (options: QueryCacheOptions | undefined) =>
         const entry = entries.get(keyOf(query, args));
         if (!entry?.value) return;
         entry.value = { ...entry.value, value: fn(entry.value.value as never) };
-        yield* persist(entry);
         yield* notify(entry);
       });
 
@@ -531,8 +495,6 @@ const build = (options: QueryCacheOptions | undefined) =>
       });
 
     const reset = Effect.gen(function* () {
-      kept.clear();
-      if (store) yield* store.clear;
       const read: Array<Entry> = [];
       for (const entry of entries.values()) {
         if (entry.readers.size === 0) {
@@ -604,7 +566,6 @@ const build = (options: QueryCacheOptions | undefined) =>
                   ),
                 };
               lift(entry, id);
-              yield* persist(entry);
               yield* notify(entry);
             }
           }),
@@ -710,7 +671,7 @@ const build = (options: QueryCacheOptions | undefined) =>
  * every reader, kept outside the Snapshot.
  *
  * Provided once, in the browser: `QueryCache.layer({ staleTime, gcTime,
- * maxEntries, store })`.
+ * maxEntries })`.
  */
 export class QueryCache extends Context.Service<QueryCache, QueryCacheShape>()(
   '@kestack/kabuki/query/QueryCache',

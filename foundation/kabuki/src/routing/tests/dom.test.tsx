@@ -8,7 +8,7 @@ import { View } from '../../react/index.ts';
 import { registry } from '../../react/registry.ts';
 import { Page, Router, useRouter } from '../public.ts';
 import { Loading } from '../page/index.ts';
-import { QueryCache } from '../../query/index.ts';
+import { QueryCache } from '../page/index.ts';
 import { keyIn } from '../router/actor/adapter/shared/index.ts';
 import { browser } from '../router/actor/adapter/browser/index.ts';
 

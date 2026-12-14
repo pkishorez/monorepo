@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Layer } from 'effect';
 import type { AnyActor, Needs } from '../../core/index.ts';
-import type { QueryCache } from '../../query/index.ts';
+import type { QueryCache } from '../../routing/index.ts';
 import { Router, serving } from '../../routing/index.ts';
 import type {
   Navigation,

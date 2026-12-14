@@ -4,8 +4,7 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { Command, Runtime, Snapshot } from '../../core/index.ts';
 import type { Instance, Types } from '../../core/index.ts';
 import type { Entry } from '../../core/types.ts';
-import { QueryCache } from '../../query/index.ts';
-import { Mutation } from '../../query/public.ts';
+import { QueryCache } from '../page/index.ts';
 import { View } from '../../react/index.ts';
 import { Navigation, Page, Router } from '../public.ts';
 import { Loading } from '../page/index.ts';
@@ -597,47 +596,6 @@ describe('a reload', () => {
         send(app, { _tag: 'Reloaded' });
         yield* wait(150);
         expect(loaderOf(app, 'Stats')).toEqual(ready({ visits: 3 }));
-      }),
-    ));
-});
-
-describe('a Mutation', () => {
-  it("that invalidates a page's tags reloads its data.loader, its patch shown meanwhile", () =>
-    run(
-      Effect.gen(function* () {
-        const app = yield* start();
-        push(app, Routes.Blog.Post({ slug: 'hello' }));
-        yield* settle;
-        const Rename = Mutation.make('Rename', {
-          run: ({ slug, title }: { slug: string; title: string }) =>
-            Effect.sync(() => void (titles[slug] = title)).pipe(
-              Effect.andThen(Effect.sleep(20)),
-            ),
-          optimistic: ({ slug, title }) => [
-            Post.query.patch({ slug }, (post) => ({ ...post, title })),
-          ],
-          invalidates: ({ slug }) => [`post:${slug}`],
-        });
-        const open = hold('Blog.Post:hello');
-        const saving = yield* Effect.forkChild(
-          Rename({ slug: 'hello', title: 'Renamed' }),
-        );
-        yield* settle;
-        expect(loaderOf(app, 'Post')).toEqual(
-          ready({ ...POSTS[0], title: 'Renamed' }),
-        );
-        yield* wait(30);
-        expect(loaderOf(app, 'Post')).toEqual(
-          ready({ ...POSTS[0], title: 'Renamed' }, { fetching: true }),
-        );
-        open();
-        yield* Fiber.join(saving);
-        yield* settle;
-        expect(loaderOf(app, 'Post')).toEqual(
-          ready({ ...POSTS[0], title: 'Renamed' }),
-        );
-        expect(calls['Blog.Post:hello']).toBe(2);
-        expect(calls['Blog']).toBe(1);
       }),
     ));
 });

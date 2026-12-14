@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { Effect, Layer } from 'effect';
 import type { Snapshot } from '../../../core/index.ts';
-import type { QueryCache } from '../../../query/index.ts';
+import type { QueryCache } from '../../../routing/index.ts';
 import type { Attachment, ViewOf } from '../../../react/index.ts';
 import type {
   Served,

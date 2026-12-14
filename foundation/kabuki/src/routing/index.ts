@@ -1,4 +1,4 @@
-export { Loading, pathsOf, tagsOf } from './page/index.ts';
+export { Loading, QueryCache, pathsOf, tagsOf } from './page/index.ts';
 export { Router, serving } from './router/index.ts';
 export { browser } from './router/actor/adapter/browser/index.ts';
 

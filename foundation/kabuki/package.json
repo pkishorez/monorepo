@@ -43,16 +43,6 @@
       "types": "./dist/react/types.d.ts",
       "default": "./dist/react/types.js"
     },
-    "./query": {
-      "@kestack/source": "./src/query/public.ts",
-      "types": "./dist/query/public.d.ts",
-      "default": "./dist/query/public.js"
-    },
-    "./query/types": {
-      "@kestack/source": "./src/query/types.ts",
-      "types": "./dist/query/types.d.ts",
-      "default": "./dist/query/types.js"
-    },
     "./routing": {
       "@kestack/source": "./src/routing/public.ts",
       "types": "./dist/routing/public.d.ts",

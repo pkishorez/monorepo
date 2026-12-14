@@ -31,8 +31,8 @@ import type {
   Unprovided,
   Unread,
 } from '../../core/index.ts';
-import { QueryCache } from '../../query/index.ts';
-import type { Query, QueryResult } from '../../query/index.ts';
+import { QueryCache } from './cache/index.ts';
+import type { Query, QueryResult } from './cache/index.ts';
 import {
   Navigation,
   NotFoundError,

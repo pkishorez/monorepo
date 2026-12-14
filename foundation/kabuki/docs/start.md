@@ -330,7 +330,7 @@ export default Start.app({
 ```
 
 A page's own Stale time wins over the cache's `staleTime`, which is for
-the app's other Queries. See [query.md](query.md).
+the app's other Queries.
 
 ## The Loader RPC
 

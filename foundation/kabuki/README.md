@@ -49,10 +49,8 @@ across a hot reload. Why is
 Beside its Model, State and Props, an Actor may read what it does not own,
 its `data`: each entry declared in its Shape, read by a Worker the Runtime
 owns, and set as a Data entry in the log, so Replay needs no read. How
-it works is in [docs/data.md](./docs/data.md). On top of that,
-`@kestack/kabuki/query` is a cached read: a Query, kept and shared in the
-Query cache, and a Mutation, one write with optimistic patches, as
-TanStack Query does them; [docs/query.md](./docs/query.md).
+it works is in [docs/data.md](./docs/data.md). Data from a server that is
+cached, shared and written to is read through `@kestack/replica-toolkit`.
 
 Routing is a Part on top, in `@kestack/kabuki/routing`, that core never
 imports: a page is an Actor with a place in the URL. The router is read down
@@ -119,8 +117,7 @@ goes, is in [docs/story.md](./docs/story.md). Read the language in
 [CONTEXT.md](./CONTEXT.md), the decisions in
 [docs/adr/](./docs/adr/), how Replay and recording work in
 [docs/replay.md](./docs/replay.md), an Actor's data in
-[docs/data.md](./docs/data.md), and Queries in
-[docs/query.md](./docs/query.md). Why the code inside is as it is, is in
+[docs/data.md](./docs/data.md). Why the code inside is as it is, is in
 [docs/core.md](./docs/core.md), [docs/react.md](./docs/react.md) and the end of
 each other page. A live demo, Opening an app, is at `/demos/opening-an-app` in the docs app: every concept in one story, drawn as the tree.
 

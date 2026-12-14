@@ -5,7 +5,7 @@ from outside and does not own, whether the browser is online or a row a
 server holds, is its `data`: declared once, read by a Worker the Runtime
 owns, with no Message, Update or Model field to write. Core knows nothing
 more of where a value comes from; a cached read from a server is a
-[Query](query.md), built on this. Why is
+Single or Query of `@kestack/replica-toolkit`, built on this. Why is
 [ADR 0053](adr/0053-an-actor-reads-data-from-outside-as-declarative-workers.md).
 
 ## Shape and Build
@@ -135,9 +135,9 @@ page's `data.loader` before it draws: see
 
 - **`data`** for a value to show: a setting, a connection, a row a sync
   engine keeps.
-- **A Query** for an answer from a server that several Instances may share,
-  that goes stale, or that a write makes old: `GetTask.result` in the
-  Shape, `GetTask.follow` in the Build. See [query.md](query.md).
+- **A Replica Single** for an answer from a server that several Instances
+  may share, that goes stale, or that a write makes old: `GetTask.data` in
+  the Shape, `GetTask.read` in the Build, from `@kestack/replica-toolkit`.
 - **A Worker** that Sends Messages, for events and work that are not a
   value: an upload's progress, a socket's messages, a timer.
 - **An Operation** for code outside the tree to ask the Instance something,

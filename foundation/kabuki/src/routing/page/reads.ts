@@ -1,4 +1,4 @@
-import type { Query } from '../../query/index.ts';
+import type { Query } from './cache/index.ts';
 import type { Place, Value } from './route/index.ts';
 
 interface Paged {

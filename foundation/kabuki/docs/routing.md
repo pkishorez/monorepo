@@ -3,7 +3,7 @@
 `@kestack/kabuki/routing` adds routing to a Kabuki app without changing how
 an app is written: a page is an Actor with a place in the URL, defined and
 built as any Actor is, the Router is one Actor above them, and a page reads
-its Loader's answer as its own `data.loader`, a [Query](query.md) kept in
+its Loader's answer as its own `data.loader`, a Query kept in
 the Query cache. Core never imports it. Why it is built this way is
 in [ADR 0035](adr/0035-a-page-is-an-actor-and-its-place-loads-its-data.md),
 [ADR 0037](adr/0037-a-page-is-defined-apart-from-its-build-and-the-router-holds-its-data.md)
@@ -202,7 +202,7 @@ not-found Route's Metadata, over the root page's), `base`, `delay` (how
 long a move waits for its pages, 150 ms unless said), `preload`,
 `preloadDelay`, `staleTime` (every dynamic or client page's that says none,
 0 unless said), and the scroll options below. How many answers are kept is
-the Query cache's to say: see [query.md](query.md#the-query-cache).
+the Query cache's to say.
 
 #### Moving from an Update
 
@@ -406,8 +406,7 @@ it knows the page's dotted name, its Render Mode and its Stale time:
 - its tags are the page's `tags` and `page:<dotted name>`.
 
 Any Actor reads it, reloads it or patches it as any Query, and a Mutation
-names it in `optimistic` and its tags in `invalidates`. See
-[query.md](query.md).
+names it in `optimistic` and its tags in `invalidates`.
 
 ```ts
 const Rename = Mutation.make('Rename', {

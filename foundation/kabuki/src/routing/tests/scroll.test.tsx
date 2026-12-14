@@ -8,7 +8,7 @@ import type { AppRuntime } from '../../react/index.ts';
 import { registry } from '../../react/registry.ts';
 import { Page, Router } from '../public.ts';
 import { Loading } from '../page/index.ts';
-import { QueryCache } from '../../query/index.ts';
+import { QueryCache } from '../page/index.ts';
 import {
   scriptFor,
   useElementScrollRestoration,

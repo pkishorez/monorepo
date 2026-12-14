@@ -3,6 +3,7 @@ export { Loading } from './loading.ts';
 export { Moving } from './moving.ts';
 export { dataKeyOf, redirectOf } from './query.ts';
 export { readsOn } from './reads.ts';
+export { QueryCache } from './cache/index.ts';
 export {
   MANAGED,
   Navigation,
@@ -32,6 +33,7 @@ export type {
 export type { Answer } from './loading.ts';
 export type { PageFailure } from './query.ts';
 export type { PageRead, PagesRoutes } from './reads.ts';
+export type { QueryCacheOptions, QueryResult } from './cache/index.ts';
 export type {
   AnyLoader,
   AnyRoute,

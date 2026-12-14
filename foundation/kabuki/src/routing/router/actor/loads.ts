@@ -6,10 +6,10 @@ import type {
 } from '../../page/index.ts';
 import { Effect, Option, Schema } from 'effect';
 import { Command } from '../../../core/index.ts';
-import { QueryCache } from '../../../query/index.ts';
+import { QueryCache } from '../../page/index.ts';
 import { lazyOf } from '../../../react/index.ts';
 import { readsOn, redirectOf } from '../../page/index.ts';
-import type { QueryResult } from '../../../query/index.ts';
+import type { QueryResult } from '../../page/index.ts';
 import type { PendingMove, Send } from './shape.ts';
 import type { RoutesLike } from '../contract/index.ts';
 

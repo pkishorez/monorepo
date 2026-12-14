@@ -165,7 +165,6 @@ the page of the layer:
 
 - **core**: [core.md](core.md), with [data.md](data.md) and
   [replay.md](replay.md).
-- **query**: [query.md](query.md#inside-query).
 - **react**: [react.md](react.md).
 - **routing**: [routing.md](routing.md#inside-routing).
 - **start**: [start.md](start.md#inside-start).

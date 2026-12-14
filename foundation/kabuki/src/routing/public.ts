@@ -1,4 +1,4 @@
-export { Loading, Navigation, Page } from './page/index.ts';
+export { Loading, Navigation, Page, QueryCache } from './page/index.ts';
 export {
   Router,
   useElementScrollRestoration,

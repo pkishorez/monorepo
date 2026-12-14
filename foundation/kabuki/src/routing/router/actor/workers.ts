@@ -1,7 +1,7 @@
 import type { AnyRoute, PageFailure, PageRead } from '../../page/index.ts';
 import { Effect, Option, Queue, Stream } from 'effect';
-import { QueryCache } from '../../../query/index.ts';
-import type { QueryResult } from '../../../query/index.ts';
+import { QueryCache } from '../../page/index.ts';
+import type { QueryResult } from '../../page/index.ts';
 import { dataKeyOf, readsOn, redirectOf } from '../../page/index.ts';
 import { Adapter } from './adapter/contract/index.ts';
 import type { Loads } from './loads.ts';

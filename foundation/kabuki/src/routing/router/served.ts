@@ -2,8 +2,8 @@ import { Effect, Option } from 'effect';
 import type { AnyActor, Instance } from '../../core/index.ts';
 import { Runtime } from '../../core/index.ts';
 import type { Snapshot } from '../../core/index.ts';
-import { QueryCache } from '../../query/index.ts';
-import type { QueryResult } from '../../query/index.ts';
+import { QueryCache } from '../page/index.ts';
+import type { QueryResult } from '../page/index.ts';
 import { dataKeyOf, readsOn } from '../page/index.ts';
 import type {
   PageFailure,
