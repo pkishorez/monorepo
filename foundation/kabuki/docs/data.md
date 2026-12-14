@@ -122,16 +122,15 @@ after.
 Saved, a value is its Schema's encoded side, in a log entry and in a
 Snapshot alike. A Snapshot saved before Instances kept data is refused.
 
-## On a server
+## At the build
 
-Nothing reads on a server. Start never runs a Runtime, so every entry is
+Nothing reads at the build. Start never runs a Runtime, so every entry is
 `initial` in the page it draws, and the browser's first drawing, from the
-same Snapshot, matches it; the reads start once the Runtime runs. The one
-value a server gives is a Page's Loader's answer, which Start sets as the
-page's `data.loader` before it draws: see
-[routing.md](routing.md#a-pages-data-is-a-query).
+same Snapshot, matches it; the reads start once the Runtime runs. What a
+build does give a page is its Route's Static Data, handed to its Actor as
+Props: see [routing.md](routing.md#static-data).
 
-## Data, a Worker, or a Query
+## Data, a Worker, or a Replica read
 
 - **`data`** for a value to show: a setting, a connection, a row a sync
   engine keeps.

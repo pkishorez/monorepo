@@ -123,10 +123,9 @@ imports Stories, so they never reach a production build.
 `Story.play(stage, id)` plays the path to one Story on a Stage: the
 FakeWorld, and a way to open the app on it. `Story.stage(app, world)` is an
 app's in a browser, from its `AppRuntime`; `Story.headless(app, world)` is
-a test's, where `app` is the root Actor of an app that is not routed, or the
-View a routed app starts from, `Router.view(router, PageView)`, given the
-URL it starts at: `Story.headless(Router.view(router, DeviceView), world,
-{ url: '/' })`.
+a test's, where `app` is the root Actor of an app that is not routed, or
+what `Router.mount` gives for a routed one, with the URL it starts at:
+`Story.headless(App, world, { url: '/' })`.
 
 1. **Open the app** as a page load would: the last Runtime let go, and the
    world's build with it; the world built anew, told it is `Playing`, and

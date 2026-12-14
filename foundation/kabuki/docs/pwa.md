@@ -1,0 +1,165 @@
+# The PWA
+
+`@kestack/kabuki/pwa` is the headless PWA Start builds with
+`start({ pwa })`: the manifest and icons, the Service Worker, and in the
+page its status, updates, head tags, install, online state and kept pages.
+The Web Platform draws its prompts. This file says why the code works the
+way it does, where the code cannot say it. The decisions are in the
+monorepo's
+[ADR 0013](../../../docs/adr/0013-the-service-worker-answers-every-page-with-the-app-shell.md)
+and [ADR 0014](../../../docs/adr/0014-the-service-worker-keeps-the-static-data.md),
+the Web Platform's [docs/adr/](../../../platform/web-platform/docs/adr/),
+where the PWA was built, and
+[ADR 0058](adr/0058-an-app-is-a-shell-and-static-pages-and-its-routes-are-written-apart-from-its-actors.md).
+
+## Exports
+
+| Export                       | What it is                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `@kestack/kabuki/pwa`        | `PwaProvider`, `usePwa`, updates, display mode, install, online, storage, `PwaHead`, splash, `Pwa` |
+| `@kestack/kabuki/pwa/worker` | `runServiceWorker`, for a Service Worker entry of your own, and its plugins                        |
+| `@kestack/kabuki/pwa/vite`   | the Vite half, used by `start()`                                                                   |
+| `@kestack/kabuki/pwa/fake`   | a new build, faked, with no Service Worker                                                         |
+| `@kestack/kabuki/pwa/types`  | every option and result type                                                                       |
+
+## What the worker keeps
+
+- Precached: `/_shell.html`, every hashed file under `assets/`, the
+  manifest and its icons. Never any other `.html`, `_data/**`, `_kabuki/**`,
+  `sitemap.xml` or `robots.txt`. Source maps and images other than the
+  manifest icons stay out unless `include` names them.
+- A navigation, not under `neverCache`, is answered with the precached App
+  Shell, offline too. A navigation to a path that ends in a file name, or
+  under `/_kabuki/` or `/_data/`, is never a page of the app, so it goes to
+  the network.
+- Static Data, `/_data/*.json`, is read stale-while-revalidate in every
+  preset: a page draws from what it kept, and the next visit has the new
+  file.
+- Kept pages: `Pwa.cachePages(paths)` asks the worker to keep pages, their
+  HTML and Static Data, for offline, from the Pages manifest
+  (`/_kabuki/pages.json`); `Pwa.dropPages`, `Pwa.cachedPages` and
+  `Pwa.pages` read and change them. They live in the cache `kabuki-pages`,
+  which a new build leaves in place, and the Static Data rule reads it
+  before the network.
+
+## The message to the worker
+
+The one message a page sends a worker goes to the waiting worker, a newer
+build than the page. So every worker ever shipped must understand it: a
+field is never changed or removed, and a new `type` is added instead. Its
+key, `__pwaToolkit`, keeps the name of `@kestack/pwa-toolkit`, which the PWA
+was. A worker ignores a `type` it does not know and sends no reply. The page
+gives up on a reply after 3 seconds.
+
+## The Build ID
+
+- The Build ID is a hash of the Precache list and the worker config, the
+  same in Node and in the browser whatever the list's order. The build's
+  commit and time do not feed it, so a rebuild of the same code is no
+  update.
+- The page reads it, with the commit and time, from the meta tags its
+  Document carries, so a page reports the build that drew it, even while a
+  newer one waits.
+- Every cache's name starts with `web-platform:pwa:`, as it did before the
+  PWA moved here, so an installed app keeps its caches. Caches named
+  `pwa-toolkit:` are deleted as a version activates, and clearing the
+  Runtime Caches on sign-out reaches them too.
+
+## Caching rules
+
+- A rule's `match` holds when every condition it has holds. `origin` is
+  `'same-origin'` (the default) or an exact origin. `pattern` is a regex
+  tested against the full URL. `destination` lists `Request.destination`
+  values.
+- A cross-origin response without CORS is opaque: its status is hidden, and
+  it cannot be rebuilt with a time stamp. It is saved as it is, so
+  `maxAgeSeconds` never ages it out.
+- `network-first` falls back when the network fails or is slower than its
+  timeout. With nothing to fall back to, it keeps waiting. A timed-out call
+  keeps running, kept alive, so it still updates the cache.
+- The worker decides who answers a request synchronously, so it can call
+  `respondWith` in time: only GET over http(s); `neverCache` paths skip
+  every cache, navigations included; then navigations, Precache entries and
+  Runtime Cache rules.
+
+## Saving the App Shell
+
+- Each Precache entry is fetched past the HTTP cache, so a stale file is
+  never saved.
+- A browser refuses a redirected response as the answer to a navigation, and
+  the App Shell answers navigations. So the worker saves a fresh copy
+  without the redirect.
+- A browser can answer even a `reload` fetch with a copy an older deploy
+  drew; iOS Safari did. That copy points at hashed assets the deploys since
+  have deleted, so kept, it would load unstyled for the whole life of the
+  build. So a Shell another build drew is asked for once more, past every
+  cache, and install fails if it is still another build's.
+
+## Versions
+
+- The first install skips waiting, so the first visit is controlled at
+  once. A later version waits for the update command.
+- While a newer build is downloading or waiting, the active worker keeps
+  every Precache: one of them is that build's, and it cannot tell which. The
+  newer build deletes the rest when it activates.
+- The worker registers with `updateViaCache: 'none'`, so every update check
+  asks the network. `_headers` sends `Cache-Control: no-cache` for `sw.js`
+  and the manifest.
+- With the PWA off (the Kill Switch, or dev without `dev: true`), the page
+  removes any worker an earlier build or dev session left, with its caches.
+- The Kill Switch is a plain script with none of the worker's runtime, so it
+  works even when the runtime is what broke.
+
+## Status
+
+The Status is read from the browser's own service worker events:
+
+- A waiting worker is an update only when a previous version controls the
+  page. On a first visit, the first worker takes control of a page that had
+  none: the Status becomes Ready, and the page does not reload.
+- When the first install fails, for example on a Precache download, the
+  worker turns redundant with none active. The Status is Unsupported, and
+  the next page load tries again.
+
+## Install and display mode
+
+- `beforeinstallprompt` is Chromium's alone, and not in the DOM types. The
+  browser fires it once, early, so the provider listens from the root. Each
+  event can prompt once.
+- A dismissal is remembered in `localStorage` for 30 days. Some private
+  modes throw on `localStorage`; there a dismissal lasts for the page only.
+- The display mode queries are tried most specific first: an app in
+  `window-controls-overlay` matches no other mode. iOS Safari before 16.4
+  has no display mode query for a home-screen app, so `navigator.standalone`
+  is read too.
+
+## iOS
+
+- The Apple touch icon is the manifest's 180×180 icon, else its first PNG
+  that is not maskable: iOS ignores maskable icons.
+- iOS picks a startup image by the screen's portrait size in points, its
+  scale and the way it is held; the image is in pixels, as held. iPhones
+  open web apps in portrait only, and an iPad opens either way, so each iPad
+  gets two images.
+- iOS shows a startup image only with `apple-mobile-web-app-capable`, so
+  that tag comes only with `splash: true`. It puts the app in a legacy mode
+  where the status bar ignores a change of `theme-color` in place.
+
+## The build
+
+- The build version's commit is `git rev-parse --short HEAD`, with `-dirty`
+  when tracked files have changes. Any failure, such as no git, no checkout
+  or a call that hangs, means no commit.
+- Start builds the worker last, after the pages and the App Shell are
+  written, so the Precache list holds the Shell.
+- The worker is built with the client environment's export conditions, so
+  it reads each package as the page does: from `src` under `vite dev`, from
+  `dist` in a build.
+- Under `vite dev` the worker runs only with `dev: true`: Build ID `dev` and
+  an empty Precache, so everything goes to the network.
+
+## Worker plugins
+
+`workerPlugins` names modules the worker imports and starts after its own
+listeners, in order, on the same global. One that throws while it starts is
+logged, and the PWA and the other plugins keep working.

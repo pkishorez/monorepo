@@ -53,49 +53,41 @@ it works is in [docs/data.md](./docs/data.md). Data from a server that is
 cached, shared and written to is read through `@kestack/replica-toolkit`.
 
 Routing is a Part on top, in `@kestack/kabuki/routing`, that core never
-imports: a page is an Actor with a place in the URL. The router is read down
-from the pages' definitions, so any build can import it and name a Route by
-type. One Router Actor above the pages holds the history and every move, so
-a page move is one Message and a page is a Child coming and going. A page's
-Loader is a Query: the page reads its answer as `data.loader`, from the
-Query cache, and any Actor may read it, reload it or patch it. It routes in memory
-by default; the browser's history and TanStack Router's are Adapters,
-`browser()` and `tanstack()`. How it fits together is in
-[docs/routing.md](./docs/routing.md).
+imports. The Routes are a plain URL tree, `Router.define({ … })` of
+`Route.at(…)`, written apart from the Actors, so any Actor can import them
+and name a Route by type. Every screen is a plain Actor, handed what it
+shows as Props. `Router.mount(routes, tree)` joins them once, typed against
+the Routes, and builds one Router Actor above the root: it holds the history,
+every move and each Route's Static Data, so a move is one Message and a
+screen is a Child coming and going. It routes in memory by default; the
+browser's history is an Adapter, `Router.browser()`. How it fits together is
+in [docs/routing.md](./docs/routing.md).
 
-Start, in `@kestack/kabuki/start` and its Vite plugin, serves a routed app
-from a Cloudflare Worker: for a URL it runs the Loaders of the places it
-names at once, sets every page's `data.loader` from what its Loader gave, and sends the HTML with the
-Snapshot beside it, which the browser fills its Query cache from, hydrates and carries on from. It never
-runs a Runtime on the server. A static page it draws at the build instead,
-at each path the page lists, and keeps its data beside it, so the platform
-answers it as a file and no Loader runs for it again. An app writes three files: its pages, its app
-with its Document and what it needs in the browser, and its Loaders with what
-they need on the server, as a Layer made once and one made per visitor; the
-plugin writes every entry. Each
-platform is an adapter the app names in its Vite config: Cloudflare Workers, or through
-Nitro any host it has a preset for, Node, Bun, Vercel and AWS Lambda among them. For what stands in
-front of the app, such as a service worker, Start serves its Pages, each with
-how its first drawing is made, and its App Shell, which the browser draws the
-app in at its own URL; it knows nothing of what uses them. How it works is in
-[docs/start.md](./docs/start.md).
+Start, in `@kestack/kabuki/start` and its Vite plugin, builds a routed app
+into files: an App Shell, the Document with nothing drawn in it, and a static
+page for every place `static.server.ts` lists, each with its Static Data
+beside it, so any host that serves files serves it. No server draws a
+request, and the build never runs a Runtime: a page is the Snapshot the app
+starts from, drawn. The browser hydrates a static page, or draws the app
+into the App Shell at its own URL, and does everything after. A site with
+more pages than a build should draw has them drawn by a CDN Worker the
+first time each is asked for. `start({ pwa })` makes the app a PWA, from
+`@kestack/kabuki/pwa`: its Service Worker precaches the App Shell and
+answers every navigation with it. How it works is in
+[docs/start.md](./docs/start.md) and [docs/pwa.md](./docs/pwa.md).
 
 Kabuki is five Parts, each its own subpath and each using only the Parts
 below it: core, `@kestack/kabuki`, defines and runs Actors and knows no
-React; `@kestack/kabuki/query` keeps the reads from outside they share;
-`@kestack/kabuki/react` draws them; `@kestack/kabuki/routing` gives
-pages a place in the URL; `@kestack/kabuki/start` serves a routed app.
-Query and react each use core alone. An
-app takes as many as it needs, from the bottom up. A Part's path gives
-only the values an app is made of: `Actor`, `Blueprint`, `Command`,
-`Path`, `Snapshot`, `Runtime` and `Stopped`; `Query`,
-`QueryCache`, `QueryResult`, `QueryStore` and `Mutation`;
-`Kabuki`, `View`, `useChild`, `useChildren` and `useLive`; `Page`,
-`Router`, `useRouter`, `Navigation`, `Loading`, `browser`, `tanstack`,
-`useElementScrollRestoration` and `useKeepScrollAnchor`; `Start`.
-Its types are apart, at the Part's `/types` path, for code that has to name
-one: `import type { Entry } from '@kestack/kabuki/types'`. Start has two
-more paths for what runs on one side only, `/start/server` and
+React; `@kestack/kabuki/react` draws them; `@kestack/kabuki/routing` gives
+them a place in the URL; `@kestack/kabuki/start` builds a routed app;
+`@kestack/kabuki/pwa` makes it installable and offline. An app takes as
+many as it needs, from the bottom up. A Part's path gives only the values an
+app is made of: `Actor`, `Blueprint`, `Command`, `Path`, `Snapshot`,
+`Runtime` and `Stopped`; `Kabuki`, `View`, `useChild`, `useChildren` and
+`useLive`; `Route`, `Router`, `Navigation`, `Adapter` and `StaticData`;
+`Start`. Its types are apart, at the Part's `/types` path, for code that has
+to name one: `import type { Entry } from '@kestack/kabuki/types'`. Start has
+two more paths for what runs on one side only, `/start/static` and
 `/start/vite`. Why is [ADR 0047](./docs/adr/0047-values-and-types-have-separate-paths.md).
 
 Beside the Parts, `@kestack/kabuki/fake` fakes the services an app uses,
@@ -117,7 +109,7 @@ goes, is in [docs/story.md](./docs/story.md). Read the language in
 [CONTEXT.md](./CONTEXT.md), the decisions in
 [docs/adr/](./docs/adr/), how Replay and recording work in
 [docs/replay.md](./docs/replay.md), an Actor's data in
-[docs/data.md](./docs/data.md). Why the code inside is as it is, is in
+[docs/data.md](./docs/data.md), the PWA in [docs/pwa.md](./docs/pwa.md). Why the code inside is as it is, is in
 [docs/core.md](./docs/core.md), [docs/react.md](./docs/react.md) and the end of
 each other page. A live demo, Opening an app, is at `/demos/opening-an-app` in the docs app: every concept in one story, drawn as the tree.
 
@@ -131,7 +123,7 @@ pnpm add @kestack/kabuki effect react
   one is checked against its Schema as it is made; Workers, Commands and
   Capabilities are Effect values and Layers.
 - `react`: `@kestack/kabuki/react` draws the tree with React components.
-- `react-dom`, optional: Start draws pages with `react-dom/server` and hydrates them with `react-dom/client`.
+- `react-dom`, optional: Start draws pages with `react-dom/server` at the build and hydrates them with `react-dom/client`.
 - `vite`, optional: `@kestack/kabuki/start/vite` is a Vite plugin.
 
 ## Exports
@@ -188,91 +180,62 @@ pnpm add @kestack/kabuki effect react
 | `useLive`      | Says whether the app is drawn as it is now, not at a past Snapshot, so an effect that touches the page around it, like its scroll, can stay still under Time Travel; always outside an app, never on a server.                                                                                                                                                                                                          |
 | `registry`     | Every app drawn in the page, by its name, kept across hot reloads: `left` the Snapshot an app left, `app` and `apps` the ones mounted now, and `watch` to be told of each one mounted and let go, as DevTools does.                                                                                                                                                                                                     |
 
-### `@kestack/kabuki/query`
-
-| Export                 | What it does                                                                                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Query.make`           | Makes a Query, one named, cached read: the Schemas of its args, success and error, the Effect that answers it, its placeholder, Stale time, `gcTime`, tags and `persist`. |
-| `query.result`         | The Query's half of a Shape's `data` entry: the Schema of its `QueryResult`, `Pending` until an answer is set.                                                            |
-| `query.follow`         | The Query's half of a Build's `data` entry: its args from what the Instance holds, and a read that follows that key in the Query cache.                                   |
-| `query.reload`         | A Command that fetches a key again, fresh or not; `reloadEffect` is the same as an Effect.                                                                                |
-| `query.prefetch`       | A Command that fetches a key with no answer, a stale one or a failure; `prefetchEffect` is the same as an Effect.                                                         |
-| `query.set`            | A Command that sets a key's answer, as if it had just arrived; `setEffect` is the same as an Effect.                                                                      |
-| `query.patch`          | A patch of a key's answer, for a Mutation's `optimistic`; `patchEffect` changes the answer kept, as an Effect.                                                            |
-| `QueryCache`           | The Capability that keeps every Query's answers, one entry per key, shared by every reader, outside the Snapshot.                                                         |
-| `QueryCache.layer`     | Makes the Query cache, with its default `staleTime` and `gcTime`, `maxEntries` (50) and the `store` it persists to; Start provides one in the browser.                    |
-| `QueryCache.follow`    | Reads a key for as long as the Scope lasts, setting each change: what `query.follow` reads with.                                                                          |
-| `QueryCache.reload`    | A Command that reloads every key some tags name; `QueryCache.reloadEffect` is the same as an Effect.                                                                      |
-| `QueryCache.clear`     | A Command that drops every answer, the store's too, as a sign-out does; `QueryCache.clearEffect` is the same as an Effect.                                                |
-| `QueryResult.schema`   | The Schema of a Query's results, from its success and error Schemas, so a Snapshot keeps them.                                                                            |
-| `QueryStore.memory`    | A store in memory, for tests.                                                                                                                                             |
-| `QueryStore.indexedDb` | A store in the browser's IndexedDB, in a database of its own; with none, as on a server, it keeps nothing.                                                                |
-| `Mutation.make`        | Makes a Mutation, one write as an Effect: run, it lays its optimistic patches, writes, then reloads the keys its tags name; a failure takes the patches off.              |
-
 ### `@kestack/kabuki/routing`
 
-| Export                        | What it does                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Page.define`                 | Says what a page is: an Actor definition with a place in the URL, its params, query, `loader` (its Loader's Schema, read as `data.loader`) and tags, Render Mode if later than the page above it (`dynamic` or `client`), Metadata, the definitions of the pages under it, and its own Schemas, `data` and Queries. Its Loader as a Query is `page.query`, made with the router.                                       |
-| `page.build`                  | Says how a page behaves, as an Actor's `build` takes it, with the build of each page under it in `pages`; a page is drawn with `View.make`.                                                                                                                                                                                                                                                                            |
-| `Page.notFound`               | What a Loader fails with when its place is not found.                                                                                                                                                                                                                                                                                                                                                                  |
-| `Page.redirect`               | What a Loader fails with to send the app to another of its Routes, or to a whole URL outside it; `{ permanent: true }` makes a server answer `308` rather than `302`.                                                                                                                                                                                                                                                  |
-| `Page.NotFound`               | The Schema of a Loader's not-found failure, to carry it over the wire.                                                                                                                                                                                                                                                                                                                                                 |
-| `Page.Redirect`               | The Schema of a Loader's Redirect, to carry it over the wire.                                                                                                                                                                                                                                                                                                                                                          |
-| `Page.Failure`                | The Schema of a `PageFailure`, what a page's Query fails with: why, and whether it is not found.                                                                                                                                                                                                                                                                                                                       |
-| `Page.wholeQuery`             | A query field holding the whole query as written, every pair of it, a repeated or undeclared one too: for a page whose query is someone else's to say, as a signed request. Written back whole, the page's other fields over it.                                                                                                                                                                                       |
-| `Router.define`               | Reads the app's router down from the root page's definition: a constructor per place, the URL both ways, each place's Metadata and Render Mode, every path, the typing of the Loaders, each with the options of its Render Mode, and how the Router behaves in the browser, such as how long a move waits for its data, `delay` (150 ms); a page that says `dynamic` under a client one is refused.                    |
-| `Router.view`                 | Puts the Router above the root page's View: it holds the history and every move, and no page's data. It gives the Router's View, which `View.app` starts at its root, in memory, with `startAt`, its Input at a URL, and `href`, a Route's URL; an app on an Adapter starts it at the URL with `input: () => view.startAt()`. With `scrollRestoration: true` on the router it restores scroll as TanStack Router does. |
-| `Router.Link`                 | Draws a plain `<a href>` to a Route, preloading it on hover, once in view, or never, going to an element on the page with `hash`, and leaving every scroll as it is with `resetScroll={false}`; the Router catches a plain click and moves the app.                                                                                                                                                                    |
-| `Router.Retry`                | A button that loads every page on screen again, for a page whose Loader broke.                                                                                                                                                                                                                                                                                                                                         |
-| `Router.push`                 | A Command that moves the app to a Route, as a new entry.                                                                                                                                                                                                                                                                                                                                                               |
-| `Router.replace`              | A Command that puts a Route in place of the current entry, so Back skips it.                                                                                                                                                                                                                                                                                                                                           |
-| `Router.back`                 | A Command that goes Back.                                                                                                                                                                                                                                                                                                                                                                                              |
-| `Router.forward`              | A Command that goes Forward.                                                                                                                                                                                                                                                                                                                                                                                           |
-| `Router.backTo`               | A Command that goes Back when the app came from a Route, and replaces the entry with it otherwise: closing a dialog with a Route of its own.                                                                                                                                                                                                                                                                           |
-| `Router.reload`               | A Command that reloads the Query of every page on screen, as after a save; the pages and their Models stay. `Router.reload({ anew: true })`, when what the data belongs to changed, as the signed-in account: the Query cache is cleared and the data shown goes, held and then loading as on a move; with `hold: true`, held until the new data comes, the Command ending once it lands.                              |
-| `Router.preload`              | A Command that prefetches the Query of every page on a Route, and loads the code of their lazy Views.                                                                                                                                                                                                                                                                                                                  |
-| `browser`                     | A Layer that puts the app's URL in the browser's own history, for an app that owns the whole site or everything under its base; with no such Layer the app routes in memory.                                                                                                                                                                                                                                           |
-| `tanstack`                    | A Layer that puts the app's URL in TanStack Router's history, for an app on a TanStack Start catch-all route; TanStack gets back every URL outside the base.                                                                                                                                                                                                                                                           |
-| `useElementScrollRestoration` | Reads where an element, or the window, was scrolled on the entry drawn, and the anchor it kept, as scroll restoration kept it: for a virtual list that puts itself back.                                                                                                                                                                                                                                               |
-| `useKeepScrollAnchor`         | Keeps where a list that puts itself back is, in its own terms, under the entry drawn; scroll restoration then leaves that list to put itself back.                                                                                                                                                                                                                                                                     |
-| `Navigation`                  | The Capability the Router Provides to every page, which an Actor under a page that moves the app lists in its Requires.                                                                                                                                                                                                                                                                                                |
-| `useRouter`                   | Reads the Router from a component drawn inside the app: the current Route and URL, the history, the move it holds while it loads as `pending`, the title, Back, Forward, reload and preload; `useRouter<Route>()` types its Routes as the app's.                                                                                                                                                                       |
-| `Loading`                     | The Capability a page's Query asks, if the Layer has it, to load the data of places: the Loader RPC in Start's browser.                                                                                                                                                                                                                                                                                                |
-| `Loading.memory`              | A `Loading` that runs the Loaders in place, written either way, for tests, stories and the server; beside `QueryCache.layer()` in an app's own Layer.                                                                                                                                                                                                                                                                  |
+| Export              | What it does                                                                                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Route.at`          | One Route definition: its path, relative to the one above it, the Schemas of its `params` and `query`, `search: 'whole'`, the Schema of its Static Data, its Metadata, its `children`. |
+| `Router.define`     | The app's Routes, the URL tree, with its `base`, the root's Metadata, `notFound` and `redirect`: a maker per Route, `read` and `path`, `dataOf`, `metadata`, `list` and `schema`.      |
+| `Router.mount`      | Joins each Route to the View of its Actor, or a `layout`, with its `props` and `input` from the match, `pending` and `error`; gives the Router's View with `startAt` and `preload`.    |
+| `Router.Outlet`     | Where a View draws the Route under its own, with a `fallback` when there is none.                                                                                                      |
+| `Router.Link`       | A plain `<a href>` to a Route that moves on a plain click, preloads on `intent`, `viewport` or never, and has `data-active` on the Route shown or above it.                            |
+| `Router.useRouter`  | The Router from a component: the Route, `notFound`, `navigating`, `move`, `metadata`, `canGoBack`, `canGoForward`, and the moves; `useRouter<typeof routes>()` types it.               |
+| `Router.useBlocker` | Stops a move, Back included, until the user says: `proceed` or `reset`.                                                                                                                |
+| `Router.NotLoaded`  | The error a Route's `error` View is handed when its Static Data did not load.                                                                                                          |
+| `Router.memory`     | The Adapter in memory, the default: no URL is read or written.                                                                                                                         |
+| `Router.browser`    | The browser's history as the Adapter.                                                                                                                                                  |
+| `Router.push`       | A Command that moves to a Route as a new Entry; `replace`, `back`, `forward` and `preload` beside it.                                                                                  |
+| `Navigation`        | The Capability the Router Provides below it, which an Actor that moves the app Requires.                                                                                               |
+| `Adapter`           | Where the URL lives, as a service: `Router.memory()` and `Router.browser()` give one.                                                                                                  |
+| `StaticData`        | Where the Router reads Static Data files from: `fetch` by default; give your own in a test or a Story. `StaticDataError` is what it fails with.                                        |
 
 ### `@kestack/kabuki/start`
 
-| Export             | What it does                                                                                                                                                                                                                                                         |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Start.app`        | Takes the app's router, its root page's View, its Document, what the Actors Require in the browser, checked against them, its `name` there, what to `attach` there, and how the Query cache it provides there is made, `queryCache`: what `src/app` default-exports. |
-| `Start.Document`   | The plainest Document, Start's parts in an English page: what an app that gives none is drawn in.                                                                                                                                                                    |
-| `Start.Head`       | Draws, in the Document's `<head>`, the charset and viewport (its own with `viewport`), the Metadata, and the styles and chunks the page needs.                                                                                                                       |
-| `Start.Scripts`    | Draws, at the end of the Document's `<body>`, the saved Snapshot as JSON and the script that hydrates the page.                                                                                                                                                      |
-| `Start.useDrawn`   | Reads when and by which build the server drew the page, and whether the component asking was in that drawing or drawn later by the browser.                                                                                                                          |
-| `Start.useRuntime` | Reads the app's `AppRuntime` from the Document, as `useRuntime` gives it, for devtools drawn around it; `null` on the server.                                                                                                                                        |
-| `Start.pages`      | Where the server answers the Pages as JSON (`Pages`, from `@kestack/kabuki/start/types`): the build, where the App Shell is, and every page with its path, whether it has params, and its Render Mode.                                                               |
+| Export             | What it does                                                                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Start.app`        | The app in `src/app.tsx`: what `Router.mount` gave, what its Actors Require in the browser, checked against them, its `name`, `document`, `around`, `loading`, `attach`. |
+| `Start.Head`       | Draws, in the Document's `<head>`, the charset and viewport, the page's Metadata, and the styles and preloads it needs.                                                  |
+| `Start.Scripts`    | Draws, at the end of the Document's `<body>`, the page's Static Data and the entry script.                                                                               |
+| `Start.Document`   | The plainest Document: `Start.Head` and `Start.Scripts` around `#root`.                                                                                                  |
+| `Start.useRuntime` | The running app, for a devtool drawn in `around`; `null` at the build, while the page hydrates and once the app stops.                                                   |
+
+### `@kestack/kabuki/start/static`
+
+| Export           | What it does                                                                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Start.static`   | In `src/static.server.ts`: each Route's Static Data as an Effect, the `paths` of each Route with params drawn at the build, `prerender: false`, and the `layer` they Require. |
+| `Start.notFound` | What a Static Data Effect fails with when nothing is at its path: that page is a 404.                                                                                         |
+| `makeRenderer`   | Draws a page or the App Shell for a URL: what the build and the CDN Worker run; an app calls it only in a test.                                                               |
+| `serveCdn`       | The CDN Worker: what `virtual:kabuki/start/cdn` default-exports; an app never calls it.                                                                                       |
 
 ### `@kestack/kabuki/start/vite`
 
-| Export       | What it does                                                                                                                                                                                                                                                                                                                           |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `start`      | The Vite plugin: builds for the platform its adapter names, finds the app's two files by name, writes Start's handler, the server's and the browser's entries, names every lazy View by its module, draws the static pages and keeps their data once the client is built, and serves SSR in dev; works under Alchemy's `Website.Vite`. |
-| `cloudflare` | Cloudflare Workers, for `start({ platform: cloudflare() })`: the server built as one module in its edge form, handed the Worker's env, the Cloudflare Cache and the build's files from its assets.                                                                                                                                     |
-| `nitro`      | Any Nitro preset, for `start({ platform: nitro({ preset: 'vercel' }) })` beside Nitro's own plain `nitro()` plugin, which it hands the preset; Nitro builds the server for the host and serves the assets.                                                                                                                             |
+| Export       | What it does                                                                                                                                                                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`      | The Vite plugin: finds `src/app` and `src/static.server`, answers every page with the App Shell under `vite dev`, and at the build writes the App Shell, the static pages and their Static Data, the Pages manifest, `sitemap.xml`, `robots.txt`, `_headers` and, with `pwa`, the PWA. |
+| `cloudflare` | Pages drawn by the CDN Worker on Cloudflare, not the build: `start({ cdn: cloudflare() })`, with where a revalidate is posted and the env vars of its secret, zone and purge token.                                                                                                    |
 
-### `@kestack/kabuki/start/server`
+### `@kestack/kabuki/pwa`
 
-| Export                          | What it does                                                                                                                                                                                                                                                                                      |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prerender`                     | Draws every static page of the app and keeps each static place's data, from what the app's two files export: what the plugin runs at the build, handed how to write a file; an app calls it only in a test.                                                                                       |
-| `handler`                       | Makes Start's handler, which knows no platform, from what the app's two files export: what the plugin's handler module runs; an app calls it only in a test.                                                                                                                                      |
-| `Start.server`                  | Takes Loaders that Require nothing alone, or first what they Require on the server, a `layer` made once and a `visitor` made per request, then the Loaders with `.loaders(…)`, checked against both, a static place's `paths` against the layer alone: what `src/loaders.server` default-exports. |
-| `Start.env`                     | Reads the platform's env, typed as the app says it is, from `Start.Env`.                                                                                                                                                                                                                          |
-| `Start.Env`                     | The service holding the platform's env for this request: a Worker's bindings, or the process's.                                                                                                                                                                                                   |
-| `Start.Request`                 | The service holding the request being answered, for the visitor and the dynamic and client Loaders only.                                                                                                                                                                                          |
-| `Start.ResponseHeaders`         | The service a dynamic or client Loader, or the visitor, adds headers to its response with, as a refreshed session's `set-cookie`.                                                                                                                                                                 |
-| `serveCloudflare`, `serveNitro` | Start's handler as the platform's server entry: what the entry the plugin writes default-exports; an app never calls them.                                                                                                                                                                        |
+The headless PWA: `PwaProvider`, `usePwa`, `updateToNewest`,
+`clearRuntimeCache`, `DisplayMode`, `useDisplayMode`, `Install`,
+`useInstall`, `isIosSafari`, `Online`, `useOnline`, `StoragePersistence`,
+`useStoragePersistence`, `PwaHead`, `pwaHead`, `pwaIncluded`, `pwaName`,
+`pwaVersion`, `splashHead`, `splashScreens`, `PagesManifest`, and `Pwa`, the
+pages kept for offline. `@kestack/kabuki/pwa/worker` is `runServiceWorker`
+for a Service Worker entry of your own, `@kestack/kabuki/pwa/vite` the Vite
+half `start` uses, and `@kestack/kabuki/pwa/fake` a new build, faked. See
+[docs/pwa.md](./docs/pwa.md).
 
 ### `@kestack/kabuki/fake`
 
@@ -291,7 +254,7 @@ pnpm add @kestack/kabuki effect react
 | `Story.list`        | Every Story from the openings, each opening first and depth first, with its id, name, depth, parent and Actor; it throws when two siblings share an id.                                                                                                                                                                                                                                            |
 | `Story.details`     | Every Story as `Story.list` gives it, with its `about`, its steps, whether it has an `expect`, and how many Stories follow it: what a person picking one reads.                                                                                                                                                                                                                                    |
 | `Story.play`        | Plays the path to one Story on a Stage, on the first Instance of the opening's Actor from the root down and gives its Report: the app opened on a new build of the world, the opening's controls run before it starts, then each step once the app is settled, each `expect` checked once the app has settled and then on each later Snapshot and each change to a Fake's state, within a timeout. |
-| `Story.headless`    | A Stage for tests, with no browser, from the root Actor or a routed app's `Router.view` at a `url`: each opening builds the world anew in a Scope of its own and makes a new Runtime of the app on it.                                                                                                                                                                                             |
+| `Story.headless`    | A Stage for tests, with no browser, from the root Actor or what a routed app's `Router.mount` gives, at a `url`: each opening builds the world anew in a Scope of its own and makes a new Runtime of the app on it.                                                                                                                                                                                |
 | `Story.stage`       | The Stage of an app in a browser, from its `AppRuntime` and its FakeWorld: each opening reopens the app on a new build of the world, its Attachments still attached.                                                                                                                                                                                                                               |
 
 ### Types
@@ -309,17 +272,17 @@ the failure it is written with), `InstanceOf`
 entry a `DataEntry`, in one State when named), and
 `ViewPropsOf`, what its View draws from, without its Children.
 
-| Path                            | Types                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@kestack/kabuki/types`         | `InitOf`, `UpdatesOf`, `WorkersOf`, `OperationsOf`, `SelfOf`, `InstanceOf`, `Held`, `DataEntry`, `Self`, `Single`, `ActorType`, `AnyActor`, `DefinedOf`, `BlueprintLevel`, `BlueprintRead`, `Asked`, `Emitted`, `Entry`, `MessageEntry`, `DataSetEntry`, `From`, `Instance`, `Kept`, `Change`, `SavedSnapshot`, `Tried`, `Played`, `WantedWorker`, `LiveInstance`, `Mode`, `Needs`, `RuntimeOptions`, `Sent`, `WorkerStatus`, `ReadStatus` |
-| `@kestack/kabuki/react/types`   | `ViewPropsOf`, `ViewProps`, `ViewOf`, `Handle`, `ChildData`, `Root`, `AppRuntime`, `AppProps`, `ReopenOptions`, `Attachment`, `Failure`, `Left`, `Watcher`, `KabukiProps`                                                                                                                                                                                                                                                                  |
-| `@kestack/kabuki/query/types`   | `AnyQuery`, `QueryData`, `QueryOptions`, `QueryPatch`, `QueryRead`, `QueryCacheOptions`, `QueryCacheShape`, `MutationOptions`, `StoredAnswer`                                                                                                                                                                                                                                                                                              |
-| `@kestack/kabuki/routing/types` | `Metadata`, `PageFailure`, `PageQuery`, `LoaderEntry`, `Preload`, `MoveOptions`, `ReloadOptions`, `RouterOptions`                                                                                                                                                                                                                                                                                                                          |
-| `@kestack/kabuki/start/types`   | `DocumentProps`, `Drawn`, `StartApp`, `Pages`, `PageInfo`, `Platform`, `Handler`, `Host`, `PageCache`, `StartOptions`, `NitroOptions`                                                                                                                                                                                                                                                                                                      |
-| `@kestack/kabuki/fake/types`    | `Control`, `FakeNow`, `StartOf`, `StateOf`, `OutOf`, `ErrorOf`, `NeedsOf`, `Story`, `Opening`, `StoryOf`, `StoryOptions`, `StorySend`, `StoryChild`, `Step`, `SendStep`, `ControlStep`, `ChildStories`, `Place`, `ListedStory`, `Stage`, `Reopens`, `AppRoot`, `HeadlessOptions`, `Report`, `ReportStory`, `ReportStep`, `ReportFailure`                                                                                                   |
+| Path                            | Types                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@kestack/kabuki/types`         | `InitOf`, `UpdatesOf`, `WorkersOf`, `OperationsOf`, `SelfOf`, `InstanceOf`, `Held`, `DataEntry`, `Self`, `Single`, `ActorType`, `AnyActor`, `DefinedOf`, `BlueprintLevel`, `BlueprintRead`, `Asked`, `Emitted`, `Entry`, `MessageEntry`, `DataSetEntry`, `From`, `Instance`, `Kept`, `Change`, `SavedSnapshot`, `Tried`, `Played`, `WantedWorker`, `LiveInstance`, `Mode`, `Needs`, `RuntimeOptions`, `Sent`, `WorkerStatus`, `ReadStatus`                                              |
+| `@kestack/kabuki/react/types`   | `ViewPropsOf`, `ViewProps`, `ViewOf`, `Handle`, `ChildData`, `Root`, `AppRuntime`, `AppProps`, `ReopenOptions`, `Attachment`, `Failure`, `Left`, `Watcher`, `KabukiProps`                                                                                                                                                                                                                                                                                                               |
+| `@kestack/kabuki/routing/types` | `RouteDefinition`, `RouteOptions`, `RouterOptions`, `Routes`, `RouteOf`, `RouteInfo`, `Read`, `Makers`, `Metadata`, `MetadataAt`, `ParamNames`, `ParamSchema`, `DataOf`, `DataFile`, `RouteEncoded`, `SearchOption`, `Routed`, `Match`, `ErrorProps`, `LinkProps`, `RouterState`, `RouterOf`, `RouterMessage`, `RouterInput`, `RouterModel`, `RouteNode`, `NodeData`, `Entry`, `Move`, `MoveKind`, `MoveOptions`, `Blocker`, `Destination`, `Loaded`, `AdapterShape`, `StaticDataShape` |
+| `@kestack/kabuki/start/types`   | `StartApp`, `AppOptions`, `DocumentProps`, `NeedsOf`, `AnyRouted`, `Assets`, `ClientAssets`, `Booted`, `DrawnPage`, `StartOptions`, `StaticOptions`, `StaticRoute`, `StaticRoutes`, `Statics`, `ParamsAt`, `NotFound`, `Rendered`, `Renderer`, `Listed`, `CdnOptions`, `CdnEnv`, `CdnWorker`, `Fetcher`, `PageCache`                                                                                                                                                                    |
+| `@kestack/kabuki/pwa/types`     | every option and result type of the PWA                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `@kestack/kabuki/fake/types`    | `Control`, `FakeNow`, `StartOf`, `StateOf`, `OutOf`, `ErrorOf`, `NeedsOf`, `Story`, `Opening`, `StoryOf`, `StoryOptions`, `StorySend`, `StoryChild`, `Step`, `SendStep`, `ControlStep`, `ChildStories`, `Place`, `ListedStory`, `Stage`, `Reopens`, `AppRoot`, `HeadlessOptions`, `Report`, `ReportStory`, `ReportStep`, `ReportFailure`                                                                                                                                                |
 
-`@kestack/kabuki/start/client` is there only for the browser entry the
-plugin writes; an app never imports it.
+The browser's entry is a virtual module the plugin writes,
+`virtual:kabuki/start/client`; an app never imports it.
 
 ## Usage
 

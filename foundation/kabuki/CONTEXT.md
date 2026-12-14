@@ -7,7 +7,7 @@ An app is one tree of Actors that lives outside React. Each Actor is a small sta
 ### The package
 
 **Part**:
-One of the five pieces kabuki is learned and taken in, each its own subpath using only the ones below it: core, the Actors and how they run; query, the reads from outside they share and keep, in the Query cache; react, drawing them; routing, giving them a place in the URL; start, serving them as one app. Query and react each use core alone. An app takes as many as it needs, from the bottom up. Beside them, fake, at `@kestack/kabuki/fake`, is no Part: it uses core alone, fakes the services an app uses, and plays its Stories.
+One of the five pieces kabuki is learned and taken in, each its own subpath using only the ones below it: core, the Actors and how they run; react, drawing them; routing, giving them a place in the URL; start, building them into one app, its pages and its App Shell; pwa, making that app installable and offline. React uses core alone. Reads from outside that sync and are kept are Replica's, in `@kestack/replica-toolkit`. An app takes as many as it needs, from the bottom up. Beside them, fake, at `@kestack/kabuki/fake`, is no Part: it uses core alone, fakes the services an app uses, and plays its Stories.
 _Avoid_: layer (that is Effect's Layer), module, package (kabuki is one), door (a Part has several)
 
 ### The tree
@@ -76,7 +76,7 @@ _Avoid_: status, mode, phase
 
 **Data**:
 What an Actor reads from outside and does not own, beside its Model, State and Props: whether the browser is online, a row a server holds. Its Shape declares each entry under `data`, by name: the Schema of its value, and the value it holds before any is set, its `initial`, `null` unless given. Its Build says how to read each one: `args`, worked out from the Instance's Model, State and Props, never its data, and `read`, a scoped Effect handed the args and `set`. A one-shot read calls `set` once; one that follows a value calls it each time the value changes. An entry is read as `{ status, value }`, a `DataEntry`, worked out from what the Snapshot keeps and the key its args give now, their canonical JSON: `initial`, holding its `initial`, until a value is set; `ready`, holding the value set for that key; `changing`, holding the value set for another key, once the args change, so a View can dim or hide it. Each read is a Worker the Runtime owns, one per entry, for its key: a key that changes closes the old read and starts one for the new key, and a value set by a read that has stopped is dropped. Reading never runs in an Update, and nothing reads on a server. What a value set is in the log is a Data entry, not a Message.
-_Avoid_: resource, fetch, loader (that is a Page's), query (that is outside code asking)
+_Avoid_: resource, fetch, loader, query (that is outside code asking)
 
 **Transition**:
 An Update that ends in a different State than it started in. Leaving a State stops its Workers and its Children; entering one Invokes its Children and starts its Workers. Staying in the same State with new data is not a Transition, though keyed Children still follow the Model.
@@ -166,7 +166,7 @@ _Avoid_: idle, quiet, done
 
 **Operation**:
 A request outside code makes of an Instance, and the response it gets: the Actor's contract with the world outside it. Declared in its Shape with what it is asked with, what it answers, one `result` or a `stream` of values, and, if named, its `error`, each a Schema; answered by a function at the top of its Build, never in a State, returning an Effect, or a Stream for one that streams. It reads its Instance and the Capabilities the Actor Requires, Sends its Instance Messages, learning what became of each, and waits `until` what the Instance holds passes a test. It changes the Instance only through those Messages, which the log keeps as Sent by it; its answer is never in the log. It is askable in every State, and runs until it answers, its asker stops waiting, or the Instance stops. Asked only from outside the tree, through a live Instance; a Parent, a View and a descendant never ask. Its args, its answer, each value of its stream and its failure are checked against their Schemas. Asked of an Instance that has stopped, or while the Runtime is stopped, it fails with `Stopped`.
-_Avoid_: query (for this, since a Query is a cached read), ask, probe, request handler, RPC, call, method
+_Avoid_: query, ask, probe, request handler, RPC, call, method
 
 ### Capabilities
 
@@ -186,113 +186,81 @@ _Avoid_: exposes, exports
 The implementation behind a Capability that wraps an outside thing: a table, an agent process, a socket, a client. Kept by the Actor whose Provides or Workers use it. A Capability that is a projection of its Provider's own Model and State has no Service.
 _Avoid_: adapter, client (as a kind), capability (for this)
 
-### Queries
-
-**Query (cached read)**:
-One named, cached read from outside, as `Query.make` makes it at `@kestack/kabuki/query`: its name, the Schemas of its args, its success and its error, the Effect that answers it, and how long an answer stays fresh and is kept. An Actor reads it through `data`: its Shape names the entry with `result`, whose `initial` is `Pending`, or its placeholder when that needs no args, and its Build follows it with `follow`, its args worked out from what the Instance holds. Its answer is a QueryResult, shared through the Query cache. Core's own door for outside code, which was a Query too, is an Operation.
-_Avoid_: loader (that is a Page's), fetch, resource, request
-
-**QueryResult**:
-What a reader of a Query is set, TanStack Query's status and fetch status in one union: `Pending`, no value yet, a `data` entry's `initial`, and set only after the Query cache is cleared; `Success`, its value, when it arrived, and whether it is loading again behind it, a placeholder or stale; `Failure`, its typed error or a `QueryDefect`, the last answer if any, whether it is trying again, and how many tries in a row failed. A defect in `run`, a die, a throw or a rejected promise, is a Failure too, its error a `QueryDefect` with its message, and reported besides; a page's Query turns one into its own failure, so a page never sees a `QueryDefect`. It has a Schema, from its Query's, so a Snapshot keeps it.
-_Avoid_: status, state (that is an Actor's), loading
-
-**Query cache**:
-Every Query's answers, one entry per Query and key, its name and the canonical JSON of its encoded args, kept in the browser outside the Snapshot: a Capability, `QueryCache`, provided once. Every reader of a key shares its entry and one fetch at a time; a copy younger than its `staleTime` is shown and not fetched, an older one shown stale and fetched behind it. A key no one reads is dropped its `gcTime` after its last reader goes, and the least recently used past `maxEntries`, never one being read, fetched, seeded or prefetched and not read yet; with `maxEntries` 0, nothing no one reads is kept, a key going as its last reader leaves. A Query with `persist` keeps its answers in a store, read back when the cache starts. In a page a server drew, it is filled from each Page's `data.loader` before the first read starts, its answer as arrived when the server's Loader answered, or its failure: fresh for the reads that start as the page hydrates, whatever its Stale time, so hydrating fetches nothing. Commands steer it, each ending with no Message and each also an Effect: reload, prefetch or set a key, reload every key some tags name, and clear it all, as a sign-out does, every reader of a key set `Pending` until its new answer lands. A patch, a function, is no Command's args: a Mutation lays it, or an Effect applies it.
-_Avoid_: Data cache (the Router's, before a Loader was a Query), store, query client
-
-**Mutation**:
-One write, as `Mutation.make` makes it: a function from its args to an Effect, run inside a Command, a Worker or another Effect, so an Actor learns nothing new. Run, it lays its optimistic patches over the Query cache at once, its own layer, so every reader of those keys shows them; on success it reloads the keys its tags name and takes its patches off as the answers land; on a failure or an interruption it takes them off at once. Whether it is running is its Actor's State, so the log shows it.
-_Avoid_: action, command (that is an errand an Update asks for), write request
-
 ### Routing
 
+Gone, with the old Router and the query Part: Page, Place, Loader, Paths (now a Route's `paths` in `Start.static`), Render Mode, Status, Data cache, Stale time, Reload, Query, Query cache and Mutation. `QueryResult` is `@kestack/std-toolkit/replica`'s.
+
 **Route**:
-One typed place in the app, with its params and query: what a URL means once it is read, one tagged value per level. Every URL reads as exactly one Route, and a URL that names no place reads as the not-found Route rather than failing. Held once, by the Router, and handed down as Props.
-_Avoid_: page, path, location, screen
+One typed place in the app, with its params and query: what a URL means once it is read, one tagged value per level, its `child` the level under it or `null`. Every URL reads as exactly one Route, a Redirect, or not found, rather than failing. Plain data, JSON-safe once encoded: held by the Router in its Model, and handed down as Props.
+_Avoid_: page, path, location, screen, place
 
-**Router definition**:
-The app's `router`: every Route of the app, read down from the root Page's Shape through the Pages under each, and how the Router behaves in the browser. The same definition makes each Route, reads a URL into a Route, writes a Route back as a URL, and says each place's Metadata, so none of them can disagree. Made from Shapes alone, so any Build may import it to move the app; it runs nothing, the Router Actor does.
-_Avoid_: route table, route map, Routes (its old name)
+**Route definition**:
+What `Route.at(path, { params, query, search, data, metadata, children })` writes: one level of the URL tree, its path relative to the one above it, the Schemas that read its params and query, the Schema of its Static Data, and its Metadata. Knows no Actor and no React.
+_Avoid_: route config, page definition
 
-**Page**:
-An Actor with a place in the URL, with its own Model, States, Messages, Children, Workers and data. Its Shape says where it is, the Schema of what its Loader gives as `loader`, the tags that answer names, and the Shapes of the Pages under it; its Build says how it behaves and names the Build of each Page under it. One Actor: nothing is written around it. It takes no Input: it exists before its data, and is handed its params and its query as Props. Its Loader's answer is its `data.loader`, its Query's result, which Kabuki reads for it, so its own `data` may not name `loader`; a Page with no Loader has none. Its Loader as a Query is `TaskPage.query`, made when its router is made, for any Actor to read, reload or patch, and for a Mutation to name. The Pages under it are its Children, there while the URL names them.
-_Avoid_: route component, screen, view (a Page's View is a View)
+**Routes**:
+What `Router.define` gives: the app's URL tree, its base, the root's Metadata and its Redirects. It makes every Route, `routes.Blog.Post({ slug })`, reads a URL into a Route and writes a Route back as a URL, and says each Route's Static Data files and Metadata, so none of them can disagree. Imports no Actor, so any Actor may import it to move the app; it runs nothing, the Router does.
+_Avoid_: route table, route map, router definition, router (the Actor)
 
-**Place**:
-Where a Page sits in the Router definition, named by its keys from the root, dotted: `Blog.Post`. Its Page's Query is named after it, and its Loader is written under it. Not an Actor: there is no Actor around a Page.
-_Avoid_: route actor, wrapper, loader actor
+**Mount**:
+`Router.mount(routes, tree)`: joining each Route to the View of the Actor that draws it, or to a `layout` with no Actor, with the `props` and `input` that Actor is made with from the Route's params, query and Static Data. Its tree has the Routes' keys, and the types hold it to them. Gives the Router's View, with `startAt` and `preload`, for `View.app`, `Start.app` or `Story.headless`.
+_Avoid_: route registration, router view
 
-**Status**:
-Gone: what a Page's data was, loading, failed or ready, handed down by the Router as a Prop. A Page reads its `data.loader` now, a QueryResult whose `Pending`, `Failure` and `Success` say what Status did, and whose `fetching`, `stale` and `at` say what its `refreshing` and `info` did.
-_Avoid_: status (for a Page's data: say its `data.loader`), loading state
+**Route Actor**:
+The Actor drawn for a Route: a plain Actor, defined and built as any is, that knows nothing of URLs and is handed what it shows as Props. Mount makes it a Child of the Route Actor above it, there while the URL names its Route: new params make a new Instance, a new query keeps it. So a parent's Provides reach every Route under it, and a Snapshot draws any past page.
+_Avoid_: page, page actor, route component, screen
+
+**Outlet**:
+Where a View draws the Route under its own: `<Router.Outlet />`, with a `fallback` for when the URL ends at its own Route, and the not-found View at the root. It draws the child's `pending` while its Static Data loads, and its `error` if that fails.
+_Avoid_: children slot, router view
 
 **Router**:
-The one Actor routing adds, above the root Page, made from the Router definition: it holds the app's history, as entries and where it is in them, holds a Move up to its delay, 150 ms unless said, while the Query cache loads the Pages it brings, and is sent every Move. A Page that is still loading when the Move lands shows it until its answer comes. The delay is timed by its Workers and lands as a Message, so a Replay draws it the same. It holds no data: each Page reads its own `data.loader`. It follows a Redirect a Page's Loader answers, during a Move or behind a Page on screen, which the Page never sees. It needs the Query cache in the browser, which Start provides. The only thing in an app that knows about URLs.
-_Avoid_: navigator, history (on its own), router (the Router definition)
-
-**Data cache**:
-Gone: the Router's own copies of the data each place loaded. A Page's Loader is a Query, and its answers are kept in the Query cache like any Query's: one cache, one Stale time, one way to reload.
-_Avoid_: data cache (say the Query cache), back cache
-
-**Stale time**:
-How long a Page's Loader's answer stays fresh in the Query cache after it arrives, its Query's `staleTime`, said on a dynamic or client Page and inherited by the Pages under it, the Router's unless said, none unless the Router says. A fresh answer is used and not loaded again, by a Move or a Preload alike, and what a server drew is fresh as its page hydrates, then counts from when it arrived; an older one is shown, stale, and loaded again behind it; an answer that landed within the Router's delay, as the one a Move waited for, is not loaded again as its Page starts reading it. A static Page's answer is fresh until the next deploy, and a Reload ignores it.
-_Avoid_: max age, freshness, cache time, GC time
-
-**Preload**:
-A Message asking the Router to prefetch the Query of every Page with a Loader on a Route the app may move to, and load the code of their lazy Views: from a link on hover or once in view, or from an Update. Nothing comes back.
-_Avoid_: prefetch
-
-**Reload**:
-Loading the Query of every Page on screen again, its data shown meanwhile: after a save, or to retry a Page that failed. The Pages, their Models and States, stay. A Mutation that names a Page's tags does the same for the Pages it names. A Reload anew is for when what the data belongs to changed, as the signed-in account: the data shown is no one's any more, so the Query cache is cleared. The Router holds it as it holds a Move, the data shown until its delay at most, then each Page with a Loader is made again and shows it is loading; one whose new answer came in time stays, showing it. A Move made meanwhile loads that data anew too.
-_Avoid_: refresh (a browser's), invalidate, revalidate
+The one Actor routing adds, above the root Route Actor, made by Mount: it holds the app's history, as Entries and where it is in them, and the Static Data its Entries near the current one need, and is sent every move. A move lands at once; a Route whose Static Data is not there draws its `pending` meanwhile, and `navigating` says so. The only thing in an app that knows about URLs.
+_Avoid_: navigator, history (on its own), router (for the Routes)
 
 **Navigation**:
-The Capability the Router Provides to everything below it: functions to push a Route, replace it, go back or forward, Reload and Preload, each one Message to the Router, with its Source. Moving between Pages is a Child coming and going under a Page, never "a navigation".
+The Capability the Router Provides to everything below it: push a Route, replace it, go back or forward, and Preload, each one Message to the Router once no Blocker holds it. Moving between Routes is a Child coming and going, never "a navigation".
 _Avoid_: router (the Actor), history
 
 **Move**:
-The last change of the Router's current entry: where from, where to, and how, a load, push, replace, back or forward. What a Page's enter and exit animations read.
+The last change of the Router's current Entry: where from, and how, a load, push, replace, back or forward. What enter and exit animations and Scroll restoration read.
 _Avoid_: transition (Kabuki's Transition is another thing), navigation
 
 **Entry**:
-One step of the Router's history: a Route, and the key the Router gives it, so Back and Forward land on an Entry it knows. A push makes a new one after the one shown; a replace makes a new one in its place, with a key of its own; a Reload keeps it.
+One step of the Router's history: a URL, its Route or the path not found, and the key the Router gives it, from a counter in its Model so a Replay gives the same keys, so Back and Forward land on an Entry it knows. A push makes a new one after the one shown; a replace makes a new one in its place.
 _Avoid_: history entry, location, state
 
+**Blocker**:
+What stops a move until the user says, `Router.useBlocker(when)`: a push or replace is held, a Back or Forward the browser already made is undone and held, until `proceed` or `reset`. While one is on, leaving the page asks too. Kept outside the Snapshot; never blocks a Snapshot Runtime.
+_Avoid_: guard, prompt, confirm
+
+**Preload**:
+Loading the code of the lazy Views and the Static Data of a Route the app may move to: from a link on hover or once in view, or from an Update with `Router.preload`. A move made meanwhile joins it.
+_Avoid_: prefetch
+
 **Scroll restoration**:
-Where the window and every element the user scrolled were, kept under the Entry they were scrolled on and put back when the app returns to it, as TanStack Router does: a new Entry starts at the top, what stays on the page keeps where it was, and a move can say to leave it all as it is. Kept outside the Snapshot.
-_Avoid_: scroll memory, scroll area, scroll position
+Where the window and every element with `data-scroll-id` were, kept under the Entry they were scrolled on and put back on Back and Forward: a new Entry starts at the top, or at its `hash`, unless the move says `resetScroll: false`. Always on, kept outside the Snapshot.
+_Avoid_: scroll memory, scroll position
 
 **Redirect**:
-Going somewhere other than the URL asked for, in place of it, so Back never returns to it. Written in the Router definition for a URL that is never a place, for good; or said by a Loader, to a Route of the app or a URL outside it, for this visitor, and for good only if it says so. A URL that reads as a Route but is not how that Route is written is replaced the same way.
+Going somewhere other than the URL asked for, in place of it, so Back never returns to it: written in the Routes for a URL that is never a place. A URL that reads as a Route but is not how that Route is written is replaced the same way. A move that depends on logic, such as signing in first, is a Route Actor's `Router.replace`.
 _Avoid_: guard, forward
 
 **URL**:
-Where the app is, as the live Router writes it into its Adapter: a Command per move, and nothing when the browser already shows it. Time Travel never touches it: a past Step is a drawing of the app, and the move that led there is one Message on the Timeline.
+Where the app is, as the live Router writes it into its Adapter: a Command per move, and nothing when the Adapter already shows it. Time Travel never touches it: a past Step is a drawing of the app, and the move that led there is one Message on the Timeline.
 _Avoid_: location, path (an Instance's Path is another thing), sync
 
 **Adapter**:
-Where an app's URL lives: in memory, the default, so any app routes without touching a URL; in the browser's own history; or in TanStack Router's, for an app on a TanStack Start catch-all route. Given in the app's Layer; the Router definition and every Actor are the same whichever it is.
+Where an app's URL lives: in memory, the default, so any app, test or Story routes without touching a URL; or the browser's own history, `Router.browser()`, which Start gives. Given in the app's Layer; the Routes and every Actor are the same whichever it is.
 _Avoid_: backend, driver, host, mode
 
 **Metadata**:
-What a place says about itself to the browser and to search: its title, description and the tags that link and share it. Written on the Page, from its params and its data once there, so a server works it out before it draws; a View never writes it.
+What a Route says about itself to the browser and to search: its title, description and the tags that link and share it. Written on the Route definition, from its params and its Static Data once there, merged from the root's down; the build writes it into each page's head, and the Router writes it again after every move. A View never writes it.
 _Avoid_: head, meta, SEO, document
 
-**Loader**:
-How a place gets its data: one server function per Page that declares a `loader`, written with the options of its Render Mode. A static place's is given its path params alone, and one whose path names params lists its Paths too; a dynamic or client place's is given its query and the request as well. A Page that declares a `loader` and has no Loader is a type error. In the browser it is the Page's Query, `TaskPage.query`: asked with the same params, it asks the server's Loader, through the Loader RPC or the Static Data, and its answer is the Page's `data.loader`. On a server, or at the build, Start runs it before it draws and sets `data.loader`, so the Page is first drawn ready. Loaders never wait on one another: a Page and the Pages under it load side by side. A Loader that fails says the place is not found, a `PageFailure` its Page draws, or Redirects, which the Router follows; one that breaks fails its Page alone. Only a Page's Loader runs on a server: any other read is an Actor's `data`, read in the browser.
-_Avoid_: fetcher, data function, middleware
-
-**Paths**:
-Every path a static place is at, said beside its Loader by a place whose own path names params, each with every path param down to it. Only a listed path is drawn at the build; any other is not found. A static place with no params of its own lists none: it is wherever the Page above it is.
-_Avoid_: static params, entries, routes to prerender
-
-**Render Mode**:
-When a Page's data is first known, and so where the Page is first drawn: static, at the build, the same for everyone until the next deploy; dynamic, at each request, on the server; client, in the browser alone, the server sending the Page loading. Each is later than the one before, and a Page is never drawn earlier than the Page above it: an app starts static, a Page says only dynamic or client, and the Pages under it inherit it. So a URL is first drawn as its deepest Page says. Only the first drawing differs: after it, every move happens in the browser.
-_Avoid_: SSR, SSG, CSR, strategy
-
 **Static Data**:
-What a build keeps of each static place: its Loader's answer at each of its Paths, the same for everyone and never changed until the next deploy. The static Pages are drawn from it at the build, the browser reads it on a move, and the server reads it for a static place above a dynamic one, so a static Loader runs once per build and never for a request. Anything in front of the app may keep it for good.
-_Avoid_: data file, payload, the Data, static props
+A Route level's JSON at a path, the same for every visitor until the next deploy: one file per level and path, under `/_data`, made at the build by `Start.static` in `static.server.ts`, or by the CDN Worker. The Router loads the files of each level a move changes, all at once, keeps them in its Model, and mount hands each to its node, decoded, to make its Route Actor's Props; the Route Actor is made only once its data is there. Anything for one visitor is read in the browser, through `data` or Replica.
+_Avoid_: loader, loader data, payload, static props
 
 ### Drawing
 
@@ -309,7 +277,7 @@ What the Runtime gives the Instances it runs: a way to Send to any Instance, the
 _Avoid_: self, context, environment
 
 **Runtime**:
-What an app runs as, one per app: the live Instances, from the root down, and the work they ask for. It runs from the moment it is made, from a Snapshot or from the root's Input: every Message Sent is played at once on its Instance, its Commands run, and the Workers, reads and Provides its data asks for run. Handed a Snapshot by `restore`, it becomes it. Stopped, all of that stops and a Send is refused; started again, the work starts from what the Instances hold and no past Command runs. Made stopped, it runs nothing until it starts. In `mode: 'snapshot'` it builds the same Instances with no Layer, runs no work, takes no Send, and plays entries with `apply`: how a past Snapshot, a server's page or a Replay is made. It keeps no log: it tells whoever subscribes the entries it played. In a browser it is made when the app is first mounted and let go when the last drawing goes; on a server it can run with no drawing at all, for as long as the process lives.
+What an app runs as, one per app: the live Instances, from the root down, and the work they ask for. It runs from the moment it is made, from a Snapshot or from the root's Input: every Message Sent is played at once on its Instance, its Commands run, and the Workers, reads and Provides its data asks for run. Handed a Snapshot by `restore`, it becomes it. Stopped, all of that stops and a Send is refused; started again, the work starts from what the Instances hold and no past Command runs. Made stopped, it runs nothing until it starts. In `mode: 'snapshot'` it builds the same Instances with no Layer, runs no work, takes no Send, and plays entries with `apply`: how a past Snapshot, a Static page or a Replay is made. It keeps no log: it tells whoever subscribes the entries it played. In a browser it is made when the app is first mounted and let go when the last drawing goes; on a server it can run with no drawing at all, for as long as the process lives.
 _Avoid_: store, engine, interpreter, actor system, live, preview
 
 **App**:
@@ -323,20 +291,32 @@ _Avoid_: plugin, hook, extension
 ### Serving
 
 **Start**:
-What makes an app's first drawing: for a URL, it reads the Route, runs each place's Loader, sets each Page's `data.loader` from its answer and draws the result in the Document, with the Snapshot beside it, so the browser carries on from it, its Query cache filled from those answers. Nothing else reads on a server. A static Page it draws at the build, with its Static Data kept beside it; any other, on the server, at the request. Never runs a Runtime: what it draws is pure. Serves the Loaders to the browser for every move after.
+What makes an app's first drawing, at the build and never at a request: for each Static page, it reads the path as a Route, makes each level's Static Data at once, makes the Snapshot the app starts from, and draws it in the Document, with the Static Data beside it, so the browser hydrates it and carries on. Beside them it writes the App Shell, the Pages manifest, `sitemap.xml`, `robots.txt` and `_headers`. Never runs a Runtime: what it draws is pure. `Start.app` says what the app is in `src/app.tsx`, `Start.static` its Static Data and paths in `src/static.server.ts`, and `start()` is its Vite plugin.
 _Avoid_: framework, server, SSR
 
 **Document**:
-The page's HTML around the app, written once: where Start puts the Metadata, the styles and the scripts, and where code that must run before the first paint is written inline. Given no data, so it is the same for every Render Mode.
+The page's HTML around `#root`, written once: where `Start.Head` puts the Metadata, the styles and the preloads, and `Start.Scripts` the page's Static Data and the entry script, and where code that must run before the first paint is written inline. Drawn once per page at the build, and never hydrated.
 _Avoid_: shell, layout, root, html
 
 **App Shell**:
-The Document with no app drawn in it, the same for everyone until the next deploy, so the build writes it as a file: it shows what `Start.app({ loading })` says until the browser has drawn the app in it at its own URL, every place loading. What something in front of the app, such as a service worker, answers a page with; under a client root, it is what the server answers every URL with.
-_Avoid_: shell page, skeleton, empty page
+The Document with `loading` in `#root` and no page drawn in it: `/_shell.html`, the same for everyone until the next deploy. The browser draws the app into it at its own URL, loading that Route's Static Data like any move. What a host answers a path with no file, and what the PWA answers every navigation with, offline too. Without a `static.server.ts`, the whole app is its App Shell.
+_Avoid_: shell page, skeleton, empty page, SPA fallback
 
-**Pages**:
-What Start tells anything in front of the app about it: every Page with its path, whether its path has params, and how its first drawing is made, static, dynamic or client, worked out from the Render Modes of the places on its path; and where the App Shell is. Served by Start, from the Routes, so it cannot disagree with them.
+**Static page**:
+A page the build drew as HTML, `dist/<path>.html`, with its Static Data beside it: every Route without params and every path a Route's `paths` lists, unless it says `prerender: false`. In CDN mode the CDN Worker draws it on the first request instead, keeps it, and forgets it when told.
+_Avoid_: prerendered route, SSG page
+
+**Pages manifest**:
+`/_kabuki/pages.json`: every Static page, with its path, its Route, its HTML and Static Data files and a hash of them, its title, and whether it is indexable; and where the App Shell is. Written by the build from the Routes, so it cannot disagree with them; the PWA reads it to keep pages for offline.
 _Avoid_: sitemap, route manifest, page list
+
+**CDN Worker**:
+The Worker that draws Static pages on Cloudflare's CDN the first time each is asked for, with `start({ cdn: cloudflare() })`, for a site with more pages than a build should draw: it keeps each page and its Static Data in the cache, and forgets the ones a `POST` to its revalidate path names. Everything else it answers from the built files.
+_Avoid_: SSR worker, edge renderer
+
+**PWA**:
+What `start({ pwa })` makes an app installable and offline with, at `@kestack/kabuki/pwa`: the manifest and icons, a Service Worker that precaches the App Shell and the hashed assets, answers every navigation with the App Shell, reads Static Data stale-while-revalidate, and keeps the pages the app asks it to; and, in the page, its status, updates, install and online state. The Web Platform draws its prompts.
+_Avoid_: service worker (on its own: it is one part), offline mode
 
 ### Seeing the app
 
@@ -363,7 +343,7 @@ One moment in an app's life in fake mode, as `story(name, { steps, expect, next 
 _Avoid_: scenario, fixture, test case, state (a Story stands in no State: it checks one)
 
 **Stage**:
-Where a Story is played: a FakeWorld, and a way to open the app on a new build of it, as a page load would: the last Runtime and its build let go, the world built again and told it is `Playing`, the opening's controls run on it, then a new Runtime from init, made stopped, for the play to start. A browser's is `Story.stage`, which reopens the app with its Attachments still attached; a test's is `Story.headless`, with no browser, from the root Actor, or a routed app's Router View at a URL. Either way an opening plays on the first Instance from the root down that is of its own Actor, so a routed app's are played on its page.
+Where a Story is played: a FakeWorld, and a way to open the app on a new build of it, as a page load would: the last Runtime and its build let go, the world built again and told it is `Playing`, the opening's controls run on it, then a new Runtime from init, made stopped, for the play to start. A browser's is `Story.stage`, which reopens the app with its Attachments still attached; a test's is `Story.headless`, with no browser, from the root Actor, or what `Router.mount` gives, at a URL. Either way an opening plays on the first Instance from the root down that is of its own Actor, so a routed app's are played on its Route Actor.
 _Avoid_: harness, environment, sandbox, Inspector
 
 **Report**:
