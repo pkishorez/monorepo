@@ -1,0 +1,83 @@
+import { Effect, Option } from 'effect';
+import {
+  findStrategyRule,
+  runtimeCacheName,
+  type StrategyName,
+  type WorkerConfig,
+} from '../../../build/index.ts';
+import {
+  fetchNetwork,
+  type GlobalScope,
+  KeepAlive,
+} from '../../precache/index.ts';
+import { type CacheStore, cacheStore } from './cache-store.ts';
+import { networkFirst } from './network-first.ts';
+
+type Strategy = (
+  request: Request,
+  store: CacheStore,
+  networkTimeoutMs: number | undefined,
+) => Effect.Effect<Response, Error, GlobalScope | KeepAlive>;
+
+const fetchAndSave = (request: Request, store: CacheStore) =>
+  Effect.tap(fetchNetwork(request), (response) =>
+    store.put(request, response.clone()),
+  );
+
+const missing = (request: Request) =>
+  new Error(`Not in the Runtime Cache: ${request.url}`);
+
+const strategies: Record<StrategyName, Strategy> = {
+  'network-first': (request, store, networkTimeoutMs) =>
+    networkFirst({
+      network: fetchAndSave(request, store),
+      fallback: store.match(request),
+      timeoutMs: networkTimeoutMs,
+    }),
+
+  'cache-first': (request, store) =>
+    Effect.flatMap(
+      store.match(request),
+      Option.match({
+        onNone: () => fetchAndSave(request, store),
+        onSome: Effect.succeed,
+      }),
+    ),
+
+  'stale-while-revalidate': (request, store) =>
+    Effect.gen(function* () {
+      const cached = yield* store.match(request);
+      if (Option.isNone(cached)) return yield* fetchAndSave(request, store);
+      const revalidate = yield* Effect.forkDetach(fetchAndSave(request, store));
+      (yield* KeepAlive)(revalidate);
+      return cached.value;
+    }),
+
+  'network-only': (request) => fetchNetwork(request),
+
+  'cache-only': (request, store) =>
+    Effect.flatMap(
+      store.match(request),
+      Option.match({
+        onNone: () => Effect.fail(missing(request)),
+        onSome: Effect.succeed,
+      }),
+    ),
+};
+
+export const handleRuntimeCache = (
+  config: WorkerConfig,
+  request: Request,
+  origin: string,
+): Option.Option<Effect.Effect<Response, Error, GlobalScope | KeepAlive>> =>
+  Option.map(findStrategyRule(config.strategies, request, origin), (rule) =>
+    strategies[rule.strategy](
+      request,
+      cacheStore({
+        name: runtimeCacheName(rule.cacheName),
+        maxEntries: rule.maxEntries,
+        maxAgeSeconds: rule.maxAgeSeconds,
+      }),
+      rule.networkTimeoutMs,
+    ),
+  );
