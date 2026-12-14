@@ -4,7 +4,7 @@ import { browserAccountsTable } from '@kestack/auth-toolkit/client/browser';
 import type { deviceAccountsTable } from '@kestack/auth-toolkit/client/device';
 import { device } from '@kestack/auth-toolkit/client/device';
 import type { StdTableService } from '@kestack/std-toolkit/db';
-import shell from '@kestack/connect-app/shell';
+import shell from '@kestack/connect-shell/shell';
 import { accounts, AuthSession } from '@kestack/plugin-auth-session';
 import { IDB } from '@kestack/std-toolkit/db/idb';
 import { Databases } from '../../databases/contract/index.ts';

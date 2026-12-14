@@ -1,4 +1,4 @@
-# @kestack/connect-app
+# @kestack/connect-shell
 
 Connect's iOS and Android apps: native shells that download the Hub and every app's pages and serve them from the phone, made from one shell.config.ts
 
@@ -27,7 +27,7 @@ person sees goes in the Hub. On iOS the web view is made by
 `LocalPagesViewController`, in `CapacitorView.swift`, so the scheme is
 there before Capacitor makes it.
 
-The Hub reads that config too, through `@kestack/connect-app/shell`.
+The Hub reads that config too, through `@kestack/connect-shell/shell`.
 Google refuses to sign in inside a web view, so inside an app the Hub signs
 in through the system's sheet
 ([`@kestack/plugin-auth-session`](../../../platform/shell/plugins/auth-session/README.md)),
@@ -58,15 +58,15 @@ The extension was added once with
 ### Put the app on a phone
 
 ```sh
-pnpm -F @kestack/connect-app mobile          # installs the Hub from connect.kishore.app
-SHELL_URL=https://pr165-connect.kishore.app pnpm -F @kestack/connect-app mobile
-pnpm -F @kestack/connect-app ios:device      # signed with the team in the Xcode project
+pnpm -F @kestack/connect-shell mobile          # installs the Hub from connect.kishore.app
+SHELL_URL=https://pr165-connect.kishore.app pnpm -F @kestack/connect-shell mobile
+pnpm -F @kestack/connect-shell ios:device      # signed with the team in the Xcode project
 xcrun devicectl device install app --device <udid> \
-  apps/connect/app/ios/build-device/Build/Products/Debug-iphoneos/App.app
-pnpm -F @kestack/connect-app ios:sim         # or a simulator, unsigned
+  apps/connect/shell/ios/build-device/Build/Products/Debug-iphoneos/App.app
+pnpm -F @kestack/connect-shell ios:sim         # or a simulator, unsigned
 export ANDROID_HOME=~/Library/Android/sdk
-pnpm -F @kestack/connect-app android:apk
-adb install -r apps/connect/app/android/app/build/outputs/apk/debug/app-debug.apk
+pnpm -F @kestack/connect-shell android:apk
+adb install -r apps/connect/shell/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 - `mobile` writes `capacitor.config.json`, copies `web/` with a

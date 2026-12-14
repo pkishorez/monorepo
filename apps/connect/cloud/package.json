@@ -30,9 +30,9 @@
   "dependencies": {
     "@kestack/ai-toolkit": "workspace:*",
     "@kestack/auth-toolkit": "workspace:*",
-    "@kestack/connect-app": "workspace:*",
     "@kestack/connect-plugin": "workspace:*",
     "@kestack/connect-protocol": "workspace:*",
+    "@kestack/connect-shell": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/plugin-auth-session": "workspace:*",

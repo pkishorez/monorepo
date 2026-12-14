@@ -1,5 +1,5 @@
 {
-  "name": "@kestack/connect-app",
+  "name": "@kestack/connect-shell",
   "version": "0.0.0",
   "private": true,
   "description": "Connect's iOS and Android apps: native shells that download the Hub and every app's pages and serve them from the phone, made from one shell.config.ts",
