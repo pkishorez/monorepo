@@ -28,5 +28,10 @@
     "hash": "1d3d3022352c8ef0c8f85c4f2f7aec1136ed358c68b759f2a49bb27bc8324f18",
     "note": "Rebuilt on @kestack/kabuki with quieter parent updates",
     "date": "2026-12-14"
+  },
+  {
+    "hash": "7506a2be2f63b079d2e3c4eda7baa47e01713aa6c8ccfd8bb165c5dd6904defb",
+    "note": "Rebuilt on @kestack/kabuki with the new routing, Start and PWA",
+    "date": "2026-12-14"
   }
 ]
