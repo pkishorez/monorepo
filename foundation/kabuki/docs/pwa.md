@@ -87,6 +87,10 @@ gives up on a reply after 3 seconds.
   `'same-origin'` (the default) or an exact origin. `pattern` is a regex
   tested against the full URL. `destination` lists `Request.destination`
   values.
+- Nothing meant for one visitor is saved, in a Runtime Cache or in
+  `kabuki-pages`: only a GET with no `Authorization` header, answered 200
+  without a redirect, with no `private` or `no-store` in `Cache-Control`
+  and no `Cookie`, `Authorization` or `*` in `Vary`.
 - A cross-origin response without CORS is opaque: its status is hidden, and
   it cannot be rebuilt with a time stamp. It is saved as it is, so
   `maxAgeSeconds` never ages it out.

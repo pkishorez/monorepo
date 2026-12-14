@@ -15,6 +15,7 @@ export {
   servePrecached,
   shellOf,
 } from './precache.ts';
+export { isShareable } from './shareable.ts';
 export {
   attempt,
   deleteCaches,

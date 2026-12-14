@@ -8,6 +8,7 @@ import {
   pagesManifestUrl,
 } from '../../build/index.ts';
 import { attempt, fetchNetwork, GlobalScope, openCache } from './scope.ts';
+import { isShareable, isSharedResponse } from './shareable.ts';
 
 const PATH_HEADER = 'x-kabuki-page';
 const DATA_HEADER = 'x-kabuki-page-data';
@@ -24,10 +25,7 @@ const withoutTrailingSlash = (path: string): string =>
   path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
 
 const isKeepable = (response: Response): boolean =>
-  response.status === 200 &&
-  response.type !== 'opaque' &&
-  !response.redirected &&
-  !/no-store|private/i.test(response.headers.get('cache-control') ?? '');
+  response.type !== 'opaque' && isSharedResponse(response);
 
 const manifestUrl = Effect.map(
   GlobalScope,
@@ -233,7 +231,7 @@ export const refreshKept = (
   response: Response,
 ): Effect.Effect<void, never, GlobalScope> =>
   Effect.gen(function* () {
-    if (!isKeepable(response)) return;
+    if (response.type === 'opaque' || !isShareable(request, response)) return;
     const cache = yield* pagesCache;
     if (Option.isNone(cache)) return;
     const held = yield* attempt(() => cache.value.match(request.url));

@@ -525,6 +525,35 @@ describe('Runtime Cache', () => {
     expect(fake.caches.urls(DATA)).toEqual([]);
   });
 
+  it('saves nothing meant for one visitor', async () => {
+    const fake = start(build({ strategies: [rule({})] }));
+    const answers = [
+      { 'cache-control': 'private, max-age=60' },
+      { 'cache-control': 'no-store' },
+      { vary: 'Accept-Encoding, Cookie' },
+      { vary: '*' },
+    ];
+    for (const [index, headers] of answers.entries()) {
+      fake.setNetwork(() => new Response('mine', { headers }));
+      await settle(fake.fetchEvent(`/data/${index}`));
+    }
+    fake.setNetwork(
+      () => new Response('public', { headers: { vary: 'Accept' } }),
+    );
+    await settle(fake.fetchEvent('/data/shared'));
+    expect(fake.caches.urls(DATA)).toEqual(['/data/shared']);
+  });
+
+  it('saves no answer to a request that carries credentials in a header', async () => {
+    const fake = start(build({ strategies: [rule({})] }));
+    fake.setNetwork(() => new Response('mine'));
+    const request = new Request('https://app.test/data/a', {
+      headers: { authorization: 'Bearer x' },
+    });
+    await settle(fake.dispatch('fetch', { request }));
+    expect(fake.caches.urls(DATA)).toEqual([]);
+  });
+
   it('trims to maxEntries, oldest first', async () => {
     const fake = start(build({ strategies: [rule({ maxEntries: 2 })] }));
     counter(fake);

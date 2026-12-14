@@ -1,5 +1,10 @@
 import { Clock, Effect, Option } from 'effect';
-import { attempt, type GlobalScope, openCache } from '../../precache/index.ts';
+import {
+  attempt,
+  type GlobalScope,
+  isShareable,
+  openCache,
+} from '../../precache/index.ts';
 
 const CACHED_AT_HEADER = 'x-web-platform-cached-at';
 
@@ -35,7 +40,7 @@ export const cacheStore = (options: {
     }).pipe(Effect.orElseSucceed(() => Option.none<Response>())),
   put: (request, response) =>
     Effect.gen(function* () {
-      if (!isCacheable(response)) return;
+      if (!isShareable(request, response)) return;
       const cache = yield* openCache(options.name);
       const now = yield* Clock.currentTimeMillis;
       yield* attempt(() => cache.put(request, stamped(response, now)));
@@ -55,9 +60,6 @@ export const cacheStore = (options: {
       }
     }).pipe(Effect.ignore),
 });
-
-const isCacheable = (response: Response): boolean =>
-  response.status === 200 || response.type === 'opaque';
 
 const stamped = (response: Response, now: number): Response => {
   if (response.type === 'opaque') return response;
