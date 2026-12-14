@@ -13,4 +13,17 @@ export const operations = {
       );
       return model.seeds[id]!.row;
     }),
+  note: (self, { entry }) =>
+    Effect.gen(function* () {
+      yield* self.send({ _tag: 'Logged', entry });
+      yield* self.until((held) =>
+        held.model.entries.some(
+          (each) =>
+            each.id === entry.id &&
+            each.at === entry.at &&
+            each.detail === entry.detail,
+        ),
+      );
+      return entry;
+    }),
 } satisfies OperationsOf<typeof DirectorShape>;

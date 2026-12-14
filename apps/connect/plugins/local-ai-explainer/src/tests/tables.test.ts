@@ -7,7 +7,7 @@ import {
   JournalRecord,
   ResponseRecord,
   MigrationRecord,
-} from '../index.ts';
+} from '../tables.ts';
 it('keeps the Explainer table safe to ship', async () => {
   await expectTableShippable(explainerTable, './table.snapshot.json');
 });

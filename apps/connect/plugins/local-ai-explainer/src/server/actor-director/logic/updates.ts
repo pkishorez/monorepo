@@ -1,5 +1,5 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
-import type { CatalogItem } from '../../../actions.ts';
+import type { CatalogItem, Entry } from '../../../actions.ts';
 import type { DirectorShape } from './shared/index.ts';
 
 type Model = InstanceOf<typeof DirectorShape>['model'];
@@ -16,11 +16,19 @@ const resumed = (row: CatalogItem): CatalogItem =>
     : row;
 
 export const init: InitOf<typeof DirectorShape> = () => ({
-  model: { ids: [], seeds: {}, waiting: [], turn: null },
+  model: { ids: [], seeds: {}, waiting: [], turn: null, entries: [] },
   state: { _tag: 'Recovering' },
 });
 
+const logged = (entries: ReadonlyArray<Entry>, entry: Entry) => [
+  ...entries.filter((each) => each.id !== entry.id),
+  entry,
+];
+
 export const anyTime: UpdatesOf<typeof DirectorShape> = {
+  Logged: ({ entry }, { model }) => ({
+    model: { entries: logged(model.entries, entry) },
+  }),
   Created: ({ row }, { model, state }) =>
     model.ids.includes(row.id)
       ? {}
@@ -57,7 +65,7 @@ export const anyTime: UpdatesOf<typeof DirectorShape> = {
 };
 
 export const recovering: UpdatesOf<typeof DirectorShape, 'Recovering'> = {
-  Recovered: ({ rows }, { model }) => {
+  Recovered: ({ rows, entries }, { model }) => {
     const kept = [...rows]
       .map((row) => ({ row: resumed(row), was: row }))
       .sort((a, b) => b.row.createdAt - a.row.createdAt);
@@ -74,6 +82,10 @@ export const recovering: UpdatesOf<typeof DirectorShape, 'Recovering'> = {
         waiting: kept
           .filter(({ row }) => row.state === 'queued')
           .map(({ row }) => ({ id: row.id, at: row.createdAt })),
+        entries: model.entries.reduce(
+          logged,
+          [...entries].sort((a, b) => a.at - b.at),
+        ),
       },
       state: { _tag: 'Preparing' },
     };

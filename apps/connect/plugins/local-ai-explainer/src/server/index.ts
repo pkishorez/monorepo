@@ -1,21 +1,8 @@
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import {
-  Cause,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Stream,
-  SubscriptionRef,
-} from 'effect';
+import { mkdirSync } from 'node:fs';
+import { Context, Duration, Effect, Layer, Stream } from 'effect';
 import { Runtime, Stopped } from '@kestack/kabuki';
 import type { LiveInstance } from '@kestack/kabuki/types';
-import {
-  type FilesService,
-  Models,
-  Plugin,
-} from '@kestack/connect-plugin/server';
+import { Plugin } from '@kestack/connect-plugin/server';
 import {
   type CatalogItem,
   type Edit,
@@ -25,156 +12,13 @@ import {
 } from '../actions.ts';
 import { ExplainerPlugin } from '../plugin.ts';
 import { Director } from './actor-director/index.ts';
-import { benchmark } from './benchmark.ts';
-import { clean, history, record } from './journal.ts';
-import { forgetOldKey, keyState } from './key.ts';
 import { migrate } from './migrations/index.ts';
-import { production } from './production.ts';
-import { loadSeries, saveSeries } from './store.ts';
-import {
-  Studio,
-  StudioFailed,
-  type Told,
-} from './services/studio/contract/index.ts';
+import { Key } from './services/key/contract/index.ts';
+import { keyAt } from './services/key/real/index.ts';
+import { journal } from './services/journal/real/index.ts';
+import { studioAt } from './services/studio/real/index.ts';
 
 const ANSWER_WITHIN = Duration.seconds(30);
-
-const WHY_MAX = 400;
-
-type Journal = SubscriptionRef.SubscriptionRef<readonly Entry[]>;
-
-const studioOver = (root: string, files: FilesService, journal: Journal) =>
-  Effect.gen(function* () {
-    const models = yield* Models;
-    const tools = production(root, models.list);
-    const context = yield* Effect.context<
-      | Effect.Services<ReturnType<typeof loadSeries>>
-      | Effect.Services<typeof history>
-      | Effect.Services<ReturnType<typeof Plugin.status>>
-    >();
-    const produce = (job: CatalogItem, told: Told) => {
-      const run = crypto.randomUUID();
-      const log = (
-        kind: Entry['kind'],
-        title: string,
-        detail: string,
-        lesson = -1,
-      ) =>
-        Effect.asVoid(
-          record(journal, {
-            id: crypto.randomUUID(),
-            course: job.id,
-            run,
-            at: Date.now(),
-            kind,
-            title,
-            detail,
-            lesson,
-          }),
-        ).pipe(Effect.provideContext(context));
-      return Effect.gen(function* () {
-        yield* log(
-          'stage',
-          'Research started',
-          clean({
-            topic: job.topic,
-            agent: job.agent,
-            model: job.model,
-            voice: job.voice,
-          }),
-        );
-        const plan = yield* tools.plan(job, (title, detail) =>
-          log('agent', title, detail),
-        );
-        yield* log('artifact', 'Course storyboard', clean(plan));
-        const lessons = plan.lessons.map(({ title, scenes }, i) => ({
-          title,
-          transcript: scenes.map((s) => s.narration).join('\n\n'),
-          url: job.lessons[i]?.url ?? null,
-        }));
-        yield* told.planned(plan.sources, lessons);
-        for (const [i, lesson] of plan.lessons.entries()) {
-          if (lessons[i]?.url) continue;
-          const path = 'lessons/' + job.id + '/' + i + '.mp4';
-          yield* told.lesson(i, lessons.length);
-          const output = files.onDisk
-            ? yield* files.onDisk(path)
-            : join(root, path);
-          yield* log('stage', 'Narrating · ' + lesson.title, '', i);
-          if (!existsSync(output))
-            yield* tools.movie(
-              job.voice,
-              lesson,
-              output,
-              (title, detail) => log('stage', title, detail, i),
-              job.direction?.music,
-            );
-          if (existsSync(output + '.cover.json'))
-            yield* log(
-              'artifact',
-              job.direction?.style || 'Illustrated story',
-              readFileSync(output + '.cover.json', 'utf8'),
-              i,
-            );
-          if (existsSync(output + '.words.json'))
-            yield* log(
-              'timing',
-              'Timed transcript',
-              readFileSync(output + '.words.json', 'utf8'),
-              i,
-            );
-          yield* log('stage', 'Rendered · ' + lesson.title, clean({ path }), i);
-          if (!files.onDisk) yield* files.write(path, readFileSync(output));
-          yield* told.rendered(i, files.url(path));
-        }
-        yield* log('stage', 'Ready to watch', '');
-      }).pipe(
-        Effect.catchCause((cause) => {
-          if (Cause.hasInterruptsOnly(cause)) return Effect.interrupt;
-          const error = Cause.squash(cause);
-          return Effect.andThen(
-            log(
-              'stage',
-              'Generation stopped',
-              clean(String(error)).slice(0, 500),
-            ).pipe(Effect.catchCause(() => Effect.void)),
-            Effect.fail(
-              new StudioFailed({
-                why: JSON.parse(
-                  clean(error instanceof Error ? error.message : String(error)),
-                ).slice(0, WHY_MAX),
-              }),
-            ),
-          );
-        }),
-        Effect.provideContext(context),
-      );
-    };
-    return Studio.of({
-      load: loadSeries(files).pipe(Effect.provideContext(context)),
-      save: (row, write) =>
-        write === 'none'
-          ? Effect.void
-          : saveSeries(row, write).pipe(Effect.provideContext(context)),
-      setup: tools.setup().pipe(
-        Effect.catchCause((cause) =>
-          Cause.hasInterruptsOnly(cause)
-            ? Effect.interrupt
-            : Effect.fail(
-                new StudioFailed({
-                  why: ((error) =>
-                    error instanceof Error ? error.message : String(error))(
-                    Cause.squash(cause),
-                  ),
-                }),
-              ),
-        ),
-      ),
-      produce,
-      said: (line, kind) =>
-        Plugin.status(line, kind).pipe(Effect.provideContext(context)),
-    });
-  });
 
 const setupOf = (state: LiveInstance<typeof Director>['state']): Setup => {
   switch (state._tag) {
@@ -198,10 +42,8 @@ const setupOf = (state: LiveInstance<typeof Director>['state']): Setup => {
   }
 };
 
-const sameRows = (
-  one: ReadonlyArray<CatalogItem>,
-  other: ReadonlyArray<CatalogItem>,
-) => one.length === other.length && one.every((row, i) => row === other[i]);
+const sameRows = <A>(one: ReadonlyArray<A>, other: ReadonlyArray<A>) =>
+  one.length === other.length && one.every((row, i) => row === other[i]);
 
 class Explainer extends Context.Service<
   Explainer,
@@ -209,56 +51,61 @@ class Explainer extends Context.Service<
     readonly director: LiveInstance<typeof Director>;
     readonly catalog: Stream.Stream<ReadonlyArray<CatalogItem>>;
     readonly setup: Stream.Stream<Setup>;
-    readonly positions: Journal;
-    readonly journal: Journal;
+    readonly positions: Stream.Stream<ReadonlyArray<Entry>>;
+    readonly journal: Stream.Stream<ReadonlyArray<Entry>>;
   }
->()('Explainer/server/Explainer') {}
+>()('Director/server/Explainer') {}
 
-const open = Layer.effect(
-  Explainer,
-  Effect.gen(function* () {
+const openedAt = (root: string) =>
+  Layer.effect(
+    Explainer,
+    Effect.gen(function* () {
+      yield* Plugin.status('Opening AI Explainer');
+      yield* migrate(root, yield* Plugin.files);
+      const services = yield* Layer.build(Layer.merge(studioAt(root), journal));
+      const running = yield* Runtime.scoped(Director, {
+        layer: Layer.succeedContext(services),
+      });
+      const settled = running.changes.pipe(
+        Stream.filter(({ root: director }) => director._tag !== 'Recovering'),
+      );
+      const entries = (kept: (entry: Entry) => boolean) =>
+        settled.pipe(
+          Stream.map(({ root: director }) => director.model.entries),
+          Stream.changes,
+          Stream.map((all) => all.filter(kept)),
+          Stream.changesWith(sameRows),
+        );
+      return {
+        director: running.root,
+        catalog: settled.pipe(
+          Stream.map(({ root: director }) =>
+            director.children.courses.map((course) => course.model.row),
+          ),
+          Stream.map((rows) =>
+            [...rows].sort((a, b) => b.createdAt - a.createdAt),
+          ),
+          Stream.changesWith(sameRows),
+        ),
+        setup: running.changes.pipe(
+          Stream.map(({ root: director }) => setupOf(director.state)),
+          Stream.changesWith(
+            (one, other) =>
+              one.phase === other.phase && one.message === other.message,
+          ),
+        ),
+        positions: entries(({ kind }) => kind === 'position'),
+        journal: entries(({ kind }) => kind !== 'position'),
+      };
+    }),
+  );
+
+const opened = Layer.unwrap(
+  Effect.sync(() => {
     const root = process.env['PLUGIN_DATA'];
     if (!root) throw new Error('Missing Plugin data folder');
     mkdirSync(root, { recursive: true });
-    yield* forgetOldKey(root);
-    const files = yield* Plugin.files;
-    yield* Plugin.status('Opening AI Explainer');
-    yield* migrate(root, files);
-    yield* benchmark(root);
-    const saved = yield* SubscriptionRef.get(yield* history);
-    const positions = yield* SubscriptionRef.make<readonly Entry[]>(
-      saved.filter((x) => x.kind === 'position'),
-    );
-    const journal = yield* SubscriptionRef.make<readonly Entry[]>(
-      saved.filter((x) => x.kind !== 'position'),
-    );
-    const running = yield* Runtime.scoped(Director, {
-      layer: Layer.succeed(Studio, yield* studioOver(root, files, journal)),
-    });
-    const settled = running.changes.pipe(
-      Stream.filter(({ root: director }) => director._tag !== 'Recovering'),
-    );
-    return {
-      director: running.root,
-      catalog: settled.pipe(
-        Stream.map(({ root: director }) =>
-          director.children.courses.map((course) => course.model.row),
-        ),
-        Stream.map((rows) =>
-          [...rows].sort((a, b) => b.createdAt - a.createdAt),
-        ),
-        Stream.changesWith(sameRows),
-      ),
-      setup: running.changes.pipe(
-        Stream.map(({ root: director }) => setupOf(director.state)),
-        Stream.changesWith(
-          (one, other) =>
-            one.phase === other.phase && one.message === other.message,
-        ),
-      ),
-      positions,
-      journal,
-    };
+    return openedAt(root).pipe(Layer.provideMerge(keyAt(root)));
   }),
 );
 
@@ -317,49 +164,41 @@ const note = (
   Effect.gen(function* () {
     const job = yield* find(id);
     if (!job?.lessons[lesson]) return yield* new ItemUnavailable({ id });
-    const explainer = yield* Explainer;
-    return yield* record(
-      kind === 'position' ? explainer.positions : explainer.journal,
-      {
-        id: kind === 'position' ? id + ':' + lesson : crypto.randomUUID(),
-        course: id,
-        lesson,
-        run: 'viewer',
-        at: Date.now(),
-        kind,
-        title: job.lessons[lesson].title,
-        detail,
-      },
+    const { director } = yield* Explainer;
+    return yield* bounded(
+      director.operations.note({
+        entry: {
+          id: kind === 'position' ? id + ':' + lesson : crypto.randomUUID(),
+          course: id,
+          lesson,
+          run: 'viewer',
+          at: Date.now(),
+          kind,
+          title: job.lessons[lesson].title,
+          detail,
+        },
+      }),
     );
   });
 
+const keyState = Effect.flatMap(Key, ({ state }) => state);
+
+const followed = <A>(
+  pick: (explainer: Explainer['Service']) => Stream.Stream<A>,
+) => Stream.unwrap(Effect.map(Explainer, pick));
+
 export default Plugin.server(ExplainerPlugin, {
-  layer: open,
+  layer: opened,
   handlers: {
-    positions: () =>
-      Stream.unwrap(
-        Effect.map(Explainer, ({ positions }) =>
-          SubscriptionRef.changes(positions),
-        ),
-      ),
-    journal: () =>
-      Stream.unwrap(
-        Effect.map(Explainer, ({ journal }) =>
-          SubscriptionRef.changes(journal),
-        ),
-      ),
+    positions: () => followed(({ positions }) => positions),
+    journal: () => followed(({ journal }) => journal),
     playback_position: ({ id, lesson, seconds }) =>
       note(id, lesson, 'position', String(seconds)),
     lesson_feedback: ({ id, lesson, text }) =>
       note(id, lesson, 'feedback', text),
-    catalog: () =>
-      Stream.unwrap(Effect.map(Explainer, ({ catalog }) => catalog)),
+    catalog: () => followed(({ catalog }) => catalog),
     setup: () =>
-      Stream.unwrap(
-        Effect.map(Explainer, ({ setup }) =>
-          setup.pipe(Stream.map((row) => [row])),
-        ),
-      ),
+      followed(({ setup }) => setup.pipe(Stream.map((row) => [row]))),
     edit_catalog: ({ edit }) =>
       Effect.flatMap(applyEdit(edit), (row) =>
         row
@@ -379,6 +218,6 @@ export default Plugin.server(ExplainerPlugin, {
     list_explainers: () => all,
     explainer_status: ({ id }) => find(id),
     retry_explainer: ({ id }) => applyEdit({ _tag: 'Retry', id }),
-    watch: () => Stream.unwrap(Effect.map(Explainer, ({ catalog }) => catalog)),
+    watch: () => followed(({ catalog }) => catalog),
   },
 });

@@ -1,13 +1,14 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { CatalogItem } from '../../../../../../actions.ts';
+import { Log } from '../../../../capabilities/log/contract/index.ts';
 import { Studio } from '../../../../../services/studio/contract/index.ts';
 import { Write } from '../../../../logic/shared/index.ts';
 
 export const CourseShape = Actor.define('Course', {
   description:
     'One series, from queued to ready: the one writer of its row, which renders only while its Director gives it the turn',
-  requires: [Studio],
+  requires: [Studio, Log],
   input: { row: CatalogItem, write: Write },
   props: { turn: Schema.Boolean },
   model: { row: CatalogItem, write: Write },

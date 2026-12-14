@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Effect, Schema } from 'effect';
-import { Entry } from '../actions.ts';
-import { explainerTable } from './db/index.ts';
+import { Entry } from '../../../../actions.ts';
+import { explainerTable } from '../../../../tables.ts';
 const manifest = Schema.Struct({
   at: Schema.Finite,
   revision: Schema.optional(

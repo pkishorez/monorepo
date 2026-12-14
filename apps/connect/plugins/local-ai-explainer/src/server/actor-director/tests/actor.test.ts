@@ -1,7 +1,8 @@
 import { Deferred, Effect, Layer, type Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
-import type { CatalogItem } from '../../../actions.ts';
+import type { CatalogItem, Entry } from '../../../actions.ts';
+import { Journal } from '../../services/journal/contract/index.ts';
 import { Studio, StudioFailed } from '../../services/studio/contract/index.ts';
 import { Director } from '../index.ts';
 
@@ -26,13 +27,19 @@ const opened = (
   Effect.gen(function* () {
     const saved: Array<CatalogItem> = [];
     const runtime = yield* Runtime.scoped(Director, {
-      layer: Layer.succeed(Studio, {
-        load: Effect.succeed(rows),
-        save: save ?? ((row) => Effect.sync(() => void saved.push(row))),
-        setup: Effect.void,
-        produce: (job) => produce(job),
-        said: () => Effect.void,
-      }),
+      layer: Layer.merge(
+        Layer.succeed(Studio, {
+          load: Effect.succeed(rows),
+          save: save ?? ((row) => Effect.sync(() => void saved.push(row))),
+          setup: Effect.void,
+          produce: (job) => produce(job),
+          said: () => Effect.void,
+        }),
+        Layer.succeed(Journal, {
+          load: Effect.succeed([]),
+          save: () => Effect.void,
+        }),
+      ),
     });
     yield* runtime.root.until((director) => director._tag === 'Open');
     return { director: runtime.root, saved };
@@ -154,6 +161,61 @@ describe('the Director', () => {
         yield* director.operations.create({ id: id(1), request });
         yield* Deferred.await(ready).pipe(Effect.timeout('5 seconds'));
         expect(writes[0]).toBe('insert');
+      }),
+    ));
+
+  it('keeps the journal it was given, and writes each note once, then its changes', () =>
+    live(
+      Effect.gen(function* () {
+        const entry = (detail: string, at: number): Entry => ({
+          id: 'one:0',
+          course: 'one',
+          run: 'viewer',
+          at,
+          lesson: 0,
+          kind: 'position',
+          title: 'Lesson',
+          detail,
+        });
+        const earlier: Entry = { ...entry('3', 1), id: 'earlier' };
+        const writes: Array<string> = [];
+        const first = yield* Deferred.make<void>();
+        const both = yield* Deferred.make<void>();
+        const runtime = yield* Runtime.scoped(Director, {
+          layer: Layer.merge(
+            Layer.succeed(Studio, {
+              load: Effect.succeed([]),
+              save: () => Effect.void,
+              setup: Effect.void,
+              produce: () => Effect.void,
+              said: () => Effect.void,
+            }),
+            Layer.succeed(Journal, {
+              load: Effect.succeed([earlier]),
+              save: (saved, write) =>
+                Effect.sync(() => {
+                  writes.push(write + ' ' + saved.detail);
+                  Deferred.doneUnsafe(
+                    writes.length === 1 ? first : both,
+                    Effect.void,
+                  );
+                  Deferred.doneUnsafe(both, Effect.void);
+                }),
+            }),
+          ),
+        });
+        const director = runtime.root;
+        yield* director.until((now) => now._tag === 'Open');
+        yield* director.operations.note({ entry: entry('10', 2) });
+        yield* Deferred.await(first).pipe(Effect.timeout('5 seconds'));
+        yield* director.operations.note({ entry: entry('20', 3) });
+        yield* Deferred.await(both).pipe(Effect.timeout('5 seconds'));
+        expect(writes).toEqual(['insert 10', 'update 20']);
+        expect(
+          (yield* director.until(() => true)).model.entries.map(
+            ({ id, detail }) => id + ' ' + detail,
+          ),
+        ).toEqual(['earlier 3', 'one:0 20']);
       }),
     ));
 });

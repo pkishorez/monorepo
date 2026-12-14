@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { Effect } from 'effect';
 import { expect, it } from 'vitest';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import { explainerTable } from '../index.ts';
-import { migrate } from '../../migrations/index.ts';
+import { explainerTable } from '../../../tables.ts';
+import { migrate } from '../index.ts';
 import type { FilesService } from '@kestack/connect-plugin/server';
 it('imports legacy requests, responses and file references once, leaving originals intact', async () => {
   const root = mkdtempSync(join(tmpdir(), 'explainer-import-'));

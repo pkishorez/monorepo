@@ -20,6 +20,21 @@ const asked = story.send({
   },
 });
 
+const position = (seconds: number) =>
+  story.send({
+    _tag: 'Logged',
+    entry: {
+      id: 'new:0',
+      course: 'new',
+      run: 'viewer',
+      at: seconds,
+      lesson: 0,
+      kind: 'position',
+      title: 'What it is',
+      detail: String(seconds),
+    },
+  });
+
 const course = (director: Instance<typeof Director>, id: string) =>
   director.children.courses.find((each) => each.key === id);
 
@@ -33,6 +48,14 @@ export const stories = [
         expect: (director) =>
           course(director, 'new')?._tag === 'Ready' &&
           director.model.turn === null,
+      }),
+      story('watches a lesson to the third second, then to the tenth', {
+        about:
+          'A playback position is one journal entry per lesson: the later one replaces it.',
+        steps: [position(3), position(10)],
+        expect: (director) =>
+          director.model.entries.length === 1 &&
+          director.model.entries[0]?.detail === '10',
       }),
     ],
   }),

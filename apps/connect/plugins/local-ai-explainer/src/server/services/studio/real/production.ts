@@ -10,7 +10,7 @@ import { homedir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { Effect, Stream } from 'effect';
-import { clean } from './journal.ts';
+import { clean } from './clean.ts';
 import {
   makeAgent,
   type AgentService,
@@ -21,12 +21,13 @@ import {
 import { makeClaude } from '@kestack/ai-toolkit/harness/claude/real';
 import { makeCodex } from '@kestack/ai-toolkit/harness/codex/real';
 import type { ModelChoice } from '@kestack/connect-plugin/server';
-import type { Request, Series } from '../actions.ts';
+import type { Request, Series } from '../../../../actions.ts';
 import { parsePlan, skill, type Plan } from './lesson.ts';
-import { answerOf, remember } from './store.ts';
-import { KEYS_PLACE, openRouterKey } from './key.ts';
+import { answerOf, remember } from './series.ts';
 import { type Chosen, chooseModel } from './model.ts';
-import { composition, render } from './studio.ts';
+import { composition, render } from './remotion.ts';
+
+const KEYS_PLACE = 'Settings → Computers → Keys';
 
 const path = [
   process.env['PATH'],
@@ -183,6 +184,7 @@ const save = (file: string, value: unknown) => {
 export const production = (
   root: string,
   models: Effect.Effect<ReadonlyArray<ModelChoice>> = Effect.succeed([]),
+  openRouterKey: Effect.Effect<string | undefined> = Effect.succeed(undefined),
 ) => {
   const studio = join(root, 'studio-v1');
   return {

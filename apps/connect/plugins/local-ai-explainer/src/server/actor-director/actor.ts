@@ -1,8 +1,11 @@
 import { Actor } from '@kestack/kabuki';
 import { Course } from './children/actor-course/index.ts';
+import { Log } from './capabilities/log/contract/index.ts';
+import { log } from './capabilities/log/real/index.ts';
 import {
   DirectorShape,
   anyTime,
+  anyTimeWorkers,
   init,
   operations,
   preparing,
@@ -17,6 +20,8 @@ export const Director = DirectorShape.build({
   init,
   operations,
   on: anyTime,
+  workers: anyTimeWorkers,
+  provides: { capabilities: [Log], layer: log },
   children: {
     courses: Actor.child(Course, {
       each: ({ model }) => model.ids,

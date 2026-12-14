@@ -1,5 +1,5 @@
 import { SubscriptionRef, Stream } from 'effect';
-import type { CatalogItem } from '../../../actions.ts';
+import type { CatalogItem } from '../actions.ts';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,10 +10,13 @@ import { type Computer, Plugin, Transports } from '@kestack/connect-plugin/ui';
 import { Runtime } from '@kestack/kabuki';
 import type { LiveInstance } from '@kestack/kabuki/types';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
-import { ExplainerPlugin } from '../../../plugin.ts';
-import server from '../../../server/index.ts';
-import page from '../../index.tsx';
-import { type Explainer, ExplainerReplica } from '../index.ts';
+import { ExplainerPlugin } from '../plugin.ts';
+import server from '../server/index.ts';
+import page from '../ui/index.tsx';
+import {
+  type Explainer,
+  ExplainerReplica,
+} from '../ui/actor-explainer/index.ts';
 
 const ADA: ReadonlyArray<Computer> = [
   { id: 'ada', name: 'Ada-MacBook', online: true },
@@ -53,7 +56,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   rmSync(root, { force: true, recursive: true });
 });
-vi.mock('../../../server/production.ts', () => ({
+vi.mock('../server/services/studio/real/production.ts', () => ({
   production: () => ({ setup: () => Effect.never }),
 }));
 const opened = () =>

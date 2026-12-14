@@ -1,5 +1,6 @@
 import { Cause, Effect, Schedule, Stream } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
+import { Log } from '../../../capabilities/log/contract/index.ts';
 import { Studio } from '../../../../services/studio/contract/index.ts';
 import type { CourseShape } from './shared/index.ts';
 
@@ -64,6 +65,7 @@ export const workers: WorkersOf<typeof CourseShape> = {
     run: (self) =>
       Effect.gen(function* () {
         const studio = yield* Studio;
+        const log = yield* Log;
         const { model, state } = yield* self.get;
         if (state._tag === 'Queued') yield* self.send({ _tag: 'Started' });
         yield* studio.produce(model.row, {
@@ -73,6 +75,7 @@ export const workers: WorkersOf<typeof CourseShape> = {
             Effect.asVoid(self.send({ _tag: 'LessonStarted', lesson, of })),
           rendered: (lesson, url) =>
             Effect.asVoid(self.send({ _tag: 'LessonRendered', lesson, url })),
+          logged: log.record,
         });
         yield* self.send({ _tag: 'Finished' });
       }).pipe(

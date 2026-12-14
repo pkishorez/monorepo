@@ -1,4 +1,4 @@
-import { Direction, Entry } from '../../actions.ts';
+import { Direction, Entry } from './actions.ts';
 import { Schema } from 'effect';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';

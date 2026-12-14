@@ -6,7 +6,7 @@ import {
   Stream,
   SubscriptionRef,
 } from 'effect';
-import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
+import { client, server } from '@kestack/rpc-toolkit/rpc/message-port';
 import { fakeConnect, Plugin } from '@kestack/connect-plugin/ui';
 import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import {
@@ -18,10 +18,10 @@ import {
   patchFor,
   queued,
   type Setup,
-} from './actions.ts';
-import { ExplainerPlugin } from './plugin.ts';
-import { ExplainerReplica } from './ui/actor-explainer/index.ts';
-import { stories } from './ui/actor-explainer/stories/index.ts';
+} from '../actions.ts';
+import { ExplainerPlugin } from '../plugin.ts';
+import { ExplainerReplica } from './actor-explainer/index.ts';
+import { stories } from './actor-explainer/stories/index.ts';
 
 const playable = (href: string) => {
   const [head, data] = href.split(',', 2);
@@ -31,13 +31,22 @@ const playable = (href: string) => {
   return URL.createObjectURL(new Blob([bytes], { type }));
 };
 
-const SAMPLES = [1, 2, 3].map((n) =>
-  playable(new URL(`./samples/sample-${n}.mp4`, import.meta.url).href),
+const SAMPLES = [1, 2, 3].map(
+  (n) => new URL(`./samples/sample-${n}.mp4`, import.meta.url).href,
 );
 
 const SAMPLE_SECONDS = 8;
 
-const sample = (n: number) => SAMPLES[n % SAMPLES.length]!;
+const playableCache = new Map<number, string>();
+
+const sample = (n: number) => {
+  const at = n % SAMPLES.length;
+  const known = playableCache.get(at);
+  if (known !== undefined) return known;
+  const made = playable(SAMPLES[at]!);
+  playableCache.set(at, made);
+  return made;
+};
 
 const STARTED = Date.parse('2026-12-10T09:00:00Z');
 
@@ -142,7 +151,7 @@ const series = (
   ...rest,
 });
 
-const SEED: ReadonlyArray<CatalogItem> = [
+const seed = (): ReadonlyArray<CatalogItem> => [
   series('retries', 'Retries and backoff in Effect', STARTED + 4_000, {
     state: 'working',
     progress: 'Narrating and rendering lesson 3 of 4',
@@ -452,7 +461,7 @@ const opened = (state: State, seeded: boolean) =>
   Layer.effect(
     Rows,
     Effect.gen(function* () {
-      const catalog = seeded ? SEED : [];
+      const catalog = seeded ? seed() : [];
       const rows = {
         catalog: yield* SubscriptionRef.make<readonly CatalogItem[]>(catalog),
         journal: yield* SubscriptionRef.make<readonly Entry[]>(
@@ -482,12 +491,9 @@ const changes = <A>(
     Effect.map(Rows, (rows) => SubscriptionRef.changes(pick(rows))),
   );
 
-const fakeServer = (state: State, seeded: boolean) =>
-  ServerPlugin.server(ExplainerPlugin, {
-    layer: Layer.effectDiscard(Effect.forkScoped(making(state))).pipe(
-      Layer.provideMerge(opened(state, seeded)),
-    ),
-    handlers: {
+const handlers = (state: State, seeded: boolean) =>
+  ExplainerPlugin.rpc
+    .toLayer({
       positions: () => changes(({ positions }) => positions),
       journal: () => changes(({ journal }) => journal),
       catalog: () => changes(({ catalog }) => catalog),
@@ -523,7 +529,33 @@ const fakeServer = (state: State, seeded: boolean) =>
         Effect.map(SubscriptionRef.get(state), ({ studio }) => studio.key),
       set_openrouter_key: () =>
         Effect.map(SubscriptionRef.get(state), ({ studio }) => studio.key),
-    },
+    })
+    .pipe(
+      Layer.provideMerge(
+        Layer.effectDiscard(Effect.forkScoped(making(state))).pipe(
+          Layer.provideMerge(opened(state, seeded)),
+        ),
+      ),
+    );
+
+const serving = (state: State, seeded: boolean) =>
+  Effect.gen(function* () {
+    const { port1, port2 } = yield* Effect.acquireRelease(
+      Effect.sync(() => new MessageChannel()),
+      (ports) =>
+        Effect.sync(() => {
+          ports.port1.close();
+          ports.port2.close();
+        }),
+    );
+    yield* Layer.build(
+      server(ExplainerPlugin.rpc, port2).pipe(
+        Layer.provide(handlers(state, seeded)),
+      ),
+    );
+    return Layer.succeedContext(
+      yield* Layer.build(client(ExplainerPlugin.rpc, port1)),
+    );
   });
 
 const told = <F extends Schema.Struct.Fields>(fields: F, description: string) =>
@@ -593,14 +625,7 @@ export const connect = Fake.make({
     Layer.unwrap(
       Effect.map(
         fakeConnect.serving(state, (computer) =>
-          ServerPlugin.test(
-            ExplainerPlugin,
-            fakeServer(state, computer === 'ada'),
-            { computer },
-          ).pipe(
-            Effect.orDie,
-            Effect.map(({ protocol }) => protocol),
-          ),
+          serving(state, computer === 'ada'),
         ),
         (given) => Plugin.layer({ replicas: [ExplainerReplica], ...given }),
       ),

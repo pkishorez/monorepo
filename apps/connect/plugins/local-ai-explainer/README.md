@@ -6,7 +6,7 @@ Turn a topic into a narrated series on this Computer
 
 AI Explainer uses Connect’s Plugin kit and AI Toolkit to run one series at a time. The [Director skill](skills/ai-explainer-director/SKILL.md) asks the agent to research primary sources and teach through one recurring example. Each lesson moves from a question and a familiar problem to a definition, a worked example, a best practice and an exercise.
 
-The agent supplies structured data. Remotion keeps the same illustrated world on screen through seven spoken beats. The agent directs original vector artwork and motion. Previously saved slide plans can still finish rendering. Completed videos are available while the remaining lessons render. A persistent StdTable holds requests, agent responses, ordered lesson records and watch history. The server Studio actor prepares the tools and invokes one Job child per active request. The table lives in `src/server/db`. Replica follows the catalog, session journal, playback positions and setup status. Videos stay in Plugin Files. The first start imports earlier JSON records and leaves the originals in place.
+The agent supplies structured data. Remotion keeps the same illustrated world on screen through seven spoken beats. The agent directs original vector artwork and motion. Previously saved slide plans can still finish rendering. Completed videos are available while the remaining lessons render. A persistent StdTable holds requests, agent responses, ordered lesson records and watch history. The server's Director actor recovers every series and the journal, prepares the tools, and gives one Course child at a time its turn to render. It is the one writer of the journal; each Course writes its own series row. The table lives in `src/tables.ts`. Replica follows the catalog, session journal, playback positions and setup status. Videos stay in Plugin Files. The first start imports earlier JSON records and leaves the originals in place.
 
 ## Install
 
@@ -50,9 +50,26 @@ Open AI Explainer and choose **+**, enter a topic and choose **Create**. **Optio
 
 ### Watch
 
-A lesson plays over the whole screen, with its series, the lesson list and a timed transcript below it. Tap a line or a word to seek. Swipe down or press Escape to shrink it into a mini player that keeps playing while you browse; tap it to open it again, or swipe it down to close it. Finishing a video marks it watched; **Mark watched** changes that by hand. The **⋯** menu keeps the series on this device with Connect Files, saves the transcript, and leaves a timestamped note for the agent. Positions are saved as you watch and queued on the device while offline.
+A lesson plays over the whole screen, with its series, the lesson list and a timed transcript below it. Tap a line or a word to seek. Swipe down or press Escape to shrink it into a mini player that keeps playing while you browse; tap it to open it again, or swipe it down to close it. Finishing a video marks it watched; **Mark watched** changes that by hand. The **⋯** menu keeps the series on this device with Connect Files, saves the transcript, and leaves a timestamped note for the agent. Positions are saved as you watch, and held while the Computer is away until it answers again, for as long as the page stays open.
 
 Open a series and choose **⋯ › How it was made** for the agent, model, voice and every run, and to export the session as JSONL. Keep session exports private.
+
+### Where the code lives
+
+```
+src/
+├── plugin.ts, actions.ts, tables.ts   the Plugin, its actions and its frozen table
+├── assets/                            icon.svg
+├── server/                            Plugin.server: thin handlers that ask the Director
+│   ├── actor-director/                every series and the journal; a Course child per series
+│   ├── services/                      studio (agent, voice, Remotion, Files), journal (its rows), key (OpenRouter)
+│   └── migrations/                    dated imports of older records
+└── ui/                                Plugin.ui in the Hub's frame
+    ├── actor-explainer/               home, series, Watch, settings and history
+    └── fake.ts                        fake mode: a fake Computer served over a MessageChannel, and the Stories
+```
+
+The UI never imports `server/`; tests that wire both live in `src/tests/`.
 
 ### Review the benchmark
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelChoice } from '@kestack/connect-plugin/server';
-import { chooseModel } from '../server/model.ts';
+import { chooseModel } from '../real/model.ts';
 
 const MODELS: ReadonlyArray<ModelChoice> = [
   { provider: 'opencode', model: 'openrouter/google/gemini-3-pro' },

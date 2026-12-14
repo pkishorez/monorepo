@@ -1,5 +1,5 @@
 import { Context, Data, type Effect } from 'effect';
-import type { CatalogItem, Series } from '../../../../actions.ts';
+import type { CatalogItem, Entry, Series } from '../../../../actions.ts';
 
 export class StudioFailed extends Data.TaggedError('StudioFailed')<{
   readonly why: string;
@@ -23,7 +23,7 @@ export class Studio extends Context.Service<
       kind: 'success' | 'warning',
     ) => Effect.Effect<void>;
   }
->()('Explainer/server/Studio') {}
+>()('Director/server/Studio') {}
 
 export type Write = 'insert' | 'update' | 'none';
 
@@ -34,4 +34,5 @@ export interface Told {
   ) => Effect.Effect<void>;
   readonly lesson: (lesson: number, of: number) => Effect.Effect<void>;
   readonly rendered: (lesson: number, url: string) => Effect.Effect<void>;
+  readonly logged: (entry: Entry) => Effect.Effect<void>;
 }

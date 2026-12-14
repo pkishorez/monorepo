@@ -5,9 +5,9 @@ import { Effect, Exit, Scope } from 'effect';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
 import { Transports } from '@kestack/connect-plugin/ui';
-import { ExplainerPlugin } from '../../../plugin.ts';
-import explainerServer from '../../../server/index.ts';
-import page from '../../index.tsx';
+import { ExplainerPlugin } from '../plugin.ts';
+import explainerServer from '../server/index.ts';
+import page from '../ui/index.tsx';
 
 let home = '';
 let scope = Effect.runSync(Scope.make());
@@ -214,6 +214,6 @@ it('follows the timed transcript and opens how a series was made', async () => {
   errors.mockRestore();
 }, 15_000);
 
-vi.mock('../../../server/production.ts', () => ({
+vi.mock('../server/services/studio/real/production.ts', () => ({
   production: () => ({ setup: () => Effect.void }),
 }));

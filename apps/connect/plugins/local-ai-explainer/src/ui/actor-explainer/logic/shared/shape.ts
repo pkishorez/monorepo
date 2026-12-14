@@ -1,13 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/std-toolkit/replica';
-import {
-  Plugin,
-  Transport,
-  Files,
-  Account,
-  KeptFile,
-} from '@kestack/connect-plugin/ui';
+import { Plugin, Transport, Files, KeptFile } from '@kestack/connect-plugin/ui';
 import { positions, journal, catalog, setup } from '../../../../actions.ts';
 import { ExplainerPlugin } from '../../../../plugin.ts';
 
@@ -62,13 +56,12 @@ export const PositionsOn = Replica.read('PositionsOn', {
         .orderBy(({ event }) => event.at, 'asc'),
 });
 
-export const Pending = Schema.Struct({
+const Pending = Schema.Struct({
   id: Schema.String,
   lesson: Schema.Int,
   seconds: Schema.NullOr(Schema.Finite),
   done: Schema.NullOr(Schema.Boolean),
 });
-export type Pending = typeof Pending.Type;
 
 const Watching = Schema.Struct({
   id: Schema.String,
@@ -88,7 +81,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const ExplainerShape = Actor.define('Explainer', {
   description:
     'Narrated lesson series made on one Computer. Home shows the lesson to continue and every series with its progress; a series opens as a page of its lessons; a lesson plays in the Watch, which shrinks to a mini player while you browse. Settings, setup and how a series was made sit behind their own pages. A new series is asked for in the chat with the app’s agent.',
-  requires: [ExplainerReplica, Transport, Files, Account],
+  requires: [ExplainerReplica, Transport, Files],
   props: Plugin.One,
   model: {
     kept: Schema.Array(KeptFile),

@@ -1,5 +1,5 @@
 import type { ModelChoice } from '@kestack/connect-plugin/server';
-import type { Request } from '../actions.ts';
+import type { Request } from '../../../../actions.ts';
 
 export interface Chosen {
   readonly id?: string;

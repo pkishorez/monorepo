@@ -5,7 +5,6 @@ export {
   PositionsOn,
   JournalOn,
   ExplainerReplica,
-  Pending,
 } from './shape.ts';
 export {
   seriesOf,

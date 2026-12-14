@@ -14,8 +14,8 @@
           "reason": "The ui/ sends these actions and holds a title to the same limit as the server."
         },
         {
-          "path": "src/fake.ts",
-          "reason": "Fake mode: the ui/ ships its FakeWorld and Stories, so a person can switch to them from About and play every case on a phone."
+          "path": "src/tables.ts",
+          "reason": "The server/'s Journal and Studio services are the places the Explainer table is read and written, so their real/ name it, as does its import of older records in migrations/."
         }
       ]
     }

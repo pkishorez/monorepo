@@ -1,9 +1,9 @@
 import { Effect } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
 import type { FilesService } from '@kestack/connect-plugin/server';
-import type { CatalogItem } from '../actions.ts';
-import { explainerTable, type Stored } from './db/index.ts';
-import { StudioFailed } from './services/studio/contract/index.ts';
+import type { CatalogItem } from '../../../../actions.ts';
+import { explainerTable, type Stored } from '../../../../tables.ts';
+import { StudioFailed } from '../contract/index.ts';
 const { series, responses } = explainerTable.entities;
 const list = 'series';
 const fields = ({ id, lessons, ...item }: CatalogItem) => ({

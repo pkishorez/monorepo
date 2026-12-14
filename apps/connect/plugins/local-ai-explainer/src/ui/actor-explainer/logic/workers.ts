@@ -1,19 +1,9 @@
-import { Cause, Effect, Stream, Schema } from 'effect';
-import { Account, Files, Plugin } from '@kestack/connect-plugin/ui';
+import { Cause, Effect, Stream } from 'effect';
+import { Files, Plugin } from '@kestack/connect-plugin/ui';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { ExplainerPlugin } from '../../../plugin.ts';
-import { Pending, type ExplainerShape } from './shared/index.ts';
+import type { ExplainerShape } from './shared/index.ts';
 import { save } from './commands.ts';
-const read = (key: string) => {
-  if (typeof window === 'undefined') return [];
-  try {
-    return Schema.decodeUnknownSync(Schema.Array(Pending))(
-      JSON.parse(localStorage.getItem(key) ?? '[]'),
-    );
-  } catch {
-    return [];
-  }
-};
 export const workers: WorkersOf<typeof ExplainerShape> = {
   files: {
     run: (self) =>
@@ -26,32 +16,6 @@ export const workers: WorkersOf<typeof ExplainerShape> = {
               self.send({ _tag: 'FilesChanged', files }),
             ),
           );
-      }),
-  },
-  outbox: {
-    run: (self) =>
-      Effect.gen(function* () {
-        const computer = (yield* self.get).props.computer.id;
-        const key = JSON.stringify(['explainer', yield* Account, computer]);
-        const stored = read(key);
-        if (stored.length)
-          yield* self.send({ _tag: 'PendingChanged', items: stored });
-        yield* self.changes.pipe(
-          Stream.map(({ model }) => model.pending),
-          Stream.changes,
-          Stream.runForEach((items) =>
-            Effect.sync(() => {
-              if (typeof window === 'undefined') return;
-              try {
-                if (items.length)
-                  localStorage.setItem(key, JSON.stringify(items));
-                else localStorage.removeItem(key);
-              } catch {
-                return;
-              }
-            }),
-          ),
-        );
       }),
   },
   send: {

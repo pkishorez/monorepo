@@ -1,11 +1,14 @@
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { skill } from '../server/lesson.ts';
-import { clean } from '../server/journal.ts';
+import { skill } from '../real/lesson.ts';
+import { clean } from '../real/clean.ts';
 it('uses the documented director instructions when packaged', () => {
   expect(
     readFileSync(
-      new URL('../../skills/ai-explainer-director/SKILL.md', import.meta.url),
+      new URL(
+        '../../../../../skills/ai-explainer-director/SKILL.md',
+        import.meta.url,
+      ),
       'utf8',
     ).trim(),
   ).toBe(skill.trim());

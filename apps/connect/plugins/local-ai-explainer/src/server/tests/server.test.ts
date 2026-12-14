@@ -11,9 +11,9 @@ import { Effect, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Plugin } from '@kestack/connect-plugin/server';
-import { ExplainerPlugin } from '../plugin.ts';
-import server from '../server/index.ts';
-import { parsePlan } from '../server/lesson.ts';
+import { ExplainerPlugin } from '../../plugin.ts';
+import server from '../index.ts';
+import { parsePlan } from '../services/studio/real/lesson.ts';
 
 const scene = {
   heading: 'Describe a task',
@@ -32,7 +32,7 @@ const request = {
 let renders = 0;
 let setups = 0;
 let failOnce = false;
-vi.mock('../server/production.ts', async (importOriginal) => ({
+vi.mock('../services/studio/real/production.ts', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   production: () => ({
     setup: () =>

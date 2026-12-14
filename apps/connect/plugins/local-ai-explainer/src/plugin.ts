@@ -16,7 +16,7 @@ import {
   setKey,
   watch,
 } from './actions.ts';
-import { explainerTable } from './server/db/index.ts';
+import { explainerTable } from './tables.ts';
 export const ExplainerPlugin = Plugin.define({
   name: 'local-ai-explainer',
   title: 'AI Explainer',

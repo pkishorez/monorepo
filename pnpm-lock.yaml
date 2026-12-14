@@ -1078,9 +1078,6 @@ importers:
       '@kestack/connect-plugin':
         specifier: workspace:*
         version: link:../../kit/plugin
-      '@kestack/devtools-kabuki':
-        specifier: workspace:*
-        version: link:../../../../devtools/kabuki
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../../foundation/kabuki
@@ -1109,6 +1106,9 @@ importers:
       '@kestack/connect':
         specifier: workspace:*
         version: link:../../cli
+      '@kestack/devtools-kabuki':
+        specifier: workspace:*
+        version: link:../../../../devtools/kabuki
       '@kestack/monoverse':
         specifier: workspace:*
         version: link:../../../../devtools/monoverse
@@ -1163,6 +1163,9 @@ importers:
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../../foundation/kabuki
+      '@kestack/rpc-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/rpc-toolkit
       '@kestack/std-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/std-toolkit

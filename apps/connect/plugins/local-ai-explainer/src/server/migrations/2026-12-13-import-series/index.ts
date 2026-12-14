@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Effect, Schema } from 'effect';
 import type { FilesService } from '@kestack/connect-plugin/server';
-import { explainerTable } from '../../db/index.ts';
+import { explainerTable } from '../../../tables.ts';
 import { Series } from './legacy.ts';
 import { previews } from './previews.ts';
 

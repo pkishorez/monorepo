@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { connect, KabukiDevtools } from '@kestack/devtools-kabuki/app';
 import { View } from '@kestack/kabuki/react';
-import { world } from '../src/fake.ts';
+import { world } from '../src/ui/fake.ts';
 import page from '../src/ui/index.tsx';
 import './styles.css';
 

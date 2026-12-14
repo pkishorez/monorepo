@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
-import { world } from '../../../fake.ts';
+import { world } from '../../fake.ts';
 import page from '../../index.tsx';
 
 describe('Explainer stories', () => {

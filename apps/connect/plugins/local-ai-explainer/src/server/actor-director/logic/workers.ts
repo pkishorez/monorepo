@@ -1,5 +1,6 @@
-import { Cause, Duration, Effect } from 'effect';
+import { Cause, Duration, Effect, Schedule, Stream } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
+import { Journal } from '../../services/journal/contract/index.ts';
 import { Studio } from '../../services/studio/contract/index.ts';
 import type { DirectorShape } from './shared/index.ts';
 
@@ -7,12 +8,50 @@ const AGAIN_AFTER = Duration.minutes(1);
 
 const WHY_SHOWN = 160;
 
+const AGAIN = Schedule.min([
+  Schedule.exponential('200 millis'),
+  Schedule.spaced('10 seconds'),
+]);
+
+export const anyTime: WorkersOf<typeof DirectorShape> = {
+  keep: {
+    while: ({ state }) => state._tag !== 'Recovering',
+    run: (self) =>
+      Effect.gen(function* () {
+        const journal = yield* Journal;
+        const { model } = yield* self.get;
+        const kept = new Map(model.entries.map((entry) => [entry.id, entry]));
+        yield* Stream.runForEach(self.changes, ({ model: now }) =>
+          Effect.forEach(
+            now.entries.filter((entry) => kept.get(entry.id) !== entry),
+            (entry) =>
+              Effect.suspend(() =>
+                journal.save(entry, kept.has(entry.id) ? 'update' : 'insert'),
+              ).pipe(
+                Effect.tapError((error) =>
+                  Effect.logWarning(
+                    'A journal entry could not be kept; trying again',
+                    error,
+                  ),
+                ),
+                Effect.retry(AGAIN),
+                Effect.orDie,
+                Effect.andThen(Effect.sync(() => kept.set(entry.id, entry))),
+              ),
+            { discard: true },
+          ),
+        );
+      }),
+  },
+};
+
 export const recovering: WorkersOf<typeof DirectorShape, 'Recovering'> = {
   load: {
     run: (self) =>
       Effect.gen(function* () {
         const rows = yield* (yield* Studio).load;
-        yield* self.send({ _tag: 'Recovered', rows });
+        const entries = yield* (yield* Journal).load;
+        yield* self.send({ _tag: 'Recovered', rows, entries });
       }).pipe(
         Effect.catchCause((cause) =>
           Cause.hasInterruptsOnly(cause)
