@@ -1,11 +1,19 @@
 import { Effect, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page, Router } from '@kestack/kabuki/routing';
-import type { LoaderEntry } from '@kestack/kabuki/routing/types';
+import { Actor, Command } from '@kestack/kabuki';
+import { Navigation } from '@kestack/kabuki/next/routing';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import { Api, HomeData } from './api/index.ts';
-import { titled } from './metadata.ts';
-import { followPageAccounts, readyData } from './shown.ts';
-import { Toasts } from './toasts.ts';
+import {
+  loadFields,
+  loadMessages,
+  loadRules,
+  pageWorkers,
+  readyOf,
+  reloaded,
+  unloaded,
+  type Loading,
+} from './load.ts';
+import { Reloads, Toasts } from './toasts.ts';
 
 const failedAs =
   (id: string, userId: string) =>
@@ -75,18 +83,17 @@ const revokeGrant = Command.make('revokeGrant', {
     }).pipe(failedAs(id, userId)),
 });
 
-export const Home = Page.define({
-  path: '/',
-  render: 'dynamic',
-  loader: HomeData,
-  metadata: (_, data) => titled('Your account')(data),
-  requires: [Api, Toasts],
-  model: Schema.Struct({
+export const Home = Actor.define('Home', {
+  requires: [Api, Toasts, Reloads, Navigation],
+  props: { query: Schema.Struct({}) },
+  model: {
+    ...loadFields(HomeData),
     pending: Schema.Array(Schema.String),
     removed: Schema.Array(Schema.String),
     confirming: Schema.Boolean,
-  }),
-  message: Schema.TaggedUnion({
+  },
+  message: {
+    ...loadMessages(HomeData),
     SignInRevokeChosen: { id: Schema.String },
     SignInRevoked: {
       id: Schema.String,
@@ -107,25 +114,29 @@ export const Home = Page.define({
       userId: Schema.String,
       ids: Schema.Array(Schema.String),
     },
-  }),
+  },
 });
 
 const without = (list: ReadonlyArray<string>, id: string) =>
   list.filter((each) => each !== id);
 
-const showing = (loader: LoaderEntry<typeof HomeData.Type>, userId: string) =>
-  readyData(loader)?.accounts.active === userId;
+const showing = (model: Loading<HomeData>, userId: string) =>
+  readyOf(model)?.accounts.active === userId;
+
+const fresh: InstanceOf<typeof Home>['model'] = {
+  ...unloaded,
+  pending: [],
+  removed: [],
+  confirming: false,
+};
 
 export const HomeLive = Home.build({
-  init: () => ({ model: { pending: [], removed: [], confirming: false } }),
-  workers: {
-    accounts: {
-      run: (self) => followPageAccounts(self),
-    },
-  },
+  init: () => ({ model: fresh }),
+  workers: pageWorkers('home', HomeData),
   on: {
-    SignInRevokeChosen: ({ id }, { model, data: { loader } }) => {
-      const data = readyData(loader);
+    ...loadRules(fresh),
+    SignInRevokeChosen: ({ id }, { model }) => {
+      const data = readyOf(model);
       const signIn = data?.signIns.find((each) => each.id === id);
       const userId = data?.accounts.active;
       if (!signIn || !userId || model.pending.includes(id)) return {};
@@ -139,19 +150,18 @@ export const HomeLive = Home.build({
         }),
       };
     },
-    SignInRevoked: ({ id, userId, current }, { model, data }) =>
-      showing(data.loader, userId)
+    SignInRevoked: ({ id, userId, current }, { model }) =>
+      showing(model, userId)
         ? {
             model: {
-              ...model,
+              ...reloaded(model, current),
               pending: without(model.pending, id),
               removed: [...model.removed, id],
             },
-            command: Router.reload(current ? { anew: true } : {}),
           }
         : { model: { ...model, pending: without(model.pending, id) } },
-    GrantRevokeChosen: ({ id }, { model, data: { loader } }) => {
-      const data = readyData(loader);
+    GrantRevokeChosen: ({ id }, { model }) => {
+      const data = readyOf(model);
       const grant = data?.grants.find((each) => each.id === id);
       const userId = data?.accounts.active;
       if (!grant || !userId || model.pending.includes(id)) return {};
@@ -160,37 +170,35 @@ export const HomeLive = Home.build({
         command: revokeGrant({ id, userId, app: grant.client.name }),
       };
     },
-    GrantRevoked: ({ id, userId }, { model, data }) =>
-      showing(data.loader, userId)
+    GrantRevoked: ({ id, userId }, { model }) =>
+      showing(model, userId)
         ? {
             model: {
-              ...model,
+              ...reloaded(model, false),
               pending: without(model.pending, id),
               removed: [...model.removed, id],
             },
-            command: Router.reload(),
           }
         : { model: { ...model, pending: without(model.pending, id) } },
-    ActionFailed: ({ id, userId, changed }, { model, data }) =>
-      showing(data.loader, userId)
+    ActionFailed: ({ id, userId, changed }, { model }) =>
+      showing(model, userId)
         ? {
             model: {
-              ...model,
+              ...(changed ? reloaded(model, true) : model),
               confirming: false,
               pending: without(model.pending, id),
             },
-            ...(changed ? { command: Router.reload({ anew: true }) } : {}),
           }
         : { model: { ...model, pending: without(model.pending, id) } },
     ConfirmOpened: (_, { model }) => ({
       model: { ...model, confirming: true },
     }),
-    ConfirmClosed: (_, { model, data }) =>
-      model.pending.includes(othersOf(readyData(data.loader)?.accounts.active))
+    ConfirmClosed: (_, { model }) =>
+      model.pending.includes(othersOf(readyOf(model)?.accounts.active))
         ? {}
         : { model: { ...model, confirming: false } },
-    OthersRevokeConfirmed: (_, { model, data: { loader } }) => {
-      const data = readyData(loader);
+    OthersRevokeConfirmed: (_, { model }) => {
+      const data = readyOf(model);
       const userId = data?.accounts.active;
       return !userId || model.pending.includes(othersOf(userId))
         ? {}
@@ -204,16 +212,15 @@ export const HomeLive = Home.build({
             }),
           };
     },
-    OthersRevoked: ({ userId, ids }, { model, data }) =>
-      showing(data.loader, userId)
+    OthersRevoked: ({ userId, ids }, { model }) =>
+      showing(model, userId)
         ? {
             model: {
-              ...model,
+              ...reloaded(model, false),
               confirming: false,
               pending: without(model.pending, othersOf(userId)),
               removed: [...model.removed, ...ids],
             },
-            command: Router.reload(),
           }
         : {
             model: {

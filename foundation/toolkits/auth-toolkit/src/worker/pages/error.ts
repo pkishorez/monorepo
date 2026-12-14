@@ -1,26 +1,29 @@
 import { Schema } from 'effect';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor } from '@kestack/kabuki';
+import { Navigation } from '@kestack/kabuki/next/routing';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import { Api, PageData } from './api/index.ts';
-import { titled } from './metadata.ts';
-import { followPageAccounts } from './shown.ts';
+import {
+  loadFields,
+  loadMessages,
+  loadRules,
+  pageWorkers,
+  unloaded,
+} from './load.ts';
+import { ErrorQuery } from './routes.ts';
+import { Reloads } from './toasts.ts';
 
-export const ErrorPage = Page.define({
-  path: '/error',
-  query: {
-    error: Schema.optionalKey(Schema.String),
-    error_description: Schema.optionalKey(Schema.String),
-    return_to: Schema.optionalKey(Schema.String),
-  },
-  render: 'dynamic',
-  loader: PageData,
-  metadata: (_, data) => titled("Sign-in didn't finish")(data),
-  requires: [Api],
+export const ErrorPage = Actor.define('Error', {
+  requires: [Api, Reloads, Navigation],
+  props: { query: Schema.Struct(ErrorQuery) },
+  model: loadFields(PageData),
+  message: loadMessages(PageData),
 });
 
+const fresh: InstanceOf<typeof ErrorPage>['model'] = unloaded;
+
 export const ErrorPageLive = ErrorPage.build({
-  workers: {
-    accounts: {
-      run: (self) => followPageAccounts(self),
-    },
-  },
+  init: () => ({ model: fresh }),
+  workers: pageWorkers('error', PageData),
+  on: loadRules(fresh),
 });

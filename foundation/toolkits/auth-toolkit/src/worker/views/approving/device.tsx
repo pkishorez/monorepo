@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { View } from '@kestack/kabuki/react';
 import { deviceCodeFailure } from '../../pages/api/index.ts';
 import { approving } from './approving.ts';
-import { DeviceLive, pendingRequest } from '../../pages/index.ts';
+import { DeviceLive, pendingRequest, shownOf } from '../../pages/index.ts';
 import { Button, Notice, Skeleton } from '../shared/ui/index.ts';
 import { AccountPicker, PickerPlaceholder } from './account-picker.tsx';
 import { Frame } from '../shared/frame/frame.tsx';
@@ -102,15 +102,19 @@ function DevicePlaceholder() {
 
 export const DeviceView = View.make(DeviceLive, (self) => {
   const { props, model, send } = self;
-  const { loader } = self.data;
-  const waited = useWaited(loader);
-  if (loader.value._tag !== 'Success')
+  const shown = shownOf(self.model, self.props.query);
+  const waited = useWaited(shown);
+  if (shown._tag !== 'Success')
     return (
-      <Unready result={loader.value}>
+      <Unready
+        result={shown}
+        title="Approve a sign-in"
+        retry={() => self.send({ _tag: 'Retried' })}
+      >
         <DevicePlaceholder />
       </Unready>
     );
-  const { value: data, fetching } = loader.value;
+  const { value: data, fetching } = shown;
   const { brand, lookup } = data;
   const hint = props.query.account;
   const device = <MonitorSmartphone aria-hidden="true" className="size-5" />;
@@ -292,7 +296,7 @@ export const DeviceView = View.make(DeviceLive, (self) => {
   })();
 
   return (
-    <Frame data={data} waited={waited}>
+    <Frame data={data} title="Approve a sign-in" waited={waited}>
       {body}
     </Frame>
   );

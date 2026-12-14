@@ -1,7 +1,7 @@
 import { Check, TriangleAlert } from 'lucide-react';
 import { View } from '@kestack/kabuki/react';
 import { approving } from './approving.ts';
-import { ConsentLive, signInToContinue } from '../../pages/index.ts';
+import { ConsentLive, signInToContinue, shownOf } from '../../pages/index.ts';
 import { ClientMark } from '../shared/frame/client-mark.tsx';
 import { Button, LinkButton, Notice, Skeleton } from '../shared/ui/index.ts';
 import { AccountPicker, PickerPlaceholder } from './account-picker.tsx';
@@ -48,15 +48,19 @@ function ConsentPlaceholder() {
 
 export const ConsentView = View.make(ConsentLive, (self) => {
   const { model, send } = self;
-  const { loader } = self.data;
-  const waited = useWaited(loader);
-  if (loader.value._tag !== 'Success')
+  const shown = shownOf(self.model, self.props.query);
+  const waited = useWaited(shown);
+  if (shown._tag !== 'Success')
     return (
-      <Unready result={loader.value}>
+      <Unready
+        result={shown}
+        title="Allow access"
+        retry={() => self.send({ _tag: 'Retried' })}
+      >
         <ConsentPlaceholder />
       </Unready>
     );
-  const data = loader.value.value;
+  const data = shown.value;
   const { brand, request } = data;
 
   const body = (() => {
@@ -189,7 +193,7 @@ export const ConsentView = View.make(ConsentLive, (self) => {
   })();
 
   return (
-    <Frame data={data} waited={waited}>
+    <Frame data={data} title="Allow access" waited={waited}>
       {body}
     </Frame>
   );

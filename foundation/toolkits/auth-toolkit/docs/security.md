@@ -24,8 +24,19 @@ purpose to a program that is not a page:
 - `/dash/`: better-auth's hosted dashboard.
 
 What the pages read inside the worker (`BrowserReads` in
-`service/browser/browser-api.ts`) and what their Loaders answer never carries
-one either: an Account is its User, and a sign-in is named by its id.
+`service/browser/browser-api.ts`) and what the Pages API answers
+(`service/pages/api.ts`) never carries one either: an Account is its User, and
+a sign-in is named by its id.
+
+The Pages API answers only a GET from the pages' own origin: a request whose
+`Sec-Fetch-Site` is `same-site` or `cross-site` gets a 403, so a sibling app
+under the Shared Cookie Domain cannot read it with the browser's cookie. Every
+answer is `Cache-Control: no-store`, so no browser, CDN or Service Worker keeps
+one Account's data. Where a page sends the browser next (`return_to`, after
+sign-in) is worked out by the API, with `returnDestination`, never by the page.
+The App Shell is the same for everyone and is served `no-cache` with
+`frame-ancestors 'none'`, so no other site frames the consent or device
+pages.
 
 ## Who may call which endpoint
 

@@ -1,10 +1,19 @@
 import { Effect, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page, Router } from '@kestack/kabuki/routing';
-import type { LoaderEntry } from '@kestack/kabuki/routing/types';
+import { Actor, Command } from '@kestack/kabuki';
+import { Navigation, Router } from '@kestack/kabuki/next/routing';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import { Api, DeviceData, deviceCodeFailure, deviceHref } from './api/index.ts';
-import { titled } from './metadata.ts';
-import { followPageAccounts, readyData } from './shown.ts';
+import {
+  loadFields,
+  loadMessages,
+  loadRules,
+  pageWorkers,
+  readyOf,
+  reloaded,
+  unloaded,
+} from './load.ts';
+import { DeviceQuery, routes } from './routes.ts';
+import { Reloads } from './toasts.ts';
 
 const answer = Command.make('answer', {
   args: Schema.Struct({
@@ -77,30 +86,23 @@ const codeOf = (query: {
   readonly user_code?: string;
 }) => (query.code ?? query.user_code ?? '').trim();
 
-export const Device = Page.define({
-  path: '/device',
-  query: {
-    code: Schema.optionalKey(Schema.String),
-    user_code: Schema.optionalKey(Schema.String),
-    account: Schema.optionalKey(Schema.String),
-  },
-  render: 'dynamic',
-  staleTime: 0,
-  loader: DeviceData,
-  metadata: (_, data) => titled('Approve a sign-in')(data),
-  requires: [Api],
-  state: Schema.TaggedUnion({
+export const Device = Actor.define('Device', {
+  requires: [Api, Reloads, Navigation],
+  props: { query: Schema.Struct(DeviceQuery) },
+  state: {
     Asking: { failure: Schema.NullOr(Schema.String) },
     Answering: { code: Schema.String, approve: Schema.Boolean },
     SigningIn: {},
     Done: { code: Schema.String, app: Schema.String, approved: Schema.Boolean },
     Ended: { code: Schema.String, failure: Schema.String },
-  }),
-  model: Schema.Struct({
+  },
+  model: {
+    ...loadFields(DeviceData),
     chosen: Schema.NullOr(Schema.String),
     overrode: Schema.Boolean,
-  }),
-  message: Schema.TaggedUnion({
+  },
+  message: {
+    ...loadMessages(DeviceData),
     CodeEntered: { code: Schema.String },
     Chosen: { userId: Schema.String },
     Overrode: { userId: Schema.String },
@@ -119,8 +121,10 @@ export const Device = Page.define({
     CodeChanged: {},
     SignInAsChosen: { email: Schema.String },
     SignInFailed: { message: Schema.String },
-  }),
+  },
 });
+
+type Model = InstanceOf<typeof Device>['model'];
 
 interface Props {
   readonly query: {
@@ -130,17 +134,13 @@ interface Props {
   };
 }
 
-interface Data {
-  readonly loader: LoaderEntry<DeviceData>;
-}
-
 const answering = (
   props: Props,
-  data: Data,
+  model: Model,
   userId: string,
   approve: boolean,
 ) => {
-  const found = pendingRequest(readyData(data.loader));
+  const found = pendingRequest(readyOf(model));
   const code = codeOf(props.query);
   return found
     ? {
@@ -156,11 +156,8 @@ const answering = (
     : {};
 };
 
-const withCode = (code: string, account: string | undefined) => ({
-  _tag: 'Device' as const,
-  code,
-  ...(account ? { account } : {}),
-});
+const withCode = (code: string, account: string | undefined) =>
+  routes.Device({ code, ...(account ? { account } : {}) });
 
 const entered = (code: string, props: Props) =>
   code.trim()
@@ -177,15 +174,13 @@ const entered = (code: string, props: Props) =>
         },
       };
 
+const fresh: Model = { ...unloaded, chosen: null, overrode: false };
+const asking = { _tag: 'Asking', failure: null } as const;
+
 export const DeviceLive = Device.build({
-  init: () => ({
-    state: { _tag: 'Asking', failure: null },
-    model: { chosen: null, overrode: false },
-  }),
+  init: () => ({ state: asking, model: fresh }),
   workers: {
-    accounts: {
-      run: (self) => followPageAccounts(self),
-    },
+    ...pageWorkers('device', DeviceData),
     restart: {
       while: ({ state, props }) =>
         'code' in state && state.code !== codeOf(props.query),
@@ -193,7 +188,8 @@ export const DeviceLive = Device.build({
     },
   },
   on: {
-    CodeChanged: () => ({ state: { _tag: 'Asking', failure: null } }),
+    ...loadRules(fresh, asking),
+    CodeChanged: () => ({ state: asking }),
   },
   states: {
     Asking: {
@@ -205,12 +201,12 @@ export const DeviceLive = Device.build({
         Overrode: ({ userId }, { model }) => ({
           model: { ...model, chosen: userId, overrode: true },
         }),
-        Approved: ({ userId }, { props, data }) =>
-          answering(props, data, userId, true),
-        Denied: ({ userId }, { props, data }) =>
-          answering(props, data, userId, false),
-        SignInAsChosen: ({ email }, { data }) => {
-          const found = pendingRequest(readyData(data.loader));
+        Approved: ({ userId }, { props, model }) =>
+          answering(props, model, userId, true),
+        Denied: ({ userId }, { props, model }) =>
+          answering(props, model, userId, false),
+        SignInAsChosen: ({ email }, { model }) => {
+          const found = pendingRequest(readyOf(model));
           return found
             ? {
                 state: { _tag: 'SigningIn' },
@@ -231,7 +227,7 @@ export const DeviceLive = Device.build({
           asked === state.code
             ? { state: { _tag: 'Done', code: asked, app, approved } }
             : {},
-        AnswerFailed: ({ asked, code, message }, { state }) =>
+        AnswerFailed: ({ asked, code, message }, { state, model }) =>
           asked !== state.code
             ? {}
             : CODE_IS_OVER.has(code)
@@ -239,7 +235,7 @@ export const DeviceLive = Device.build({
               : {
                   state: { _tag: 'Asking', failure: message },
                   ...(code === 'account_not_signed_in'
-                    ? { command: Router.reload() }
+                    ? { model: reloaded(model, false) }
                     : {}),
                 },
       },

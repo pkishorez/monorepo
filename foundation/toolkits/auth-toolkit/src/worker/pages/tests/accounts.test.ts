@@ -1,11 +1,12 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { router } from '../router.ts';
+import { routes } from '../routes.ts';
 import {
   find,
   harness,
   run,
-  sendRouter,
+  back,
+  push,
   settle,
   shownData,
   twoAccounts,
@@ -43,7 +44,7 @@ describe('an Account Switch in another tab', () => {
         yield* settle;
         expect(activeShown(app, 'Home')).toBe('ada');
         const open = tab.hold('Device');
-        sendRouter(app, { _tag: 'Pushed', route: router.Device() });
+        push(app, routes.Device());
         yield* wait(200);
         tab.server.active = 'grace';
         tab.shown();
@@ -52,23 +53,23 @@ describe('an Account Switch in another tab', () => {
         yield* settle;
         expect(activeShown(app, 'Device')).toBe('grace');
         tab.hold('Home');
-        sendRouter(app, { _tag: 'Went', by: -1 });
+        back(app);
         yield* wait(10);
         expect(activeShown(app, 'Home')).not.toBe('ada');
       }),
     ));
 
-  it('with this tab in view: a copy the Query cache kept for the Account before is never shown', () =>
+  it('with this tab in view: the page before is never shown with the Account before', () =>
     run(
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open('/');
         yield* settle;
-        sendRouter(app, { _tag: 'Pushed', route: router.Device() });
+        push(app, routes.Device());
         yield* settle;
         tab.server.active = 'grace';
         const open = tab.hold('Home');
-        sendRouter(app, { _tag: 'Went', by: -1 });
+        back(app);
         yield* wait(10);
         expect(activeShown(app, 'Home')).not.toBe('ada');
         yield* wait(200);

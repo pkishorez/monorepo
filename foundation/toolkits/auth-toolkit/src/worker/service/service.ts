@@ -20,8 +20,9 @@ import {
   type AuthWorkerConfig,
   type Resolved,
 } from './shared/index.js';
-import { AUTH_API_PATH } from '../../shared/index.js';
-import { servePages, type PagesApp, type PagesContext } from './pages.js';
+import { AUTH_API_PATH, PAGES_API_PATH } from '../../shared/index.js';
+import { pagesApi } from './pages/api.js';
+import { servePages, type PagesApp } from './pages/serve.js';
 import { d1 } from './database/index.js';
 
 export { d1 };
@@ -29,7 +30,7 @@ export { d1 };
 export interface AuthWorker {
   /** The better-auth instance, for server-side calls. */
   auth: Auth<BetterAuthOptions>;
-  /** Serves `/api/auth/*`, the pages, and their assets. */
+  /** Serves `/api/auth/*`, the Pages API, and with built pages the App Shell and its assets. */
   handler: (request: Request) => Promise<Response>;
 }
 
@@ -151,14 +152,14 @@ export const makeAuthWorker = (
     resolved.nativeSchemes.size > 0
       ? nativeSignIn(auth as unknown as NativeAuthApi, resolved)
       : undefined;
-  const pagesContext: PagesContext = {
+  const pagesRead = pagesApi({
     brand: config.brand,
     maxAccounts: resolved.maxAccounts,
     cookieDomain: resolved.domain,
     origin: resolved.origin,
     oauth: resolved.scopes ? { scopes: resolved.scopes } : undefined,
     reads: browser.reads,
-  };
+  });
 
   const handler = async (request: Request) => {
     const { pathname } = new URL(request.url);
@@ -169,8 +170,11 @@ export const makeAuthWorker = (
       (authorizationServer !== undefined &&
         pathname.startsWith(WELL_KNOWN_PATH));
     if (!isAuthPath) {
+      if (pathname.startsWith(`${PAGES_API_PATH}/`)) {
+        return pagesRead(request, pathname.slice(PAGES_API_PATH.length));
+      }
       return pages
-        ? servePages(pages, request, pagesContext)
+        ? servePages(pages, request)
         : new Response('Not found', { status: 404 });
     }
 

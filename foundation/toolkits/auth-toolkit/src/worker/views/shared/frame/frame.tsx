@@ -31,11 +31,13 @@ const bar = 'mx-auto w-full max-w-[688px] px-4 sm:px-6';
 
 export function Frame({
   data,
+  title,
   layout = 'task',
   waited = false,
   children,
 }: {
   data: PageData | null;
+  title: string;
   layout?: 'account' | 'task';
   waited?: boolean;
   children: ReactNode;
@@ -51,6 +53,8 @@ export function Frame({
   );
   return (
     <div className="flex min-h-svh flex-col">
+      <title>{brand ? `${title} · ${brand.name}` : title}</title>
+      {brand?.logo ? <link rel="icon" href={brand.logo} /> : null}
       {brand?.accent ? (
         <style>{`:root{--brand-accent:${safeColor(brand.accent)}}`}</style>
       ) : null}

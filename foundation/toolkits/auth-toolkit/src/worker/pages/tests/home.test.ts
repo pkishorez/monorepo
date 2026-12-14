@@ -78,7 +78,7 @@ describe('a removal that lands after an Account Switch', () => {
         removed();
         yield* settle;
         expect(drawn(app)).toEqual(['grace-here', 'grace-laptop']);
-        expect(model(app)).toEqual({
+        expect(model(app)).toMatchObject({
           pending: [],
           removed: [],
           confirming: false,

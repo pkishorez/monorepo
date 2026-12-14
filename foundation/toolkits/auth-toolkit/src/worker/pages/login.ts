@@ -1,23 +1,23 @@
 import { Effect, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
+import { Navigation } from '@kestack/kabuki/next/routing';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   Api,
   LoginData,
+  oauthQueryOf,
   returnDestination,
-  signedOAuthQuery,
 } from './api/index.ts';
-import { titled } from './metadata.ts';
-import { followPageAccounts, readyData } from './shown.ts';
-
-const query = {
-  search: Page.wholeQuery,
-  return_to: Schema.optionalKey(Schema.String),
-  add_account: Schema.optionalKey(Schema.String),
-  client_id: Schema.optionalKey(Schema.String),
-  error: Schema.optionalKey(Schema.String),
-  error_description: Schema.optionalKey(Schema.String),
-};
+import {
+  loadFields,
+  loadMessages,
+  loadRules,
+  pageWorkers,
+  readyOf,
+  unloaded,
+} from './load.ts';
+import { LoginQuery } from './routes.ts';
+import { Reloads } from './toasts.ts';
 
 const google = Command.make('google', {
   args: Schema.Struct({ returnTo: Schema.String }),
@@ -25,7 +25,7 @@ const google = Command.make('google', {
     Effect.gen(function* () {
       const api = yield* Api;
       const here = yield* api.location;
-      const oauthQuery = signedOAuthQuery(here.search);
+      const oauthQuery = oauthQueryOf(here.search);
       const errorTo = new URL(here.pathname + here.search, here.origin);
       errorTo.searchParams.delete('error');
       errorTo.searchParams.delete('error_description');
@@ -45,35 +45,33 @@ const google = Command.make('google', {
     ),
 });
 
-export const Login = Page.define({
-  path: '/login',
-  query,
-  render: 'dynamic',
-  staleTime: 0,
-  loader: LoginData,
-  metadata: (_, data) => titled('Sign in')(data),
-  requires: [Api],
-  model: Schema.Struct({
+export const Login = Actor.define('Login', {
+  requires: [Api, Reloads, Navigation],
+  props: { query: Schema.Struct(LoginQuery) },
+  model: {
+    ...loadFields(LoginData),
     leaving: Schema.Boolean,
     failure: Schema.NullOr(Schema.String),
-  }),
-  message: Schema.TaggedUnion({
+  },
+  message: {
+    ...loadMessages(LoginData),
     GoogleChosen: {},
     GoogleFailed: { message: Schema.String },
-  }),
+  },
 });
 
+const fresh: InstanceOf<typeof Login>['model'] = {
+  ...unloaded,
+  leaving: false,
+  failure: null,
+};
+
 export const LoginLive = Login.build({
-  init: () => ({
-    model: { leaving: false, failure: null },
-  }),
-  workers: {
-    accounts: {
-      run: (self) => followPageAccounts(self),
-    },
-  },
+  init: () => ({ model: fresh }),
+  workers: pageWorkers('login', LoginData),
   on: {
-    GoogleChosen: (_, { model, props, data }) =>
+    ...loadRules(fresh),
+    GoogleChosen: (_, { model, props }) =>
       model.leaving
         ? {}
         : {
@@ -81,7 +79,7 @@ export const LoginLive = Login.build({
             command: google({
               returnTo: returnDestination(
                 props.query.return_to,
-                readyData(data.loader),
+                readyOf(model),
               ),
             }),
           },

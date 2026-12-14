@@ -25,7 +25,7 @@ lists their schemes.
 
 The code is three files. `alchemy.run.ts` says what is deployed and with which
 settings, `src/worker.ts` hands every path to auth-toolkit, Better Auth under
-`/api/auth` and the login and device pages, and `vite.config.ts` is for local
+`/api/auth` and the pages' JSON under `/pages/api`, and `vite.config.ts` is for local
 development only. A setting goes in the first, and what signing in does goes in
 auth-toolkit.
 
@@ -44,9 +44,12 @@ pnpm -F auth-worker dev
   worktree's branch is added in front.
 - It runs Stage `local`, whose D1 and secret stay in `.alchemy/` on this
   machine, so it needs no Cloudflare account.
-- Nothing is built first: Vite runs the Worker and serves the pages from
-  auth-toolkit's source (`vite.config.ts`), so an edit there reloads. A
-  deploy bundles auth-toolkit's built `worker` door instead.
+- Nothing is built first: Vite runs the Worker and serves the pages' App
+  Shell from auth-toolkit's source (`vite.config.ts`), so an edit there
+  reloads. The pages are a static app that reads the Worker's `/pages/api`;
+  only `/api/*`, `/pages/api/*` and `/.well-known/*` reach the Worker first.
+  A deploy bundles auth-toolkit's built `worker` door instead, which serves
+  the Shell itself.
 - Vite's own CORS is off. It would refuse every origin but localhost, and the
   Worker must answer a preflight itself, as it trusts every app's origin.
 - An app's `pnpm dev:real` checks that it answers and stops if it does not.

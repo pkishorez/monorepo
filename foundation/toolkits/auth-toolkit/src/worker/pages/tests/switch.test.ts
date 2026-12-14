@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import type { Runtime } from '@kestack/kabuki';
 import { describe, expect, it } from 'vitest';
+import type { Loading } from '../load.ts';
 import {
   find,
   harness,
@@ -26,11 +27,7 @@ const root = (app: Runtime) =>
   };
 
 const homeResult = (app: Runtime) =>
-  (
-    find(app, 'Home')?.data as
-      | { readonly loader: { readonly value: { readonly _tag: string } } }
-      | undefined
-  )?.loader.value._tag;
+  (find(app, 'Home')?.model as Loading<unknown> | undefined)?.load._tag;
 
 const choose = (app: Runtime, userId: string) =>
   sendTo(app, 'App', {

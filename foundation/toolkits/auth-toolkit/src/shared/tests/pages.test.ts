@@ -3,8 +3,11 @@ import {
   deviceHref,
   loginHref,
   returnDestination,
+  OAUTH_QUERY,
+  oauthInOneParam,
+  oauthQueryOf,
   signedOAuthQuery,
-} from '../addresses.ts';
+} from '../pages.js';
 
 describe('returnDestination', () => {
   it('keeps a path on this origin', () => {
@@ -103,5 +106,30 @@ describe('signedOAuthQuery', () => {
 
   it('is undefined without a signature', () => {
     expect(signedOAuthQuery('?client_id=c')).toBeUndefined();
+  });
+});
+
+describe('oauthInOneParam', () => {
+  const signed =
+    'client_id=notes&scope=openid+notes%3Aread&state=xyz&ba_param=client_id&ba_param=scope&ba_param=state&sig=abc';
+
+  it('puts the signed params whole in one param, which oauthQueryOf reads back', () => {
+    const moved = oauthInOneParam(`?${signed}&return_to=%2Fdevice`)!;
+    const params = new URLSearchParams(moved);
+    expect(params.get('return_to')).toBe('/device');
+    expect(params.get(OAUTH_QUERY)).toBe(signedOAuthQuery(signed));
+    expect(oauthQueryOf(moved)).toBe(signedOAuthQuery(signed));
+  });
+
+  it('leaves a search with no signed query', () => {
+    expect(oauthInOneParam('?client_id=x')).toBeNull();
+  });
+
+  it('runs from its source alone, as the App Shell runs it', () => {
+    const inline = new Function(
+      'search',
+      `return (${String(oauthInOneParam)})(search)`,
+    ) as (search: string) => string | null;
+    expect(inline(`?${signed}`)).toBe(oauthInOneParam(`?${signed}`));
   });
 });

@@ -1,14 +1,16 @@
-import { Start } from '@kestack/kabuki/start';
-import { apiLive } from './pages/api/index.ts';
-import { router } from './pages/index.ts';
-import { AppView } from './views/app.tsx';
+import type { Layer } from 'effect';
+import { Start } from '@kestack/kabuki/next/start';
+import { apiLive, type Api } from './pages/api/index.ts';
+import type { Reloads, Toasts } from './pages/index.ts';
+import { App } from './views/app.tsx';
 import Document from './views/document.tsx';
 import './views/styles.css';
 
+type ProvidedByTheRoot = Toasts | Reloads;
+
 export default Start.app({
-  router,
-  view: AppView,
+  routed: App,
+  name: 'auth',
   document: Document,
-  layer: apiLive,
-  queryCache: { maxEntries: 0 },
+  layer: apiLive as Layer.Layer<Api | ProvidedByTheRoot>,
 });

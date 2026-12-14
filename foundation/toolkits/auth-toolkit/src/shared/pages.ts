@@ -88,3 +88,25 @@ export const signedOAuthQuery = (search: string) => {
   }
   return signed.toString();
 };
+
+export const OAUTH_QUERY = 'oauth';
+
+export const oauthQueryOf = (search: string) => {
+  const params = new URLSearchParams(search);
+  return signedOAuthQuery(params.get(OAUTH_QUERY) ?? search);
+};
+
+export function oauthInOneParam(search: string): string | null {
+  const params = new URLSearchParams(search);
+  if (!params.has('sig') || !params.has('ba_param')) return null;
+  const names = params.getAll('ba_param');
+  const signed = new URLSearchParams();
+  const rest = new URLSearchParams();
+  params.forEach((value, key) => {
+    if (key === 'sig' || key === 'ba_param' || names.includes(key))
+      signed.append(key, value);
+    else rest.append(key, value);
+  });
+  rest.set('oauth', signed.toString());
+  return `?${rest.toString()}`;
+}

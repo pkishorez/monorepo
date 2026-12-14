@@ -2,7 +2,7 @@ import { CircleHelp, Monitor, SquareTerminal } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
 import type { Grant, SignIn } from '../pages/api/index.ts';
-import { HomeLive, othersOf } from '../pages/index.ts';
+import { HomeLive, othersOf, shownOf } from '../pages/index.ts';
 import {
   Avatar,
   Button,
@@ -216,15 +216,20 @@ const scopeWords = (grant: Grant) => {
 
 export const HomeView = View.make(HomeLive, (self) => {
   const { model, send } = self;
-  const { loader } = self.data;
-  const waited = useWaited(loader);
-  if (loader.value._tag !== 'Success')
+  const read = shownOf(self.model, self.props.query);
+  const waited = useWaited(read);
+  if (read._tag !== 'Success')
     return (
-      <Unready result={loader.value} layout="account">
+      <Unready
+        result={read}
+        title="Your account"
+        retry={() => self.send({ _tag: 'Retried' })}
+        layout="account"
+      >
         <HomePlaceholder />
       </Unready>
     );
-  const data = loader.value.value;
+  const data = read.value;
   const { brand, scopes } = data;
   const active = data.accounts.list.find(
     (account) => account.id === data.accounts.active,
@@ -279,7 +284,7 @@ export const HomeView = View.make(HomeLive, (self) => {
   );
 
   return (
-    <Frame data={data} layout="account" waited={waited}>
+    <Frame data={data} title="Your account" layout="account" waited={waited}>
       <div className="flex flex-col gap-10">
         {active ? (
           <div className="flex items-center gap-4">

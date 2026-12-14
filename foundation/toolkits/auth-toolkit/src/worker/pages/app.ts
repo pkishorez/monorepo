@@ -1,13 +1,7 @@
-import { Effect, Layer, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Navigation, Page, Router } from '@kestack/kabuki/routing';
+import { Effect, Layer, Schema, Stream } from 'effect';
+import { Actor, Command } from '@kestack/kabuki';
 import { Api } from './api/index.ts';
-import { Consent, ConsentLive } from './consent.ts';
-import { Device, DeviceLive } from './device.ts';
-import { ErrorPage, ErrorPageLive } from './error.ts';
-import { Home, HomeLive } from './home.ts';
-import { Login, LoginLive } from './login.ts';
-import { Toasts } from './toasts.ts';
+import { Reloads, Toasts } from './toasts.ts';
 
 const Toast = Schema.Struct({ id: Schema.Number, text: Schema.String });
 
@@ -21,13 +15,6 @@ const switchTo = Command.make('switchTo', {
       yield* (yield* Api).switchTo(userId);
       return { _tag: 'SwitchConfirmed' as const };
     }).pipe(failedAs),
-});
-
-const loadSwitched = Command.make('loadSwitched', {
-  run: () =>
-    Navigation.use((navigation) =>
-      navigation.reload({ anew: true, hold: true }),
-    ).pipe(Effect.as({ _tag: 'SwitchLanded' as const })),
 });
 
 const signOut = Command.make('signOut', {
@@ -61,6 +48,7 @@ const toastMillis = (text: string) =>
 
 const AppModel = Schema.Struct({
   busy: Schema.NullOr(Schema.String),
+  reload: Schema.Number,
   switching: Schema.NullOr(
     Schema.Struct({
       userId: Schema.String,
@@ -74,15 +62,14 @@ const AppModel = Schema.Struct({
   nextToast: Schema.Number,
 });
 
-export const App = Page.define({
-  pages: { Home, Login, Device, Consent, Error: ErrorPage },
+export const App = Actor.define('App', {
   requires: [Api],
   model: AppModel,
   message: Schema.TaggedUnion({
+    PageLanded: { epoch: Schema.Number },
     SwitchChosen: { userId: Schema.String, email: Schema.String },
     SwitchShown: {},
     SwitchConfirmed: {},
-    SwitchLanded: {},
     SwitchDone: {},
     SignOutChosen: { userId: Schema.String, email: Schema.String },
     SignedOutOne: { email: Schema.String },
@@ -102,7 +89,7 @@ const toasted = (model: Model, text: string): Model => ({
   nextToast: model.nextToast + 1,
 });
 
-const anew = () => Router.reload({ anew: true });
+const anew = (model: Model): Model => ({ ...model, reload: model.reload + 1 });
 
 const switched = (model: Model): Model =>
   model.switching
@@ -113,22 +100,24 @@ const switched = (model: Model): Model =>
     : model;
 
 export const AppLive = App.build({
-  pages: {
-    Home: HomeLive,
-    Login: LoginLive,
-    Device: DeviceLive,
-    Consent: ConsentLive,
-    Error: ErrorPageLive,
-  },
   init: () => ({
-    model: { busy: null, switching: null, toasts: [], nextToast: 0 },
+    model: { busy: null, reload: 0, switching: null, toasts: [], nextToast: 0 },
   }),
   provides: {
-    capabilities: [Toasts],
+    capabilities: [Toasts, Reloads],
     layer: (self) =>
-      Layer.succeed(Toasts, {
-        show: (text) => self.send({ _tag: 'Toasted', text }),
-      }),
+      Layer.mergeAll(
+        Layer.succeed(Toasts, {
+          show: (text) => self.send({ _tag: 'Toasted', text }),
+        }),
+        Layer.succeed(Reloads, {
+          asked: self.changes.pipe(
+            Stream.map(({ model }) => model.reload),
+            Stream.changes,
+          ),
+          landed: (epoch) => self.send({ _tag: 'PageLanded', epoch }),
+        }),
+      ),
   },
   workers: {
     showSwitch: {
@@ -197,15 +186,15 @@ export const AppLive = App.build({
       model.switching
         ? {
             model: {
-              ...model,
+              ...anew(model),
               switching: { ...model.switching, step: 'confirmed' },
             },
-            command: loadSwitched(),
           }
         : {},
-    SwitchLanded: (_, { model, at }) => {
+    PageLanded: ({ epoch }, { model, at }) => {
       const shownAt = model.switching?.shownAt ?? null;
-      if (!model.switching) return {};
+      if (model.switching?.step !== 'confirmed' || epoch !== model.reload)
+        return {};
       return shownAt !== null && at < shownAt + SWITCH_MINIMUM
         ? {
             model: {
@@ -224,8 +213,7 @@ export const AppLive = App.build({
             command: signOut({ userId, email }),
           },
     SignedOutOne: ({ email }, { model }) => ({
-      model: toasted({ ...model, busy: null }, `Signed out of ${email}`),
-      command: anew(),
+      model: toasted(anew({ ...model, busy: null }), `Signed out of ${email}`),
     }),
     SignOutAllChosen: (_, { model }) =>
       model.busy !== null
@@ -233,10 +221,9 @@ export const AppLive = App.build({
         : { model: { ...model, busy: 'all' }, command: signOutAll({}) },
     SignedOutAll: (_, { model }) => ({
       model: toasted(
-        { ...model, busy: null },
+        anew({ ...model, busy: null }),
         'Signed out of every account on this browser',
       ),
-      command: anew(),
     }),
     Failed: ({ message }, { model }) => ({
       model: toasted({ ...model, busy: null, switching: null }, message),

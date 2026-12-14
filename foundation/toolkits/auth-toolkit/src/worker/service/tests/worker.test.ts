@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('better-auth', () => ({ betterAuth: mocks.betterAuth }));
 
-import type { PagesContext } from '../pages.js';
 import { authWorker, makeAuthWorker } from '../service.js';
 
 const config = {
@@ -190,75 +189,15 @@ describe('authWorker', () => {
     [undefined, 5],
     [3, 3],
   ] as const)(
-    'uses one Account limit for the plugin and the pages (%s)',
-    async (maxAccounts, expected) => {
-      const { handler } = makeAuthWorker(
-        { ...config, maxAccounts },
-        {
-          assets: {},
-          fetch: async (_request: Request, context: PagesContext) =>
-            Response.json(context),
-        },
-      );
+    'gives the multi-session plugin the Account limit (%s)',
+    (maxAccounts, expected) => {
+      makeAuthWorker({ ...config, maxAccounts });
       const plugin = options().plugins.find(
         (plugin: { id: string }) => plugin.id === 'multi-session',
       );
       expect(plugin.options.maximumSessions).toBe(expected);
-      const page = await handler(new Request('https://auth.example.com/login'));
-      expect(await page.json()).toEqual({
-        brand: { name: 'Example' },
-        maxAccounts: expected,
-        cookieDomain: 'example.com',
-        origin: 'https://auth.example.com',
-        reads: {},
-      });
     },
   );
-
-  it.each([
-    ['theme=dark', 'dark'],
-    ['other=1; theme=light', 'light'],
-    ['theme=sepia', undefined],
-    ['theme=system', undefined],
-  ] as const)(
-    'hands the pages the Theme from the cookie (%s)',
-    async (cookie, theme) => {
-      const { handler } = makeAuthWorker(config, {
-        assets: {},
-        fetch: async (_request: Request, context: PagesContext) =>
-          Response.json(context),
-      });
-      const page = await handler(
-        new Request('https://auth.example.com/', { headers: { cookie } }),
-      );
-      expect(((await page.json()) as { theme?: string }).theme).toBe(theme);
-    },
-  );
-
-  it('gives the pages every Scope in words, OpenID included', async () => {
-    const { handler } = makeAuthWorker(
-      {
-        ...config,
-        oauth: {
-          resources: {
-            'https://mcp.example.com': { 'notes:read': 'Read your notes' },
-            'https://api.example.com': { 'notes:read': 'Read your notes' },
-          },
-        },
-      },
-      {
-        assets: {},
-        fetch: async (_request: Request, context: PagesContext) =>
-          Response.json(context.oauth),
-      },
-    );
-    const page = await handler(new Request('https://auth.example.com/consent'));
-    const { scopes } = (await page.json()) as {
-      scopes: Record<string, string>;
-    };
-    expect(scopes['notes:read']).toBe('Read your notes');
-    expect(scopes.openid).toBeTruthy();
-  });
 
   describe('the User Admission Policy', () => {
     const validate = () => options().user.validateUserInfo;

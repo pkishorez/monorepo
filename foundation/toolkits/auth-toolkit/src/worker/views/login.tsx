@@ -1,7 +1,7 @@
 import { LogIn, UserPlus } from 'lucide-react';
 import { View } from '@kestack/kabuki/react';
 import { returnDestination, signInFailure } from '../pages/api/index.ts';
-import { LoginLive } from '../pages/index.ts';
+import { LoginLive, shownOf } from '../pages/index.ts';
 import {
   LinkButton,
   Notice,
@@ -38,15 +38,19 @@ function LoginPlaceholder() {
 
 export const LoginView = View.make(LoginLive, (self) => {
   const { props, model, send } = self;
-  const { loader } = self.data;
-  const waited = useWaited(loader);
-  if (loader.value._tag !== 'Success')
+  const shown = shownOf(self.model, self.props.query);
+  const waited = useWaited(shown);
+  if (shown._tag !== 'Success')
     return (
-      <Unready result={loader.value}>
+      <Unready
+        result={shown}
+        title="Sign in"
+        retry={() => self.send({ _tag: 'Retried' })}
+      >
         <LoginPlaceholder />
       </Unready>
     );
-  const data = loader.value.value;
+  const data = shown.value;
   const { brand, maxAccounts, continuing } = data;
   const { query } = props;
   const accounts = data.accounts.list.length;
@@ -71,7 +75,7 @@ export const LoginView = View.make(LoginLive, (self) => {
       : 'Use your Google account.';
 
   return (
-    <Frame data={data} waited={waited}>
+    <Frame data={data} title="Sign in" waited={waited}>
       <div className="flex flex-col">
         <TaskHeading
           mark={

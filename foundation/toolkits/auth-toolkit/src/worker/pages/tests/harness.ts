@@ -1,14 +1,19 @@
 import { Effect, Layer } from 'effect';
 import type { Scope } from 'effect';
 import { Runtime } from '@kestack/kabuki';
-import { View } from '@kestack/kabuki/react';
-import { Loading, Page, QueryCache, Router } from '@kestack/kabuki/routing';
-import type { QueryResult } from '@kestack/std-toolkit/replica';
 import type { Instance } from '@kestack/kabuki/types';
-import { Api, ApiError, pagesData, signedOAuthQuery } from '../api/index.ts';
-import type { Account, DeviceRequest, Grant, SignIn } from '../api/index.ts';
-import { AppLive } from '../app.ts';
-import { router } from '../router.ts';
+import { App } from '../../views/app.tsx';
+import { Api, ApiError, oauthQueryOf } from '../api/index.ts';
+import type {
+  Account,
+  DeviceRequest,
+  Grant,
+  PageName,
+  SignIn,
+} from '../api/index.ts';
+import type { Loading } from '../load.ts';
+import { routes } from '../routes.ts';
+import type { Reloads, Toasts } from '../toasts.ts';
 
 export const ada: Account = {
   id: 'ada',
@@ -52,14 +57,25 @@ export const twoAccounts = (): Server => ({
   devices: {},
 });
 
+type Query = Readonly<Record<string, string | undefined>>;
+
+const NAMES: Record<PageName, string> = {
+  home: 'Home',
+  login: 'Login',
+  device: 'Device',
+  consent: 'Consent',
+  error: 'Error',
+};
+
 export const harness = (server: Server) => {
-  const env = pagesData({
-    brand: { name: 'Acme' },
+  const env = {
+    brand: { name: 'Acme', logo: null, accent: null },
     maxAccounts: 5,
     cookieDomain: 'acme.localhost',
     origin: 'http://auth.acme.localhost',
-    reads: undefined as never,
-  });
+    scopes: null,
+    theme: null,
+  };
   const calls: Record<string, number> = {};
   const gates: Record<string, Promise<void>> = {};
   const listeners = new Set<() => void>();
@@ -73,74 +89,70 @@ export const harness = (server: Server) => {
       : null,
     list: [...server.accounts],
   });
-  const loader = <A>(name: string, read: () => A) =>
+  const page = () => ({ ...env, accounts: accounts() });
+  const ready = (data: unknown) => ({ _tag: 'Ready', data });
+
+  const answers: Record<PageName, (query: Query) => unknown> = {
+    home: () => {
+      const data = page();
+      const active = data.accounts.active;
+      return active
+        ? ready({
+            ...data,
+            signIns: [...(server.signIns[active] ?? [])],
+            grants: [...(server.grants[active] ?? [])],
+          })
+        : { _tag: 'Redirect', to: '/login?return_to=%2F' };
+    },
+    login: (query) =>
+      ready({
+        ...page(),
+        continuing: oauthQueryOf(
+          new URLSearchParams(query as Record<string, string>).toString(),
+        )
+          ? 'Notes'
+          : null,
+      }),
+    device: (query) => {
+      const code = query.code ?? query.user_code;
+      const found = code ? server.devices[code] : undefined;
+      return ready({
+        ...page(),
+        lookup: !code
+          ? null
+          : found
+            ? { _tag: 'Found', ...found }
+            : { _tag: 'Failed', code: 'invalid_code', message: 'No such code' },
+      });
+    },
+    consent: (query) => {
+      const signed = oauthQueryOf(
+        new URLSearchParams(query as Record<string, string>).toString(),
+      );
+      return ready({
+        ...page(),
+        request: signed
+          ? {
+              _tag: 'Found',
+              client: { id: 'notes', name: 'Notes', icon: null, uri: null },
+              scopes: [],
+              query: signed,
+            }
+          : { _tag: 'Invalid', message: 'Unsigned.' },
+      });
+    },
+    error: () => ready(page()),
+  };
+
+  const read = (name: PageName, query: Query) =>
     Effect.suspend(() => {
-      calls[name] = (calls[name] ?? 0) + 1;
-      const data = read();
-      return Effect.promise(() => gates[name] ?? Promise.resolve()).pipe(
-        Effect.as(data),
+      const named = NAMES[name];
+      calls[named] = (calls[named] ?? 0) + 1;
+      const answer = answers[name](query);
+      return Effect.promise(() => gates[named] ?? Promise.resolve()).pipe(
+        Effect.as(answer),
       );
     });
-  const page = () => ({ ...env, accounts: accounts() });
-
-  const loaders = router.loaders({
-    Home: () =>
-      Effect.flatMap(
-        loader('Home', () => {
-          const data = page();
-          const active = data.accounts.active;
-          return active
-            ? {
-                ...data,
-                signIns: [...(server.signIns[active] ?? [])],
-                grants: [...(server.grants[active] ?? [])],
-              }
-            : undefined;
-        }),
-        (data) =>
-          data
-            ? Effect.succeed(data)
-            : Effect.fail(Page.redirect(router.Login({ return_to: '/' }))),
-      ),
-    Login: (query) =>
-      loader('Login', () => ({
-        ...page(),
-        continuing: signedOAuthQuery(query.search ?? '') ? 'Notes' : null,
-      })),
-    Device: (query) =>
-      loader('Device', () => {
-        const code = query.code ?? query.user_code;
-        const found = code ? server.devices[code] : undefined;
-        return {
-          ...page(),
-          lookup: !code
-            ? null
-            : found
-              ? { _tag: 'Found' as const, ...found }
-              : {
-                  _tag: 'Failed' as const,
-                  code: 'invalid_code',
-                  message: 'No such code',
-                },
-        };
-      }),
-    Consent: (query) =>
-      loader('Consent', () => {
-        const signed = signedOAuthQuery(query.search ?? '');
-        return {
-          ...page(),
-          request: signed
-            ? {
-                _tag: 'Found' as const,
-                client: { id: 'notes', name: 'Notes', icon: null, uri: null },
-                scopes: [],
-                query: query.search ?? '',
-              }
-            : { _tag: 'Invalid' as const, message: 'Unsigned.' },
-        };
-      }),
-    Error: () => loader('Error', page),
-  });
 
   const changed = (userId: string) =>
     server.active === userId
@@ -156,6 +168,7 @@ export const harness = (server: Server) => {
     Effect.promise(() => held[name] ?? Promise.resolve());
 
   const api = Layer.succeed(Api, {
+    page: read,
     accounts: Effect.sync(() => {
       const { active, list } = accounts();
       return { active, accounts: list };
@@ -239,19 +252,10 @@ export const harness = (server: Server) => {
     },
   });
 
-  const Root = Router.view(
-    router,
-    View.make(AppLive, () => null),
-  );
-  const loading = Layer.mergeAll(
-    Loading.memory(router, loaders),
-    QueryCache.layer({ maxEntries: 0 }),
-  );
-
   const open = (path = '/') =>
-    Runtime.scoped(Root.actor, {
-      input: Root.startAt(path),
-      layer: Layer.mergeAll(loading, api),
+    Runtime.scoped(App.actor, {
+      input: App.startAt(path),
+      layer: api as Layer.Layer<Api | Toasts | Reloads>,
     });
 
   return {
@@ -304,12 +308,8 @@ export const shownData = <D = Record<string, any>>(
   app: Runtime,
   name: string,
 ) => {
-  const result = (
-    find(app, name)?.data as
-      | { readonly loader?: { readonly value: QueryResult<D, unknown> } }
-      | undefined
-  )?.loader?.value;
-  return result?._tag === 'Success' ? result.value : undefined;
+  const load = (find(app, name)?.model as Loading<D> | undefined)?.load;
+  return load?._tag === 'Success' ? load.value : undefined;
 };
 
 export const sendTo = (
@@ -318,7 +318,18 @@ export const sendTo = (
   message: { readonly _tag: string; readonly [field: string]: unknown },
 ) => app.at(find(app, name)!.path)?.send(message);
 
-export const sendRouter = (
-  app: Runtime,
-  message: { readonly _tag: string; readonly [field: string]: unknown },
-) => app.root.send(message);
+const router = (app: Runtime) =>
+  find(app, 'Router')!.model as {
+    readonly entries: ReadonlyArray<{ readonly route: unknown }>;
+    readonly at: number;
+  };
+
+export const push = (app: Runtime, route: Parameters<typeof routes.path>[0]) =>
+  app.root.send({ _tag: 'Pushed', url: routes.path(route), replace: false });
+
+export const back = (app: Runtime) => app.root.send({ _tag: 'Went', by: -1 });
+
+export const routeShown = (app: Runtime) => {
+  const { entries, at } = router(app);
+  return entries[at]?.route;
+};

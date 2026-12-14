@@ -64,12 +64,21 @@ const settings = Effect.gen(function* () {
 
 const main = './src/worker.ts';
 
+const workerPaths = ['/api/*', '/pages/api/*', '/.well-known/*'];
+
 export const AuthWorker = Effect.gen(function* () {
   const stage = yield* Stage;
   return stage === 'local'
     ? yield* Cloudflare.Website.Vite(
         'Worker',
-        Effect.map(Effect.orDie(settings), (props) => ({ ...props, main })),
+        Effect.map(Effect.orDie(settings), (props) => ({
+          ...props,
+          main,
+          assets: {
+            notFoundHandling: 'single-page-application' as const,
+            runWorkerFirst: workerPaths,
+          },
+        })),
       )
     : yield* Cloudflare.Worker(
         'Worker',
