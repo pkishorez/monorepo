@@ -23,10 +23,10 @@ describe('routes', () => {
     );
   });
 
-  it('drops a query field no Route reads, as a redirect', () => {
+  it('keeps a query field no Route reads, as written', () => {
     const read = routes.read('/self-test?auto=1&other=x');
-    expect(read._tag === 'Redirect' && routes.path(read.to)).toBe(
-      '/self-test?auto=1',
+    expect(read._tag === 'Found' && read.path).toBe(
+      '/self-test?auto=1&other=x',
     );
   });
 
