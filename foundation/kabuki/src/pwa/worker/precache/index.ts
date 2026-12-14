@@ -8,11 +8,10 @@ export {
 export {
   deleteOtherPrecaches,
   installPrecache,
-  installShell,
   matchPrecache,
   precachedUrls,
   servePrecached,
-  SHELL_URL,
+  shellOf,
 } from './precache.ts';
 export {
   attempt,

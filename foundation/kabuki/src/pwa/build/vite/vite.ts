@@ -13,6 +13,8 @@ import { devPlugin, type WorkerHalves, workerScript } from './worker/index.ts';
 export interface PwaExtras {
   /** The worker halves of the plugins the app at `root` depends on, started after `plugins`; none by default. */
   readonly workerPlugins?: WorkerHalves;
+  /** Told the Build ID once the client is built: Start writes it into the Pages manifest. */
+  readonly built?: (buildId: string) => void;
 }
 
 const none: WorkerHalves = () => [];
@@ -21,8 +23,9 @@ const none: WorkerHalves = () => [];
  * Turns a Kabuki Start app into a PWA: its manifest, and its worker, written
  * beside the client's files once Start has built both sides.
  *
- * The worker asks Start for its App Shell when it installs, and answers every
- * page with it, so the app opens without the network. Invalid options throw
+ * The worker precaches the assets and the App Shell, `/_shell.html`, when the
+ * build wrote one, and answers every page with it, so the app opens without
+ * the network. Invalid options throw
  * here, at config time.
  */
 export const pwa = (options: PwaOptions, extras: PwaExtras = {}): Plugin[] => {
@@ -43,7 +46,7 @@ export const pwa = (options: PwaOptions, extras: PwaExtras = {}): Plugin[] => {
         });
   return [
     clientModulePlugin(config, state),
-    buildPlugin(config, state, script),
+    buildPlugin(config, state, script, extras.built),
     devPlugin(config, halves),
   ];
 };

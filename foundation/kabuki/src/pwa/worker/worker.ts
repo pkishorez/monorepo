@@ -20,7 +20,6 @@ import {
   dropPages,
   GlobalScope,
   installPrecache,
-  installShell,
   KeepAlive,
   keptPages,
   type ServiceWorkerGlobal,
@@ -56,7 +55,6 @@ const onInstall = (
     const scope = yield* GlobalScope;
     const firstInstall = !scope.hasActiveWorker();
     yield* installPrecache(build);
-    yield* installShell(build.buildId);
     if (firstInstall) yield* attempt(() => scope.skipWaiting());
   });
 

@@ -9,9 +9,12 @@ interface Preset {
 
 const DAY_SECONDS = 24 * 60 * 60;
 
-const DATA: StrategyRule = {
-  match: { origin: 'same-origin', pathPrefix: '/_kabuki/data/' },
-  strategy: 'cache-first',
+const STATIC_DATA_SWR: StrategyRule = {
+  match: {
+    origin: 'same-origin',
+    pattern: '^[^?#]*/_data/[^?#]+\\.json(?:[?#]|$)',
+  },
+  strategy: 'stale-while-revalidate',
   cacheName: 'data',
   maxEntries: 500,
 };
@@ -19,7 +22,7 @@ const DATA: StrategyRule = {
 export const PRESETS: Record<PresetName, Preset> = {
   app: {
     strategies: [
-      DATA,
+      STATIC_DATA_SWR,
       {
         match: { origin: 'same-origin', destination: ['image'] },
         strategy: 'cache-first',
@@ -31,7 +34,7 @@ export const PRESETS: Record<PresetName, Preset> = {
   },
   content: {
     strategies: [
-      DATA,
+      STATIC_DATA_SWR,
       {
         match: { origin: 'same-origin', destination: ['image'] },
         strategy: 'stale-while-revalidate',

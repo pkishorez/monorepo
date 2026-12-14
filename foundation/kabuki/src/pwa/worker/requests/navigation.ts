@@ -4,11 +4,11 @@ import {
   fetchNetwork,
   type GlobalScope,
   matchPrecache,
-  SHELL_URL,
+  shellOf,
 } from '../precache/index.ts';
 
 const isStartAddress = (pathname: string): boolean =>
-  pathname.startsWith('/_kabuki/');
+  pathname.includes('/_kabuki/') || pathname.includes('/_data/');
 const isFileName = (pathname: string): boolean => /\.[^/]+$/.test(pathname);
 const isPage = (pathname: string): boolean =>
   !isStartAddress(pathname) && !isFileName(pathname);
@@ -32,11 +32,14 @@ export const isHandledNavigation = (
 export const handleNavigation = (
   info: WorkerBuildInfo,
   request: Request,
-): Effect.Effect<Response, Error, GlobalScope> =>
-  Effect.flatMap(
-    matchPrecache(info.buildId, SHELL_URL),
+): Effect.Effect<Response, Error, GlobalScope> => {
+  const shell = shellOf(info);
+  if (shell === null) return fetchNetwork(request);
+  return Effect.flatMap(
+    matchPrecache(info.buildId, shell),
     Option.match({
       onNone: () => fetchNetwork(request),
       onSome: Effect.succeed,
     }),
   );
+};

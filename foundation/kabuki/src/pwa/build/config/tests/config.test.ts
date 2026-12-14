@@ -68,8 +68,11 @@ describe('resolvePwaConfig', () => {
       'images',
     ]);
     expect(config.strategies[0]).toEqual({
-      match: { origin: 'same-origin', pathPrefix: '/_kabuki/data/' },
-      strategy: 'cache-first',
+      match: {
+        origin: 'same-origin',
+        pattern: '^[^?#]*/_data/[^?#]+\\.json(?:[?#]|$)',
+      },
+      strategy: 'stale-while-revalidate',
       cacheName: 'data',
       maxEntries: 500,
     });

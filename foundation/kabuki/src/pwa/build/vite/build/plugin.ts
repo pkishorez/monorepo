@@ -12,7 +12,12 @@ import {
   workerConfigOf,
 } from '../../index.ts';
 import { bundleFiles, overlay, readTree } from './files.ts';
-import { type Selection, selectAssets } from './precache.ts';
+import {
+  normalizeBase,
+  revisionOf,
+  type Selection,
+  selectAssets,
+} from './precache.ts';
 
 export interface BuildState {
   assets: Selection | null;
@@ -77,10 +82,35 @@ export type WorkerScript = (
   } | null,
 ) => Promise<string>;
 
+const SHELL_FILE = '_shell.html';
+
+const withShell = async (
+  assets: Selection,
+  outDir: string,
+  base: string,
+): Promise<Selection> => {
+  const bytes = await readFile(join(outDir, SHELL_FILE)).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    },
+  );
+  if (bytes === null) return assets;
+  const url = `${normalizeBase(base)}${SHELL_FILE}`;
+  return {
+    entries: [
+      ...assets.entries.filter((entry) => entry.url !== url),
+      { url, revision: revisionOf(bytes) },
+    ],
+    bytes: assets.bytes + bytes.byteLength,
+  };
+};
+
 export const buildPlugin = (
   config: ResolvedPwaConfig,
   state: BuildState,
   workerScript: WorkerScript,
+  built: (buildId: BuildId) => void = () => {},
 ): Plugin => {
   let vite: ResolvedConfig;
 
@@ -92,6 +122,8 @@ export const buildPlugin = (
     const client = builder.environments['client'];
     if (!client) throw new Error('kabuki/pwa: no client environment');
     const outDir = resolve(client.config.root, client.config.build.outDir);
+    if (state.assets)
+      state.assets = await withShell(state.assets, outDir, client.config.base);
     const script = await workerScript(
       config.enabled
         ? {
@@ -168,6 +200,7 @@ export const buildPlugin = (
         precache: assets.entries,
         config: workerConfigOf(config),
       });
+      built(state.buildId);
     },
     buildApp: { order: 'post', handler: writeWorker },
   };

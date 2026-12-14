@@ -19,22 +19,14 @@ import { startServiceWorker } from '../worker.ts';
 const BUILD = BuildId.make('b2');
 const PRECACHE = precacheCacheName(BUILD);
 
-const PAGES = {
-  build: 'k1',
-  shell: '/_kabuki/shell',
-  pages: [
-    { name: 'Home', path: '/', params: false, render: 'static' },
-    { name: 'Post', path: '/blog/:slug', params: true, render: 'static' },
-    { name: 'Feed', path: '/feed', params: false, render: 'dynamic' },
-    { name: 'Inbox', path: '/inbox', params: false, render: 'client' },
-  ],
-};
-
 const build = (
   options: Omit<typeof PwaOptions.Type, 'name'> = {},
 ): WorkerBuildInfo => ({
   buildId: BUILD,
-  precache: [{ url: '/assets/app.js', revision: 'a1' }],
+  precache: [
+    { url: '/assets/app.js', revision: 'a1' },
+    { url: '/_shell.html', revision: 's1' },
+  ],
   config: workerConfigOf(
     resolvePwaConfig({ name: 'App', preset: 'app', ...options }),
   ),
@@ -54,23 +46,11 @@ const start = (
 const withPrecache = (fake: ReturnType<typeof makeFakeGlobal>) =>
   fake.caches.seed(PRECACHE, {
     '/assets/app.js': 'app-js',
-    '/_kabuki/shell': 'shell',
+    '/_shell.html': 'shell',
   });
 
-const drawn = (request: Request, drawnBy: string) =>
-  new URL(request.url).pathname === '/_kabuki/pages'
-    ? Response.json(PAGES)
-    : new Response(`body:${new URL(request.url).pathname} ${drawnBy}`);
-
-const startNetwork = (request: Request) => drawn(request, PAGES.build);
-
-const staleAt = (path: string, stale: number) => {
-  let asked = 0;
-  return (request: Request) =>
-    new URL(request.url).pathname === path && asked++ < stale
-      ? drawn(request, 'k0')
-      : startNetwork(request);
-};
+const startNetwork = (request: Request) =>
+  new Response(`body:${new URL(request.url).pathname}`);
 
 const navigate = (fake: ReturnType<typeof makeFakeGlobal>, path: string) =>
   text(fake.fetchEvent(path, { mode: 'navigate' }));
@@ -150,88 +130,19 @@ describe('install', () => {
     fake.setNetwork(startNetwork);
     await settle(fake.dispatch('install'));
     expect(fake.caches.urls(PRECACHE).sort()).toEqual([
-      '/_kabuki/shell',
+      '/_shell.html',
       '/assets/app.js',
     ]);
     expect(fake.requests.every((r) => r.init?.cache === 'reload')).toBe(true);
     expect(fake.calls.skipWaiting).toBe(1);
   });
 
-  it("asks once more, past every cache, for an App Shell an older deploy drew, and saves Start's own", async () => {
+  it('keeps what this Build ID already saved', async () => {
     const fake = start();
-    fake.setNetwork(staleAt('/_kabuki/shell', 1));
-    await settle(fake.dispatch('install'));
-    const saved = await (
-      await fake.caches.open(PRECACHE)
-    ).match('/_kabuki/shell');
-    expect(await saved?.text()).toBe('body:/_kabuki/shell k1');
-    const asked = fake.requests.filter((r) => r.url === '/_kabuki/shell');
-    expect(asked.map((r) => r.init?.cache)).toEqual(['reload', 'no-store']);
-  });
-
-  it('replaces an App Shell the last install of this Build ID saved from an older deploy', async () => {
-    const fake = start();
-    fake.caches.seed(PRECACHE, { '/_kabuki/shell': 'body:/_kabuki/shell k0' });
+    fake.caches.seed(PRECACHE, { '/_shell.html': 'shell' });
     fake.setNetwork(startNetwork);
     await settle(fake.dispatch('install'));
-    const saved = await (
-      await fake.caches.open(PRECACHE)
-    ).match('/_kabuki/shell');
-    expect(await saved?.text()).toBe('body:/_kabuki/shell k1');
-  });
-
-  it('keeps an App Shell this deploy already drew', async () => {
-    const fake = start();
-    fake.caches.seed(PRECACHE, { '/_kabuki/shell': 'body:/_kabuki/shell k1' });
-    fake.setNetwork(startNetwork);
-    await settle(fake.dispatch('install'));
-    expect(fake.requests.filter((r) => r.url === '/_kabuki/shell')).toEqual([]);
-  });
-
-  it("fails install, deleting it, when the App Shell is still an older deploy's", async () => {
-    const fake = start();
-    fake.caches.seed(PRECACHE, { '/_kabuki/shell': 'body:/_kabuki/shell k0' });
-    fake.setNetwork(staleAt('/_kabuki/shell', 2));
-    const event = fake.dispatch('install');
-    await expect(Promise.all(event.lifetimes)).rejects.toThrow(
-      '/_kabuki/shell',
-    );
-    expect(fake.calls.skipWaiting).toBe(0);
-    expect(fake.caches.urls(PRECACHE)).not.toContain('/_kabuki/shell');
-  });
-
-  it('installs with the assets alone when Start answers no Pages, or not as Start does', async () => {
-    for (const answer of [
-      new Response('', { status: 404 }),
-      Response.json({ hello: 'world' }),
-    ]) {
-      const fake = start();
-      fake.setNetwork((request) =>
-        request.url.endsWith('/_kabuki/pages')
-          ? answer.clone()
-          : new Response('ok'),
-      );
-      await settle(fake.dispatch('install'));
-      expect(fake.caches.urls(PRECACHE)).toEqual(['/assets/app.js']);
-      expect(fake.calls.skipWaiting).toBe(1);
-    }
-  });
-
-  it('fails install when Start cannot be reached or its server fails, to try again', async () => {
-    for (const answer of [
-      offline,
-      () => Promise.resolve(new Response('', { status: 503 })),
-    ]) {
-      const fake = start();
-      fake.setNetwork((request) =>
-        request.url.endsWith('/_kabuki/pages')
-          ? answer()
-          : startNetwork(request),
-      );
-      const event = fake.dispatch('install');
-      await expect(Promise.all(event.lifetimes)).rejects.toThrow();
-      expect(fake.calls.skipWaiting).toBe(0);
-    }
+    expect(fake.requests.map((r) => r.url)).toEqual(['/assets/app.js']);
   });
 
   it('waits for SKIP_WAITING when an older version is active', async () => {
@@ -242,7 +153,7 @@ describe('install', () => {
   });
 
   it('fails install when an asset or the App Shell fails to download', async () => {
-    for (const failing of ['/assets/app.js', '/_kabuki/shell']) {
+    for (const failing of ['/assets/app.js', '/_shell.html']) {
       const fake = start();
       fake.setNetwork((request) =>
         request.url.endsWith(failing)
@@ -371,6 +282,9 @@ describe('navigation', () => {
     fake.caches.seed(PRECACHE, { '/assets/app.js': 'app-js' });
     fake.setNetwork(() => new Response('drawn'));
     expect(await navigate(fake, '/inbox')).toBe('drawn');
+    const bare = start({ ...build(), precache: [] });
+    bare.setNetwork(() => new Response('drawn'));
+    expect(await navigate(bare, '/inbox')).toBe('drawn');
   });
 
   it('answers with a network error when nothing is available', async () => {
@@ -385,8 +299,9 @@ describe('navigation', () => {
     for (const path of [
       '/og.png',
       '/files/report.pdf',
-      '/_kabuki/pages',
-      '/_kabuki/shell',
+      '/_kabuki/pages.json',
+      '/_shell.html',
+      '/_data/blog.json',
       '/admin/x',
     ])
       expect(
@@ -412,16 +327,21 @@ describe('Runtime Cache', () => {
     expect(fake.requests).toHaveLength(1);
   });
 
-  it('keeps the Static Data, each static place’s answer as Start’s build kept it, and asks once', async () => {
-    const fake = start();
-    counter(fake);
-    const path = '/_kabuki/data/k1/Blog.Post/hello.json';
-    const first = fake.fetchEvent(path);
-    expect(await text(first)).toBe('v1');
-    await settle(first);
-    fake.setNetwork(offline);
-    expect(await text(fake.fetchEvent(path))).toBe('v1');
-    expect(fake.caches.urls(DATA)).toEqual([path]);
+  it('answers Static Data from the cache at once and refreshes it behind, offline too, under a base too', async () => {
+    for (const path of ['/_data/blog/hello.json', '/app/_data/index.json']) {
+      const fake = start();
+      counter(fake);
+      const first = fake.fetchEvent(path);
+      expect(await text(first)).toBe('v1');
+      await settle(first);
+      const second = fake.fetchEvent(path);
+      expect(await text(second)).toBe('v1');
+      await settle(second);
+      expect(await text(fake.fetchEvent(path))).toBe('v2');
+      fake.setNetwork(offline);
+      expect(await text(fake.fetchEvent(path))).toBe('v2');
+      expect(fake.caches.urls(DATA)).toEqual([path]);
+    }
   });
 
   it('matches preset rules by destination', async () => {

@@ -1,4 +1,4 @@
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Option } from 'effect';
 import {
   type BuildId,
   isPrecacheCacheName,
@@ -36,65 +36,6 @@ const withoutRedirect = (response: Response): Response =>
         headers: response.headers,
       })
     : response;
-
-const downloadPage = (
-  cache: Cache,
-  url: string,
-  build: string | undefined,
-): Effect.Effect<void, Error, GlobalScope> =>
-  Effect.gen(function* () {
-    const held = yield* attempt(() => cache.match(url));
-    if (held !== undefined && (yield* isDrawnBy(held, build))) return;
-    const first = yield* drawnBy(url, { cache: 'reload' }, build);
-    const page = Option.isSome(first)
-      ? first
-      : yield* drawnBy(
-          url,
-          { cache: 'no-store', headers: { 'cache-control': 'no-cache' } },
-          build,
-        );
-    if (Option.isNone(page)) {
-      yield* attempt(() => cache.delete(url));
-      return yield* Effect.fail(
-        new Error(`Precache download failed: ${url} is another build's page`),
-      );
-    }
-    yield* attempt(() => cache.put(url, page.value));
-  });
-
-const drawnBy = (
-  url: string,
-  init: RequestInit,
-  build: string | undefined,
-): Effect.Effect<Option.Option<Response>, Error, GlobalScope> =>
-  Effect.gen(function* () {
-    const response = yield* fetchNetwork(url, init);
-    if (!response.ok) {
-      return yield* Effect.fail(
-        new Error(`Precache download failed: ${url} (${response.status})`),
-      );
-    }
-    const body = yield* attempt(() => response.text());
-    if (build !== undefined && !body.includes(build)) return Option.none();
-    return Option.some(
-      new Response(body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-      }),
-    );
-  });
-
-const isDrawnBy = (
-  page: Response,
-  build: string | undefined,
-): Effect.Effect<boolean, Error> =>
-  build === undefined
-    ? Effect.succeed(true)
-    : Effect.map(
-        attempt(() => page.text()),
-        (body) => body.includes(build),
-      );
 
 export const installPrecache = (
   info: WorkerBuildInfo,
@@ -147,37 +88,7 @@ export const deleteOtherPrecaches = (
     (name) => isPrecacheCacheName(name) && name !== precacheCacheName(buildId),
   );
 
-const PAGES_URL = '/_kabuki/pages';
-export const SHELL_URL = '/_kabuki/shell';
+const SHELL_FILE = '/_shell.html';
 
-const Pages = Schema.Struct({
-  build: Schema.optional(Schema.String),
-  shell: Schema.Literal(SHELL_URL),
-});
-
-const decode = Schema.decodeUnknownOption(Pages);
-
-export const installShell = (
-  buildId: BuildId,
-): Effect.Effect<void, Error, GlobalScope> =>
-  Effect.gen(function* () {
-    const scope = yield* GlobalScope;
-    const response = yield* fetchNetwork(PAGES_URL, { cache: 'reload' });
-    if (response.status >= 500) {
-      return yield* Effect.fail(
-        new Error(`Install failed: ${PAGES_URL} (${response.status})`),
-      );
-    }
-    if (!response.ok) return;
-    const body = yield* attempt(() => response.text());
-    const pages = Option.liftThrowable(JSON.parse)(body).pipe(
-      Option.flatMap(decode),
-    );
-    if (Option.isNone(pages)) return;
-    const cache = yield* openCache(precacheCacheName(buildId));
-    yield* downloadPage(
-      cache,
-      new URL(SHELL_URL, scope.origin).href,
-      pages.value.build,
-    );
-  });
+export const shellOf = (info: WorkerBuildInfo): string | null =>
+  info.precache.find((entry) => entry.url.endsWith(SHELL_FILE))?.url ?? null;

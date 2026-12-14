@@ -26,7 +26,13 @@ const isHtml = (path: string): boolean => extensionOf(path) === '.html';
 
 const isSourceMap = (path: string): boolean => extensionOf(path) === '.map';
 
-const revisionOf = (bytes: Uint8Array): string =>
+const isStartFile = (path: string): boolean =>
+  path.startsWith('_data/') ||
+  path.startsWith('_kabuki/') ||
+  path === 'sitemap.xml' ||
+  path === 'robots.txt';
+
+export const revisionOf = (bytes: Uint8Array): string =>
   createHash('sha256').update(bytes).digest('hex').slice(0, 16);
 
 export const normalizeBase = (base: string): string => {
@@ -87,6 +93,7 @@ export const selectAssets = (
   const picked = files.filter(
     (file) =>
       !isHtml(file.path) &&
+      !isStartFile(file.path) &&
       !matches(options.exclude, file.path) &&
       (matches(options.include, file.path) ||
         iconPaths.has(file.path) ||
