@@ -92,6 +92,26 @@
           "reason": "The Vite plugin builds for a platform and the server runs on it, so both read what a platform says."
         }
       ]
+    },
+    "src/next/start": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/next/start/app",
+          "reason": "What Start.app made, its Document and the client assets it links are read by the renderer that draws pages and by the build that writes them."
+        },
+        {
+          "path": "src/next/start/render",
+          "reason": "The build and the dev server draw pages, Static Data and the Shell with the same renderer the CDN Worker runs."
+        }
+      ],
+      "exceptions": [
+        {
+          "from": "src/next/start/",
+          "to": "src/{next/routing,pwa}/**",
+          "reason": "Start draws the Routes it is given and owns the PWA. Until wave 5 moves routing to src/routing, next/routing has no index file beside public.ts and types.ts; and the Vite half must never load a .tsx file, so it reads pwa/vite.ts and pwa/build while the app reads pwa/public.ts."
+        }
+      ]
     }
   }
 }
