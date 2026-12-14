@@ -102,10 +102,12 @@ Step is only a drawing.
 
 `Router.useRouter()` reads the Router from any component drawn inside the
 app: the Route, the move that brought it, whether a page's data is still
-coming, and the moves themselves. The shop's bar is drawn with it.
+coming, the page's Metadata, whether Back and Forward stay in the app, and
+the moves themselves. The shop's bar is drawn with it: its title is the
+product's name once the product's data has come.
 
 ```tsx
-const { route, navigating, href, back, forward } =
+const { route, metadata, href, back, canGoBack } =
   Router.useRouter<typeof routes>();
 ```
 

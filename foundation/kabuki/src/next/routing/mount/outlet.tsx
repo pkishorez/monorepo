@@ -9,7 +9,7 @@ import type {
 } from 'react';
 import type { AnyActor, LiveInstance } from '../../../core/index.ts';
 import { useLive } from '../../../react/index.ts';
-import type { RouteOf, Routes } from '../route/index.ts';
+import type { Metadata, RouteOf, Routes } from '../route/index.ts';
 import { attempt, register, saveScroll } from '../router/index.ts';
 import type {
   AnyRoute,
@@ -20,6 +20,7 @@ import type {
   RouterModel,
   readerOf,
 } from '../router/index.ts';
+import { metadataAt } from './effects.ts';
 
 /** What a Route's error View is handed: what failed, and how to try again. */
 export interface ErrorProps {
@@ -235,7 +236,13 @@ export interface RouterState<R = Routes<any>> {
   readonly notFound: string | null;
   /** Whether the current Route's Static Data is still loading. */
   readonly navigating: boolean;
+  /** The current Route's Metadata, root to leaf, worked out from its Static Data once it has arrived: what the head shows. */
+  readonly metadata: Metadata;
   readonly move: Move;
+  /** Whether `back()` stays in the app: an entry the Router made is before this one. */
+  readonly canGoBack: boolean;
+  /** Whether `forward()` stays in the app: an entry the Router made is after this one. */
+  readonly canGoForward: boolean;
   push(to: RouteIn<R>, options?: MoveOptions): void;
   replace(to: RouteIn<R>, options?: MoveOptions): void;
   back(): void;
@@ -256,7 +263,10 @@ export const useRouter = <R = Routes<any>,>(): RouterState<R> => {
     route: entry.route as RouteIn<R> | null,
     notFound: entry.notFound,
     navigating: frame.reader.missing(model).length > 0,
+    metadata: metadataAt(frame.routes, model),
     move: model.move,
+    canGoBack: model.at > 0,
+    canGoForward: model.at < model.entries.length - 1,
     ...moverOf(frame),
     href: (to, options = {}) => frame.routes.path(to as never, options),
   };

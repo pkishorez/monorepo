@@ -31,24 +31,39 @@ const written = (route: ShopRoute | null) => {
 };
 
 function Bar() {
-  const { route, notFound, navigating, href, back, forward } =
-    Router.useRouter<typeof routes>();
-  const { title } = routes.metadata(route, () => undefined);
+  const {
+    route,
+    notFound,
+    navigating,
+    metadata,
+    href,
+    back,
+    forward,
+    canGoBack,
+    canGoForward,
+  } = Router.useRouter<typeof routes>();
   return (
     <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
-      <Button size="icon" variant="ghost" aria-label="Back" onClick={back}>
+      <Button
+        size="icon"
+        variant="ghost"
+        aria-label="Back"
+        disabled={!canGoBack}
+        onClick={back}
+      >
         <ArrowLeftIcon />
       </Button>
       <Button
         size="icon"
         variant="ghost"
         aria-label="Forward"
+        disabled={!canGoForward}
         onClick={forward}
       >
         <ArrowRightIcon />
       </Button>
       <p className="ml-1 flex min-w-0 flex-1 items-center gap-2 rounded-md bg-muted px-2.5 py-1 text-xs">
-        <span className="truncate font-medium">{title}</span>
+        <span className="truncate font-medium">{metadata.title}</span>
         <span className="truncate font-mono text-muted-foreground">
           {route ? href(route) : notFound}
         </span>

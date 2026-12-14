@@ -89,7 +89,12 @@ export const SettingsLive = Actor.define('SettingsPage', {
 const Status = () => {
   const router = Router.useRouter<typeof routes>();
   return (
-    <output data-navigating={router.navigating}>
+    <output
+      data-navigating={router.navigating}
+      data-back={router.canGoBack}
+      data-forward={router.canGoForward}
+      data-title={router.metadata.title}
+    >
       {router.route?._tag ?? `lost ${router.notFound}`} {router.move.kind}
     </output>
   );

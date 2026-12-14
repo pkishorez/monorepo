@@ -13,12 +13,12 @@ const readyIn = (model: RouterModel) => (url: string) => {
   return loaded?._tag === 'Ready' ? loaded.value : undefined;
 };
 
+export const metadataAt = (routes: Routes<any>, model: RouterModel) =>
+  routes.metadata(current(model).route as never, readyIn(model));
+
 export const useHead = (routes: Routes<any>, model: RouterModel): void => {
   const live = useLive();
-  const metadata = routes.metadata(
-    current(model).route as never,
-    readyIn(model),
-  );
+  const metadata = metadataAt(routes, model);
   const tags = tagsOf(metadata);
   const written = JSON.stringify([metadata.title, tags]);
   useEffect(() => {

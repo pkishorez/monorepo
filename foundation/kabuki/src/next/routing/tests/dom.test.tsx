@@ -104,12 +104,18 @@ describe('a mounted app', () => {
     app.data.release('/_data/blog.json');
     await app.settle(() => app.text().includes('loading post'));
     expect(app.text()).toContain('blog of 2');
+    expect(
+      app.container.querySelector('output')!.getAttribute('data-title'),
+    ).toBe('hello');
     app.data.release('/_data/blog/hello.json');
     await app.settle(() => app.text().includes('Hello'));
     expect(
       app.container.querySelector('output')!.getAttribute('data-navigating'),
     ).toBe('false');
     expect(document.title).toBe('Hello');
+    expect(
+      app.container.querySelector('output')!.getAttribute('data-title'),
+    ).toBe('Hello');
     expect(
       document.head
         .querySelector('meta[name="description"][data-kabuki]')!
@@ -151,6 +157,19 @@ describe('a mounted app', () => {
     await app.settle(() => app.text().includes('home'));
     expect(scrolled.at(-1)).toEqual([0, 300]);
     Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+  });
+
+  it('says whether Back and Forward stay in the app', async () => {
+    const app = await open('/');
+    const status = () => app.container.querySelector('output')!;
+    const can = () => [status().dataset['back'], status().dataset['forward']];
+    expect(can()).toEqual(['false', 'false']);
+    await app.click('settings');
+    await app.settle(() => app.text().includes('settings general'));
+    expect(can()).toEqual(['true', 'false']);
+    await act(() => app.adapter.go(-1));
+    await app.settle(() => app.text().includes('home'));
+    expect(can()).toEqual(['false', 'true']);
   });
 
   it('holds a push and a Back while a blocker says so', async () => {
