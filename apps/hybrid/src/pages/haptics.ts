@@ -1,8 +1,6 @@
 import { Effect, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
 import { Haptics, type HapticsSupport } from '@kestack/plugin-haptics';
-import { about } from './shared/metadata/index.ts';
 import { SupportShown } from './shared/records/index.ts';
 
 export const FEELS = [
@@ -51,14 +49,8 @@ const play = Command.make('play', {
     }),
 });
 
-export const HapticsPage = Page.define({
-  path: '/haptics',
+export const HapticsPage = Actor.define('Haptics', {
   requires: [Haptics],
-  metadata: about(
-    '/haptics',
-    'Haptics',
-    'Touch feedback you feel: taps, outcomes and ticks, from the Taptic Engine, the vibrator, or a browser’s buzz.',
-  ),
   model: {
     support: Schema.NullOr(SupportShown),
     played: Schema.NullOr(Feel),

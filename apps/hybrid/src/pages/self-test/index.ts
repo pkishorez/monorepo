@@ -1,1 +1,1 @@
-export { CASE_NAMES, SelfTest, SelfTestLive } from './self-test.ts';
+export { CASE_NAMES, SelfTestLive } from './self-test.ts';

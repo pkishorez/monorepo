@@ -1,13 +1,11 @@
 import { Effect, Schema, Stream } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
 import {
   BackgroundDownload,
   mirrorDownloadsToLiveStatus,
 } from '@kestack/plugin-background-download';
 import { LiveStatus } from '@kestack/plugin-live-status';
 import { Api } from '../api/index.ts';
-import { about } from './shared/metadata/index.ts';
 import {
   DownloadRecord,
   bytesOf,
@@ -133,14 +131,8 @@ const check = Command.make('check', {
     ),
 });
 
-export const Downloads = Page.define({
-  path: '/downloads',
+export const Downloads = Actor.define('Downloads', {
   requires: [BackgroundDownload, LiveStatus, Api],
-  metadata: about(
-    '/downloads',
-    'Downloads',
-    'Large downloads that go on while the app sleeps: start one, watch it, cancel it, and check what arrived.',
-  ),
   model: {
     support: Schema.NullOr(SupportShown),
     size: Schema.Literals(SIZES),

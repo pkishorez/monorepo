@@ -1,9 +1,7 @@
 import { Effect, Schedule, Schema, Stream } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
 import { BackgroundSync } from '@kestack/plugin-background-sync';
 import { Api } from '../api/index.ts';
-import { about } from './shared/metadata/index.ts';
 import {
   JobRecord,
   SupportShown,
@@ -77,14 +75,8 @@ const reset = Command.make('reset', {
     ),
 });
 
-export const Sync = Page.define({
-  path: '/sync',
+export const Sync = Actor.define('Sync', {
   requires: [BackgroundSync, Api],
-  metadata: about(
-    '/sync',
-    'Sync',
-    'An outbox that sends each note once the network allows, retries what the server refuses for now, and lets the server drop repeats.',
-  ),
   model: {
     support: Schema.NullOr(SupportShown),
     note: Schema.String,

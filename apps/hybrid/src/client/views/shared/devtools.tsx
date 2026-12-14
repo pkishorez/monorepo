@@ -1,6 +1,6 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { Start } from '@kestack/kabuki/start';
+import type { AppRuntime, Attachment } from '@kestack/kabuki/react/types';
 import { DevtoolsDock } from '@kestack/devtools-kabuki/dock';
 
 const KabukiInspector = lazy(() =>
@@ -9,15 +9,47 @@ const KabukiInspector = lazy(() =>
   })),
 );
 
+const attached = {
+  app: null as AppRuntime | null,
+  listeners: new Set<() => void>(),
+  set(app: AppRuntime | null) {
+    attached.app = app;
+    for (const listener of attached.listeners) listener();
+  },
+  subscribe(listener: () => void) {
+    attached.listeners.add(listener);
+    return () => attached.listeners.delete(listener);
+  },
+};
+
+export const devtools: Attachment = (app) => {
+  attached.set(app);
+  return () => attached.set(null);
+};
+
+const useApp = () =>
+  useSyncExternalStore(
+    attached.subscribe,
+    () => attached.app,
+    () => null,
+  );
+
+const useSeeking = (app: AppRuntime | null) =>
+  useSyncExternalStore(
+    (listener) => app?.subscribe(listener) ?? (() => {}),
+    () => app?.seeking ?? null,
+    () => null,
+  );
+
 export function Devtools({ children }: { readonly children: ReactNode }) {
-  const runtime = Start.useRuntime();
+  const runtime = useApp();
+  const seeking = useSeeking(runtime);
   return (
     <DevtoolsDock
       scrolls="window"
       storageKey="hybrid:devtools"
       status={
-        runtime !== null &&
-        runtime.seeking !== null && (
+        seeking !== null && (
           <span
             title="Showing a past Step"
             className="block size-2 rounded-full bg-foreground ring-2 ring-background"

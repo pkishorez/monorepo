@@ -1,8 +1,6 @@
 import { Effect, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
 import { LiveActivity, type LiveActivitySupport } from '@hybrid/live-activity';
-import { about } from './shared/metadata/index.ts';
 import {
   timerFrom,
   timerInit,
@@ -58,14 +56,8 @@ const end = Command.make('end', {
     ),
 });
 
-export const LiveActivityPage = Page.define({
-  path: '/live-activity',
+export const LiveActivityPage = Actor.define('LiveActivity', {
   requires: [LiveActivity],
-  metadata: about(
-    '/live-activity',
-    'Live Activity',
-    'A timer in the Dynamic Island and on the Lock Screen: the iOS app’s own.',
-  ),
   model: timerModel,
   message: timerMessages,
 });

@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
-import { Router, useRouter } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/next/routing';
 import {
   Header,
   HeaderActions,
@@ -21,7 +21,7 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import { ShellUpdate } from '@kestack/web-platform/shell';
 import { PanelLeftIcon } from 'lucide-react';
 import shell from '../../../../shell.config.ts';
-import { router, type Place } from '../../../pages/index.ts';
+import { routes, type Place } from '../../../pages/index.ts';
 import { ICONS } from './icons.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
 
@@ -46,12 +46,12 @@ export const GROUPS: ReadonlyArray<Group> = [
       {
         place: 'Overview',
         label: 'Overview',
-        to: router.Overview(),
+        to: routes.Overview(),
       },
       {
         place: 'SelfTest',
         label: 'Self-test',
-        to: router.SelfTest(),
+        to: routes.SelfTest(),
       },
     ],
   },
@@ -62,14 +62,14 @@ export const GROUPS: ReadonlyArray<Group> = [
       {
         place: 'Downloads',
         label: 'Downloads',
-        to: router.Downloads(),
+        to: routes.Downloads(),
       },
       {
         place: 'LiveStatus',
         label: 'Live Status',
-        to: router.LiveStatus(),
+        to: routes.LiveStatus(),
       },
-      { place: 'Sync', label: 'Sync', to: router.Sync() },
+      { place: 'Sync', label: 'Sync', to: routes.Sync() },
     ],
   },
   {
@@ -79,19 +79,19 @@ export const GROUPS: ReadonlyArray<Group> = [
       {
         place: 'Haptics',
         label: 'Haptics',
-        to: router.Haptics(),
+        to: routes.Haptics(),
       },
       {
         place: 'Location',
         label: 'Location',
-        to: router.Location(),
+        to: routes.Location(),
       },
       {
         place: 'Notifications',
         label: 'Notifications',
-        to: router.Notifications(),
+        to: routes.Notifications(),
       },
-      { place: 'Share', label: 'Share', to: router.Share() },
+      { place: 'Share', label: 'Share', to: routes.Share() },
     ],
   },
   {
@@ -102,19 +102,19 @@ export const GROUPS: ReadonlyArray<Group> = [
         place: 'DeskIsland',
         label: 'Desk Island',
         hint: 'Desktop',
-        to: router.DeskIsland(),
+        to: routes.DeskIsland(),
       },
       {
         place: 'LiveActivity',
         label: 'Live Activity',
         hint: 'iOS',
-        to: router.LiveActivity(),
+        to: routes.LiveActivity(),
       },
       {
         place: 'LiveUpdate',
         label: 'Live Update',
         hint: 'Android',
-        to: router.LiveUpdate(),
+        to: routes.LiveUpdate(),
       },
     ],
   },
@@ -125,7 +125,7 @@ export const GROUPS: ReadonlyArray<Group> = [
       {
         place: 'Auth',
         label: 'Sign-in',
-        to: router.Auth(),
+        to: routes.Auth(),
       },
     ],
   },
@@ -138,7 +138,7 @@ export function Shell({
   readonly account: ReactNode;
   readonly children: ReactNode;
 }) {
-  const { route } = useRouter<typeof router.route.Type>();
+  const { route } = Router.useRouter<typeof routes>();
   return (
     <GestureProvider>
       <GestureZone className="h-dvh">
@@ -164,7 +164,7 @@ export function Shell({
                       {group.items.map((item) => (
                         <SidebarLink
                           key={item.place}
-                          current={route._tag === item.place}
+                          current={route?._tag === item.place}
                           render={<Router.Link to={item.to} />}
                           className="gap-2.5"
                         >

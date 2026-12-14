@@ -1,12 +1,10 @@
 import { Effect, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
 import {
   Notifications,
   Pending,
   type NotificationsSupport,
 } from '@kestack/plugin-notifications';
-import { about } from './shared/metadata/index.ts';
 import { SupportShown } from './shared/records/index.ts';
 
 export const DELAYS = [0, 10, 60] as const;
@@ -123,14 +121,8 @@ const cancel = Command.make('cancel', {
     }),
 });
 
-export const NotificationsPage = Page.define({
-  path: '/notifications',
+export const NotificationsPage = Actor.define('Notifications', {
   requires: [Notifications],
-  metadata: about(
-    '/notifications',
-    'Notifications',
-    'Notifications from the app: now wherever they exist, and later, even with the app closed, in the iOS and Android apps.',
-  ),
   model: {
     support: Schema.NullOr(SupportShown),
     title: Schema.String,

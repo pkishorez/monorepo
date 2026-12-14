@@ -7,7 +7,7 @@
       "doors": [
         {
           "path": "src/pages",
-          "reason": "The views draw the pages and link to them through the router, so both start from what a page is."
+          "reason": "The root Actor and the views start from the app's Routes, and the views draw each page's Actor."
         },
         {
           "path": "src/api",

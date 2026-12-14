@@ -1,8 +1,6 @@
 import { Effect, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
 import { LiveUpdate, type LiveUpdateSupport } from '@hybrid/live-update';
-import { about } from './shared/metadata/index.ts';
 import {
   timerFrom,
   timerInit,
@@ -65,14 +63,8 @@ const end = Command.make('end', {
     ),
 });
 
-export const LiveUpdatePage = Page.define({
-  path: '/live-update',
+export const LiveUpdatePage = Actor.define('LiveUpdate', {
   requires: [LiveUpdate],
-  metadata: about(
-    '/live-update',
-    'Live Update',
-    'A timer as an ongoing notification Android counts down: the Android app’s own.',
-  ),
   model: timerModel,
   message: timerMessages,
 });

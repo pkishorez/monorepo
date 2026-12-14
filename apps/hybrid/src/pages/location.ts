@@ -1,12 +1,10 @@
 import { Effect, Schema, Stream } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
 import {
   Location,
   Position,
   type LocationSupport,
 } from '@kestack/plugin-location';
-import { about } from './shared/metadata/index.ts';
 import { SupportShown } from './shared/records/index.ts';
 
 const TRAIL = 12;
@@ -68,14 +66,8 @@ const locate = Command.make('locate', {
     }).pipe(Effect.catch((error) => Effect.succeed(failed(error)))),
 });
 
-export const LocationPage = Page.define({
-  path: '/location',
+export const LocationPage = Actor.define('Location', {
   requires: [Location],
-  metadata: about(
-    '/location',
-    'Location',
-    'Where the device is, with the person’s permission: once, or followed as it moves.',
-  ),
   model: {
     support: Schema.NullOr(SupportShown),
     precise: Schema.Boolean,
