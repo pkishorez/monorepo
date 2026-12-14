@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { Effect, Layer } from 'effect';
 import { Runtime } from '@kestack/kabuki';
 import { Router } from '@kestack/kabuki/routing';
+import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { describe, expect, it, vi } from 'vitest';
 import { world } from '../../fake.ts';
 import { listingOf } from '../children/actor-account/logic/shared/index.ts';
@@ -20,7 +21,9 @@ const control = (fake: string, name: string, payload: object) =>
 
 const opened = (before: ReadonlyArray<Effect.Effect<'done'>>) =>
   Effect.gen(function* () {
-    const context = yield* Layer.build(world.layer);
+    const context = yield* Layer.build(
+      Layer.merge(world.layer, ReplicaMemory.layer()),
+    );
     yield* Effect.all(before);
     return yield* Runtime.scoped(app.actor, {
       input: app.startAt!('/'),

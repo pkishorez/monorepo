@@ -36,6 +36,7 @@
     "@kestack/plugin-local-pages": "workspace:*",
     "@kestack/plugin-notifications": "workspace:*",
     "@kestack/plugin-share-target": "workspace:*",
+    "@kestack/replica-toolkit": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",

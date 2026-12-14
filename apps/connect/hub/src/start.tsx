@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import { Effect, Layer } from 'effect';
 import { connect, KabukiDevtools } from '@kestack/devtools-kabuki/app';
 import type { KabukiDevtoolsProps } from '@kestack/devtools-kabuki/app';
-import { QueryStore } from '@kestack/kabuki/query';
 import { Start } from '@kestack/kabuki/start';
+import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
+import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { document } from '@kestack/web-platform/app/document';
 import { DeviceView, router, Theme } from './actor-device/index.ts';
 import { PwaReport, layer as real } from './real.ts';
@@ -15,9 +16,14 @@ const fakeWorld =
     ? () => import('./fake.ts').then((fake) => fake.world)
     : undefined;
 
-const layer = fakeWorld
-  ? Layer.unwrap(Effect.map(Effect.promise(fakeWorld), (world) => world.layer))
-  : real;
+const layer = Layer.merge(
+  fakeWorld
+    ? Layer.unwrap(
+        Effect.map(Effect.promise(fakeWorld), (world) => world.layer),
+      )
+    : real,
+  fakeWorld ? ReplicaMemory.layer() : ReplicaIdb.layer({ prefix: 'connect' }),
+);
 
 function Devtools({ children }: { readonly children: ReactNode }) {
   const world: KabukiDevtoolsProps['world'] = fakeWorld;
@@ -47,9 +53,6 @@ export default Start.app({
     ),
   }),
   layer,
-  queryCache: {
-    store: fakeWorld ? QueryStore.memory() : QueryStore.indexedDb('connect'),
-  },
   attach: import.meta.env.DEV
     ? [connect(fakeWorld ? { world: fakeWorld } : {})]
     : [],

@@ -17,7 +17,7 @@ export {
   AskedKeys,
   AskedModels,
   AskedProviders,
-  computerTag,
+  asking,
   ComputerPageShape,
   Slip,
   Unreached,

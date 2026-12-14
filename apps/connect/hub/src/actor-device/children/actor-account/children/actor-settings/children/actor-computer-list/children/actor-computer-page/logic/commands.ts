@@ -1,6 +1,6 @@
 import { Effect, type Redacted, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { Mutation } from '@kestack/kabuki/query';
+import { Replica } from '@kestack/replica-toolkit';
 import {
   KeyName,
   ModelChoice,
@@ -8,86 +8,122 @@ import {
 } from '@kestack/connect-plugin-contract/shared';
 import {
   Agents,
-  type Away,
-  type ComputerAt,
+  Away,
 } from '../../../../../../../../../../services/agents/contract/index.ts';
 import {
+  AskedKeys,
   AskedModels,
   AskedProviders,
-  computerTag,
   withTurned,
 } from './shared/index.ts';
 
 const At = { account: Schema.String, computer: Schema.String };
 
 const Turn = Schema.Struct({ provider: Provider, on: Schema.Boolean });
-type Turn = typeof Turn.Type;
 
-const TurnAgents = Mutation.make('ComputerPage.turnAgents', {
-  run: ({ at, turns }: { at: ComputerAt; turns: ReadonlyArray<Turn> }) =>
+const TurnAgents = Replica.mutation('ComputerPage.turnAgents', {
+  requires: { providers: AskedProviders, models: AskedModels },
+  args: Schema.Struct({ ...At, turns: Schema.Array(Turn) }),
+  error: Away,
+  optimistic: ({ account, computer, turns }, { providers }) =>
+    providers.at({ account, computer }).update((draft) => {
+      draft.said = withTurned(draft.said, turns) as typeof draft.said;
+    }),
+  run: ({ account, computer, turns }) =>
     Effect.flatMap(Agents, (agents) =>
       Effect.forEach(
         turns,
-        ({ provider, on }) => agents.setAgent(at, provider, on),
+        ({ provider, on }) =>
+          agents.setAgent({ account, computer }, provider, on),
         { discard: true },
       ),
     ),
-  optimistic: ({ at, turns }) => [
-    AskedProviders.patch(at, (providers) => withTurned(providers, turns)),
-  ],
-  invalidates: ({ at }) => [
-    `${computerTag(at)}/providers`,
-    `${computerTag(at)}/models`,
-  ],
+  commit: (_, { account, computer }, { providers, models }) => {
+    providers.at({ account, computer }).refresh();
+    models.at({ account, computer }).refresh();
+  },
 });
 
-const SetModels = Mutation.make('ComputerPage.setModels', {
-  run: ({
-    at,
-    models,
-  }: {
-    at: ComputerAt;
-    models: ReadonlyArray<ModelChoice>;
-  }) => Effect.flatMap(Agents, (agents) => agents.setModels(at, models)),
-  optimistic: ({ at, models }) => [AskedModels.patch(at, () => models)],
-  invalidates: ({ at }) => [`${computerTag(at)}/models`],
+const SetModels = Replica.mutation('ComputerPage.setModels', {
+  requires: { models: AskedModels },
+  args: Schema.Struct({ ...At, models: Schema.Array(ModelChoice) }),
+  error: Away,
+  optimistic: ({ account, computer, models }, handles) =>
+    handles.models.at({ account, computer }).update((draft) => {
+      draft.said = models as typeof draft.said;
+    }),
+  run: ({ account, computer, models }) =>
+    Effect.flatMap(Agents, (agents) =>
+      agents.setModels({ account, computer }, models),
+    ),
 });
 
-const SetKey = Mutation.make('ComputerPage.setKey', {
-  run: ({
-    at,
-    name,
-    value,
-  }: {
-    at: ComputerAt;
-    name: string;
-    value: Redacted.Redacted<string>;
-  }) => Effect.flatMap(Agents, (agents) => agents.setKey(at, name, value)),
-  invalidates: ({ at }) => [`${computerTag(at)}/keys`],
+const SetKey = Replica.mutation('ComputerPage.setKey', {
+  requires: { keys: AskedKeys },
+  args: Schema.Struct({
+    ...At,
+    name: KeyName,
+    value: Schema.Redacted(Schema.String),
+  }),
+  error: Away,
+  optimistic: () => {},
+  run: ({ account, computer, name, value }) =>
+    Effect.flatMap(Agents, (agents) =>
+      agents.setKey(
+        { account, computer },
+        name,
+        value as Redacted.Redacted<string>,
+      ),
+    ),
+  commit: (_, { account, computer }, { keys }) =>
+    keys.at({ account, computer }).refresh(),
 });
 
-const RemoveKey = Mutation.make('ComputerPage.removeKey', {
-  run: ({ at, name }: { at: ComputerAt; name: string }) =>
-    Effect.flatMap(Agents, (agents) => agents.removeKey(at, name)),
-  invalidates: ({ at }) => [`${computerTag(at)}/keys`],
+const RemoveKey = Replica.mutation('ComputerPage.removeKey', {
+  requires: { keys: AskedKeys },
+  args: Schema.Struct({ ...At, name: KeyName }),
+  error: Away,
+  optimistic: () => {},
+  run: ({ account, computer, name }) =>
+    Effect.flatMap(Agents, (agents) =>
+      agents.removeKey({ account, computer }, name),
+    ),
+  commit: (_, { account, computer }, { keys }) =>
+    keys.at({ account, computer }).refresh(),
 });
 
 const written = <R>(
   what: string,
   attempt: string,
-  write: Effect.Effect<unknown, Away, R>,
+  write: Effect.Effect<unknown, { readonly _tag: string }, R>,
 ) =>
   write.pipe(
     Effect.as({ _tag: 'Written' as const, what }),
-    Effect.catch((away) =>
+    Effect.catch((failed) =>
       Effect.succeed({
         _tag: 'WriteFailed' as const,
         what,
         attempt,
-        why: away.why,
+        why:
+          failed instanceof Away
+            ? failed.why
+            : ((failed as { readonly message?: string }).message ?? ''),
       }),
     ),
   );
+
+export const askAgain = Command.make('askAgain', {
+  args: Schema.Struct(At),
+  run: (at) =>
+    Effect.all(
+      [
+        AskedProviders.effect.refresh(at),
+        AskedModels.effect.refresh(at),
+        AskedKeys.effect.refresh(at),
+      ],
+      { concurrency: 'unbounded', discard: true },
+    ).pipe(Effect.ignore),
+});
 
 export const turnAgents = Command.make('turnAgents', {
   args: Schema.Struct({
@@ -101,7 +137,7 @@ export const turnAgents = Command.make('turnAgents', {
       turns.length === 1 && turns[0]?.on === false
         ? 'Couldn’t turn it off.'
         : 'Couldn’t turn it on.',
-      TurnAgents({ at: { account, computer }, turns }),
+      TurnAgents.effect.run({ account, computer, turns }),
     ),
 });
 
@@ -111,7 +147,7 @@ export const saveModels = Command.make('saveModels', {
     written(
       'models',
       'Couldn’t change the models.',
-      SetModels({ at: { account, computer }, models }),
+      SetModels.effect.run({ account, computer, models }),
     ),
 });
 
@@ -125,11 +161,7 @@ export const saveKey = Command.make('saveKey', {
     written(
       `key/${name}`,
       'Couldn’t save the key.',
-      SetKey({
-        at: { account, computer },
-        name,
-        value: value as Redacted.Redacted<string>,
-      }),
+      SetKey.effect.run({ account, computer, name, value }),
     ),
 });
 
@@ -139,6 +171,6 @@ export const removeKey = Command.make('removeKey', {
     written(
       `key/${name}`,
       'Couldn’t remove the key.',
-      RemoveKey({ at: { account, computer }, name }),
+      RemoveKey.effect.run({ account, computer, name }),
     ),
 });

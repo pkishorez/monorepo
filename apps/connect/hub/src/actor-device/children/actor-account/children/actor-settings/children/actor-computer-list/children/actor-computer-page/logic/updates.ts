@@ -2,11 +2,15 @@ import type {
   ModelChoice,
   Provider,
 } from '@kestack/connect-plugin-contract/shared';
-import { QueryCache } from '@kestack/kabuki/query';
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
-import { removeKey, saveKey, saveModels, turnAgents } from './commands.ts';
 import {
-  computerTag,
+  askAgain,
+  removeKey,
+  saveKey,
+  saveModels,
+  turnAgents,
+} from './commands.ts';
+import {
   type ComputerPageShape,
   foundOffOf,
   keysOf,
@@ -31,7 +35,7 @@ const busyWith = (self: Self, what: string) =>
   self.model.busy.includes(what) ? self.model.busy : [...self.model.busy, what];
 
 const askedAgain = ({ model }: Self) =>
-  QueryCache.reload({ tags: [computerTag(model)] });
+  askAgain({ account: model.account, computer: model.computer });
 
 const turned = (
   self: Self,

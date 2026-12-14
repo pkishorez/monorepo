@@ -1,6 +1,6 @@
-import { Effect, Schema } from 'effect';
+import { Effect, Layer, Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Query, QueryCache } from '@kestack/kabuki/query';
+import { Replica } from '@kestack/replica-toolkit';
 import {
   Effort,
   KeyInfo,
@@ -14,6 +14,7 @@ import {
   type Away,
   type ComputerAt,
 } from '../../../../../../../../../../../services/agents/contract/index.ts';
+import { AccountGroup } from '../../../../../../../../../../logic/shared/index.ts';
 import {
   Computer,
   Plugin,
@@ -25,10 +26,7 @@ export const Unreached = Schema.TaggedStruct('Unreached', {
 });
 export type Unreached = typeof Unreached.Type;
 
-const At = Schema.Struct({ account: Schema.String, computer: Schema.String });
-
-export const computerTag = ({ account, computer }: ComputerAt) =>
-  `computer:${account}/${computer}`;
+const ComputerGroup = AccountGroup.child('computer');
 
 const unreached = (away: Away): Unreached => ({
   _tag: 'Unreached',
@@ -38,21 +36,20 @@ const unreached = (away: Away): Unreached => ({
 
 const asked = <A>(
   part: string,
-  success: Schema.Codec<A, unknown, never, never>,
+  said: Schema.Codec<A, any, never, never>,
   ask: (agents: Agents['Service'], at: ComputerAt) => Effect.Effect<A, Away>,
 ) =>
-  Query.make(`ComputerPage.${part}`, {
-    args: At,
-    success,
+  Replica.single(`computer-${part}`, {
+    group: ComputerGroup,
+    schema: Schema.Struct({ said }),
     error: Unreached,
-    run: (at) =>
+    fetch: (at) =>
       Effect.flatMap(Agents, (agents) => ask(agents, at)).pipe(
+        Effect.map((value) => ({ said: value })),
         Effect.mapError(unreached),
       ),
-    staleTime: 30_000,
-    gcTime: 30 * 60_000,
-    tags: (at) => [computerTag(at), `${computerTag(at)}/${part}`],
-    persist: true,
+    staleTime: '30 seconds',
+    gcTime: '30 minutes',
   });
 
 export const AskedProviders = asked(
@@ -71,6 +68,12 @@ export const AskedKeys = asked('keys', Schema.Array(KeyInfo), (agents, at) =>
   agents.keys(at),
 );
 
+export const asking = Layer.mergeAll(
+  AskedProviders.layer,
+  AskedModels.layer,
+  AskedKeys.layer,
+);
+
 export const Slip = Schema.Struct({
   attempt: Schema.String,
   why: Schema.String,
@@ -79,8 +82,11 @@ export type Slip = typeof Slip.Type;
 
 export const ComputerPageShape = Actor.define('ComputerPage', {
   description:
-    'One Computer’s own page, read from it through the Query cache, shown at once from what it said last and asked again behind it, never kept in Cloud: its AI agents and whether each is signed in, the models apps may use in order, the keys it holds, and the apps it runs',
-  requires: [Agents, QueryCache],
+    'One Computer’s own page, read from it through Replica, shown at once from what it said last and asked again behind it, never kept in Cloud: its AI agents and whether each is signed in, the models apps may use in order, the keys it holds, and the apps it runs',
+  requires: [
+    Agents,
+    ...Replica.requires(AskedProviders, AskedModels, AskedKeys),
+  ],
   input: Schema.Struct({ account: Schema.String, computer: Schema.String }),
   props: {
     computer: Schema.NullOr(Computer),
@@ -94,9 +100,9 @@ export const ComputerPageShape = Actor.define('ComputerPage', {
     found: Schema.Boolean,
   },
   data: {
-    providers: AskedProviders.result,
-    models: AskedModels.result,
-    keys: AskedKeys.result,
+    providers: AskedProviders.data,
+    models: AskedModels.data,
+    keys: AskedKeys.data,
   },
   message: {
     Written: { what: Schema.String },

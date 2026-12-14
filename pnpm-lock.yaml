@@ -807,6 +807,9 @@ importers:
       '@kestack/plugin-share-target':
         specifier: workspace:*
         version: link:../../../platform/shell/plugins/share-target
+      '@kestack/replica-toolkit':
+        specifier: workspace:*
+        version: link:../../../foundation/toolkits/replica-toolkit
       '@kestack/rpc-toolkit':
         specifier: workspace:*
         version: link:../../../foundation/toolkits/rpc-toolkit
