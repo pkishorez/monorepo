@@ -38,7 +38,7 @@ default-exports `Start.app`:
 
 ```tsx
 // src/app.tsx: drawn at the build and in the browser
-import { Start } from '@kestack/kabuki/next/start';
+import { Start } from '@kestack/kabuki/start';
 
 export const App = Router.mount(routes, {
   view: ShellView,
@@ -73,8 +73,8 @@ The **Document** is the page's HTML around your app, written once. Start
 fills in the parts it owns:
 
 ```tsx
-import { Start } from '@kestack/kabuki/next/start';
-import type { DocumentProps } from '@kestack/kabuki/next/start';
+import { Start } from '@kestack/kabuki/start';
+import type { DocumentProps } from '@kestack/kabuki/start';
 
 export function Document({ children }: DocumentProps) {
   return (
@@ -106,7 +106,7 @@ Static Data, and lists the paths of every Route with params:
 
 ```ts
 // src/static.server.ts: the build only
-import { Start } from '@kestack/kabuki/next/start/static';
+import { Start } from '@kestack/kabuki/start/static';
 
 export default Start.static(routes, {
   layer: PostsLive,
@@ -139,7 +139,7 @@ Put `start` beside React's plugin:
 ```ts
 // vite.config.ts
 import react from '@vitejs/plugin-react';
-import { start } from '@kestack/kabuki/next/start/vite';
+import { start } from '@kestack/kabuki/start/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -153,9 +153,9 @@ where the site lives, for `sitemap.xml`. `pwa` makes the app a PWA. The
 plugin also names every lazy View, so a page can say which ones to load.
 
 <Callout title="On the Web Platform">
-  `app()` from `@kestack/web-platform/app/vite/next` is `start()` with React,
+  `app()` from `@kestack/web-platform/app/vite` is `start()` with React,
   Tailwind and a PWA added, and `document()` from
-  `@kestack/web-platform/app/document/next` is its Document. Every app in this
+  `@kestack/web-platform/app/document` is its Document. Every app in this
   monorepo uses them.
 </Callout>
 

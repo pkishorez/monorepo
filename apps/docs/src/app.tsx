@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Router } from '@kestack/kabuki/next/routing';
-import { Start } from '@kestack/kabuki/next/start';
-import { document } from '@kestack/web-platform/app/document/next';
+import { Router } from '@kestack/kabuki/routing';
+import { Start } from '@kestack/kabuki/start';
+import { document } from '@kestack/web-platform/app/document';
 import { routes } from './routes.ts';
 import type { SiteRoute } from './routes.ts';
 import { Layout, Theme } from './client/views/shared/index.ts';

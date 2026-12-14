@@ -2,12 +2,11 @@ import { createServer } from 'node:http';
 import { connect } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import type { Plugin } from 'vite';
-import { cloudflare } from '@kestack/kabuki/start/vite';
 import { describe, expect, it } from 'vitest';
 import { app } from '../index.ts';
 
 const devtoolsPlugin = (devtools: string): Plugin => {
-  const plugin = app({ name: 'App', platform: cloudflare(), devtools }).find(
+  const plugin = app({ name: 'App', devtools }).find(
     (one) => one.name === '@kestack/web-platform:devtools',
   );
   if (!plugin) throw new Error('no @kestack/web-platform:devtools plugin');
@@ -18,22 +17,25 @@ const names = (options: Parameters<typeof app>[0]) =>
   app(options).map((plugin) => plugin.name);
 
 describe('app()', () => {
-  it('is Tailwind, React, Start and the PWA, with the Web Platform bundled for the server', () => {
-    const plugins = names({ name: 'App', platform: cloudflare() });
+  it('is Tailwind, React, Start with its PWA, and the Web Platform for the server', () => {
+    const plugins = names({ name: 'App' });
+    expect(plugins).toContain('@kestack/kabuki/start');
     expect(plugins).toContain('@kestack/web-platform:app');
+    expect(plugins).toContain('@kestack/web-platform:source');
+    expect(plugins).toContain('@kestack/web-platform:devtools');
     expect(plugins).toContain('@kestack/kabuki:pwa-build');
     expect(plugins).not.toContain('@kestack/kabuki:pwa-off');
   });
 
   it('is no PWA with pwa: false', () => {
-    const plugins = names({ name: 'App', platform: cloudflare(), pwa: false });
+    const plugins = names({ name: 'App', pwa: false });
     expect(
       plugins.filter((name) => name.startsWith('@kestack/kabuki:pwa-')),
     ).toEqual(['@kestack/kabuki:pwa-off']);
   });
 
   it('bundles the Web Platform for the server and gives workerd debug’s browser build', () => {
-    const own = app({ name: 'App', platform: cloudflare() }).find(
+    const own = app({ name: 'App' }).find(
       (plugin) => plugin.name === '@kestack/web-platform:app',
     );
     if (!own) throw new Error('no @kestack/web-platform:app plugin');
@@ -111,7 +113,6 @@ describe('app()', () => {
   it('proxies no DevTools with devtools: false', () => {
     const plugins = names({
       name: 'App',
-      platform: cloudflare(),
       devtools: false,
     });
     expect(plugins).not.toContain('@kestack/web-platform:devtools');

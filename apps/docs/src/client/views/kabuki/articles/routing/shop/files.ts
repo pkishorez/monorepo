@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect';
 import type { Exit } from 'effect';
-import { StaticData, StaticDataError } from '@kestack/kabuki/next/routing';
+import { StaticData, StaticDataError } from '@kestack/kabuki/routing';
 
 const LISTED = [
   { id: 1, name: 'Lamp', price: 40 },

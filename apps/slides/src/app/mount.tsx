@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Layer } from 'effect';
 import { View } from '@kestack/kabuki/react';
-import { Router } from '@kestack/kabuki/next/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { ControlView } from './control/actor-control/index.ts';
 import { LibraryView } from './library/actor-library/index.ts';
 import { routes } from './routes.ts';

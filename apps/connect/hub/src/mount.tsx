@@ -1,4 +1,4 @@
-import { Router } from '@kestack/kabuki/next/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { DeviceView } from './actor-device/index.ts';
 import { routes } from './routes.ts';
 

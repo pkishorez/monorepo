@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { Route, Router } from '@kestack/kabuki/next/routing';
+import { Route, Router } from '@kestack/kabuki/routing';
 
 const deck = { deck: Schema.optionalKey(Schema.String) };
 

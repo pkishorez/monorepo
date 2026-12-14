@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Navigation, Route, Router } from '@kestack/kabuki/next/routing';
+import { Navigation, Route, Router } from '@kestack/kabuki/routing';
 
 export const Item = Schema.Struct({
   id: Schema.Number,

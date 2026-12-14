@@ -1,4 +1,4 @@
-import { Start } from '@kestack/kabuki/next/start';
+import { Start } from '@kestack/kabuki/start';
 import { apiLive } from './pages/api/index.ts';
 import { App } from './views/app.tsx';
 import Document from './views/document.tsx';

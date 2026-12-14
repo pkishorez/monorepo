@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { start } from '@kestack/kabuki/next/start/vite';
+import { start } from '@kestack/kabuki/start/vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import {

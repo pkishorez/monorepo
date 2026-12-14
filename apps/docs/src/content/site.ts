@@ -1,4 +1,4 @@
-import type { Metadata } from '@kestack/kabuki/next/routing/types';
+import type { Metadata } from '@kestack/kabuki/routing/types';
 
 const SITE = 'https://docs.kishore.app';
 

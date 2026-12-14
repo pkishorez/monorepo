@@ -1,6 +1,6 @@
 import { Effect, Schema, Stream } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Navigation, Router } from '@kestack/kabuki/next/routing';
+import { Navigation, Router } from '@kestack/kabuki/routing';
 import { LiveStatus } from '@kestack/plugin-live-status';
 import { Notifications } from '@kestack/plugin-notifications';
 import { parseShellPath, shellOpens } from '@kestack/web-platform/shell';

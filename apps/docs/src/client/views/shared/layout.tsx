@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { Router } from '@kestack/kabuki/next/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { Sidebar as Menu } from '@kestack/web-platform/ui/blocks/sidebar';
 import type { routes } from '../../../routes.ts';

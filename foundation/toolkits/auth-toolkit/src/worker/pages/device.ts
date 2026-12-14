@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { Actor, Command } from '@kestack/kabuki';
-import { Navigation, Router } from '@kestack/kabuki/next/routing';
+import { Navigation, Router } from '@kestack/kabuki/routing';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { Api, DeviceData, deviceCodeFailure, deviceHref } from './api/index.ts';
 import {

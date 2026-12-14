@@ -29,9 +29,9 @@ const ASSETS = {
 /**
  * A Kabuki Start app as a Cloudflare Website.
  *
- * One Worker in front of the built assets, whose entry Start's Vite plugin
- * gives it. On its own
- * domain on a deployed Stage, on Portless's port under `alchemy dev`,
+ * The built assets, alone with `assets: 'static'`, or behind the app's own
+ * Worker, which serves them from `env.ASSETS`. On its own domain on a
+ * deployed Stage, on Portless's port under `alchemy dev`,
  * which it fails on if that port is taken rather than serve beside it.
  * What the app adds, such as `env`, `bindings` or another
  * `compatibility`, comes from `props`, given where the Stage serves.

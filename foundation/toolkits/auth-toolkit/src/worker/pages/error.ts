@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Navigation } from '@kestack/kabuki/next/routing';
+import { Navigation } from '@kestack/kabuki/routing';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { Api, PageData } from './api/index.ts';
 import {

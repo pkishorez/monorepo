@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
-import { Router } from '@kestack/kabuki/next/routing';
-import type { ErrorProps } from '@kestack/kabuki/next/routing/types';
+import { Router } from '@kestack/kabuki/routing';
+import type { ErrorProps } from '@kestack/kabuki/routing/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';

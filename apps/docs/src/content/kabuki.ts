@@ -120,7 +120,7 @@ const TABLE = [
   },
   {
     title: 'routing',
-    path: '@kestack/kabuki/next/routing',
+    path: '@kestack/kabuki/routing',
     groups: [
       {
         docs: [
@@ -147,7 +147,7 @@ const TABLE = [
   },
   {
     title: 'start',
-    path: '@kestack/kabuki/next/start',
+    path: '@kestack/kabuki/start',
     groups: [
       {
         docs: [

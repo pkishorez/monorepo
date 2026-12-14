@@ -1,606 +1,244 @@
-import { act, memo, Profiler, useState } from 'react';
+import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { Root as ReactRoot } from 'react-dom/client';
-import { Effect, Layer, Schema } from 'effect';
+import { renderToString } from 'react-dom/server';
+import { Layer } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Runtime } from '../../core/index.ts';
+import { Actor, Runtime } from '../../core/index.ts';
 import { View } from '../../react/index.ts';
-import { registry } from '../../react/registry.ts';
-import { Page, Router, useRouter } from '../public.ts';
-import { Loading } from '../page/index.ts';
-import { QueryCache } from '../page/index.ts';
-import { keyIn } from '../router/actor/adapter/shared/index.ts';
-import { browser } from '../router/actor/adapter/browser/index.ts';
+import { Kabuki } from '../../react/public.ts';
+import { Adapter, Route, Router } from '../public.ts';
+import { memoryAdapter } from '../router/index.ts';
+import type { Blocker } from '../router/index.ts';
+import { App, fakeData, until } from './fixture.tsx';
 
-function First({ id }: { readonly id: number }) {
-  const [first] = useState(id);
-  return <p id="first">{first}</p>;
-}
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
 
-const Project = Page.define({
-  path: '/:id',
-  params: { id: Schema.FiniteFromString },
-  metadata: ({ id }) => ({ title: `Project ${id}` }),
-});
-const ProjectLive = Project.build();
-const ProjectView = View.make(ProjectLive, ({ props }) => (
-  <main>
-    project {props.params.id}
-    <First id={props.params.id} />
-    <Router.Link to={Routes.Home()}>home</Router.Link>
-  </main>
-));
+let made = 0;
+const unmounts: Array<() => void> = [];
 
-const Projects = Page.define({
-  path: '/projects',
-  metadata: { title: 'Projects' },
-  pages: { Project },
-});
-const ProjectsLive = Projects.build({ pages: { Project: ProjectLive } });
-const ProjectsView = View.make(ProjectsLive, (self) =>
-  self.children.Project ? (
-    <ProjectView instance={self.children.Project} />
-  ) : (
-    <main>list</main>
-  ),
-);
-
-const Home = Page.define({ path: '/', metadata: { title: 'Home' } });
-const HomeLive = Home.build();
-const HomeView = View.make(HomeLive, () => (
-  <main>
-    home
-    <Router.Link to={Routes.Projects.Project({ id: 7 })}>seven</Router.Link>
-    <a href="https://example.com/x">away</a>
-    <a href="/app/projects/7" target="_blank">
-      tab
-    </a>
-    <svg>
-      <a href="/app/projects/7">
-        <text>svg</text>
-      </a>
-    </svg>
-  </main>
-));
-
-const App = Page.define({ pages: { Home, Projects } });
-const AppLive = App.build({
-  pages: { Home: HomeLive, Projects: ProjectsLive },
-});
-const AppView = View.make(AppLive, (self) => (
-  <>
-    {self.children.Home && <HomeView instance={self.children.Home} />}
-    {self.children.Projects && (
-      <ProjectsView instance={self.children.Projects} />
-    )}
-    {self.props.route.notFound !== null && <main>nowhere</main>}
-  </>
-));
-const Routes = Router.define(App, {
-  redirect: { '/old': (r) => r.Projects() },
-  base: '/app',
-});
-
-const tick = () => act(() => new Promise((done) => setTimeout(done, 0)));
-const settle = async () => {
-  for (let i = 0; i < 5; i++) await tick();
+const open = async (url: string, options: { readonly held?: boolean } = {}) => {
+  const data = fakeData(options);
+  const adapter = memoryAdapter(url);
+  const Main = View.app(App, {
+    name: `routed-${made++}`,
+    layer: Layer.merge(data.layer, Layer.succeed(Adapter, adapter)),
+    input: () => App.startAt(url),
+  });
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => root.render(<Main />));
+  unmounts.push(() => {
+    root.unmount();
+    container.remove();
+  });
+  const text = () => container.textContent ?? '';
+  const settle = (test: () => boolean) => act(() => until(test));
+  const click = (label: string) =>
+    act(() =>
+      [...container.querySelectorAll('a')]
+        .find((link) => link.textContent === label)!
+        .dispatchEvent(
+          new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+          }),
+        ),
+    );
+  return { container, adapter, data, text, settle, click };
 };
-const wait = (ms: number) =>
-  act(() => new Promise((done) => setTimeout(done, ms)));
 
-let host: HTMLDivElement;
-let root: ReactRoot | undefined;
-let count = 0;
+const scrolled: Array<[number, number]> = [];
 
 beforeEach(() => {
-  registry.clear();
-  host = document.createElement('div');
-  document.body.append(host);
-  history.replaceState(null, '', '/');
-  document.title = '';
+  scrolled.length = 0;
+  window.scrollTo = ((x: number, y: number) => {
+    scrolled.push([x, y]);
+  }) as typeof window.scrollTo;
+  sessionStorage.clear();
 });
 
-afterEach(async () => {
-  await act(async () => root?.unmount());
-  root = undefined;
-  host.remove();
+afterEach(() => {
+  for (const unmount of unmounts.splice(0)) act(unmount);
 });
 
-const draw = async (adapter: 'memory' | 'browser', at = '/app') => {
-  history.replaceState(null, '', at);
-  const Root = Router.view(Routes, AppView);
-  const Drawn =
-    adapter === 'memory'
-      ? View.app(Root, { name: `memory-${count++}` })
-      : View.app(Root, {
-          layer: browser(),
-          input: () => Root.startAt(),
-          name: `browser-${count++}`,
-        });
-  root = createRoot(host);
-  await act(async () => root!.render(<Drawn />));
-  await settle();
-};
-
-const click = async (selector: string, init: MouseEventInit = {}) => {
-  const target = host.querySelector(selector)!;
-  const event = new MouseEvent('click', {
-    bubbles: true,
-    cancelable: true,
-    button: 0,
-    ...init,
-  });
-  await act(async () => void target.dispatchEvent(event));
-  await settle();
-  return event;
-};
-
-describe('in memory', () => {
-  it('follows a link, and never touches the URL or the title', async () => {
-    await draw('memory', '/elsewhere');
-    expect(host.textContent).toContain('home');
-    const event = await click('a[href="/app/projects/7"]');
-    expect(event.defaultPrevented).toBe(true);
-    expect(host.textContent).toContain('project 7');
-    expect(location.pathname).toBe('/elsewhere');
-    expect(document.title).toBe('');
+describe('a mounted app', () => {
+  it('draws each Route through the Outlet of the one above it', async () => {
+    const app = await open('/projects/4/tasks/a');
+    expect(app.text()).toContain('project 4 task a');
+    expect(app.text()).toContain('Projects load');
   });
 
-  it("starts at its root, never at the page's own URL", async () => {
-    await draw('memory', '/app/projects/3');
-    expect(host.textContent).toContain('home');
-    expect(host.textContent).not.toContain('project 3');
+  it('draws the fallback at an index and the not-found View where nothing is', async () => {
+    expect((await open('/projects/4')).text()).toContain('project index');
+    const lost = await open('/nowhere');
+    expect(lost.text()).toContain('lost /nowhere');
+    expect(lost.text()).toContain('Not found: /nowhere');
+    expect(document.title).toBe('Not found');
   });
 
-  it('leaves a new tab, another site and an svg link to the browser', async () => {
-    await draw('memory');
-    expect((await click('a[target="_blank"]')).defaultPrevented).toBe(false);
-    expect((await click('a[href^="https://"]')).defaultPrevented).toBe(false);
+  it('moves on a plain click of a Link, and marks the active one', async () => {
+    const app = await open('/');
+    const link = app.container.querySelector('a')!;
+    expect(link.getAttribute('href')).toBe('/settings');
+    await app.click('settings');
+    await app.settle(() => app.text().includes('settings general'));
+    expect(app.text()).toContain('Settings push');
+    await app.settle(() => app.adapter.url() === '/settings');
+    const here = [...app.container.querySelectorAll('a')].find(
+      (each) => each.textContent === 'here',
+    )!;
+    expect(here.hasAttribute('data-active')).toBe(true);
+  });
+
+  it('shows pending while Static Data loads, navigating, then the page and its head', async () => {
+    const app = await open('/', { held: true });
+    await app.click('hello');
+    await app.settle(() => app.text().includes('loading blog'));
     expect(
-      (await click('a[href="/app/projects/7"]', { metaKey: true }))
-        .defaultPrevented,
-    ).toBe(false);
-    expect((await click('svg a')).defaultPrevented).toBe(false);
-    expect(host.textContent).toContain('home');
-  });
-});
-
-describe('on the browser history', () => {
-  it('is drawn at the URL from the first frame', async () => {
-    await draw('browser', '/app/projects/3');
-    expect(host.textContent).toContain('project 3');
-  });
-
-  it('writes each move to the URL, and follows Back and Forward', async () => {
-    await draw('browser', '/app');
-    await click('a[href="/app/projects/7"]');
-    expect(location.pathname).toBe('/app/projects/7');
-    expect(host.textContent).toContain('project 7');
-
-    await act(async () => history.back());
-    await settle();
-    expect(location.pathname).toBe('/app');
-    expect(host.textContent).toContain('home');
-
-    await act(async () => history.forward());
-    await settle();
-    expect(host.textContent).toContain('project 7');
+      app.container.querySelector('output')!.getAttribute('data-navigating'),
+    ).toBe('true');
+    app.data.release('/_data/blog.json');
+    await app.settle(() => app.text().includes('loading post'));
+    expect(app.text()).toContain('blog of 2');
+    expect(
+      app.container.querySelector('output')!.getAttribute('data-title'),
+    ).toBe('hello');
+    app.data.release('/_data/blog/hello.json');
+    await app.settle(() => app.text().includes('Hello'));
+    expect(
+      app.container.querySelector('output')!.getAttribute('data-navigating'),
+    ).toBe('false');
+    expect(document.title).toBe('Hello');
+    expect(
+      app.container.querySelector('output')!.getAttribute('data-title'),
+    ).toBe('Hello');
+    expect(
+      document.head
+        .querySelector('meta[name="description"][data-kabuki]')!
+        .getAttribute('content'),
+    ).toBe('Posts');
   });
 
-  it('replaces a redirect, and a URL that is not how its Route is written', async () => {
-    await draw('browser', '/app/old');
-    expect(location.pathname).toBe('/app/projects');
-    expect(host.textContent).toContain('list');
-    await act(async () => root?.unmount());
-    root = undefined;
-    await draw('browser', '/app/projects/07/');
-    expect(location.pathname).toBe('/app/projects/7');
-  });
-
-  it('replaces a redirect it hears while its Route is on screen', async () => {
-    await draw('browser', '/app/projects');
-    await act(async () => history.pushState(null, '', '/app/old'));
-    await act(
-      async () => void window.dispatchEvent(new PopStateEvent('popstate')),
+  it('draws the error View of a Route whose data failed, and retries it', async () => {
+    const data = await open('/blog/hello', { held: true });
+    data.data.failing.add('/_data/blog/hello.json');
+    data.data.release('/_data/blog.json');
+    data.data.release('/_data/blog/hello.json');
+    await data.settle(() =>
+      data.text().includes('failed: no /_data/blog/hello.json'),
     );
-    await settle();
-    expect(location.pathname).toBe('/app/projects');
-    expect(host.textContent).toContain('list');
-  });
-
-  it('leaves a query no page reads in the address, and writes each move without it', async () => {
-    const address = () => `${location.pathname}${location.search}`;
-    await draw('browser', '/app?ref=x');
-    expect(address()).toBe('/app?ref=x');
-    expect(keyIn(history.state)).not.toBeNull();
-    await click('a[href="/app/projects/7"]');
-    expect(address()).toBe('/app/projects/7');
-    await act(async () => history.back());
-    await settle();
-    expect(address()).toBe('/app?ref=x');
-    expect(host.textContent).toContain('home');
-    await act(async () => root?.unmount());
-    root = undefined;
-    await draw('browser', '/app/old?ref=x');
-    expect(address()).toBe('/app/projects');
-  });
-
-  it("writes the title the Routes give each move's Route", async () => {
-    await draw('browser', '/app');
-    expect(document.title).toBe('Home');
-    await click('a[href="/app/projects/7"]');
-    expect(document.title).toBe('Project 7');
-  });
-
-  it('draws a page with new params with fresh React state', async () => {
-    await draw('browser', '/app/projects/1');
-    expect(host.querySelector('#first')?.textContent).toBe('1');
-    await act(async () => history.pushState(null, '', '/app/projects/2'));
-    await act(
-      async () => void window.dispatchEvent(new PopStateEvent('popstate')),
+    data.data.failing.clear();
+    await act(() =>
+      data.container
+        .querySelector('button')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true })),
     );
-    await settle();
-    expect(host.querySelector('#first')?.textContent).toBe('2');
+    await data.settle(() => data.text().includes('Hello'));
   });
 
-  it('hands the root page a URL that names no place', async () => {
-    await draw('browser', '/app/nowhere');
-    expect(host.textContent).toContain('nowhere');
-  });
-});
-
-describe('a reload', () => {
-  const reload = async () => {
-    await act(async () => root?.unmount());
-    registry.clear();
-    const Root = Router.view(Routes, AppView);
-    const Drawn = View.app(Root, {
-      layer: browser(),
-      name: `browser-${count++}`,
+  it('scrolls a push to the top and puts a Back where the page was left', async () => {
+    const app = await open('/');
+    Object.defineProperty(window, 'scrollY', {
+      value: 300,
+      configurable: true,
     });
-    root = createRoot(host);
-    await act(async () => root!.render(<Drawn />));
-    await settle();
-  };
-  const key = () => keyIn(history.state);
-
-  it('keeps the key of the entry it opens at, and gives keys no earlier page load gave', async () => {
-    await draw('browser', '/app');
-    const home = key();
-    await click('a[href="/app/projects/7"]');
-    const seven = key();
-    expect(new Set([home, seven]).size).toBe(2);
-
-    await reload();
-    expect(key()).toBe(seven);
-    await click('a[href="/app"]');
-    expect([home, seven]).not.toContain(key());
+    await app.click('settings');
+    await app.settle(() => app.text().includes('settings general'));
+    expect(JSON.parse(sessionStorage.getItem('kabuki:scroll:0')!)).toEqual({
+      window: [0, 300],
+    });
+    expect(scrolled.at(-1)).toEqual([0, 0]);
+    Object.defineProperty(window, 'scrollY', { value: 50, configurable: true });
+    await act(() => app.adapter.go(-1));
+    await app.settle(() => app.text().includes('home'));
+    expect(scrolled.at(-1)).toEqual([0, 300]);
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
   });
 
-  it('keeps the key of an entry from before it, on Back', async () => {
-    await draw('browser', '/app');
-    const home = key();
-    await click('a[href="/app/projects/7"]');
-    await reload();
-
-    await act(async () => history.back());
-    await settle();
-    expect(host.textContent).toContain('home');
-    expect(key()).toBe(home);
+  it('says whether Back and Forward stay in the app', async () => {
+    const app = await open('/');
+    const status = () => app.container.querySelector('output')!;
+    const can = () => [status().dataset['back'], status().dataset['forward']];
+    expect(can()).toEqual(['false', 'false']);
+    await app.click('settings');
+    await app.settle(() => app.text().includes('settings general'));
+    expect(can()).toEqual(['true', 'false']);
+    await act(() => app.adapter.go(-1));
+    await app.settle(() => app.text().includes('home'));
+    expect(can()).toEqual(['false', 'true']);
   });
-});
 
-describe('a page with data', () => {
-  const ItemData = Schema.Struct({ name: Schema.String });
-  const Item = Page.define({
-    path: '/items/:id',
-    params: { id: Schema.FiniteFromString },
-    loader: ItemData,
-    metadata: (_params, item) => ({
-      title: item?.name ?? 'An item',
-      ...(item ? { openGraph: { title: item.name } } : {}),
-    }),
-  });
-  const ItemLive = Item.build();
-  const ItemView = View.make(ItemLive, ({ props, data }) => {
-    const item = data.loader.value;
-    switch (item._tag) {
-      case 'Pending':
-        return <main>loading item {props.params.id}</main>;
-      case 'Failure':
-        return (
-          <main>
-            item {props.params.id} broke: {item.error.reason}
-            {item.fetching && ' (retrying)'}
-            <Router.Retry>retry</Router.Retry>
-          </main>
-        );
-      case 'Success':
-        return (
-          <main>
-            item {item.value.name}
-            {item.fetching && ' (refreshing)'}
-          </main>
-        );
+  it('holds a push and a Back while a blocker says so', async () => {
+    const app = await open('/');
+    let blocker: Blocker = { state: 'idle' };
+    const Guard = () => {
+      blocker = Router.useBlocker(true);
+      return null;
+    };
+    const guard = createRoot(document.createElement('div'));
+    await act(async () => guard.render(<Guard />));
+    try {
+      await app.click('settings');
+      expect(blocker.state).toBe('blocked');
+      expect(app.text()).toContain('home');
+      await act(() => (blocker as { proceed(): void }).proceed());
+      await app.settle(() => app.text().includes('settings general'));
+      await app.settle(() => app.adapter.url() === '/settings');
+      await act(() => app.adapter.go(-1));
+      await app.settle(() => blocker.state === 'blocked');
+      await app.settle(() => app.adapter.url() === '/settings');
+      expect(app.text()).toContain('settings general');
+      await act(() => (blocker as { reset(): void }).reset());
+      expect(blocker.state).toBe('idle');
+      expect(app.text()).toContain('settings general');
+    } finally {
+      act(() => guard.unmount());
     }
   });
-  const Front = Page.define({
-    path: '/',
-    metadata: { title: 'Shop', description: 'Everything' },
-  });
-  const FrontLive = Front.build();
-  const FrontView = View.make(FrontLive, () => (
-    <main>
-      front
-      <Router.Link to={Shop.Item({ id: 2 })} id="lamp">
-        lamp
-      </Router.Link>
-      <Router.Link to={Shop.Item({ id: 5 })} id="never" preload={false}>
-        never
-      </Router.Link>
-    </main>
-  ));
-  function Progress() {
-    const { pending } = useRouter<typeof Shop.route.Type>();
-    return pending ? <p>moving to {Shop.path(pending.to)}</p> : null;
-  }
-  function From() {
-    const { move } = useRouter();
-    return <p>from {move.from?._tag ?? 'nowhere'}</p>;
-  }
-  const ShopRoot = Page.define({ pages: { Front, Item } });
-  const ShopLive = ShopRoot.build({
-    pages: { Front: FrontLive, Item: ItemLive },
-  });
-  const draws = { link: 0, reader: 0 };
-  const Stay = memo(() => (
-    <Profiler id="stay" onRender={() => void draws.link++}>
-      <Router.Link to={Shop.Front()} id="stay">
-        shop
-      </Router.Link>
-    </Profiler>
-  ));
-  const Where = memo(() => {
-    const { href } = useRouter();
-    draws.reader++;
-    return <output>at {href}</output>;
-  });
-  const ShopView = View.make(ShopLive, (self) => (
-    <>
-      <Stay />
-      <Where />
-      <Progress />
-      <From />
-      {self.children.Front && <FrontView instance={self.children.Front} />}
-      {self.children.Item && <ItemView instance={self.children.Item} />}
-    </>
-  ));
-  const Shop = Router.define(ShopRoot, { preloadDelay: 20 });
 
-  let open: () => void = () => {};
-  let broken = false;
-  let calls: Array<number> = [];
-  const loading = Loading.memory(
-    Shop,
-    Shop.loaders({
-      Item: {
-        paths: () => Effect.succeed([{ id: 7 }]),
-        load: ({ id }) =>
-          Effect.sync(() => calls.push(id)).pipe(
-            Effect.andThen(
-              Effect.promise(() => new Promise<void>((done) => (open = done))),
-            ),
-            Effect.andThen(() =>
-              broken ? Effect.die(new Error('the shelf fell')) : Effect.void,
-            ),
-            Effect.as({ name: `Lamp ${id}` }),
-          ),
+  it('draws a past Snapshot with its data, and touches no URL', async () => {
+    const live = Runtime.make(App.actor, {
+      input: App.startAt('/blog/hello', {
+        '/_data/blog.json': { posts: ['hello'] },
+        '/_data/blog/hello.json': { title: 'Then' },
+      }),
+      mode: 'snapshot',
+    });
+    const html = renderToString(<Kabuki of={live.snapshot} view={App} />);
+    expect(html).toContain('blog of <!-- -->1');
+    expect(html).toContain('<article>Then</article>');
+  });
+
+  it('warns once when a View with a child Route never draws its Outlet', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const routes = Router.define({
+      Top: Route.at('/top', {
+        children: { Leaf: Route.at('/leaf', { params: {} }) },
+      }),
+    });
+    const TopLive = Actor.define('Top', {}).build({});
+    const Bare = Router.mount(routes, {
+      routes: {
+        Top: {
+          view: View.make(TopLive, () => <p>top</p>),
+          routes: { Leaf: {} },
+        },
       },
-    }),
-  );
-  const drawShop = async () => {
-    history.replaceState(null, '', '/');
-    broken = false;
-    calls = [];
-    const Root = Router.view(Shop, ShopView);
-    const Drawn = View.app(Root, {
-      layer: Layer.mergeAll(browser(), loading, QueryCache.layer()),
-      name: `shop-${count++}`,
     });
-    root = createRoot(host);
-    await act(async () => root!.render(<Drawn />));
-    await settle();
-  };
-  const described = () =>
-    document.head
-      .querySelector('meta[name="description"][data-kabuki]')
-      ?.getAttribute('content');
-
-  it('keeps the page drawn through a quick load, then lands Ready and writes the Metadata', async () => {
-    const unmarked = document.createElement('meta');
-    unmarked.setAttribute('name', 'theme-color');
-    document.head.append(unmarked);
-    await drawShop();
-    expect(document.title).toBe('Shop');
-    expect(described()).toBe('Everything');
-
-    await click('#lamp');
-    expect(host.textContent).toContain('front');
-    expect(host.textContent).toContain('moving to /items/2');
-    expect(location.pathname).toBe('/');
-
-    await act(async () => open());
-    await settle();
-    expect(host.textContent).toContain('item Lamp 2');
-    expect(host.textContent).not.toContain('loading');
-    expect(host.textContent).toContain('from Front');
-    expect(location.pathname).toBe('/items/2');
-    expect(document.title).toBe('Lamp 2');
-    expect(described()).toBeUndefined();
-    expect(unmarked.isConnected).toBe(true);
-    unmarked.remove();
-  });
-
-  it('lands a slow move with the page drawing its own loading screen, then its data, and the Metadata follows', async () => {
-    await drawShop();
-    await click('#lamp');
-    await wait(250);
-    expect(host.textContent).toContain('loading item 2');
-    expect(location.pathname).toBe('/items/2');
-    expect(document.title).toBe('An item');
-    await act(async () => open());
-    await wait(400);
-    expect(host.textContent).toContain('item Lamp 2');
-    expect(document.title).toBe('Lamp 2');
-  });
-
-  it('shows the answer as it lands, after the loading screen', async () => {
-    await drawShop();
-    await click('#lamp');
-    await wait(200);
-    expect(host.textContent).toContain('loading item 2');
-    await act(async () => open());
-    await settle();
-    expect(host.textContent).toContain('item Lamp 2');
-  });
-
-  it('draws the failure on the page; Retry loads it again', async () => {
-    await drawShop();
-    broken = true;
-    await click('#lamp');
-    await act(async () => open());
-    await settle();
-    expect(host.textContent).toContain('item 2 broke: the shelf fell');
-    broken = false;
-    await click('button');
-    expect(host.textContent).toContain(
-      'item 2 broke: the shelf fell (retrying)',
-    );
-    await act(async () => open());
-    await wait(400);
-    expect(host.textContent).toContain('item Lamp 2');
-  });
-
-  it('a link preloads on hover, and the move then shows its data at once', async () => {
-    await drawShop();
-    const lamp = host.querySelector('#lamp')!;
-    await act(
-      async () =>
-        void lamp.dispatchEvent(
-          new MouseEvent('mouseover', { bubbles: true, relatedTarget: null }),
-        ),
-    );
-    await wait(60);
-    expect(calls).toEqual([2]);
-    await act(async () => open());
-    await settle();
-    await click('#lamp');
-    expect(host.textContent).toContain('item Lamp 2');
-    expect(calls).toEqual([2]);
-  });
-
-  it('draws no link again as the Router holds a move and lands it, and the reader once for each', async () => {
-    await drawShop();
-    Object.assign(draws, { link: 0, reader: 0 });
-    await click('#lamp');
-    expect(host.textContent).toContain('moving to /items/2');
-    expect(draws).toEqual({ link: 0, reader: 1 });
-    await act(async () => open());
-    await settle();
-    expect(host.textContent).toContain('at /items/2');
-    expect(draws).toEqual({ link: 0, reader: 2 });
-    await click('#stay');
-    expect(host.textContent).toContain('front');
-    expect(draws).toEqual({ link: 0, reader: 3 });
-  });
-
-  it('draws no link and no reader again as a link preloads and its data comes', async () => {
-    await drawShop();
-    Object.assign(draws, { link: 0, reader: 0 });
-    const lamp = host.querySelector('#lamp')!;
-    await act(
-      async () =>
-        void lamp.dispatchEvent(
-          new MouseEvent('mouseover', { bubbles: true, relatedTarget: null }),
-        ),
-    );
-    await wait(60);
-    await act(async () => open());
-    await settle();
-    expect(calls).toEqual([2]);
-    expect(draws).toEqual({ link: 0, reader: 0 });
-  });
-
-  it('a link told not to preload never does', async () => {
-    await drawShop();
-    const never = host.querySelector('#never')!;
-    await act(
-      async () =>
-        void never.dispatchEvent(
-          new MouseEvent('mouseover', { bubbles: true, relatedTarget: null }),
-        ),
-    );
-    await wait(60);
-    expect(calls).toEqual([]);
-  });
-
-  it('a server draws a page without its data at its loading screen', async () => {
-    const { renderToString } = await import('react-dom/server');
-    const Root = Router.view(Shop, ShopView);
-    const Drawn = View.app(Root, {
-      name: `server-${count++}`,
-      input: () => Root.startAt('/items/4'),
-      layer: QueryCache.layer(),
+    const Main = View.app(Bare, {
+      name: `bare-${made++}`,
+      input: () => Bare.startAt('/top/leaf'),
     });
-    expect(renderToString(<Drawn />)).toContain('loading item <!-- -->4');
-  });
-});
-
-describe('the Timeline', () => {
-  it('holds one Message per move on an Adapter: the Router never hears its own write back', async () => {
-    history.replaceState(null, '', '/app');
-    const Root = Router.view(Routes, AppView);
-    const counts = await Effect.runPromise(
-      Effect.scoped(
-        Effect.gen(function* () {
-          const app = yield* Runtime.scoped(Root.actor, {
-            layer: browser(),
-            running: false,
-          });
-          let played = 0;
-          app.subscribe((entries) => {
-            played += entries.length;
-          });
-          const entries = () => played;
-          const until = (check: () => boolean) =>
-            Effect.promise(() =>
-              vi.waitFor(() =>
-                expect(check() && app.work().settled).toBe(true),
-              ),
-            );
-          yield* Effect.promise(() => app.start());
-          yield* until(() => location.pathname === '/app');
-          const before = entries();
-          app.root.send({
-            _tag: 'Pushed',
-            route: Routes.Projects.Project({ id: 7 }),
-          });
-          yield* until(
-            () => location.pathname === '/app/projects/7' && entries() > before,
-          );
-          const pushed = entries() - before;
-          history.back();
-          yield* until(
-            () => location.pathname === '/app' && entries() > before + pushed,
-          );
-          return {
-            pushed,
-            back: entries() - before - pushed,
-          };
-        }),
-      ),
+    const root = createRoot(document.createElement('div'));
+    await act(async () => root.render(<Main />));
+    act(() => root.unmount());
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("Top's View has a child Route to draw"),
     );
-    expect(counts).toEqual({ pushed: 1, back: 1 });
-    expect(location.pathname).toBe('/app');
+    warn.mockRestore();
   });
 });

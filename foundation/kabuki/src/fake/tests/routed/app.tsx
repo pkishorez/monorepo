@@ -1,22 +1,23 @@
 import { Effect, Schema, Stream } from 'effect';
 import { Actor } from '../../../core/index.ts';
 import { View } from '../../../react/index.ts';
-import { Page, Router } from '../../../routing/public.ts';
+import { Route, Router } from '../../../routing/public.ts';
 import { FakeWorld, Story } from '../../index.ts';
 import { Accounts, AccountLive, accounts } from '../app.ts';
 
-const DeviceShape = Page.define({
-  path: '/',
+const routes = Router.define({
+  Device: Route.at('/'),
+  About: Route.at('/about'),
+});
+
+const Device = Actor.define('Device', {
   requires: [Accounts],
   state: { Checking: {}, SignedOut: {}, SignedIn: { user: Schema.String } },
   message: {
     Seen: { checked: Schema.Boolean, user: Schema.NullOr(Schema.String) },
   },
 });
-const About = Page.define({ path: '/about' });
-const Home = Page.define({ pages: { Device: DeviceShape, About } });
-
-export const DeviceLive = DeviceShape.build({
+export const DeviceLive = Device.build({
   init: () => ({ state: { _tag: 'Checking' } }),
   workers: {
     follow: {
@@ -48,15 +49,11 @@ export const DeviceLive = DeviceShape.build({
     },
   },
 });
-const AboutLive = About.build();
-const HomeLive = Home.build({
-  pages: { Device: DeviceLive, About: AboutLive },
+const DeviceView = View.make(DeviceLive, () => null);
+
+export const RoutedApp = Router.mount(routes, {
+  routes: { Device: { view: DeviceView }, About: {} },
 });
-
-const HomeView = View.make(HomeLive, () => null);
-
-export const router = Router.define(Home);
-export const RoutedApp = Router.view(router, HomeView);
 
 const device = Story.for(DeviceLive);
 const account = Story.for(AccountLive);

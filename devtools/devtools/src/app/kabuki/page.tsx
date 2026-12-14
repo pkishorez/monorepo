@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { Navigation, Router } from '@kestack/kabuki/next/routing';
+import { Navigation, Router } from '@kestack/kabuki/routing';
 import { routes } from '../routes.js';
 import { Kabuki, KabukiView } from './actor-kabuki/index.js';
 

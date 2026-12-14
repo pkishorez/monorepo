@@ -1,4 +1,4 @@
-import { Router } from '@kestack/kabuki/next/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { packageOf } from '../../../content/index.ts';
 import type { Package } from '../../../content/index.ts';
 import { docRoute } from './package-link.tsx';

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Router } from '@kestack/kabuki/next/routing';
+import { Router } from '@kestack/kabuki/routing';
 import type {
   DuneSlug,
   KabukiSlug,

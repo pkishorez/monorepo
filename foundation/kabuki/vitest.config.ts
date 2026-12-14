@@ -2,8 +2,6 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { source } from '../../vitest.shared.ts';
 
-const drawnOnAServer = ['src/start/tests/{build,server}.test.tsx'];
-
 const fixture = (path: string) =>
   fileURLToPath(new URL(`./src/pwa/${path}.ts`, import.meta.url));
 
@@ -19,7 +17,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'node',
-          include: ['src/**/*.test.ts', ...drawnOnAServer],
+          include: ['src/**/*.test.ts'],
         },
       },
       {
@@ -27,7 +25,6 @@ export default defineConfig({
         test: {
           name: 'dom',
           include: ['src/**/*.test.tsx'],
-          exclude: drawnOnAServer,
           environment: 'jsdom',
         },
       },

@@ -1,4 +1,4 @@
-import { Route, Router } from '@kestack/kabuki/next/routing';
+import { Route, Router } from '@kestack/kabuki/routing';
 
 export const routes = Router.define(
   { Home: Route.at('/') },

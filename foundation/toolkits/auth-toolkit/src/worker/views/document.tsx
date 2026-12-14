@@ -1,5 +1,5 @@
-import { Start } from '@kestack/kabuki/next/start';
-import type { DocumentProps } from '@kestack/kabuki/next/start/types';
+import { Start } from '@kestack/kabuki/start';
+import type { DocumentProps } from '@kestack/kabuki/start/types';
 
 const RELOAD_WHEN_BACK_RESTORES_IT = `addEventListener('pageshow',function(e){if(e.persisted)location.reload()})`;
 

@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 import mdx from '@mdx-js/rollup';
 import rehypeShiki from '@shikijs/rehype';
-import { app } from '@kestack/web-platform/app/vite/next';
+import { app } from '@kestack/web-platform/app/vite';
 import { defineConfig } from 'vite';
 import remarkGfm from 'remark-gfm';
 import { remarkDocs } from './mdx/remark-docs.ts';

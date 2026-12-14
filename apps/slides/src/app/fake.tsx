@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect';
 import { FakeWorld } from '@kestack/kabuki/fake';
-import { Router } from '@kestack/kabuki/next/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { mount } from './mount.tsx';
 import { decksLayer } from './services/decks/real/index.ts';
 import { fakeMemoryLayer } from './control/services/memory/fake/index.ts';

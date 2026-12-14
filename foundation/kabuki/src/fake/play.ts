@@ -498,8 +498,8 @@ const stage = (app: Reopens, world: FakeWorld): Stage => ({
 });
 
 /**
- * An app as its View gives it: its root Actor, and, for a routed app, its
- * Input at a URL, as `Router.view` gives `startAt`.
+ * An app as `Router.mount` gives it: its root Actor, and, for a routed app, its
+ * Input at a URL, read with `startAt`.
  */
 export interface AppRoot<A> {
   readonly actor: A;
@@ -512,7 +512,7 @@ export interface HeadlessOptions<L = never> {
   readonly input?: unknown;
   /** Where a routed app starts, its Input read with `startAt`: at its root unless said. */
   readonly url?: string;
-  /** Services the app needs beside the world's, as its real start gives them, such as a Query cache. */
+  /** Services the app needs beside the world's, as its real start gives them. */
   readonly layer?: Layer.Layer<L, never, never>;
 }
 
@@ -521,7 +521,7 @@ export interface HeadlessOptions<L = never> {
  * Scope of its own, inside the one given, and makes a new Runtime of the app on
  * it; the next lets both go.
  *
- * The app is its root Actor, or what its View gives, so a routed app runs from
+ * The app is its root Actor, or what `Router.mount` gives, so a routed app runs from
  * its Router, as it starts in a browser, at `url`.
  */
 const headless = <A extends AnyActor, L = never>(
@@ -536,7 +536,7 @@ const headless = <A extends AnyActor, L = never>(
         : (app as AppRoot<A>);
     if (options.url !== undefined && !root.startAt)
       throw new Error(
-        `[@kestack/kabuki] Story.headless: ${root.actor.name} is not routed, so it has no url: give its View, as Router.view makes it`,
+        `[@kestack/kabuki] Story.headless: ${root.actor.name} is not routed, so it has no url: give what Router.mount makes`,
       );
     const input =
       options.url !== undefined ? root.startAt!(options.url) : options.input;

@@ -1,5 +1,5 @@
 import { Actor } from '@kestack/kabuki';
-import { Router } from '@kestack/kabuki/next/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { View } from '@kestack/kabuki/react';
 import { Landing } from './landing/landing.tsx';
 

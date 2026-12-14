@@ -1,6 +1,6 @@
 import { createContext, use, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Router } from '@kestack/kabuki/next/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { createTheme } from '@kestack/web-platform/theme';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Toaster } from '@kestack/web-platform/ui/components/toast';

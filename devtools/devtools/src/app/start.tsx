@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Layer } from 'effect';
 import { View } from '@kestack/kabuki/react';
-import { Router } from '@kestack/kabuki/next/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { KabukiPageView } from './kabuki/page.js';
 import { sessionsLayer } from './kabuki/services/sessions/real/index.js';
 import { preferencesLayer } from './lotel/services/preferences/real/index.js';

@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
-import { Router } from '@kestack/kabuki/next/routing';
+import { Router } from '@kestack/kabuki/routing';
 import {
   Header,
   HeaderActions,

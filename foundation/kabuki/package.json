@@ -64,59 +64,24 @@
       "default": "./dist/fake/types.js"
     },
     "./start": {
-      "@kestack/source": "./src/start/index.ts",
-      "types": "./dist/start/index.d.ts",
-      "default": "./dist/start/index.js"
+      "@kestack/source": "./src/start/public.ts",
+      "types": "./dist/start/public.d.ts",
+      "default": "./dist/start/public.js"
     },
     "./start/types": {
       "@kestack/source": "./src/start/types.ts",
       "types": "./dist/start/types.d.ts",
       "default": "./dist/start/types.js"
     },
-    "./start/server": {
-      "@kestack/source": "./src/start/server/index.ts",
-      "types": "./dist/start/server/index.d.ts",
-      "default": "./dist/start/server/index.js"
-    },
-    "./start/client": {
-      "@kestack/source": "./src/start/client/index.ts",
-      "types": "./dist/start/client/index.d.ts",
-      "default": "./dist/start/client/index.js"
+    "./start/static": {
+      "@kestack/source": "./src/start/static.ts",
+      "types": "./dist/start/static.d.ts",
+      "default": "./dist/start/static.js"
     },
     "./start/vite": {
-      "@kestack/source": "./src/start/vite/index.ts",
-      "types": "./dist/start/vite/index.d.ts",
-      "default": "./dist/start/vite/index.js"
-    },
-    "./next/routing": {
-      "@kestack/source": "./src/next/routing/public.ts",
-      "types": "./dist/next/routing/public.d.ts",
-      "default": "./dist/next/routing/public.js"
-    },
-    "./next/routing/types": {
-      "@kestack/source": "./src/next/routing/types.ts",
-      "types": "./dist/next/routing/types.d.ts",
-      "default": "./dist/next/routing/types.js"
-    },
-    "./next/start": {
-      "@kestack/source": "./src/next/start/public.ts",
-      "types": "./dist/next/start/public.d.ts",
-      "default": "./dist/next/start/public.js"
-    },
-    "./next/start/types": {
-      "@kestack/source": "./src/next/start/types.ts",
-      "types": "./dist/next/start/types.d.ts",
-      "default": "./dist/next/start/types.js"
-    },
-    "./next/start/static": {
-      "@kestack/source": "./src/next/start/static.ts",
-      "types": "./dist/next/start/static.d.ts",
-      "default": "./dist/next/start/static.js"
-    },
-    "./next/start/vite": {
-      "@kestack/source": "./src/next/start/vite.ts",
-      "types": "./dist/next/start/vite.d.ts",
-      "default": "./dist/next/start/vite.js"
+      "@kestack/source": "./src/start/vite.ts",
+      "types": "./dist/start/vite.d.ts",
+      "default": "./dist/start/vite.js"
     },
     "./pwa": {
       "@kestack/source": "./src/pwa/public.ts",

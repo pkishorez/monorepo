@@ -4,8 +4,8 @@ import type { Duplex } from 'node:stream';
 import { connect as tlsConnect } from 'node:tls';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { noPwa, pwa } from '@kestack/kabuki/pwa/vite';
 import { start } from '@kestack/kabuki/start/vite';
+import type { StartOptions } from '@kestack/kabuki/start/types';
 import {
   defaultClientConditions,
   defaultServerConditions,
@@ -14,10 +14,12 @@ import {
 import { noFake } from '../no-fake/index.ts';
 import { pluginHalves } from '../../../native/plugins/node/index.ts';
 
-type StartOptions = Parameters<typeof start>[0];
-type PwaOptions = Parameters<typeof pwa>[0];
+type PwaOptions = Exclude<StartOptions['pwa'], false | undefined>;
 
-export interface AppOptions extends StartOptions {
+export interface AppOptions extends Omit<
+  StartOptions,
+  'pwa' | 'workerPlugins'
+> {
   /** The app's name, as the manifest and the Install Prompt give it. */
   readonly name: string;
   /** The rest of the PWA's options, or `false` for no PWA. */
@@ -131,7 +133,12 @@ export const devtools = (target: string): Plugin => ({
 
 export const noFakes: Plugin = { ...(noFake() as Plugin), apply: 'build' };
 
-/** Every Vite plugin a kestack app needs: `plugins: [app({ name, platform: cloudflare() })]`. */
+/**
+ * Every Vite plugin a kestack app needs: `plugins: [app({ name })]`.
+ *
+ * Tailwind, React and Start, whose PWA gets the worker halves of the
+ * app's Shell Plugins; `cdn: cloudflare()` draws pages on the CDN.
+ */
 export const app = ({
   name,
   pwa: pwaOptions = {},
@@ -140,14 +147,13 @@ export const app = ({
   ...startOptions
 }: AppOptions): Plugin[] => {
   const plugins: Array<unknown> = [];
-  plugins.push(tailwindcss(), react(reactOptions), start(startOptions));
+  plugins.push(tailwindcss(), react(reactOptions));
   plugins.push(
-    pwaOptions === false
-      ? noPwa()
-      : pwa(
-          { ...pwaOptions, name },
-          { workerPlugins: (root) => pluginHalves(root, 'worker') },
-        ),
+    start({
+      ...startOptions,
+      pwa: pwaOptions === false ? false : { ...pwaOptions, name },
+      workerPlugins: (root) => pluginHalves(root, 'worker'),
+    }),
   );
   plugins.push(server, source, noFakes);
   if (devtoolsTarget !== false) plugins.push(devtools(devtoolsTarget));

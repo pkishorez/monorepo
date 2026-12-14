@@ -1,20 +1,28 @@
-import type { nitro, start } from './vite/index.ts';
-
 export type {
+  AnyRouted,
+  AppOptions,
+  Assets,
+  Booted,
+  ClientAssets,
   DocumentProps,
-  Drawn,
-  PageInfo,
-  Pages,
+  DrawnPage,
+  NeedsOf,
   StartApp,
 } from './app/index.ts';
 export type {
-  Handler,
-  Host,
+  CdnEnv,
+  CdnOptions,
+  CdnWorker,
+  Fetcher,
+  Listed,
+  NotFound,
   PageCache,
-  Platform,
-} from './platform/contract/index.ts';
-
-/** What the Vite plugin takes: the platform, and where the app's files are. */
-export type StartOptions = Parameters<typeof start>[0];
-/** What `nitro()` takes: the preset Nitro builds for. */
-export type NitroOptions = Parameters<typeof nitro>[0];
+  ParamsAt,
+  Rendered,
+  Renderer,
+  StaticOptions,
+  StaticRoute,
+  StaticRoutes,
+  Statics,
+} from './render/index.ts';
+export type { StartOptions } from './vite/index.ts';

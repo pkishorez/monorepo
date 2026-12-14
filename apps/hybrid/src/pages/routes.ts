@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
-import { Route, Router } from '@kestack/kabuki/next/routing';
-import type { Metadata } from '@kestack/kabuki/next/routing/types';
+import { Route, Router } from '@kestack/kabuki/routing';
+import type { Metadata } from '@kestack/kabuki/routing/types';
 
 const SITE = 'https://hybrid.kishore.app';
 

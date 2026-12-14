@@ -1,393 +1,179 @@
 import { act } from 'react';
+import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
-import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {} from '../../react/index.ts';
-import { registry } from '../../react/registry.ts';
-import { client } from '../client/index.ts';
-import type { Build } from '../contract/index.ts';
-import { handler, prerender } from '../server/index.ts';
-import { Start } from '../app/index.ts';
-import started, { AppView } from './app/src/app.tsx';
-import { router } from './app/src/routes.ts';
-import Document from './app/src/document.tsx';
-import server, { reset, runs } from './app/src/loaders.server.ts';
+import { Start } from '../public.ts';
+import { boot } from '../app/index.ts';
+import type { Booted } from '../app/index.ts';
+import { makeRenderer } from '../render/index.ts';
+import { App } from './fixture/src/app.tsx';
+import statics from './fixture/src/static.server.ts';
 
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
 
-const build: Build = {
-  id: undefined,
+let made = 0;
+const appNamed = () =>
+  Start.app({
+    routed: App,
+    name: `fixture-client-${made++}`,
+    loading: <p className="splash">Loading…</p>,
+  });
+
+const assets = {
   base: '/',
-  entry: { script: '/entry.js', styles: [], preloads: [] },
-  views: null,
-  head: [],
+  entry: { script: '/assets/entry.js', styles: [], preloads: [] },
+  views: {},
 };
-const host = { env: { WORD: 'Read:' } };
-const worker = handler({ app: started, server, build });
 
-let root: Root | undefined;
-let redraw: ((app: Parameters<typeof client>[0]) => void) | undefined;
-let errors: Array<unknown> = [];
-let asked: Array<string> = [];
+const renderer = makeRenderer({ app: appNamed(), statics, assets });
+
+const open = (html: string, at: string) => {
+  const parsed = new DOMParser().parseFromString(html, 'text/html');
+  document.head.innerHTML = parsed.head.innerHTML;
+  document.body.innerHTML = parsed.body.innerHTML;
+  history.replaceState(null, '', at);
+};
+
+const fetched: Array<string> = [];
+let booted: Booted | undefined;
+let errors: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
-  reset();
-  registry.clear();
-  errors = [];
-  vi.spyOn(console, 'error').mockImplementation((...args) => {
-    if (String(args[0]).includes('multiple renderers')) return;
-    errors.push(args);
-  });
-  asked = [];
-  vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
-    if (String(input).includes('/_kabuki/load')) asked.push(String(init?.body));
-    return worker.fetch(new Request(new URL(input, location.href), init), host);
-  });
+  fetched.length = 0;
+  window.scrollTo = (() => {}) as typeof window.scrollTo;
+  errors = vi.spyOn(console, 'error');
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    fetched.push(url);
+    const value = await renderer.data(url);
+    return value === null
+      ? new Response('{}', { status: 404 })
+      : Response.json(value);
+  }) as typeof fetch;
 });
 
-afterEach(async () => {
-  await act(async () => root?.unmount());
-  root = undefined;
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
+afterEach(() => {
+  act(() => booted?.unmount());
+  booted = undefined;
+  errors.mockRestore();
 });
 
-const open = async (path: string, init?: RequestInit) => {
-  history.replaceState(null, '', path);
-  const html = await (
-    await worker.fetch(new Request(new URL(path, location.href), init), host)
-  ).text();
-  document.open();
-  document.write(html);
-  document.close();
-  const drawn = document.body.innerHTML;
+const start = async () => {
   await act(async () => {
-    ({ root, redraw } = await client(started));
+    booted = await boot(appNamed());
   });
-  return drawn;
 };
 
-const until = async (check: () => boolean) => {
-  for (let tries = 0; tries < 100; tries++) {
-    if (check()) return;
-    await act(() => new Promise((done) => setTimeout(done, 5)));
-  }
-  throw new Error(`never: ${document.body.innerHTML}`);
+const root = () => document.getElementById('root')!;
+
+const until = async (test: () => boolean) => {
+  for (let tries = 0; tries < 50 && !test(); tries++)
+    await act(() => new Promise((done) => setTimeout(done, 10)));
+  expect(test()).toBe(true);
 };
 
-describe('hydrating a page Start drew', () => {
-  it('matches the server HTML, with no error, and does not load again', async () => {
-    const drawn = await open('/blog/hello');
-    await until(() => document.querySelector('h1')?.textContent === 'Hello');
-    expect(errors).toEqual([]);
-    expect(document.body.innerHTML).toBe(drawn);
-    expect(runs.sort()).toEqual(['Blog', 'Blog.Post:hello']);
-    expect(asked).toEqual([]);
+describe('booting in the browser', () => {
+  it('hydrates the page the build drew, with its Static Data, fetching nothing', async () => {
+    const page = await renderer.render('/blog/hello');
+    expect(page._tag).toBe('Page');
+    open(page._tag === 'Page' ? page.html : '', '/blog/hello');
+    const drawn = root().querySelector('article');
+    await start();
+    expect(root().querySelector('article')).toBe(drawn);
+    expect(root().textContent).toContain('The first post.');
+    expect(fetched).toEqual([]);
+    expect(errors).not.toHaveBeenCalled();
+    await act(async () => root().querySelector('button')!.click());
+    expect(root().textContent).toContain('clicked 1');
     expect(document.title).toBe('Hello');
   });
 
-  it('keeps the data the server drew with: Back to the first page loads nothing again', async () => {
-    await open('/blog/hello');
-    await until(() => document.querySelector('h1')?.textContent === 'Hello');
-    expect(runs.sort()).toEqual(['Blog', 'Blog.Post:hello']);
-
-    await act(async () => {
-      history.pushState(null, '', '/');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    });
-    await until(() => document.body.textContent!.includes('home'));
-    await act(async () => history.back());
-    await until(() => document.querySelector('h1')?.textContent === 'Hello');
-    expect(runs.sort()).toEqual(['Blog', 'Blog.Post:hello']);
-    expect(asked).toEqual([]);
-    expect(errors).toEqual([]);
+  it('draws over the Shell, loading the Static Data', async () => {
+    open(await renderer.shell(), '/blog/hello');
+    expect(root().textContent).toBe('Loading…');
+    await start();
+    await until(() => root().textContent!.includes('The first post.'));
+    expect(fetched).toEqual(['/_data/blog.json', '/_data/blog/hello.json']);
+    expect(root().querySelector('.splash')).toBeNull();
   });
 
-  it('fetches nothing as it hydrates a dynamic page whose Stale time is 0: what the server drew it with is fresh for the reads that start then', async () => {
-    expect(router.Account.loader).toBeDefined();
-    const drawn = await open('/account', { headers: { cookie: 'user=ada' } });
-    expect(drawn).toContain('signed in as <!-- -->ada');
-    await act(() => new Promise((done) => setTimeout(done, 250)));
-    expect(document.body.innerHTML).toBe(drawn);
-    expect(asked).toEqual([]);
-    expect(runs).toEqual(['Account']);
-    expect(errors).toEqual([]);
+  it("draws fresh when the host answers with another path's page", async () => {
+    const page = await renderer.render('/blog/hello');
+    open(page._tag === 'Page' ? page.html : '', '/blog/two%20words');
+    await start();
+    await until(() => root().textContent!.includes('A slug with a space.'));
+    expect(root().textContent).not.toContain('The first post.');
+    expect(errors).not.toHaveBeenCalled();
   });
 
-  it('loads a client place through the Loader RPC once the Runtime starts', async () => {
-    await open('/dashboard');
-    await until(() => document.body.textContent!.includes('visits'));
-    expect(runs).toEqual(['Dashboard']);
-    expect(asked).toHaveLength(1);
-    expect(document.querySelector('#app')!.textContent).toBe(
-      `${'/_kabuki/load'.length} visits`,
-    );
-    expect(errors).toEqual([]);
-  });
-
-  it('keeps what the server drew, and says so', async () => {
-    const drawn = await open('/');
-    await until(() => document.body.textContent!.includes('home'));
-    expect(document.body.innerHTML).toBe(drawn);
-    expect(document.querySelector('.stamp')!.textContent).toBe(
-      'drawn by the server, dev',
-    );
-    expect(errors).toEqual([]);
-  });
-
-  it('keeps a client place with no data as the server drew it: it waited on nothing', async () => {
-    const drawn = await open('/sketch');
-    expect(drawn).toContain('the sketch');
-    await until(() => document.querySelector('#sketch') !== null);
-    expect(document.body.innerHTML).toBe(drawn);
-    expect(errors).toEqual([]);
-  });
-
-  it('keeps a page the server drew failed, and loads nothing again', async () => {
-    const drawn = await open('/blog/missing');
-    await until(() => document.body.textContent!.includes('not found'));
-    await act(() => new Promise((done) => setTimeout(done, 250)));
-    expect(document.body.innerHTML).toBe(drawn);
-    expect(runs.sort()).toEqual(['Blog', 'Blog.Post:missing']);
-    expect(asked).toEqual([]);
-    expect(errors).toEqual([]);
-  });
-
-  it('preloads the lazy Views the server drew before it hydrates', async () => {
-    const drawn = await open('/lab');
-    expect(
-      document.querySelector('link[data-kabuki-view="src/lab.tsx"]'),
-    ).not.toBeNull();
-    expect(document.body.innerHTML).toBe(drawn);
-    expect(document.body.textContent).toContain('the lab, loaded lazily');
-    expect(errors).toEqual([]);
-  });
-
-  it('hands the Document the running app, and nothing outside Start', async () => {
-    function Running() {
-      const app = Start.useRuntime();
-      return (
-        <p id="runtime">
-          {app?.runtime
-            ? `${app.runtime.running} ${app.seeking === null && app.runtime.mode === 'live' && app.runtime.root.path === app.runtime.snapshot.root.path}`
-            : 'none'}
-        </p>
-      );
-    }
-    expect(renderToString(<Running />)).toContain('none');
-    await open('/blog/hello');
-    await until(() => document.querySelector('h1')?.textContent === 'Hello');
-    await act(async () =>
-      redraw!(
-        Start.app({
-          router,
-          view: AppView,
-          document: ({ children }) => (
-            <Document>
-              <Running />
-              {children}
-            </Document>
-          ),
-        }),
-      ),
-    );
-    await until(
-      () => document.querySelector('#runtime')?.textContent === 'true true',
-    );
-    expect(errors).toEqual([]);
-  });
-
-  it('draws again with new code, as after a hot reload, and carries on', async () => {
-    await open('/blog/hello');
-    await until(() => document.querySelector('h1')?.textContent === 'Hello');
-    await act(async () =>
-      redraw!(
-        Start.app({
-          router,
-          view: AppView,
-          document: ({ children }) => (
-            <Document>
-              <p id="new">new code</p>
-              {children}
-            </Document>
-          ),
-        }),
-      ),
-    );
-    await until(() => document.querySelector('#new') !== null);
-    expect(document.querySelector('h1')!.textContent).toBe('Hello');
-    expect(runs.sort()).toEqual(['Blog', 'Blog.Post:hello']);
-    expect(errors).toEqual([]);
-  });
-
-  it('runs what the app attaches in the browser, and stops it when new code takes over', async () => {
-    const seen: Array<string> = [];
-    const attached = (code: string) =>
-      Start.app({
-        router,
-        view: AppView,
-        document: Document,
-        attach: [
-          (app) => {
-            seen.push(`${code}: ${app.runtime!.running}`);
-            return () => seen.push(`${code}: stopped`);
-          },
-        ],
-      });
-    history.replaceState(null, '', '/');
-    const html = await (
-      await worker.fetch(new Request(new URL('/', location.href)), host)
-    ).text();
-    document.open();
-    document.write(html);
-    document.close();
-    await act(async () => {
-      ({ root, redraw } = await client(attached('old')));
-    });
-    await until(() => document.body.textContent!.includes('home'));
-    expect(seen).toEqual(['old: true']);
-    await act(async () => redraw!(attached('new')));
-    await until(() => seen.length === 3);
-    expect(seen).toEqual(['old: true', 'old: stopped', 'new: true']);
-    expect(errors).toEqual([]);
-  });
-
-  it('calls the app by the name it was given, else by its root Actor', async () => {
-    const named: Array<string> = [];
-    const app = (name?: string) =>
-      Start.app({
-        router,
-        view: AppView,
-        document: Document,
-        ...(name ? { name } : {}),
-        attach: [
-          (runtime) => {
-            named.push(runtime.name);
-            return () => {};
-          },
-        ],
-      });
-    history.replaceState(null, '', '/');
-    const html = await (
-      await worker.fetch(new Request(new URL('/', location.href)), host)
-    ).text();
-    document.open();
-    document.write(html);
-    document.close();
-    await act(async () => {
-      ({ root, redraw } = await client(app('blog')));
-    });
-    await until(() => named.length === 1);
-    await act(async () => root?.unmount());
-    registry.clear();
-    document.open();
-    document.write(html);
-    document.close();
-    await act(async () => {
-      ({ root, redraw } = await client(app()));
-    });
-    await until(() => named.length === 2);
-    expect(named).toEqual(['blog', 'Router']);
-    expect(errors).toEqual([]);
+  it('hydrates a page with a lazy View once its code has loaded', async () => {
+    const page = await renderer.render('/lab');
+    open(page._tag === 'Page' ? page.html : '', '/lab');
+    expect(root().textContent).toContain('the lab');
+    await start();
+    expect(root().textContent).toContain('the lab');
+    expect(errors).not.toHaveBeenCalled();
   });
 });
 
-describe('the App Shell', () => {
-  const openShell = async (path: string, app = started) => {
-    history.replaceState(null, '', path);
-    const html = await (
-      await handler({ app, server, build }).fetch(
-        new Request(new URL('/_kabuki/shell', location.href)),
-        host,
-      )
-    ).text();
-    document.open();
-    document.write(html);
-    document.close();
-    const shown = document.getElementById('waiting')?.textContent;
-    await act(async () => {
-      ({ root, redraw } = await client(app));
-    });
-    return shown;
-  };
-
-  it('shows what the app says until it is drawn, then the app in its place', async () => {
-    const shown = await openShell(
-      '/blog/hello',
-      Start.app({
-        router,
-        view: AppView,
-        document: Document,
-        loading: <p id="waiting">waiting</p>,
-      }),
-    );
-    expect(shown).toBe('waiting');
-    await until(() => document.querySelector('h1')?.textContent === 'Hello');
-    expect(document.getElementById('waiting')).toBeNull();
-    expect(errors).toEqual([]);
-  });
-
-  it('draws the app at its own URL, every place loading, with no error', async () => {
-    await openShell('/blog/hello');
-    await until(() => document.querySelector('h1')?.textContent === 'Hello');
-    expect(runs.sort()).toEqual(['Blog', 'Blog.Post:hello']);
-    expect(errors).toEqual([]);
-  });
-
-  it('draws a client page as the page itself would', async () => {
-    await openShell('/dashboard');
-    await until(() => document.body.textContent!.includes('visits'));
-    expect(runs).toEqual(['Dashboard']);
-    expect(errors).toEqual([]);
-  });
-
-  it('starts its static places from what the build kept, so a static page opens whole', async () => {
-    const built: Build = {
-      ...build,
-      id: 'build-1',
-      data: '/_kabuki/data/build-1',
+describe('Start.useRuntime', () => {
+  it('gives the running app to what is drawn around it, once it has hydrated', async () => {
+    const seen: Array<string | null> = [];
+    const Dock = ({ children }: { readonly children: ReactNode }) => {
+      const runtime = Start.useRuntime();
+      seen.push(runtime?.name ?? null);
+      return (
+        <>
+          <output id="dock">{runtime?.name ?? 'none'}</output>
+          {children}
+        </>
+      );
     };
-    const files = new Map<string, string>();
-    await prerender({ app: started, server, build: built })(
-      async (file, body) => {
-        files.set(file, body);
-      },
-      host.env,
+    const docked = Start.app({
+      routed: App,
+      name: 'with-dock',
+      around: (app) => <Dock>{app}</Dock>,
+    });
+    const page = await makeRenderer({ app: docked, statics, assets }).render(
+      '/blog/hello',
     );
-    reset();
-    const site = handler({ app: started, server, build: built });
-    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
-      const url = new URL(input, location.href);
-      const body = files.get(decodeURIComponent(url.pathname.slice(1)));
-      return body !== undefined
-        ? new Response(body)
-        : site.fetch(new Request(url, init), host);
-    });
-    history.replaceState(null, '', '/blog/hello');
-    const html = await (
-      await site.fetch(
-        new Request(new URL('/_kabuki/shell', location.href)),
-        host,
-      )
-    ).text();
-    document.open();
-    document.write(html);
-    document.close();
+    open(page._tag === 'Page' ? page.html : '', '/blog/hello');
+    expect(document.getElementById('dock')?.textContent).toBe('none');
     await act(async () => {
-      ({ root, redraw } = await client(started));
+      booted = await boot(docked);
     });
-    expect(document.querySelector('h1')?.textContent).toBe('Hello');
-    expect(document.body.textContent).toContain('2 posts');
-    expect(document.body.textContent).not.toContain('loading…');
-    expect(runs).toEqual([]);
-    await act(async () => {
-      history.pushState(null, '', '/');
-      window.dispatchEvent(new PopStateEvent('popstate'));
+    await until(
+      () => document.getElementById('dock')?.textContent === 'with-dock',
+    );
+    expect(seen[0]).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('is null outside an app Start booted', () => {
+    const Probe = () => <p>{String(Start.useRuntime())}</p>;
+    expect(renderToString(<Probe />)).toBe('<p>null</p>');
+  });
+});
+
+describe('render', () => {
+  it('answers a redirect, a page with no Static Data and a path that is no Route', async () => {
+    expect(await renderer.render('/posts/hello')).toEqual({
+      _tag: 'Redirect',
+      status: 308,
+      location: '/blog/hello',
     });
-    await until(() => document.body.textContent!.includes('home'));
-    await act(async () => history.back());
-    await until(() => document.querySelector('h1')?.textContent === 'Hello');
-    expect(runs).toEqual([]);
-    expect(errors).toEqual([]);
+    const missing = await renderer.render('/blog/nope');
+    expect(missing).toMatchObject({ _tag: 'Page', status: 404 });
+    expect(missing._tag === 'Page' && missing.html).toContain(
+      'loading the post',
+    );
+    const lost = await renderer.render('/nowhere');
+    expect(lost).toMatchObject({ _tag: 'Page', status: 404, route: null });
+    expect(lost._tag === 'Page' && lost.html).toContain('nothing at');
+    expect(lost._tag === 'Page' && lost.html).toContain(
+      '<title>Not found</title>',
+    );
   });
 });

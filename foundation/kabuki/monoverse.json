@@ -10,11 +10,11 @@
           "reason": "The Router draws itself as a View and Start draws the app, and an app may be drawn with neither."
         },
         {
-          "path": "src/next/routing/route",
+          "path": "src/routing/route",
           "reason": "The Router reads, writes and loads the URL tree, and mount joins its Routes to Actors; the tree knows neither."
         },
         {
-          "path": "src/next/routing/router",
+          "path": "src/routing/router",
           "reason": "Mount builds the Router Actor and draws it, and the Router runs with no React."
         }
       ]
@@ -67,49 +67,23 @@
         }
       ]
     },
-    "src/routing": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/routing",
-          "reason": "Start serves the app by its routes, and an app may have routes and no server."
-        },
-        {
-          "path": "src/routing/page",
-          "reason": "The Router moves between pages and loads what they need, and a page is written without knowing the Router."
-        }
-      ]
-    },
     "src/start": {
       "preset": "default",
       "doors": [
         {
           "path": "src/start/app",
-          "reason": "The server draws what Start.app made and the browser carries on from it, so both read the same app, Document and protocol."
-        },
-        {
-          "path": "src/start/platform",
-          "reason": "The Vite plugin builds for a platform and the server runs on it, so both read what a platform says."
-        }
-      ]
-    },
-    "src/next/start": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/next/start/app",
           "reason": "What Start.app made, its Document and the client assets it links are read by the renderer that draws pages and by the build that writes them."
         },
         {
-          "path": "src/next/start/render",
+          "path": "src/start/render",
           "reason": "The build and the dev server draw pages, Static Data and the Shell with the same renderer the CDN Worker runs."
         }
       ],
       "exceptions": [
         {
-          "from": "src/next/start/",
-          "to": "src/{next/routing,pwa}/**",
-          "reason": "Start draws the Routes it is given and owns the PWA. Until wave 5 moves routing to src/routing, next/routing has no index file beside public.ts and types.ts; and the Vite half must never load a .tsx file, so it reads pwa/vite.ts and pwa/build while the app reads pwa/public.ts."
+          "from": "src/start/",
+          "to": "src/{routing,pwa}/**",
+          "reason": "Start draws the Routes it is given and owns the PWA. Routing has no index file beside public.ts and types.ts; and the Vite half must never load a .tsx file, so it reads pwa/vite.ts and pwa/build while the app reads pwa/public.ts."
         }
       ]
     }

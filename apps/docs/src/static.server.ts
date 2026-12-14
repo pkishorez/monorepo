@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import { Start } from '@kestack/kabuki/next/start/static';
+import { Start } from '@kestack/kabuki/start/static';
 import {
   DUNE_CONTENTS,
   EXAMPLE_NAMES,

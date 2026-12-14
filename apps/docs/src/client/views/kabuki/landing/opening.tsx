@@ -1,5 +1,5 @@
 import { shapeAt } from '../../field/index.ts';
-import { Router } from '@kestack/kabuki/next/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { ArrowRightIcon } from 'lucide-react';
 import { packageOf } from '../../../../content/index.ts';

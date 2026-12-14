@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import { Router } from '@kestack/kabuki/next/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { View } from '@kestack/kabuki/react';
 import type { PageData } from '../pages/api/index.ts';
 import { AppLive, routes } from '../pages/index.ts';

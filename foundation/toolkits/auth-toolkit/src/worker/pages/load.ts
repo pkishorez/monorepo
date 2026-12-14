@@ -1,6 +1,6 @@
 import { Effect, Queue, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { Navigation } from '@kestack/kabuki/next/routing';
+import { Navigation } from '@kestack/kabuki/routing';
 import { Answer, Api } from './api/index.ts';
 import type { Accounts, PageName } from './api/index.ts';
 import { routes } from './routes.ts';

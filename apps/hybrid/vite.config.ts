@@ -1,4 +1,4 @@
-import { app } from '@kestack/web-platform/app/vite/next';
+import { app } from '@kestack/web-platform/app/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({

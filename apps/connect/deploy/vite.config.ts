@@ -1,4 +1,4 @@
-import { app } from '@kestack/web-platform/app/vite/next';
+import { app } from '@kestack/web-platform/app/vite';
 import { defineConfig } from 'vite';
 import { hubFiles } from './infra/hub-files.ts';
 import { releases } from './infra/releases.ts';
