@@ -62,6 +62,8 @@ type Kids<D> = D extends AnyRouteDefinition ? D['children'] : {};
 export interface Match<P, Q, Data> {
   readonly params: P;
   readonly query: Q;
+  /** The URL's whole query, without `?`, as written, at or below a Route with `search: 'whole'`; `''` elsewhere. */
+  readonly search: string;
   /** Its own Static Data, decoded; `never` for a Route with none. */
   readonly data: Data;
 }
@@ -335,6 +337,7 @@ const matcher = (chain: ReadonlyArray<RouteInfo>) => {
         (match = {
           params: params(node.params),
           query: query(node.query),
+          search: node.search,
           data:
             node.data?._tag === 'Ready' && own?.data
               ? decodeData(own.data, node.data.value)

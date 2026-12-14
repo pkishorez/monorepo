@@ -24,6 +24,7 @@ export type Value = {
   readonly _tag: string;
   readonly params: Readonly<Record<string, unknown>>;
   readonly query: Readonly<Record<string, unknown>>;
+  readonly search?: string;
   readonly child: Value | null;
 };
 
@@ -155,6 +156,7 @@ export const valueAt = (
   level: Level,
   found: Record<string, string>,
   search: URLSearchParams,
+  whole: string,
 ): Value | undefined => {
   let value: Value | null = null;
   for (let at: Level | null = level; at; at = at.parent) {
@@ -164,7 +166,13 @@ export const valueAt = (
     const params = decoded<Record<string, unknown>>(at.params, own);
     const query = decodeQuery(at.definition.query, search);
     if (!params || !query) return undefined;
-    value = { _tag: at.key, params: params.value, query, child: value };
+    value = {
+      _tag: at.key,
+      params: params.value,
+      query,
+      ...(at.definition.search === 'whole' && { search: whole }),
+      child: value,
+    };
   }
   return value ?? undefined;
 };
@@ -172,6 +180,7 @@ export const valueAt = (
 export interface Written {
   readonly segments: ReadonlyArray<string>;
   readonly query: ReadonlyArray<readonly [string, string]>;
+  readonly search: string | undefined;
 }
 
 export const write = (
@@ -181,6 +190,7 @@ export const write = (
 ): Written => {
   const segments: Array<string> = [];
   const query: Array<readonly [string, string]> = [];
+  let search: string | undefined;
   let layer = levels;
   for (let at: RouteEncoded | null = route; at; at = at.child) {
     const level = layer[at._tag];
@@ -195,16 +205,17 @@ export const write = (
       );
     for (const key of Object.keys(level.definition.query))
       if (at.query[key] !== undefined) query.push([key, String(at.query[key])]);
+    if (level.definition.search === 'whole') search = at.search ?? '';
     each?.(level, segments);
     layer = level.children;
   }
-  return { segments, query };
+  return { segments, query, search };
 };
 
-export const pathOf = ({ segments, query }: Written): string => {
-  const search = new URLSearchParams(
-    query.map(([key, value]) => [key, value]),
-  ).toString();
+export const pathOf = ({ segments, query, search: whole }: Written): string => {
+  const search =
+    whole ??
+    new URLSearchParams(query.map(([key, value]) => [key, value])).toString();
   return `/${segments.map(encodeURIComponent).join('/')}${search ? `?${search}` : ''}`;
 };
 

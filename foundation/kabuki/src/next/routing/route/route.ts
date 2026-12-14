@@ -13,6 +13,7 @@ import type {
   RouteOptions,
   RouterOptions,
   Routes,
+  SearchOption,
   Unique,
 } from './types.ts';
 import {
@@ -42,10 +43,18 @@ const at = <
   const Q extends Schema.Struct.Fields = {},
   D extends Schema.Top = never,
   const Ch extends Children = {},
+  const S extends SearchOption = undefined,
 >(
   path: Path,
-  options: RouteOptions<Path, P, Q, D, Ch> = {},
-): RouteDefinition<Path, NoInfer<P>, NoInfer<Q>, NoInfer<D>, NoInfer<Ch>> => {
+  options: RouteOptions<Path, P, Q, D, Ch, S> = {},
+): RouteDefinition<
+  Path,
+  NoInfer<P>,
+  NoInfer<Q>,
+  NoInfer<D>,
+  NoInfer<Ch>,
+  NoInfer<S>
+> => {
   const names = segmentsOf(path).flatMap((segment) =>
     segment.kind === 'static' ? [] : [segment.name],
   );
@@ -63,11 +72,12 @@ const at = <
       names.map((name) => [name, given[name] ?? Schema.String]),
     ),
     query,
+    search: options.search,
     data: options.data,
     metadata: options.metadata,
     children: options.children ?? {},
   };
-  return definition as RouteDefinition<Path, P, Q, D, Ch>;
+  return definition as RouteDefinition<Path, P, Q, D, Ch, S>;
 };
 
 /** Writes Routes: one typed place each in the app's URL tree. */
@@ -142,6 +152,7 @@ const unionOf = (levels: Readonly<Record<string, Level>>): Schema.Top => {
       _tag: Schema.Literal(level.key),
       params: level.params,
       query: Schema.Struct(level.definition.query),
+      ...(level.definition.search === 'whole' && { search: Schema.String }),
       child:
         Object.keys(level.children).length > 0
           ? Schema.NullOr(unionOf(level.children))
@@ -177,6 +188,18 @@ const pick = (
 
 type Args = Readonly<Record<string, unknown>>;
 
+const searchOf = (level: Level, query: Args): string =>
+  new URLSearchParams(
+    Object.entries(
+      Schema.encodeUnknownSync(
+        Schema.Struct(level.definition.query) as unknown as Schema.Codec<
+          unknown,
+          Readonly<Record<string, string | undefined>>
+        >,
+      )(query),
+    ).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
+  ).toString();
+
 const makersOf = (
   levels: Readonly<Record<string, Level>>,
   wrap: (value: Value, args: Args) => Value,
@@ -187,6 +210,15 @@ const makersOf = (
         _tag: level.key,
         params: pick(Object.keys(level.definition.params), args),
         query: pick(Object.keys(level.definition.query), args),
+        ...(level.definition.search === 'whole' && {
+          search:
+            typeof args['search'] === 'string'
+              ? args['search']
+              : searchOf(
+                  level,
+                  pick(Object.keys(level.definition.query), args),
+                ),
+        }),
         child,
       });
       const make = (args: Args = {}) => wrap(own(args, null), args);
@@ -270,14 +302,16 @@ export const define = <const C extends Children, const R = {}>(
     const query = new URLSearchParams(search);
     for (const level of byMatch) {
       const found = fit(level.pattern, rest);
-      const value = found && valueAt(level, found, query);
+      const value = found && valueAt(level, found, query, search.slice(1));
       if (!value) continue;
       const route = value as unknown as Route;
       const canonical = write(levels, encode(route));
       const same =
         (app === '/' || raw.every(Boolean)) &&
         JSON.stringify(canonical.segments) === JSON.stringify(rest) &&
-        JSON.stringify(canonical.query) === JSON.stringify([...query]);
+        (canonical.search === undefined
+          ? JSON.stringify(canonical.query) === JSON.stringify([...query])
+          : canonical.search === search.slice(1));
       return same
         ? { _tag: 'Found', route, path: `${base}${pathOf(canonical)}` }
         : { _tag: 'Redirect', to: route };

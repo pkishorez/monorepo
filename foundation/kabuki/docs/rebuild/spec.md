@@ -168,6 +168,8 @@ interface RouteOptions<Path extends string> {
   readonly params?: { readonly [K in ParamNames<Path>]?: ParamSchema };
   /** The query this Route reads: fields whose encoded side is `string` or absent. */
   readonly query?: Schema.Struct.Fields;
+  /** `'whole'`: keep the URL's whole query, as written, in the Route's `search` and its match's. */
+  readonly search?: 'whole';
   /** The Schema of this Route's Static Data. Its encoded side must be JSON. */
   readonly data?: Schema.Top;
   readonly metadata?:
@@ -216,7 +218,11 @@ itself is the index (its `child` is `null`, and the parent View's
 Matching: most specific wins. Static segments beat params beat splats, then
 longer beats shorter. A trailing slash is removed (and the URL replaced).
 Two Routes with the same pattern fail `Router.define` with an error naming
-both. A query key a Route does not declare is dropped (kept in nothing).
+both. A query key a Route does not declare is dropped (kept in nothing),
+unless the Route has `search: 'whole'`: then the whole query, keys named or
+not, repeated or not, is its `search` string, its URL stays as written, and
+its `query` fields are read from it too. A signed query someone else writes,
+such as an OAuth authorization's, needs it.
 
 ### 2.3 The Route value
 
