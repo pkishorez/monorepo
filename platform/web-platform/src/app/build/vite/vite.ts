@@ -4,6 +4,7 @@ import type { Duplex } from 'node:stream';
 import { connect as tlsConnect } from 'node:tls';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { noPwa, pwa } from '@kestack/kabuki/pwa/vite';
 import { start } from '@kestack/kabuki/start/vite';
 import {
   defaultClientConditions,
@@ -11,7 +12,7 @@ import {
   type Plugin,
 } from 'vite';
 import { noFake } from '../no-fake/index.ts';
-import { noPwa, pwa } from '../../pwa/vite/index.ts';
+import { pluginHalves } from '../../../native/plugins/node/index.ts';
 
 type StartOptions = Parameters<typeof start>[0];
 type PwaOptions = Parameters<typeof pwa>[0];
@@ -140,7 +141,14 @@ export const app = ({
 }: AppOptions): Plugin[] => {
   const plugins: Array<unknown> = [];
   plugins.push(tailwindcss(), react(reactOptions), start(startOptions));
-  plugins.push(pwaOptions === false ? noPwa() : pwa({ ...pwaOptions, name }));
+  plugins.push(
+    pwaOptions === false
+      ? noPwa()
+      : pwa(
+          { ...pwaOptions, name },
+          { workerPlugins: (root) => pluginHalves(root, 'worker') },
+        ),
+  );
   plugins.push(server, source, noFakes);
   if (devtoolsTarget !== false) plugins.push(devtools(devtoolsTarget));
   return plugins.flat() as Plugin[];

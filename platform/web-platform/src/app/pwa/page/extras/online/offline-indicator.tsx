@@ -1,6 +1,6 @@
+import { useOnline } from '@kestack/kabuki/pwa';
 import { WifiOffIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useOnline } from './online.js';
 
 /**
  * Shown while offline.

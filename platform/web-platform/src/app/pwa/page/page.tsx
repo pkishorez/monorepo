@@ -1,12 +1,14 @@
-import { type ReactNode, useEffect } from 'react';
-import { InstallPrompt, useInstall } from './extras/index.js';
-import { pwaHead, pwaIncluded, pwaName } from './head/index.js';
 import {
   claimUpdate,
+  pwaIncluded,
+  pwaName,
   PwaProvider,
-  UpdatePrompt,
+  useInstall,
   usePwa,
-} from './status/index.js';
+} from '@kestack/kabuki/pwa';
+import { type ReactNode, useEffect } from 'react';
+import { InstallPrompt } from './extras/index.js';
+import { UpdatePrompt } from './status/index.js';
 
 /** What the PWA asks of the reader: whether to take a new version, whether to install. */
 export type PwaPrompts = {
@@ -15,22 +17,6 @@ export type PwaPrompts = {
   /** `prompt`, the default, offers install once; `off` never does. */
   readonly install?: 'prompt' | 'off';
 };
-
-/** The manifest link, the Apple icon and title, the Splash if on, and the Build ID tags, for the Document's `head`. */
-export function PwaHead() {
-  if (!pwaIncluded()) return null;
-  const { meta, links } = pwaHead();
-  return (
-    <>
-      {meta.map((tag) => (
-        <meta key={tag.name} {...tag} />
-      ))}
-      {links.map((link) => (
-        <link key={link.href} {...link} />
-      ))}
-    </>
-  );
-}
 
 /** Around the app: the worker, the Update Prompt and the Install Prompt, titled with the manifest's name. */
 export function Pwa(props: {

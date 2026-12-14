@@ -5,19 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const applyUpdate = vi.fn(() => Promise.resolve());
 const seen = { status: { _tag: 'Ready' } as { _tag: string } };
 
-vi.mock('../head/index.js', async (actual) => ({
+vi.mock('@kestack/kabuki/pwa', async (actual) => ({
   ...(await actual<object>()),
   pwaIncluded: () => true,
   pwaName: () => 'Test',
-}));
-
-vi.mock('../extras/index.js', async (actual) => ({
-  ...(await actual<object>()),
   useInstall: () => undefined,
-}));
-
-vi.mock('../status/status.js', async (actual) => ({
-  ...(await actual<object>()),
   PwaProvider: (props: { readonly children?: unknown }) => props.children,
   usePwa: () => ({
     status: seen.status,

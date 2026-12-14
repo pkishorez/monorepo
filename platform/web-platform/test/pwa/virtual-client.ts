@@ -1,6 +1,4 @@
-import type { ClientBuildInfo } from '../../src/app/pwa/shared/config/index.js';
-
-const info: ClientBuildInfo = {
+const info = {
   enabled: true,
   swUrl: '/sw.js',
   scope: '/',

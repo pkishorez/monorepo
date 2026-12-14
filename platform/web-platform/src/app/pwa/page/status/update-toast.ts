@@ -1,7 +1,7 @@
+import type { PwaStatus } from '@kestack/kabuki/pwa/types';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { createToaster } from '../../../../ui/components/toast/index.ts';
-import type { PwaStatus } from './client/index.js';
 
 type Toaster = ReturnType<typeof createToaster<ReactNode>>;
 

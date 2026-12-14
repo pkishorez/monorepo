@@ -21,15 +21,15 @@ describe('app()', () => {
   it('is Tailwind, React, Start and the PWA, with the Web Platform bundled for the server', () => {
     const plugins = names({ name: 'App', platform: cloudflare() });
     expect(plugins).toContain('@kestack/web-platform:app');
-    expect(plugins).toContain('@kestack/web-platform:pwa-build');
-    expect(plugins).not.toContain('@kestack/web-platform:pwa-off');
+    expect(plugins).toContain('@kestack/kabuki:pwa-build');
+    expect(plugins).not.toContain('@kestack/kabuki:pwa-off');
   });
 
   it('is no PWA with pwa: false', () => {
     const plugins = names({ name: 'App', platform: cloudflare(), pwa: false });
     expect(
-      plugins.filter((name) => name.startsWith('@kestack/web-platform:pwa-')),
-    ).toEqual(['@kestack/web-platform:pwa-off']);
+      plugins.filter((name) => name.startsWith('@kestack/kabuki:pwa-')),
+    ).toEqual(['@kestack/kabuki:pwa-off']);
   });
 
   it('bundles the Web Platform for the server and gives workerd debug’s browser build', () => {

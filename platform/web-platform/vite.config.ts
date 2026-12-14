@@ -43,8 +43,7 @@ export default defineConfig({
   },
   test: {
     alias: {
-      'virtual:web-platform/pwa/build': fixture('virtual-build'),
-      'virtual:web-platform/pwa/client': fixture('virtual-client'),
+      'virtual:kabuki/pwa/client': fixture('virtual-client'),
     },
     projects: [
       {
