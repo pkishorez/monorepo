@@ -2,7 +2,7 @@
 
 > **Status:** design locked for Phases 1–3 (storage, groups, collections,
 > singles, queries, mutations, transactions, multi-tab). Phase 4 (persistent
-> outbox) comes later. `@kestack/kabuki/query` is left as it is.
+> outbox) comes later. A Single takes the place of Kabuki's old Query cache.
 
 `@kestack/replica-toolkit` keeps a copy of backend data in the browser, on
 **TanStack DB** and **Effect**, for **Kabuki** apps.

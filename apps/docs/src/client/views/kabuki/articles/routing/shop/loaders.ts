@@ -1,6 +1,5 @@
 import { Effect, Layer } from 'effect';
-import { QueryCache } from '@kestack/kabuki/query';
-import { Loading, Page } from '@kestack/kabuki/routing';
+import { Loading, Page, QueryCache } from '@kestack/kabuki/routing';
 import { router } from './shop.ts';
 
 const LISTED = [
