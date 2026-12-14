@@ -172,6 +172,40 @@ Router.mount(routes, {
   },
 });
 
+Router.mount(routes, {
+  layout: ({ children, match }) => {
+    expectTypeOf(match.params).toEqualTypeOf<{}>();
+    return children;
+  },
+  routes: {
+    Home: { view: HomeView },
+    Projects: {
+      view: ProjectView,
+      props: ({ params }) => ({ id: params.id }),
+      routes: {
+        Task: {
+          view: TaskView,
+          props: ({ params }) => ({ task: params.task }),
+        },
+        Files: {
+          view: FilesView,
+          props: ({ query }) => ({ sort: query.sort ?? 'name' }),
+        },
+      },
+    },
+    Blog: {
+      layout: ({ children }) => children,
+      routes: {
+        Post: { view: PostView, props: ({ data }) => ({ title: data.title }) },
+      },
+    },
+    Settings: {
+      view: SettingsView,
+      props: ({ query }) => ({ tab: query.tab ?? 'a' }),
+    },
+  },
+});
+
 const App = Router.mount(routes, {
   routes: {
     Home: { view: HomeView },

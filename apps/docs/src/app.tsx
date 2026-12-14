@@ -1,5 +1,4 @@
-import { Actor } from '@kestack/kabuki';
-import { View } from '@kestack/kabuki/react';
+import type { ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/next/routing';
 import { Start } from '@kestack/kabuki/next/start';
 import { document } from '@kestack/web-platform/app/document/next';
@@ -34,21 +33,13 @@ const fillsTheScreen = (route: SiteRoute | null) =>
     route.child !== null &&
     route.child._tag !== 'Doc');
 
-const Docs = Actor.define('Docs', {}).build({});
-
-const DocsView = View.make(Docs, () => {
+const DocsLayout = ({ children }: { readonly children: ReactNode }) => {
   const { route } = Router.useRouter<typeof routes>();
-  return fillsTheScreen(route) ? (
-    <Router.Outlet />
-  ) : (
-    <Layout>
-      <Router.Outlet />
-    </Layout>
-  );
-});
+  return fillsTheScreen(route) ? children : <Layout>{children}</Layout>;
+};
 
 export const App = Router.mount(routes, {
-  view: DocsView,
+  layout: DocsLayout,
   notFound: NotFound,
   routes: {
     Home: { view: HomeView },

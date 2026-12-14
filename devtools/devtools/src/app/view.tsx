@@ -1,8 +1,6 @@
 import { createContext, use, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Actor } from '@kestack/kabuki';
 import { Router } from '@kestack/kabuki/next/routing';
-import { View } from '@kestack/kabuki/react';
 import { createTheme } from '@kestack/web-platform/theme';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Toaster } from '@kestack/web-platform/ui/components/toast';
@@ -41,15 +39,7 @@ export function Toolbar({ children }: { readonly children: ReactNode }) {
   );
 }
 
-export const DevTools = Actor.define('DevTools', {}).build({});
-
-export const DevToolsView = View.make(DevTools, () => (
-  <Shell>
-    <Router.Outlet />
-  </Shell>
-));
-
-function Shell({ children }: { readonly children: ReactNode }) {
+export function Shell({ children }: { readonly children: ReactNode }) {
   const at = Router.useRouter<typeof routes>().route?._tag;
   const tool: Tool | null =
     at === 'Lotel' || at === 'Monoverse' || at === 'Kabuki' ? at : null;

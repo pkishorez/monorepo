@@ -158,13 +158,15 @@ type TakesNothing<A> = (
       : false
   : false;
 
-export type StrictRoot<C, T> = ([ActorIn<T>] extends [never]
-  ? {}
-  : TakesNothing<ActorIn<T>> extends true
-    ? { readonly layout?: never }
-    : {
-        readonly view: "the root View's Actor takes no Props or Input from a Route: make them optional";
-      }) & {
+export type StrictRoot<C, T> = (T extends { readonly view: unknown }
+  ? [ActorIn<T>] extends [never]
+    ? {}
+    : TakesNothing<ActorIn<T>> extends true
+      ? { readonly layout?: never }
+      : {
+          readonly view: "the root View's Actor takes no Props or Input from a Route: make them optional";
+        }
+  : {}) & {
   readonly routes: StrictTree<
     C,
     {},

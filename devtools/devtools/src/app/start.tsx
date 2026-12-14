@@ -12,11 +12,11 @@ import { LotelView } from './lotel/actor-lotel/index.js';
 import { MonoversePageView, placeOf } from './monoverse/page.js';
 import { projectsLayer } from './monoverse/services/projects/real/index.js';
 import { routes } from './routes.js';
-import { DevToolsView, Home, NotFound } from './view.js';
+import { Home, NotFound, Shell } from './view.js';
 import './styles.css';
 
 const Routed = Router.mount(routes, {
-  view: DevToolsView,
+  layout: Shell,
   notFound: NotFound,
   routes: {
     Home: { layout: Home },
