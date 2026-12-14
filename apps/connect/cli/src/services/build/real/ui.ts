@@ -1,7 +1,6 @@
 import {
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   realpathSync,
   rmSync,
@@ -228,7 +227,9 @@ export const buildUi = async (options: {
   if (entry === null)
     throw new Error(`${root} has no ${UI_ENTRIES.join(' or ')}`);
   mkdirSync(join(root, 'dist'), { recursive: true });
-  const tmp = mkdtempSync(join(root, 'dist', '.connect-plugin-'));
+  const tmp = join(root, 'dist', '.connect-plugin-build');
+  rmSync(tmp, { recursive: true, force: true });
+  mkdirSync(tmp);
   writeFileSync(join(tmp, 'component.css'), componentCss(tmp, root));
   writeFileSync(join(tmp, 'component.ts'), startEntry(entry));
   const base = baseOf(root);
