@@ -83,6 +83,11 @@ const segmentOf = ({ slot, key }: Place) =>
 
 type Locate = (place: ReadonlyArray<Place>) => Found;
 
+const ORIGIN = Symbol.for('@kestack/kabuki/origin');
+
+const originOf = (definition: ActorDefinition) =>
+  (definition as { readonly [ORIGIN]?: ActorDefinition })[ORIGIN] ?? definition;
+
 const openingIn = (runtime: Runtime<any>, opening: AnyActor): Found => {
   const root = runtime.snapshot.root;
   const want = opening.definition;
@@ -92,7 +97,7 @@ const openingIn = (runtime: Runtime<any>, opening: AnyActor): Found => {
   while (level.length > 0) {
     const next: typeof level = [];
     for (const { instance, definition } of level) {
-      if (definition === want) return { instance };
+      if (originOf(definition) === want) return { instance };
       const slots = definition.children[instance._tag] ?? {};
       for (const [slot, held] of Object.entries(instance.children)) {
         const below = Object.hasOwn(slots, slot)

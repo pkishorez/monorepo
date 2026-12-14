@@ -8,6 +8,14 @@
         {
           "path": "src/react",
           "reason": "The Router draws itself as a View and Start draws the app, and an app may be drawn with neither."
+        },
+        {
+          "path": "src/next/routing/route",
+          "reason": "The Router reads, writes and loads the URL tree, and mount joins its Routes to Actors; the tree knows neither."
+        },
+        {
+          "path": "src/next/routing/router",
+          "reason": "Mount builds the Router Actor and draws it, and the Router runs with no React."
         }
       ]
     },

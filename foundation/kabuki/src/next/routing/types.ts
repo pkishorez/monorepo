@@ -16,3 +16,27 @@ export type {
   Routes,
   RoutesApi,
 } from './route/index.ts';
+export type {
+  AdapterShape,
+  Blocker,
+  Destination,
+  Entry,
+  Loaded,
+  Move,
+  MoveKind,
+  MoveOptions,
+  NodeData,
+  RouteNode,
+  RouterInput,
+  RouterModel,
+  StaticDataShape,
+} from './router/index.ts';
+export type {
+  ErrorProps,
+  LinkProps,
+  Match,
+  RouterMessage,
+  RouterOf,
+  RouterState,
+  Routed,
+} from './mount/index.ts';
