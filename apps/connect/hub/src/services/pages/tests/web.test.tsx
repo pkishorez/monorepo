@@ -87,16 +87,17 @@ afterEach(() => vi.unstubAllGlobals());
 const pageOf = async (at = 0) =>
   new DOMParser().parseFromString(await made[at]!.text(), 'text/html');
 
-const DATA_SCRIPT = 'data:text/javascript;base64,';
+const BLOB_OPENS = 'import(URL.createObjectURL(new Blob([';
+
+const BLOB_CLOSES = "],{type:'text/javascript'}))";
 
 const codeOf = (script: Element | null | undefined) => {
-  const src = script?.getAttribute('src') ?? '';
-  expect(src.startsWith(DATA_SCRIPT)).toBe(true);
-  return new TextDecoder().decode(
-    Uint8Array.from(atob(src.slice(DATA_SCRIPT.length)), (letter) =>
-      letter.charCodeAt(0),
-    ),
-  );
+  const text = script?.textContent ?? '';
+  expect(text.startsWith(BLOB_OPENS)).toBe(true);
+  expect(text).not.toMatch(/<\/script|<!--/i);
+  return JSON.parse(
+    text.slice(BLOB_OPENS.length, text.lastIndexOf(BLOB_CLOSES)),
+  ) as string;
 };
 
 describe('the web page builder', () => {
@@ -124,7 +125,7 @@ describe('the web page builder', () => {
     ).toBe('body { color: red }');
     const script = page.querySelector('body script[data-file="assets/app.js"]');
     expect(script?.getAttribute('type')).toBe('module');
-    expect(script?.textContent).toBe('');
+    expect(script?.hasAttribute('src')).toBe(false);
     expect(codeOf(script)).toBe(SOURCES['assets/app.js']);
     expect(script?.previousElementSibling?.id).toBe('root');
     expect(
@@ -145,7 +146,7 @@ describe('the web page builder', () => {
     );
     expect(policy).toEqual({
       'default-src': "'none'",
-      'script-src': "'unsafe-inline' data:",
+      'script-src': "'unsafe-inline' blob:",
       'style-src': "'unsafe-inline'",
       'img-src': 'data: blob: https://connect.test/p/notes/file/',
       'media-src': 'data: blob: https://connect.test/p/notes/file/',
@@ -165,10 +166,8 @@ describe('the web page builder', () => {
     );
     const page = await pageOf();
     expect(
-      page.querySelectorAll('[href], base, iframe, link, :not(script)[src]'),
+      page.querySelectorAll('[href], base, iframe, link, [src]'),
     ).toHaveLength(0);
-    for (const script of page.querySelectorAll('script[src]'))
-      expect(script.getAttribute('src')?.startsWith(DATA_SCRIPT)).toBe(true);
   });
 
   it('runs every script exactly as written, whatever it holds', async () => {

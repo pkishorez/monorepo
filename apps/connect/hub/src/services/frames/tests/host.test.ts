@@ -244,7 +244,7 @@ const world = Effect.gen(function* () {
     board,
     around: {
       space: Stream.make({ insets: zeroInsets, screen: zeroInsets }),
-      theme: Stream.make('dark' as const),
+      theme: Stream.make({ theme: 'dark' as const, themeName: 'midnight' }),
     },
   });
   return { ada, board, hosting, signedIn };
@@ -465,7 +465,7 @@ describe('Lifecycle', () => {
       }),
     ));
 
-  it('gives the page its state and refuses updates on the web', () =>
+  it('gives the page its state, its theme by name too, and refuses updates on the web', () =>
     run(
       Effect.gen(function* () {
         serveCloud();
@@ -475,6 +475,7 @@ describe('Lifecycle', () => {
           insets: zeroInsets,
           screen: zeroInsets,
           theme: 'dark',
+          themeName: 'midnight',
           version: null,
           installed: null,
         });

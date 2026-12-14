@@ -98,7 +98,7 @@ export const lifecycleHandlers = (hosting: Hosting) => {
           return {
             insets: space.insets,
             screen: space.screen,
-            theme,
+            ...theme,
             version: versionOf(shown),
             installed: local ? shown.installed : null,
             ...(update === null ? {} : { update }),

@@ -599,8 +599,8 @@ What a Release holds: `plugin.json` (name, title, about, minCli, reach, its
 MCP `tools` each with its Risk and the older `changes` and `confirm`, and
 the `permissions` it asks for), `server.mjs`, `ui.mjs` and `ui.css`,
 `tables.json`, `skill.md`, and `assets/`. A Computer needs no `node_modules` to run it.
-`ui.css` carries the Hub's theme, light and dark, and the page follows the
-theme the Hub shows.
+`ui.css` carries every Web Platform theme, and the page follows the theme
+the Hub shows, which the Host tells it.
 _Avoid_: bundle, artifact
 
 **Plugin list**:

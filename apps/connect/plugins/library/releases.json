@@ -58,5 +58,10 @@
     "hash": "ff8b6008c9845afbabf07d4859948de60d503d8cb4d59869f3f7a1dfd5bfe8e3",
     "note": "Runs in a Hub frame over the Host contract, on the split Connect packages",
     "date": "2026-12-14"
+  },
+  {
+    "hash": "0d37412ee2a560839746e23fa27f5f48f9aeba5f3700c51b058c53973e2ae5e2",
+    "note": "The page wears the Hub's theme, and marks itself framed before it draws",
+    "date": "2026-12-14"
   }
 ]

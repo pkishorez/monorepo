@@ -57,6 +57,7 @@ export {
   StartChat,
   Storage,
   Theme,
+  ThemeName,
   Tidied,
   TidyAsked,
   TidyPlan,

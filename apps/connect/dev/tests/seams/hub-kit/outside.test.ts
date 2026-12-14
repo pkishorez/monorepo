@@ -50,7 +50,7 @@ it('a page’s link and file reach the Hub’s phone for that app only, and noth
             board: yield* makeBoard,
             around: {
               space: Stream.make({ insets: zeroInsets, screen: zeroInsets }),
-              theme: Stream.make('light' as const),
+              theme: Stream.make({ theme: 'light' as const }),
             },
             signedIn: Stream.never,
           }) as Layer.Layer<never>,

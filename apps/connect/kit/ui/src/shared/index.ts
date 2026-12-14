@@ -17,6 +17,7 @@ export { exampleOf, labelOf, rowsOf, valueText } from './fields.js';
 export { applyInsets, HostContext, useHost, useImmersive } from './host.js';
 export { Immersive, SCREEN_EDGES } from './immersive.js';
 export { Link, useSaveFile } from './outside.js';
+export { applyPage, prepareDocument } from './page.js';
 export { Saved, savedLayer } from './saved.js';
 export {
   Computer,

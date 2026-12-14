@@ -11,7 +11,7 @@ export const framePolicyOf = (connect: string, plugin: string) => {
   const links = fileLinksOf(connect, plugin);
   return [
     "default-src 'none'",
-    "script-src 'unsafe-inline' data:",
+    "script-src 'unsafe-inline' blob:",
     "style-src 'unsafe-inline'",
     `img-src data: blob: ${links}`,
     `media-src data: blob: ${links}`,
@@ -74,21 +74,17 @@ const attribute = (text: string) =>
 
 const inStyle = (text: string) => text.replace(/<\/style/gi, '<\\/style');
 
-const BASE64_CHUNK = 0x8000;
-
-const base64Of = (text: string) => {
-  const bytes = new TextEncoder().encode(text);
-  let binary = '';
-  for (let at = 0; at < bytes.length; at += BASE64_CHUNK)
-    binary += String.fromCharCode(...bytes.subarray(at, at + BASE64_CHUNK));
-  return btoa(binary);
-};
+const literalOf = (text: string) =>
+  JSON.stringify(text)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
 
 const styleOf = ({ file, text }: Read) =>
   `<style data-file="${attribute(file.path)}">${inStyle(text)}</style>`;
 
 const scriptOf = ({ file, text }: Read) =>
-  `<script type="module" data-file="${attribute(file.path)}" src="data:text/javascript;base64,${base64Of(text)}"></script>`;
+  `<script type="module" data-file="${attribute(file.path)}">import(URL.createObjectURL(new Blob([${literalOf(text)}],{type:'text/javascript'}))).catch((error)=>parent.postMessage({_tag:'FrameFailed',why:String(error)},'*'))</script>`;
 
 export const documentOf = (
   connect: string,

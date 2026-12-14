@@ -34,12 +34,13 @@ import { type Device, deviceFor } from './store/tree/tree.js';
 import type { Transport } from './shared/index.js';
 import {
   type AnyCard,
-  applyInsets,
+  applyPage,
   cardsOf,
   type FakeMode,
   FakeModeContext,
   type FakeOption,
   HostContext,
+  prepareDocument,
   Transports,
 } from './shared/index.js';
 
@@ -306,7 +307,7 @@ function Faked({
           built.page.pipe(Stream.zipWithIndex),
           ([page, at]) =>
             Effect.andThen(
-              Effect.sync(() => applyInsets(page.insets, page.screen)),
+              Effect.sync(() => applyPage(page)),
               at === 0 ? built.ready : Effect.void,
             ),
         );
@@ -511,6 +512,7 @@ export const ui = <
     start: (given) => mount(rootHere(), given),
   };
   function mounted(element: HTMLElement, given: MountOptions) {
+    prepareDocument(definition.title);
     const root = createRoot(element);
     const host = hostOf(given);
     if (typeof host === 'string') {

@@ -72,6 +72,39 @@ pnpm dev:pr second  # another Computer, pr<N>-second, beside the first
 - Open the preview's URL on any device, a phone too, to reach it. The
   folder of a closed pull request's preview is removed on the next run.
 
+### Look at a Plugin's frame in real browsers
+
+```sh
+pnpm -F connect-dev frame:look
+pnpm -F connect-dev frame:look --browser webkit --plugin todos --no-build
+pnpm -F connect-dev frame:look --package local-ai-explainer=<folder>  # a Package built before
+```
+
+jsdom draws nothing, so a page that runs but wears no theme passes every
+test. This opens the real thing in Chrome and WebKit, through
+`playwright-core`, and is not part of `test`, as CI has neither browser.
+
+- It builds `todos` and `local-ai-explainer` with `ke-connect build`, unless
+  `--no-build` finds them built.
+- `scripts/frame-look/hub.ts` is the Hub's side, in the browser: the Hub's own
+  Frames service serves the Host to the frame, and on the web its Pages
+  service builds the frame's document from the Bundle, mounted from a `blob:`
+  URL with `sandbox="allow-scripts"`. In the phone app's way the frame is
+  `index.html` from the Package's own origin, unsandboxed. Only Cloud, the
+  Phone, the Agents and the accounts behind them are stand-ins.
+- In each, the Hub switches its own theme to light, dark, then paper, and
+  the page must show it: `data-ui-theme` and `data-framed` on `<html>`, an
+  opaque background that is the theme's, text at 7:1 or more, Inter, nothing
+  marked hidden showing and nothing thrown. Then it opens the chat over the
+  page, in light and dark: its surface must be the theme's, over the page's
+  title. AI Explainer also runs in the phone app's way in its own fake mode,
+  with a message sent to its fake agent.
+- Both browsers look at both ways. WebKit once lost its page to a `data:`
+  module of a Plugin's size, which is why the Hub now has the frame make a
+  `blob:` of its own code.
+- Screenshots of each go to `--out`, by default `connect-frame-look` in the
+  system's temporary folder. Look at them.
+
 ### Test Connect together
 
 ```sh

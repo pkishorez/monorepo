@@ -165,7 +165,10 @@ export const openFrame = (options: FrameOptions) =>
               Stream.make({ insets: zeroInsets, screen: zeroInsets }),
             Stream.never,
           ),
-          theme: Stream.concat(Stream.make('light' as const), Stream.never),
+          theme: Stream.concat(
+            Stream.make({ theme: 'light' as const }),
+            Stream.never,
+          ),
         },
         signedIn: options.signedIn ?? Stream.never,
       }) as Layer.Layer<never>,

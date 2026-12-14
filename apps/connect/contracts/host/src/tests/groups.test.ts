@@ -6,6 +6,7 @@ import {
   Queue,
   Ref,
   Schedule,
+  Schema,
   Stream,
 } from 'effect';
 import { describe, expect, it } from 'vitest';
@@ -18,12 +19,16 @@ import {
   FileNotFound,
   FilesRpc,
   HostRefused,
+  InstalledPage,
+  Insets,
   LifecycleRpc,
   noChat,
   noPhoneState,
-  type PageState,
+  PageState,
+  PageVersion,
   PhoneRpc,
   SAVE_FILE_MAX,
+  Theme,
   type TidyAsked,
   type Tidied,
   zeroInsets,
@@ -427,6 +432,20 @@ describe('Lifecycle: drawn, immersive, theme, insets, updates and Tidy', () => {
         );
       }),
     ));
+
+  it('names the Hub’s own theme beside its light or dark, which a page from before the name still reads', () => {
+    const named: PageState = { ...page, themeName: 'midnight' };
+    const encoded = Schema.encodeSync(PageState)(named);
+    expect(Schema.decodeUnknownSync(PageState)(encoded)).toEqual(named);
+    const before = Schema.Struct({
+      insets: Insets,
+      screen: Insets,
+      theme: Theme,
+      version: Schema.NullOr(PageVersion),
+      installed: Schema.NullOr(InstalledPage),
+    });
+    expect(Schema.decodeUnknownSync(before)(encoded)).toEqual(page);
+  });
 
   it('hands each page across its own port the Plan to tidy, and hears it tidied', () =>
     run(

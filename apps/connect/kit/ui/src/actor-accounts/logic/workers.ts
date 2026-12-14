@@ -2,7 +2,7 @@ import { Cause, Effect, Option, Stream } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Host } from '../../services/host/contract/index.js';
 import { Opening } from '../../services/opening/contract/index.js';
-import { applyInsets, Transport } from '../../shared/index.js';
+import { applyPage, Transport } from '../../shared/index.js';
 import type { AccountsShape } from './shared/index.js';
 
 const WAIT = 2_000;
@@ -18,7 +18,7 @@ export const workers: WorkersOf<typeof AccountsShape> = {
       Effect.flatMap(Host, (host) =>
         Stream.runForEach(host.page.pipe(Stream.zipWithIndex), ([page, at]) =>
           Effect.andThen(
-            Effect.sync(() => applyInsets(page.insets, page.screen)),
+            Effect.sync(() => applyPage(page)),
             at === 0 ? host.ready : Effect.void,
           ),
         ),

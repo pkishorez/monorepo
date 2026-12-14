@@ -1,9 +1,5 @@
 import { Layer, type Stream } from 'effect';
-import {
-  HostRpc,
-  type Insets,
-  type Theme,
-} from '@kestack/connect-host-contract';
+import { HostRpc, type Insets } from '@kestack/connect-host-contract';
 import { type Port, server } from '@kestack/rpc-toolkit/rpc/message-port';
 import type { Agents } from '../../agents/contract/index.ts';
 import type { Cloud } from '../../cloud/contract/index.ts';
@@ -16,13 +12,14 @@ import { computersHandlers } from './computers.ts';
 import { filesHandlers } from './files.ts';
 import { lifecycleHandlers } from './lifecycle.ts';
 import { phoneHandlers } from './phone.ts';
+import type { ThemeShown } from './theme.ts';
 
 export interface Around {
   readonly space: Stream.Stream<{
     readonly insets: Insets;
     readonly screen: Insets;
   }>;
-  readonly theme: Stream.Stream<Theme>;
+  readonly theme: Stream.Stream<ThemeShown>;
 }
 
 export interface Hosting {

@@ -52,6 +52,7 @@ export {
   PageVersion,
   SettingsPlace,
   Theme,
+  ThemeName,
   Tidied,
   TidyAsked,
   TidyPlan,

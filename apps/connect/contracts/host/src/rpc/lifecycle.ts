@@ -45,10 +45,13 @@ export const PageUpdate = Schema.Struct({
 });
 export type PageUpdate = typeof PageUpdate.Type;
 
+export const ThemeName = Schema.String.check(Schema.isMaxLength(64));
+
 export const PageState = Schema.Struct({
   insets: Insets,
   screen: Insets,
   theme: Theme,
+  themeName: Schema.optionalKey(ThemeName),
   version: Schema.NullOr(PageVersion),
   installed: Schema.NullOr(InstalledPage),
   update: Schema.optionalKey(PageUpdate),
