@@ -1,9 +1,7 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import type { Asked, Change, TodosShape } from './shape.ts';
+import type { Change, TodosShape } from './shape.ts';
 
 type Data = InstanceOf<typeof TodosShape>;
-
-type Full = Data['model'];
 
 export interface Shown {
   readonly id: string;
@@ -14,41 +12,10 @@ export interface Shown {
   readonly unsaved: Change | null;
 }
 
-export const sameTarget = (one: Change, other: Change) => one.id === other.id;
-
 const unsavedOf = ({ model, props }: Data): ReadonlyArray<Change> =>
   model.unsaved
     .filter(({ computer }) => computer === props.computer.id)
     .map(({ change }) => change);
-
-export const without = <A extends Asked>(
-  unsaved: ReadonlyArray<A>,
-  computer: string,
-  change: Change,
-) =>
-  unsaved.filter(
-    (each) => each.computer !== computer || !sameTarget(each.change, change),
-  );
-
-export const startedOf = (
-  model: Pick<Full, 'latest' | 'unsaved'>,
-  computer: string,
-  change: Change,
-) => ({
-  latest: [{ computer, change }, ...without(model.latest, computer, change)],
-  unsaved: without(model.unsaved, computer, change),
-});
-
-export const isLatestOf = (
-  { latest }: Pick<Full, 'latest'>,
-  computer: string,
-  change: Change,
-) =>
-  latest.some(
-    (each) =>
-      each.computer === computer &&
-      JSON.stringify(each.change) === JSON.stringify(change),
-  );
 
 const resultOf = ({ data }: Data) =>
   data.todos.status === 'ready' ? data.todos.value : null;
@@ -58,7 +25,7 @@ export const isPending = (data: Data) => {
   return result === null || result._tag === 'Pending';
 };
 
-export const shownOf = (data: Data): ReadonlyArray<Shown> => {
+const shownOf = (data: Data): ReadonlyArray<Shown> => {
   const result = resultOf(data);
   if (result === null || result._tag === 'Pending') return [];
   const { reachable } = data.props.computer;

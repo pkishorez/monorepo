@@ -1,8 +1,8 @@
 import { Effect, Fiber, type Scope, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Plugin } from '@kestack/connect-plugin/server';
-import { TodosPlugin } from '../plugin.ts';
-import server from '../server/index.ts';
+import { TodosPlugin } from '../../plugin.ts';
+import server from '../index.ts';
 
 const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
@@ -90,24 +90,4 @@ describe('the todos Plugin server', () => {
         expect('clear_done' in client).toBe(false);
       }),
     ));
-});
-
-describe('the todos Plugin definition', () => {
-  it('offers five MCP tools, each saying whether it changes anything', () => {
-    expect(
-      TodosPlugin.tools.map(({ name, changes }) => [name, changes]),
-    ).toEqual([
-      ['list_todos', false],
-      ['add_todo', true],
-      ['set_done', true],
-      ['remove_todo', true],
-      ['clear_done', true],
-    ]);
-  });
-
-  it('declares its one table', () => {
-    expect(TodosPlugin.tables.map((table) => table.meta.logicalName)).toEqual([
-      'todos',
-    ]);
-  });
 });

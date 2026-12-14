@@ -4,12 +4,33 @@ import {
   type Change,
   rowOf,
   type TodosShape,
-  isLatestOf,
-  startedOf,
-  without,
+  type Unsaved,
 } from './shared/index.ts';
 
 type Data = InstanceOf<typeof TodosShape>;
+
+type Model = Data['model'];
+
+const without = <A extends Unsaved>(
+  unsaved: ReadonlyArray<A>,
+  computer: string,
+  change: Change,
+) =>
+  unsaved.filter(
+    (each) => each.computer !== computer || each.change.id !== change.id,
+  );
+
+const startedOf = (model: Model, computer: string, change: Change) => ({
+  latest: [{ computer, change }, ...without(model.latest, computer, change)],
+  unsaved: without(model.unsaved, computer, change),
+});
+
+const isLatestOf = ({ latest }: Model, computer: string, change: Change) =>
+  latest.some(
+    (each) =>
+      each.computer === computer &&
+      JSON.stringify(each.change) === JSON.stringify(change),
+  );
 
 export const init: InitOf<typeof TodosShape> = () => ({
   model: { latest: [], unsaved: [] },

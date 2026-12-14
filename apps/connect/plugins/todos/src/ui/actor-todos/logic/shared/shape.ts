@@ -26,11 +26,10 @@ export const Change = Schema.TaggedUnion({
 });
 export type Change = typeof Change.Type;
 
-export const Asked = Schema.Struct({
+const Asked = Schema.Struct({
   computer: Schema.String,
   change: Change,
 });
-export type Asked = typeof Asked.Type;
 
 export const Unsaved = Schema.Struct({
   computer: Schema.String,
