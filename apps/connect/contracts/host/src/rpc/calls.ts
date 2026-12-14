@@ -18,6 +18,9 @@ export class CallFailed extends Schema.TaggedError<CallFailed>()('CallFailed', {
 
 const Failed = Schema.Union([CallFailed, HostRefused]);
 
+export const RestartAsked = Schema.Struct({ computer: Id });
+export type RestartAsked = typeof RestartAsked.Type;
+
 export const CallsRpc = RpcGroup.make(
   Rpc.make('Call', {
     payload: CallAsked,
@@ -29,5 +32,10 @@ export const CallsRpc = RpcGroup.make(
     success: Encoded,
     error: Failed,
     stream: true,
+  }),
+  Rpc.make('Restart', {
+    payload: RestartAsked,
+    success: Schema.Void,
+    error: HostRefused,
   }),
 );

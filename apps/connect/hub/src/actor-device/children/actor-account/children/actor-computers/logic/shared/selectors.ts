@@ -1,4 +1,4 @@
-import type { StatusTone } from '@kestack/connect-protocol/heartbeat';
+import type { StatusTone } from '@kestack/connect-plugin-contract/shared';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   attemptOf,

@@ -21,18 +21,27 @@ line, and reads the listing again only when a line shows it is out of date,
 someone comes back to it or it made a change
 ([ADR 0058](../docs/adr/0058-a-page-hears-a-computer-on-a-live-line-instead-of-asking.md)).
 The Hub's service worker keeps the shell and build assets
-and never an answer from `/rpc`, `/auth`, `/c/` or `/computers`; it opens
+and never an answer from `/rpc`, `/auth`, `/c/`, `/p/` or `/computers`; it opens
 every page from the kept App Shell, so the Hub opens offline. Once it has
 downloaded a new build, the Hub reloads into it at once, asking nothing,
 at most once per build in a tab: if the new worker never takes over, the
 page keeps running and warns in the console
 ([ADR 0048](../docs/adr/0048-pages-reload-into-a-new-version-and-each-app-installs-on-its-own.md)).
 
-A Plugin's page keeps its own code: `ui.mjs` and `ui.css` of one Version, as
-one entry in its origin's Cache API, and runs them from there, so it opens
-at once, offline too, and never mixes two Versions. The Hub frames it out of
-sight at `/#keep` to have the code kept before the app is opened
-([ADR 0055](../docs/adr/0055-an-app-keeps-its-own-code-and-the-hub-has-it-kept-before-it-is-opened.md)).
+A Plugin's page runs in an App frame. On the web the Hub reads the
+Plugin's Bundle from Cloud (`/p/<plugin>/bundle.json`), checks each file
+against its size and sha256, and builds one document with the entry's
+styles and module scripts inlined under a Content-Security-Policy that
+allows no network but this Plugin's own file links as images and media. It frames that document from a `blob:` URL with
+`sandbox="allow-scripts"`, and keeps it for the tab per Version. In the
+phone app the page is the Installed page instead
+([ADR 0061](../docs/adr/0061-the-phone-app-installs-the-hub-and-every-plugin-page.md)).
+Either way the page posts `FrameConnect` to the Hub, handing over one end
+of its own `MessageChannel`, the Hub serves the Host contract on that port,
+and every call, stream, file and
+link the page asks for is relayed to Cloud under `/p/<plugin>/…` for that
+Plugin and Account only; how a page boots is in
+[docs/plugin-frame.md](docs/plugin-frame.md).
 Settings → Device shows and clears only what the Hub keeps; each app clears
 its own from its About screen
 ([ADR 0049](../docs/adr/0049-each-origin-shows-and-clears-only-what-it-keeps.md)).
@@ -48,8 +57,13 @@ take links, last used first, or goes straight to the only one. In an
 Android browser the same touches are short buzzes, and the rest of the
 Phone line answers "no phone".
 
-The package has one subpath: `./client` is `CloudClient`, the Hub's calls
-to Cloud as a typed client, for tests that call Cloud as the Hub does.
+The package has three subpaths: `./client` is `CloudClient`, the Hub's calls
+to Cloud as a typed client, for tests that call Cloud as the Hub does;
+`./testing` is the Hub's real services for another package's tests (the
+Cloud service and its relay, the frames service and its Host server, the
+page builder, and the contracts they need), which `connect-dev` wires to the
+real Worker and the real Plugin kit; and `./shell` is the Shell's config (`src/shell.ts`), which
+[`@kestack/connect-shell`](../shell/README.md) builds the phone apps from.
 
 ## Usage
 
@@ -62,9 +76,8 @@ to continue as, or the Account: Computers, a tab per Plugin, and Settings.
 The DevTools button's World drives the Fakes. `cloud` connects and stops
 Computers, reports Statuses, holds an update, slows
 writes, makes Cloud slow or unreachable, and changes an account elsewhere
-(**RemoveComputer**, **RemoveApp**, **TurnAppOff**); `pages` makes a Plugin
-door slow or missing and records where the Hub sent you back to, and its
-Plugin pages are placeholders; `versions` puts out a newer build, which
+(**RemoveComputer**, **RemoveApp**, **TurnAppOff**); `pages` makes Cloud slow or
+unable to give a Plugin's page, and its Plugin pages are placeholders; `versions` puts out a newer build, which
 the Hub reloads into by itself (**FinishDownload**), or which never takes
 over (**UpdateDoesNotTake**). `accounts` is auth-toolkit's Sign-in fake
 (**SignInAs**, **Cancel**, **EndSignIn**) with Connect's own controls

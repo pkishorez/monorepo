@@ -19,8 +19,8 @@ export const layer = Layer.mergeAll(
   storageLayer,
   framesLayer,
 ).pipe(
-  Layer.provideMerge(Layer.merge(agentsLayer, cloudLayer)),
   Layer.provideMerge(pagesLayer),
+  Layer.provideMerge(Layer.merge(agentsLayer, cloudLayer)),
   Layer.provideMerge(phoneLayerReal),
   Layer.provideMerge(networkLayer),
   Layer.provideMerge(signInsLayer),

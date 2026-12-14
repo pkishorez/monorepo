@@ -4,7 +4,7 @@ import type {
   InstalledPage,
   SettingsPlace,
   SharedLink,
-} from '@kestack/connect-protocol/frame';
+} from '@kestack/connect-host-contract';
 
 export class Frames extends Context.Service<
   Frames,
@@ -17,6 +17,10 @@ export class Frames extends Context.Service<
     readonly showLinks: (
       at: FrameAt,
       links: Stream.Stream<ReadonlyArray<SharedLink>>,
+    ) => Effect.Effect<void>;
+    readonly showVersion: (
+      at: FrameAt,
+      version: Stream.Stream<string | null>,
     ) => Effect.Effect<void>;
   }
 >()('Device/service/Frames') {}

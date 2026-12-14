@@ -1,15 +1,20 @@
 import { Effect, Option, Stream } from 'effect';
-import type { ChatEvent, ChatInfo } from '@kestack/connect-protocol/agent';
 import {
-  type AgentOfChat,
-  type AgentRespond,
-  type AgentSend,
-  type AgentStart,
+  type AnswerApproval,
+  type ChatAt,
+  ChatRpc,
   HostRefused,
-} from '@kestack/connect-protocol/frame';
-import type { Agents, Away } from '../../agents/contract/index.ts';
-import type { Cloud, Computer } from '../../cloud/contract/index.ts';
-import type { FrameAt } from '../contract/index.ts';
+  type SendChat,
+  type StartChat,
+} from '@kestack/connect-host-contract';
+import type {
+  ChatEvent,
+  ChatInfo,
+  ChoicesComputer,
+} from '@kestack/connect-plugin-contract/shared';
+import type { Away } from '../../agents/contract/index.ts';
+import type { Computer } from '../../cloud/contract/index.ts';
+import type { Hosting } from './host.ts';
 
 const NEWEST = 2;
 
@@ -17,21 +22,7 @@ const refused = (why: string) => new HostRefused({ why });
 
 const fromAway = ({ why }: Away) => refused(why);
 
-export interface AgentLine {
-  readonly agents: Agents['Service'];
-  readonly cloud: Cloud['Service'];
-}
-
-const computersOf = (cloud: Cloud['Service'], account: string) =>
-  Stream.runHead(cloud.listing(account)).pipe(
-    Effect.map((listing) =>
-      Option.isSome(listing) && listing.value._tag === 'Listed'
-        ? listing.value.computers
-        : [],
-    ),
-  );
-
-const yours = (
+const mine = (
   computers: ReadonlyArray<Computer>,
   id: string,
 ): Effect.Effect<Computer, HostRefused> => {
@@ -41,10 +32,17 @@ const yours = (
     : Effect.succeed(found);
 };
 
-export const agentHandlers = (line: AgentLine, at: FrameAt) => {
-  const { agents, cloud } = line;
+export const chatHandlers = ({ agents, cloud, at }: Hosting) => {
   const { account, plugin } = at;
   const on = (computer: string) => ({ account, computer });
+
+  const computers = Stream.runHead(cloud.listing(account)).pipe(
+    Effect.map((listing) =>
+      Option.isSome(listing) && listing.value._tag === 'Listed'
+        ? listing.value.computers
+        : [],
+    ),
+  );
 
   const targetOf = (computer: string, chat: string) =>
     Effect.gen(function* () {
@@ -59,13 +57,12 @@ export const agentHandlers = (line: AgentLine, at: FrameAt) => {
   const followed = (events: Stream.Stream<ChatEvent, Away>) =>
     events.pipe(Stream.mapError(fromAway));
 
-  return {
-    AgentChoices: () =>
-      Effect.gen(function* () {
-        const computers = yield* computersOf(cloud, account);
-        return yield* Effect.forEach(
-          computers,
-          (computer) =>
+  return ChatRpc.toLayer({
+    ChatChoices: () =>
+      Effect.flatMap(computers, (all) =>
+        Effect.forEach(
+          all,
+          (computer): Effect.Effect<ChoicesComputer> =>
             computer.online
               ? agents.models(on(computer.id)).pipe(
                   Effect.map((models) => ({ tooOld: false, models })),
@@ -88,13 +85,13 @@ export const agentHandlers = (line: AgentLine, at: FrameAt) => {
                   models: [],
                 }),
           { concurrency: 'unbounded' },
-        );
-      }),
-    AgentChats: () =>
+        ),
+      ),
+    Chats: () =>
       Effect.gen(function* () {
-        const computers = yield* computersOf(cloud, account);
+        const all = yield* computers;
         const listed = yield* Effect.forEach(
-          computers.filter(({ online }) => online),
+          all.filter(({ online }) => online),
           (computer) =>
             agents
               .chats(on(computer.id), plugin)
@@ -106,12 +103,12 @@ export const agentHandlers = (line: AgentLine, at: FrameAt) => {
           .toSorted((one, other) => other.updatedAt - one.updatedAt)
           .slice(0, NEWEST);
       }),
-    AgentStart: ({ computer, target, model, text }: AgentStart) =>
+    ChatStart: ({ computer, target, model, text }: StartChat) =>
       Stream.unwrap(
         Effect.gen(function* () {
-          const computers = yield* computersOf(cloud, account);
-          yield* yours(computers, computer);
-          yield* yours(computers, target);
+          const all = yield* computers;
+          yield* mine(all, computer);
+          yield* mine(all, target);
           const skill = yield* agents.notes(on(target), plugin).pipe(
             Effect.map((notes) => notes.skill),
             Effect.orElseSucceed(() => null),
@@ -121,7 +118,7 @@ export const agentHandlers = (line: AgentLine, at: FrameAt) => {
           );
         }),
       ),
-    AgentSend: ({ computer, chat, text, model }: AgentSend) =>
+    ChatSend: ({ computer, chat, text, model }: SendChat) =>
       Stream.unwrap(
         Effect.map(targetOf(computer, chat), (target) =>
           followed(
@@ -135,19 +132,19 @@ export const agentHandlers = (line: AgentLine, at: FrameAt) => {
           ),
         ),
       ),
-    AgentOpen: ({ computer, chat }: AgentOfChat) =>
+    ChatOpen: ({ computer, chat }: ChatAt) =>
       followed(agents.open(on(computer), { plugin, chat })),
-    AgentRespond: ({ computer, chat, approval, approve }: AgentRespond) =>
+    ChatRespond: ({ computer, chat, approval, approve }: AnswerApproval) =>
       Effect.flatMap(targetOf(computer, chat), (target) =>
         agents
           .respond(on(computer), { plugin, chat, target, approval, approve })
           .pipe(Effect.mapError(fromAway)),
       ),
-    AgentCancel: ({ computer, chat }: AgentOfChat) =>
+    ChatCancel: ({ computer, chat }: ChatAt) =>
       agents
         .cancel(on(computer), { plugin, chat })
         .pipe(Effect.mapError(fromAway)),
-    AgentNotes: ({ computer }: { readonly computer: string }) =>
+    ChatNotes: ({ computer }: { readonly computer: string }) =>
       agents.notes(on(computer), plugin).pipe(Effect.mapError(fromAway)),
-  };
+  });
 };

@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { CheckIcon, EllipsisIcon, PlusIcon } from 'lucide-react';
-import type { Effort, ModelChoice } from '@kestack/connect-protocol/agent';
+import type {
+  Effort,
+  ModelChoice,
+} from '@kestack/connect-plugin-contract/shared';
 import {
   List,
   ListCaption,

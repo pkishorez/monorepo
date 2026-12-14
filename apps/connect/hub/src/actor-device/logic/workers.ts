@@ -5,9 +5,8 @@ import {
 } from '../../services/accounts/contract/index.ts';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Network } from '../../services/network/contract/index.ts';
-import { Pages } from '../../services/pages/contract/index.ts';
 import { Phone } from '../../services/phone/contract/index.ts';
-import { backTo, type DeviceShape, type Who } from './shared/index.ts';
+import type { DeviceShape, Who } from './shared/index.ts';
 
 const RECHECK_EVERY = '5 seconds';
 
@@ -70,16 +69,6 @@ export const signingInWorkers: WorkersOf<typeof DeviceShape, 'SigningIn'> = {
 
 export const signedInWorkers: WorkersOf<typeof DeviceShape, 'SignedIn'> = {
   verify: { while: ({ state }) => !state.verified, run: recheck },
-  back: {
-    while: ({ state }) => state.verified,
-    run: () =>
-      Effect.gen(function* () {
-        const pages = yield* Pages;
-        const asked = yield* pages.back;
-        const to = asked === null ? null : backTo(asked.to, asked.hub);
-        if (to !== null) yield* pages.open(to);
-      }),
-  },
 };
 
 export const data = {

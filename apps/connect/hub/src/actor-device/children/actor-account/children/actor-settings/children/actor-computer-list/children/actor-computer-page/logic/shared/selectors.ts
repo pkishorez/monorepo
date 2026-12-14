@@ -9,7 +9,7 @@ import {
   type Provider,
   type ProviderState,
   sameModel,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
 import { keyTitleOf } from '../../../../../../../../logic/shared/index.ts';
 import type { ComputerPageShape, Slip, Unreached } from './shape.ts';
 

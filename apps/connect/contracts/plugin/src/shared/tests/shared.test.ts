@@ -5,6 +5,9 @@ import {
   ChatEvent,
   ChatInfo,
   FilePath,
+  HUB_BUNDLE_PATH,
+  HUB_ORIGINS_ON_PHONE,
+  isHubOnPhone,
   isFilePath,
   isPluginName,
   LinkAsked,
@@ -26,6 +29,14 @@ const roundTrip = <S extends Schema.Codec<unknown, unknown>>(
 };
 
 describe('the names every part of Connect shares', () => {
+  it('knows the Hub inside Connect’s apps by its origins, and where its Bundle is', () => {
+    for (const origin of HUB_ORIGINS_ON_PHONE)
+      expect(isHubOnPhone(origin)).toBe(true);
+    for (const origin of ['https://connect.kishore.app', 'http://localhost'])
+      expect(isHubOnPhone(origin)).toBe(false);
+    expect(HUB_BUNDLE_PATH).toBe('/connect/hub-bundle.json');
+  });
+
   it('keeps every caller of a Plugin through JSON', () => {
     for (const caller of [
       { _tag: 'You' },

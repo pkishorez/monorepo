@@ -1,10 +1,12 @@
-import { CHAT_QUERY } from '@kestack/connect-protocol/agent';
+import { CHAT_QUERY } from '@kestack/connect-plugin-contract/shared';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { PluginTabShape, Standing } from './shape.ts';
 
 type Full = InstanceOf<typeof PluginTabShape>;
 
 type Tab = Pick<Full, 'state' | 'props'>;
+
+type Placed = Tab & Pick<Full, 'model'>;
 
 export const urlOf = ({ state }: Pick<Tab, 'state'>) =>
   state._tag === 'Loading' || state._tag === 'Shown' ? state.url : null;
@@ -18,7 +20,6 @@ const SETTLED: ReadonlyArray<Tab['state']['_tag']> = [
   'Shown',
   'Failed',
   'NotInstalled',
-  'Unreachable',
 ];
 
 export const hasSettled = ({ state }: Pick<Tab, 'state'>) =>
@@ -36,11 +37,10 @@ export const keepsPage = ({ model, state }: Pick<Full, 'model' | 'state'>) =>
   model.local && KEPT.includes(state._tag);
 
 const withChat = (url: string, chat: string | null) => {
-  if (chat === null) return url;
-  const [path = url, hash] = url.split('#', 2);
-  const query = `${CHAT_QUERY}=${encodeURIComponent(chat)}`;
-  const joined = `${path}${path.includes('?') ? '&' : '?'}${query}`;
-  return hash === undefined ? joined : `${joined}#${hash}`;
+  const [page = url] = url.split('#', 1);
+  return chat === null
+    ? page
+    : `${page}#${CHAT_QUERY}=${encodeURIComponent(chat)}`;
 };
 
 export const framedUrlOf = (tab: Tab) => {
@@ -56,7 +56,7 @@ export const brokenOf = ({
     .map(({ id }) => id);
 
 export interface Message {
-  readonly about: 'starting' | 'failed' | 'stopped' | 'page' | 'nowhere';
+  readonly about: 'starting' | 'failed' | 'stopped' | 'page';
   readonly title: string;
   readonly text: string;
   readonly offers: 'reload' | 'computers' | 'retry' | null;
@@ -104,7 +104,7 @@ const closedOf = ({ props }: Pick<Tab, 'props'>): Message | null => {
   }
 };
 
-export const messageOf = (tab: Tab): Message | null => {
+export const messageOf = (tab: Placed): Message | null => {
   if (framedUrlOf(tab) !== null) return null;
   const closed = closedOf(tab);
   if (closed !== null) return closed;
@@ -117,25 +117,25 @@ export const messageOf = (tab: Tab): Message | null => {
         offers: 'retry',
       };
     case 'NotInstalled':
-      return {
-        about: 'page',
-        title: `${tab.props.title} didn’t download`,
-        text: 'It downloads once, then opens on this phone even offline.',
-        offers: 'retry',
-      };
-    case 'Unreachable':
-      return {
-        about: 'nowhere',
-        title: `${tab.props.title} can’t be reached from here`,
-        text: 'This copy of Connect has no address set up for apps.',
-        offers: null,
-      };
+      return tab.model.local
+        ? {
+            about: 'page',
+            title: `${tab.props.title} didn’t download`,
+            text: 'It downloads once, then opens on this phone even offline.',
+            offers: 'retry',
+          }
+        : {
+            about: 'page',
+            title: `${tab.props.title} didn’t open`,
+            text: 'Cloud gives its page while one of its Computers is online.',
+            offers: 'retry',
+          };
     default:
       return null;
   }
 };
 
-export const noteOf = (tab: Tab & Pick<Full, 'model'>): string | null => {
+export const noteOf = (tab: Placed): string | null => {
   switch (messageOf(tab)?.offers) {
     case 'reload':
       return tab.model.refused === null

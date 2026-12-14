@@ -1,6 +1,6 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
 import { handLink, keepTab, takeLink } from './commands.ts';
-import { chatLink } from '@kestack/connect-protocol/agent';
+import { chatLink } from '@kestack/connect-plugin-contract/shared';
 import {
   attentionKeyOf,
   PLUGIN_TAB,

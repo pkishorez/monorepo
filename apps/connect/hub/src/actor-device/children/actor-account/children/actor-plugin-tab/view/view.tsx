@@ -19,6 +19,7 @@ export function Body(self: ViewPropsOf<typeof PluginTabShape>) {
           url={url}
           title={props.title}
           at={model}
+          sandboxed={!model.local}
           ready={self._tag === 'Shown'}
           onLoad={() => send({ _tag: 'Loaded' })}
         />

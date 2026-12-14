@@ -16,7 +16,7 @@ import {
 } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Switch } from '@kestack/web-platform/ui/components/switch';
-import type { Provider } from '@kestack/connect-protocol/agent';
+import type { Provider } from '@kestack/connect-plugin-contract/shared';
 import type { AgentRow } from '../logic/shared/index.ts';
 import {
   INSET_ITEM_CLASS,

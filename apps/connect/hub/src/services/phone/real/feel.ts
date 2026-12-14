@@ -1,5 +1,5 @@
 import type { Effect } from 'effect';
-import type { Touch } from '@kestack/connect-protocol/frame';
+import type { Touch } from '@kestack/connect-host-contract';
 import type { HapticsSupport } from '@kestack/plugin-haptics';
 
 export type Feel = (touch: Touch) => Effect.Effect<void>;

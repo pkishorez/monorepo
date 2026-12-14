@@ -1,5 +1,7 @@
 import { Effect, Layer, Schema, Stream } from 'effect';
+import { RpcClient } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
+import { client, server } from '@kestack/rpc-toolkit/rpc/message-port';
 import {
   CallAsked,
   CallsRpc,
@@ -71,6 +73,7 @@ describe('the one Host contract', () => {
             CallsRpc.toLayer({
               Call: ({ input }) => Effect.succeed(input ?? null),
               Stream: () => Stream.empty,
+              Restart: () => Effect.void,
             }),
             FilesRpc.toLayer({
               ReadFile: () => Stream.empty,
@@ -109,6 +112,48 @@ describe('the one Host contract', () => {
           new HostRefused({ why: 'none' }),
         );
         yield* rpc.Drawn();
+      }),
+    ));
+});
+
+describe('the handshake, one message from the page', () => {
+  it('hands the Hub one end of the page’s own channel, and the Hub serves the Host on it', () =>
+    run(
+      Effect.gen(function* () {
+        const parent = new MessageChannel();
+        const { port1: page, port2: handed } = new MessageChannel();
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            for (const port of [parent.port1, parent.port2, page, handed])
+              port.close();
+          }),
+        );
+        const heard = yield* Effect.promise(
+          () =>
+            new Promise<MessageEvent>((resolve) => {
+              parent.port2.onmessage = resolve;
+              parent.port1.postMessage({ _tag: FRAME_CONNECT }, [handed]);
+            }),
+        );
+        const boot = Schema.decodeUnknownSync(FrameBoot)(heard.data);
+        expect(boot).toEqual({ _tag: FRAME_CONNECT });
+        expect(heard.ports).toHaveLength(1);
+        yield* Layer.build(
+          server(CallsRpc, heard.ports[0]!).pipe(
+            Layer.provide(
+              CallsRpc.toLayer({
+                Call: ({ computer }) => Effect.succeed(computer),
+                Stream: () => Stream.empty,
+                Restart: () => Effect.void,
+              }),
+            ),
+          ) as Layer.Layer<never>,
+        );
+        const context = yield* Layer.build(client(CallsRpc, page));
+        const rpc = yield* RpcClient.make(CallsRpc).pipe(
+          Effect.provideContext(context),
+        );
+        expect(yield* rpc.Call({ computer: 'c1', action: 'list' })).toBe('c1');
       }),
     ));
 });

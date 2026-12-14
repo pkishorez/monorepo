@@ -80,7 +80,22 @@ describe('Calls: a Computer’s Plugin server, its payload opaque to the Host', 
           ? Effect.fail(new CallFailed({ error: { _tag: 'NotFound', id: 7 } }))
           : Effect.fail(new HostRefused({ why: `no ${computer}` })),
     Stream: () => Stream.make(1, 2, 3),
+    Restart: ({ computer }) =>
+      computer === 'c1'
+        ? Effect.void
+        : Effect.fail(new HostRefused({ why: `no ${computer}` })),
   });
+
+  it('restarts the Plugin on one Computer, or says why it can’t', () =>
+    run(
+      Effect.gen(function* () {
+        const rpc = yield* across(CallsRpc, handlers);
+        yield* rpc.Restart({ computer: 'c1' });
+        expect(yield* Effect.flip(rpc.Restart({ computer: 'c9' }))).toEqual(
+          new HostRefused({ why: 'no c9' }),
+        );
+      }),
+    ));
 
   it('answers a call with what the Computer answered, untouched', () =>
     run(
@@ -122,6 +137,7 @@ describe('Calls: a Computer’s Plugin server, its payload opaque to the Host', 
           CallsRpc.toLayer({
             Call: () => Effect.succeed(null),
             Stream: () => stoppedWhenCancelled(stopped, { tick: true }),
+            Restart: () => Effect.void,
           }),
         );
         const seen = yield* rpc
@@ -272,13 +288,18 @@ describe('Lifecycle: drawn, immersive, theme, insets, updates and Tidy', () => {
     installed: null,
   };
 
+  const updating: PageState = {
+    ...page,
+    update: { state: 'updating', served: 'def456' },
+  };
+
   const lifecycle = (
     told: Queue.Queue<string>,
     plans: Queue.Queue<TidyAsked>,
     tidied: Queue.Queue<Tidied>,
   ) =>
     LifecycleRpc.toLayer({
-      Page: () => Stream.make(page),
+      Page: () => Stream.make(page, updating),
       Drawn: () => Effect.asVoid(Queue.offer(told, 'drawn')),
       SetImmersive: ({ immersive }) =>
         Effect.asVoid(Queue.offer(told, `immersive ${immersive}`)),
@@ -302,7 +323,10 @@ describe('Lifecycle: drawn, immersive, theme, insets, updates and Tidy', () => {
             yield* Queue.unbounded<Tidied>(),
           ),
         );
-        expect(yield* rpc.Page().pipe(Stream.runCollect)).toEqual([page]);
+        expect(yield* rpc.Page().pipe(Stream.runCollect)).toEqual([
+          page,
+          updating,
+        ]);
         yield* rpc.Drawn();
         yield* rpc.SetImmersive({ immersive: true });
         expect([yield* Queue.take(told), yield* Queue.take(told)]).toEqual([

@@ -1,6 +1,6 @@
 import { Effect, Schema, Stream } from 'effect';
 import { QueryCache } from '@kestack/kabuki/query';
-import { PluginStatus } from '@kestack/connect-protocol/heartbeat';
+import { PluginStatus } from '@kestack/connect-plugin-contract/shared';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { Replica, Store, wholeList } from '@kestack/std-toolkit/replica';
 import { Accounts } from '../../../services/accounts/contract/index.ts';

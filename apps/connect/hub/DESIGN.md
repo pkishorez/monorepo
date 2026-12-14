@@ -77,9 +77,7 @@ and goes when the account signs out.
 While a first visit waits to hear who is signed in: the logo, busy;
 offline, "You’re offline" under it. Signed out: the logo, "Your computers,
 wherever you are.", why a sign-in failed if it did, a card per Account
-still signed in here, then Google's button. Opened from an app's door with
-`?back=`, the Hub returns there after signing in, only to a door of its own
-zone and stage.
+still signed in here, then Google's button.
 
 ### Loading and unreachable
 
@@ -177,22 +175,24 @@ dims. In each, in this order:
 
 ### An app's tab
 
-The app's page fills the panel in an `IFrame` of `<app>-plugin.<zone>`,
-`<app>-plugin-<stage>.<zone>` on a PR or demo stage. One that draws within
-100 ms, as a page kept on this device does, just fades in. Otherwise the
-logo, busy, is at its center until the page says it has drawn, for 300 ms at
-least, with "Opening <App>…" under it after two seconds; then one fades out
-as the other fades in. With no door at all it says the page can’t be reached
-from here, and a page that can’t start says "<App> didn’t open", with **Try
+The app's page fills the panel in its App frame: on the web a sandboxed
+frame of the page the Hub builds from the app's Bundle, in the phone app the
+Installed page. One that draws within 100 ms, as a page already built or
+installed does, just fades in. Otherwise the logo, busy, is at its center
+until the page says it has drawn, for 300 ms at least, with "Opening
+<App>…" under it after two seconds; then one fades out as the other fades
+in. When Cloud can’t give the page it says "<App> didn’t open" and why, and
+a page that can’t start says the same with its own reason, each with **Try
 again** (ADR 0054).
 
 Once drawn, the page stays while the app restarts, fails or is stopped. The
 Hub adds nothing to it: the line under the app's own title says what is
 wrong (ADR 0057).
 
-When every Computer that runs it is offline, or this device is, the page
-still opens: it shows what it kept on this device, such as Library's offline
-copies, from its own cache. An app not yet open here that runs nowhere it can
+When every Computer that runs it is offline, or this device is, a page
+already built in this tab, or installed on the phone, still opens. In the
+phone app it shows what it kept on this device, such as Library's offline
+copies; on the web the page keeps nothing between visits. An app not yet open here that runs nowhere it can
 be used has no page. The panel is one `PageMessage`, placed where the app's
 own would be, so going from one to the other moves nothing: "Getting <App>
 ready…" with a spinner, "<App> isn’t working" with the Computer, its whole
@@ -212,10 +212,8 @@ Header "Settings" and pill tabs **Apps**, **Account**, **Device**.
   a newer one is: downloading, reloading into it (by itself, with no
   button), or waiting for the next start. "Storage", the browser's estimate
   at the section's end, then a row per thing Connect keeps here with its
-  size: who is signed in and the app pages opened, and each account's
-  Computers and apps. Whether the browser keeps it for good, with **Keep
-  it** (or **Ask again**) to ask. "Apps on this device", a row per app that
-  opens its About tab in a new tab. **Clear Connect's data on this
+  size: who is signed in, and each account's Computers and apps. Whether the browser keeps it for good, with **Keep
+  it** (or **Ask again**) to ask. **Clear Connect's data on this
   device…** (confirm, then it reloads), which says each app clears its own.
 
 ### A Plugin's page

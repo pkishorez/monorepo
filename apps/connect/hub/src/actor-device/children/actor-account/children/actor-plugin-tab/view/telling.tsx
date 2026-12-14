@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import {
   CircleAlertIcon,
   CirclePauseIcon,
-  CloudOffIcon,
   DownloadIcon,
   MonitorOffIcon,
 } from 'lucide-react';
@@ -15,7 +14,6 @@ const ICONS: Readonly<Record<Message['about'], ReactNode>> = {
   failed: <CircleAlertIcon />,
   stopped: <CirclePauseIcon />,
   page: <MonitorOffIcon />,
-  nowhere: <CloudOffIcon />,
 };
 
 export function Telling({

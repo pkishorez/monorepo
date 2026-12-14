@@ -1,5 +1,5 @@
 import { Effect, Layer } from 'effect';
-import { isHubOnPhone } from '@kestack/connect-protocol/frame';
+import { isHubOnPhone } from '@kestack/connect-plugin-contract/shared';
 import { LocalPages } from '@kestack/plugin-local-pages';
 import { Place } from '../contract/index.ts';
 

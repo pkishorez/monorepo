@@ -2,6 +2,8 @@ import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Page } from './children/actor-page/index.ts';
 import {
+  buildingUpdates,
+  buildingWorkers,
   failedUpdates,
   failedWorkers,
   findingUpdates,
@@ -37,6 +39,7 @@ export const PluginTab = PluginTabShape.build({
   },
   states: {
     Finding: { on: findingUpdates, workers: findingWorkers },
+    Building: { on: buildingUpdates, workers: buildingWorkers },
     Installing: { on: installingUpdates },
     NotInstalled: { on: notInstalledUpdates },
     Loading: { on: loadingUpdates, workers: loadingWorkers },

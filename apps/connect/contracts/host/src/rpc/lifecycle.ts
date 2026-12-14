@@ -31,12 +31,27 @@ export const InstalledPage = Schema.Struct({
 });
 export type InstalledPage = typeof InstalledPage.Type;
 
+export const PageUpdating = Schema.Literals([
+  'offline',
+  'current',
+  'updating',
+  'stuck',
+]);
+export type PageUpdating = typeof PageUpdating.Type;
+
+export const PageUpdate = Schema.Struct({
+  state: PageUpdating,
+  served: Schema.NullOr(Schema.String),
+});
+export type PageUpdate = typeof PageUpdate.Type;
+
 export const PageState = Schema.Struct({
   insets: Insets,
   screen: Insets,
   theme: Theme,
   version: Schema.NullOr(PageVersion),
   installed: Schema.NullOr(InstalledPage),
+  update: Schema.optionalKey(PageUpdate),
 });
 export type PageState = typeof PageState.Type;
 

@@ -12,7 +12,7 @@ import {
   HUB_AGENTS_PATH,
   HUB_CHATS_PATH,
   TARGET_HEADER,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-cloud-contract/agent';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { Place } from '../../place/contract/index.ts';
 import { SignIns } from '../../sign-ins/contract/index.ts';

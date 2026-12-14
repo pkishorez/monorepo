@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { ArrowUpRightIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   List,
@@ -8,14 +7,11 @@ import {
   ListSection,
   ListText,
   ListTitle,
-  ROW_DATA,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { cn } from '@kestack/web-platform/ui/foundations';
 import {
-  appsOf,
   bytesText,
   type Kept,
   peopleOf,
@@ -25,7 +21,6 @@ import {
 import { ThemeMenu } from '../../../../../../../view/shared/index.ts';
 import {
   ConfirmSheet,
-  GlyphTile,
   INSET_ITEM_CLASS,
   INSET_LIST_CLASS,
   useOpened,
@@ -160,62 +155,6 @@ function Storage({ self }: { readonly self: Self }) {
   );
 }
 
-function Apps({ self }: { readonly self: Self }) {
-  const apps = appsOf(self);
-  return (
-    <ListSection title="Apps on this device" className="mt-0">
-      <p className="pb-2 text-caption text-pretty text-muted-foreground">
-        Each app keeps its own copy at its own address. Open one to see what it
-        keeps, and to clear it.
-      </p>
-      {apps.length === 0 ? (
-        <p className="text-body text-muted-foreground">No apps yet.</p>
-      ) : (
-        <List navigable className={INSET_LIST_CLASS} aria-label="Apps">
-          {apps.map((app) => (
-            <ListItem
-              key={app.plugin}
-              divider="glyph"
-              className={INSET_ITEM_CLASS}
-            >
-              {app.url === null ? (
-                <div className={rowClass({ lines: 2, press: false })}>
-                  <GlyphTile plugin={app.plugin} title={app.title} muted />
-                  <ListText>
-                    <ListTitle>{app.title}</ListTitle>
-                    <ListCaption>
-                      Its page can’t be reached from here
-                    </ListCaption>
-                  </ListText>
-                </div>
-              ) : (
-                <a
-                  {...ROW_DATA}
-                  href={app.url}
-                  target="_blank"
-                  rel="noopener"
-                  className={cn(rowClass({ lines: 2 }), 'no-underline')}
-                >
-                  <GlyphTile plugin={app.plugin} title={app.title} />
-                  <ListText>
-                    <ListTitle>{app.title}</ListTitle>
-                    <ListCaption>What it keeps on this device</ListCaption>
-                  </ListText>
-                  <ArrowUpRightIcon
-                    aria-hidden
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
-                  <span className="sr-only">, opens in a new tab</span>
-                </a>
-              )}
-            </ListItem>
-          ))}
-        </List>
-      )}
-    </ListSection>
-  );
-}
-
 function Clear({ self }: { readonly self: Self }) {
   const asking = useOpened();
   const { clearing, failed } = self.model;
@@ -250,7 +189,7 @@ export function Body(self: Self & { readonly version: ReactNode }) {
       <Appearance />
       {self.version}
       <Storage self={self} />
-      <Apps self={self} />
+
       <Clear self={self} />
     </div>
   );

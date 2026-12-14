@@ -14,12 +14,32 @@ export const findingWorkers: WorkersOf<typeof PluginTabShape, 'Finding'> = {
   find: {
     run: (self) =>
       Effect.gen(function* () {
+        const pages = yield* Pages;
+        const local = yield* pages.local;
+        yield* self.send({ _tag: 'Found', local });
+      }),
+  },
+};
+
+export const buildingWorkers: WorkersOf<typeof PluginTabShape, 'Building'> = {
+  build: {
+    run: (self) =>
+      Effect.gen(function* () {
         const { model } = yield* self.get;
         const pages = yield* Pages;
-        const url = yield* pages.url(model.plugin);
-        const local = yield* pages.local;
-        yield* self.send({ _tag: 'Found', url, local });
-      }),
+        return yield* pages.build(model);
+      }).pipe(
+        Effect.timeoutOrElse({
+          duration: ANSWER_WITHIN,
+          orElse: () =>
+            Effect.fail({ why: 'Cloud took too long to give its page.' }),
+        }),
+        Effect.matchEffect({
+          onSuccess: ({ url, version }) =>
+            self.send({ _tag: 'PageBuilt', url, version }),
+          onFailure: ({ why }) => self.send({ _tag: 'PageMissing', why }),
+        }),
+      ),
   },
 };
 
@@ -93,6 +113,20 @@ export const workers: WorkersOf<typeof PluginTabShape> = {
                 one.map(({ id }) => id).join() ===
                 other.map(({ id }) => id).join(),
             ),
+          ),
+        );
+      }),
+  },
+  version: {
+    run: (self) =>
+      Effect.gen(function* () {
+        const frames = yield* Frames;
+        const { model } = yield* self.get;
+        yield* frames.showVersion(
+          model,
+          self.changes.pipe(
+            Stream.map(({ model: now }) => now.version),
+            Stream.changes,
           ),
         );
       }),

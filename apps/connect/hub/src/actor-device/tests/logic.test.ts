@@ -6,7 +6,7 @@ import {
   signingInUpdates,
   updates,
 } from '../logic/index.ts';
-import { backTo, type DeviceShape } from '../logic/shared/index.ts';
+import type { DeviceShape } from '../logic/shared/index.ts';
 
 type State = InstanceOf<typeof DeviceShape>['state'];
 
@@ -253,37 +253,5 @@ describe('Device', () => {
         changed({ active: null, others: [] }, signedIn('ada')).command,
       ).toBeUndefined();
     });
-  });
-});
-
-describe('backTo', () => {
-  const HUB = 'https://connect.kishore.app';
-
-  it('goes back to an app door of the same zone and stage', () => {
-    expect(backTo('https://todos-plugin.kishore.app/c/x?y=1', HUB)).toBe(
-      'https://todos-plugin.kishore.app/c/x?y=1',
-    );
-    expect(
-      backTo(
-        'https://todos-plugin-pr7.kishore.app/',
-        'https://pr7-connect.kishore.app',
-      ),
-    ).toBe('https://todos-plugin-pr7.kishore.app/');
-  });
-
-  it('refuses anywhere else', () => {
-    for (const back of [
-      'https://evil.example/',
-      'https://todos-plugin.evil.example/',
-      'https://todos-plugin-pr7.kishore.app/',
-      'http://todos-plugin.kishore.app/',
-      'https://ada:secret@todos-plugin.kishore.app/',
-      'https://todos-plugin.kishore.app:8443/',
-      'https://connect.kishore.app/',
-      'javascript:alert(1)',
-      '//todos-plugin.kishore.app/',
-      'not a url',
-    ])
-      expect(backTo(back, HUB)).toBeNull();
   });
 });

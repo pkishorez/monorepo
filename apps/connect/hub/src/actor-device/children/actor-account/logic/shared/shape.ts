@@ -2,13 +2,13 @@ import { Effect, Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { nextUlid } from '@kestack/std-toolkit/core';
 import { Replica, type Wire } from '@kestack/std-toolkit/replica';
-import { Attention } from '@kestack/connect-protocol/agent';
+import { Attention } from '@kestack/connect-plugin-contract/shared';
 import { Agents } from '../../../../../services/agents/contract/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { Network } from '../../../../../services/network/contract/index.ts';
 import { Pages } from '../../../../../services/pages/contract/index.ts';
 import { Phone } from '../../../../../services/phone/contract/index.ts';
-import { SharedLink } from '@kestack/connect-protocol/frame';
+import { SharedLink } from '@kestack/connect-host-contract';
 import {
   AcceptedRow,
   ComputerPlugin,
@@ -37,34 +37,6 @@ export const Plugin = Schema.Struct({
   kind: PluginKind,
 });
 export type Plugin = typeof Plugin.Type;
-
-export const Door = Schema.Struct({
-  plugin: Schema.String,
-  url: Schema.NullOr(Schema.String),
-});
-export type Door = typeof Door.Type;
-
-export const pageDoors = {
-  args: ({
-    props,
-  }: {
-    readonly props: {
-      readonly plugins: ReadonlyArray<{ readonly name: string }>;
-    };
-  }) => ({ plugins: props.plugins.map(({ name }) => name) }),
-  read: ({
-    args,
-    set,
-  }: {
-    readonly args: { readonly plugins: ReadonlyArray<string> };
-    readonly set: (doors: ReadonlyArray<Door>) => Effect.Effect<void>;
-  }) =>
-    Effect.flatMap(Pages, (pages) =>
-      Effect.forEach(args.plugins, (plugin) =>
-        Effect.map(pages.url(plugin), (url) => ({ plugin, url })),
-      ),
-    ).pipe(Effect.flatMap(set)),
-};
 
 const PluginAt = { computer: Schema.String, plugin: Schema.String };
 

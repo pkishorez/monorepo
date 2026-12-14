@@ -6,6 +6,7 @@ export const init: InitOf<typeof PluginTabShape> = (input) => ({
   model: {
     ...input,
     local: false,
+    version: null,
     tries: 0,
     reloading: false,
     refused: null,
@@ -33,15 +34,18 @@ export const updates: UpdatesOf<typeof PluginTabShape> = {
 };
 
 export const findingUpdates: UpdatesOf<typeof PluginTabShape, 'Finding'> = {
-  Found: ({ url, local }) => ({
+  Found: ({ local }) => ({
     model: { local },
-    state:
-      url === null
-        ? { _tag: 'Unreachable' }
-        : local
-          ? { _tag: 'Installing' }
-          : { _tag: 'Loading', url, heard: false },
+    state: local ? { _tag: 'Installing' } : { _tag: 'Building' },
   }),
+};
+
+export const buildingUpdates: UpdatesOf<typeof PluginTabShape, 'Building'> = {
+  PageBuilt: ({ url, version }) => ({
+    model: { version },
+    state: { _tag: 'Loading', url, heard: false },
+  }),
+  PageMissing: ({ why }) => ({ state: { _tag: 'NotInstalled', why } }),
 };
 
 export const installingUpdates: UpdatesOf<typeof PluginTabShape, 'Installing'> =
@@ -56,7 +60,7 @@ export const notInstalledUpdates: UpdatesOf<
 > = {
   Retried: (_, { model }) => ({
     model: { tries: model.tries + 1 },
-    state: { _tag: 'Installing' },
+    state: model.local ? { _tag: 'Installing' } : { _tag: 'Building' },
   }),
 };
 

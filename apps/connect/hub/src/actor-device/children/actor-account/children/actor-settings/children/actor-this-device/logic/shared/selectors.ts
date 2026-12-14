@@ -1,10 +1,5 @@
-import { ABOUT_QUERY } from '@kestack/connect-protocol/forward';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import {
-  type Computer,
-  type Person,
-  titleOf,
-} from '../../../../../../logic/shared/index.ts';
+import { type Person } from '../../../../../../logic/shared/index.ts';
 import type { Kept, ThisDeviceShape } from './shape.ts';
 
 type Self = InstanceOf<typeof ThisDeviceShape>;
@@ -68,35 +63,5 @@ export const listingBytesOf = (kept: Kept): number =>
   kept.databases
     .filter(({ name }) => name === 'listing')
     .reduce((sum, { bytes }) => sum + bytes, 0);
-
-export interface AppRow {
-  readonly plugin: string;
-  readonly title: string;
-  readonly url: string | null;
-}
-
-const aboutUrlOf = (url: string | null) => {
-  if (url === null) return null;
-  const at = new URL(url);
-  at.searchParams.set(ABOUT_QUERY, '');
-  return at.href.replace(/=$/, '');
-};
-
-export const appRowsOf = (
-  computers: ReadonlyArray<Computer>,
-  plugins: ReadonlyArray<{ readonly name: string }>,
-  doors: ReadonlyArray<{
-    readonly plugin: string;
-    readonly url: string | null;
-  }>,
-): ReadonlyArray<AppRow> =>
-  plugins.map(({ name }) => ({
-    plugin: name,
-    title: titleOf(computers, name),
-    url: aboutUrlOf(doors.find(({ plugin }) => plugin === name)?.url ?? null),
-  }));
-
-export const appsOf = ({ props, data }: Self) =>
-  appRowsOf(props.computers, props.plugins, data.doors.value);
 
 export const peopleOf = ({ props }: Self) => [props.active, ...props.others];

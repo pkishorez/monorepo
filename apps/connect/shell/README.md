@@ -4,8 +4,9 @@ Connect's iOS and Android apps: native shells that download the Hub and every ap
 
 ## Big picture
 
-Connect is one website, the Hub, with each app in a frame on its own site
-([ADR 0048](../docs/adr/0048-pages-reload-into-a-new-version-and-each-app-installs-on-its-own.md)).
+Connect is one website, the Hub, with each app's page in a frame the Hub
+mounts and speaks to only over the Host contract
+([ADR 0067](../docs/adr/0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md)).
 This package holds its iOS and Android apps. On a phone a framed page loses
 its storage and the service workers run out, so the apps do not load the
 live Hub. They start from [`web/`](web/index.html), a page of their own:
@@ -18,8 +19,10 @@ updates itself. The bootstrap says "Setting up Connect" while it
 downloads, and why it failed with Retry when it cannot.
 
 They are made like Hybrid's, with
-[`@kestack/mobile-shell`](../../../platform/shell/mobile/README.md), from the one
-[`shell.config.ts`](shell.config.ts) here. Its `mobile.pages` names `web/`,
+[`@kestack/mobile-shell`](../../../platform/shell/mobile/README.md), from one
+`shell.config.ts`. The Shell wraps the Hub, so the config lives in the Hub,
+[`@kestack/connect-hub/shell`](../hub/shell.config.ts), and this package's
+[`shell.config.ts`](shell.config.ts) only re-exports it. Its `mobile.pages` names `web/`,
 which gives the shells no `server.url` and no App-Bound Domains, both of
 which stop WebKit loading the custom scheme local pages live on. What only
 Xcode or Gradle can hold goes in `ios/` and `android/`, and anything a
@@ -27,7 +30,6 @@ person sees goes in the Hub. On iOS the web view is made by
 `LocalPagesViewController`, in `CapacitorView.swift`, so the scheme is
 there before Capacitor makes it.
 
-The Hub reads that config too, through `@kestack/connect-shell/shell`.
 Google refuses to sign in inside a web view, so inside an app the Hub signs
 in through the system's sheet
 ([`@kestack/plugin-auth-session`](../../../platform/shell/plugins/auth-session/README.md)),

@@ -10,6 +10,10 @@ import {
 
 const FIRST_VERSION = '1.0.0';
 
+const noComputer = new Refused({
+  reason: 'In fake mode no Computer answers an app.',
+});
+
 const FakePermissions = Schema.Struct({
   keys: Schema.optionalKey(Schema.Array(Schema.String)),
   agents: Schema.optionalKey(Schema.Boolean),
@@ -839,6 +843,13 @@ export const cloud = Fake.make({
             Stream.changesWith(sameListing),
           ),
         awaitComputer: () => Effect.never,
+        call: () => Effect.fail(noComputer),
+        stream: () => Stream.fail(noComputer),
+        readFile: () => Stream.fail(noComputer),
+        fileLink: () => Effect.fail(noComputer),
+        bundle: () => Effect.fail(noComputer),
+        bundleFile: () => Effect.fail(noComputer),
+        bundleSource: () => Effect.fail(noComputer),
         change: (account, change) =>
           Effect.andThen(
             change._tag === 'Install' ? taken(state) : Effect.void,

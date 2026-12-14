@@ -93,8 +93,7 @@ export const checkingWorkers: WorkersOf<typeof PageShape, 'Checking'> = {
       }).pipe(
         Effect.timeoutOrElse({
           duration: CHECK_WITHIN,
-          orElse: () =>
-            Effect.fail({ why: 'Its door took too long to answer.' }),
+          orElse: () => Effect.fail({ why: 'Cloud took too long to answer.' }),
         }),
         Effect.matchCauseEffect({
           onSuccess: (served) => self.send({ _tag: 'Checked', served }),

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  appRowsOf,
   bytesText,
   listingBytesOf,
   storedRowsOf,
@@ -42,25 +41,5 @@ describe('what This device shows', () => {
     ]);
     expect(listingBytesOf(kept)).toBe(18_944);
     expect(bytesText(18_432)).toBe('18 KB');
-  });
-
-  it('opens each app’s own page at its About, or says it can’t', () => {
-    expect(
-      appRowsOf(
-        [],
-        [{ name: 'todos' }, { name: 'library' }],
-        [
-          { plugin: 'todos', url: 'https://todos-plugin.kishore.app/' },
-          { plugin: 'library', url: null },
-        ],
-      ),
-    ).toEqual([
-      {
-        plugin: 'todos',
-        title: 'Todos',
-        url: 'https://todos-plugin.kishore.app/?about',
-      },
-      { plugin: 'library', title: 'Library', url: null },
-    ]);
   });
 });

@@ -1,6 +1,6 @@
 import { Effect, Layer, Option, RcMap, Schedule, Stream } from 'effect';
 import { RpcClient } from 'effect/rpc';
-import { isOnline } from '@kestack/connect-protocol/heartbeat';
+import { isOnline } from '@kestack/connect-cloud-contract/heartbeat';
 import {
   HUB_LIVE_PATH,
   keep,
@@ -8,7 +8,7 @@ import {
   type Live,
   type Lives,
   sightHere,
-} from '@kestack/connect-protocol/live';
+} from '@kestack/connect-cloud-contract/live';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import {
@@ -16,8 +16,8 @@ import {
   HUB_PATH,
   HubApi,
   type PluginEntry,
-} from '@kestack/connect-protocol/hub';
-import { sourceText } from '@kestack/connect-protocol/package';
+} from '@kestack/connect-cloud-contract/hub';
+import { sourceText } from '@kestack/connect-plugin-contract/shared';
 import {
   type Change,
   Cloud,
@@ -26,6 +26,7 @@ import {
   type Plugin,
   Refused,
 } from '../contract/index.ts';
+import { relayOver, type Signing } from './relay.ts';
 import { Place } from '../../place/contract/index.ts';
 import { SignIns } from '../../sign-ins/contract/index.ts';
 
@@ -238,8 +239,26 @@ export const cloudLayer = Layer.effect(
   Effect.gen(function* () {
     const cloud = yield* versionedClient(HubApi);
     const sight = yield* sightHere;
-    const { connect } = yield* Place;
+    const { connect, phone } = yield* Place;
     const signIns = yield* SignIns;
+    const signing: Signing = (account) =>
+      phone === null
+        ? Effect.succeed({
+            credentials: 'include',
+            headers: { [EXPECT_USER]: account },
+          })
+        : Effect.flatMap(signIns.bearer(account), (token) =>
+            token === null
+              ? Effect.fail(
+                  new Refused({
+                    reason: 'Sign in again to reach your Computers.',
+                  }),
+                )
+              : Effect.succeed({
+                  credentials: 'omit',
+                  headers: { authorization: `Bearer ${token}` },
+                }),
+          );
     const listed = (account: string) =>
       cloud.Listing(undefined, as(account)).pipe(
         Effect.map(({ computers, plugins }) => ({
@@ -323,6 +342,7 @@ export const cloudLayer = Layer.effect(
       }
     };
     return Cloud.of({
+      ...relayOver(connect, signing),
       listing: (account) =>
         Stream.unwrap(
           Effect.map(RcMap.get(keepers, account), ({ changes }) =>

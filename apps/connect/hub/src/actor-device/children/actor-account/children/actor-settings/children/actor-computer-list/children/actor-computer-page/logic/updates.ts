@@ -1,4 +1,7 @@
-import type { ModelChoice, Provider } from '@kestack/connect-protocol/agent';
+import type {
+  ModelChoice,
+  Provider,
+} from '@kestack/connect-plugin-contract/shared';
 import { QueryCache } from '@kestack/kabuki/query';
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
 import { removeKey, saveKey, saveModels, turnAgents } from './commands.ts';

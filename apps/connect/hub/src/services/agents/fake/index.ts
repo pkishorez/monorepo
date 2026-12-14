@@ -17,7 +17,7 @@ import {
   type ModelInfo,
   Provider,
   ProviderState,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
 import { Agents, Away, type ComputerAt } from '../contract/index.ts';
 
 const Connect = Schema.Literals(['current', 'old']);

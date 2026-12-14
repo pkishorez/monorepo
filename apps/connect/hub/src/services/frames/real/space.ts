@@ -1,5 +1,5 @@
 import { Effect, Queue, Stream } from 'effect';
-import { type Insets, zeroInsets } from '@kestack/connect-protocol/frame';
+import { type Insets, zeroInsets } from '@kestack/connect-host-contract';
 
 export type Space = { readonly insets: Insets; readonly screen: Insets };
 

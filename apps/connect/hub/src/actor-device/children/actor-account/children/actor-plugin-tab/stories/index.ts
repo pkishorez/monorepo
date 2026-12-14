@@ -13,7 +13,7 @@ type Seen = Instance<typeof PluginTab>;
 const APP = 'todos';
 
 const host = (state: 'answering' | 'slow' | 'unreachable') =>
-  Story.control('pages', 'SetPageHost', { host: state });
+  Story.control('pages', 'SetCloudPages', { host: state });
 
 const opens = Story.control('frames', 'PageOpens', { app: APP });
 
@@ -29,10 +29,10 @@ const is = (tag: Seen['_tag']) => (tab: Seen) => tab._tag === tag;
 const heard = (tab: Seen) => tab._tag === 'Loading' && tab.state.heard;
 
 export const stories = [
-  story('its address is still being found', {
-    expect: is('Finding'),
+  story('Cloud is still giving its page', {
+    expect: is('Building'),
     next: [
-      story('the app’s door answers, and its page says it is opening', {
+      story('Cloud gives its page, and its page says it is opening', {
         steps: [host('answering'), opens],
         expect: heard,
         next: [
@@ -58,13 +58,19 @@ export const stories = [
           }),
         ],
       }),
-      story('the app’s door answers with an older page, which says nothing', {
+      story('Cloud gives a page that never says it drew', {
         steps: [host('answering'), story.send({ _tag: 'Loaded' })],
         expect: is('Shown'),
       }),
-      story('there is no door for apps', {
+      story('Cloud can’t give its page', {
         steps: [host('unreachable')],
-        expect: is('Unreachable'),
+        expect: is('NotInstalled'),
+        next: [
+          story('Cloud answers again, and tries again', {
+            steps: [host('answering'), story.send({ _tag: 'Retried' })],
+            expect: is('Loading'),
+          }),
+        ],
       }),
     ],
   }),
@@ -142,7 +148,7 @@ export const phoneStories = [
             'its Computer takes a new Version, and the phone downloads it',
             {
               steps: [
-                Story.control('pages', 'DoorServes', {
+                Story.control('pages', 'CloudServes', {
                   app: APP,
                   version: NEWER,
                 }),

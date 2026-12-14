@@ -1,5 +1,6 @@
 export { keepsPage, PluginTabShape } from './shared/index.ts';
 export {
+  buildingUpdates,
   failedUpdates,
   findingUpdates,
   init,
@@ -10,6 +11,7 @@ export {
   updates,
 } from './updates.ts';
 export {
+  buildingWorkers,
   failedWorkers,
   findingWorkers,
   loadingWorkers,

@@ -1,15 +1,12 @@
 import { Effect, Layer, Option, PubSub, Stream } from 'effect';
-import {
-  FILE_LINK_PREFIX,
-  pageOrigin,
-} from '@kestack/connect-protocol/forward';
+import { pluginFilePath } from '@kestack/connect-cloud-contract/forward';
 import {
   HostRefused,
   noPhone,
   type PhoneDownload,
   type PhoneOffers,
   type SharedLink,
-} from '@kestack/connect-protocol/frame';
+} from '@kestack/connect-host-contract';
 import {
   BackgroundDownload,
   type Download,
@@ -42,9 +39,13 @@ const refused = (why: string) => Effect.fail(new HostRefused({ why }));
 const hidden = () =>
   typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
-const fromOwnDoor = (connect: string, url: string, plugin: string) => {
-  const origin = connect === '' ? null : pageOrigin(connect, plugin);
-  return origin === null || url.startsWith(`${origin}${FILE_LINK_PREFIX}`);
+const ownFileLink = (connect: string, url: string, plugin: string) => {
+  const link = URL.parse(url, connect);
+  return (
+    link !== null &&
+    link.origin === new URL(connect).origin &&
+    link.pathname.startsWith(pluginFilePath(plugin, ''))
+  );
 };
 
 const browserLayer = Layer.effect(
@@ -183,8 +184,8 @@ const phoneLayer = Layer.effect(
       notify: (at, { title, body }) => notify(title, body, at.plugin),
       download: (at, input) => {
         if (!offers.download) return refused('This phone keeps no downloads');
-        if (!fromOwnDoor(connect, input.url, at.plugin))
-          return refused('Only a link from this app’s door');
+        if (!ownFileLink(connect, input.url, at.plugin))
+          return refused('Only a link to one of this app’s files');
         const id = idOf(at, input.id);
         return Effect.gen(function* () {
           yield* Effect.forkDetach(askToNotify);
@@ -199,7 +200,7 @@ const phoneLayer = Layer.effect(
           yield* downloads
             .start({
               id,
-              url: input.url,
+              url: new URL(input.url, connect).href,
               title: input.title,
               liveStatus: { group: 'downloads' },
               whenDone: {

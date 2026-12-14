@@ -8,7 +8,7 @@ import {
   checkingVersionStories,
   furnishedStories,
   phoneStories,
-  slowDoorStories,
+  slowPageStories,
 } from '../children/actor-account/stories/index.ts';
 import {
   browserStories as hubInBrowserStories,
@@ -144,15 +144,6 @@ const addApps = ({ email }: Who) =>
 
 const cloud = (state: 'answering' | 'slow') =>
   Story.control('cloud', 'SetCloud', { cloud: state });
-
-const TODOS_DOOR = 'https://todos-plugin.kishore.app/';
-
-const openFrom = (url: string) => Story.control('pages', 'OpenFrom', { url });
-
-const Opened = Schema.Struct({ opened: Schema.NullOr(Schema.String) });
-
-const opened = (url: string | null) => (world: World) =>
-  Schema.decodeUnknownSync(Opened)(world.pages).opened === url;
 
 const endSignIn = Story.control('accounts', 'EndSignIn', {});
 const showTab = Story.control('accounts', 'ShowTab', {});
@@ -480,16 +471,19 @@ export const stories = [
       next: [story.child('account', checkingVersionStories)],
     },
   ),
-  story('Opens Connect already signed in while app doors are slow', {
-    steps: [
-      inAnotherTab(ada),
-      ...addApps(ada),
-      connectComputer(ada, 'Ada-MacBook'),
-      Story.control('pages', 'SetPageHost', { host: 'slow' }),
-    ],
-    expect: onAccount('Listed', signedIn(ada)),
-    next: [story.child('account', slowDoorStories)],
-  }),
+  story(
+    'Opens Connect already signed in while Cloud is slow to give app pages',
+    {
+      steps: [
+        inAnotherTab(ada),
+        ...addApps(ada),
+        connectComputer(ada, 'Ada-MacBook'),
+        Story.control('pages', 'SetCloudPages', { host: 'slow' }),
+      ],
+      expect: onAccount('Listed', signedIn(ada)),
+      next: [story.child('account', slowPageStories)],
+    },
+  ),
   story('Opens Connect in the phone app, already signed in', {
     steps: [
       Story.control('pages', 'RunOnPhone', {}),
@@ -505,28 +499,6 @@ export const stories = [
     steps: [inAnotherTab(ada), cloud('slow')],
     expect: onAccount('Loading', signedIn(ada)),
     next: [story.child('account', accountStories)],
-  }),
-  story('Opens Connect from the Todos door, signed out', {
-    steps: [openFrom(TODOS_DOOR)],
-    expect: (device, world) => signingIn([])(device) && opened(null)(world),
-    next: [
-      story('chooses Google, and signs in as Ada', {
-        steps: [googleChosen, signInAs(ada)],
-        expect: (device, world) =>
-          signedIn(ada)(device) && opened(TODOS_DOOR)(world),
-      }),
-    ],
-  }),
-  story('Opens Connect from a door of another stage, already signed in', {
-    steps: [
-      openFrom('https://todos-plugin-pr7.kishore.app/'),
-      inAnotherTab(ada),
-    ],
-    expect: (device, world) => signedIn(ada)(device) && opened(null)(world),
-  }),
-  story('Opens Connect from a page on another site, already signed in', {
-    steps: [openFrom('https://todos-plugin.evil.example/'), inAnotherTab(ada)],
-    expect: (device, world) => signedIn(ada)(device) && opened(null)(world),
   }),
   story('Opens Connect while the sign-in service is slow', {
     steps: [authWorker('slow')],

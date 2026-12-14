@@ -1,7 +1,47 @@
-# Connect on an iPhone's Home Screen
+# A Plugin's frame
 
-Two limits iOS 26 sets on a web app added to the Home Screen, both seen in
-the iOS Simulator and on a phone, never in Safari or on a desktop.
+How a Plugin's page boots in the Hub, then the limits iOS 26 sets on a web
+app added to the Home Screen, seen in the iOS Simulator and on a phone,
+never in Safari or on a desktop.
+
+## How a page boots
+
+The Hub draws each Plugin tab as an `<iframe data-app-frame="<plugin>/<account>">`.
+
+- **On the web** the frame has `sandbox="allow-scripts"` and loads a `blob:`
+  URL of a document the Hub built. The Hub reads `GET /p/<plugin>/bundle.json`
+  (a Bundle) from Cloud, then each file the entry needs from
+  `GET /p/<plugin>/<path>`, with `<path>` relative to `bundle.json`, and
+  refuses any whose size or sha256 differs. An `index.html` entry needs the
+  stylesheets of its `<link rel="stylesheet">` and the scripts of its
+  `<script type="module" src>`, inside the Bundle; a `.js` or `.mjs` entry
+  needs itself and every `.css` in the Bundle. The document is a
+  `<head>` with a CSP meta (`default-src 'none'`, inline scripts and
+  styles, `data:` and `blob:` images and media, `data:` fonts, and as
+  images and media only this Plugin's file links,
+  `https://connect.<zone>/p/<plugin>/file/…`, which `FileLink` gives;
+  `connect-src 'none'`, nothing else), the styles inlined as `<style data-file>`, and a `<body>` of
+  `<div id="root">` then each script inlined, in order, as
+  `<script type="module" data-file>`. So a page's code must be one module
+  with no imports, assets inlined, that starts itself; it can fetch nothing,
+  and shows a File as an image, video or audio only by its link.
+  Its storage lasts only as long as the frame.
+- **In the phone app** the frame is the Installed page, served from the
+  phone at its own origin with `?connect-version=<version>`, and no sandbox.
+  Its storage lasts.
+
+Once its code is listening, the page makes a `MessageChannel` and posts
+`{ _tag: 'FrameConnect' }` to `parent`, with target origin `'*'`,
+transferring one of its two ports. That one message is the whole handshake.
+The Hub takes it only from the window of a frame it drew, and for an
+unsandboxed frame only from that frame's origin, and serves the Host
+contract's `HostRpc` on the port the page handed over; it posts nothing back.
+A `FrameConnect` that hands over no port is reported as a failed page. A page
+that posts `FrameConnect` again, after a reload, is served on its new port
+and the old one is dropped. A page that cannot start posts
+`{ _tag: 'FrameFailed', why }` instead, which the tab shows. The page then
+calls `Drawn` once it has drawn, and follows `Page` for its insets, theme and
+Version.
 
 ## The blur under the status bar
 
@@ -52,10 +92,3 @@ frame up while the room was measured from there: after the keyboard went
 down an app kept that scroll as room at its top. So while a frame is
 watched the Hub scrolls straight back, and measures again on every scroll
 and every change to its visual viewport.
-
-## The pages Worker's name
-
-The Worker on `*-plugin.<zone>` was first made by a one-off deploy whose
-state never reached the shared store, so it carries the name Alchemy
-gave it then. `pages.run.ts` names it exactly that, so a deploy adopts
-it instead of making a second Worker the route cannot move to.

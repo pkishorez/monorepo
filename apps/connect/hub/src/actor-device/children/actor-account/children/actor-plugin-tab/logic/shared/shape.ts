@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { SharedLink } from '@kestack/connect-protocol/frame';
+import { SharedLink } from '@kestack/connect-host-contract';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
 import { Frames } from '../../../../../../../services/frames/contract/index.ts';
 import { Pages } from '../../../../../../../services/pages/contract/index.ts';
@@ -17,7 +17,7 @@ export type Standing = typeof Standing.Type;
 
 export const PluginTabShape = Actor.define('PluginTab', {
   description:
-    'One app’s own page, drawn in a frame from its door, or on the phone from the copy the phone downloaded and keeps. It shows once the page has drawn, stays while another tab shows and while the app restarts, takes a new Version by itself, and says why when it can’t open',
+    'One app’s own page in a frame the Hub mounts: in a browser a sandboxed page the Hub builds from the files Cloud lists, on the phone the copy the phone downloaded and keeps. It shows once the page has drawn, stays while another tab shows and while the app restarts, takes a new Version by itself, and says why when it can’t open',
   requires: [Pages, Frames, Cloud, Phone],
   input: Schema.Struct({ plugin: Schema.String, account: Schema.String }),
   props: {
@@ -40,21 +40,23 @@ export const PluginTabShape = Actor.define('PluginTab', {
     plugin: Schema.String,
     account: Schema.String,
     local: Schema.Boolean,
+    version: Schema.NullOr(Schema.String),
     tries: Schema.Finite,
     reloading: Schema.Boolean,
     refused: Schema.NullOr(Schema.String),
   }),
   state: {
     Finding: {},
+    Building: {},
     Installing: {},
     NotInstalled: { why: Schema.String },
     Loading: { url: Schema.String, heard: Schema.Boolean },
     Shown: { url: Schema.String },
     Failed: { url: Schema.String, why: Schema.String },
-    Unreachable: {},
   },
   message: {
-    Found: { url: Schema.NullOr(Schema.String), local: Schema.Boolean },
+    Found: { local: Schema.Boolean },
+    PageBuilt: { url: Schema.String, version: Schema.String },
     PageKept: { url: Schema.String },
     PageMissing: { why: Schema.String },
     Reframed: { url: Schema.String },
@@ -67,7 +69,7 @@ export const PluginTabShape = Actor.define('PluginTab', {
     PageTookLink: { id: Schema.String },
     Retried: Schema.Struct({}).annotate({
       description:
-        'Open the app’s page again after it could not open, downloading it again on the phone when it never downloaded',
+        'Open the app’s page again after it could not open, asking Cloud for it again, or downloading it again on the phone when it never downloaded',
     }),
     ReloadChosen: Schema.Struct({}).annotate({
       description:

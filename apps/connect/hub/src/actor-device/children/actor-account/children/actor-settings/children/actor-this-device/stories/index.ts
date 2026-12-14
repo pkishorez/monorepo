@@ -29,9 +29,7 @@ const listings = (device: Seen) =>
     .length;
 
 const measured = (device: Seen) =>
-  (keptOf(device)?.estimate ?? null) !== null &&
-  listings(device) > 0 &&
-  (device.data?.doors?.value ?? []).every(({ url }) => url !== null);
+  (keptOf(device)?.estimate ?? null) !== null && listings(device) > 0;
 
 const browser = (answer: 'grants' | 'refuses' | 'unsupported') =>
   Story.control('storage', 'SetBrowser', { browser: answer });

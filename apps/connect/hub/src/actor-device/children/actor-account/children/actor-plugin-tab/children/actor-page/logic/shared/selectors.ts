@@ -1,4 +1,4 @@
-import type { InstalledPage } from '@kestack/connect-protocol/frame';
+import type { InstalledPage } from '@kestack/connect-host-contract';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { PageShape } from './shape.ts';
 

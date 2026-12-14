@@ -365,7 +365,7 @@ export const furnishedStories = [
   }),
 ];
 
-export const slowDoorStories = [
+export const slowPageStories = [
   story('opens Todos', {
     steps: [tab('plugin:todos')],
     expect: listed(showing('plugin:todos')),

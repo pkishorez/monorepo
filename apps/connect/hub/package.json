@@ -10,7 +10,9 @@
       "@kestack/source": "./src/client/index.ts",
       "types": "./dist/client/index.d.ts",
       "default": "./dist/client/index.js"
-    }
+    },
+    "./shell": "./src/shell.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
@@ -22,8 +24,9 @@
   },
   "dependencies": {
     "@kestack/auth-toolkit": "workspace:*",
-    "@kestack/connect-protocol": "workspace:*",
-    "@kestack/connect-shell": "workspace:*",
+    "@kestack/connect-cloud-contract": "workspace:*",
+    "@kestack/connect-host-contract": "workspace:*",
+    "@kestack/connect-plugin-contract": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/plugin-auth-session": "workspace:*",
@@ -45,7 +48,6 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@kestack/connect-cloud": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@tsconfig/node22": "catalog:",

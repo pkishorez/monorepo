@@ -4,13 +4,13 @@ import type {
   Attention,
   ChatEvent,
   ChatInfo,
-  ChatStart,
   KeyInfo,
   ModelChoice,
   Notes,
   Provider,
   ProviderState,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
+import type { ChatStart } from '@kestack/connect-cloud-contract/agent';
 
 export class Agents extends Context.Service<
   Agents,

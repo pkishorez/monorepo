@@ -1,4 +1,6 @@
 import { IFrame } from '@kestack/web-platform/ui/components/iframe';
+
+const SANDBOX = 'allow-scripts';
 import type {
   FrameAt,
   FrameMark,
@@ -9,12 +11,14 @@ export function Framed({
   url,
   title,
   at,
+  sandboxed,
   ready,
   onLoad,
 }: {
   readonly url: string;
   readonly title: string;
   readonly at: FrameAt;
+  readonly sandboxed: boolean;
   readonly ready: boolean;
   readonly onLoad: () => void;
 }) {
@@ -24,6 +28,7 @@ export function Framed({
       src={url}
       title={title}
       {...mark}
+      {...(sandboxed ? { sandbox: SANDBOX } : {})}
       allow="clipboard-read; clipboard-write; fullscreen"
       ready={ready}
       fallback={

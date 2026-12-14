@@ -13,7 +13,13 @@ export const HostRpc = ComputersRpc.merge(
   LifecycleRpc,
 );
 
-export { CallAsked, CallFailed, CallsRpc, Encoded } from './calls.js';
+export {
+  CallAsked,
+  CallFailed,
+  CallsRpc,
+  Encoded,
+  RestartAsked,
+} from './calls.js';
 export {
   AnswerApproval,
   ChatAt,
@@ -41,6 +47,8 @@ export {
   Insets,
   LifecycleRpc,
   PageState,
+  PageUpdate,
+  PageUpdating,
   PageVersion,
   SettingsPlace,
   Theme,

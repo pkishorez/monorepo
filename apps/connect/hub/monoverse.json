@@ -3,7 +3,13 @@
   "ignore": ["**/tests/**", "**/*.test.ts"],
   "areas": {
     "src": {
-      "preset": "kabuki"
+      "preset": "kabuki",
+      "doors": [
+        {
+          "path": "src/shell.ts",
+          "reason": "The Shell wraps the Hub and builds from this config, and the Hub reads the same id to sign in and to offer a newer Shell."
+        }
+      ]
     }
   }
 }

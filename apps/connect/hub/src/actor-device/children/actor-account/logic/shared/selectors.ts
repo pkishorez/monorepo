@@ -1,10 +1,13 @@
 import { Schema } from 'effect';
-import { statusLine, statusTone } from '@kestack/connect-protocol/heartbeat';
+import {
+  statusLine,
+  statusTone,
+} from '@kestack/connect-plugin-contract/shared';
 import type {
   PluginStatus,
   StatusTone,
-} from '@kestack/connect-protocol/heartbeat';
-import type { Attention } from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
+import type { Attention } from '@kestack/connect-plugin-contract/shared';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type AccountShape,

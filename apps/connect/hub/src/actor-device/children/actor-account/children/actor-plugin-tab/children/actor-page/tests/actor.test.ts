@@ -2,7 +2,7 @@ import { Effect, Layer, PubSub, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { Runtime } from '@kestack/kabuki';
 import { describe, expect, it } from 'vitest';
-import type { InstalledPage } from '@kestack/connect-protocol/frame';
+import type { InstalledPage } from '@kestack/connect-host-contract';
 import { Cloud } from '../../../../../../../../services/cloud/contract/index.ts';
 import {
   type FrameEvent,
@@ -39,11 +39,8 @@ const opened = (world: World) =>
       Layer.succeed(
         Pages,
         Pages.of({
-          url: () => Effect.succeed(null),
-          back: Effect.succeed(null),
-          open: () => Effect.void,
           local: Effect.succeed(true),
-          page: () => null,
+          build: () => Effect.fail(new PageRefused({ why: 'unused' })),
           kept: () => Effect.succeed(world.kept),
           install: () =>
             Effect.andThen(
@@ -55,7 +52,6 @@ const opened = (world: World) =>
               Effect.sync(() => void counted.checks++),
               world.served,
             ),
-          relay: () => Stream.empty,
         }),
       ),
       Layer.succeed(
@@ -67,6 +63,7 @@ const opened = (world: World) =>
               Effect.sync(() => void shown.push(now)),
             ),
           showLinks: (_, links) => Stream.runDrain(links),
+          showVersion: (_, version) => Stream.runDrain(version),
         }),
       ),
       Layer.succeed(
@@ -167,7 +164,7 @@ describe('the copy of a page the phone keeps', () => {
       ),
     ));
 
-  it('takes a newer copy once when its Computers move on, and does not ask again while the door serves the same', () =>
+  it('takes a newer copy once when its Computers move on, and does not ask again while Cloud serves the same', () =>
     run(
       Effect.scoped(
         Effect.gen(function* () {
@@ -211,7 +208,7 @@ describe('the copy of a page the phone keeps', () => {
       ),
     ));
 
-  it('fails a check the door never answers, and keeps the copy it has', () =>
+  it('fails a check Cloud never answers, and keeps the copy it has', () =>
     run(
       Effect.scoped(
         Effect.gen(function* () {
@@ -238,7 +235,7 @@ describe('the copy of a page the phone keeps', () => {
           const page = yield* reaches('Failed');
           expect(page._tag).toBe('Failed');
           expect(page.state).toMatchObject({
-            why: 'Its door took too long to answer.',
+            why: 'Cloud took too long to answer.',
             kept: keptAt('1'),
           });
         }),

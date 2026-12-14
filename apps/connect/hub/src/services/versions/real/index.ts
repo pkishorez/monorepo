@@ -7,8 +7,11 @@ import {
   Stream,
   SubscriptionRef,
 } from 'effect';
-import { Bundle } from '@kestack/connect-protocol/forward';
-import { HUB_BUNDLE_PATH, HUB_PAGE } from '@kestack/connect-protocol/frame';
+import { Bundle } from '@kestack/connect-cloud-contract/forward';
+import {
+  HUB_BUNDLE_PATH,
+  HUB_PAGE,
+} from '@kestack/connect-plugin-contract/shared';
 import type { Local } from '@kestack/plugin-local-pages';
 import { Place } from '../../place/contract/index.ts';
 import {

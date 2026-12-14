@@ -5,7 +5,7 @@ import {
   KeyName,
   ModelChoice,
   Provider,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
 import {
   Agents,
   type Away,

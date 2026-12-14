@@ -2,10 +2,10 @@ import { Effect, Layer, Redacted, Stream } from 'effect';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   AgentsApi,
-  type ChatEvent,
   ChatsApi,
   TARGET_HEADER,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-cloud-contract/agent';
+import { type ChatEvent } from '@kestack/connect-plugin-contract/shared';
 import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { Place } from '../../place/contract/index.ts';
 import { SignIns } from '../../sign-ins/contract/index.ts';

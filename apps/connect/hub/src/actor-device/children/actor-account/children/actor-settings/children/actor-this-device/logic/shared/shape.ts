@@ -1,10 +1,8 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Pages } from '../../../../../../../../../services/pages/contract/index.ts';
 import { Storage } from '../../../../../../../../../services/storage/contract/index.ts';
 import {
   Computer,
-  Door,
   Person,
   Plugin,
 } from '../../../../../../logic/shared/index.ts';
@@ -24,8 +22,8 @@ export type Kept = typeof Kept.Type;
 
 export const ThisDeviceShape = Actor.define('ThisDevice', {
   description:
-    'What Connect keeps on this browser: the space it takes, whether the browser keeps it, a way into each app’s own About to see and clear what that app keeps, and clearing what Connect itself keeps',
-  requires: [Storage, Pages],
+    'What Connect keeps on this browser: the space it takes, whether the browser keeps it, and clearing what Connect itself keeps',
+  requires: [Storage],
   props: {
     active: Person,
     others: Schema.Array(Person),
@@ -39,7 +37,6 @@ export const ThisDeviceShape = Actor.define('ThisDevice', {
   },
   data: {
     kept: { schema: Kept },
-    doors: { schema: Schema.Array(Door), initial: [] },
   },
   message: {
     PersistChosen: Schema.Struct({}).annotate({

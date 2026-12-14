@@ -6,7 +6,7 @@ import {
   type PhoneOffers,
   SharedLink,
   Touch,
-} from '@kestack/connect-protocol/frame';
+} from '@kestack/connect-host-contract';
 import { Fake } from '@kestack/kabuki/fake';
 import { type AppAt, Phone } from '../contract/index.ts';
 

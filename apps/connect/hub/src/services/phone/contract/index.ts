@@ -7,7 +7,7 @@ import type {
   PhoneOffers,
   SharedLink,
   Touch,
-} from '@kestack/connect-protocol/frame';
+} from '@kestack/connect-host-contract';
 
 export class Phone extends Context.Service<
   Phone,

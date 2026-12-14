@@ -1,6 +1,22 @@
 import { Context, Schema } from 'effect';
 import type { Effect, Stream } from 'effect';
-import type { PluginStatus } from '@kestack/connect-protocol/heartbeat';
+import type {
+  Bundle,
+  BundleFile,
+} from '@kestack/connect-cloud-contract/forward';
+import type {
+  CallAsked,
+  CallFailed,
+  Encoded,
+  FileAsked,
+  FileNotFound,
+  FilePart,
+} from '@kestack/connect-host-contract';
+import type {
+  LinkAsked,
+  LinkGiven,
+  PluginStatus,
+} from '@kestack/connect-plugin-contract/shared';
 
 export class Cloud extends Context.Service<
   Cloud,
@@ -14,6 +30,28 @@ export class Cloud extends Context.Service<
     readonly releases: (
       account: string,
     ) => Stream.Stream<ReadonlyArray<Release>>;
+    readonly call: (
+      at: PluginAt,
+      asked: CallAsked,
+    ) => Effect.Effect<Encoded, CallFailed | Refused>;
+    readonly stream: (
+      at: PluginAt,
+      asked: CallAsked,
+    ) => Stream.Stream<Encoded, CallFailed | Refused>;
+    readonly readFile: (
+      at: PluginAt,
+      asked: FileAsked,
+    ) => Stream.Stream<FilePart, FileNotFound | Refused>;
+    readonly fileLink: (
+      at: PluginAt,
+      asked: LinkAsked,
+    ) => Effect.Effect<LinkGiven, FileNotFound | Refused>;
+    readonly bundle: (at: PluginAt) => Effect.Effect<Bundle, Refused>;
+    readonly bundleFile: (
+      at: PluginAt,
+      file: BundleFile,
+    ) => Effect.Effect<Uint8Array, Refused>;
+    readonly bundleSource: (at: PluginAt) => Effect.Effect<Source, Refused>;
   }
 >()('Device/service/Cloud') {}
 
@@ -79,18 +117,28 @@ export type Listing =
     }
   | { readonly _tag: 'Unreachable'; readonly reason: string };
 
-interface PluginAt {
+export interface PluginAt {
+  readonly plugin: string;
+  readonly account: string;
+}
+
+export interface Source {
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string>>;
+}
+
+interface OnComputer {
   readonly computer: string;
   readonly plugin: string;
 }
 
 export type Change =
-  | ({ readonly _tag: 'TurnOn'; readonly runner: Runner } & PluginAt)
-  | ({ readonly _tag: 'Install'; readonly runner: Runner } & PluginAt)
-  | ({ readonly _tag: 'TurnOff' } & PluginAt)
-  | ({ readonly _tag: 'Stop' } & PluginAt)
-  | ({ readonly _tag: 'Start' } & PluginAt)
-  | ({ readonly _tag: 'Reload' } & PluginAt)
+  | ({ readonly _tag: 'TurnOn'; readonly runner: Runner } & OnComputer)
+  | ({ readonly _tag: 'Install'; readonly runner: Runner } & OnComputer)
+  | ({ readonly _tag: 'TurnOff' } & OnComputer)
+  | ({ readonly _tag: 'Stop' } & OnComputer)
+  | ({ readonly _tag: 'Start' } & OnComputer)
+  | ({ readonly _tag: 'Reload' } & OnComputer)
   | {
       readonly _tag: 'Rename';
       readonly computer: string;

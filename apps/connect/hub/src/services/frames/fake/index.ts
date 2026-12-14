@@ -39,7 +39,7 @@ export const frames = Fake.make({
       FramesFakeState,
       App.annotate({
         description:
-          'The app’s page has started and connected its port, as it does again when it reloads itself.',
+          'The app’s page has started and taken the port the Hub handed it, as it does again when it reloads itself.',
       }),
       ({ app }, state) => says(state, app, { _tag: 'Connected' }),
     ),
@@ -70,7 +70,7 @@ export const frames = Fake.make({
       FramesFakeState,
       App.annotate({
         description:
-          'The app’s page asks whether its door serves a newer copy than the one this phone keeps.',
+          'The app’s page asks whether Cloud serves a newer copy than the one this phone keeps.',
       }),
       ({ app }, state) => says(state, app, { _tag: 'CheckAsked' }),
     ),
@@ -78,7 +78,7 @@ export const frames = Fake.make({
       FramesFakeState,
       App.annotate({
         description:
-          'The app’s page asks this phone to download the newer copy its door serves now.',
+          'The app’s page asks this phone to download the newer copy Cloud serves now.',
       }),
       ({ app }, state) => says(state, app, { _tag: 'UpdateAsked' }),
     ),
@@ -107,6 +107,7 @@ export const frames = Fake.make({
           ),
         showInstalled: (_, installed) => Stream.runDrain(installed),
         showLinks: (_, links) => Stream.runDrain(links),
+        showVersion: (_, version) => Stream.runDrain(version),
       }),
     ),
 });

@@ -8,7 +8,7 @@ import {
   ModelChoice,
   Provider,
   ProviderState,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
 import {
   Agents,
   type Away,

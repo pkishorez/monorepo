@@ -1,5 +1,4 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
-import { HostRefused } from '@kestack/connect-protocol/frame';
 import { Fake } from '@kestack/kabuki/fake';
 import {
   type Kept,
@@ -7,8 +6,6 @@ import {
   PageRefused,
   Pages,
 } from '../contract/index.ts';
-
-const HUB = 'https://connect.kishore.app';
 
 const Host = Schema.Literals(['answering', 'slow', 'unreachable']);
 
@@ -18,11 +15,9 @@ const FIRST_VERSION = '1.0.0';
 
 const PagesFakeState = Schema.Struct({
   host: Host,
-  back: Schema.NullOr(Schema.String),
-  opened: Schema.NullOr(Schema.String),
   phone: Schema.Boolean,
   download: Download,
-  doors: Schema.Record(Schema.String, Schema.String),
+  serves: Schema.Record(Schema.String, Schema.String),
   kept: Schema.Record(
     Schema.String,
     Schema.Struct({ version: Schema.String, installedAt: Schema.Finite }),
@@ -59,7 +54,7 @@ const placeholderOf = (plugin: string, version: string | null = null) => {
 </style>
 <main>
   <h1>${name}</h1>
-  <p>In fake mode no app runs. The real one draws here, from <code>${name}-plugin.&lt;zone&gt;</code>.</p>
+  <p>In fake mode no app runs. The real one draws here, in this sandboxed frame, from the files Cloud lists at <code>/p/${name}/bundle.json</code>.</p>
   ${kept}
 </main>
 </html>`;
@@ -85,7 +80,7 @@ const downloaded = (state: Ref, { plugin }: PageAt) =>
       return yield* new PageRefused({
         why: `Couldn’t download ${plugin}: the phone is offline.`,
       });
-    const version = now.value.doors[plugin] ?? FIRST_VERSION;
+    const version = now.value.serves[plugin] ?? FIRST_VERSION;
     const after = yield* SubscriptionRef.updateAndGet(state, (latest) => ({
       ...latest,
       kept: {
@@ -98,7 +93,6 @@ const downloaded = (state: Ref, { plugin }: PageAt) =>
 
 const phoneOf = (state: Ref) => ({
   local: Effect.map(SubscriptionRef.get(state), ({ phone }) => phone),
-  page: (plugin: string) => ({ stage: null, plugin, zone: 'kishore.app' }),
   kept: (plugin: string) =>
     Effect.map(SubscriptionRef.get(state), (now) => keptOf(now, plugin)),
   install: (at: PageAt) => downloaded(state, at),
@@ -112,13 +106,13 @@ const phoneOf = (state: Ref) => ({
       ),
       (now) =>
         now._tag === 'Some' && now.value.host === 'answering'
-          ? Effect.succeed(now.value.doors[plugin] ?? FIRST_VERSION)
+          ? Effect.succeed(now.value.serves[plugin] ?? FIRST_VERSION)
           : Effect.fail(
-              new PageRefused({ why: `Couldn’t reach ${plugin}’s door.` }),
+              new PageRefused({
+                why: `Cloud didn’t give ${plugin}’s page.`,
+              }),
             ),
     ),
-  relay: () =>
-    Stream.fail(new HostRefused({ why: 'In fake mode no door answers.' })),
 });
 
 export const pages = Fake.make({
@@ -126,19 +120,17 @@ export const pages = Fake.make({
   state: PagesFakeState,
   initial: {
     host: 'answering',
-    back: null,
-    opened: null,
     phone: false,
     download: 'works',
-    doors: {},
+    serves: {},
     kept: {},
   },
   controls: {
-    SetPageHost: Fake.control(
+    SetCloudPages: Fake.control(
       PagesFakeState,
       Schema.Struct({ host: Host }).annotate({
         description:
-          'Makes finding an app’s address, or asking its door which Version it serves, slow until the host answers, or unreachable, as on a host with no app doors beside it.',
+          'Makes Cloud slow to give an app’s page, or which Version it serves, until it answers, or unable to give it at all.',
       }),
       ({ host }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, host })),
@@ -161,25 +153,17 @@ export const pages = Fake.make({
       ({ download }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, download })),
     ),
-    DoorServes: Fake.control(
+    CloudServes: Fake.control(
       PagesFakeState,
       Schema.Struct({ app: Schema.String, version: Schema.String }).annotate({
         description:
-          'An app’s door now serves the page of another Version, as when its Computer took a new one.',
+          'Cloud now serves the page of another Version of an app, as when its Computer took a new one.',
       }),
       ({ app, version }, state) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
-          doors: { ...now.doors, [app]: version },
+          serves: { ...now.serves, [app]: version },
         })),
-    ),
-    OpenFrom: Fake.control(
-      PagesFakeState,
-      Schema.Struct({ url: Schema.String }).annotate({
-        description: `Opens the Hub at ${HUB}/?back=url, as an app's door does when it needs a sign-in first.`,
-      }),
-      ({ url }, state) =>
-        SubscriptionRef.update(state, (now) => ({ ...now, back: url })),
     ),
   },
   layer: (state) =>
@@ -187,24 +171,26 @@ export const pages = Fake.make({
       Pages,
       Pages.of({
         ...phoneOf(state),
-        url: (plugin) =>
+        build: ({ plugin }) =>
           Stream.runHead(
             Stream.filter(
               SubscriptionRef.changes(state),
               ({ host }) => host !== 'slow',
             ),
           ).pipe(
-            Effect.map((now) =>
+            Effect.flatMap((now) =>
               now._tag === 'Some' && now.value.host === 'answering'
-                ? placeholderOf(plugin)
-                : null,
+                ? Effect.succeed({
+                    url: placeholderOf(plugin),
+                    version: now.value.serves[plugin] ?? FIRST_VERSION,
+                  })
+                : Effect.fail(
+                    new PageRefused({
+                      why: `Cloud didn’t give ${plugin}’s page.`,
+                    }),
+                  ),
             ),
           ),
-        back: Effect.map(SubscriptionRef.get(state), ({ back }) =>
-          back === null ? null : { to: back, hub: HUB },
-        ),
-        open: (url) =>
-          SubscriptionRef.update(state, (now) => ({ ...now, opened: url })),
       }),
     ),
 });

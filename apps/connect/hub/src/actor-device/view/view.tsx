@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import shell from '@kestack/connect-shell/shell';
+import shell from '../../shell.ts';
 import { ShellUpdate } from '@kestack/web-platform/shell';
 import type { DeviceShape } from '../logic/shared/index.ts';
 import { Checking } from './checking/index.ts';

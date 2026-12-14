@@ -100,6 +100,8 @@ Private to this monorepo: add `"@kestack/connect-plugin-contract": "workspace:*"
 | `Attention`, `AttentionWhy`, `ChoicesComputer`, `Notes`        | A Chat waiting, the Models each Computer offers, and a Plugin's notes.         |
 | `chatLink`, `readChatLink`, `CHAT_QUERY`                       | A Chat's link, `<computer>:<chat>`, read back, and the query that opens it.    |
 | `SKILL_FILE`, `LEARNINGS_FILE`                                 | `skill.md` and `learnings.md`.                                                 |
+| `HUB_ORIGINS_ON_PHONE`, `isHubOnPhone`                         | The Hub's origins inside Connect's apps, which Cloud answers too.              |
+| `HUB_PAGE`, `HUB_BUNDLE_PATH`                                  | The Hub's name as a Local page, and where Cloud serves its Bundle.             |
 
 ### `@kestack/connect-plugin-contract/server`
 
