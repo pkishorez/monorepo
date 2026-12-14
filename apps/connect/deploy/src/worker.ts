@@ -16,7 +16,7 @@ interface Env {
 
 const VERSION_PATH = '/rpc/version';
 
-const CLOUD_ASKS_FOR_THE_SHELL_AT = '/_kabuki/shell';
+const CLOUD_ASKS_FOR_THE_SHELL_AT = '/_shell.html';
 
 const isPage = (request: Request) =>
   (request.method === 'GET' || request.method === 'HEAD') &&

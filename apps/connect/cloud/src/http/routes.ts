@@ -14,7 +14,7 @@ import { linksOver } from './links.js';
 import { liveOver } from './live.js';
 import { RELEASES_PATH, releasesOver } from './releases.js';
 
-const APP_SHELL_PATH = '/_kabuki/shell';
+const APP_SHELL_PATH = '/_shell.html';
 
 export type Hub = (request: Request) => Promise<Response>;
 

@@ -239,7 +239,7 @@ describe("the Hub's own bundle", () => {
       'assets/hub.js',
       'icon-192.png',
     ]);
-    expect(shellAsked).toContain('/_kabuki/shell');
+    expect(shellAsked).toContain('/_shell.html');
     for (const file of bundle.files) {
       const url = new URL(file.path, `${HUB}${HUB_BUNDLE_PATH}`);
       const served = await serve(url.pathname);
