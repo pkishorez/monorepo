@@ -92,8 +92,11 @@ gives up on a reply after 3 seconds.
 - A browser can answer even a `reload` fetch with a copy an older deploy
   drew; iOS Safari did. That copy points at hashed assets the deploys since
   have deleted, so kept, it would load unstyled for the whole life of the
-  build. So a Shell another build drew is asked for once more, past every
-  cache, and install fails if it is still another build's.
+  build. So the worker checks the Shell it got: it is this build's when its
+  bytes match the revision the build listed, or, for a host that rewrites
+  HTML, when it carries this build's Build ID. Another build's Shell is
+  asked for once more with `cache: 'no-store'`, and install fails if it is
+  still another build's.
 
 ## Versions
 

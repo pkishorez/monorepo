@@ -2,6 +2,7 @@ import { Effect, Option } from 'effect';
 import {
   type BuildId,
   isPrecacheCacheName,
+  type PrecacheEntry,
   precacheCacheName,
   type WorkerBuildInfo,
 } from '../../build/index.ts';
@@ -13,20 +14,18 @@ import {
   openCache,
 } from './scope.ts';
 
-const downloadEntry = (
-  cache: Cache,
+const failed = (url: string, why: string) =>
+  new Error(`Precache download failed: ${url} ${why}`);
+
+const download = (
   url: string,
-): Effect.Effect<void, Error, GlobalScope> =>
-  Effect.gen(function* () {
-    if ((yield* attempt(() => cache.match(url))) !== undefined) return;
-    const response = yield* fetchNetwork(url, { cache: 'reload' });
-    if (!response.ok) {
-      return yield* Effect.fail(
-        new Error(`Precache download failed: ${url} (${response.status})`),
-      );
-    }
-    yield* attempt(() => cache.put(url, withoutRedirect(response)));
-  });
+  init: RequestInit,
+): Effect.Effect<Response, Error, GlobalScope> =>
+  Effect.flatMap(fetchNetwork(url, init), (response) =>
+    response.ok
+      ? Effect.succeed(response)
+      : Effect.fail(failed(url, `(${response.status})`)),
+  );
 
 const withoutRedirect = (response: Response): Response =>
   response.redirected
@@ -37,6 +36,77 @@ const withoutRedirect = (response: Response): Response =>
       })
     : response;
 
+const hex = (bytes: ArrayBuffer): string =>
+  Array.from(new Uint8Array(bytes), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+
+const revisionOf = (body: ArrayBuffer): Effect.Effect<string, Error> =>
+  Effect.map(
+    attempt(() => crypto.subtle.digest('SHA-256', body)),
+    (digest) => hex(digest).slice(0, 16),
+  );
+
+const shellOfThisBuild = (
+  url: string,
+  init: RequestInit,
+  entry: PrecacheEntry,
+  buildId: BuildId,
+): Effect.Effect<Option.Option<Response>, Error, GlobalScope> =>
+  Effect.gen(function* () {
+    const response = yield* download(url, init);
+    const body = yield* attempt(() => response.arrayBuffer());
+    const ours =
+      (yield* revisionOf(body)) === entry.revision ||
+      new TextDecoder().decode(body).includes(buildId);
+    if (!ours) return Option.none();
+    return Option.some(
+      new Response(body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      }),
+    );
+  });
+
+const downloadShell = (
+  url: string,
+  entry: PrecacheEntry,
+  buildId: BuildId,
+): Effect.Effect<Response, Error, GlobalScope> =>
+  Effect.gen(function* () {
+    const first = yield* shellOfThisBuild(
+      url,
+      { cache: 'reload' },
+      entry,
+      buildId,
+    );
+    if (Option.isSome(first)) return first.value;
+    const again = yield* shellOfThisBuild(
+      url,
+      { cache: 'no-store', headers: { 'cache-control': 'no-cache' } },
+      entry,
+      buildId,
+    );
+    if (Option.isSome(again)) return again.value;
+    return yield* Effect.fail(failed(url, "is another build's App Shell"));
+  });
+
+const downloadEntry = (
+  cache: Cache,
+  url: string,
+  entry: PrecacheEntry,
+  info: WorkerBuildInfo,
+): Effect.Effect<void, Error, GlobalScope> =>
+  Effect.gen(function* () {
+    if ((yield* attempt(() => cache.match(url))) !== undefined) return;
+    const response =
+      entry.url === shellOf(info)
+        ? yield* downloadShell(url, entry, info.buildId)
+        : withoutRedirect(yield* download(url, { cache: 'reload' }));
+    yield* attempt(() => cache.put(url, response));
+  });
+
 export const installPrecache = (
   info: WorkerBuildInfo,
 ): Effect.Effect<void, Error, GlobalScope> =>
@@ -45,7 +115,13 @@ export const installPrecache = (
     const cache = yield* openCache(precacheCacheName(info.buildId));
     yield* Effect.forEach(
       info.precache,
-      (entry) => downloadEntry(cache, new URL(entry.url, scope.origin).href),
+      (entry) =>
+        downloadEntry(
+          cache,
+          new URL(entry.url, scope.origin).href,
+          entry,
+          info,
+        ),
       { discard: true, concurrency: 8 },
     );
   });

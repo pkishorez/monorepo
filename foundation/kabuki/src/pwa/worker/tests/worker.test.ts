@@ -49,8 +49,22 @@ const withPrecache = (fake: ReturnType<typeof makeFakeGlobal>) =>
     '/_shell.html': 'shell',
   });
 
+const SHELL = `<meta name="web-platform:build-id" content="${BUILD}">`;
+
 const startNetwork = (request: Request) =>
-  new Response(`body:${new URL(request.url).pathname}`);
+  new URL(request.url).pathname === '/_shell.html'
+    ? new Response(SHELL)
+    : new Response(`body:${new URL(request.url).pathname}`);
+
+const sha16 = async (body: string) =>
+  Array.from(
+    new Uint8Array(
+      await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)),
+    ),
+    (byte) => byte.toString(16).padStart(2, '0'),
+  )
+    .join('')
+    .slice(0, 16);
 
 const navigate = (fake: ReturnType<typeof makeFakeGlobal>, path: string) =>
   text(fake.fetchEvent(path, { mode: 'navigate' }));
@@ -150,6 +164,57 @@ describe('install', () => {
     fake.setNetwork(startNetwork);
     await settle(fake.dispatch('install'));
     expect(fake.calls.skipWaiting).toBe(0);
+  });
+
+  it("asks again past every cache for a Shell another build drew, and saves this build's", async () => {
+    const fake = start();
+    let calls = 0;
+    fake.setNetwork((request) =>
+      new URL(request.url).pathname === '/_shell.html' && calls++ === 0
+        ? new Response('<meta content="b1">')
+        : startNetwork(request),
+    );
+    await settle(fake.dispatch('install'));
+    const shells = fake.requests.filter((r) => r.url === '/_shell.html');
+    expect(shells.map((r) => r.init?.cache)).toEqual(['reload', 'no-store']);
+    const saved = await (
+      await fake.caches.open(PRECACHE)
+    ).match('/_shell.html');
+    expect(await saved?.text()).toBe(SHELL);
+  });
+
+  it("fails install when the Shell is still another build's, and saves no Shell", async () => {
+    const fake = start();
+    fake.setNetwork((request) =>
+      new URL(request.url).pathname === '/_shell.html'
+        ? new Response('<meta content="b1">')
+        : startNetwork(request),
+    );
+    const event = fake.dispatch('install');
+    await expect(Promise.all(event.lifetimes)).rejects.toThrow(
+      "another build's App Shell",
+    );
+    expect(fake.caches.urls(PRECACHE)).not.toContain('/_shell.html');
+    expect(fake.calls.skipWaiting).toBe(0);
+  });
+
+  it('takes a Shell with no Build ID whose bytes match its revision', async () => {
+    const body = '<p>no meta</p>';
+    const info = build();
+    const fake = start({
+      ...info,
+      precache: [
+        { url: '/assets/app.js', revision: 'a1' },
+        { url: '/_shell.html', revision: await sha16(body) },
+      ],
+    });
+    fake.setNetwork((request) =>
+      new URL(request.url).pathname === '/_shell.html'
+        ? new Response(body)
+        : startNetwork(request),
+    );
+    await settle(fake.dispatch('install'));
+    expect(fake.caches.urls(PRECACHE)).toContain('/_shell.html');
   });
 
   it('fails install when an asset or the App Shell fails to download', async () => {
