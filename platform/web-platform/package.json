@@ -93,6 +93,16 @@
       "types": "./dist/app/build/vite/index.d.ts",
       "default": "./dist/app/build/vite/index.js"
     },
+    "./app/document/next": {
+      "@kestack/source": "./src/app/document/next.tsx",
+      "types": "./dist/app/document/next.d.ts",
+      "default": "./dist/app/document/next.js"
+    },
+    "./app/vite/next": {
+      "@kestack/source": "./src/app/build/vite/next.ts",
+      "types": "./dist/app/build/vite/next.d.ts",
+      "default": "./dist/app/build/vite/next.js"
+    },
     "./app/alchemy": {
       "@kestack/source": "./src/app/build/alchemy/index.ts",
       "types": "./dist/app/build/alchemy/index.d.ts",

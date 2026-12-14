@@ -11,7 +11,20 @@ const COMPATIBILITY = {
 export interface SiteOptions extends Address {
   /** The resource's id in the Stack, `Site` by default; changing it replaces the Worker. */
   readonly id?: string;
+  /**
+   * How the Worker meets the built files: files first, then the Worker, by default.
+   *
+   * `static`: no Worker code, only the files, with `index.html` for any path
+   * that is not one. `worker-first`: the Worker answers every path but
+   * `/assets/*`, as a Worker that draws pages on the CDN needs.
+   */
+  readonly assets?: 'static' | 'worker-first';
 }
+
+const ASSETS = {
+  static: { notFoundHandling: 'single-page-application' },
+  'worker-first': { runWorkerFirst: ['/*', '!/assets/*'] },
+} as const;
 
 /**
  * A Kabuki Start app as a Cloudflare Website.
@@ -37,11 +50,16 @@ export const Site = <
     Effect.gen(function* () {
       const at = yield* where(options);
       const own = props ? yield* props(at) : undefined;
+      const assets = options.assets ? ASSETS[options.assets] : undefined;
       return {
         compatibility: COMPATIBILITY,
         dev: at.dev ? { port: portlessPort(), strictPort: true } : undefined,
         domain: at.domain(),
         ...own,
+        ...(options.assets === 'static' ? { main: undefined } : {}),
+        ...(assets
+          ? { assets: { ...assets, ...(own?.assets as object | undefined) } }
+          : {}),
       } as InputProps<Website.ViteProps<Bindings>>;
     }),
   );

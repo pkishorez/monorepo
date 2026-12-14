@@ -28,7 +28,7 @@ export interface AppOptions extends StartOptions {
   readonly devtools?: string | false;
 }
 
-const server: Plugin = {
+export const server: Plugin = {
   name: '@kestack/web-platform:app',
   config: () => ({
     ssr: { noExternal: ['@kestack/web-platform'] },
@@ -36,7 +36,7 @@ const server: Plugin = {
   }),
 };
 
-const source: Plugin = {
+export const source: Plugin = {
   name: '@kestack/web-platform:source',
   enforce: 'post',
   configEnvironment: (name, options, { command }) => {
@@ -108,7 +108,7 @@ const pipeUpgrade = (
   socket.on('close', close);
 };
 
-const devtools = (target: string): Plugin => ({
+export const devtools = (target: string): Plugin => ({
   name: '@kestack/web-platform:devtools',
   apply: (_config, { command, isPreview }) => command === 'serve' && !isPreview,
   configureServer: (viteServer) => {
@@ -129,7 +129,7 @@ const devtools = (target: string): Plugin => ({
   },
 });
 
-const noFakes: Plugin = { ...(noFake() as Plugin), apply: 'build' };
+export const noFakes: Plugin = { ...(noFake() as Plugin), apply: 'build' };
 
 /** Every Vite plugin a kestack app needs: `plugins: [app({ name, platform: cloudflare() })]`. */
 export const app = ({
