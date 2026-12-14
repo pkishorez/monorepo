@@ -1,5 +1,10 @@
 import { GlobeIcon } from 'lucide-react';
-import { type ReactNode, useSyncExternalStore } from 'react';
+import {
+  type ReactNode,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { Schema } from 'effect';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -16,7 +21,7 @@ import {
   TabsTab,
 } from '@kestack/web-platform/ui/components/tabs';
 import type { Block, Notes } from '../../../../../actions.ts';
-import { openProps } from '../../../view/shared/index.ts';
+import { openProps, Poster } from '../../../view/shared/index.ts';
 import { Tab, tabOf, tabsOf } from '../logic/shared/index.ts';
 import { Absent, Quiet } from './absent.tsx';
 import type { Self } from './props.ts';
@@ -28,9 +33,20 @@ const isTab = Schema.is(Tab);
 const SANDBOX =
   'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms';
 
-const canFrame = (link: string) => {
-  const { origin, protocol } = new URL(link);
-  return protocol === 'https:' && origin !== window.location.origin;
+const canFrame = (link: string) => new URL(link).protocol === 'https:';
+
+const FRAMES = /^(frame|child)-src/;
+
+const useFramesRefused = () => {
+  const [refused, setRefused] = useState(false);
+  useEffect(() => {
+    const seen = (event: SecurityPolicyViolationEvent) => {
+      if (FRAMES.test(event.effectiveDirective)) setRefused(true);
+    };
+    document.addEventListener('securitypolicyviolation', seen);
+    return () => document.removeEventListener('securitypolicyviolation', seen);
+  }, []);
+  return refused;
 };
 
 const watchConnected = (changed: () => void) => {
@@ -106,14 +122,10 @@ function Words({ self }: { readonly self: Self }) {
   const notes = self.data.read.value?.notes ?? null;
   return (
     <Column>
-      {item.picture !== null && (
-        <img
-          src={item.picture}
-          alt=""
-          referrerPolicy="no-referrer"
-          className="aspect-video w-full rounded-2xl bg-muted object-cover"
-        />
-      )}
+      <Poster
+        src={item.picture}
+        className="aspect-video w-full rounded-2xl bg-muted object-cover"
+      />
       <div className="flex flex-col items-start gap-3">
         {item.about !== '' && (
           <p className="text-body text-pretty text-muted-foreground">
@@ -201,8 +213,13 @@ function NotesDrawer({
 export function Article({ self }: { readonly self: Self }) {
   const { item } = self.props;
   const connected = useConnected();
+  const refused = useFramesRefused();
   const framed =
-    item.state === 'ready' && item.framed && connected && canFrame(item.url);
+    item.state === 'ready' &&
+    item.framed &&
+    connected &&
+    !refused &&
+    canFrame(item.url);
   return (
     <>
       <div className={COLUMN}>

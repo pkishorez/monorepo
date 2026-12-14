@@ -1,5 +1,5 @@
+import { cleanLink, siteOf } from '../../../actions.ts';
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
-import { cleanLink, siteOf } from '../../../links.ts';
 import {
   decline,
   drop,

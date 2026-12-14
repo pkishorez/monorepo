@@ -1,7 +1,7 @@
+import { siteOf } from '../../../actions.ts';
 import { XIcon } from 'lucide-react';
 import { NotSaved } from '@kestack/connect-plugin/ui';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { siteOf } from '../../../links.ts';
 import {
   isReachable,
   unsavedLinksOf,

@@ -11,19 +11,11 @@
         },
         {
           "path": "src/actions.ts",
-          "reason": "The ui/ sends these actions, and reads their answers and limits from the shapes the server answers in."
+          "reason": "The ui/ sends these actions and reads their answers, and reads a link as the server/ does, so an item being added is known as the same one, with the same site and title."
         },
         {
           "path": "src/tables.ts",
-          "reason": "The server/ keeps its rows in this table, and the ui/ shows them in the same words: kinds, wants and cuts."
-        },
-        {
-          "path": "src/links.ts",
-          "reason": "The ui/ must read a link as the server/ does, so an item being added is known as the same one, with the same site and title."
-        },
-        {
-          "path": "src/fake.ts",
-          "reason": "Fake mode: the ui/ ships its FakeWorld and Stories, so a person can switch to them from About and play every case on a phone."
+          "reason": "The server/'s Shelf service is the one place the library table is read and written, and the ui/ shows its rows in the same words: kinds, wants and cuts."
         }
       ]
     }

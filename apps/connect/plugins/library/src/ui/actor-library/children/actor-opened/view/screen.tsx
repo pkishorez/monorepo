@@ -2,7 +2,7 @@ import { DownloadIcon, GlobeIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import { openProps, workOf } from '../../../view/shared/index.ts';
+import { openProps, Poster, workOf } from '../../../view/shared/index.ts';
 import { playingOf, srcOf } from '../logic/shared/index.ts';
 import type { Self } from './props.ts';
 import type { Player } from './use-player.ts';
@@ -44,14 +44,10 @@ function Cover({ self }: { readonly self: Self }) {
           : null;
   return (
     <>
-      {item.picture !== null && (
-        <img
-          src={item.picture}
-          alt=""
-          referrerPolicy="no-referrer"
-          className={`absolute inset-0 size-full object-cover ${says === null ? 'opacity-60' : 'opacity-25'}`}
-        />
-      )}
+      <Poster
+        src={item.picture}
+        className={`absolute inset-0 size-full object-cover ${says === null ? 'opacity-60' : 'opacity-25'}`}
+      />
       {says !== null && (
         <Says text={says}>
           <OnTheWeb url={item.url} />

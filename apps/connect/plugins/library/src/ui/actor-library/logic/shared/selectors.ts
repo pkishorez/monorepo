@@ -1,6 +1,6 @@
+import { sameLink } from '../../../../actions.ts';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { Place } from '@kestack/connect-plugin/ui';
-import { sameLink } from '../../../../links.ts';
 import {
   type Change,
   type LibraryShape,

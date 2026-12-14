@@ -6,14 +6,16 @@ import {
   Plugin,
 } from '@kestack/connect-plugin/ui';
 import {
+  cleanLink,
+  isVideoLink,
   type Item,
   removeItem,
   retryItem,
   saveItem,
+  siteOf,
   trimItem,
   wantItem,
 } from '../../../actions.ts';
-import { cleanLink, isVideoLink, siteOf } from '../../../links.ts';
 import { LibraryPlugin } from '../../../plugin.ts';
 import type { Kind, Want } from '../../../tables.ts';
 import { choicesOf, chosenOf } from './wants.ts';

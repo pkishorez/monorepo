@@ -22,7 +22,6 @@
   },
   "dependencies": {
     "@kestack/connect-plugin": "workspace:*",
-    "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/web-platform": "workspace:*",
@@ -34,6 +33,7 @@
   },
   "devDependencies": {
     "@kestack/connect": "workspace:*",
+    "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@tsconfig/node22": "catalog:",

@@ -10,17 +10,119 @@ import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
 import { fakeConnect, Plugin } from '@kestack/connect-plugin/ui';
 import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import { LibraryPlugin } from './plugin.ts';
-import {
-  fakeTools,
-  libraryServer,
-  type Tools,
-  tools,
-} from './server/library/index.ts';
+import { libraryServer } from './server/index.ts';
+import { fakeDownloader } from './server/services/downloader/fake/index.ts';
+import type { Word } from './server/services/ears/contract/index.ts';
+import { fakeEars } from './server/services/ears/fake/index.ts';
+import { fakeJudge } from './server/services/judge/fake/index.ts';
+import { fakePages } from './server/services/pages/fake/index.ts';
+import type { Tool } from './server/services/setup/contract/index.ts';
+import { fakeSetup } from './server/services/setup/fake/index.ts';
+import { fakeWorkshop } from './server/services/workshop/fake/index.ts';
 import { libraryTable } from './tables.ts';
 import { LibraryReplica } from './ui/actor-library/index.ts';
 import { stories } from './ui/actor-library/stories/index.ts';
 import { fakeAddress } from './ui/services/address/fake/index.ts';
 import { emptyDevice, fakeOffline } from './ui/services/offline/fake/index.ts';
+
+export interface Tools {
+  missing: ReadonlyArray<Tool>;
+  failing: ReadonlyMap<string, string>;
+  held: Deferred.Deferred<void> | null;
+  readonly asked: Array<string>;
+  languages: ReadonlyMap<string, string>;
+  modelReady: boolean;
+  speech: string | null;
+  claude: string | null;
+  cutting: Deferred.Deferred<void> | null;
+  cutFails: string | null;
+  silent: boolean;
+  noSound: boolean;
+  tight: boolean;
+  summing: Deferred.Deferred<void> | null;
+  breaks: boolean;
+  readonly prompts: Array<string>;
+  readonly rendered: Array<{ readonly file: string; readonly kept: number }>;
+  pages: string | null;
+}
+
+export const tools = (given: Partial<Tools> = {}): Tools => ({
+  missing: [],
+  failing: new Map(),
+  held: null,
+  asked: [],
+  languages: new Map(),
+  modelReady: true,
+  speech: null,
+  claude: null,
+  cutting: null,
+  cutFails: null,
+  silent: false,
+  noSound: false,
+  tight: false,
+  summing: null,
+  breaks: false,
+  prompts: [],
+  rendered: [],
+  pages: null,
+  ...given,
+});
+
+const SCRIPT = [
+  'Welcome to the talk about trimming videos.',
+  'Um today we look at how pauses get shorter.',
+  'This part is brought to you by our sponsor, a tidy VPN.',
+  'Use the code TALK for a month free.',
+  'Uh so pauses shrink but breaths stay.',
+  'That is the end, thanks for watching.',
+];
+
+const WORD = 0.32;
+const SPACE = 0.08;
+const PAUSE = 1.6;
+const LEAD = 1;
+
+const spoken = (script: ReadonlyArray<string>, pause: number) => {
+  const words: Array<Word> = [];
+  let at = LEAD;
+  for (const sentence of script) {
+    for (const text of sentence.split(' ')) {
+      words.push({ text, start: at, end: at + WORD });
+      at += WORD + SPACE;
+    }
+    at += pause;
+  }
+  return words;
+};
+
+export const TALK = spoken(SCRIPT, PAUSE);
+
+const TIGHT_TALK = spoken(
+  SCRIPT.filter((line) => !/sponsor|code TALK/.test(line)).map((line) =>
+    line.replace(/^(Um|Uh) /, ''),
+  ),
+  0.5,
+);
+
+export const TALK_LENGTH = TALK.at(-1)!.end + LEAD;
+
+const lengthOf = (talk: ReadonlyArray<Word>) => talk.at(-1)!.end + LEAD / 2;
+
+export const fakeTools = (state: Tools) => {
+  const talk = () => (state.tight ? TIGHT_TALK : TALK);
+  return Layer.mergeAll(
+    fakeDownloader(state),
+    fakeSetup(state),
+    fakePages(state),
+    fakeWorkshop(state, {
+      words: talk,
+      length: () => (state.tight ? lengthOf(TIGHT_TALK) : TALK_LENGTH),
+      full: TALK_LENGTH,
+    }),
+    fakeEars(state, talk),
+    fakeJudge(state),
+  );
+};
 
 const playable = (href: string) => {
   const [head, data] = href.split(',', 2);
@@ -30,7 +132,7 @@ const playable = (href: string) => {
   return URL.createObjectURL(new Blob([bytes], { type }));
 };
 
-const SAMPLE = playable(new URL('./samples/sample.mp4', import.meta.url).href);
+const SAMPLE = playable(new URL('../dev/sample.mp4', import.meta.url).href);
 
 const Knobs = Schema.Struct({
   claudeAway: Schema.Boolean,

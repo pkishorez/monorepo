@@ -3,18 +3,20 @@ import { Command } from '@kestack/kabuki';
 import { Host, Plugin } from '@kestack/connect-plugin/ui';
 import {
   cancelTrim,
+  isVideoLink,
   type Item,
   moveItem,
   removeItem,
   renameFolder,
   retryItem,
   saveItem,
+  siteOf,
+  titleOf,
   trimItem,
   wantItem,
   watchedItem,
 } from '../../../actions.ts';
 import { LibraryPlugin } from '../../../plugin.ts';
-import { isVideoLink, siteOf, titleOf } from '../../../links.ts';
 import { Address } from '../../services/address/contract/index.ts';
 import { Offline } from '../../services/offline/contract/index.ts';
 import { Change, LibraryReplica, Where } from './shared/index.ts';
