@@ -11,7 +11,6 @@ export {
   PluginKind,
   PluginRow,
   RootGroup,
-  router,
   Runner,
   TabRow,
   Who,

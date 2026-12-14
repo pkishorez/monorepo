@@ -1,18 +1,15 @@
 import 'fake-indexeddb/auto';
 import { Effect, Layer } from 'effect';
 import { Runtime } from '@kestack/kabuki';
-import { Router } from '@kestack/kabuki/routing';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { describe, expect, it, vi } from 'vitest';
 import { world } from '../../fake.ts';
 import { listingOf } from '../children/actor-account/logic/shared/index.ts';
-import { DeviceView, router } from '../index.ts';
+import { App as app } from '../../mount.tsx';
 
 const aPageThatIsNeverRestored = () => {};
 vi.stubGlobal('addEventListener', aPageThatIsNeverRestored);
 vi.stubGlobal('removeEventListener', aPageThatIsNeverRestored);
-
-const app = Router.view(router, DeviceView);
 
 const ADA = 'ada@kestack.test';
 
@@ -26,7 +23,7 @@ const opened = (before: ReadonlyArray<Effect.Effect<'done'>>) =>
     );
     yield* Effect.all(before);
     return yield* Runtime.scoped(app.actor, {
-      input: app.startAt!('/'),
+      input: app.startAt('/'),
       layer: Layer.succeedContext(context),
     } as never);
   });
@@ -40,9 +37,9 @@ type Shown = {
 
 const shownOf = (runtime: Runtime<any>): Shown | null => {
   const router = runtime.snapshot.root as {
-    readonly children?: { readonly page?: unknown };
+    readonly children?: { readonly app?: unknown };
   };
-  const device = router.children?.page as {
+  const device = router.children?.app as {
     readonly _tag: string;
     readonly children?: { readonly account?: unknown };
   };

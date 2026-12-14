@@ -1,4 +1,5 @@
 import { Actor } from '@kestack/kabuki';
+import { Router } from '@kestack/kabuki/next/routing';
 import { View } from '@kestack/kabuki/react';
 import { Layer } from 'effect';
 import { Replicas } from '@kestack/std-toolkit/replica';
@@ -67,5 +68,6 @@ export const DeviceView = View.make(Device, (self) => (
         ) : null
       }
     />
+    <Router.Outlet />
   </div>
 ));
