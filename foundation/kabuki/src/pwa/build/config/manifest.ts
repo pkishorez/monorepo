@@ -90,13 +90,14 @@ export const DEFAULT_ICONS: NonNullable<WebAppManifest['icons']> = [
 
 export const withManifestDefaults = (
   manifest: WebAppManifest,
+  base: string = '/',
 ): WebAppManifest => {
-  const start_url = manifest.start_url ?? '/';
+  const start_url = manifest.start_url ?? base;
   return {
     ...manifest,
     id: manifest.id ?? start_url,
     start_url,
-    scope: manifest.scope ?? '/',
+    scope: manifest.scope ?? base,
     display: manifest.display ?? 'standalone',
   };
 };

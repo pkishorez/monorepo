@@ -38,7 +38,7 @@ export const clientModulePlugin = (
     },
     load(id) {
       if (id !== RESOLVED_ID) return undefined;
-      const { command, consumer } = this.environment.config;
+      const { command, consumer, base } = this.environment.config;
       const serving = command === 'serve';
       if (
         !serving &&
@@ -55,6 +55,7 @@ export const clientModulePlugin = (
         consumer,
         buildId: state.buildId,
         version: version ?? resolveBuildVersion(config, process.cwd()),
+        base,
       });
       return `export default ${JSON.stringify(info)};\nexport const included = true;\n`;
     },

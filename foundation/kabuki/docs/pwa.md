@@ -169,6 +169,11 @@ The Status is read from the browser's own service worker events:
 - The build version's commit is `git rev-parse --short HEAD`, with `-dirty`
   when tracked files have changes. Any failure, such as no git, no checkout
   or a call that hangs, means no commit.
+- The worker, its scope, the manifest, its `start_url` and `scope`, and the
+  Pages manifest the page reads all sit under Vite's `base`, as the files
+  are written there: under `base: '/app/'` the worker is `/app/sw.js` and
+  controls `/app/`. A relative or full-URL `base` names no path on this
+  origin, so they stay at `/`.
 - Start builds the worker last, after the pages and the App Shell are
   written, so the Precache list holds the Shell.
 - The worker is built with the client environment's export conditions, so

@@ -1,5 +1,7 @@
 import type { Plugin } from 'vite';
 import {
+  appBase,
+  atBase,
   BuildId,
   MANIFEST_URL,
   type ResolvedPwaConfig,
@@ -42,21 +44,24 @@ export const devPlugin = (
     server.watcher.on('all', () => {
       script = null;
     });
+    const base = server.config.base;
     const manifest = JSON.stringify(
-      withManifestDefaults(config.manifest),
+      withManifestDefaults(config.manifest, appBase(base)),
       null,
       2,
     );
+    const manifestUrl = atBase(base, MANIFEST_URL);
+    const swUrl = atBase(base, config.swUrl);
 
     server.middlewares.use((req, res, next) => {
       const path = (req.url ?? '').split('?')[0];
-      if (path === MANIFEST_URL) {
+      if (path === manifestUrl) {
         res.setHeader('Content-Type', 'application/manifest+json');
         res.setHeader('Cache-Control', 'no-cache');
         res.end(manifest);
         return;
       }
-      if (!config.dev || path !== config.swUrl) {
+      if (!config.dev || path !== swUrl) {
         next();
         return;
       }

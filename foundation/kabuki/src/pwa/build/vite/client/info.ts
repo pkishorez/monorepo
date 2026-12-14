@@ -1,4 +1,6 @@
 import {
+  appBase,
+  atBase,
   BuildId,
   type ClientBuildInfo,
   MANIFEST_URL,
@@ -29,15 +31,17 @@ export const clientBuildInfo = (
     readonly consumer: 'client' | 'server';
     readonly buildId: BuildId | null;
     readonly version: BuildVersion;
+    readonly base?: string;
   },
 ): ClientBuildInfo => {
+  const base = context.base ?? '/';
   const active = config.enabled && (!context.serving || config.dev);
   const serverBuildId = context.serving ? DEV_BUILD_ID : context.buildId;
   const server = context.consumer === 'server';
   return {
     enabled: active,
-    swUrl: config.swUrl,
-    scope: '/',
+    swUrl: atBase(base, config.swUrl),
+    scope: appBase(base),
     update: config.update,
     buildId: server && active ? serverBuildId : null,
     builtAt: server ? context.version.builtAt : null,
@@ -45,7 +49,7 @@ export const clientBuildInfo = (
     name: config.manifest.name,
     title: config.manifest.short_name || config.manifest.name,
     splash: config.splash,
-    manifestUrl: MANIFEST_URL,
+    manifestUrl: atBase(base, MANIFEST_URL),
     appleTouchIconUrl: appleTouchIconOf(config.manifest),
   };
 };

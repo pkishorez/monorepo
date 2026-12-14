@@ -82,6 +82,29 @@ describe('clientBuildInfo', () => {
     ).toMatchObject({ name: 'Code on touch', title: 'Code', splash: true });
   });
 
+  it("serves the worker, its scope and the manifest under Vite's base", () => {
+    const at = (base: string) =>
+      clientBuildInfo(config, {
+        serving: false,
+        consumer: 'client',
+        buildId: null,
+        version,
+        base,
+      });
+    expect(at('/app/')).toMatchObject({
+      swUrl: '/app/sw.js',
+      scope: '/app/',
+      manifestUrl: '/app/manifest.webmanifest',
+    });
+    expect(at('/app')).toMatchObject({ swUrl: '/app/sw.js', scope: '/app/' });
+    for (const base of ['/', './', 'https://cdn.example.com/x/'])
+      expect(at(base)).toMatchObject({
+        swUrl: '/sw.js',
+        scope: '/',
+        manifestUrl: '/manifest.webmanifest',
+      });
+  });
+
   it('is off for the Kill Switch', () => {
     const off = resolvePwaConfig({ name: 'App', enabled: false });
     expect(

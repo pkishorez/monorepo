@@ -25,6 +25,8 @@ export {
   withManifestDefaults,
 } from './manifest.ts';
 export {
+  appBase,
+  atBase,
   decodePagesManifest,
   PAGES_MANIFEST_PATH,
   PageEntry,

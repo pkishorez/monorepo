@@ -1,4 +1,6 @@
 export {
+  appBase,
+  atBase,
   BUILD_ID_META_NAME,
   BuildId,
   BUILT_AT_META_NAME,

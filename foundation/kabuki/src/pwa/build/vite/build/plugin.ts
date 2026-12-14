@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { AliasOptions, Plugin, ResolvedConfig, ViteBuilder } from 'vite';
 import {
+  appBase,
   type BuildId,
   computeBuildId,
   MANIFEST_URL,
@@ -179,7 +180,7 @@ export const buildPlugin = (
       this.emitFile({
         type: 'asset',
         fileName: MANIFEST_URL.slice(1),
-        source: `${JSON.stringify(withManifestDefaults(config.manifest), null, 2)}\n`,
+        source: `${JSON.stringify(withManifestDefaults(config.manifest, appBase(this.environment.config.base)), null, 2)}\n`,
       });
       if (!config.enabled) return;
       const env = this.environment.config;

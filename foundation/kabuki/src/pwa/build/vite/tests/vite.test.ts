@@ -26,7 +26,7 @@ const buildFixture = async (
   name: string,
   options: PwaOptions,
   withServer = false,
-  at: { root: string; conditions?: Array<string> } = { root },
+  at: { root: string; conditions?: Array<string>; base?: string } = { root },
 ) => {
   const outDir = join(temp, name);
   const server = withServer
@@ -45,6 +45,7 @@ const buildFixture = async (
   const builder = await createBuilder({
     configFile: false,
     root: at.root,
+    ...(at.base === undefined ? {} : { base: at.base }),
     logLevel: 'silent',
     cacheDir: join(temp, `${name}-cache`),
     resolve: {
@@ -171,6 +172,28 @@ describe('pwa() build', () => {
     );
     expect(main).toContain('manifestUrl:`/manifest.webmanifest`');
     expect(main).toContain('buildId:null');
+  });
+
+  it("puts the worker, its scope, the manifest and the Pages manifest under Vite's base", async () => {
+    const out = await buildFixture(
+      'base',
+      { ...app, worker: 'src/sw.js' },
+      false,
+      { root, base: '/app/' },
+    );
+    const info = (await out.runWorker())['__PWA_INFO__'] as WorkerBuildInfo;
+    const main = await out.read(
+      info.precache
+        .find((entry) => entry.url.endsWith('.js'))
+        ?.url.slice('/app/'.length) ?? '',
+    );
+    expect(main).toContain('swUrl:`/app/sw.js`');
+    expect(main).toContain('scope:`/app/`');
+    expect(main).toContain('manifestUrl:`/app/manifest.webmanifest`');
+    expect(JSON.parse(await out.read('manifest.webmanifest'))).toMatchObject({
+      start_url: '/app/',
+      scope: '/app/',
+    });
   });
 
   it('gives the same Build ID to the same build', async () => {

@@ -33,6 +33,12 @@ export const PagesManifest = Schema.Struct({
 });
 export type PagesManifest = typeof PagesManifest.Type;
 
+export const appBase = (base: string): string =>
+  base.startsWith('/') ? (base.endsWith('/') ? base : `${base}/`) : '/';
+
+export const atBase = (base: string, path: string): string =>
+  `${appBase(base)}${path.replace(/^\//, '')}`;
+
 export const pagesManifestUrl = (base: string): string =>
   `${base.endsWith('/') ? base : `${base}/`}${PAGES_MANIFEST_PATH}`;
 
