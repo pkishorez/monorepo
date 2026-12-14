@@ -53,5 +53,10 @@
     "hash": "256bbfa6432685544005bb5786aa92d434ff02e21f082f0c501fe3ad786a1fe6",
     "note": "Saves retry until they land, and requests never hang",
     "date": "2026-12-13"
+  },
+  {
+    "hash": "43e39fc1c214ba9c58a5c780b97798209ff3745f26b043676928a7fcf3ecd2c5",
+    "note": "Runs in a Hub frame over the Host contract, on the split Connect packages",
+    "date": "2026-12-14"
   }
 ]
