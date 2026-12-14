@@ -162,6 +162,7 @@ const infoOf = (level: Level): RouteInfo => ({
   hasData: level.definition.data !== undefined,
   data: level.definition.data,
   metadata: level.definition.metadata,
+  definition: level.definition,
 });
 
 const pick = (

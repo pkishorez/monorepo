@@ -178,6 +178,8 @@ export interface RouteInfo {
   readonly data: Schema.Top | undefined;
   /** Its Metadata, as written. */
   readonly metadata: AnyRouteDefinition['metadata'];
+  /** Its definition, as `Route.at` wrote it: the Schemas of its own params, query and Static Data. */
+  readonly definition: AnyRouteDefinition;
 }
 
 type Call<Args, R> = {} extends Args ? (args?: Args) => R : (args: Args) => R;
@@ -226,6 +228,8 @@ export interface DataFile {
 
 /** The URL tree `Router.define` gives, beside its makers. */
 export interface RoutesApi<C> {
+  /** The Route definitions, for the types alone: never there. */
+  readonly '~children'?: C;
   /** The Schema of a Route: a tagged union, nested by `child`. */
   readonly schema: Schema.Codec<RouteOf<C>, RouteEncoded>;
   /** The base path, normalised: `''` or `/app`. */
