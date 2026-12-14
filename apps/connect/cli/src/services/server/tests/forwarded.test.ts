@@ -21,7 +21,8 @@ import { make as makeLive } from '../../live/real/index.js';
 import { secrets } from '../../secrets/fake/index.js';
 import { store } from '../../store/fake/index.js';
 import { Server } from '../contract/index.js';
-import { layerAnswering } from '../real/index.js';
+import { forwarded } from '../../../server/index.js';
+import { layerOver } from '../real/index.js';
 
 const COMPUTER = 'computer-1';
 const KEY = 'current-key';
@@ -50,7 +51,7 @@ const noChats = Layer.effect(
   ),
 );
 
-const answering = layerAnswering.pipe(
+const answering = layerOver(forwarded).pipe(
   Layer.provide(
     Layer.mergeAll(
       fakeLayer(agents),

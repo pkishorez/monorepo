@@ -11,7 +11,7 @@ import {
 import { join } from 'node:path';
 import { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildFolder } from '../computer.ts';
+import { buildFolder } from '@kestack/connect/testing';
 import {
   credentialOf,
   makeWorld,

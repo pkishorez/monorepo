@@ -1,6 +1,8 @@
 # Each origin shows and clears only what it keeps
 
-> **Status:** partly replaced by [ADR 0057](./0057-every-app-gets-one-page-from-the-kit.md). About is a tab of the drawer the app’s title opens, not a screen behind an info button.
+> **Status:** partly replaced by [ADR 0067](./0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md). A Plugin page learns its Version and updates from its Host, not from a door's Session or the shell's attributes.
+
+> **Prior status:** partly replaced by [ADR 0057](./0057-every-app-gets-one-page-from-the-kit.md). About is a tab of the drawer the app’s title opens, not a screen behind an info button.
 
 A User can see what Connect keeps in this browser, and clear it, from two
 places: a Plugin page's About screen and the Hub's Settings → Device. Each

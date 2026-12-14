@@ -72,5 +72,12 @@
     "dist/",
     "README.md",
     "LICENSE"
-  ]
+  ],
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/main.js",
+      "./testing": "./dist/testing.js",
+      "./package.json": "./package.json"
+    }
+  }
 }

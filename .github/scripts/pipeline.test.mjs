@@ -27,6 +27,18 @@ test('preview plans only affected apps and two test groups', () => {
     auth: false,
   });
 });
+test('Connect deploys when its deploy, its dev runner or a Plugin is reached', () => {
+  for (const path of [
+    '/repo/apps/connect/deploy',
+    '/repo/apps/connect/dev',
+    '/repo/apps/connect/plugins/library',
+  ])
+    assert.equal(plan({ ...pr, reached: [path] }).connect, true);
+  assert.equal(
+    plan({ ...pr, reached: ['/repo/apps/connect/shell'] }).connect,
+    false,
+  );
+});
 test('forks and release PRs run checks without previews or credentials', () => {
   for (const head of [
     { repo: { full_name: 'fork/repo' }, ref: 'feature' },

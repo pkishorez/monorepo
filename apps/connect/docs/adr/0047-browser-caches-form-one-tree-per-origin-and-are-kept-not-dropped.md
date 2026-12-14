@@ -1,6 +1,8 @@
 # Browser caches form one tree per origin, and are kept, not dropped
 
-> **Status:** partly replaced by [ADR 0050](./0050-apps-keep-their-data-on-this-device-in-sqlite-on-opfs.md). A Plugin origin's tree is SQLite files in OPFS, not IndexedDB databases; a browser without OPFS, Workers or Web Locks keeps it in memory. The tree, the Tidy page and Plans stand.
+> **Status:** partly replaced by [ADR 0067](./0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md). There are no Plugin door origins or Tidy page: a web Plugin frame keeps nothing past its life, and the Hub hands a Plan to the page over Host RPC.
+
+> **Prior status:** partly replaced by [ADR 0050](./0050-apps-keep-their-data-on-this-device-in-sqlite-on-opfs.md). A Plugin origin's tree is SQLite files in OPFS, not IndexedDB databases; a browser without OPFS, Workers or Web Locks keeps it in memory. The tree, the Tidy page and Plans stand.
 
 A Browser keeps an **Offline copy** on two kinds of origin: the Hub's,
 `connect.<zone>`, and each Plugin door's, `<plugin>-plugin.<zone>`. Each

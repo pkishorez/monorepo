@@ -1,5 +1,7 @@
 # An app reaches the phone through the Hub
 
+> **Status:** partly replaced by [ADR 0067](./0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md). The Phone line is the `PhoneRpc` group of Host RPC over the frame's `MessagePort`, not `postMessage` shapes, and file links are `/p/<plugin>/file/<token>`.
+
 Inside Connect's iOS and Android apps, an app's page runs in a frame on its
 own site, and Capacitor's bridge is only in the Hub's window. The phone can
 download in the background, tap, notify and take links other apps share, but

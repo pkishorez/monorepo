@@ -61,7 +61,7 @@ there returning `Sent`, a keyed-child getter, and a timeout on `until`.
 
 1. **CLI Chat**: `actor-chat` has only `Running/Done`; status, the queued
    message, approvals and credentials live in `chats.db` and service Maps,
-   written from five places (`services/server/real/chats.ts`,
+   written from five places (`cli/src/server/rpc/chats/`,
    `actor-chat/logic/workers/turn.ts`, `services/chats/real/index.ts`). Stale
    status overwrites, a follow stream that closes before the reply,
    credentials wiped or lost on restart, cancel missing while waiting,
@@ -77,7 +77,7 @@ there returning `Sent`, a keyed-child getter, and a timeout on `until`.
 3. **Cloud plugin `off` list**: `cloud/src/db/plugins.ts`
    `getAndUpdate` ignores `current`; four writers; TurnOff's "all off" check
    reads stale data. Compute inside `getAndUpdate(current => …)`.
-4. **Hub installed page**: `hub/services/pages/real` has three writers and a
+4. **Hub installed page**: `hub/src/services/pages/real` has three writers and a
    check-then-set busy flag. **Target**: an `actor-page` per Plugin —
    `Missing → Installing → Installed → Checking → Newer → Updating → Failed`;
    Frames forward `CheckAsked` / `UpdateAsked`.
@@ -93,13 +93,13 @@ there returning `Sent`, a keyed-child getter, and a timeout on `until`.
 **Medium** 7. CLI Agents settings read-modify-write unlocked, `process.env` writes
 (`services/agents/real`) — an Agents Actor; turning an agent off stops its
 Chats. 8. CLI runner module-level Map (`services/runner/real/runners.ts`) — into the
-Plugin Actor's Model. 9. Hub chat→target memory (`hub/services/frames/real/agents.ts`) — drop,
-resolve per call. 10. Hub phone downloads/link handoff (`hub/services/phone/real`) — the native
-stream the only writer; link handoff in the account Actor. 11. Hub self-update loop (`hub/services/versions/real`) — an `actor-version`
-with a timeout and `Failed`. 12. Kit keeper (`plugin/src/store/tree/kept/kept.ts`) — a Keeper Actor with a
+Plugin Actor's Model. 9. Hub chat→target memory (`hub/src/services/frames/real/chat.ts`) — drop,
+resolve per call. 10. Hub phone downloads/link handoff (`hub/src/services/phone/real`) — the native
+stream the only writer; link handoff in the account Actor. 11. Hub self-update loop (`hub/src/services/versions/real`) — an `actor-version`
+with a timeout and `Failed`. 12. Kit keeper (`kit/ui/src/store/tree/kept/kept.ts`) — a Keeper Actor with a
 child per key. 13. Kit `actor-chat` flags `starting/pending/closing/answering` — States
-`Idle / Starting / Following / Refused`. 14. Kit host / mount (`host/real/framed.ts` hangs if Watch fails first;
-`ui/mount.tsx` keeps the account lifecycle in React) — a root Actor. 15. Cloud `api/hub.ts` two writes with nothing tying them.
+`Idle / Starting / Following / Refused`. 14. Kit host / mount (`kit/ui/src/services/host/real/` hangs if Watch fails first;
+`kit/ui/src/mount.tsx` keeps the account lifecycle in React) — a root Actor. 15. Cloud `cloud/src/rpc/hub.ts` two writes with nothing tying them.
 
 **Fine as services**: Door, Target, Releases, Downloads, Build, Cloudflared,
 Heartbeat client, Locks, Runner `child.ts`, every Worker door in Cloud,
@@ -111,7 +111,7 @@ Computer page, Attention.
 
 - **WP0 Kabuki** (`foundation/kabuki/src/core`), first.
 - **WP1 CLI Chats**: items 1; `actor-chats/**`, `services/chats/**`,
-  `services/server/real/{chats,forwarded}.ts`, chat schemas in `protocol/`.
+  `cli/src/server/`, chat schemas in `contracts/plugin/src/shared/` and `contracts/cloud/src/agent/`.
 - **WP2 CLI Plugins and settings**: items 2, 7, 8; `actor-plugins/**`,
   `actor-plugin/**`, `services/{store,agents,runner}/**`, `commands/plugins/**`.
 - **WP3a Cloud and Hub services**: items 3, 4, 9–11, 15

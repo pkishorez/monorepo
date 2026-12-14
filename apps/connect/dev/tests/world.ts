@@ -42,7 +42,7 @@ import {
   type ComputerOptions,
   startComputer,
   type Where,
-} from './computer.ts';
+} from '@kestack/connect/testing';
 
 export const ZONE = 'kishore.test';
 export const CONNECT = `https://connect.${ZONE}`;
@@ -371,7 +371,7 @@ export const makeWorld = async (
         return `https://${host}`;
       },
       fetch: (input, init) =>
-        new Request(input, init).url.startsWith(`${cloud.url}/`)
+        new URL(new Request(input, init).url).hostname === '127.0.0.1'
           ? original(input, init)
           : Promise.reject(new Error('no network in tests')),
     });
@@ -399,7 +399,7 @@ export const makeWorld = async (
         ).find(({ name }) =>
           options.of === undefined
             ? name !== STRANGER
-            : name === `E2E ${options.of}`,
+            : name === `Testing ${options.of}`,
         );
         if (only === undefined || !check(only))
           throw new Error(`not yet: ${JSON.stringify(only?.plugins ?? null)}`);

@@ -207,27 +207,29 @@ the Chat.
 
 ## 5. The Agent RPC
 
-**Hub page connection (`HostRpc`)**: the Hub knows which Plugin owns a Frame
-and scopes every call to it, then forwards to the chosen Computer's CLI.
+**Hub page connection (`ChatRpc` of `HostRpc`)**: the Hub knows which Plugin
+owns a Frame and scopes every call to it, then forwards to the chosen
+Computer's CLI.
 
-| Method         | Does                                                                     |
-| -------------- | ------------------------------------------------------------------------ |
-| `AgentChoices` | Computers in the User's order, each online or not, with its Models       |
-| `AgentChats`   | the 2 newest Chats of this Plugin across online Computers                |
-| `AgentStart`   | start a Chat `{computer, target, model, text}`; streams `ChatEvent`s     |
-| `AgentSend`    | continue `{computer, chat, text, model?}`; streams                       |
-| `AgentOpen`    | replay a Chat and follow it live; streams                                |
-| `AgentRespond` | `{computer, chat, approval, approve}`                                    |
-| `AgentCancel`  | stop the running turn                                                    |
-| `AgentNotes`   | Skill and Learnings, for About                                           |
-| `OpenSettings` | the Hub shows Settings → Computers, from the chat when no agent is ready |
+| Method         | Does                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| `ChatChoices`  | Computers in the User's order, each online or not, with its Models                        |
+| `Chats`        | the 2 newest Chats of this Plugin across online Computers                                 |
+| `ChatStart`    | start a Chat `{computer, target, model, text}`; streams `ChatEvent`s                      |
+| `ChatSend`     | continue `{computer, chat, text, model?}`; streams                                        |
+| `ChatOpen`     | replay a Chat and follow it live; streams                                                 |
+| `ChatRespond`  | `{computer, chat, approval, approve}`                                                     |
+| `ChatCancel`   | stop the running turn                                                                     |
+| `ChatNotes`    | Skill and Learnings, for About                                                            |
+| `OpenSettings` | (`LifecycleRpc`) the Hub shows Settings → Computers, from the chat when no agent is ready |
 
 **CLI (forwarded)**: `AgentsApi` in `cli/src/server/rpc/agents` (Providers,
 SetAgent, Models, SetModels, Keys, SetKey, RemoveKey) and `ChatsApi` in
 `cli/src/server/rpc/chats` (Chats, Start, Send, Open, Respond, Cancel, Notes,
 Attention).
 
-Shared Schemas live in `protocol/src/agent/`.
+Shared Schemas live in `@kestack/connect-plugin-contract/shared` and
+`@kestack/connect-cloud-contract/agent`.
 
 ## 6. The Plugin folder on a Computer
 
@@ -269,7 +271,7 @@ deletes all of it but `agent/`, so its Chats and Learnings stay.
   header down, following the finger and finishing on a flick. Reduced
   motion: a crossfade. Every motion number lives here, so tuning is one
   folder.
-- **actor-chat** (kit, `plugin/src/ui/actor-page/children/actor-chat/`): the
+- **actor-chat** (kit, `kit/ui/src/actor-page/children/actor-chat/`): the
   Page shows the Launcher for every Plugin. Header: close, the agent chip
   (Computer · provider · model), a menu with the 2 newest Chats and "New
   chat". Transcript (web-platform's chat blocks): streamed text, one quiet
@@ -314,7 +316,7 @@ listing: another browser asks again.
 
 ## Later
 
-- A Plugin's page can call `AgentStart` and `AgentRespond` without a gesture
+- A Plugin's page can call `ChatStart` and `ChatRespond` without a gesture
   from the User, so it could approve its own held call. The approval Card
   will be drawn by the Hub, outside the Frame.
 - The Chat credential is signed with the Computer's key, so it limits nothing

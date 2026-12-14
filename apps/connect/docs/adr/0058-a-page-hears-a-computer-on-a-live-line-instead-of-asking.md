@@ -1,5 +1,7 @@
 # A page hears a Computer on a live line instead of asking
 
+> **Status:** partly replaced by [ADR 0067](./0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md). A page reads its Live line through the Hub, which reads `/p/<plugin>/c/<computer>/live`, not from its own door.
+
 > Changes how often the lines of [ADR 0041](./0041-three-boxes-three-lines-always-through-the-worker.md) are used. The lines and who may call along them stand.
 
 Nothing in Connect told a page that something had changed, so every page

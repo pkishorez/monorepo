@@ -81,7 +81,7 @@ describe('a CLI and Cloud', () => {
     await world.computer('seam', { heartbeatEvery: 1000 });
     const listed = await world.connection((seen) => isOnline(seen, Date.now()));
     computer = listed.id;
-    expect(listed).toMatchObject({ name: 'E2E seam', kind: 'mac' });
+    expect(listed).toMatchObject({ name: 'Testing seam', kind: 'mac' });
   }, 90_000);
 
   it('runs the app Cloud asks for, at the Version Cloud lists', async () => {

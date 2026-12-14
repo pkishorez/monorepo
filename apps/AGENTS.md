@@ -8,8 +8,9 @@ What ships: each app is a product, deployed or released on its own, built on
 - `docs/`: the site that teaches every kestack package, at docs.kishore.app.
 - `hybrid/`: one app on the web and in the iOS, Android and desktop Shells,
   showing what the Shell Plugins do.
-- `connect/`: reach your own Computers from anywhere. Its CLI, Cloud, app,
-  Plugin kit and Plugins. Read [connect/AGENTS.md](connect/AGENTS.md).
+- `connect/`: reach your own Computers from anywhere. Its contracts, CLI,
+  Cloud, Hub, deploy, phone Shell, Plugin kit and Plugins, one package each.
+  Read [connect/AGENTS.md](connect/AGENTS.md).
 - `auth/`: the one Auth Worker every kestack app signs in through.
 - `slides/`: a macOS app for presenting in a video call.
 
@@ -30,7 +31,7 @@ it moves down: to `platform/` if it decides something for the app, to
 ## Rules
 
 - An app with its own words keeps a `CONTEXT.md`. Use them.
-- Every app is private, except Connect's published packages:
-  `@kestack/connect`, `@kestack/connect-plugin` and
-  `@kestack/connect-protocol`.
+- Every app is private, except Connect's two published packages:
+  `@kestack/connect` and `@kestack/connect-plugin`, which bundle the private
+  Connect packages they use.
 - A change to an app's look follows the `web-platform-guidelines` skill.

@@ -20,7 +20,7 @@ settle, stop and report it instead of guessing.
   apps/code apps/connect foundation/toolkits/ai-toolkit platform/web-platform | tar -x
   -C /tmp/main-snapshot`.
 - The model for a Plugin: `apps/connect/plugins/bot` (Contract, Server,
-  Fake, UI, Release Log) and the kit in `apps/connect/cli/src/plugin/`.
+  Fake, UI, Release Log) and the kit in `apps/connect/kit/`.
 
 ## Repo rules
 

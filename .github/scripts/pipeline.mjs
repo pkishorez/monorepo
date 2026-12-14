@@ -3,11 +3,14 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { needsChecks } from './checks-scope.mjs';
 
 const apps = {
-  docs: 'apps/docs',
-  hybrid: 'apps/hybrid',
-  connect: 'apps/connect/dev',
-  auth: 'apps/auth',
+  docs: ['apps/docs'],
+  hybrid: ['apps/hybrid'],
+  connect: ['apps/connect/deploy', 'apps/connect/dev', 'apps/connect/plugins/'],
+  auth: ['apps/auth'],
 };
+
+const reaches = (path, dir) =>
+  dir.endsWith('/') ? path.includes('/' + dir) : path.endsWith('/' + dir);
 
 const run = (command, ...args) =>
   execFileSync(command, args, { encoding: 'utf8' }).trimEnd();
@@ -92,11 +95,11 @@ export function plan({ event, ref, payload, files, reached, connectProd }) {
       '.github/scripts/preview.sh',
     ].includes(file),
   );
-  for (const [name, dir] of Object.entries(apps)) {
+  for (const [name, dirs] of Object.entries(apps)) {
     const changed =
       all ||
       files.includes('.github/workflows/deploy-' + name + '.yml') ||
-      reached.some((path) => path.endsWith('/' + dir));
+      reached.some((path) => dirs.some((dir) => reaches(path, dir)));
     result[name] =
       eligible &&
       (manual ? target === name : changed) &&

@@ -1,6 +1,8 @@
 # An app's page says when it has drawn, and the Hub keeps it open
 
-> **Status:** partly replaced by [ADR 0057](./0057-every-app-gets-one-page-from-the-kit.md). The Hub draws no line under a shown page: the page says what is wrong itself.
+> **Status:** partly replaced by [ADR 0067](./0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md). Cloud serves no shell page: the page posts `FrameConnect` or `FrameFailed` and says `Drawn` over Host RPC, and a page never opens on its own.
+
+> **Prior status:** partly replaced by [ADR 0057](./0057-every-app-gets-one-page-from-the-kit.md). The Hub draws no line under a shown page: the page says what is wrong itself.
 
 The Hub shows each app's page in a frame on another origin (ADR 0039), so it
 can't look inside. It used the frame's `load`, which says nothing about the

@@ -3,22 +3,59 @@ name: connect-plugin-creator
 description: Build or review a self-contained Connect plug-in, including its server, actions, mobile UI, sync, downloads and setup.
 ---
 
-Read [Connect rules](../../../apps/connect/AGENTS.md), [Kabuki guidelines](../kabuki-guidelines/SKILL.md) and [Web Platform guidelines](../web-platform-guidelines/SKILL.md). Check the [kit](../../../apps/connect/plugin/README.md) before implementing shared behaviour.
+Read [Connect rules](../../../apps/connect/AGENTS.md), [Kabuki guidelines](../kabuki-guidelines/SKILL.md) and [Web Platform guidelines](../web-platform-guidelines/SKILL.md). Check the [kit](../../../apps/connect/kit/plugin/README.md) before implementing shared behaviour; its words are in [Connect's CONTEXT](../../../apps/connect/CONTEXT.md).
+
+## The folder
+
+A plug-in depends on Connect only through `@kestack/connect-plugin` (`.`, `/server`, `/ui`), with `@kestack/connect` as a dev dependency for `ke-connect`. `apps/connect/plugins/todos` is the smallest complete one; `library` and `local-ai-explainer` are the larger references.
+
+```
+package.json     "build": "ke-connect build", "check": "ke-connect check", "lint:release": "ke-connect release --check"
+monoverse.json   preset kabuki; doors src/plugin.ts, src/actions.ts, src/tables.ts, each with its reason
+releases.json    the Release log, written by ke-connect release
+skill.md         what the app is and does, for its Chat's agent
+src/plugin.ts    Plugin.define({ name, title, about, minCli, tables, actions, … })
+src/actions.ts   Action.query / Action.mutation (with its risk) / Action.stream, shared by server and UI
+src/tables.ts    std-toolkit tables, frozen versions; their snapshots in src/tests/
+src/server/      index.ts: Plugin.server(def, { checks, layer, handlers }), thin handlers that ask
+                 actor-<name>/ through Operations; services/<edge>/{contract,real,fake}/ for the outside
+src/ui/          index.tsx: Plugin.ui(def, View, { shows, replicas, cards }); actor-<name>/ owns UI
+                 state, Replica reads and optimistic mutations; services/ for UI-only edges
+src/assets/      icon.svg and other shipped files
+src/migrations/  dated folders, only when needed
+```
+
+Each folder keeps its tests beside the code they check (`tests/`), and every Actor its `stories/`.
+
+## The page runs in a frame and fetches nothing
+
+- The UI runs only inside a Hub frame. On the web it is a sandboxed `blob:` page the Hub builds from the Bundle, with no origin, cookie, storage that lasts, or network: `connect-src 'none'`. In the phone app it is an installed Local page. It is never opened on its own.
+- It talks only to its Host, over the `MessagePort` the kit hands the Hub. Call the Computer with `Plugin.client(def).on(computer)`, `Plugin.replica` and `Plugin.mutation`; read Files through the kit's `Files`; show an image, video or audio only by the file link the Host gives. Never `fetch`, open a WebSocket, name a URL or zone, or read a cookie. Open an outside page with the kit's `Link`, and hand a file the page made to the person with `useSaveFile`.
+- `ke-connect build` makes `ui.mjs` one self-starting module with every import and asset inlined, plus `ui.css`; `ke-connect check` refuses a UI a frame cannot run.
+- On the web the Host says `ephemeral`: Replicas live in memory for the frame's life. In the phone app it says `persistent`: they live in SQLite on OPFS. Design for both; never promise offline on the web.
 
 ## Build
 
 - Keep local trials in `apps/connect/plugins/local-<name>`. Own code, skills, assets, dependencies and tests there. Store runtime files in the plug-in’s private data folder. Never depend on another plug-in’s internals.
-- Check prerequisites at server startup. Repair missing tools in a scoped worker, report progress, retry safely and let existing data open immediately. Keep credentials private to the Computer, outside Files, Replica, logs and MCP.
-- Share typed actions across UI and MCP. For long jobs use a Kabuki actor tree with scoped workers, stable IDs, durable checkpoints and an inspectable progress stream. Return the job ID immediately.
-- Make the agent real with `@kestack/ai-toolkit` (`makeClaude` and `makeAgent`): one fresh run per reply with the whole talk in the prompt, an answer in a fixed JSON schema (a question, or a plan), only the tools the job needs, and a timeout, a missing sign-in or an unreadable answer each a clear failure on the talk. Nothing is made until the person says so.
+- Check prerequisites at server startup with `checks`. Repair missing tools in a scoped worker, report progress with `Plugin.status`, retry safely and let existing data open immediately. Keep credentials private to the Computer, outside Files, Replica, logs and MCP.
+- Share typed actions across UI and MCP. Give every Mutation its Risk (`safe`, `warning`, `danger`) and a `Card.for` when it is not `safe`. For long jobs use a Kabuki actor tree with scoped workers, stable IDs, durable checkpoints and an inspectable progress stream. Return the job ID immediately.
+- Handlers never write state: each sends to the server's root Actor through an Operation and waits, bounded, for its answer.
+- Make the agent real with `@kestack/ai-toolkit` (`makeClaude` and `makeAgent`): one fresh run per reply with the whole talk in the prompt, an answer in a fixed JSON schema (a question, or a plan), only the tools the job needs, and a timeout, a missing sign-in or an unreadable answer each a clear failure on the talk. Nothing is made until the person says so. Pick the model from `Plugin.models`.
 - Check every program the server runs with `Plugin.hasProgram` (Claude Code, ffmpeg, npm), after widening `PATH` with `~/.local/bin` and Homebrew's folders. A native module cannot be bundled: install it once with npm into the plug-in's data folder, in the background at start, and retry on the next use.
-- Persist versioned entities with StdTable. Migrate safely. Follow `Plugin.replica` with `Replica.read` per Computer. Use `Plugin.mutation` for immediate feedback, reconciliation and rollback. Keep media with `Files.at(computer)`. Verify offline playback and replay pending writes on reconnect.
+- Persist versioned entities with StdTable, open them with `Plugin.table`, and migrate safely. Follow `Plugin.replica` with `Replica.read` per Computer. Use `Plugin.mutation` for immediate feedback, reconciliation and rollback. Keep media with `Files.at(computer)`. Verify replay of pending writes on reconnect.
+
+## Test
+
+- The server: `Plugin.test(def, server, { layer, computer? })` runs it in memory over the fake services you give in `layer`, and gives the typed `client`, its tools, its MCP, its `checks`, the status `lines` and the Files it wrote.
+- The UI: `Plugin.layer({ replicas, … })` gives an Actor or View the kit in memory over a fake Host, for its tests and Stories; pair it with a `Plugin.test` server, as todos' `src/ui/actor-todos/tests/world.ts` does.
+- The tables: a `src/tests/` test with `expectTableShippable` against a committed snapshot, and `expectUpgradable` per ESchema.
+- Before you finish: `pnpm -F <package> lint && pnpm -F <package> test`, then `node apps/connect/cli/bin/ke-connect.mjs check apps/connect/plugins/<name>` (types, tests, a build, and its tables against the last Release). An official plug-in that changed needs `ke-connect release -m "<what changed>"` in its folder, or its lint fails.
 
 ## Prototype first
 
 Build the whole experience on fakes before any real backend. `apps/connect/plugins/library` and `apps/connect/plugins/local-ai-explainer` are the references.
 
-- `src/fake.ts` makes the FakeWorld: `fakeConnect` plus the plug-in's own Controls, the server run in memory with `Plugin.test` over fake services, and seeded rows. Tests and the dev page both import it.
+- `src/fake.ts` makes the FakeWorld: `fakeConnect` plus the plug-in's own Controls, the server run in memory with `Plugin.test` over fake services (its `layer`), and seeded rows. Tests and the dev page both import it.
 - Fakes do nothing on their own: each outside event is a Control (the agent asks, plans, fails; rendering holds, goes on, fails). Seed enough data to make every screen worth seeing.
 - Give every journey and every edge case a Story, and play them all in `tests/stories.test.ts`.
 - Order the openings by what the user's Computers hold, so the drawer reads as a map: one Computer online with nothing made yet, one with data (most stories hang here), several Computers (and every Computer going away, under it), then the special ways in, such as a shared link or a phone that forgot. "No Computer online" at opening is Connect's blank page, not the plug-in's, so tell it as every Computer going away after it opened.
@@ -29,7 +66,7 @@ Gotchas:
 
 - A Replica row cannot hold `Schema.TaggedUnion`: its `_tag` default fails the snapshot check. Use `Schema.Union` of `Schema.Struct`s with `_tag: Schema.Literal(...)`.
 - Read a Replica result through its `value` (`{ _tag, value }`), not `status`: Story instances carry no `status`.
-- The dev page needs `data-ui-theme` on `<html>`. Inside the Hub, the host sets it.
+- The dev page needs `data-ui-theme` on `<html>`. Inside the Hub, the Host sets it.
 
 ## Try it live
 
@@ -38,15 +75,15 @@ A `local-<name>` folder runs as a real plug-in on one Computer, with no release.
 1. Start a Computer on a preview: `pnpm dev:pr` from the repo (this branch must be its PR's head, deployed). It runs as `pr<N>` against `https://pr<N>-connect.kishore.app`, with data in `apps/connect/dev/.dev/pr<N>/`. Use `pnpm dev` in `apps/connect/dev` for the local Hub instead.
 2. Add the folder once, after that Computer has run once. Run it with the same env `dev:pr` gives:
    `KE_CONNECT_DEV_HOME=<repo>/apps/connect/dev/.dev/pr<N> TSX_TSCONFIG_PATH=<repo>/tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' pnpm -F @kestack/connect exec tsx src/dev-real.ts add <abs path to local-<name>> --name pr<N>`
-3. The Computer bundles it with `ke-connect build` into `dist/package` (plugin.json, server.mjs, ui.mjs, ui.css, assets/) and runs it as Version `local-<hash>`. The Hub lists it for that Computer only.
-4. Updating needs nothing: every 15 seconds the running Computer hashes the folder and its linked workspace packages (not node_modules, dist or coverage). A new hash is a new Version: it builds and restarts on it. Watch `Building local-<name>` then `Preparing local-<name> local-<hash>` in its log. Reopen the plug-in on the phone to load the new UI. `ke-connect update --force` is only for a release whose tables do not fit.
+3. The Computer bundles it with `ke-connect build` into `dist/package` (plugin.json, server.mjs, ui.mjs, ui.css, index.html, assets/) and runs it as Version `local-<hash>`. The Hub lists it for that Computer only and frames its page from that build.
+4. Updating needs nothing: every 15 seconds the running Computer hashes the folder and its linked workspace packages (not node_modules, dist or coverage). A new hash is a new Version: it builds and restarts on it. Watch `Building local-<name>` then `Preparing local-<name> local-<hash>` in its log. The Hub reframes the page on the new Version. `ke-connect update --force` is only for a release whose tables do not fit.
 5. A restart wipes memory, so keep state that should survive updates in Files or tables, and pick up unfinished work on start.
 6. On the phone, open the preview's URL in Safari. The installed app never shows a preview: it installs its Hub from the URL it was built with (production) and updates it itself, so nothing native needs installing for a Hub or plug-in change.
 7. To put a preview build of the app itself on the phone: `SHELL_URL=<preview> pnpm -F @kestack/connect-shell mobile`, then `pnpm -F @kestack/connect-shell ios:device`, then `xcrun devicectl device uninstall app`, `install app` and `process launch` with bundle id `app.kishore.connect`. The app keeps its Hub, so changing stages means reinstalling and signing in again.
 
 Gotchas:
 
-- A UI build inlines imported media as data URLs, which iOS plays badly. Serve media from the server's Files (`files.url(path)`).
+- A UI build inlines imported media as data URLs, which iOS plays badly. Keep media in the server's Files and show it by the file link the Host gives.
 - A change to the kit or web-platform changes the build of every released plug-in (Todos, Library), and the pre-push lint fails until each is released: run `ke-connect release -m "<what changed>"` in its folder, from a tree that holds exactly what you commit.
 - The plug-in's own log is `.dev/pr<N>/share/kestack/connect/pr<N>/plugins/<name>/plugin.log`; its Files are in `data/files/` beside it.
 

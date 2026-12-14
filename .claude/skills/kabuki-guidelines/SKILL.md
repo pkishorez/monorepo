@@ -396,7 +396,7 @@ here; lint does not.
    - Rows in a std-toolkit table are read through its Replica, as
      `Replica.read(…).result` in the Shape's `data` and `.follow(…)` in
      the build. The Store keeps them on the device (the kit's
-     `SqliteStore` on OPFS, `apps/connect/plugin/src/ui/store/tree/tree.ts`),
+     `SqliteStore` on OPFS, `apps/connect/kit/ui/src/store/tree/tree.ts`),
      so a Read shows them before any request and its Strategy fetches
      behind it. See
      [the Replica README](../../../foundation/toolkits/std-toolkit/src/replica/README.md)

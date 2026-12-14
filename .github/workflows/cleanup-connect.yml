@@ -56,18 +56,10 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter connect-dev...
+        run: pnpm install --frozen-lockfile --filter @kestack/connect-deploy...
 
       - name: Build
-        run: pnpm --filter 'connect-dev^...' run build
-
-      # alchemy reads the Stack, whose routes need the zone's id.
-      - name: Find the kishore.app zone
-        run: |
-          id=$(curl --silent --fail -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/zones?name=kishore.app" | jq -r '.result[0].id')
-          [ -n "$id" ] && [ "$id" != null ] || { echo "::error::No kishore.app zone for this token" >&2; exit 1; }
-          echo "CONNECT_ZONE_ID=$id" >> "$GITHUB_ENV"
+        run: pnpm --filter '@kestack/connect-deploy^...' run build
 
       - name: Look for the stage
         id: lookup

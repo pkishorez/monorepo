@@ -93,7 +93,7 @@ describe('todos, from the Hub to a Computer and back', () => {
           expect(hub.computers()).toEqual([
             expect.objectContaining({
               id,
-              name: 'E2E mac',
+              name: 'Testing mac',
               online: true,
               plugins: [
                 expect.objectContaining({

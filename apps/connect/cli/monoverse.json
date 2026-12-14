@@ -17,18 +17,8 @@
         },
         {
           "from": "src/commands/run/serve.ts",
-          "to": "src/actor-cli/index.ts",
-          "reason": "Running a Computer runs the Cli."
-        },
-        {
-          "from": "src/commands/run/serve.ts",
-          "to": "src/devtools/index.ts",
-          "reason": "Running a Computer runs the Cli headless and shows it in DevTools."
-        },
-        {
-          "from": "src/services/server/real/index.ts",
-          "to": "src/server/index.ts",
-          "reason": "layerAnswering stays until apps/connect/dev runs its Computer through @kestack/connect/testing (Task 7); then it goes, and main.ts and testing.ts already build the Server from server/index.ts."
+          "to": "src/{actor-cli,devtools}/index.ts",
+          "reason": "Running a Computer runs the Cli, headless, and shows it in DevTools."
         }
       ]
     }

@@ -42,8 +42,8 @@ job, so these rules are how a Plugin does it.
   and `-journal` beside them, never onto a name that is taken, keeps the
   Files and deletes nothing (ADRs 0040, 0044).
 - **A Plugin's name is a key.** It names its data folder, its Files' paths,
-  its calls and its Plugin door, `<plugin>-plugin.<zone>`. Never rename a
-  shipped Plugin.
+  its calls and its Plugin route, `/p/<plugin>/`. Never rename a shipped
+  Plugin.
 - **A Plugin declares every table it opens.** `Plugin.define` takes them
   in `tables`; the build writes their snapshots to `tables.json`, the CLI
   refuses to switch to a Version that breaks one, and `Plugin.table`
@@ -99,7 +99,7 @@ forward). Words are in [CONTEXT.md](CONTEXT.md).
   another Plugin. A new line, or a new caller on a line, needs an ADR and
   the user's OK first.
 - **One `mayCall`.** Every access decision is `mayCall(caller, target)` in
-  `protocol/forward`, with a test for every row. Never check access
+  `@kestack/connect-cloud-contract/forward`, with a test for every row. Never check access
   anywhere else, and never grant `reach: 'all'` to any Plugin but the
   official `bot` (ADR 0043).
 - **Old CLIs keep working.** Computers update the CLI when they like. The
@@ -111,43 +111,89 @@ forward). Words are in [CONTEXT.md](CONTEXT.md).
   changeset.
 - **A Plugin's actions are a contract too.** Its UI may call a Computer
   that runs an older Version, so actions are additive only.
+- **A Plugin page fetches nothing itself.** It runs only in a Hub Frame and
+  speaks only Host RPC over the port it hands the Hub: no URL, cookie, zone,
+  `fetch` or WebSocket. On the web its Frame allows no network at all; a File
+  shows only by the link the Host gives (ADR 0067). A Plugin UI that needs
+  something new from outside needs a new Host RPC call first.
 
-## 4. Where code may import
+## 4. Packages, and where code may import
 
-The monoverse lint checks these; never add an exception to get past one.
+Each box and each contract is its own package (ADR 0067). Only `cli` and
+`kit/plugin` are published; every other package is private.
 
-- `protocol` imports nothing from Connect.
-- `cli` and `cloud` import `protocol` and the kit, never each other.
+| Folder              | Package                               | Imports from Connect                         | Preset    |
+| ------------------- | ------------------------------------- | -------------------------------------------- | --------- |
+| `contracts/plugin/` | `@kestack/connect-plugin-contract`    | nothing                                      | `default` |
+| `contracts/cloud/`  | `@kestack/connect-cloud-contract`     | `contracts/plugin`                           | `default` |
+| `contracts/host/`   | `@kestack/connect-host-contract`      | `contracts/plugin`                           | `default` |
+| `cloud/`            | `@kestack/connect-cloud`              | `contracts/cloud`, `contracts/plugin`        | `default` |
+| `hub/`              | `@kestack/connect-hub`                | the three contracts                          | `kabuki`  |
+| `deploy/`           | `@kestack/connect-deploy`             | `cloud`, `hub`, their contracts              | `default` |
+| `shell/`            | `@kestack/connect-shell`              | `hub` (its `./shell` config)                 | `default` |
+| `cli/`              | `@kestack/connect` (published)        | `contracts/cloud`, `contracts/plugin`        | `kabuki`  |
+| `kit/server/`       | `@kestack/connect-plugin-server`      | `contracts/plugin`                           | `default` |
+| `kit/ui/`           | `@kestack/connect-plugin-ui`          | `contracts/plugin`, `contracts/host`         | `kabuki`  |
+| `kit/plugin/`       | `@kestack/connect-plugin` (published) | `contracts/plugin`, `kit/server`, `kit/ui`   | `default` |
+| `plugins/<name>/`   | `@kestack/connect-plugin-<name>`      | `@kestack/connect-plugin` (and `ke-connect`) | `kabuki`  |
+| `dev/`              | `connect-dev`                         | every package, through its `exports` only    | `default` |
+
+- `contracts/cloud` and `contracts/host` never import each other; `kit/ui`
+  never imports `contracts/cloud`, and `kit/server` never imports `kit/ui`.
+- `cloud` and `hub` never import each other; only `deploy` puts them in one
+  Worker. Neither imports `shell`.
 - A Plugin imports only the kit's three doors: `@kestack/connect-plugin`,
-  `/server` and `/ui`.
-- The kit's `ui` never imports its `server`, and `server` never imports
-  `ui`.
-- Presets: `kabuki` for `cli`, `hub` and every Plugin; `default` for
-  `protocol`, `cloud`, `deploy` and `dev`. The kit (`plugin`) writes its rules out: the one
-  door of `default`, `shared/`, and Kabuki's for the Page Actor it keeps
-  in `ui/`. A Plugin's `monoverse.json` also opens `src/plugin.ts` and
-  `src/actions.ts` as `doors`, each with its reason, and `src/tables.ts`
-  when its `ui/` or `server/` needs it, so they reach them.
+  `/server` and `/ui`. Its `monoverse.json` opens `src/plugin.ts`,
+  `src/actions.ts` and `src/tables.ts` as `doors`, each with its reason.
+- One package reaches another only through its `exports`, never into its
+  `src/`; `dev` too, which takes the CLI through `@kestack/connect/testing`.
+  The one exception left: `dev` reads the todos Plugin from its folder,
+  since a Plugin has no `exports`.
+- The monoverse lint checks the rest; never add an exception to get past
+  one.
+- A private contract or kit package is read from its `dist/` by default:
+  build it (`pnpm --filter '<package>...' build` builds it and what it
+  needs, in order) before a package that imports it builds or runs outside
+  the `@kestack/source` condition.
 
-A Plugin's folder has seven parts, plus `migrations/` when needed, and
-its Skill, `skill.md`, beside `package.json`, which the build ships in its
-Package (ADRs 0042, 0063):
+A Plugin's folder keeps its code under `src/`, plus its Skill, `skill.md`,
+beside `package.json`, which the build ships in its Package (ADRs 0042,
+0063):
 
 ```
-plugin.ts      Plugin.define
-actions.ts     the action signatures, shared by UI and server
-tables.ts      std-toolkit tables, frozen versions and snapshots
-server.ts      Plugin.server(def, { layer, handlers }), or server/ when it grows
-ui/            the screen, a Kabuki tree, Plugin.ui
-assets/        files shipped with the Plugin, icon.svg among them
-tests/
-migrations/    dated folders, only when needed
+src/plugin.ts      Plugin.define
+src/actions.ts     the action signatures, shared by UI and server
+src/tables.ts      std-toolkit tables, frozen versions and snapshots
+src/server/        Plugin.server(def, { checks, layer, handlers }): thin handlers over a Kabuki tree
+src/ui/            the screen, a Kabuki tree, Plugin.ui
+src/assets/        files shipped with the Plugin, icon.svg among them
+src/migrations/    dated folders, only when needed
 ```
 
-## 5. Before you finish
+## 5. Where a test belongs
+
+Four rings, each catching a break where it happens:
+
+1. **Contract** (`contracts/*/src/tests/`): each Schema round-trips, the
+   `mayCall` truth table, signing, `plugin.json` and `tables.json`, and each
+   Host RPC group across a real `MessageChannel`. No box, no network.
+2. **Box** (inside each package): an Actor's Stories and tests on its
+   Fakes; `cloud`'s Worker in memory over Node SQLite; the Hub's Host server
+   and the kit's Host client each against the contract; a Plugin's server
+   with `Plugin.test`, its UI with `Plugin.layer`, its tables'
+   `db/tests/` snapshots, and `ke-connect check`.
+3. **Seam** (`dev/tests/seams/<left>-<right>/`): two real boxes across one
+   contract, over an in-memory line: `cli-cloud`, `hub-cloud`, `hub-kit`.
+4. **End to end** (`dev/tests/e2e/`): a few journeys through every box,
+   from a Plugin page to its Computer's SQLite.
+
+A bug goes into the lowest ring that can show it.
+
+## 6. Before you finish
 
 - For every package you touched, `pnpm -F <package> lint` and
-  `pnpm -F <package> test` pass.
+  `pnpm -F <package> test` pass, and `pnpm -F connect-dev test` when you
+  changed a contract or how a box speaks it.
 - For every Plugin you changed, `ke-connect check` in its folder passes:
   its types, its tests, a build, and its tables against the Version
   before. From this repository,

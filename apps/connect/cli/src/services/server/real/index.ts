@@ -1,6 +1,5 @@
 import { Effect, Layer, type Scope } from 'effect';
 import { type Forwarded, Server } from '../contract/index.js';
-import { forwarded } from '../../../server/index.js';
 import { listen } from './server.js';
 
 export const layer = Layer.succeed(Server, Server.of({ listen }));
@@ -14,5 +13,3 @@ export const layerOver = <E, R>(
       Server.of({ listen: (options) => listen(options, answered) }),
     ),
   );
-
-export const layerAnswering = layerOver(forwarded);

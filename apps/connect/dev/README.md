@@ -15,8 +15,8 @@ Plugin from its page to its Computer. Connect's words are in
 [CONTEXT.md](../CONTEXT.md) and its decisions in [docs/adr/](../docs/adr/).
 
 `dev:real` needs the local Auth Worker at `auth.kishore.computer`, which
-`apps/auth` runs once for every worktree. It never starts its own. `bot`
-runs the Claude Code installed and signed in on the Computer.
+`apps/auth` runs once for every worktree. It never starts its own. A Chat
+runs the agent installed and signed in on the Computer.
 
 ## Usage
 
@@ -88,12 +88,12 @@ only what stands between them is in memory:
   person it signs as. Real CLIs join it as Computers; the only fake is the
   Tunnel, which points the Worker at a CLI's local port. Unplugging a
   Computer takes its Tunnel down and cuts what is open through it.
-- `tests/computer.ts` is the one file that reaches into the CLI's source: a
-  real Computer in this process (the Cli Actor with its real services, the
-  Tunnel and the Release downloads handed in), its folders, and
-  `ke-connect build`. It is what the CLI's own `@kestack/connect/testing`
-  door is to give; when that lands, this file imports it and nothing else
-  changes.
+- A Computer is a real CLI in this process, started by
+  `startComputer` from the CLI's own `@kestack/connect/testing` door: the Cli
+  Actor with its real services, the Tunnel and the Release downloads handed
+  in. `buildFolder` from the same door is `ke-connect build`. Nothing here
+  reaches into another package's `src/`, save the todos Plugin's folder,
+  which has no exports.
 - `tests/frame.ts` is a Plugin's frame with both ends real: the Hub's Host
   server on one end of a `MessageChannel`, the kit's Host client on the
   other, and todos' Replica, mutation and client over it. It also gives the

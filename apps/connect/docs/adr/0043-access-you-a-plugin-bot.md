@@ -1,5 +1,7 @@
 # Access: You, a Plugin, Bot
 
+> **Status:** partly replaced by [ADR 0067](./0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md). The Hub now calls for every Plugin UI, as You; a Plugin caller is only a Plugin's server with its Credential, and `mayCall` lives in `contracts/cloud`.
+
 > Replaces [ADR 0002](./0002-only-the-user-and-connects-own-agents-reach-a-computer.md)
 > in part: an outside agent, such as Claude, may now call a Plugin's MCP
 > with an MCP token.

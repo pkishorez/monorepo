@@ -12,22 +12,108 @@ boxes, and runtime kits.
 
 ## Live Progress Tracker
 
-| Task    | Scope                                                                                                          | Depends On          | Parallel With        | Status     | Notes                                                    |
-| ------- | -------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------- | ---------- | -------------------------------------------------------- |
-| **T0**  | Write ADR 0067 & mark replaced ADRs (`0039`, `0048`, `0055`, `0060`)                                           | —                   | —                    | `done`     | Completed                                                |
-| **T1**  | Add collapsed package-level graph view in DevTools Monoverse (`devtools/devtools/src/app/monoverse`)           | T0                  | T2                   | `pending`  | Visual inspection (no workspace enforcement rules yet)   |
-| **T2**  | Create `contracts/{plugin, cloud, host}` from `protocol/` & `plugin/src/define/`                               | T0                  | T1                   | `pending`  | Pure schemas, RPC groups & Ring-1 contract tests         |
-| **T3**  | Create `kit/{server, ui, plugin}` (Host-only UI transport; drop direct/subdomain code)                         | T2                  | T4A, T4D             | `pending`  | `@kestack/connect-plugin` published facade               |
-| **T4A** | Extract pure `cloud/` (Cloudflare Worker only; remove subdomain doors & Hub code)                              | T2                  | T3, T4B, T4D         | `done`     | Zero React/Hub/Shell deps                                |
-| **T4B** | Extract pure `hub/` (Kabuki web app; uniform HostRpc iframe hosting on web & native)                           | T2                  | T3, T4A, T4D         | `done`     | Zero Worker/D1/Shell deps                                |
-| **T4C** | Create thin `deploy/` package composing `cloud/` + `hub/` into 1 Cloudflare Worker                             | T4A, T4B            | T4D, T5              | `done`     | Vite + Alchemy + ~40-line worker                         |
-| **T4D** | Rename `app/` → `shell/` (fix reverse dep, Xcode/Gradle paths, Capacitor config)                               | T0                  | T1, T2, T3, T4A, T4B | `done`     | Native iOS/Android shell                                 |
-| **T5**  | Align & audit `cli/` (`@kestack/connect`) as a clean Kabuki server app                                         | T2, T3              | T4C                  | `pending`  | Thin RPC → Operations → Actors + clean `testing.ts` door |
-| **T6A** | Clean up & migrate `plugins/todos` (Kabuki server + UI trees)                                                  | T3, T5              | T6B, T6C             | `pending`  | Depends only on `@kestack/connect-plugin`                |
-| **T6B** | Clean up & migrate `plugins/library` (Kabuki server + UI trees; tidy loose server files)                       | T3, T5              | T6A, T6C             | `pending`  | Depends only on `@kestack/connect-plugin`                |
-| **T6C** | Clean up & migrate `plugins/local-ai-explainer`                                                                | T3, T5              | T6A, T6B             | `pending`  | Depends only on `@kestack/connect-plugin`                |
-| **T7**  | Update `dev/` (Ring-3 seam + Ring-4 E2E tests), delete legacy `protocol/` & `plugin/`, update docs             | T4C, T4D, T5, T6A–C | —                    | `pending`  | Final cleanup & full verification                        |
-| **P2**  | _(Later phase)_ `web-platform` data & lifecycle abstractions (Replica lists, Query cache, Device→Account tree) | T7                  | —                    | `deferred` | Case-by-case migration after P1                          |
+| Task    | Scope                                                                                                          | Depends On          | Parallel With        | Status     | Notes                                                           |
+| ------- | -------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------- | ---------- | --------------------------------------------------------------- |
+| **T0**  | Write ADR 0067 & mark replaced ADRs (`0039`, `0048`, `0055`, `0060`)                                           | —                   | —                    | `done`     | Completed                                                       |
+| **T1**  | Add collapsed package-level graph view in DevTools Monoverse (`devtools/devtools/src/app/monoverse`)           | T0                  | T2                   | `done`     | Narrower: Monoverse lists dev deps and uses/used-by (446940adf) |
+| **T2**  | Create `contracts/{plugin, cloud, host}` from `protocol/` & `plugin/src/define/`                               | T0                  | T1                   | `done`     | 86140c802                                                       |
+| **T3**  | Create `kit/{server, ui, plugin}` (Host-only UI transport; drop direct/subdomain code)                         | T2                  | T4A, T4D             | `done`     | aacde5692                                                       |
+| **T4A** | Extract pure `cloud/` (Cloudflare Worker only; remove subdomain doors & Hub code)                              | T2                  | T3, T4B, T4D         | `done`     | Zero React/Hub/Shell deps                                       |
+| **T4B** | Extract pure `hub/` (Kabuki web app; uniform HostRpc iframe hosting on web & native)                           | T2                  | T3, T4A, T4D         | `done`     | Zero Worker/D1/Shell deps                                       |
+| **T4C** | Create thin `deploy/` package composing `cloud/` + `hub/` into 1 Cloudflare Worker                             | T4A, T4B            | T4D, T5              | `done`     | Vite + Alchemy + ~40-line worker                                |
+| **T4D** | Rename `app/` → `shell/` (fix reverse dep, Xcode/Gradle paths, Capacitor config)                               | T0                  | T1, T2, T3, T4A, T4B | `done`     | Native iOS/Android shell                                        |
+| **T5**  | Align & audit `cli/` (`@kestack/connect`) as a clean Kabuki server app                                         | T2, T3              | T4C                  | `done`     | 4b75691fa; lifecycle state left in services (see below)         |
+| **T6A** | Clean up & migrate `plugins/todos` (Kabuki server + UI trees)                                                  | T3, T5              | T6B, T6C             | `done`     | ba9f99776                                                       |
+| **T6B** | Clean up & migrate `plugins/library` (Kabuki server + UI trees; tidy loose server files)                       | T3, T5              | T6A, T6C             | `done`     | 357efc58e                                                       |
+| **T6C** | Clean up & migrate `plugins/local-ai-explainer`                                                                | T3, T5              | T6A, T6B             | `done`     | b78694e6a                                                       |
+| **T7**  | Update `dev/` (Ring-3 seam + Ring-4 E2E tests), delete legacy `protocol/` & `plugin/`, update docs             | T4C, T4D, T5, T6A–C | —                    | `done`     | 752731ced + wave 6b cleanup (dev on public doors, docs, CI)     |
+| **P2**  | _(Later phase)_ `web-platform` data & lifecycle abstractions (Replica lists, Query cache, Device→Account tree) | T7                  | —                    | `deferred` | Case-by-case migration after P1                                 |
+
+## What landed
+
+The package map as built (folder → package, preset, Connect imports):
+
+| Folder             | Package                            | Published  | Preset    | Imports from Connect                                                                                        |
+| ------------------ | ---------------------------------- | ---------- | --------- | ----------------------------------------------------------------------------------------------------------- |
+| `contracts/plugin` | `@kestack/connect-plugin-contract` | private    | `default` | none; doors `.`, `./package`, `./shared`, `./server`                                                        |
+| `contracts/cloud`  | `@kestack/connect-cloud-contract`  | private    | `default` | `contracts/plugin`; doors `heartbeat`, `forward`, `live`, `hub`, `releases`, `agent`                        |
+| `contracts/host`   | `@kestack/connect-host-contract`   | private    | `default` | `contracts/plugin`; `rpc/` (six groups), `handshake/`, `local/`                                             |
+| `cloud`            | `@kestack/connect-cloud`           | private    | `default` | the cloud and plugin contracts; exports `./server`, `./testing`                                             |
+| `hub`              | `@kestack/connect-hub`             | private    | `kabuki`  | the three contracts; exports `./client`, `./shell`, `./testing`                                             |
+| `deploy`           | `@kestack/connect-deploy`          | private    | `default` | `cloud`, `hub` and their contracts                                                                          |
+| `shell`            | `@kestack/connect-shell`           | private    | `default` | `hub` (its `./shell` config)                                                                                |
+| `cli`              | `@kestack/connect`                 | **public** | `kabuki`  | the cloud and plugin contracts, bundled; exports `.`, `./testing`                                           |
+| `kit/server`       | `@kestack/connect-plugin-server`   | private    | `default` | `contracts/plugin`                                                                                          |
+| `kit/ui`           | `@kestack/connect-plugin-ui`       | private    | `kabuki`  | `contracts/plugin`, `contracts/host`; exports `.`, `./testing`                                              |
+| `kit/plugin`       | `@kestack/connect-plugin`          | **public** | `default` | bundles `contracts/plugin`, `kit/server`, `kit/ui` (`vp pack`, types from `../../tsconfig.kit-plugin.json`) |
+| `plugins/*`        | `@kestack/connect-plugin-*`        | private    | `kabuki`  | `@kestack/connect-plugin`, `@kestack/connect` (dev, for `ke-connect`)                                       |
+| `dev`              | `connect-dev`                      | private    | `default` | every package through its exports; the todos Plugin from its folder                                         |
+
+How it differs from the blueprint above:
+
+- `HostRpc` is six groups: `ComputersRpc`, `CallsRpc` (with `Restart`),
+  `FilesRpc`, `PhoneRpc`, `ChatRpc`, `LifecycleRpc`; Tidy is part of
+  Lifecycle, not its own group. On the web the Hub frames a sandboxed
+  `blob:` document it builds from `/p/<plugin>/bundle.json`; a Plugin
+  page's code is one self-starting module and can fetch nothing.
+- Cloud serves one origin: every Plugin route is `/p/<plugin>/…`
+  (`c/<computer>/…`, `bundle.json`, `link`, `file/<token>`). The Hub bundle
+  stays at `/connect/hub-bundle.json`.
+- `shell` depends on `hub` (its `./shell` config), not on nothing.
+- `kit/server` is flat files (`server.ts`, `test.ts`, `checks.ts`,
+  `services.ts`, `node/`), not `runtime/` and `checks/` folders; `kit/ui`
+  keeps `actor-page/` beside `actor-accounts/`, not under it, and still
+  exports `Transport`, `Transports` and `Session` from the door era.
+- The CLI's actor tree also has `actor-plugin` and `actor-chat`; `src/` keeps
+  `dev-real.ts`, `devtools/` and `folders/` outside the blueprint, behind
+  three monoverse exceptions.
+- Plugins: todos' root Actor is `actor-todos`, library's `actor-items`,
+  AI Explainer's `actor-director`; each keeps its tests beside the code.
+- `dev`: `tests/seams/{cli-cloud,hub-cloud,hub-kit}` and
+  `tests/e2e/{todos,access,agents,data,local}`, over `tests/world.ts` and
+  `tests/frame.ts`; the CLI comes only through `@kestack/connect/testing`.
+- CI builds what the deploy needs with
+  `pnpm --filter '@kestack/connect-deploy^...' --filter '{./apps/connect/plugins/*}^...' run build`
+  (topological), and deploys Connect when `deploy`, `dev` or a Plugin is
+  reached. The Hub's fake dev has its own Portless name,
+  `connect-hub.kishore`.
+- ADRs 0043, 0047, 0049, 0050, 0052, 0054 and 0058 are marked partly
+  replaced by 0067, beside 0039, 0048, 0055 and 0060.
+
+## Left for later
+
+- CLI services still hold lifecycle state: `agents/real`, `control/real`,
+  `sign-in/real`, `target/real`, `heartbeat/real/client.ts`.
+- CLI `dev-real.ts`, `devtools/` and `folders/` sit outside the layout.
+- The CLI's agents RPC handlers call services directly, not an Actor's
+  Operations.
+- The Hub's agents service is not behind `services/cloud`.
+- `kit/ui`: phase flags in Models, and real code importing fakes for the
+  harness fallback; the door-era names `Transport`, `Transports`, `Session`.
+- `kit/ui`'s `build` (its declaration emit) fails with TS7056 at
+  `src/actor-page/actor.tsx` (`makePage` needs an explicit type), which
+  stops CI's `pnpm build` before `kit/plugin`; `kit/plugin` packs from source
+  when `kit/ui/dist` is absent.
+- `kit/server` and `kit/ui` have no README.
+- `@kestack/connect-plugin` exports a `@kestack/source` condition to `src/`,
+  which its tarball does not ship: give it `publishConfig.exports` as the
+  CLI has.
+- The published CLI imports `@kestack/devtools-kabuki/app` on demand, a dev
+  dependency only.
+- library: the Shelf contract is too wide, `rename_folder` is not atomic,
+  and its root Actor is named `actor-items`.
+- Plugins' Cards live in `view/`.
+- `dev` reads the todos Plugin from its folder (`../../plugins/todos/src`):
+  a Plugin has no exports.
+- DevTools has no app-wide fake mode.
+- Native Hub pages (Local pages) are not covered by a seam test.
+- `dev:real` was not exercised in this restructure: it needs the Auth
+  Worker.
+- The next deploy removes the wildcard DNS record and the Plugin-subdomain
+  routes from each stage.
+- `.claude/specs/code-plugin.md` still names paths of a design that was
+  never built (`cloud/src/app/…`, `plugins/code`, `plugins/bot`).
+- Phase 2 (web-platform data abstractions, below) is untouched.
 
 ---
 
