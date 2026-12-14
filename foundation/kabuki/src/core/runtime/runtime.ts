@@ -10,33 +10,52 @@ import {
   Stream,
 } from 'effect';
 import type { AnyActor, Tagged, Types } from '../actor/index.ts';
-import { actorAt, Snapshot } from '../snapshot/index.ts';
-import type { Address, Entry, From } from '../snapshot/index.ts';
-import { LiveTree, forkIn, later, stopped } from './live/index.ts';
+import { within } from '../snapshot/index.ts';
+import type { Instance, Path, Snapshot } from '../snapshot/index.ts';
+import type { Entry, From } from '../snapshot/index.ts';
+import { fits, initial } from '../snapshot/index.ts';
+import {
+  attempt,
+  build,
+  Committed,
+  childrenOf,
+  drop,
+  end,
+  forkIn,
+  halt as haltTree,
+  keep,
+  listOf,
+  receive,
+  start as startTree,
+} from './instance/index.ts';
 import type {
   Host,
+  InstanceWork,
+  Live,
+  LiveInstance,
+  Played,
   ProvideStatus,
   Services,
+  Tree,
   Work,
   WorkFailure,
-} from './live/index.ts';
+} from './instance/index.ts';
 import { makeMailbox } from './mailbox.ts';
 import type { Sent } from './mailbox.ts';
-import { reach } from './reach.ts';
-import type { LiveInstance } from './reach.ts';
 import { makeTime } from './time.ts';
 
-export type { LiveInstance } from './reach.ts';
-export { Stopped } from './live/index.ts';
+export { Stopped } from './instance/index.ts';
 export type {
   CommandStatus,
   InstanceWork,
+  LiveInstance,
+  Played,
   ProvideStatus,
   ReadStatus,
   Work,
   WorkerStatus,
   WorkFailure,
-} from './live/index.ts';
+} from './instance/index.ts';
 export type { Sent } from './mailbox.ts';
 
 /** Capabilities an Actor's tree still needs from the app's Layer. */
@@ -55,12 +74,6 @@ type NeedsInput<A> = 0 extends 1 & InputOf<A>
     : undefined extends InputOf<A>
       ? false
       : true;
-
-interface RuntimeSettings<A = AnyActor> {
-  readonly snapshot?: Snapshot<A>;
-  readonly input?: InputOf<A>;
-  readonly running?: boolean;
-}
 
 type Starting<A> =
   NeedsInput<A> extends true
@@ -83,14 +96,30 @@ type Starting<A> =
         readonly input?: InputOf<A>;
       };
 
-/** How a Runtime of `A` is made: with the app's Layer, which must cover every Capability the tree still needs. */
-export type RuntimeOptions<A> = {
-  /** Whether it runs from the moment it is made, as by default. */
-  readonly running?: boolean;
-} & Starting<A> &
-  ([Needs<A>] extends [never]
-    ? { readonly layer?: Layer.Layer<never> }
-    : { readonly layer: Layer.Layer<Needs<A>> });
+/** How a Runtime runs: `live`, its work running, or as a `snapshot`, with no work and nothing Sent. */
+export type Mode = 'live' | 'snapshot';
+
+/**
+ * How a Runtime of `A` is made: live with the app's Layer, which must cover
+ * every Capability the tree still needs; or in `mode: 'snapshot'`, with none.
+ */
+export type RuntimeOptions<A> = Starting<A> &
+  (
+    | ({
+        /** `live`, as by default: its work runs and Messages are Sent to it. */
+        readonly mode?: 'live';
+        /** Whether it runs from the moment it is made, as by default. */
+        readonly running?: boolean;
+      } & ([Needs<A>] extends [never]
+        ? { readonly layer?: Layer.Layer<never> }
+        : { readonly layer: Layer.Layer<Needs<A>> }))
+    | {
+        /** The same Instances with no Layer: no work runs and nothing can be Sent, only `apply`. */
+        readonly mode: 'snapshot';
+        readonly running?: false;
+        readonly layer?: Layer.Layer<any>;
+      }
+  );
 
 export type OptionsFor<A> = [Needs<A>] extends [never]
   ? NeedsInput<A> extends true
@@ -100,36 +129,31 @@ export type OptionsFor<A> = [Needs<A>] extends [never]
 
 export interface Runtime<A = AnyActor> {
   readonly actor: A;
-  /** The app as data, now. */
-  readonly snapshot: Snapshot<A>;
-  /** Whether it runs: its Workers, Provides and Commands, and the Messages Sent to it. */
-  readonly running: boolean;
+  /** `live`, or `snapshot`: no work, nothing Sent, entries played by `apply`. */
+  readonly mode: Mode;
   /** The root Instance, live and typed: walk down from it to any Instance, and Send to it. */
   readonly root: LiveInstance<A>;
   /**
-   * The Instance at an Address, the same one walking down from the root
-   * reaches, typed by the Address's Actor; none if it is not in the tree
-   * now.
+   * The Instance at a Path, the same one walking down from the root reaches,
+   * typed by the Path's Actor; none if none is there now.
    */
-  at<B>(address: Address<B>): LiveInstance<B> | undefined;
+  at<B>(path: Path<B>): LiveInstance<B> | undefined;
   /**
-   * Become a Snapshot handed in, and carry Time on from its Time.
-   *
-   * The tree changes only what differs: a Worker both Snapshots ask for, at the
-   * same Address, is not touched. With `restart`, all work stops and starts
-   * again from it. Either way no Command runs. Stopped, only the Snapshot
-   * changes. Done once the new Snapshot is in place and, restarting, the work
-   * runs again.
+   * The app as data, now: read from the Instances when asked, sharing every
+   * Instance that did not change since it was last read.
    */
-  follow(
-    snapshot: Snapshot<A>,
-    options?: { readonly restart?: boolean },
-  ): Promise<void>;
+  readonly snapshot: Snapshot<A>;
   /**
-   * Run again from its Snapshot: the Workers and Provides its data asks for
-   * start, at once unless work is still stopping.
+   * Whether it runs: its Workers, Provides and Commands, and the Messages Sent to it.
    *
-   * No past Command runs again.
+   * Always false in `mode: 'snapshot'`.
+   */
+  readonly running: boolean;
+  /**
+   * Run again from what its Instances hold: the Workers and reads their data
+   * asks for start, at once unless work is still stopping.
+   *
+   * No past Command runs again. Nothing in `mode: 'snapshot'`.
    */
   start(): Promise<void>;
   /**
@@ -139,9 +163,34 @@ export interface Runtime<A = AnyActor> {
    */
   stop(): Promise<void>;
   /**
+   * Stop, and let go of everything it holds: every Instance stops.
+   *
+   * Nothing Sent after arrives.
+   */
+  dispose(): Promise<void>;
+  /**
+   * Become a Snapshot handed in, and carry Time on from its Time.
+   *
+   * All work stops, the Instances become the Snapshot's, an Instance at the
+   * same Path kept as the same object, and the work starts again if it was
+   * running. No Command runs.
+   */
+  restore(snapshot: Snapshot<A>): Promise<void>;
+  /**
+   * Play one entry, a Message or a value a read set, in `mode: 'snapshot'` alone.
+   *
+   * The Update is checked and written, the Children brought in line and the
+   * subscribers told. No Command runs and no Emit is Sent: an Emit is in the
+   * log as its own entry.
+   *
+   * Throws, changing nothing, when the Message or what the Update gives does
+   * not match its Schemas.
+   */
+  apply(entry: Entry): Played;
+  /**
    * Called once the Mailbox is empty, with the entries played since the last
-   * call, oldest first; and on every start, stop and Snapshot followed, and
-   * when it is let go, with none.
+   * call, oldest first; and on every start, stop and restore, and when it is
+   * let go, with none.
    *
    * Returns how to stop.
    */
@@ -151,7 +200,8 @@ export interface Runtime<A = AnyActor> {
   /**
    * The Time now, in milliseconds.
    *
-   * Stands still while stopped.
+   * Stands still while stopped; in `mode: 'snapshot'`, the Time of the last
+   * entry played.
    */
   now(): number;
   /**
@@ -159,15 +209,9 @@ export interface Runtime<A = AnyActor> {
    * still running and Provides, the app's Layer, the latest failures, kept
    * after their Instance stops, and whether it is settled.
    *
-   * Never in a Snapshot or a History.
+   * Never in a Snapshot.
    */
   work(): Work;
-  /**
-   * Stop, and let go of everything it holds.
-   *
-   * Nothing Sent after arrives.
-   */
-  dispose(): Promise<void>;
 }
 
 const environmentOf = (clock: Clock.Clock): Context.Context<never> =>
@@ -184,25 +228,35 @@ const NONE: ReadonlyArray<Entry> = [];
 
 const KEPT_FAILURES = 20;
 
-type Made<A> = RuntimeSettings<A> & { readonly layer?: Layer.Layer<any> };
+type Made = {
+  readonly snapshot?: Snapshot<any>;
+  readonly input?: unknown;
+  readonly running?: boolean;
+  readonly mode?: Mode;
+  readonly layer?: Layer.Layer<any>;
+};
 
 const open = <A extends AnyActor>(
   actor: A,
-  options: Made<A>,
+  options: Made,
   environment: Context.Context<never>,
 ): Runtime<A> => {
-  const root = actor.definition;
+  const definition = actor.definition;
+  const mode = options.mode ?? 'live';
+  const live = mode === 'live';
   const layer = options.layer;
-  let snapshot: Snapshot = checked(
+  const first = checked(
     actor,
-    options.snapshot ?? Snapshot.init(actor, options.input),
+    options.snapshot ?? initial(definition, options.input),
   );
 
   const clock = Context.get(environment, Clock.Clock);
-  const time = makeTime(() => clock.monotonicTimeNanosUnsafe(), snapshot.at);
+  const time = makeTime(() => clock.monotonicTimeNanosUnsafe(), first.at);
   const scope = Scope.makeUnsafe();
-  let tree: LiveTree | undefined;
-  let wanted = options.running !== false;
+  let at = first.at;
+  let read: Snapshot | undefined = first;
+  let running = false;
+  let wanted = live && options.running !== false;
   let stopping: Promise<void> = Promise.resolve();
   let halting = 0;
   let disposing: Promise<void> | undefined;
@@ -212,43 +266,50 @@ const open = <A extends AnyActor>(
 
   let played: Array<Entry> = [];
   const listeners = new Set<(entries: ReadonlyArray<Entry>) => void>();
-  const observers = new Set<() => void>();
   const notify = () => {
     const entries = played.length === 0 ? NONE : played;
     played = [];
-    listeners.forEach((listener) => listener(entries));
+    for (const listener of listeners) listener(entries);
   };
   const subscribe = (listener: (entries: ReadonlyArray<Entry>) => void) => {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  };
-  const observe = (observer: () => void) => {
-    observers.add(observer);
-    return () => void observers.delete(observer);
+    const once = (entries: ReadonlyArray<Entry>) => listener(entries);
+    listeners.add(once);
+    return () => void listeners.delete(once);
   };
 
-  const deliver = (entry: Entry) => {
-    const running = tree;
+  const deliver = (entry: Entry, to: Live) => {
     if (!running) return 'dropped' as const;
-    const next = Snapshot.next(actor, snapshot as Snapshot<A>, entry);
-    if ('data' in entry && next.outcome !== 'handled') return next.outcome;
-    snapshot = next.snapshot;
+    let result: Played;
+    let failed: { readonly error: unknown } | undefined;
+    try {
+      result = 'data' in entry ? keep(to, entry) : receive(to, entry);
+    } catch (error) {
+      if (!(error instanceof Committed)) throw error;
+      result = error.played;
+      failed = { error: error.cause };
+    }
+    if (failed) {
+      at = entry.at;
+      played.push(entry);
+      throw failed.error;
+    }
+    if (result.outcome === 'dropped') return result.outcome;
+    if ('data' in entry && result.outcome !== 'handled') return result.outcome;
+    at = entry.at;
     played.push(entry);
-    running.follow(snapshot.root);
-    if (tree === running) running.command(entry.to, next.commands);
-    observers.forEach((observer) => observer());
-    for (const { to, message, from } of next.emitted)
-      post(to, message, from, entry.at);
-    return next.outcome;
+    to.effects?.command(result.commands);
+    for (const { message, from } of result.emitted)
+      post(to.parent!, message, from, entry.at);
+    return result.outcome;
   };
-  const mailbox = makeMailbox(time.now, deliver, notify);
+  const mailbox = makeMailbox<Live>(time.now, deliver, notify);
   const post = (
-    to: Address,
+    to: Live,
     message: Tagged,
     from: From,
     emittedAt?: number,
   ): Sent => {
-    actorAt(root, snapshot.root, to)?.check.message(
+    to.definition.check.message(
       message,
       `Message ${JSON.stringify(message._tag)}`,
     );
@@ -261,12 +322,25 @@ const open = <A extends AnyActor>(
   };
 
   const host: Host = {
-    send: post,
-    set: mailbox.set,
+    send: (to, message, from) => post(to as Live, message, from),
+    set: (to, data, from, alive) => mailbox.set(to as Live, data, from, alive),
     now: time.now,
     services: environment,
     failed,
   };
+
+  const tree: Tree = {
+    root: definition,
+    running: () => running,
+    gone: () => disposing !== undefined,
+    now: () => (live ? time.now() : at),
+    post: (to, message, from) => post(to, message, from),
+    attempt,
+    drained: (listener) => subscribe(() => listener()),
+    host: live ? host : undefined,
+  };
+
+  const root = build(tree, definition, first.root);
 
   const built = () => {
     if (services) return services;
@@ -275,7 +349,7 @@ const open = <A extends AnyActor>(
     forkIn(
       host,
       scope,
-      `${root.name} Layer`,
+      `${definition.name} Layer`,
       Layer.buildWithScope(
         (layer ?? Layer.empty) as Layer.Layer<never>,
         scope,
@@ -290,7 +364,7 @@ const open = <A extends AnyActor>(
       (failure) => {
         layered = { status: 'failed', failure };
         failed({
-          address: root.name as Address,
+          path: definition.name as Path,
           kind: 'layer',
           name: '',
           failure,
@@ -304,20 +378,24 @@ const open = <A extends AnyActor>(
   const run = () => {
     time.start();
     mailbox.hold(() => {
-      tree = LiveTree.start(root, snapshot.root, host, scope, built());
+      startTree(root, { scope, services: built() });
+      running = true;
     });
     notify();
   };
 
   const halt = (): Promise<void> => {
-    if (!tree) return stopping;
-    const stopped = tree;
-    tree = undefined;
+    if (!running) return stopping;
+    running = false;
+    const effects = root.effects;
+    drop(root);
     time.stop();
     notify();
     halting++;
     return (stopping = stopping
-      .then(() => Effect.runPromiseWith(environment)(stopped.stop()))
+      .then(() =>
+        effects ? Effect.runPromiseWith(environment)(end(effects)) : undefined,
+      )
       .finally(() => void halting--));
   };
 
@@ -327,53 +405,64 @@ const open = <A extends AnyActor>(
   };
 
   const start = (): Promise<void> => {
-    if (disposing) return Promise.resolve();
+    if (disposing || !live) return Promise.resolve();
     wanted = true;
     if (halting === 0) {
       try {
-        if (!tree) run();
+        if (!running) run();
       } catch (error) {
         return Promise.reject(error);
       }
       return Promise.resolve();
     }
     return stopping.then(() => {
-      if (wanted && !disposing && !tree) run();
+      if (wanted && !disposing && !running) run();
     });
   };
 
-  const follow = (
-    next: Snapshot<A>,
-    options?: { readonly restart?: boolean },
-  ): Promise<void> => {
+  const become = (given: Snapshot) => {
+    const reconcile = (node: Live, instance: Instance) => {
+      const before = node.snapshot();
+      const reused = new Set<Live>();
+      const children = childrenOf(tree, node, instance, (child) => {
+        const kept = node.childAt(child.path);
+        if (!kept) return undefined;
+        reused.add(kept);
+        reconcile(kept, child);
+        return kept;
+      });
+      for (const held of Object.values(node.children))
+        for (const kid of listOf(held)) if (!reused.has(kid)) haltTree(kid);
+      node.become(instance, children);
+      if (before !== instance) node.notify();
+    };
+    reconcile(root, given.root);
+    at = given.at;
+    read = given;
+  };
+
+  const restore = (next: Snapshot<A>): Promise<void> => {
     if (disposing) return Promise.resolve();
     let given: Snapshot;
     try {
       given = checked(actor, next);
+      const reason = fits(definition, given.root);
+      if (reason !== undefined)
+        throw new TypeError(
+          `[@kestack/kabuki] a Runtime of ${actor.name} cannot restore this Snapshot: ${reason}`,
+        );
     } catch (error) {
       return Promise.reject(error);
     }
-    if (options?.restart) {
-      const halted = halt();
-      snapshot = given;
-      time.set(given.at);
-      notify();
-      return wanted ? start() : halted;
+    const halted = halt();
+    try {
+      become(given);
+    } catch (error) {
+      return Promise.reject(error);
     }
-    return new Promise<void>((resolve, reject) => {
-      const become = () => {
-        try {
-          snapshot = given;
-          time.set(given.at);
-          tree?.follow(given.root);
-          observers.forEach((observer) => observer());
-          resolve();
-        } catch (error) {
-          reject(error);
-        }
-      };
-      mailbox.run(become);
-    });
+    time.set(given.at);
+    notify();
+    return wanted ? start() : halted;
   };
 
   const dispose = (): Promise<void> => {
@@ -383,12 +472,47 @@ const open = <A extends AnyActor>(
     disposing = halt().then(() =>
       Effect.runPromiseWith(environment)(Scope.close(scope, Exit.void)),
     );
+    haltTree(root);
     notify();
     return disposing;
   };
 
+  const find = (path: string): Live | undefined => {
+    if (!within(root.path, path)) return undefined;
+    let node: Live | undefined = root;
+    while (node && node.path.length < path.length) {
+      const slash = path.indexOf('/', node.path.length + 1);
+      node = node.childAt(slash < 0 ? path : path.slice(0, slash));
+    }
+    return node;
+  };
+
+  const apply = (entry: Entry): Played => {
+    if (live)
+      throw new TypeError(
+        `[@kestack/kabuki] apply plays an entry on a Runtime in mode 'snapshot' only: Send to a live one`,
+      );
+    const to = find(entry.to);
+    const result: Played = !to
+      ? { outcome: 'dropped', commands: [], emits: [], emitted: [] }
+      : 'data' in entry
+        ? keep(to, entry)
+        : receive(to, entry);
+    at = entry.at;
+    if (result.outcome !== 'dropped') played.push(entry);
+    notify();
+    return result;
+  };
+
   const work = (): Work => {
-    const instances = tree?.work() ?? {};
+    const instances: Record<string, InstanceWork> = {};
+    const gather = (node: Live) => {
+      if (!node.effects) return;
+      instances[node.path] = node.effects.work();
+      for (const held of Object.values(node.children))
+        for (const kid of listOf(held)) gather(kid);
+    };
+    if (running) gather(root);
     const settled =
       layered?.status !== 'building' &&
       Object.values(instances).every(
@@ -406,51 +530,30 @@ const open = <A extends AnyActor>(
     };
   };
 
-  const reachable = {
-    root: () => snapshot.root,
-    now: () => time.now(),
-    gone: () => disposing !== undefined,
-    send: (to: Address, message: Tagged, from: From): Sent =>
-      tree ? post(to, message, from) : 'refused',
-    subscribe: (listener: () => void) => subscribe(listener),
-    observe,
-    workers: (address: Address) => tree?.workers(address) ?? [],
-    operation: (
-      address: Address,
-      name: string,
-      args: unknown,
-      stream: boolean,
-    ) =>
-      later(
-        stream,
-        () =>
-          tree?.operation(address, name, args, stream) ??
-          stopped(stream, address, name),
-      ),
-  };
-  const top = reach(reachable, root, root.name as Address)!;
-
   const runtime: Runtime<A> = {
     actor,
+    mode,
+    root: root as unknown as LiveInstance<A>,
+    at: ((path: string) => find(path)) as Runtime<A>['at'],
     get snapshot() {
-      return snapshot as Snapshot<A>;
+      const now = root.snapshot();
+      if (read?.root !== now || read.at !== at) read = { root: now, at };
+      return read as Snapshot<A>;
     },
     get running() {
-      return tree !== undefined;
+      return running;
     },
-    root: top as unknown as LiveInstance<A>,
-    at: ((address: Address) =>
-      reach(reachable, root, address)) as Runtime<A>['at'],
-    follow,
     start,
     stop,
+    dispose,
+    restore,
+    apply,
     subscribe,
     changes: Stream.callback<Snapshot<A>>(
       (queue) =>
         Effect.acquireRelease(
           Effect.sync(() => {
-            const offer = () =>
-              void Queue.offerUnsafe(queue, snapshot as Snapshot<A>);
+            const offer = () => void Queue.offerUnsafe(queue, runtime.snapshot);
             offer();
             return subscribe(offer);
           }),
@@ -458,9 +561,8 @@ const open = <A extends AnyActor>(
         ),
       { bufferSize: 1, strategy: 'sliding' },
     ),
-    now: time.now,
+    now: tree.now,
     work,
-    dispose,
   };
 
   if (wanted) run();
@@ -468,19 +570,22 @@ const open = <A extends AnyActor>(
 };
 
 const checked = (actor: AnyActor, snapshot: Snapshot<any>): Snapshot => {
-  if (snapshot?.root?.address !== actor.name)
+  if (snapshot?.root?.path !== actor.name)
     throw new TypeError(
-      `[@kestack/kabuki] a Runtime of ${actor.name} cannot run a Snapshot whose root is ${snapshot?.root?.address}`,
+      `[@kestack/kabuki] a Runtime of ${actor.name} cannot run a Snapshot whose root is ${snapshot?.root?.path}`,
     );
   return snapshot as Snapshot;
 };
 
-/** Make a Runtime from a Snapshot, or from the root's Input, running, with the app's Layer. */
+/**
+ * Make a Runtime from a Snapshot, or from the root's Input: live and running
+ * with the app's Layer, or in `mode: 'snapshot'`.
+ */
 const make = <A extends AnyActor>(
   actor: A,
   ...[options]: OptionsFor<A>
 ): Runtime<A> =>
-  open(actor, (options ?? {}) as Made<A>, environmentOf(realClock()));
+  open(actor, (options ?? {}) as Made, environmentOf(realClock()));
 
 /** Make a Runtime for Effect code: on the clock it runs with, and let go when its Scope closes. */
 const scoped = <A extends AnyActor>(
@@ -489,14 +594,10 @@ const scoped = <A extends AnyActor>(
 ): Effect.Effect<Runtime<A>, never, Scope.Scope> =>
   Effect.gen(function* () {
     const clock = yield* Clock.Clock;
-    const runtime = open(
-      actor,
-      (options ?? {}) as Made<A>,
-      environmentOf(clock),
-    );
+    const runtime = open(actor, (options ?? {}) as Made, environmentOf(clock));
     yield* Effect.addFinalizer(() => Effect.promise(() => runtime.dispose()));
     return runtime;
   });
 
-/** What an app runs as: its Snapshot, kept alive. */
+/** What an app runs as: its live Instances, or a Snapshot's, read as data when asked. */
 export const Runtime = { make, scoped };

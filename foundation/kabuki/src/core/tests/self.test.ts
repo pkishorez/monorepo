@@ -210,7 +210,7 @@ describe('child(slot, key)', () => {
         const app = yield* scoped(Chats);
         const b = app.root.child('chats', 'b/c');
         expect(b?.key).toBe('b/c');
-        expect(b?.address).toBe(app.root.children.chats[1]!.address);
+        expect(b?.path).toBe(app.root.children.chats[1]!.path);
         expectTypeOf(b).toEqualTypeOf<
           (LiveInstance<typeof Chat> & { readonly key: string }) | undefined
         >();

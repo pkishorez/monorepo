@@ -11,6 +11,7 @@ import {
 import { KabukiSession } from '../contract/index.ts';
 import type { Told as ToldType } from '../contract/index.ts';
 import { inPage } from '../real/index.ts';
+import { recorderOf } from '../real/index.ts';
 import { Counter, running, started } from './diary.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
@@ -111,7 +112,7 @@ describe('history', () => {
       }),
     ));
 
-  it("keeps every Branch's entries, so a Fork's old Branch is still there, and sends only what is new", () =>
+  it('drops the entries after the Step it Forks from, in a new epoch, and carries on from there', () =>
     run(
       Effect.gen(function* () {
         const { session, write } = yield* written;
@@ -126,13 +127,14 @@ describe('history', () => {
         yield* settle;
         write('third', 12);
         yield* settle;
-        const last = seen.at(-1)!;
-        expect(last.epoch).toBe(seen[0]!.epoch);
-        expect(last.entries).toMatchObject([{ parent: first!.id }]);
-        expect(last.now.head).toBe(last.entries[0]!.id);
-        const { entries } = yield* toldNow(session);
-        expect(entries.map(({ id }) => id)).toContain(second!.id);
-        expect(entries).toHaveLength(3);
+        expect(seen.at(-1)!.epoch).not.toBe(seen[0]!.epoch);
+        const { entries, now } = yield* toldNow(session);
+        expect(entries).toMatchObject([
+          { id: first!.id, parent: null },
+          { parent: first!.id, tag: 'Wrote' },
+        ]);
+        expect(now.head).toBe(entries[1]!.id);
+        expect(entries[1]!.id).toBeGreaterThan(second!.id);
         yield* Fiber.interrupt(fiber);
       }),
     ));
@@ -148,7 +150,7 @@ describe('history', () => {
         );
         yield* settle;
         const [, second] = seen[0]!.entries;
-        app.keep(1);
+        recorderOf(app).keep(1);
         yield* settle;
         expect(seen.at(-1)).toMatchObject({
           epoch: seen[0]!.epoch,
@@ -299,7 +301,7 @@ describe('step', () => {
             provides: [],
             children: [
               {
-                address: 'Diary/counter#1',
+                address: 'Diary/counter',
                 actor: 'Counter',
                 slot: 'counter',
                 state: 'Single',
@@ -381,7 +383,7 @@ describe('step', () => {
         yield* settle;
         const session = yield* sessionOf(app);
         const head = yield* session.step({});
-        expect(head.at).toBe(app.history.head);
+        expect(head.at).toBe(recorderOf(app).head);
         expect(head.work!.instances['Broken']!.workers).toEqual([
           {
             name: 'tick',
@@ -407,7 +409,7 @@ describe('step', () => {
         ]);
         roundTrips(Stepped, head);
         expect(
-          (yield* session.step({ at: app.history.head! })).work,
+          (yield* session.step({ at: recorderOf(app).head! })).work,
         ).toBeDefined();
         const [first] = (yield* toldNow(session)).entries;
         expect((yield* session.step({ at: first!.id })).work).toBeUndefined();
@@ -423,7 +425,7 @@ describe('step', () => {
         expect((yield* session.step({})).changes).toEqual([
           {
             _tag: 'Changed',
-            address: 'Diary/counter#1',
+            address: 'Diary/counter',
             actor: 'Counter',
             model: { count: { before: 0, after: 1 } },
             props: {},
@@ -482,7 +484,7 @@ describe('step', () => {
             newest: second!.id,
           },
         });
-        app.keep(1);
+        recorderOf(app).keep(1);
         expect(
           failure(yield* Effect.exit(session.step({ at: first!.id }))),
         ).toMatchObject({
@@ -506,7 +508,7 @@ describe('look', () => {
         const session = yield* sessionOf(diary.app);
         const looked = yield* session.look({ address: 'Diary' });
         expect(looked).toMatchObject({
-          at: diary.app.history.head,
+          at: recorderOf(diary.app).head,
           address: 'Diary',
           actor: 'Diary',
           description: 'Notes, each with when it was written',
@@ -621,15 +623,13 @@ describe('look', () => {
         const { session } = yield* written;
         const { entries } = yield* toldNow(session);
         expect(
-          failure(
-            yield* Effect.exit(session.look({ address: 'Diary/nope#1' })),
-          ),
+          failure(yield* Effect.exit(session.look({ address: 'Diary/nope' }))),
         ).toMatchObject({
           error: {
             _tag: 'InstanceNotFound',
-            instance: 'Diary/nope#1',
+            instance: 'Diary/nope',
             at: entries[1]!.id,
-            available: ['Diary', 'Diary/counter#1'],
+            available: ['Diary', 'Diary/counter'],
           },
         });
         expect(
@@ -645,7 +645,7 @@ describe('look', () => {
       Effect.gen(function* () {
         const { session, app } = yield* written;
         const [, second] = (yield* toldNow(session)).entries;
-        app.keep(1);
+        recorderOf(app).keep(1);
         const { entries } = yield* toldNow(session);
         expect(entries).toMatchObject([{ id: second!.id, parent: null }]);
         const start = yield* session.look({ at: 'start', address: 'Diary' });
@@ -663,10 +663,10 @@ describe('preview and fork', () => {
         const { session, app } = yield* written;
         const [first] = (yield* toldNow(session)).entries;
         yield* session.preview({ at: first!.id });
-        expect(app.seeking?.entry).toBe(first!.id);
+        expect(recorderOf(app).seeking).toBe(first!.id);
         expect((yield* toldNow(session)).now.previewing).toBe(first!.id);
         yield* session.preview({ at: 'start' });
-        expect(app.seeking).toMatchObject({ entry: null });
+        expect(recorderOf(app).seeking).toBe('start');
         expect((yield* toldNow(session)).now.previewing).toBe('start');
         yield* session.preview({ at: null });
         expect(app.seeking).toBeNull();
@@ -676,7 +676,7 @@ describe('preview and fork', () => {
       }),
     ));
 
-  it("moves the Head to a Step, the History's start too, on the same Runtime", () =>
+  it("carries the app on from a Step, the History's start too, on the same Runtime", () =>
     run(
       Effect.gen(function* () {
         const { session, app, runtime } = yield* written;
@@ -684,10 +684,10 @@ describe('preview and fork', () => {
         yield* session.fork({ from: first!.id });
         yield* settle;
         expect(app.runtime).toBe(runtime);
-        expect(app.history.head).toBe(first!.id);
+        expect(recorderOf(app).head).toBe(first!.id);
         yield* session.fork({ from: 'start' });
         yield* settle;
-        expect(app.history.head).toBeNull();
+        expect(recorderOf(app).head).toBeNull();
         expect(
           failure(yield* Effect.exit(session.fork({ from: 999 }))),
         ).toMatchObject({ error: { _tag: 'StepNotFound' } });
@@ -704,9 +704,6 @@ describe('a call made before the app has its Runtime', () => {
         const listeners = new Set<() => void>();
         const later: AppRuntime = {
           ...app,
-          get history() {
-            return app.history;
-          },
           get runtime() {
             return runtime;
           },

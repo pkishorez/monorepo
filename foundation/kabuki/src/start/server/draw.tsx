@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { renderToReadableStream } from 'react-dom/server';
-import { History, Snapshot } from '../../core/index.ts';
-import type { SavedHistory, AnyActor } from '../../core/index.ts';
+import { Snapshot } from '../../core/index.ts';
+import type { AnyActor, SavedSnapshot } from '../../core/index.ts';
 import { View } from '../../react/index.ts';
 import type { LazyView } from '../../react/index.ts';
 import { tagsOf } from '../../routing/index.ts';
@@ -18,7 +18,7 @@ import type {
 import type { Assets, Build } from '../contract/index.ts';
 
 type DrawnApp = ComponentType<{
-  readonly saved?: SavedHistory;
+  readonly saved?: SavedSnapshot;
   readonly onLazyView?: (view: LazyView<AnyActor>) => void;
 }>;
 
@@ -111,9 +111,9 @@ export const drawer = (
   return {
     page: async (at: At): Promise<string> => {
       const started = Snapshot.init(app.actor, { route: at.route });
-      const saved = History.save(
+      const saved = Snapshot.save(
         app.actor,
-        History.init(serving.fill(started, at.served ?? {})),
+        serving.fill(started, at.served ?? {}),
       );
       const metadata = serving.routes.metadata(at.route, dataOf(at.served));
       const page: Page = {

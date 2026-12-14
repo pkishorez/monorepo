@@ -1,8 +1,9 @@
 import { Effect, Fiber, Layer, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { Command, History, Runtime, Snapshot } from '../../core/index.ts';
+import { Command, Runtime, Snapshot } from '../../core/index.ts';
 import type { Instance, Types } from '../../core/index.ts';
+import type { Entry } from '../../core/types.ts';
 import { QueryCache } from '../../query/index.ts';
 import { Mutation } from '../../query/public.ts';
 import { View } from '../../react/index.ts';
@@ -172,7 +173,7 @@ const find = (app: Runtime, name: string) =>
   walk(app.snapshot.root).find((each) => each.actor === name);
 const loaderOf = (app: Runtime, name: string) => {
   const found = find(app, name);
-  return found && (app.at(found.address)?.data as any)?.loader;
+  return found && (app.at(found.path)?.data as any)?.loader;
 };
 const router = (app: Runtime) =>
   app.snapshot.root.model as {
@@ -269,13 +270,11 @@ describe('a move to pages with a Loader', () => {
         const app = yield* start();
         push(app, Routes.Blog.Post({ slug: 'hello' }));
         yield* settle;
-        const blog = find(app, 'Blog')!.address;
-        app
-          .at(find(app, 'Post')!.address)!
-          .send({ _tag: 'Typed', text: 'mine' });
+        const blog = find(app, 'Blog')!.path;
+        app.at(find(app, 'Post')!.path)!.send({ _tag: 'Typed', text: 'mine' });
         push(app, Routes.Blog.Post({ slug: 'again' }));
         yield* settle;
-        expect(find(app, 'Blog')!.address).toBe(blog);
+        expect(find(app, 'Blog')!.path).toBe(blog);
         expect(find(app, 'Post')!.model).toEqual({ draft: null });
         expect(calls).toEqual({
           Blog: 1,
@@ -291,11 +290,11 @@ describe('a move to pages with a Loader', () => {
         const app = yield* start();
         push(app, Routes.Stats());
         yield* settle;
-        const stats = find(app, 'Stats')!.address;
+        const stats = find(app, 'Stats')!.path;
         const open = hold('Stats:mon');
         push(app, Routes.Stats({ since: 'mon' }));
         yield* settle;
-        expect(find(app, 'Stats')!.address).toBe(stats);
+        expect(find(app, 'Stats')!.path).toBe(stats);
         expect(loaderOf(app, 'Stats')).toEqual(
           expect.objectContaining({
             status: 'changing',
@@ -551,7 +550,7 @@ describe('a reload', () => {
         const app = yield* start();
         push(app, Routes.Blog.Post({ slug: 'hello' }));
         yield* settle;
-        const post = find(app, 'Post')!.address;
+        const post = find(app, 'Post')!.path;
         app.at(post)!.send({ _tag: 'Typed', text: 'mine' });
         const open = hold('Blog.Post:hello');
         titles['hello'] = 'Hello again';
@@ -565,7 +564,7 @@ describe('a reload', () => {
         expect(loaderOf(app, 'Post')).toEqual(
           ready({ ...POSTS[0], title: 'Hello again' }),
         );
-        expect(find(app, 'Post')!.address).toBe(post);
+        expect(find(app, 'Post')!.path).toBe(post);
         expect(find(app, 'Post')!.model).toEqual({ draft: 'mine' });
         expect(calls).toEqual({ Blog: 2, 'Blog.Post:hello': 2 });
       }),
@@ -697,20 +696,21 @@ describe('a Fork, the app carried on from an earlier Step', () => {
         layer: Layer.merge(memory, tab.layer),
         running: false,
       });
-      let history = History.init(app.snapshot);
-      app.subscribe((entries) => {
-        history = History.add(history, entries);
+      const begun = app.snapshot;
+      let entries: ReadonlyArray<Entry> = [];
+      app.subscribe((played) => {
+        entries = [...entries, ...played];
       });
       yield* Effect.promise(() => app.start());
       return {
         app,
-        head: () => history.head,
-        fork: (entry: number) =>
+        head: () => entries.length,
+        fork: (step: number) =>
           Effect.promise(() => {
-            history = History.move(history, entry);
-            return app.follow(History.snapshot(Root.actor, history), {
-              restart: true,
-            });
+            const kept = entries.slice(0, step);
+            const snapshot = Snapshot.replay(Root.actor, begun, kept);
+            entries = kept;
+            return app.restore(snapshot);
           }).pipe(Effect.as(app)),
       };
     });
@@ -817,10 +817,10 @@ describe('a drawing a server saves', () => {
         'Blog.Post': { outcome: { _tag: 'NotFound' }, at },
       },
     );
-    const saved = History.save(Root.actor, History.init(snapshot));
-    const loaded = History.load(Root.actor, JSON.parse(JSON.stringify(saved)));
-    expect(loaded.head).toBeNull();
-    const tree = History.snapshot(Root.actor, loaded).root as Instance;
+    const saved = Snapshot.save(Root.actor, snapshot);
+    const loaded = Snapshot.load(Root.actor, JSON.parse(JSON.stringify(saved)));
+    expect(loaded.at).toBe(snapshot.at);
+    const tree = loaded.root as Instance;
     expect(tree).toEqual(snapshot.root);
     const blog = walk(tree).find((each) => each.actor === 'Blog')!;
     expect(blog.data).toEqual({
@@ -1073,7 +1073,7 @@ describe('a reload anew', () => {
     run(
       Effect.gen(function* () {
         const app = yield* atStats;
-        const page = find(app, 'Stats')!.address;
+        const page = find(app, 'Stats')!.path;
         const open = hold('Stats');
         send(app, { _tag: 'Reloaded', anew: true });
         yield* settle;
@@ -1083,7 +1083,7 @@ describe('a reload anew', () => {
         expect(loaderOf(app, 'Stats')).toEqual(ready({ visits: 1 }));
         yield* wait(200);
         expect(router(app).pending).toBeNull();
-        expect(find(app, 'Stats')!.address).not.toBe(page);
+        expect(find(app, 'Stats')!.path).not.toBe(page);
         expect(loaderOf(app, 'Stats')).toEqual(PENDING);
         open();
         yield* settle;
@@ -1096,7 +1096,7 @@ describe('a reload anew', () => {
     run(
       Effect.gen(function* () {
         const app = yield* atStats;
-        const page = find(app, 'Stats')!.address;
+        const page = find(app, 'Stats')!.path;
         send(app, { _tag: 'Preloading', route: Routes.Blog() });
         yield* settle;
         expect(calls['Blog']).toBe(1);
@@ -1104,7 +1104,7 @@ describe('a reload anew', () => {
         yield* settle;
         expect(router(app).pending).toBeNull();
         expect(loaderOf(app, 'Stats')).toEqual(ready({ visits: 2 }));
-        expect(find(app, 'Stats')!.address).toBe(page);
+        expect(find(app, 'Stats')!.path).toBe(page);
         push(app, Routes.Blog());
         yield* settle;
         expect(calls['Blog']).toBe(2);
@@ -1191,7 +1191,7 @@ describe('a reload anew', () => {
         const app = yield* start({ layer: heldLoading }, HeldRoot);
         yield* settle;
         const open = hold('Shown');
-        app.at(find(app, 'Shown')!.address)!.send({ _tag: 'Renew' });
+        app.at(find(app, 'Shown')!.path)!.send({ _tag: 'Renew' });
         yield* wait(500);
         expect(find(app, 'Shown')!.model).toEqual({ landed: false });
         expect(loaderOf(app, 'Shown')).toEqual(ready({ visits: 1 }));

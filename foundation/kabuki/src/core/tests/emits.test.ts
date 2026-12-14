@@ -2,12 +2,13 @@ import { Effect, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
-import { Actor, Address, History, Snapshot } from '../public.ts';
+import { Actor, Path, Snapshot } from '../public.ts';
 import type { Runtime } from '../public.ts';
 import type { Instance } from '../types.ts';
 import {
-  historyOf,
+  applied,
   line,
+  replayed,
   scoped,
   seek,
   send,
@@ -136,10 +137,10 @@ const Top = Actor.define('Top', {
   on: { Upped: () => ({}) },
 });
 
-const LOGIN = Address.check(GateLive, 'Gate/Anonymous:login#1')!;
+const LOGIN = Path.check(GateLive, 'Gate/Anonymous:login')!;
 
-const at = (app: Runtime<any>, address: string): Instance | undefined =>
-  Snapshot.at(app.snapshot, address as Address);
+const at = (app: Runtime<any>, path: string): Instance | undefined =>
+  Snapshot.at(app.snapshot, path as Path);
 
 const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) =>
   Effect.runPromise(
@@ -162,7 +163,7 @@ describe('Emits', () => {
       }),
     ));
 
-  it('are in the History as the parent’s Message, Sent by the Child', () =>
+  it('are in the log as the parent’s Message, Sent by the Child', () =>
     run(
       Effect.gen(function* () {
         const app = yield* scoped(GateLive);
@@ -176,17 +177,15 @@ describe('Emits', () => {
           instance: LOGIN,
           name: 'SignedIn',
         });
-        expect(History.snapshot(GateLive, historyOf(app))).toEqual(
-          app.snapshot,
-        );
+        expect(replayed(app)).toEqual(app.snapshot);
         expect(
           line(app)
             .filter((entry) => entry.to === LOGIN)
             .map((entry) => tagOf(entry)),
         ).toEqual(['Submitted']);
         expect(Snapshot.at(seek(app, null), LOGIN)).toBeDefined();
-        expect(Snapshot.at(seek(app, submitted!.id), LOGIN)).toBeDefined();
-        expect(Snapshot.at(seek(app, loggedIn!.id), LOGIN)).toBeUndefined();
+        expect(Snapshot.at(seek(app, 0), LOGIN)).toBeDefined();
+        expect(Snapshot.at(seek(app, 1), LOGIN)).toBeUndefined();
       }),
     ));
 
@@ -204,9 +203,9 @@ describe('Emits', () => {
     run(
       Effect.gen(function* () {
         const app = yield* scoped(List);
-        send(app, 'List/rows[a]#1', { _tag: 'Removing' });
+        send(app, 'List/rows[a]', { _tag: 'Removing' });
         expect(app.snapshot.root.model).toEqual({ ids: ['b'], title: '' });
-        expect(at(app, 'List/rows[a]#1')).toBeUndefined();
+        expect(at(app, 'List/rows[a]')).toBeUndefined();
       }),
     ));
 
@@ -214,12 +213,12 @@ describe('Emits', () => {
     run(
       Effect.gen(function* () {
         const app = yield* scoped(Middle);
-        send(app, 'Middle/leaf#1', { _tag: 'Go' });
+        send(app, 'Middle/leaf', { _tag: 'Go' });
         expect(line(app).map((e) => [e.to, tagOf(e)])).toEqual([
-          ['Middle/leaf#1', 'Go'],
+          ['Middle/leaf', 'Go'],
           ['Middle', 'HeardFirst'],
           ['Middle', 'HeardSecond'],
-          ['Middle/leaf#1', 'Echoed'],
+          ['Middle/leaf', 'Echoed'],
         ]);
       }),
     ));
@@ -228,13 +227,13 @@ describe('Emits', () => {
     run(
       Effect.gen(function* () {
         const app = yield* scoped(Top);
-        send(app, 'Top/middle#1/leaf#1', { _tag: 'Go' });
+        send(app, 'Top/middle/leaf', { _tag: 'Go' });
         expect(line(app).map((e) => [e.to, tagOf(e)])).toEqual([
-          ['Top/middle#1/leaf#1', 'Go'],
-          ['Top/middle#1', 'HeardFirst'],
+          ['Top/middle/leaf', 'Go'],
+          ['Top/middle', 'HeardFirst'],
           ['Top', 'Upped'],
-          ['Top/middle#1', 'HeardSecond'],
-          ['Top/middle#1/leaf#1', 'Echoed'],
+          ['Top/middle', 'HeardSecond'],
+          ['Top/middle/leaf', 'Echoed'],
         ]);
         expect(
           line(app)
@@ -254,8 +253,8 @@ describe('Emits', () => {
     });
     const first = Snapshot.init(Bad);
     expect(() =>
-      Snapshot.next(Bad, first, {
-        to: first.root.address,
+      applied(Bad, first, {
+        to: first.root.path,
         message: { _tag: 'Submitted' },
         from: { kind: 'outside' },
         at: 0,

@@ -84,8 +84,8 @@ export default function Document({ children }: DocumentProps) {
 ```
 
 `<Start.Head />` draws the title, the Metadata, and the styles and scripts
-the page needs. `<Start.Scripts />` draws the saved History, which holds the
-Snapshot, and the script that hydrates the page. Code that must run before the first paint, like
+the page needs. `<Start.Scripts />` draws the saved Snapshot and the script that
+hydrates the page. Code that must run before the first paint, like
 setting a dark theme, is yours: write it inline in the head.
 
 The Document gets no data, so it's the same for every page and every Render
@@ -186,7 +186,7 @@ tell the browser which ones to load.
   its assets.
 
 In dev, an edit anywhere is a hot reload. The page draws again with the new
-code, and the app carries on from its History, replayed with that code.
+code, and the app carries on from its Snapshot, read with that code.
 You don't lose where you were.
 
 To deploy with Alchemy, declare the site in `alchemy.run.ts`:

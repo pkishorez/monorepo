@@ -148,7 +148,7 @@ from every page. In one folder, the two would import each other in a circle.
 - **A Live app keeps running behind its code tabs.** It is never unmounted. The
   devtools load apart, so the app is ready first. Closing them goes back to the
   latest Step: an old one cannot be pressed, and nothing would say why.
-- **Reloading a Live app forks its History from the start.** It does not mount
+- **Reloading a Live app starts it over from init.** It does not mount
   the app again.
 - **A game takes the keys while most of it is in view**, or after a click. Its
   ring says so. Scrolling away or Esc gives them back.

@@ -316,7 +316,7 @@ export const sendTo = (
   app: Runtime,
   name: string,
   message: { readonly _tag: string; readonly [field: string]: unknown },
-) => app.at(find(app, name)!.address)?.send(message);
+) => app.at(find(app, name)!.path)?.send(message);
 
 export const sendRouter = (
   app: Runtime,

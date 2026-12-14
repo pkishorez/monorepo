@@ -1,12 +1,6 @@
 import type { ActorDefinition } from '../actor/index.ts';
-import type { Address } from './instance/address/index.ts';
-import type { Snapshot } from './instance/index.ts';
-import { create } from './invoke.ts';
-
-export const init = (root: ActorDefinition, input?: unknown): Snapshot => ({
-  root: create(root, root.name as Address, { input }),
-  at: 0,
-});
+import { create } from './instance/index.ts';
+import type { Path, Snapshot } from './instance/index.ts';
 
 const inits = new WeakMap<
   ActorDefinition,
@@ -16,7 +10,10 @@ const inits = new WeakMap<
 export const initial = (root: ActorDefinition, input: unknown): Snapshot => {
   const found = inits.get(root);
   if (found && Object.is(found.input, input)) return found.snapshot;
-  const snapshot = init(root, input);
+  const snapshot: Snapshot = {
+    root: create(root, root.name as Path, { input }),
+    at: 0,
+  };
   inits.set(root, { input, snapshot });
   return snapshot;
 };

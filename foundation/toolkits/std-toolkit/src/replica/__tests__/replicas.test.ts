@@ -175,9 +175,7 @@ describe('Replicas', () => {
           );
         yield* eventually(() => expect(wallets()).toEqual({ w1: 100 }));
 
-        yield* Effect.promise(() =>
-          app.follow(app.snapshot, { restart: true }),
-        );
+        yield* Effect.promise(() => app.restore(app.snapshot));
         backend.put(Wallet, wallet('w1', 'a', 70));
         yield* eventually(() => expect(wallets()).toEqual({ w1: 70 }));
 

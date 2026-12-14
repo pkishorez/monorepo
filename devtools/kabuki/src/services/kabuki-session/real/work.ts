@@ -47,8 +47,8 @@ export const workOf = (runtime: Runtime): Work => {
       ),
     ),
     ...(layer ? { layer: providedOf(layer) } : {}),
-    failures: failures.map(({ address, kind, name, key, failure, at }) => ({
-      address,
+    failures: failures.map(({ path, kind, name, key, failure, at }) => ({
+      address: path,
       kind,
       name,
       ...(key === undefined ? {} : { key }),

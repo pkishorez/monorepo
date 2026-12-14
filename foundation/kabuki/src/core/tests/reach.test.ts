@@ -73,23 +73,23 @@ describe('an Instance reached from outside', () => {
       Effect.gen(function* () {
         const running = yield* scoped(Board);
         const board = running.root;
-        expect(board.address).toBe('Board');
+        expect(board.path).toBe('Board');
         expect(board.model.ids).toEqual(['a', 'b']);
         expect(board.send({ _tag: 'Added', id: 'c' })).toBe('handled');
         expect(board.model.ids).toEqual(['a', 'b', 'c']);
       }),
     ));
 
-  it('reaches an Instance straight at its Address, the same one walking down reaches', () =>
+  it('reaches an Instance straight at its Path, the same one walking down reaches', () =>
     run(
       Effect.gen(function* () {
         const running = yield* scoped(Board);
         const walked = running.root.children.rows[1]!;
-        const found = running.at(walked.address);
+        const found = running.at(walked.path);
         expectTypeOf(found).toEqualTypeOf<
           LiveInstance<typeof Row> | undefined
         >();
-        expect(found?.address).toBe(walked.address);
+        expect(found?.path).toBe(walked.path);
         expect(found?.key).toBe('b');
         expect(found?.props).toEqual({ index: 1 });
         expect(found?.send({ _tag: 'Edited', text: 'hi' })).toBe('handled');
@@ -100,16 +100,14 @@ describe('an Instance reached from outside', () => {
         expect(found?.state).toEqual({ _tag: 'Failed', reason: 'offline' });
         expect(found?.model).toBe(walked.model);
         expect(found?.workers).toEqual(walked.workers);
-        expect(running.at(running.root.address)?.model).toBe(
-          running.root.model,
-        );
+        expect(running.at(running.root.path)?.model).toBe(running.root.model);
 
         running.root.send({ _tag: 'Removed', id: 'b' });
-        expect(running.at(walked.address)).toBeUndefined();
+        expect(running.at(walked.path)).toBeUndefined();
         expect(found?.stopped).toBe(true);
         expect(walked.stopped).toBe(true);
-        expect(running.at(to(running, 'Board/rows[z]#1'))).toBeUndefined();
-        expect(running.at(to(running, 'Board/detail#1'))).toBeUndefined();
+        expect(running.at(to(running, 'Board/rows[z]'))).toBeUndefined();
+        expect(running.at(to(running, 'Board/detail'))).toBeUndefined();
       }),
     ));
 
@@ -126,7 +124,7 @@ describe('an Instance reached from outside', () => {
           ['b', 1],
         ]);
         board.send({ _tag: 'Toggled' });
-        expect(board.children.detail?.address).toBe('Board/detail#1');
+        expect(board.children.detail?.path).toBe('Board/detail');
 
         expectTypeOf(board.children.rows[0]!.key).toEqualTypeOf<string>();
         expectTypeOf(board.children.detail).toExtend<object | undefined>();
@@ -213,7 +211,7 @@ describe('an Instance reached from outside', () => {
 
         board.send({ _tag: 'Added', id: 'a' });
         expect(row.stopped).toBe(true);
-        expect(board.children.rows.at(-1)?.address).toBe('Board/rows[a]#2');
+        expect(board.children.rows.at(-1)?.path).toBe('Board/rows[a]');
 
         yield* stop(running);
         expect(board.stopped).toBe(false);
@@ -228,7 +226,7 @@ describe('an Instance reached from outside', () => {
       }),
     ));
 
-  it('reached before the app starts over, is live again once a Snapshot followed brings its Address back', () =>
+  it('reached before the app starts over, stays stopped; the Instance a Snapshot restored brings back at its Path is a new one', () =>
     run(
       Effect.gen(function* () {
         const running = yield* scoped(Board);
@@ -239,21 +237,25 @@ describe('an Instance reached from outside', () => {
         expect(row.stopped).toBe(true);
         expect(row.send({ _tag: 'Retried' })).toBe('refused');
 
-        yield* Effect.promise(() => running.follow(saved, { restart: true }));
-        expect(running.root.children.rows[0]!.address).toBe(row.address);
-        expect(row.stopped).toBe(false);
-        expect(row.send({ _tag: 'Broke', reason: 'offline' })).toBe('handled');
+        yield* Effect.promise(() => running.restore(saved));
+        const back = running.root.children.rows[0]!;
+        expect(back.path).toBe(row.path);
+        expect(back).not.toBe(row);
+        expect(row.stopped).toBe(true);
+        expect(row.send({ _tag: 'Retried' })).toBe('refused');
+        expect(back.stopped).toBe(false);
+        expect(back.send({ _tag: 'Broke', reason: 'offline' })).toBe('handled');
         expect(running.root.children.rows[0]!.state).toEqual({
           _tag: 'Failed',
           reason: 'offline',
         });
-        expect(row.workers).toMatchObject([
+        expect(back.workers).toMatchObject([
           { name: 'sync', key: '', status: 'running' },
         ]);
       }),
     ));
 
-  describe('Sent to by work a Snapshot followed starts', () => {
+  describe('Sent to by work a Snapshot restored starts', () => {
     let held: LiveInstance<typeof Lamp> | undefined;
     let armed = false;
     const sent: Array<Sent> = [];
@@ -297,27 +299,12 @@ describe('an Instance reached from outside', () => {
       run(
         Effect.gen(function* () {
           const { running, on } = yield* lamp;
-          yield* Effect.promise(() => running.follow(on, { restart: true }));
+          yield* Effect.promise(() => running.restore(on));
           expect(sent).toEqual(['refused']);
           expect(running.root.model).toEqual({ on: true, count: 0 });
           expect(line(running).map((e) => tagOf(e))).toEqual([
             'Switched',
             'Switched',
-          ]);
-        }),
-      ));
-
-    it('waits its turn when only what differs changes: it is played once the Snapshot is in place', () =>
-      run(
-        Effect.gen(function* () {
-          const { running, on } = yield* lamp;
-          yield* Effect.promise(() => running.follow(on));
-          expect(sent).toEqual(['queued']);
-          expect(running.root.model).toEqual({ on: true, count: 1 });
-          expect(line(running).map((e) => tagOf(e))).toEqual([
-            'Switched',
-            'Switched',
-            'Bumped',
           ]);
         }),
       ));
@@ -332,7 +319,7 @@ describe('an Instance reached from outside', () => {
         const before = running.snapshot;
         const failed = yield* Effect.promise(() =>
           // @ts-expect-error a Snapshot of Detail is not one of Board
-          running.follow(Snapshot.init(Detail)).then(
+          running.restore(Snapshot.init(Detail)).then(
             () => undefined,
             (error: unknown) => error,
           ),
@@ -359,13 +346,13 @@ describe('an Instance reached from outside', () => {
         yield* settle;
         expect(board.stopped).toBe(false);
         expect(board.model.ids).toEqual(['a', 'b']);
-        expect(board.children.rows[0]!.address).toBe('Board/rows[a]#1');
+        expect(board.children.rows[0]!.path).toBe('Board/rows[a]');
         expect(board.children.rows[0]!.workers).toMatchObject([
           { name: 'sync', key: '', status: 'running' },
         ]);
         expect(board.send({ _tag: 'Removed', id: 'b' })).toBe('handled');
         expect(board.model.ids).toEqual(['a']);
-        expect(added.address).toBe('Board/rows[c]#1');
+        expect(added.path).toBe('Board/rows[c]');
         expect(added.stopped).toBe(true);
         expect(added.model.text).toBe('kept');
         expect(added.workers).toEqual([]);

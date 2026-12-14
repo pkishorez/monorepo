@@ -115,7 +115,7 @@ export interface DataDefinition {
   readonly read: Function;
   /** Throws unless a value set matches its Schema. */
   readonly check: Check;
-  /** Its value to its Schema's encoded side and back, for a saved Snapshot or History. */
+  /** Its value to its Schema's encoded side and back, for a saved Snapshot or a log. */
   readonly encoding: Encoding;
 }
 
@@ -167,7 +167,7 @@ export interface ActorDefinition {
     /** Each data entry's, by name. */
     readonly data?: Readonly<Record<string, DataSchemas>>;
   };
-  /** The Schemas a saved History is written and read with: what it holds of an Instance, and its Messages. */
+  /** The Schemas a saved Snapshot or a log is written and read with: what it holds of an Instance, and its Messages. */
   readonly encoding: {
     readonly props: Encoding;
     readonly model: Encoding;

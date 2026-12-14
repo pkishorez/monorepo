@@ -47,18 +47,7 @@ export const heldOf = (client: TabClient) =>
     return Option.some(next);
   });
 
-export const branchOf = ({ entries, roots, now }: Held) => {
-  const line: Array<Entry> = [];
-  let id = now.head;
-  while (id !== null) {
-    const entry = entries.get(id);
-    if (entry === undefined) break;
-    line.push(entry);
-    if (roots.has(id)) break;
-    id = entry.parent;
-  }
-  return line.reverse();
-};
+export const lineOf = ({ entries }: Held) => [...entries.values()];
 
 export const lineThrough = ({ entries, roots }: Held, id: number) => {
   const line: Array<Entry> = [];

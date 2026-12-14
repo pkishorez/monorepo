@@ -1,6 +1,7 @@
 import { Effect, Option } from 'effect';
 import type { AnyActor, Instance } from '../../core/index.ts';
-import { Snapshot } from '../../core/index.ts';
+import { Runtime } from '../../core/index.ts';
+import type { Snapshot } from '../../core/index.ts';
 import { QueryCache } from '../../query/index.ts';
 import type { QueryResult } from '../../query/index.ts';
 import { dataKeyOf, readsOn } from '../page/index.ts';
@@ -103,20 +104,21 @@ const fill = <Route>(
   served: Readonly<Record<string, Served>>,
 ): Snapshot<any> => {
   const { route, pages } = pagesIn(snapshot);
-  let out = snapshot;
+  let runtime: Runtime | undefined;
   for (const { name, query, args } of readsOn(routes, route as Route)) {
     const answer = served[name];
     const instance = pages.get(name);
     const value = answer && resultOf(answer);
     if (!instance || value === undefined) continue;
-    out = Snapshot.next(actor, out, {
-      to: instance.address,
+    runtime ??= Runtime.make(actor, { snapshot, mode: 'snapshot' });
+    runtime.apply({
+      to: instance.path,
       data: { name: 'loader', key: dataKeyOf(query, args), value },
-      from: { kind: 'data', instance: instance.address, name: 'loader' },
-      at: out.at,
-    }).snapshot;
+      from: { kind: 'data', instance: instance.path, name: 'loader' },
+      at: snapshot.at,
+    });
   }
-  return out;
+  return runtime ? runtime.snapshot : snapshot;
 };
 
 const seed = <Route>(

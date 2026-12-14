@@ -65,7 +65,7 @@ export const DownloadsView = View.make(
         <AnimatePresence initial={false}>
           {children.files.map((file, index) => (
             <motion.div
-              key={file.address}
+              key={file.key}
               initial={{ opacity: 0, y: index * ROW_HEIGHT }}
               animate={{ opacity: 1, y: index * ROW_HEIGHT }}
               exit={{ opacity: 0, transition: FADE }}

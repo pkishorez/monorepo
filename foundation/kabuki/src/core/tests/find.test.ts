@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Actor, Command, Snapshot } from '../public.ts';
-import type { Address } from '../public.ts';
+import { Actor, Command, Runtime, Snapshot } from '../public.ts';
+import type { Path } from '../public.ts';
 import { heard, run, scoped, settle } from './fixtures.ts';
 
 const answer = Command.make('answer', {
@@ -60,70 +60,72 @@ const Tree = Actor.define('Tree', {
   states: { Open: { children: { inner: Actor.child(Item) } } },
 });
 
-const DEEP = 'Tree/branches[p]#1/rows[xy]#1';
+const DEEP = 'Tree/branches[p]/rows[xy]';
 
-const item = (text: string) => text as Address<typeof Item>;
+const item = (text: string) => text as Path<typeof Item>;
 
 const CASES: ReadonlyArray<readonly [string, string | undefined]> = [
   ['Tree', 'Tree'],
-  ['Tree/a[x]#1', 'Tree/a[x]#1'],
-  ['Tree/a[xy]#1', 'Tree/a[xy]#1'],
-  ['Tree/ab[x]#1', 'Tree/ab[x]#1'],
-  ['Tree/a[a%20b]#1', 'Tree/a[a%20b]#1'],
-  ['Tree/one#1', 'Tree/one#1'],
-  ['Tree/branches[q]#1', 'Tree/branches[q]#1'],
-  ['Tree/Open:inner#1', 'Tree/Open:inner#1'],
+  ['Tree/a[x]', 'Tree/a[x]'],
+  ['Tree/a[xy]', 'Tree/a[xy]'],
+  ['Tree/ab[x]', 'Tree/ab[x]'],
+  ['Tree/a[a%20b]', 'Tree/a[a%20b]'],
+  ['Tree/one', 'Tree/one'],
+  ['Tree/branches[q]', 'Tree/branches[q]'],
+  ['Tree/Open:inner', 'Tree/Open:inner'],
   [DEEP, DEEP],
   ['Tre', undefined],
   ['TreeX', undefined],
   ['Tree/', undefined],
   ['Tree/a', undefined],
   ['Tree/a[x', undefined],
-  ['Tree/a[x]#', undefined],
-  ['Tree/a[x]#10', undefined],
+  ['Tree/a[x]#1', undefined],
+  ['Tree/a[x]x', undefined],
   ['Tree/on', undefined],
-  ['Tree/one', undefined],
-  ['Tree/one#11', undefined],
+  ['Tree/one#1', undefined],
+  ['Tree/ones', undefined],
   [`${DEEP}/`, undefined],
   [`${DEEP}0`, undefined],
-  ['Tree/a[z]#1', undefined],
-  ['Tree/a[a b]#1', undefined],
-  ['Tree/one[x]#1', undefined],
-  ['Tree/a#1', undefined],
-  ['Tree/Open:one#1', undefined],
-  ['Tree/inner#1', undefined],
-  ['Tree/Shut:inner#1', undefined],
-  ['Other/one#1', undefined],
-  ['Tree/constructor#1', undefined],
-  ['Tree/a[x]#1/toString#1', undefined],
+  ['Tree/a[z]', undefined],
+  ['Tree/a[a b]', undefined],
+  ['Tree/one[x]', undefined],
+  ['Tree/Open:one', undefined],
+  ['Tree/inner', undefined],
+  ['Tree/Shut:inner', undefined],
+  ['Other/one', undefined],
+  ['Tree/constructor', undefined],
+  ['Tree/a[x]/toString', undefined],
 ];
 
-describe('finding an Instance by its Address', () => {
-  it('finds exactly what the Address names, in the Snapshot and from outside', () =>
+describe('finding an Instance by its Path', () => {
+  it('finds exactly what the Path names, in the Snapshot and from outside', () =>
     run(
       Effect.gen(function* () {
         const snapshot = Snapshot.init(Tree);
         const running = yield* scoped(Tree);
         for (const [text, found] of CASES) {
-          expect(Snapshot.at(snapshot, item(text))?.address, text).toBe(found);
-          expect(running.at(item(text))?.address, text).toBe(found);
+          expect(Snapshot.at(snapshot, item(text))?.path, text).toBe(found);
+          expect(running.at(item(text))?.path, text).toBe(found);
         }
-        expect(Snapshot.at(snapshot, item('Tree/ab[x]#1'))).not.toBe(
-          Snapshot.at(snapshot, item('Tree/a[x]#1')),
+        expect(Snapshot.at(snapshot, item('Tree/ab[x]'))).not.toBe(
+          Snapshot.at(snapshot, item('Tree/a[x]')),
         );
       }),
     ));
 
   it('changes a Child in a list into a new list, every other Instance the same object', () => {
-    const play = (snapshot: Snapshot<typeof Tree>, to: string) =>
-      Snapshot.next(Tree, snapshot, {
+    const play = (snapshot: Snapshot<typeof Tree>, to: string) => {
+      const runtime = Runtime.make(Tree, { snapshot, mode: 'snapshot' });
+      runtime.apply({
         to: item(to),
         message: { _tag: 'Bumped' },
         from: { kind: 'outside' },
         at: 1,
-      }).snapshot;
+      });
+      return runtime.snapshot;
+    };
     const first = Snapshot.init(Tree);
-    const bumped = play(first, 'Tree/a[xy]#1');
+    const bumped = play(first, 'Tree/a[xy]');
     const [x, xy, ab] = first.root.children.a;
     const after = bumped.root.children.a;
     expect(after).not.toBe(first.root.children.a);
@@ -133,9 +135,7 @@ describe('finding an Instance by its Address', () => {
     expect(after[2]).toBe(ab);
     expect(bumped.root.children.ab).toBe(first.root.children.ab);
     expect(bumped.root.children.one).toBe(first.root.children.one);
-    expect(play(bumped, 'Tree/a[xy]#1').root.children.a[1]!.model.count).toBe(
-      2,
-    );
+    expect(play(bumped, 'Tree/a[xy]').root.children.a[1]!.model.count).toBe(2);
 
     const deep = play(first, DEEP);
     const [p, q] = first.root.children.branches;
@@ -155,7 +155,7 @@ describe('finding an Instance by its Address', () => {
         Effect.gen(function* () {
           const running = yield* scoped(Tree);
           const deep = running.at(item(DEEP))!;
-          const near = running.at(item('Tree/branches[p]#1/rows[x]#1'))!;
+          const near = running.at(item('Tree/branches[p]/rows[x]'))!;
           deep.send({ _tag: 'Bumped' });
           deep.send({ _tag: 'Asked' });
           yield* settle;
@@ -176,34 +176,35 @@ describe('the live tree following a list of Children', () => {
           const running = yield* scoped(Tree);
           yield* settle;
           heard.length = 0;
-          running.at(item('Tree/a[x]#1'))!.send({ _tag: 'Bumped' });
+          running.at(item('Tree/a[x]'))!.send({ _tag: 'Bumped' });
           yield* settle;
           expect(heard).toEqual([]);
 
           running.root.send({ _tag: 'Set', ids: ['a b', 'w', 'x'] });
           yield* settle;
           expect(heard).toEqual([
-            'stop Tree/a[xy]#1',
-            'stop Tree/ab[xy]#1',
-            'start Tree/a[w]#1',
-            'start Tree/ab[w]#1',
+            'stop Tree/a[xy]',
+            'stop Tree/ab[xy]',
+            'start Tree/a[w]',
+            'start Tree/ab[w]',
           ]);
           expect(running.root.children.a.map((item) => item.key)).toEqual([
             'a b',
             'w',
             'x',
           ]);
-          const x = running.at(item('Tree/a[x]#1'))!;
+          const x = running.at(item('Tree/a[x]'))!;
           expect(x.model.count).toBe(1);
           x.send({ _tag: 'Bumped' });
           expect(yield* x.operations.count()).toBe(2);
-          expect(running.at(item('Tree/a[xy]#1'))).toBeUndefined();
+          expect(running.at(item('Tree/a[xy]'))).toBeUndefined();
 
           heard.length = 0;
           running.root.send({ _tag: 'Set', ids: ['x', 'w', 'a b'] });
           running.root.send({ _tag: 'Set', ids: ['x', 'w', 'a b', 'xy'] });
           yield* settle;
-          expect(heard).toEqual(['start Tree/a[xy]#2', 'start Tree/ab[xy]#2']);
+          expect(heard).toEqual(['start Tree/a[xy]', 'start Tree/ab[xy]']);
+          expect(running.at(item('Tree/a[xy]'))?.stopped).toBe(false);
           expect(yield* x.operations.count()).toBe(2);
         }),
       ),

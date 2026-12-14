@@ -215,11 +215,11 @@ describe('the Kabuki Tool', () => {
           summary('quiet-otter'),
         ]);
         yield* settle;
-        const before = tool(app).address;
+        const before = tool(app).path;
 
         app.root.send({ _tag: 'Moved', session: 'brave-fox' });
         yield* settle;
-        expect(tool(app).address).toBe(before);
+        expect(tool(app).path).toBe(before);
         expect(tool(app).state).toEqual({
           _tag: 'Inspection',
           name: 'brave-fox',
@@ -228,7 +228,7 @@ describe('the Kabuki Tool', () => {
 
         app.root.send({ _tag: 'Moved', session: null });
         yield* settle;
-        expect(tool(app).address).toBe(before);
+        expect(tool(app).path).toBe(before);
         expect(tool(app).state).toEqual({ _tag: 'Choice' });
         expect(yield* Queue.size(devtools.sockets)).toBe(0);
         expect(tool(app).model).toMatchObject({ link: 'live' });
@@ -247,7 +247,7 @@ describe('the Kabuki Tool', () => {
           summary('quiet-otter'),
         ]);
         yield* settle;
-        const before = tool(app).address;
+        const before = tool(app).path;
 
         app.root.children.kabuki.send({ _tag: 'Chosen', name: 'brave-fox' });
         yield* settle;
@@ -256,7 +256,7 @@ describe('the Kabuki Tool', () => {
           picked: ['brave-fox'],
         });
         expect(tool(app).props).toEqual({ session: 'brave-fox' });
-        expect(tool(app).address).toBe(before);
+        expect(tool(app).path).toBe(before);
         expect(tool(app).state).toEqual({
           _tag: 'Inspection',
           name: 'brave-fox',

@@ -8,54 +8,15 @@ import {
 } from '@kestack/web-platform/ui/components/popover';
 import { Switch } from '@kestack/web-platform/ui/components/switch';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import type { Next } from '../logic/shared/index.ts';
 
 const PILL =
   'flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none touch:h-11';
-
-export function Ways({
-  next,
-  onPick,
-}: {
-  readonly next: ReadonlyArray<Next>;
-  readonly onPick: (id: number) => void;
-}) {
-  if (next.length === 0) return null;
-  return (
-    <div
-      role="group"
-      aria-label="Where it goes on from this Step"
-      className="flex min-w-0 items-center gap-1"
-    >
-      {next.map((one) => (
-        <button
-          key={one.id}
-          type="button"
-          aria-pressed={one.on}
-          title={`#${one.id} ${one.label}`}
-          onClick={() => onPick(one.id)}
-          className={cn(
-            PILL,
-            'max-w-40',
-            one.on
-              ? 'border-foreground/20 bg-muted font-medium text-foreground'
-              : 'border-border text-muted-foreground hover:text-foreground',
-          )}
-        >
-          <span className="truncate">
-            #{one.id} {one.label}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function Fork({ onFork }: { readonly onFork: () => void }) {
   return (
     <button
       type="button"
-      title="Move the app's Head to this Step: its next Message starts a new Branch"
+      title="Carry the app on from this Step: every Step after it is dropped"
       onClick={onFork}
       className={cn(
         PILL,

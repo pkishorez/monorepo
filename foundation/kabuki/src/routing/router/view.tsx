@@ -1,8 +1,8 @@
-import { use, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useSyncExternalStore } from 'react';
 import type { MouseEvent } from 'react';
-import { AppContext, View } from '../../react/index.ts';
-import type { Drawable, ViewOf } from '../../react/index.ts';
-import type { AnyActor, Address } from '../../core/index.ts';
+import { View } from '../../react/index.ts';
+import type { ViewOf } from '../../react/index.ts';
+import type { AnyActor, LiveInstance } from '../../core/index.ts';
 import type { AnyRoute, PlaceData, Value } from '../page/index.ts';
 import { linkOf, linkOptions } from './context.tsx';
 import type { Drawing, Sends } from './context.tsx';
@@ -11,76 +11,103 @@ import type { Moves, RouterMessage, RouterModel, Urls } from './actor/index.ts';
 import { Scrolling } from './scroll/index.ts';
 import type { RoutesLike } from './contract/index.ts';
 
-const none = () => () => {};
+interface PageInstance {
+  readonly children: Readonly<Record<string, unknown>>;
+  readonly data: unknown;
+  subscribe(listener: () => void): () => void;
+}
 
-const useLoaded = (page: Address, route: AnyRoute): PlaceData => {
-  const drawn = use(AppContext);
+interface Loader {
+  readonly status: string;
+  readonly value: { readonly _tag: string; readonly value?: unknown };
+}
+
+const pagesOf = (
+  page: PageInstance,
+  route: AnyRoute,
+): ReadonlyArray<{
+  readonly name: string;
+  readonly instance: PageInstance;
+}> => {
+  const out: Array<{ readonly name: string; readonly instance: PageInstance }> =
+    [{ name: '', instance: page }];
+  let at = page;
+  let value: Value | undefined = route as unknown as Value;
+  let name = '';
+  while (value) {
+    const child = at.children[value._tag] as PageInstance | undefined;
+    if (!child || Array.isArray(child)) break;
+    at = child;
+    name = name ? `${name}.${value._tag}` : value._tag;
+    out.push({ name, instance: at });
+    value = value['page'] as Value | undefined;
+  }
+  return out;
+};
+
+const samePages = (
+  a: ReadonlyArray<{ readonly instance: PageInstance }>,
+  b: ReadonlyArray<{ readonly instance: PageInstance }>,
+) =>
+  a.length === b.length &&
+  a.every(({ instance }, index) => instance === b[index]!.instance);
+
+const useLoaded = (page: PageInstance, route: AnyRoute): PlaceData => {
   const last = useRef<{
     readonly names: ReadonlyArray<string>;
     readonly values: ReadonlyArray<unknown>;
     readonly data: PlaceData;
   }>(undefined);
-  const read =
-    (instance: ((address: Address) => Drawable | undefined) | undefined) =>
-    (): PlaceData => {
-      const names: Array<string> = [];
-      const values: Array<unknown> = [];
-      let at = instance?.(page);
-      let value: Value | undefined = route as unknown as Value;
-      let name = '';
-      while (at && value) {
-        const child = (
-          at.children as Readonly<
-            Record<string, { readonly address?: Address }>
-          >
-        )[value._tag];
-        if (!child?.address) break;
-        at = instance?.(child.address);
-        name = name ? `${name}.${value._tag}` : value._tag;
-        const entry = (
-          at?.data as
-            | Readonly<
-                Record<
-                  string,
-                  {
-                    readonly status: string;
-                    readonly value: {
-                      readonly _tag: string;
-                      readonly value?: unknown;
-                    };
-                  }
-                >
-              >
-            | undefined
-        )?.['loader'];
-        if (entry?.status === 'ready' && entry.value._tag === 'Success') {
-          names.push(name);
-          values.push(entry.value.value);
-        }
-        value = value['page'] as Value | undefined;
-      }
-      const was = last.current;
-      if (
-        was &&
-        was.names.length === names.length &&
-        names.every(
-          (each, index) =>
-            each === was.names[index] &&
-            Object.is(values[index], was.values[index]),
-        )
-      )
-        return was.data;
-      const data = Object.fromEntries(
-        names.map((each, index) => [each, values[index]]),
-      );
-      last.current = { names, values, data };
-      return data;
-    };
-  return useSyncExternalStore(
-    drawn?.subscribe ?? none,
-    read(drawn?.instance),
-    read(drawn?.served),
+  const subscribe = useMemo(
+    () => (listener: () => void) => {
+      let watched: ReadonlyArray<{ readonly instance: PageInstance }> = [];
+      let stops: ReadonlyArray<() => void> = [];
+      const watch = () => {
+        const now = pagesOf(page, route);
+        if (samePages(now, watched)) return;
+        stops.forEach((stop) => stop());
+        watched = now;
+        stops = now.map(({ instance }) => instance.subscribe(changed));
+      };
+      const changed = () => {
+        watch();
+        listener();
+      };
+      watch();
+      return () => stops.forEach((stop) => stop());
+    },
+    [page, route],
   );
+  const read = (): PlaceData => {
+    const names: Array<string> = [];
+    const values: Array<unknown> = [];
+    for (const { name, instance } of pagesOf(page, route).slice(1)) {
+      const entry = (
+        instance.data as Readonly<Record<string, Loader>> | undefined
+      )?.['loader'];
+      if (entry?.status === 'ready' && entry.value._tag === 'Success') {
+        names.push(name);
+        values.push(entry.value.value);
+      }
+    }
+    const was = last.current;
+    if (
+      was &&
+      was.names.length === names.length &&
+      names.every(
+        (each, index) =>
+          each === was.names[index] &&
+          Object.is(values[index], was.values[index]),
+      )
+    )
+      return was.data;
+    const data = Object.fromEntries(
+      names.map((each, index) => [each, values[index]]),
+    );
+    last.current = { names, values, data };
+    return data;
+  };
+  return useSyncExternalStore(subscribe, read, read);
 };
 export const routerView = <Route extends AnyRoute>(
   routes: RoutesLike<Route>,
@@ -124,11 +151,12 @@ export const routerView = <Route extends AnyRoute>(
       });
     };
     const drawn = shown(model);
-    const child = (
-      self.children as { readonly page: { readonly address: Address } }
-    ).page;
-    const page = child.address;
-    const metadata = routes.metadata(drawn, useLoaded(page, drawn));
+    const child = (self.children as { readonly page: LiveInstance<AnyActor> })
+      .page;
+    const metadata = routes.metadata(
+      drawn,
+      useLoaded(child as unknown as PageInstance, drawn),
+    );
     const sends = useMemo(
       (): Sends => ({
         href: href as (route: AnyRoute) => string,

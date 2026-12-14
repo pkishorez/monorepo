@@ -45,7 +45,7 @@ const FRAMES: ReadonlyArray<Frame> = [
     running: true,
     messages: 1,
     drawn: 0,
-    note: 'one Message, into one History',
+    note: 'one Message, into one Runtime',
   },
   {
     mounted: [true, true],
@@ -66,7 +66,7 @@ const FRAMES: ReadonlyArray<Frame> = [
     running: false,
     messages: 1,
     drawn: 1,
-    note: 'the last goes; its History stays',
+    note: 'the last goes; its Snapshot stays',
   },
   {
     mounted: [true, false],
@@ -148,7 +148,7 @@ export function MountsPicture() {
             </Box>
             <div className="mt-2 rounded-lg border border-border bg-background px-3 py-2">
               <p className="font-mono text-[11px] text-muted-foreground">
-                History · docs:app
+                Snapshot · docs:app
               </p>
               <div className="mt-2 flex h-3 items-center gap-2">
                 <span className="size-2 rounded-[2px] bg-foreground" />

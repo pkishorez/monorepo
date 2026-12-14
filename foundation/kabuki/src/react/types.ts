@@ -1,9 +1,17 @@
 import type { Defined, Only } from '../core/index.ts';
 import type { Root } from './draw/index.ts';
 
-export type { AppRuntime, Attachment, ReopenOptions, Step } from './app.tsx';
+export type {
+  AppProps,
+  AppRuntime,
+  Attachment,
+  Failure,
+  ReopenOptions,
+} from './app.tsx';
+export type { Left, Watcher } from './registry.ts';
 export type {
   ChildData,
+  Drawing,
   Handle,
   Root,
   ViewOf,
@@ -13,7 +21,7 @@ export type { KabukiProps } from './kabuki.tsx';
 
 /**
  * What a View draws from, typed from the Actor's Shape alone, `typeof
- * FolderViewerShape`: `ViewProps` without its Children and Address, which only
+ * FolderViewerShape`: `ViewProps` without its Children and Path, which only
  * the built Actor knows.
  *
  * For a component the View renders and hands each Child's View to as a prop of

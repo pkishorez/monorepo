@@ -3,15 +3,7 @@ import { TestClock } from 'effect/testing';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { Actor } from '../public.ts';
 import type { LiveInstance, Sent } from '../runtime/index.ts';
-import {
-  line,
-  start,
-  stop,
-  timed,
-  historyOf,
-  scoped,
-  tagOf,
-} from './fixtures.ts';
+import { line, start, stop, timed, scoped, tagOf } from './fixtures.ts';
 
 let knock: (() => Sent) | undefined;
 
@@ -68,9 +60,9 @@ describe('send says what became of a Message', () => {
         expect(door.send({ _tag: 'Pushed', by: 'ada' })).toBe('handled');
         expect(door.send({ _tag: 'Pushed', by: 'ada' })).toBe('ignored');
         yield* stop(running);
-        const before = historyOf(running);
+        const before = line(running).length;
         expect(door.send({ _tag: 'Knocked' })).toBe('refused');
-        expect(historyOf(running)).toBe(before);
+        expect(line(running)).toHaveLength(before);
         yield* start(running);
         expect(door.send({ _tag: 'Knocked' })).toBe('handled');
         yield* Effect.promise(() => running.dispose());
@@ -177,7 +169,7 @@ describe('until waits for the data', () => {
         expect(line(running).map(tagOf)).toEqual(['Started', 'Reset']);
         expect(flicker.model.n).toBe(0);
         const seen = yield* Effect.orDie(Fiber.join(waiting));
-        expect(seen.address).toBe('Flicker');
+        expect(seen.path).toBe('Flicker');
       }),
     ));
 

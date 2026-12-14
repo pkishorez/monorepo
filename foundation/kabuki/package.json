@@ -2,7 +2,7 @@
   "name": "@kestack/kabuki",
   "version": "0.0.5",
   "private": false,
-  "description": "An app as one tree of Actors outside React: each Actor a small state machine driven by Messages, one immutable Snapshot for the whole app, Effect running the work, and React only drawing it.",
+  "description": "An app as one tree of Actors outside React: each Actor a small state machine driven by Messages, each live Instance holding its own data, Effect running the work, and React only drawing it.",
   "keywords": [
     "effect",
     "react",

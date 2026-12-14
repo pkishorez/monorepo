@@ -173,7 +173,7 @@ describe('an Operation', () => {
       }),
     ));
 
-  it('is cancelled when a Snapshot followed starts the app over, though its Instance keeps its Address', () =>
+  it('is cancelled when a Snapshot restored starts the app over, though its Instance keeps its Path', () =>
     run(
       Effect.gen(function* () {
         const hold = yield* Deferred.make<ReadonlyArray<string>>();
@@ -188,49 +188,10 @@ describe('an Operation', () => {
           Effect.flip(open.operations.peers()),
         );
         yield* settle;
-        yield* Effect.promise(() =>
-          running.follow(running.snapshot, { restart: true }),
-        );
+        yield* Effect.promise(() => running.restore(running.snapshot));
         expect(open.stopped).toBe(false);
         expect((yield* Fiber.join(asking))._tag).toBe('Stopped');
         yield* Deferred.succeed(hold, []);
-      }),
-    ));
-
-  it('goes on being answered through a Snapshot followed, whether it keeps its State or not', () =>
-    run(
-      Effect.gen(function* () {
-        let hold = yield* Deferred.make<ReadonlyArray<string>>();
-        const running = yield* scoped(SocketLive, {
-          layer: Layer.succeed(Probe, {
-            peers: Effect.suspend(() => Deferred.await(hold)),
-          }),
-        });
-        const socket = running.root;
-        const closed = running.snapshot;
-        socket.send({ _tag: 'Opened' });
-        const opened = running.snapshot;
-        const open = running.root;
-        if (open._tag !== 'Open') throw new Error('not Open');
-
-        const kept = yield* Effect.forkChild(open.operations.peers());
-        yield* settle;
-        socket.send({ _tag: 'Sent' });
-        yield* Effect.promise(() => running.follow(opened));
-        expect(running.snapshot).toBe(opened);
-        yield* settle;
-        expect(kept.pollUnsafe()).toBeUndefined();
-        yield* Deferred.succeed(hold, ['d']);
-        expect(yield* Fiber.join(kept)).toEqual(['d']);
-
-        hold = yield* Deferred.make<ReadonlyArray<string>>();
-        const left = yield* Effect.forkChild(open.operations.peers());
-        yield* settle;
-        yield* Effect.promise(() => running.follow(closed));
-        yield* settle;
-        expect(left.pollUnsafe()).toBeUndefined();
-        yield* Deferred.succeed(hold, ['e']);
-        expect(yield* Fiber.join(left)).toEqual(['e']);
       }),
     ));
 
@@ -576,7 +537,7 @@ describe('an Operation that acts', () => {
       }),
     ));
 
-  it('fails with the failure `define` names, and the History keeps what it Sent, from it', () =>
+  it('fails with the failure `define` names, and the log keeps what it Sent, from it', () =>
     run(
       Effect.gen(function* () {
         const running = yield* scoped(DocLive, {

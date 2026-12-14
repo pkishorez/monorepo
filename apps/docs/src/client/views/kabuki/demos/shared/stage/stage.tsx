@@ -1,9 +1,15 @@
 // oxlint-disable-next-line no-restricted-imports -- the window listens for keys while the Stage is open
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { History as Kept } from '@kestack/kabuki';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
 import { KabukiInspector } from '@kestack/devtools-kabuki/app';
+import {
+  carryOn,
+  lineOf,
+  showStep,
+  stepOf,
+  useRecorder,
+} from '../../../../shared/index.ts';
 
 export function Stage({
   runtime,
@@ -14,33 +20,22 @@ export function Stage({
   readonly past: boolean;
   readonly children: ReactNode;
 }) {
-  const { seeking } = runtime;
-  const branch = lineOf(runtime);
-  const at =
-    seeking === null
-      ? branch.length
-      : seeking.entry === null
-        ? 0
-        : branch.findIndex((entry) => entry.id === seeking.entry) + 1;
+  const { seeking } = useRecorder(runtime);
+  const at = stepOf(runtime);
 
   useEffect(() => {
-    const showAt = (index: number) =>
-      index >= branch.length
-        ? runtime.toHead()
-        : runtime.seek(index <= 0 ? null : branch[index - 1]!.id);
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement) return;
-      if (event.key === 'ArrowLeft') showAt(at - 1);
-      else if (event.key === 'ArrowRight') showAt(at + 1);
-      else if (event.key === 'l') runtime.toHead();
-      else if (event.key === 'f' && seeking !== null)
-        runtime.fork(seeking.entry);
+      if (event.key === 'ArrowLeft') showStep(runtime, at - 1);
+      else if (event.key === 'ArrowRight') showStep(runtime, at + 1);
+      else if (event.key === 'l') showStep(runtime, Infinity);
+      else if (event.key === 'f' && seeking !== null) carryOn(runtime, at);
       else return;
       event.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [runtime, branch, seeking, at]);
+  }, [runtime, seeking, at]);
 
   return (
     <div
@@ -60,27 +55,23 @@ export function Stage({
         <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-border">
           <KabukiInspector runtime={runtime} presenting />
         </div>
-        <History runtime={runtime} at={at} />
+        <Steps runtime={runtime} at={at} />
       </div>
     </div>
   );
 }
 
-const lineOf = (app: AppRuntime) =>
-  app.runtime === null ? [] : Kept.entries(app.history);
-
 const TICKS_SHOWN = 36;
 
-function History({
+function Steps({
   runtime,
   at,
 }: {
   readonly runtime: AppRuntime;
   readonly at: number;
 }) {
-  const atHead = runtime.seeking === null;
-  const branch = lineOf(runtime);
-  const total = branch.length;
+  const atHead = useRecorder(runtime).seeking === null;
+  const total = lineOf(runtime).length;
   const first = Math.max(0, total + 1 - TICKS_SHOWN);
   const ticks = Array.from({ length: total + 1 - first }, (_, i) => first + i);
   return (

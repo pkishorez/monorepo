@@ -1,6 +1,6 @@
 import { Effect, Layer, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Actor, Command, History, Runtime } from '../../core/index.ts';
+import { Actor, Command, Runtime, Snapshot } from '../../core/index.ts';
 import type { Entry } from '../../core/types.ts';
 import { Mutation, QueryCache } from '../public.ts';
 import { cached, server, wait, weatherQuery } from './fixtures.ts';
@@ -83,17 +83,19 @@ const running = (app: ReturnType<typeof forecast>) =>
       layer: Layer.succeed(QueryCache, cache),
       running: false,
     });
-    let history = History.init(runtime.snapshot);
+    const start = runtime.snapshot;
+    const log: Array<Entry> = [];
     const drains: Array<ReadonlyArray<string>> = [];
     runtime.subscribe((entries) => {
-      history = History.add(history, entries);
+      log.push(...entries);
       if (entries.length > 0) drains.push(entries.map(tagOf));
     });
     yield* Effect.promise(() => runtime.start());
     return {
       runtime,
       drains,
-      history: () => history,
+      start,
+      log: () => [...log],
       weather: () => runtime.root.data.weather,
       send: (message: Parameters<typeof runtime.root.send>[0]) =>
         runtime.root.send(message),
@@ -206,11 +208,13 @@ describe('an Actor reading a Query', () => {
         yield* wait(100);
         expect(app.weather().value).toEqual(lisbon(30, { at: 250 }));
         expect(app.drains.flat()).toContain('Saved');
-        const temps = History.entries(app.history()).flatMap((entry) =>
-          'data' in entry
-            ? [(entry.data.value as { value: { temp: number } }).value.temp]
-            : [],
-        );
+        const temps = app
+          .log()
+          .flatMap((entry) =>
+            'data' in entry
+              ? [(entry.data.value as { value: { temp: number } }).value.temp]
+              : [],
+          );
         expect(temps).toEqual([20, 30, 30, 30]);
       }),
     ));
@@ -231,7 +235,7 @@ describe('an Actor reading a Query', () => {
       }),
     ));
 
-  it('replays its History to the same values, without running the Query', () =>
+  it('replays its log to the same values, without running the Query', () =>
     cached(
       Effect.gen(function* () {
         const { api, ForecastLive } = forecast();
@@ -242,20 +246,19 @@ describe('an Actor reading a Query', () => {
         app.send({ _tag: 'Fix', temp: 1 });
         yield* wait(0);
         const asked = api.asked.length;
-        const history = app.history();
-        expect(History.entries(history).map(tagOf)).toEqual([
+        const log = app.log();
+        expect(log.map(tagOf)).toEqual([
           'data weather',
           'Picked',
           'data weather',
           'Fix',
           'data weather',
         ]);
-        expect(History.snapshot(ForecastLive, history)).toEqual(
+        expect(Snapshot.replay(ForecastLive, app.start, log)).toEqual(
           app.runtime.snapshot,
         );
-        const [, picked] = History.entries(history);
         const before = Runtime.make(ForecastLive, {
-          snapshot: History.snapshot(ForecastLive, history, picked!.id),
+          snapshot: Snapshot.replay(ForecastLive, app.start, log.slice(0, 2)),
           running: false,
           layer: Layer.succeed(QueryCache, yield* QueryCache),
         });

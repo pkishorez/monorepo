@@ -22,9 +22,9 @@ import capabilities, {
   headings as capabilitiesHeadings,
 } from './core/capabilities/capabilities.mdx';
 import view, { headings as viewHeadings } from './react/view/view.mdx';
-import history, {
-  headings as historyHeadings,
-} from './core/history/history.mdx';
+import snapshots, {
+  headings as snapshotsHeadings,
+} from './core/snapshots/snapshots.mdx';
 import outsideData, {
   headings as outsideDataHeadings,
 } from './core/outside-data/outside-data.mdx';
@@ -85,7 +85,7 @@ export const KABUKI: Record<Slug, Page> = {
   children: page(children, childrenHeadings),
   props: page(props, propsHeadings),
   capabilities: page(capabilities, capabilitiesHeadings),
-  history: page(history, historyHeadings),
+  snapshots: page(snapshots, snapshotsHeadings),
   'outside-data': page(outsideData, outsideDataHeadings),
   operations: page(operations, operationsHeadings),
   view: page(view, viewHeadings),

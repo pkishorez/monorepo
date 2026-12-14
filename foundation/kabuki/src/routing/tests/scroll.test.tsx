@@ -4,6 +4,7 @@ import type { Root as ReactRoot } from 'react-dom/client';
 import { Effect, Layer, Schema } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { View } from '../../react/index.ts';
+import type { AppRuntime } from '../../react/index.ts';
 import { registry } from '../../react/registry.ts';
 import { Page, Router } from '../public.ts';
 import { Loading } from '../page/index.ts';
@@ -195,12 +196,7 @@ let host: HTMLDivElement;
 let root: ReactRoot | undefined;
 let count = 0;
 let options: ScrollRestorationOptions<AnyRoute> = {};
-let runtime:
-  | {
-      readonly seek: (step: number | null) => void;
-      readonly toHead: () => void;
-    }
-  | undefined;
+let runtime: AppRuntime | undefined;
 
 const load = async () => {
   await act(async () => root?.unmount());
@@ -222,8 +218,7 @@ const load = async () => {
     name: `scroll-${count++}`,
   });
   const Probe = () => {
-    const drawn = Drawn.useRuntime();
-    runtime = { seek: drawn.seek, toHead: drawn.toHead };
+    runtime = Drawn.useRuntime() as AppRuntime;
     return null;
   };
   root = createRoot(host);
@@ -507,11 +502,12 @@ describe('a reload', () => {
 describe('Time Travel', () => {
   it('never moves the window to a past Step', async () => {
     await open('/settings');
+    const onSettings = runtime!.runtime!.snapshot;
     await scroll(window, 300);
     await click('inbox');
     expect(scrollY).toBe(0);
 
-    await act(async () => runtime!.seek(1));
+    await act(async () => runtime!.seek(onSettings));
     await settle();
     expect(host.textContent).toContain('settings');
     expect(scrollY).toBe(0);

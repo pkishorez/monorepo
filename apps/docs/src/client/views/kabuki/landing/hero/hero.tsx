@@ -2,9 +2,15 @@ import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import { View } from '@kestack/kabuki/react';
-import { History, Snapshot } from '@kestack/kabuki';
+import { Snapshot } from '@kestack/kabuki';
 import type { Instance } from '@kestack/kabuki/types';
 import { CheckIcon, PlusIcon } from 'lucide-react';
+import {
+  lineOf,
+  showStep,
+  stepOf,
+  useRecorder,
+} from '../../../shared/index.ts';
 import { FILTERS, ROWS, TodoLive, TodosLive } from './todos.ts';
 
 const ROW = 'h-12';
@@ -190,7 +196,7 @@ function Actors({
       <ul style={ruled}>
         {todos.map((todo) => (
           <Fold
-            key={todo.address}
+            key={todo.path}
             shown={showing(root, todo)}
             filter={root.state._tag}
           >
@@ -262,7 +268,7 @@ function Timeline({
         />
         <input
           type="range"
-          aria-label="Step through the app's History"
+          aria-label="Step through the app's Messages"
           aria-valuetext={label}
           min={0}
           max={count}
@@ -283,28 +289,21 @@ function Timeline({
 }
 
 export function Hero() {
-  const { runtime, history, seeking, seek, toHead } = App.useRuntime();
-  const branch = runtime === null ? [] : History.entries(history);
-  const at =
-    seeking === null
-      ? branch.length
-      : seeking.entry === null
-        ? 0
-        : branch.findIndex((entry) => entry.id === seeking.entry) + 1;
-  const showStep = (step: number) =>
-    step === branch.length
-      ? toHead()
-      : seek(step === 0 ? null : branch[step - 1]!.id);
-  const drawn = (seeking ?? runtime)?.snapshot.root ?? INIT.root;
+  const app = App.useRuntime();
+  const { runtime, seeking } = app;
+  useRecorder(app);
+  const line = lineOf(app);
+  const at = stepOf(app);
+  const drawn = (seeking ?? runtime?.snapshot)?.root ?? INIT.root;
   const held = drawn.children['todos'];
   const todos = held !== undefined && Snapshot.isMany(held) ? held : [];
-  const landed = at === 0 ? undefined : branch[at - 1];
+  const landed = at === 0 ? undefined : line[at - 1]?.entry;
   const band =
-    landed?.to === drawn.address
+    landed?.to === drawn.path
       ? 0
       : todos
           .filter((todo) => showing(drawn, todo))
-          .findIndex((todo) => todo.address === landed?.to) + 1 || undefined;
+          .findIndex((todo) => todo.path === landed?.to) + 1 || undefined;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -325,7 +324,7 @@ export function Hero() {
           <Actors root={drawn} todos={todos} />
         </div>
         <Timeline
-          count={branch.length}
+          count={line.length}
           at={at}
           label={
             landed === undefined
@@ -335,8 +334,8 @@ export function Hero() {
                 : landed.data.name
           }
           atHead={seeking === null}
-          onStep={showStep}
-          onHead={toHead}
+          onStep={(step) => showStep(app, step)}
+          onHead={() => showStep(app, line.length)}
         />
       </div>
     </MotionConfig>

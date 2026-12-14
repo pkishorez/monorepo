@@ -17,15 +17,14 @@ export const DiceApp = View.app(DiceView, {
 ```
 
 Render `<DiceApp />` and the app runs. The first mount makes its
-**Runtime**, one for the app, running from the start. The App keeps a
-**History** beside it: every entry the Runtime plays. When the last mount
-goes, the Runtime is let go, and the History is kept.
+**Runtime**, one for the app, running from the start. When the last mount
+goes, the Runtime is let go, and its Snapshot is kept.
 
-`name` is where the History is kept when that happens. It's the root
+`name` is where the Snapshot is kept when that happens. It's the root
 Actor's name unless you say otherwise. Mount an App of that name again,
 say after a hot reload, and it carries on where it was. Give two Apps
 their own names when they share a root Actor and must not share a
-History.
+Snapshot.
 
 ## The Layer covers what the tree Requires
 
@@ -55,11 +54,11 @@ corner of a page you already have. There's no provider to wrap it in.
 You can even mount it twice. Both mounts draw the same app, from the same
 Runtime.
 
-<Picture caption="The first mount makes the Runtime and the second shares it. One Rolled Message lands in one History, and both mounts draw it. When the last mount goes, the History stays, and the next mount carries on from it.">
+<Picture caption="The first mount makes the Runtime and the second shares it. One Rolled Message lands in one Runtime, and both mounts draw it. When the last mount goes, its Snapshot stays, and the next mount carries on from it.">
   <MountsPicture />
 </Picture>
 
-While a long History is replayed for the first drawing, the App draws its
+While a lazy View loads for the first drawing, the App draws its
 `fallback`, as `<DiceApp fallback={<Spinner />} />`.
 
 ## Reading the Runtime
@@ -68,38 +67,31 @@ While a long History is replayed for the first drawing, the App draws its
 on the page, inside the app or not.
 
 ```tsx
-const { runtime, history, seeking, seek, toHead, fork, stop, start } =
+const { runtime, seeking, seek, toHead, fork, stop, start, startOver } =
   DiceApp.useRuntime();
 ```
 
-- `runtime` is the app's [Runtime](/kabuki/history): its `snapshot`, its
+- `runtime` is the app's [Runtime](/kabuki/snapshots): its `snapshot`, its
   `root` Instance, and whether it is `running`. It's `null` until the App
-  first mounts, and then always the same one: a Fork hands it another
-  Snapshot to follow, it never replaces it.
-- `history` is the app's History: a starting Snapshot, plus every entry
-  the Runtime played after it. It keeps the last 100 entries unless you
-  say. `window` is how many it keeps, and `keep(window)` changes that,
-  `null` for every one.
-- `seek(entry)` draws the app at a Step: right after that entry, or the
-  History's start for `null`. That's a **Seek**. `seeking` is the Step
-  drawn, `{ entry, at, snapshot }`, and `toHead()` goes back to drawing
-  the Head.
+  first mounts, and then always the same one: a Fork restores it to
+  another Snapshot, it never replaces it.
+- `seek(snapshot)` draws the app at a Snapshot instead of the Runtime.
+  That's a **Seek**. `seeking` is the Snapshot drawn, or `null`, and
+  `toHead()` goes back to drawing the Runtime.
 - `stop()` stops every Worker and Command, and the app takes no Message:
   a click sends nothing until `start()`, which runs again from where it
   stopped without running any past Command.
-- `fork(entry)` moves the History's Head back to an earlier entry, and the
-  Runtime follows the Snapshot there. The next Message grows a new Branch.
-- `startOver()` starts the app over from init, with a new History. Use it
-  for a reload button: `fork(null)` goes to the History's start, which is
-  init only until the History folds its oldest entries away.
+- `fork(snapshot)` restores the Runtime to that Snapshot, and draws it
+  again. The app carries on from there.
+- `startOver()` starts the app over from init. Use it for a reload
+  button.
 
-Which entry to Seek next comes from the History:
-`History.entry(history, id).parent` is the one before,
-`History.children(history, id)` the ones after, and
-`History.tips(history)` the end of every Branch. The devtools
-on this site are built on just that.
+The App keeps no record of the past. Where the Snapshots to Seek come
+from is up to you: a log you keep from `runtime.subscribe` and play with
+`Snapshot.replay`, or the Devtools' Recorder, which does that for you.
+The timeline on this site is built on just that.
 
-A past Step is drawn read only. Every View draws the app as it was, and a
+A past Snapshot is drawn read only. Every View draws the app as it was, and a
 Message sent from there is dropped. The Runtime stays where it is
 underneath.
 
@@ -109,7 +101,7 @@ at the past. `useLive` tells it whether the app is drawn as it is now:
 
 ```tsx
 const live = useLive();
-// Scroll to the newest row, but only while the Head is drawn.
+// Scroll to the newest row, but only while the running app is drawn.
 useEffect(() => {
   if (live) newest.current?.scrollIntoView();
 }, [live, model.rows.length]);
@@ -120,7 +112,7 @@ useEffect(() => {
 The bar under the dice isn't part of the app. It's a component beside it
 that reads `useRuntime`.
 
-<Live app={DiceWindow} caption="Press Roll, then Stop: the dice freeze, because stopping the app stops its Worker, and Hold does nothing. Start, and it rolls on. Open Devtools and pick an earlier Step: the bar shows which, and the app is read only.">
+<Live app={DiceWindow} caption="Press Roll, then Stop: the dice freeze, because stopping the app stops its Worker, and Hold does nothing. Start, and it rolls on. Open Devtools and pick an earlier Step: the bar shows the rolls there, and the app is read only.">
 
 ```ts file=./components/dice.ts
 
@@ -134,22 +126,22 @@ that reads `useRuntime`.
 
 ## Drawing it before it runs
 
-The App can be drawn before any Runtime exists. Give it a History saved
-before, and it's drawn at that History's Head:
+The App can be drawn before any Runtime exists. Give it a Snapshot saved
+before, and it's drawn as it was:
 
 ```tsx
-// Kept earlier, from the running app: `history` is the one useRuntime gives.
-const saved = History.save(DiceLive, history);
+// Kept earlier, from the running app.
+const saved = Snapshot.save(DiceLive, runtime.snapshot);
 
-// Drawn later, anywhere: at the saved Head.
+// Drawn later, anywhere: as it was saved.
 <DiceApp saved={saved} />;
 ```
 
-`History.save` gives plain JSON, so you can keep it anywhere. Until there
+`Snapshot.save` gives plain JSON, so you can keep it anywhere. Until there
 is a Runtime, a Message sent is dropped. Once the App mounts in a browser,
-it makes the Runtime from the Snapshot at the Head, and carries on.
+it makes the Runtime from that Snapshot, and carries on.
 
-That's how a server draws your app: no Runtime, just a History, drawn to
+That's how a server draws your app: no Runtime, just a Snapshot, drawn to
 HTML that the browser carries on from. [Serving](/kabuki/serving) shows
 the whole trip.
 
@@ -165,12 +157,15 @@ const runtime = Runtime.make(DiceLive, { layer: RandomLive });
 // The running app: a click is sent to the Runtime.
 <Kabuki of={runtime} view={DiceView} />;
 
-// A Snapshot, right after entry 3: drawn as it is, and a click does nothing.
-<Kabuki of={History.snapshot(DiceLive, history, 3)} view={DiceView} />;
+// A Snapshot, right after the first three entries: drawn as it is, and a click does nothing.
+<Kabuki
+  of={Snapshot.replay(DiceLive, start, log.slice(0, 3))}
+  view={DiceView}
+/>;
 ```
 
-A Runtime keeps no History. To draw its past, keep one beside it, as the
-[History](/kabuki/history) page shows. A stopped Runtime is drawn as it
+A Runtime keeps no record of its past. To draw it, keep a log beside it,
+as the [Snapshots](/kabuki/snapshots) page shows. A stopped Runtime is drawn as it
 is, and a click does nothing there either.
 
 The Runtime is yours, so you let it go when you're done:

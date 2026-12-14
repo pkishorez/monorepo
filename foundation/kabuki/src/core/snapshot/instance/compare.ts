@@ -1,6 +1,6 @@
 import { Equal } from 'effect';
 import type { ActorDefinition, DataEntry, Tagged } from '../../actor/index.ts';
-import type { Address } from './address/index.ts';
+import type { Path } from './path/index.ts';
 import { heldOf } from './data.ts';
 import type { Instance } from './instance.ts';
 import { isMany } from './walk.ts';
@@ -17,7 +17,7 @@ type Entry = DataEntry<unknown, unknown>;
 
 /** An Instance as a Change shows it whole: its data, and the Workers that data asks for. */
 export interface Whole {
-  readonly address: Address;
+  readonly path: Path;
   /** Its Actor's name. */
   readonly actor: string;
   /** Its key, if it is held under one. */
@@ -31,7 +31,7 @@ export interface Whole {
 }
 
 /**
- * What changed at one Address between two Snapshots.
+ * What changed at one Path between two Snapshots.
  *
  * Plain data: every value as the Snapshots hold it.
  */
@@ -40,7 +40,7 @@ export type Change =
   | ({ readonly _tag: 'Removed' } & Whole)
   | {
       readonly _tag: 'Changed';
-      readonly address: Address;
+      readonly path: Path;
       readonly actor: string;
       readonly key?: string;
       /** Its State, when it differs; `transition` when its tag does. */
@@ -82,9 +82,9 @@ const compare = (
   for (const [slot, held] of Object.entries(before.children)) {
     const now = after.children[slot];
     if (now === held) continue;
-    const kept = addresses(now);
+    const kept = paths(now);
     for (const child of listOf(held))
-      if (!kept.has(child.address))
+      if (!kept.has(child.path))
         whole('Removed', childOf(definition, before, slot), child, out);
   }
   for (const [slot, held] of Object.entries(after.children)) {
@@ -92,10 +92,10 @@ const compare = (
     if (was === held) continue;
     const child = childOf(definition, after, slot);
     const earlier = new Map(
-      listOf(was).map((instance) => [instance.address, instance]),
+      listOf(was).map((instance) => [instance.path, instance]),
     );
     for (const instance of listOf(held)) {
-      const match = earlier.get(instance.address);
+      const match = earlier.get(instance.path);
       if (match) compare(child, match, instance, out);
       else whole('Added', child, instance, out);
     }
@@ -177,8 +177,8 @@ const whole = (
   }
 };
 
-const placeOf = ({ address, actor, key }: Instance) => ({
-  address,
+const placeOf = ({ path, actor, key }: Instance) => ({
+  path,
   actor,
   ...(key === undefined ? {} : { key }),
 });
@@ -218,6 +218,6 @@ const listOf = (
 ): ReadonlyArray<Instance> =>
   held === undefined ? [] : isMany(held) ? held : [held];
 
-const addresses = (
+const paths = (
   held: Instance | ReadonlyArray<Instance> | undefined,
-): ReadonlySet<string> => new Set(listOf(held).map(({ address }) => address));
+): ReadonlySet<string> => new Set(listOf(held).map(({ path }) => path));

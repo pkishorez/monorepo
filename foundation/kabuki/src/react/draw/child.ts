@@ -1,7 +1,6 @@
-import { use, useRef, useSyncExternalStore } from 'react';
-import { AppContext } from './view.tsx';
-import type { Address } from '../../core/index.ts';
-import type { Drawable, DrawnApp, Handle, ViewProps } from './view.tsx';
+import { useRef, useSyncExternalStore } from 'react';
+import { drawnOf } from './view.tsx';
+import type { Drawable, Handle, Held, ViewProps } from './view.tsx';
 
 /**
  * What a parent View can read of one Child: what the Child's own View draws
@@ -20,32 +19,22 @@ type Read = Omit<Drawable, 'children' | 'send'>;
 
 const reads = new WeakMap<Drawable, Read>();
 
-const readOf = (drawn: Drawable | undefined): Read | undefined => {
-  if (!drawn) return undefined;
+const readOf = (drawn: Drawable): Read => {
   let read = reads.get(drawn);
   if (!read) {
-    const { _tag, address, model, state, props, data } = drawn;
+    const { _tag, path, model, state, props, data } = drawn;
     reads.set(
       drawn,
-      (read = { _tag, address, model, state, props, data } as Read),
+      (read = { _tag, path, model, state, props, data } as Read),
     );
   }
   return read;
 };
 
-const useDrawn = (hook: string): DrawnApp => {
-  const drawn = use(AppContext);
-  if (!drawn)
-    throw new Error(`[@kestack/kabuki] ${hook} is used outside its app`);
-  return drawn;
-};
-
-const parentGone = (
-  read: (address: Address<any>) => Drawable | undefined,
-  child: Address<any>,
-) => {
-  const at = child.lastIndexOf('/');
-  return at > 0 && read(child.slice(0, at) as Address) === undefined;
+const childOf = (handle: Handle<unknown>): Read | undefined => {
+  const held = handle as unknown as Held;
+  if (held.stopped && !held.parent?.stopped) return undefined;
+  return readOf(drawnOf(held));
 };
 
 const usePicked = (select: ((child: never) => unknown) | undefined) => {
@@ -63,68 +52,65 @@ const usePicked = (select: ((child: never) => unknown) | undefined) => {
   };
 };
 
-const useSubscribeAt = (
-  drawn: DrawnApp,
-  handles: ReadonlyArray<Handle<unknown>>,
-) => {
+type Subscribe = (listener: () => void) => () => void;
+
+const none: Subscribe = () => () => {};
+
+const useSubscribe = (handles: ReadonlyArray<Handle<unknown>>): Subscribe => {
   const memo = useRef<{
-    drawn: DrawnApp;
     handles: ReadonlyArray<Handle<unknown>>;
-    subscribe: DrawnApp['subscribe'];
+    subscribe: Subscribe;
   }>(undefined);
   const was = memo.current;
   if (
-    was?.drawn === drawn &&
+    was &&
     was.handles.length === handles.length &&
-    handles.every((handle, at) => handle.address === was.handles[at]!.address)
+    handles.every((handle, at) => handle === was.handles[at])
   )
     return was.subscribe;
-  const subscribe: DrawnApp['subscribe'] = (listener) => {
+  const subscribe: Subscribe = (listener) => {
     const leave = handles.map((handle) =>
-      drawn.subscribeAt(handle.address)(listener),
+      (handle as unknown as Held).subscribe(listener),
     );
     return () => {
       for (const one of leave) one();
     };
   };
-  memo.current = { drawn, handles, subscribe };
+  memo.current = { handles, subscribe };
   return subscribe;
 };
 
 interface UseChild {
-  <A>(handle: Handle<A>): ChildData<A> | undefined;
-  <A, S>(handle: Handle<A>, select: (child: ChildData<A>) => S): S | undefined;
+  <A>(handle: Handle<A> | undefined): ChildData<A> | undefined;
+  <A, S>(
+    handle: Handle<A> | undefined,
+    select: (child: ChildData<A>) => S,
+  ): S | undefined;
 }
 
 /**
  * Reads one fixed Child from its parent's View: its Model, State, Props and
- * data, at the Step drawn; `undefined` once the Child has stopped, unless its
+ * data; `undefined` when there is none or once it has stopped, unless its
  * parent stopped too, while its View is still drawn: then as last read.
  *
  * The component re-renders when they change, or, given a selector, only when
  * what it picks changes. For drawing only: what a parent must act on, it owns.
  */
 export const useChild: UseChild = (
-  handle: Handle<unknown>,
+  handle: Handle<unknown> | undefined,
   select?: (child: never) => unknown,
 ) => {
-  const drawn = useDrawn('useChild');
   const pick = usePicked(select);
   const last = useRef<unknown>(undefined);
-  const from =
-    (read: (address: Address<any>) => Drawable | undefined) => () => {
-      const child = readOf(read(handle.address));
-      if (child === undefined && parentGone(read, handle.address))
-        return last.current;
-      const next = child && pick(child);
-      return Object.is(next, last.current)
-        ? last.current
-        : (last.current = next);
-    };
+  const read = () => {
+    const child = handle && childOf(handle);
+    const next = child && pick(child);
+    return Object.is(next, last.current) ? last.current : (last.current = next);
+  };
   return useSyncExternalStore(
-    drawn.subscribeAt(handle.address),
-    from(drawn.instance),
-    from(drawn.served),
+    handle ? (handle as unknown as Held).subscribe : none,
+    read,
+    read,
   ) as never;
 };
 
@@ -149,29 +135,20 @@ export const useChildren: UseChildren = (
   handles: ReadonlyArray<Handle<unknown>>,
   select?: (child: never) => unknown,
 ) => {
-  const drawn = useDrawn('useChildren');
   const pick = usePicked(select);
   const last = useRef<ReadonlyArray<unknown>>([]);
-  const from =
-    (read: (address: Address<any>) => Drawable | undefined) => () => {
-      const was = last.current;
-      let missing = false;
-      const next = handles.flatMap((handle) => {
-        const child = readOf(read(handle.address));
-        if (!child) missing = true;
-        return child ? [pick(child)] : [];
-      });
-      if (missing && parentGone(read, handles[0]!.address)) return was;
-      if (
-        next.length === was.length &&
-        next.every((value, index) => Object.is(value, was[index]))
-      )
-        return was;
-      return (last.current = next);
-    };
-  return useSyncExternalStore(
-    useSubscribeAt(drawn, handles),
-    from(drawn.instance),
-    from(drawn.served),
-  ) as never;
+  const read = () => {
+    const was = last.current;
+    const next = handles.flatMap((handle) => {
+      const child = childOf(handle);
+      return child ? [pick(child)] : [];
+    });
+    if (
+      next.length === was.length &&
+      next.every((value, index) => Object.is(value, was[index]))
+    )
+      return was;
+    return (last.current = next);
+  };
+  return useSyncExternalStore(useSubscribe(handles), read, read) as never;
 };

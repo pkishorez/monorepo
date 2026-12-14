@@ -1,7 +1,6 @@
 import { Effect, Queue, Stream } from 'effect';
-import { History } from '@kestack/kabuki';
 import type { Runtime } from '@kestack/kabuki';
-import type { AnyActor, HistoryEntry } from '@kestack/kabuki/types';
+import type { AnyActor } from '@kestack/kabuki/types';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
 import type {
   Cursor,
@@ -10,73 +9,46 @@ import type {
   Now,
   Told,
 } from '../../../server/rpc/session/contract/index.ts';
-import { payloadOf, tagOf } from './encode.ts';
+import { tagOf } from './encode.ts';
 import { playedOf } from './played.ts';
+import { recorderOf } from './recorder/index.ts';
+import type { Recorded, Recorder } from './recorder/index.ts';
 
 const pageOf = () => globalThis.location?.href ?? '';
 
-const sent = new WeakMap<HistoryEntry, Entry>();
+const sent = new WeakMap<Recorded, Omit<Entry, 'parent'>>();
 
 const entryOf = (
   actor: AnyActor,
-  history: History,
-  entry: HistoryEntry,
+  recorder: Recorder,
+  recorded: Recorded,
+  parent: number | null,
 ): Entry => {
-  const kept = sent.get(entry);
-  if (kept) return kept;
-  const { outcome, changes } = playedOf(actor, history, entry);
-  const made: Entry = {
-    id: entry.id,
-    parent: entry.parent,
-    to: entry.to,
-    tag: tagOf(entry),
-    from: entry.from,
-    at: entry.at,
-    outcome,
-    changed: changes.length > 0,
-  };
-  sent.set(entry, made);
-  return made;
+  let made = sent.get(recorded);
+  if (!made) {
+    const { entry, id } = recorded;
+    const { outcome, changes } = playedOf(actor, recorder, recorded);
+    made = {
+      id,
+      to: entry.to,
+      tag: tagOf(entry),
+      from: entry.from,
+      at: entry.at,
+      outcome,
+      changed: changes.length > 0,
+    };
+    sent.set(recorded, made);
+  }
+  return { ...made, parent };
 };
 
-interface Lineage {
-  readonly epoch: string;
-  readonly seen: History;
-  readonly newest: number | null;
-}
+const bases = new WeakMap<Recorder, string>();
 
-const lineages = new WeakMap<AppRuntime, Lineage>();
-
-const epochOf = () => Math.random().toString(36).slice(2, 10);
-
-const newestOf = (
-  entries: ReadonlyArray<HistoryEntry>,
-  from: number | null,
-): number | null =>
-  entries.reduce<number | null>(
-    (newest, { id }) => (newest === null || id > newest ? id : newest),
-    from,
-  );
-
-const grows = (lineage: Lineage, entries: ReadonlyArray<HistoryEntry>) =>
-  entries.every(
-    (entry) =>
-      lineage.newest === null ||
-      entry.id > lineage.newest ||
-      payloadOf(History.entry(lineage.seen, entry.id)) === payloadOf(entry),
-  );
-
-const lineageOf = (app: AppRuntime): Lineage => {
-  const { history } = app;
-  const known = lineages.get(app);
-  if (known?.seen === history) return known;
-  const entries = History.all(history);
-  const lineage: Lineage =
-    known && grows(known, entries)
-      ? { ...known, seen: history, newest: newestOf(entries, known.newest) }
-      : { epoch: epochOf(), seen: history, newest: newestOf(entries, null) };
-  lineages.set(app, lineage);
-  return lineage;
+const epochOf = (recorder: Recorder) => {
+  let base = bases.get(recorder);
+  if (base === undefined)
+    bases.set(recorder, (base = Math.random().toString(36).slice(2, 10)));
+  return `${base}.${recorder.line}`;
 };
 
 const failureOf = (app: AppRuntime) => {
@@ -86,16 +58,21 @@ const failureOf = (app: AppRuntime) => {
   return `${failure.what}: ${error instanceof Error ? error.message : String(error)}`;
 };
 
-const nowOf = (app: AppRuntime, runtime: Runtime, revision: number): Now => ({
-  head: app.history.head,
-  previewing: app.seeking ? (app.seeking.entry ?? 'start') : null,
+const nowOf = (
+  app: AppRuntime,
+  recorder: Recorder,
+  runtime: Runtime,
+  revision: number,
+): Now => ({
+  head: recorder.head,
+  previewing: app.seeking ? (recorder.seeking ?? 'start') : null,
   running: runtime.running,
   failure: failureOf(app),
   url: pageOf(),
   revision,
 });
 
-const changes = (app: AppRuntime) =>
+const changes = (recorder: Recorder) =>
   Stream.callback<void>(
     (queue) =>
       Effect.acquireRelease(
@@ -114,7 +91,7 @@ const changes = (app: AppRuntime) =>
           };
           tell();
           globalThis.addEventListener?.('popstate', moved);
-          const unsubscribe = app.subscribe(changed);
+          const unsubscribe = recorder.subscribe(changed);
           return () => {
             unsubscribe();
             globalThis.removeEventListener?.('popstate', moved);
@@ -130,25 +107,36 @@ export const historyOf = (
   { from }: HistoryAsked,
 ): Stream.Stream<Told> =>
   Stream.suspend(() => {
+    const recorder = recorderOf(app);
     let revision = 0;
     let cursor: Cursor | undefined = from;
     const batchOf = (): Told | undefined => {
-      const { runtime, history } = app;
+      const { runtime } = app;
       if (!runtime) return undefined;
-      const { epoch } = lineageOf(app);
+      const epoch = epochOf(recorder);
       const after = cursor?.epoch === epoch ? cursor.after : null;
-      const fresh = History.all(history).filter(
-        ({ id }) => after === null || id > after,
+      const kept = recorder.entries;
+      const entries = kept.flatMap((recorded, index) =>
+        after === null || recorded.id > after
+          ? [
+              entryOf(
+                runtime.actor,
+                recorder,
+                recorded,
+                kept[index - 1]?.id ?? null,
+              ),
+            ]
+          : [],
       );
-      cursor = { epoch, after: newestOf(fresh, after) };
+      cursor = { epoch, after: entries.at(-1)?.id ?? after };
       return {
-        now: nowOf(app, runtime, revision++),
+        now: nowOf(app, recorder, runtime, revision++),
         epoch,
-        entries: fresh.map((entry) => entryOf(runtime.actor, history, entry)),
-        roots: History.children(history, null).map(({ id }) => id),
+        entries,
+        roots: kept.length === 0 ? [] : [kept[0]!.id],
       };
     };
-    return changes(app).pipe(
+    return changes(recorder).pipe(
       Stream.map(batchOf),
       Stream.filter((batch): batch is Told => batch !== undefined),
     );

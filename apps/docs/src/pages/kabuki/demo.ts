@@ -28,7 +28,7 @@ export const StageDemo = Page.define({
   metadata: about(
     '/kabuki/demos/stage',
     'Stage · kabuki',
-    'A kabuki demo staged to be watched: the app over its tree of Actors, and its History.',
+    'A kabuki demo staged to be watched: the app over its tree of Actors, and its Timeline.',
   ),
 });
 

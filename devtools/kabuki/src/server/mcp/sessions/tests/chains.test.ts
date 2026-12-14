@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Entry } from '../../../rpc/session/contract/index.ts';
 import { chainsOf } from '../real/chains.ts';
 import { changesOf } from '../real/details.ts';
-import { type Held, branchOf, heldWith, lineThrough } from '../real/held.ts';
+import { type Held, heldWith, lineOf, lineThrough } from '../real/held.ts';
 import { nameOf } from '../real/names.ts';
 import { chainOf, stepOf } from '../real/step.ts';
 import { timelineOf } from '../real/timeline.ts';
@@ -174,12 +174,9 @@ describe('the History held for a Kabuki Session', () => {
     expect([...again.entries.keys()]).toEqual([11, 12, 13, 14, 15]);
   });
 
-  it('reads the Branch back from the head, and the line through any entry, Emits after it included', () => {
-    const held: Held = heldWith(undefined, {
-      ...batch(line),
-      now: { ...now, head: 6 },
-    });
-    expect(ids(branchOf(held))).toEqual([1, 2, 3, 4, 5, 6]);
+  it('reads the line in order, and the line through any entry, Emits after it included', () => {
+    const held: Held = heldWith(undefined, batch(line));
+    expect(ids(lineOf(held))).toEqual(ids(line));
     expect(ids(lineThrough(held, 2))).toEqual([1, 2, 3]);
     expect(lineThrough(held, 99)).toEqual([]);
   });

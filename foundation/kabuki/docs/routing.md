@@ -586,14 +586,16 @@ whose Layer holds an Adapter owns the URL. A server then sets each page's
 what its Loader came to, which `Start.app` does: see
 [start.md](start.md#one-request).
 
-Time Travel draws a Step, where nothing runs, so the URL stays where the
-Head is: a past Step is a drawing, and the Runtime stays where it is
-underneath. Nothing fetches either: each page's `data.loader` is set by
-its Data entries, so a past Step shows the answer it had then, and Replay
-runs no Query. A Fork runs no Command, so no move is written or gone again:
-the Worker that hears the URL starts again with the Router's data, and puts
-the browser on the Fork's entry, going Back or Forward to it if the browser
-kept it, else replacing the one shown. Each page's read starts again too,
+Time Travel, in DevTools, draws a past Snapshot through a Runtime in
+`mode: 'snapshot'`, where nothing runs, so the URL stays where the app is:
+a past Snapshot is a drawing, and the Runtime stays where it is underneath.
+Nothing fetches either: each page's `data.loader` is set by its Data
+entries, so a past Snapshot shows the answer it had then, and Replay runs
+no Query. A Fork restores the Runtime to a Snapshot and runs no Command, so
+no move is written or gone again: the Worker that hears the URL starts
+again with the Router's data, and puts the browser on the Fork's entry,
+going Back or Forward to it if the browser kept it, else replacing the one
+shown. Each page's read starts again too,
 and finds its answer in the Query cache, or loads it.
 
 ## Scroll

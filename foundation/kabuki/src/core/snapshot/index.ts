@@ -1,19 +1,25 @@
-export { Snapshot } from './snapshot.ts';
-export { Address } from './instance/address/index.ts';
 export {
-  actorAt,
+  Path,
   actorFor,
   argsFor,
   canonical,
+  changesOf,
+  create,
+  createChild,
+  encodedOf,
+  heldFrom,
   heldOf,
   instanceAt,
   isMany,
   keyFor,
+  keysOf,
   pathTo,
   wanted,
+  within,
+  workersOf,
 } from './instance/index.ts';
-export { next } from './next.ts';
-export { tryMessage } from './try.ts';
+export { initial } from './init.ts';
+export { fits, load, save } from './saved.ts';
 
 export type { SavedSnapshot } from './saved.ts';
 export type {
@@ -21,8 +27,8 @@ export type {
   Change,
   Instance,
   Kept,
+  Snapshot,
   WantedWorker,
   Whole,
 } from './instance/index.ts';
 export type { DataSetEntry, Entry, From, MessageEntry } from './entry.ts';
-export type { Asked, Tried } from './try.ts';

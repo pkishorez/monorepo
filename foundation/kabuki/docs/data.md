@@ -86,7 +86,7 @@ Everything that reads what an Instance holds reads `data` beside `model`,
 | What happens                            | The read                                     | The entry                                    |
 | --------------------------------------- | -------------------------------------------- | -------------------------------------------- |
 | the Instance starts                     | starts for its key                           | `initial`                                    |
-| `set(value)`                            | goes on, or finishes                         | `ready`: one Data entry in the History       |
+| `set(value)`                            | goes on, or finishes                         | `ready`: one Data entry in the log           |
 | `set` of the value kept for the key     | goes on                                      | as it was: no entry                          |
 | an Update that leaves the key           | left alone                                   | as it was                                    |
 | an Update that changes the key          | closed; one starts for the new key           | `changing`, in the Snapshot that Update gave |
@@ -109,9 +109,9 @@ browser. A value already kept for that key stays `ready` meanwhile, and
 a read that sets the same value again adds nothing, so a restart shows
 nothing new until something differs.
 
-## The History and Time Travel
+## Replay and Time Travel
 
-What `set` gives is a Data entry, not a Message: the Address it is for, the
+What `set` gives is a Data entry, not a Message: the Path it is for, the
 entry's name, the key and the value, its Source the read, and its Time.
 Playing it keeps the value and the key and runs no Update, so it Emits
 nothing and is a Chain of its own. Replay and Seek give every value from
@@ -119,9 +119,8 @@ the Data entries and run no read, so a past Step shows what the app read
 then. A Change lists each entry whose status or value differs, before and
 after.
 
-Saved, a value is its Schema's encoded side, in the History and in a
-Snapshot alike. A History or Snapshot saved before Instances kept data is
-refused.
+Saved, a value is its Schema's encoded side, in a log entry and in a
+Snapshot alike. A Snapshot saved before Instances kept data is refused.
 
 ## On a server
 

@@ -14,7 +14,7 @@ import {
 import type { InspectorShape } from '../logic/shared/index.ts';
 import { Aside } from './aside.tsx';
 import { Board } from './board.tsx';
-import { Beside, Fork, Settings, Ways } from './controls.tsx';
+import { Beside, Fork, Settings } from './controls.tsx';
 import { Timeline } from './timeline.tsx';
 
 type BodyProps = ViewPropsOf<typeof InspectorShape> & {
@@ -101,10 +101,6 @@ export function Body(self: BodyProps) {
                     onOpen={() => send({ _tag: 'Drawn', open: true })}
                   />
                 )}
-                <Ways
-                  next={timeline.next}
-                  onPick={(id) => send({ _tag: 'Branched', id })}
-                />
                 {timeline.at !== null && (
                   <Fork onFork={() => send({ _tag: 'Forked' })} />
                 )}

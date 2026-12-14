@@ -55,7 +55,7 @@ const saved = (html: string) =>
 beforeEach(() => reset());
 
 describe('a static page', () => {
-  it('is drawn whole, with its Metadata, its files and the saved History', async () => {
+  it('is drawn whole, with its Metadata, its files and the saved Snapshot', async () => {
     const { response, html } = await page('/');
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe(
@@ -75,9 +75,9 @@ describe('a static page', () => {
     );
     expect(html).toContain('<p>home</p>');
     expect(saved(html).saved).toMatchObject({
-      start: { root: { address: started.app.actor.name }, at: 0 },
-      entries: [],
-      head: null,
+      version: 3,
+      root: { path: started.app.actor.name },
+      at: 0,
     });
   });
 
@@ -101,7 +101,7 @@ describe('a static page', () => {
             .flat()
             .map((child) => loaderOf(child, name))
             .find(Boolean);
-    const { root } = saved(html).saved.start;
+    const { root } = saved(html).saved;
     const post = loaderOf(root, 'Post');
     expect(post.key).toBe('{"slug":"hello"}');
     expect(post.value).toMatchObject({

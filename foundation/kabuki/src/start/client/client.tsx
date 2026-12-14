@@ -3,8 +3,8 @@ import type { ComponentType } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { Context, Effect, Layer, Scope } from 'effect';
-import { History, Snapshot } from '../../core/index.ts';
-import type { SavedHistory } from '../../core/index.ts';
+import { Snapshot } from '../../core/index.ts';
+import type { SavedSnapshot } from '../../core/index.ts';
 import { QueryCache } from '../../query/index.ts';
 import type { Served } from '../../routing/index.ts';
 import { View } from '../../react/index.ts';
@@ -28,11 +28,11 @@ import { keptAnswer, loading } from './rpc.ts';
 
 export interface Hydrated {
   readonly root: Root;
-  /** Draw the page again with new code, as after a hot reload: the app carries on from its History. */
+  /** Draw the page again with new code, as after a hot reload: the app carries on from its Snapshot. */
   readonly redraw: (app: StartApp) => void;
 }
 
-type DrawnApp = ComponentType<{ readonly saved?: SavedHistory }>;
+type DrawnApp = ComponentType<{ readonly saved?: SavedSnapshot }>;
 type Runs = { readonly useRuntime: () => AppRuntime };
 type Untyped = (view: unknown, options: object) => unknown;
 
@@ -82,23 +82,20 @@ export const client = async (exported: StartApp): Promise<Hydrated> => {
   const { data } = drawn.page;
   const first = appOf(exported);
   const cache = await queryCacheOf(first.queryCache);
-  const saved = await (async (): Promise<SavedHistory | undefined> => {
+  const saved = await (async (): Promise<SavedSnapshot | undefined> => {
     if (drawn.page.saved) return drawn.page.saved;
     const { app, serving } = first;
     const served = await keptAt(app, serving, data);
     const at = app.startAt();
     if (!served || !at) return undefined;
-    return History.save(
+    return Snapshot.save(
       app.actor,
-      History.init(serving.fill(Snapshot.init(app.actor, at), served)),
+      serving.fill(Snapshot.init(app.actor, at), served),
     );
   })();
   if (saved) {
     const { app, serving } = first;
-    const snapshot = History.snapshot(
-      app.actor,
-      History.load(app.actor, saved),
-    );
+    const snapshot = Snapshot.load(app.actor, saved);
     await Effect.runPromise(
       serving
         .seed(snapshot)

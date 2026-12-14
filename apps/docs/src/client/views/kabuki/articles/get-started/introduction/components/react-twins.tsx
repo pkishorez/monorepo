@@ -12,7 +12,7 @@ const TWINS: ReadonlyArray<{ readonly react: string; readonly slug: Slug }> = [
   { react: 'Child components', slug: 'children' },
   { react: 'Props', slug: 'props' },
   { react: 'Context', slug: 'capabilities' },
-  { react: 'Nothing quite like it', slug: 'history' },
+  { react: 'Nothing quite like it', slug: 'snapshots' },
   { react: 'JSX', slug: 'view' },
 ];
 

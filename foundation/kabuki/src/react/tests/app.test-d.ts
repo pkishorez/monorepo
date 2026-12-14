@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 import { expectTypeOf } from 'vitest';
 import { Actor } from '../../core/index.ts';
-import type { Runtime } from '../../core/index.ts';
-import type { AppRuntime, Attachment, Step } from '../types.ts';
+import type { Runtime, Snapshot } from '../../core/index.ts';
+import type { AppRuntime, Attachment } from '../types.ts';
 
 const Counter = Actor.define('Counter', {
   model: { count: Schema.Number },
@@ -24,6 +24,7 @@ tool(app);
 void any;
 
 expectTypeOf(app.runtime).toEqualTypeOf<Runtime<typeof Counter> | null>();
-expectTypeOf(app.seeking).toEqualTypeOf<Step<typeof Counter> | null>();
-expectTypeOf(app.seek).parameter(0).toEqualTypeOf<number | null>();
+expectTypeOf(app.seeking).toEqualTypeOf<Snapshot<typeof Counter> | null>();
+expectTypeOf(app.seek).parameter(0).toEqualTypeOf<Snapshot<typeof Counter>>();
+expectTypeOf(app.fork).parameter(0).toEqualTypeOf<Snapshot<typeof Counter>>();
 expectTypeOf(app.toHead).toEqualTypeOf<() => void>();

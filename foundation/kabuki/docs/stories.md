@@ -105,7 +105,7 @@ export const stories = [
   is that Actor, else the first Instance down from the root that is one, as
   the page a Router holds is in a routed app. Its Stories' Children, Sends
   and `expect`s are then that Instance's, and a Report gives real
-  Addresses. With no such Instance in the app, the play fails and says so.
+  Paths. With no such Instance in the app, the play fails and says so.
 - A Story lives in the lowest Actor that can see every Child it sends to and
   checks.
 - Sibling Stories have unique names, openings too, and one Story places a
@@ -131,7 +131,7 @@ URL it starts at: `Story.headless(Router.view(router, DeviceView), world,
 1. **Open the app** as a page load would: the last Runtime let go, and the
    world's build with it; the world built anew, told it is `Playing`, and
    every service built over it starts anew; the opening's controls run on
-   it; then a new Runtime from init, with a new History, started. In a
+   it; then a new Runtime from init, started. In a
    browser the app's Attachments, DevTools among them, stay attached.
 2. For each Story on the path, the opening first:
    1. run its steps in order, each once the app is settled from the one

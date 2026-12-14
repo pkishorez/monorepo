@@ -10,15 +10,15 @@ A shop has a cart. Someone clicks "Add to cart".
 
 1. React drew the button. The click sends the cart one message: `Added`,
    with the product.
-2. `core` finds the cart in the app as it is now, checks the message, and
-   runs the cart's rule for `Added`. The rule is a plain function. It gives
-   back the cart with one more item, and asks for one piece of work: save it.
-3. That makes a new picture of the whole app. Nothing was changed in place,
-   so the picture before it is still whole.
-4. `core` starts the work the new picture asks for and stops what it no
-   longer does. The save runs, and when it ends it sends a message too.
-5. The message goes in the history. Replaying the messages gives the same app
-   again, which is how DevTools steps back through it.
+2. `core` hands the message straight to the cart, checks it, and runs the
+   cart's rule for `Added`. The rule is a plain function. It gives back the
+   cart with one more item, and asks for one piece of work: save it.
+3. Only once all of that checks out does the cart write it. No other part is
+   visited.
+4. The cart starts the work it now asks for and stops what it no longer
+   does. The save runs, and when it ends it sends a message too.
+5. Whoever listens hears the message. Replaying the messages gives the same
+   app again, which is how DevTools keeps a history and steps back through it.
 6. React draws the cart again, and only the cart.
 
 If the cart is a page, `routing` put it there when the URL said `/cart`, and
@@ -35,7 +35,7 @@ start      runs the app on a server and in the browser
 routing    gives each page a URL, and loads its data
 react      draws the app
 query      fetches and remembers data
-core       runs the app: parts, messages, history
+core       runs the app: parts, messages, snapshots
 
 fake       pretend worlds, for stories and tests
 ```
@@ -81,12 +81,12 @@ query                  a query, the cache that keeps it, and a mutation
 core
   actor                what a part is: its data, messages, rules and work
     definition         the one tree the rest of core reads
-  snapshot             the whole app at one moment, and the next one
+  snapshot             the whole app at one moment, as plain data
     instance           one part in it, and how to find and compare it
-      address          who a part is and where it lives
-  runtime              keeps the snapshot alive, and runs its work
-    live               the work of one part
-  history              every step, so you can go back
+      path             who a part is and where it lives
+  runtime              runs the parts, and reads or replays a snapshot
+    instance           one live part: its data, its children, its messages
+      effects          the work of one part
 fake                   a pretend service, a world of them, and stories
 ```
 
@@ -119,10 +119,10 @@ Between the layers:
 
 Inside core:
 
-- **actor**: the snapshot is of parts, the runtime runs them, and the history
-  plays them again.
-- **snapshot**: the runtime keeps it alive, and the history goes back to an
-  earlier one.
+- **actor**: the snapshot is of parts and the runtime runs them, so both
+  read what a part is.
+- **snapshot**: a part, its path and the log entries are plain data, and the
+  live parts the runtime runs are built on them.
 
 Inside routing:
 
@@ -138,24 +138,24 @@ There are no exceptions.
 
 ## Where a change goes
 
-| A change like this                               | goes here                      |
-| ------------------------------------------------ | ------------------------------ |
-| A part can say something new about itself        | `core/actor`                   |
-| What one message does to the app                 | `core/snapshot`                |
-| When work starts, stops or fails                 | `core/runtime/live`            |
-| Going back, saving an app, or trimming its steps | `core/history`                 |
-| When a part is drawn again                       | `react`                        |
-| How long fetched data stays fresh                | `query`                        |
-| A page can say something new                     | `routing/page`                 |
-| How a path or its query is written               | `routing/page/route`           |
-| Back, forward, or a redirect                     | `routing/router/actor`         |
-| Another place for the URL to live                | `routing/router/actor/adapter` |
-| A page comes back scrolled where it was          | `routing/router/scroll`        |
-| What the server sends, and for how long it keeps | `start/server`                 |
-| What the browser and server say to each other    | `start/app/protocol`           |
-| Another host to run on                           | a folder in `start/platform`   |
-| What is built, or how `vite dev` runs            | `start/vite`                   |
-| A story can do or expect something new           | `fake`                         |
+| A change like this                               | goes here                       |
+| ------------------------------------------------ | ------------------------------- |
+| A part can say something new about itself        | `core/actor`                    |
+| What one message does to a part                  | `core/runtime/instance`         |
+| When work starts, stops or fails                 | `core/runtime/instance/effects` |
+| Saving an app, or replaying its messages         | `core/snapshot`, `core/runtime` |
+| When a part is drawn again                       | `react`                         |
+| How long fetched data stays fresh                | `query`                         |
+| A page can say something new                     | `routing/page`                  |
+| How a path or its query is written               | `routing/page/route`            |
+| Back, forward, or a redirect                     | `routing/router/actor`          |
+| Another place for the URL to live                | `routing/router/actor/adapter`  |
+| A page comes back scrolled where it was          | `routing/router/scroll`         |
+| What the server sends, and for how long it keeps | `start/server`                  |
+| What the browser and server say to each other    | `start/app/protocol`            |
+| Another host to run on                           | a folder in `start/platform`    |
+| What is built, or how `vite dev` runs            | `start/vite`                    |
+| A story can do or expect something new           | `fake`                          |
 
 ## Why the code is as it is
 
@@ -164,7 +164,7 @@ reasons behind it, such as an order that matters or a browser's habit, are in
 the page of the layer:
 
 - **core**: [core.md](core.md), with [data.md](data.md) and
-  [history.md](history.md).
+  [replay.md](replay.md).
 - **query**: [query.md](query.md#inside-query).
 - **react**: [react.md](react.md).
 - **routing**: [routing.md](routing.md#inside-routing).

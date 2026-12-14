@@ -28,9 +28,9 @@ export const IDEAS: ReadonlyArray<Story> = [
   },
   {
     shape: 'rewind',
-    label: 'history',
+    label: 'rewind',
     title: 'Rewind anything.',
-    body: 'Every Message is kept, like git commits. Step back to any one and the app goes with you. Branch from there and carry on, while the app keeps running.',
+    body: 'The whole app is plain data, and only Messages change it. Record them, and DevTools steps back to any one while the app keeps running. Carry on from there, and the app becomes that moment.',
   },
 ];
 

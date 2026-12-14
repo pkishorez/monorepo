@@ -140,7 +140,7 @@ export default function Document({ children }: DocumentProps) {
 An app with no Document is drawn in the plainest one, `Start.Document`:
 `<html lang="en">` with `<Start.Head />` and `<Start.Scripts />` in it. `<Start.Head />` draws
 the charset and viewport, the title and every Metadata tag, and the styles
-and chunks of the client entry; `<Start.Scripts />` the saved History as JSON, the script that hydrates the page, and, where the Router restores scroll, the inline script that puts it back before it hydrates, as TanStack Start's does. Code that must run before the first
+and chunks of the client entry; `<Start.Scripts />` the saved Snapshot as JSON, the script that hydrates the page, and, where the Router restores scroll, the inline script that puts it back before it hydrates, as TanStack Start's does. Code that must run before the first
 paint, like a theme bootstrap, is the Document's own. So is the font: a web
 font loaded with `font-display: swap` and nothing preloaded paints the first
 frame in another font, then reflows every line when it arrives. Preload the
@@ -158,9 +158,9 @@ as in a test or a story.
 
 `Start.useRuntime()` reads the app from the Document, for devtools drawn
 around it: what `App.useRuntime()` gives an app drawn with `View.app`, its
-one Runtime, running from the first mount, the Step it Seeks, and how to Seek
-another Step or Fork to one. It is `null` on the server, which draws each
-request from a History of its own and makes no Runtime.
+one Runtime, running from the first mount, the Snapshot it Seeks, and how
+to Seek another Snapshot or Fork to one. It is `null` on the server, which
+draws each request from a Snapshot of its own and makes no live Runtime.
 
 ## The Loaders, by Render Mode
 
@@ -266,9 +266,10 @@ GET /account/settings
    Loader came to, keyed as its own read keys it: a `Success`, with `at`,
    when the Loader answered, or a `Failure`. So each page is `ready` in the
    first drawing, and never shows a spinner. Its other `data` entries are
-   `initial`: nothing else reads on a server. That Snapshot is saved as a
-   History that starts from it. Nothing runs.
-5. **Draw.** React draws the Document around the App drawn from that History
+   `initial`: nothing else reads on a server. Each answer is set as a Data
+   entry, applied on a Runtime in `mode: 'snapshot'`, and that Snapshot is
+   saved with `Snapshot.save`. Nothing runs.
+5. **Draw.** React draws the Document around the App drawn from that Snapshot
    and waits for every lazy View, so the HTML is whole. The lazy Views it drew
    are added to the head, their chunks preloaded and their styles linked,
    each marked with its id.
@@ -286,16 +287,16 @@ GET /account/settings
 
 ## In the browser
 
-The client entry reads the saved History from the page and preloads the
+The client entry reads the saved Snapshot from the page and preloads the
 lazy Views the head names. It makes the Query cache, once for the page,
-and seeds it from each page's `data.loader` in the History's Snapshot: an
+and seeds it from each page's `data.loader` in that Snapshot: an
 answer, arrived when the server's Loader answered, or a failure, not found
 or broken. A Redirect is never there: the server answered it. Then it
 hydrates the Document with the browser's URL, the Loader RPC as the
 `Loading` behind every page's Query, the Query cache, and the app's own
 Layer.
 
-Once mounted, the app's one Runtime is made from that History's Snapshot,
+Once mounted, the app's one Runtime runs from that Snapshot,
 running, and every read starts again. Each `data.loader` read finds its
 seeded answer and takes it as it is, fresh or stale, so hydrating fetches
 nothing and sets nothing new. From then on the page's Stale time rules,
@@ -499,8 +500,8 @@ export type WorkerEnv = Cloudflare.InferEnv<typeof Site>;
   since the browser's entry is its own, so the first page does not reload.
 - An edit anywhere in the app is a hot reload: React Refresh cannot swap the
   app, a value, so the browser's entry takes itself back and draws the page
-  again with the new code, and the app carries on from its History,
-  replayed with that code.
+  again with the new code, and the app carries on from the Snapshot it was
+  at, loaded with that code.
 - `alchemy dev` runs the same `vite dev` with the Cloudflare plugin, which
   runs the server's entry in workerd with its bindings; the plugin stands
   aside, but has workerd scan the app's server files, and include what

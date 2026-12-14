@@ -31,7 +31,6 @@ export type {
   Worker,
 } from './actor/index.ts';
 export type {
-  Asked,
   BeforeAfter,
   Change,
   DataSetEntry,
@@ -41,7 +40,6 @@ export type {
   Kept,
   MessageEntry,
   SavedSnapshot,
-  Tried,
   WantedWorker,
   Whole,
 } from './snapshot/index.ts';
@@ -49,7 +47,9 @@ export type {
   CommandStatus,
   InstanceWork,
   LiveInstance,
+  Mode,
   Needs,
+  Played,
   ProvideStatus,
   ReadStatus,
   RuntimeOptions,
@@ -57,8 +57,10 @@ export type {
   Work,
   WorkerStatus,
   WorkFailure,
+  Asked,
+  Emitted,
+  Tried,
 } from './runtime/index.ts';
-export type { HistoryEntry, SavedHistory } from './history/index.ts';
 
 type Parts<S> =
   S extends Defined<

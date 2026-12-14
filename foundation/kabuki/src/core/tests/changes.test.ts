@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Actor, Address, Snapshot } from '../public.ts';
-import { Counter, run, scoped } from './fixtures.ts';
+import { Actor, Path, Snapshot } from '../public.ts';
+import { applied, Counter, run, scoped } from './fixtures.ts';
 
 const Item = Actor.define('Item', {
   props: { lit: Schema.Boolean },
@@ -79,18 +79,18 @@ const Desk = Actor.define('Desk', {
   },
 });
 
-const address = (text: string) => Address.check(Desk, text)!;
-const DESK = address('Desk');
+const pathOf = (text: string) => Path.check(Desk, text)!;
+const DESK = pathOf('Desk');
 
 type Message = { readonly _tag: string; readonly [field: string]: unknown };
 
 const play = (
   snapshot: Snapshot<typeof Desk>,
-  ...messages: ReadonlyArray<Message | readonly [Address, Message]>
+  ...messages: ReadonlyArray<Message | readonly [Path, Message]>
 ) =>
   messages.reduce((now, sent, n) => {
     const [to, message] = Array.isArray(sent) ? sent : [DESK, sent];
-    return Snapshot.next(Desk, now, {
+    return applied(Desk, now, {
       to,
       message,
       from: { kind: 'outside' },
@@ -121,7 +121,7 @@ describe('Snapshot.changes', () => {
     expect(changed(first, { _tag: 'Retitled', title: 'mine' })).toEqual([
       {
         _tag: 'Changed',
-        address: DESK,
+        path: DESK,
         actor: 'Desk',
         model: { title: { before: '', after: 'mine' } },
         props: {},
@@ -135,7 +135,7 @@ describe('Snapshot.changes', () => {
     expect(changed(first, { _tag: 'Stepped', step: 2 })).toEqual([
       {
         _tag: 'Changed',
-        address: DESK,
+        path: DESK,
         actor: 'Desk',
         state: {
           before: { _tag: 'Working', step: 1 },
@@ -154,7 +154,7 @@ describe('Snapshot.changes', () => {
     expect(away).toEqual([
       {
         _tag: 'Changed',
-        address: DESK,
+        path: DESK,
         actor: 'Desk',
         state: {
           before: { _tag: 'Working', step: 1 },
@@ -168,7 +168,7 @@ describe('Snapshot.changes', () => {
       },
       {
         _tag: 'Removed',
-        address: address('Desk/Working:note#1'),
+        path: pathOf('Desk/Working:note'),
         actor: 'Counter',
         state: { _tag: 'Single' },
         model: { count: 0 },
@@ -177,7 +177,7 @@ describe('Snapshot.changes', () => {
       },
       {
         _tag: 'Added',
-        address: address('Desk/Away:sign#1'),
+        path: pathOf('Desk/Away:sign'),
         actor: 'Counter',
         state: { _tag: 'Single' },
         model: { count: 0 },
@@ -187,13 +187,13 @@ describe('Snapshot.changes', () => {
     ]);
   });
 
-  it('shows an Instance Invoked again as removed and added, at its new Address', () => {
+  it('shows an Instance Invoked again in another State as removed and added', () => {
     const away = play(first, { _tag: 'Left' });
     const back = Snapshot.changes(Desk, away, play(away, { _tag: 'Back' }));
-    expect(back.map(({ _tag, address }) => [_tag, address])).toEqual([
+    expect(back.map(({ _tag, path }) => [_tag, path])).toEqual([
       ['Changed', DESK],
-      ['Removed', 'Desk/Away:sign#1'],
-      ['Added', 'Desk/Working:note#2'],
+      ['Removed', 'Desk/Away:sign'],
+      ['Added', 'Desk/Working:note'],
     ]);
   });
 
@@ -202,7 +202,7 @@ describe('Snapshot.changes', () => {
     expect(lit).toEqual([
       {
         _tag: 'Changed',
-        address: DESK,
+        path: DESK,
         actor: 'Desk',
         model: { lit: { before: 'a', after: 'b' } },
         props: {},
@@ -211,7 +211,7 @@ describe('Snapshot.changes', () => {
       },
       {
         _tag: 'Changed',
-        address: address('Desk/items[a]#1'),
+        path: pathOf('Desk/items[a]'),
         actor: 'Item',
         key: 'a',
         model: {},
@@ -221,7 +221,7 @@ describe('Snapshot.changes', () => {
       },
       {
         _tag: 'Changed',
-        address: address('Desk/items[b]#1'),
+        path: pathOf('Desk/items[b]'),
         actor: 'Item',
         key: 'b',
         model: {},
@@ -237,7 +237,7 @@ describe('Snapshot.changes', () => {
     expect(added.slice(1)).toEqual([
       {
         _tag: 'Added',
-        address: address('Desk/items[c]#1'),
+        path: pathOf('Desk/items[c]'),
         actor: 'Item',
         key: 'c',
         state: { _tag: 'Single' },
@@ -248,7 +248,7 @@ describe('Snapshot.changes', () => {
       },
       {
         _tag: 'Added',
-        address: address('Desk/items[c]#1/badge#1'),
+        path: pathOf('Desk/items[c]/badge'),
         actor: 'Counter',
         state: { _tag: 'Single' },
         model: { count: 0 },
@@ -257,15 +257,12 @@ describe('Snapshot.changes', () => {
       },
     ]);
 
-    const bumped = play(first, [
-      address('Desk/items[a]#1'),
-      { _tag: 'Bumped' },
-    ]);
+    const bumped = play(first, [pathOf('Desk/items[a]'), { _tag: 'Bumped' }]);
     const dropped = changed(bumped, { _tag: 'Dropped', id: 'a' });
     expect(dropped.slice(1)).toEqual([
       {
         _tag: 'Removed',
-        address: address('Desk/items[a]#1'),
+        path: pathOf('Desk/items[a]'),
         actor: 'Item',
         key: 'a',
         state: { _tag: 'Single' },
@@ -276,7 +273,7 @@ describe('Snapshot.changes', () => {
       },
       {
         _tag: 'Removed',
-        address: address('Desk/items[a]#1/badge#1'),
+        path: pathOf('Desk/items[a]/badge'),
         actor: 'Counter',
         state: { _tag: 'Single' },
         model: { count: 0 },
@@ -288,10 +285,10 @@ describe('Snapshot.changes', () => {
 
   it('lists a Child there only `while` its test holds, added and removed', () => {
     const opened = play(first, { _tag: 'Opened' });
-    const drawer = address('Desk/drawer#1');
+    const drawer = pathOf('Desk/drawer');
     expect(Snapshot.changes(Desk, first, opened)[1]).toEqual({
       _tag: 'Added',
-      address: drawer,
+      path: drawer,
       actor: 'Counter',
       state: { _tag: 'Single' },
       model: { count: 0 },
@@ -303,7 +300,7 @@ describe('Snapshot.changes', () => {
     expect(Snapshot.changes(Desk, opened, bumped)).toEqual([
       {
         _tag: 'Changed',
-        address: drawer,
+        path: drawer,
         actor: 'Counter',
         model: { count: { before: 0, after: 1 } },
         props: {},
@@ -313,7 +310,7 @@ describe('Snapshot.changes', () => {
     ]);
     expect(changed(bumped, { _tag: 'Closed' })[1]).toEqual({
       _tag: 'Removed',
-      address: drawer,
+      path: drawer,
       actor: 'Counter',
       state: { _tag: 'Single' },
       model: { count: 1 },
@@ -331,7 +328,7 @@ describe('Snapshot.changes', () => {
     expect(changed(one, { _tag: 'Uploaded', ids: ['y', 'z'] })).toEqual([
       {
         _tag: 'Changed',
-        address: DESK,
+        path: DESK,
         actor: 'Desk',
         model: {
           uploads: { before: ['x', 'y'], after: ['y', 'z'] },
@@ -374,11 +371,9 @@ describe('try', () => {
         expect(tried.changes).toEqual(
           Snapshot.changes(Desk, app.snapshot, tried.snapshot),
         );
-        expect(
-          tried.changes.map(({ _tag, address }) => [_tag, address]),
-        ).toEqual([
+        expect(tried.changes.map(({ _tag, path }) => [_tag, path])).toEqual([
           ['Changed', 'Desk'],
-          ['Added', 'Desk/drawer#1'],
+          ['Added', 'Desk/drawer'],
         ]);
       }),
     ));

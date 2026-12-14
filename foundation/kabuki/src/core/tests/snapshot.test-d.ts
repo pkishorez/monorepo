@@ -1,10 +1,10 @@
 import { Schema } from 'effect';
 import { expectTypeOf } from 'vitest';
-import { Actor, History, Snapshot } from '../public.ts';
-import type { Address, Runtime } from '../public.ts';
+import { Actor, Runtime, Snapshot } from '../public.ts';
+import type { Path } from '../public.ts';
 import type {
   Entry,
-  HistoryEntry,
+  Played,
   Instance,
   LiveInstance,
   SavedSnapshot,
@@ -62,14 +62,14 @@ type File = typeof File;
 type Light = typeof Light;
 
 declare const runtime: Runtime<App>;
-declare const history: History;
 const { root } = runtime.snapshot;
 
 expectTypeOf(root).toEqualTypeOf<Instance<App>>();
 expectTypeOf(root.actor).toEqualTypeOf<'App'>();
-expectTypeOf(root.address).toEqualTypeOf<Address<App>>();
+expectTypeOf(root.path).toEqualTypeOf<Path<App>>();
 expectTypeOf(root.model).toEqualTypeOf<{ readonly lit: boolean }>();
-expectTypeOf(root.invoked).toEqualTypeOf<Readonly<Record<string, number>>>();
+// @ts-expect-error: a Path counts no Invokes
+void root.invoked;
 expectTypeOf(root.key).toEqualTypeOf<string | undefined>();
 expectTypeOf(root.props).toEqualTypeOf<undefined>();
 expectTypeOf(runtime.snapshot.at).toEqualTypeOf<number>();
@@ -109,7 +109,7 @@ if (root._tag === 'Inside') {
     Instance<Light> | undefined
   >();
   expectTypeOf(root.model).toEqualTypeOf<{ readonly lit: boolean }>();
-  expectTypeOf(root.address).toEqualTypeOf<Address<App>>();
+  expectTypeOf(root.path).toEqualTypeOf<Path<App>>();
 } else {
   expectTypeOf(root._tag).toEqualTypeOf<'Outside'>();
   expectTypeOf(root.state).toEqualTypeOf<{ readonly _tag: 'Outside' }>();
@@ -157,29 +157,29 @@ expectTypeOf(downloads.children.files).toEqualTypeOf<
 >();
 const file = downloads.children.files[0]!;
 expectTypeOf(file.key).toEqualTypeOf<string>();
-expectTypeOf(file.address).toEqualTypeOf<Address<File>>();
+expectTypeOf(file.path).toEqualTypeOf<Path<File>>();
 expectTypeOf(file.props).toEqualTypeOf<
   { readonly selected: boolean } | undefined
 >();
 
-expectTypeOf(runtime.at(root.address)).toEqualTypeOf<
+expectTypeOf(runtime.at(root.path)).toEqualTypeOf<
   LiveInstance<App> | undefined
 >();
-expectTypeOf(runtime.at(file.address)).toEqualTypeOf<
+expectTypeOf(runtime.at(file.path)).toEqualTypeOf<
   LiveInstance<File> | undefined
 >();
-runtime.at(root.address)?.send({ _tag: 'Entered' });
-runtime.at(downloads.address)?.send({ _tag: 'Set', ids: ['a'] });
-runtime.at(file.address)?.send({ _tag: 'Opened' });
+runtime.at(root.path)?.send({ _tag: 'Entered' });
+runtime.at(downloads.path)?.send({ _tag: 'Set', ids: ['a'] });
+runtime.at(file.path)?.send({ _tag: 'Opened' });
 // @ts-expect-error: a File takes no `Set`
-runtime.at(file.address)?.send({ _tag: 'Set', ids: [] });
+runtime.at(file.path)?.send({ _tag: 'Set', ids: [] });
 // @ts-expect-error: the root takes no `Opened`
-runtime.at(root.address)?.send({ _tag: 'Opened' });
+runtime.at(root.path)?.send({ _tag: 'Opened' });
 
-expectTypeOf(Snapshot.at(runtime.snapshot, file.address)).toEqualTypeOf<
+expectTypeOf(Snapshot.at(runtime.snapshot, file.path)).toEqualTypeOf<
   Instance<File> | undefined
 >();
-const found = Snapshot.at(runtime.snapshot, root.address);
+const found = Snapshot.at(runtime.snapshot, root.path);
 expectTypeOf(found).toEqualTypeOf<Instance<App> | undefined>();
 if (found?._tag === 'Inside')
   expectTypeOf(found.children.downloads).toEqualTypeOf<Instance<Downloads>>();
@@ -187,24 +187,27 @@ if (found?._tag === 'Inside')
 declare const entry: Entry;
 declare const saved: SavedSnapshot;
 expectTypeOf(Snapshot.init(App)).toEqualTypeOf<Snapshot<App>>();
-expectTypeOf(Snapshot.next(App, runtime.snapshot, entry).snapshot).toExtend<
+expectTypeOf(Snapshot.replay(App, runtime.snapshot, [entry])).toEqualTypeOf<
   Snapshot<App>
 >();
+const replaying = Runtime.make(App, {
+  snapshot: runtime.snapshot,
+  mode: 'snapshot',
+});
+expectTypeOf(replaying.apply(entry)).toEqualTypeOf<Played>();
+expectTypeOf(replaying.snapshot).toEqualTypeOf<Snapshot<App>>();
+expectTypeOf(runtime.restore(runtime.snapshot)).toEqualTypeOf<Promise<void>>();
+// @ts-expect-error: a Snapshot Runtime runs no work
+Runtime.make(App, { mode: 'snapshot', running: true });
 expectTypeOf(Snapshot.load(App, saved)).toEqualTypeOf<Snapshot<App>>();
 expectTypeOf(
   Snapshot.save(App, runtime.snapshot),
 ).toEqualTypeOf<SavedSnapshot>();
-expectTypeOf(History.snapshot(App, history)).toEqualTypeOf<Snapshot<App>>();
-expectTypeOf(History.snapshot(App, history, 3)).toEqualTypeOf<Snapshot<App>>();
 expectTypeOf(
-  Snapshot.at(History.snapshot(App, history, null), downloads.address),
+  Snapshot.at(Snapshot.replay(App, runtime.snapshot, []), downloads.path),
 ).toEqualTypeOf<Instance<Downloads> | undefined>();
-expectTypeOf(History.init(runtime.snapshot)).toEqualTypeOf<History>();
-expectTypeOf(history.start).toEqualTypeOf<Snapshot>();
-expectTypeOf(
-  History.entries(history).filter((sent) => sent.to === file.address),
-).toEqualTypeOf<Array<HistoryEntry>>();
-// @ts-expect-error: an entry has an id only in a History
+expectTypeOf(entry.to).toEqualTypeOf<Path>();
+// @ts-expect-error: an entry has no id
 void entry.id;
 
 const any: Instance = root;

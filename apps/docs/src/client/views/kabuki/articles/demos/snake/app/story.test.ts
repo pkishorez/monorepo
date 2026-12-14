@@ -1,7 +1,8 @@
 import { Effect, Layer, PubSub, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { TestClock } from 'effect/testing';
-import { Address, History, Runtime, Snapshot } from '@kestack/kabuki';
+import { Path, Runtime, Snapshot } from '@kestack/kabuki';
+import type { Entry } from '@kestack/kabuki/types';
 import type { Runtime as Running } from '@kestack/kabuki';
 import { describe, expect, it } from 'vitest';
 import { BACK, FALL, HIT, RECOVER, REWIND, TICK, wrap } from './rules.ts';
@@ -10,9 +11,9 @@ import { Seed } from './capabilities/seed.ts';
 import type { Press } from './capabilities/keyboard.ts';
 import { StageLive } from './stage/stage.ts';
 
-const to = (text: string) => Address.check(StageLive, text)!;
+const to = (text: string) => Path.check(StageLive, text)!;
 
-const GAME = to('Stage/Playing:game#1');
+const GAME = to('Stage/Playing:game');
 
 const timed = <A>(effect: Effect.Effect<A, never, Scope.Scope>) =>
   Effect.runPromise(
@@ -29,15 +30,16 @@ const started = (seed = 'test') =>
       ),
       running: false,
     });
-    let history = History.init(app.snapshot);
+    const start = app.snapshot;
+    const log: Array<Entry> = [];
     app.subscribe((entries) => {
-      history = History.add(history, entries);
+      log.push(...entries);
     });
     void app.start();
     const press = (key: Press) =>
       PubSub.publish(keys, key).pipe(Effect.andThen(Effect.yieldNow));
     yield* Effect.yieldNow;
-    return { app, press, history: () => history };
+    return { app, press, start, log };
   });
 
 const playing = (seed?: string) =>
@@ -89,8 +91,8 @@ const bite = (press: (key: Press) => Effect.Effect<void>) =>
     }
   });
 
-const workers = (app: Running, address: Address) =>
-  (app.at(address)?.workers ?? []).map((worker) => worker.name);
+const workers = (app: Running, path: Path) =>
+  (app.at(path)?.workers ?? []).map((worker) => worker.name);
 
 describe('Snake', () => {
   it('Space starts a game: the Stage Invokes a Game, Running its Workers', () =>
@@ -202,9 +204,7 @@ describe('Snake', () => {
 
         yield* press('space');
         expect(app.snapshot.root.state).toEqual({ _tag: 'Playing' });
-        expect(
-          Snapshot.at(app.snapshot, to('Stage/Playing:game#2')),
-        ).toBeDefined();
+        expect(game(app)).toBeDefined();
       }),
     ));
 
@@ -263,18 +263,15 @@ describe('Snake', () => {
       }),
     ));
 
-  it('a saved History replays to the same Snapshot', () =>
+  it('the entries played, saved as JSON, replay to the same Snapshot', () =>
     timed(
       Effect.gen(function* () {
-        const { app, press, history } = yield* playing();
+        const { app, press, start, log } = yield* playing();
         yield* ticks(3);
         yield* press('down');
         yield* ticks(9);
-        const saved = JSON.parse(
-          JSON.stringify(History.save(StageLive, history())),
-        );
-        const loaded = History.load(StageLive, saved);
-        expect(yield* History.replay(StageLive, loaded)).toEqual(app.snapshot);
+        const saved: ReadonlyArray<Entry> = JSON.parse(JSON.stringify(log));
+        expect(Snapshot.replay(StageLive, start, saved)).toEqual(app.snapshot);
       }),
     ));
 

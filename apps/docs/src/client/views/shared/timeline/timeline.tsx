@@ -3,15 +3,15 @@ import type { KeyboardEvent, PointerEvent } from 'react';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { ChevronLeftIcon, ChevronRightIcon, RotateCcwIcon } from 'lucide-react';
-import { carryOn, lineOf, showStep, stepOf } from './steps.ts';
+import { carryOn, lineOf, showStep, stepOf, useRecorder } from './steps.ts';
 
 const MOST_TICKS = 60;
 
 export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
-  const { seeking } = runtime;
-  const branch = lineOf(runtime);
+  const { seeking } = useRecorder(runtime);
+  const line = lineOf(runtime);
   const at = stepOf(runtime);
-  const last = branch.length;
+  const last = line.length;
   const atHead = seeking === null;
   const rail = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -21,7 +21,7 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
   const percent = (step: number) => (last === 0 ? 0 : (step / last) * 100);
   const nameOf = (step: number) => {
     if (step === 0) return 'start';
-    const entry = branch[step - 1]!;
+    const { entry } = line[step - 1]!;
     return 'message' in entry ? entry.message._tag : entry.data.name;
   };
 
@@ -101,9 +101,9 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
               />
             </div>
             {last <= MOST_TICKS &&
-              branch.map((entry, index) => (
+              line.map((one, index) => (
                 <span
-                  key={entry.id}
+                  key={one.id}
                   aria-hidden
                   className="absolute top-1/2 size-1 -translate-1/2 rounded-full bg-background"
                   style={{ left: `${percent(index + 1)}%` }}
@@ -158,7 +158,7 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
             <Button variant="ghost" onClick={() => carryOn(runtime, at)}>
               Carry on from here
             </Button>
-            <Button onClick={runtime.toHead}>Go to Head</Button>
+            <Button onClick={() => showStep(runtime, last)}>Go to Head</Button>
           </>
         )}
       </div>

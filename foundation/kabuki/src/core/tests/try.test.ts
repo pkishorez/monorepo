@@ -3,7 +3,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { Actor, Command } from '../public.ts';
 import type { Tried } from '../types.ts';
 import type { LiveInstance } from '../runtime/index.ts';
-import { historyOf, run, scoped, send } from './fixtures.ts';
+import { line, run, scoped, send } from './fixtures.ts';
 
 const save = Command.make('save', {
   args: Schema.Struct({ id: Schema.String }),
@@ -82,7 +82,7 @@ describe('try says what a Message would do', () => {
         const app = yield* scoped(List);
         send(app, 'List', { _tag: 'Loaded', ids: ['a', 'b'] });
         const before = app.snapshot;
-        const history = historyOf(app);
+        const entries = line(app).length;
 
         const tried = app.root.try({ _tag: 'Toggled', id: 'a' });
 
@@ -97,7 +97,7 @@ describe('try says what a Message would do', () => {
           title: '',
         });
         expect(app.snapshot).toBe(before);
-        expect(historyOf(app)).toBe(history);
+        expect(line(app)).toHaveLength(entries);
         expect(app.root.model.done).toEqual([]);
       }),
     ));

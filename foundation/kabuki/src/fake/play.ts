@@ -60,7 +60,7 @@ export interface ReportFailure {
   /** The step that failed, by its place in the Story's steps; none when its `expect` never held, or the Story could not be played. */
   readonly step: number | null;
   readonly reason: string;
-  /** The Address of the Instance it failed at, or of the parent of a Child not there. */
+  /** The Path of the Instance it failed at, or of the parent of a Child not there. */
   readonly address: string | null;
 }
 
@@ -211,8 +211,8 @@ const sendStep = (
         ];
   const found = locate(to);
   if ('reason' in found)
-    return { reason: found.reason, address: found.near.address };
-  const { address, actor } = found.instance;
+    return { reason: found.reason, address: found.near.path };
+  const { path: address, actor } = found.instance;
   const live = runtime.at(address) as unknown as Live | undefined;
   if (!live) return { reason: `${actor} is not running`, address };
   const tag = JSON.stringify(step.message._tag);
@@ -291,8 +291,7 @@ const held = (
       later(left()).pipe(Effect.map(() => 'late' as const)),
     );
     const found = outcome === 'late' ? locate(place) : last;
-    const address =
-      'reason' in found ? found.near.address : found.instance.address;
+    const address = 'reason' in found ? found.near.path : found.instance.path;
     if (threw)
       return { reason: `expect threw: ${messageOf(threw.error)}`, address };
     if (outcome === 'held') return undefined;

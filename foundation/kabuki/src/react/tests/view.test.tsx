@@ -6,21 +6,17 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Schema } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Actor, Runtime } from '../../core/index.ts';
-import type { Address } from '../../core/index.ts';
-import { View, useChild, useChildren } from '../public.ts';
-import type { Handle, ViewOf, ViewProps } from '../types.ts';
-import { AppContext } from '../draw/index.ts';
-import type { DrawnApp } from '../draw/index.ts';
-import { makeDrawn } from '../drawn.ts';
+import { Kabuki, View, useChild, useChildren } from '../public.ts';
+import type { Handle, ViewProps } from '../types.ts';
 import { registry } from '../registry.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 let renders: Record<string, number> = {};
 let sends: Record<string, (message: never) => void> = {};
-const drew = (self: { readonly address: string; readonly send: unknown }) => {
-  renders[self.address] = (renders[self.address] ?? 0) + 1;
-  sends[self.address] = self.send as (message: never) => void;
+const drew = (self: { readonly path: string; readonly send: unknown }) => {
+  renders[self.path] = (renders[self.path] ?? 0) + 1;
+  sends[self.path] = self.send as (message: never) => void;
 };
 const send = <M,>(id: string, message: M) =>
   act(() => (sends[id] as (message: M) => void)(message));
@@ -136,7 +132,7 @@ const ListView = View.make(List, (self) => {
       <HeaderView instance={children.header} />
       <ul>
         {children.rows.map((row) => (
-          <RowView key={row.address} instance={row} />
+          <RowView key={row.path} instance={row} />
         ))}
       </ul>
     </section>
@@ -144,8 +140,8 @@ const ListView = View.make(List, (self) => {
 });
 
 const LIST = 'List';
-const HEADER = 'List/header#1';
-const row = (key: string, generation = 1) => `List/rows[${key}]#${generation}`;
+const HEADER = 'List/header';
+const row = (key: string) => `List/rows[${key}]`;
 
 describe('targeted rendering', () => {
   it('draws each Instance once on mount', async () => {
@@ -269,7 +265,7 @@ const ReadingView = View.make(List, (self) => {
       <HeaderView instance={children.header} />
       <ul>
         {children.rows.map((kid) => (
-          <RowView key={kid.address} instance={kid} />
+          <RowView key={kid.path} instance={kid} />
         ))}
       </ul>
     </section>
@@ -315,9 +311,9 @@ describe('a parent View reading its Children', () => {
     await mount(<ReadingApp />);
     expect(Object.keys(seenRows[0]!).sort()).toEqual([
       '_tag',
-      'address',
       'data',
       'model',
+      'path',
       'props',
       'state',
     ]);
@@ -329,106 +325,91 @@ describe('a parent View reading its Children', () => {
     await send(LIST, { _tag: 'Retitled', title: 'Renamed' });
     expect(seenRows).toBe(before);
     await send(LIST, { _tag: 'Removed', id: 'a' });
-    expect(seenRows.map((kid) => (kid as { address: string }).address)).toEqual(
-      [row('b'), row('c')],
-    );
-  });
-
-  it('throws outside an app', () => {
-    const Lost = () => {
-      useChild({ address: 'nowhere' as Address });
-      return null;
-    };
-    expect(() => {
-      act(() => root.render(<Lost />));
-    }).toThrow('useChild is used outside its app');
+    expect(seenRows.map((kid) => (kid as { path: string }).path)).toEqual([
+      row('b'),
+      row('c'),
+    ]);
   });
 });
 
-const counting = async (view: ViewOf<typeof List>) => {
-  const runtime = Runtime.make(List);
-  let following = 0;
-  const drawn = makeDrawn(
-    List.definition,
-    () => runtime.snapshot,
-    () => undefined,
-    (address, message) => {
-      runtime.at(address)?.send(message as never);
-    },
-    (listener) => {
-      following++;
-      const unfollow = runtime.subscribe(listener);
-      return () => {
-        following--;
-        unfollow();
-      };
-    },
-  );
-  let reads: Record<string, number> = {};
-  const counted: DrawnApp = {
-    ...drawn,
-    instance: (address) => {
-      reads[address] = (reads[address] ?? 0) + 1;
-      return drawn.instance(address);
-    },
-  };
-  const ListOf = view;
-  await act(async () =>
-    root.render(
-      <StrictMode>
-        <AppContext value={counted}>
-          <ListOf instance={{ address: LIST as Address<typeof List> }} />
-        </AppContext>
-      </StrictMode>,
-    ),
-  );
-  return {
-    runtime,
-    following: () => following,
-    read: async (run: () => unknown) => {
-      reads = {};
-      await act(async () => {
-        run();
-      });
-      return reads;
-    },
-  };
-};
-
-describe('only what changed is read', () => {
-  it('a Message to one Instance among many reads that Instance alone', async () => {
-    const { runtime, read } = await counting(ListView);
-    expect(
-      Object.keys(
-        await read(() => sends[row('b')]!({ _tag: 'Bumped' } as never)),
+describe('only what changed is drawn', () => {
+  it('a Message to one leaf draws that leaf alone, under StrictMode', async () => {
+    const runtime = Runtime.make(List);
+    await act(async () =>
+      root.render(
+        <StrictMode>
+          <Kabuki of={runtime} view={ListView} />
+        </StrictMode>,
       ),
-    ).toEqual([row('b')]);
-    expect(
-      Object.keys(await read(() => runtime.root.send({ _tag: 'Added' }))),
-    ).toEqual([LIST, row('n0')]);
-    await runtime.dispose();
-  });
-
-  it('useChildren is not told when an Instance it does not read changes', async () => {
-    const { runtime, read } = await counting(ReadingView);
-    expect(
-      Object.keys(
-        await read(() => sends[HEADER]!({ _tag: 'Clicked' } as never)),
-      ),
-    ).toEqual([HEADER]);
-    expect(
-      Object.keys(
-        await read(() => sends[row('b')]!({ _tag: 'Bumped' } as never)),
-      ).sort(),
-    ).toEqual([row('a'), row('b'), row('c')]);
-    await runtime.dispose();
-  });
-
-  it('follows the Runtime once while a View is drawn, and lets go after the last', async () => {
-    const { runtime, following } = await counting(ReadingView);
-    expect(following()).toBe(1);
+    );
+    renders = {};
+    await act(async () =>
+      runtime.at(row('b') as never)!.send({ _tag: 'Bumped' } as never),
+    );
+    expect(renders).toEqual({ [row('b')]: 2 });
+    expect(host.textContent).toContain('b:1');
     await act(async () => root.render(null));
-    expect(following()).toBe(0);
+    await runtime.dispose();
+  });
+
+  it('a Message to one leaf draws that leaf alone', async () => {
+    const runtime = Runtime.make(List);
+    await act(async () => root.render(<Kabuki of={runtime} view={ListView} />));
+    renders = {};
+    await act(async () =>
+      runtime.at(row('c') as never)!.send({ _tag: 'Bumped' } as never),
+    );
+    expect(renders).toEqual({ [row('c')]: 1 });
+    await runtime.dispose();
+  });
+});
+
+const Lamp = Actor.define('Lamp', {
+  model: Schema.Struct({ on: Schema.Boolean }),
+  message: Schema.TaggedUnion({ Toggled: {} }),
+}).build({
+  init: () => ({ model: { on: true } }),
+  children: {
+    shade: Actor.child(Header, { while: ({ model }) => model.on }),
+  },
+  on: { Toggled: (_, { model }) => ({ model: { on: !model.on } }) },
+});
+
+let mounted = 0;
+const ShadeView = View.make(Header, (self) => {
+  const [first] = useState(() => ++mounted);
+  return (
+    <h1>
+      {first}:{self.model.clicks}
+    </h1>
+  );
+});
+
+const LampView = View.make(Lamp, (self) => (
+  <div>
+    {self.children.shade && <ShadeView instance={self.children.shade} />}
+  </div>
+));
+
+describe('a Child made again under the same Path', () => {
+  it('is drawn fresh: new DOM and new state', async () => {
+    mounted = 0;
+    const runtime = Runtime.make(Lamp);
+    await act(async () => root.render(<Kabuki of={runtime} view={LampView} />));
+    const shade = runtime.root.children.shade!;
+    await act(async () => shade.send({ _tag: 'Clicked' }));
+    const before = host.querySelector('h1');
+    expect(before?.textContent).toBe('1:1');
+
+    await act(async () => runtime.root.send({ _tag: 'Toggled' }));
+    expect(host.querySelector('h1')).toBeNull();
+    await act(async () => runtime.root.send({ _tag: 'Toggled' }));
+    const again = runtime.root.children.shade!;
+    expect(again).not.toBe(shade);
+    expect(again.path).toBe(shade.path);
+    const after = host.querySelector('h1');
+    expect(after).not.toBe(before);
+    expect(after?.textContent).toBe('2:0');
     await runtime.dispose();
   });
 });
@@ -521,7 +502,7 @@ const ExitView = View.make(List, (self) => {
       <AnimatePresence>
         {self.children.rows.map((kid) => (
           <MotionRow
-            key={kid.address}
+            key={kid.path}
             instance={kid}
             exit={{ opacity: 0, transition: { duration: 60 } }}
           />
@@ -582,7 +563,7 @@ const ShelfView = View.make(Shelf, (self) => {
     <AnimatePresence>
       {self.children.lists.map((kid) => (
         <MotionSummary
-          key={kid.address}
+          key={kid.path}
           instance={kid}
           exit={{ opacity: 0, transition: { duration: 60 } }}
         />
@@ -604,15 +585,15 @@ describe('a stopped View', () => {
   it('still reads a Child its live parent stopped as gone', async () => {
     const App = View.app(ShelfView);
     await mount(<App />);
-    await send('Shelf/lists[x]#1', { _tag: 'Removed', id: 'b' });
+    await send('Shelf/lists[x]', { _tag: 'Removed', id: 'b' });
     expect(host.textContent).toBe('List 0 ac');
   });
 
-  it('reads no Child for a Handle at no Address, as a Child absent is read', async () => {
-    const NONE = { address: '' } as Handle<typeof Header>;
+  it('reads no Child for no Instance, as a Child absent is read', async () => {
+    const NONE = undefined as Handle<typeof Header> | undefined;
     const AbsentView = View.make(List, (self) => {
       const clicks = useChild(NONE, ({ model }) => model.clicks);
-      const texts = useChildren([NONE]);
+      const texts = useChildren<typeof Header>([]);
       return <p {...self.root}>{`${clicks ?? 'none'} ${texts.length}`}</p>;
     });
     const App = View.app(AbsentView);
@@ -626,7 +607,7 @@ const SelectView = View.make(List, (self) => {
   return (
     <ul>
       {self.children.rows.map((kid) => (
-        <MotionRow key={kid.address} instance={kid} animate={{ opacity: 1 }} />
+        <MotionRow key={kid.path} instance={kid} animate={{ opacity: 1 }} />
       ))}
     </ul>
   );
@@ -702,19 +683,21 @@ export const types = () => {
     },
   });
   View.make(Lamp, ({ children }) => [
-    children.header.address,
-    children.shade?.address,
+    children.header.path,
+    children.shade?.path,
     children.rows.map((row) => row.key),
     // @ts-expect-error `shade` is there only while its test holds
-    children.shade.address,
+    children.shade.path,
   ]);
   const self = null! as ViewProps<typeof Row>;
+  const aRow = null! as Handle<typeof Row>;
+  const aHeader = null! as Handle<typeof Header>;
   return [
     self.root,
-    <RowView instance={{ address: 'x' as Address<typeof Row> }} />,
+    <RowView instance={aRow} />,
     // @ts-expect-error a parent View hands only where to draw: data is Props
-    <RowView instance={{ address: 'x' as Address<typeof Row> }} selected />,
+    <RowView instance={aRow} selected />,
     // @ts-expect-error a Handle carries its Actor: another's does not fit
-    <RowView instance={{ address: 'x' as Address<typeof Header> }} />,
+    <RowView instance={aHeader} />,
   ];
 };

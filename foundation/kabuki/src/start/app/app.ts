@@ -35,8 +35,8 @@ export type AppOptions<G extends PageDefinition, A extends PageBuild<G>> = {
    */
   readonly loading?: ReactNode;
   /**
-   * What the app is called in the browser, as a devtool lists it: its History
-   * and its Window are kept under this name.
+   * What the app is called in the browser, as a devtool lists it: the
+   * Snapshot it is at is kept under this name across a hot reload.
    */
   readonly name?: string;
   /**

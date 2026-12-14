@@ -169,7 +169,7 @@ describe('hydrating a page Start drew', () => {
       return (
         <p id="runtime">
           {app?.runtime
-            ? `${app.runtime.running} ${app.history.start.root.address === app.runtime.snapshot.root.address}`
+            ? `${app.runtime.running} ${app.seeking === null && app.runtime.mode === 'live' && app.runtime.root.path === app.runtime.snapshot.root.path}`
             : 'none'}
         </p>
       );

@@ -77,3 +77,9 @@ export type {
   Working,
 } from './services/kabuki-session/contract/index.ts';
 export { remote } from './services/kabuki-session/real/index.ts';
+export { recorderOf } from './services/kabuki-session/real/recorder/index.ts';
+export type {
+  Recorded,
+  Recorder,
+  Replayed,
+} from './services/kabuki-session/real/recorder/index.ts';

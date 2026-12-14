@@ -1,28 +1,40 @@
-import { History } from '@kestack/kabuki';
-import type { HistoryEntry } from '@kestack/kabuki/types';
+import { useSyncExternalStore } from 'react';
+import { recorderOf } from '@kestack/devtools-kabuki/devtools';
+import type { Recorded, Recorder } from '@kestack/devtools-kabuki/devtools';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
 
-export const lineOf = (app: AppRuntime): ReadonlyArray<HistoryEntry> =>
-  app.runtime === null ? [] : History.entries(app.history);
+const versionOf = (recorder: Recorder) =>
+  `${recorder.line}:${recorder.entries[0]?.id ?? ''}:${recorder.head ?? ''}:${recorder.seeking ?? ''}`;
+
+export const useRecorder = (app: AppRuntime): Recorder => {
+  const recorder = recorderOf(app);
+  const version = () => versionOf(recorder);
+  useSyncExternalStore(recorder.subscribe, version, version);
+  return recorder;
+};
+
+export const lineOf = (app: AppRuntime): ReadonlyArray<Recorded> =>
+  app.runtime === null ? [] : recorderOf(app).entries;
 
 export const stepOf = (app: AppRuntime): number => {
   const line = lineOf(app);
-  const { seeking } = app;
+  const { seeking } = recorderOf(app);
   return seeking === null
     ? line.length
-    : seeking.entry === null
+    : seeking === 'start'
       ? 0
-      : line.findIndex((entry) => entry.id === seeking.entry) + 1;
+      : line.findIndex((one) => one.id === seeking) + 1;
 };
 
-const entryOf = (line: ReadonlyArray<HistoryEntry>, step: number) =>
+const entryOf = (line: ReadonlyArray<Recorded>, step: number) =>
   step <= 0 ? null : line[step - 1]!.id;
 
 export const showStep = (app: AppRuntime, step: number) => {
   const line = lineOf(app);
-  if (step >= line.length) app.toHead();
-  else app.seek(entryOf(line, step));
+  const recorder = recorderOf(app);
+  if (step >= line.length) recorder.toHead();
+  else recorder.seek(entryOf(line, step));
 };
 
 export const carryOn = (app: AppRuntime, step: number) =>
-  app.fork(entryOf(lineOf(app), step));
+  recorderOf(app).fork(entryOf(lineOf(app), step));

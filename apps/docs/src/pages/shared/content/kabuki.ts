@@ -73,9 +73,10 @@ const TABLE = [
         title: 'Over time',
         docs: [
           {
-            slug: 'history',
-            title: 'History',
-            summary: 'Every Message is kept, so you can go back in time.',
+            slug: 'snapshots',
+            title: 'Snapshots',
+            summary:
+              'The whole app as plain data, and the Messages to play again.',
           },
         ],
       },

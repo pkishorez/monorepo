@@ -1,8 +1,16 @@
 import { Effect, Option, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Actor, Address, History, Snapshot } from '../public.ts';
+import { Actor, Path, Runtime, Snapshot } from '../public.ts';
 import type { Entry, Instance, SavedSnapshot } from '../types.ts';
-import { Board, Counter, run, historyOf, scoped, seek } from './fixtures.ts';
+import {
+  applied,
+  Board,
+  Counter,
+  line,
+  run,
+  scoped,
+  seek,
+} from './fixtures.ts';
 
 const Shelf = Actor.define('Shelf', {
   model: Schema.Struct({ open: Schema.Boolean, title: Schema.String }),
@@ -23,33 +31,37 @@ const Shelf = Actor.define('Shelf', {
   },
 });
 
-const COUNTER = Address.check(Shelf, 'Shelf/counter#1')!;
+const COUNTER = Path.check(Shelf, 'Shelf/counter')!;
 
-const ROOT = Snapshot.init(Shelf).root.address;
+const ROOT = Snapshot.init(Shelf).root.path;
 
 const story = (
   ...sends: ReadonlyArray<
-    readonly [Address, { readonly _tag: string; readonly title?: string }]
+    readonly [Path, { readonly _tag: string; readonly title?: string }]
   >
-) =>
-  History.add(
-    History.init(Snapshot.init(Shelf)),
-    sends.map(([to, message], n) => ({
-      to,
-      message,
-      from: { kind: 'outside' as const },
-      at: n + 1,
-    })),
+): ReadonlyArray<Entry> =>
+  sends.map(([to, message], n) => ({
+    to,
+    message,
+    from: { kind: 'outside' as const },
+    at: n + 1,
+  }));
+
+const after = (entries: ReadonlyArray<Entry>, index: number | null) =>
+  Snapshot.replay(
+    Shelf,
+    Snapshot.init(Shelf),
+    entries.slice(0, index === null ? 0 : index + 1),
   );
 
 const sentTo = (
-  history: History,
-  address: Address,
-  to: number | null = history.head,
+  entries: ReadonlyArray<Entry>,
+  path: Path,
+  to: number = entries.length - 1,
 ) =>
-  History.entries(history, to)
-    .filter((entry) => entry.to === address)
-    .map((entry) => entry.id);
+  entries
+    .slice(0, to + 1)
+    .flatMap((entry, index) => (entry.to === path ? [index] : []));
 
 describe('a Snapshot', () => {
   it('is the app right after init, at Time 0, each Instance holding only its data', () => {
@@ -57,12 +69,11 @@ describe('a Snapshot', () => {
     expect(at).toBe(0);
     expect(root).toEqual({
       _tag: root.state._tag,
-      address: 'Shelf',
+      path: 'Shelf',
       actor: 'Shelf',
       state: { _tag: root.state._tag },
       model: { open: false, title: '' },
       children: {},
-      invoked: {},
     });
     expect(Snapshot.init(Shelf)).toBe(Snapshot.init(Shelf));
   });
@@ -71,10 +82,10 @@ describe('a Snapshot', () => {
     const play = (
       snapshot: Snapshot<typeof Shelf>,
       at: number,
-      to: Address,
+      to: Path,
       message: { readonly _tag: string; readonly title?: string },
     ) =>
-      Snapshot.next(Shelf, snapshot, {
+      applied(Shelf, snapshot, {
         to,
         message,
         from: { kind: 'outside' },
@@ -100,74 +111,133 @@ describe('a Snapshot', () => {
     expect(Snapshot.at(opened, COUNTER)?.model).toEqual({ count: 0 });
   });
 
-  it('next says what came of an entry, and keeps the tree when nothing changed', () => {
+  it('apply says what came of an entry, and keeps the tree when nothing changed', () => {
     const first = Snapshot.init(Shelf);
     const entry = (
       message: { readonly _tag: string },
-      to: Address = ROOT,
+      to: Path = ROOT,
     ): Entry => ({
       to,
       message,
       from: { kind: 'outside' },
       at: 7,
     });
-    const handled = Snapshot.next(Shelf, first, entry({ _tag: 'Opened' }));
+    const handled = applied(Shelf, first, entry({ _tag: 'Opened' }));
     expect(handled.outcome).toBe('handled');
     expect(handled.snapshot.at).toBe(7);
-    expect(handled.snapshot.root.children.counter?.address).toBe(COUNTER);
+    expect(handled.snapshot.root.children.counter?.path).toBe(COUNTER);
     expect(first).toEqual(Snapshot.init(Shelf));
-    const dropped = Snapshot.next(
-      Shelf,
-      first,
-      entry({ _tag: 'Bumped' }, COUNTER),
-    );
+    const dropped = applied(Shelf, first, entry({ _tag: 'Bumped' }, COUNTER));
     expect(dropped.outcome).toBe('dropped');
     expect(dropped.snapshot.root).toBe(first.root);
     expect(dropped.snapshot.at).toBe(7);
     expect(dropped.commands).toEqual([]);
     expect(dropped.emitted).toEqual([]);
   });
+
+  it('is read from a Runtime only when asked, every Instance a Message did not change the same object', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* scoped(Board);
+        const before = app.snapshot;
+        expect(app.snapshot).toBe(before);
+        app.root.children.left.send({ _tag: 'Bumped' });
+        const after = app.snapshot;
+        expect(after).not.toBe(before);
+        expect(app.snapshot).toBe(after);
+        expect(after.root.children.right).toBe(before.root.children.right);
+        expect(after.root.children.left).not.toBe(before.root.children.left);
+        expect(app.root.children.right.snapshot()).toBe(
+          before.root.children.right,
+        );
+      }),
+    ));
+
+  it("is refused by a Runtime in `mode: 'snapshot'` for a Send: only `apply` plays an entry", () => {
+    const shown = Runtime.make(Shelf, {
+      snapshot: Snapshot.init(Shelf),
+      mode: 'snapshot',
+    });
+    expect(shown.running).toBe(false);
+    expect(shown.mode).toBe('snapshot');
+    expect(shown.root.send({ _tag: 'Opened' })).toBe('refused');
+    expect(shown.work()).toEqual({
+      instances: {},
+      failures: [],
+      settled: true,
+    });
+    expect(shown.root.try({ _tag: 'Opened' })).toMatchObject({
+      _tag: 'Changes',
+      model: { open: true },
+    });
+    expect(shown.snapshot).toBe(Snapshot.init(Shelf));
+    const live = Runtime.make(Shelf);
+    expect(() =>
+      live.apply({
+        to: ROOT,
+        message: { _tag: 'Opened' },
+        from: { kind: 'outside' },
+        at: 0,
+      }),
+    ).toThrow(/mode 'snapshot' only/);
+    void live.dispose();
+  });
+});
+
+describe('Snapshot.replay', () => {
+  it('plays a recorded log to the Snapshot the Runtime holds', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* Runtime.scoped(Shelf);
+        const start = app.snapshot;
+        const entries: Array<Entry> = [];
+        app.subscribe((played) => entries.push(...played));
+        app.root.send({ _tag: 'Opened' });
+        app.at(COUNTER)?.send({ _tag: 'Bumped' });
+        app.root.send({ _tag: 'Retitled', title: 'mine' });
+        app.root.send({ _tag: 'Closed' });
+        app.root.send({ _tag: 'Opened' });
+        app.at(COUNTER)?.send({ _tag: 'Bumped' });
+        expect(entries).toHaveLength(6);
+        const replayed = Snapshot.replay(Shelf, start, entries);
+        expect(replayed).toEqual(app.snapshot);
+        expect(Snapshot.at(replayed, COUNTER)?.model).toEqual({ count: 1 });
+        expect(Snapshot.replay(Shelf, start, [])).toBe(start);
+      }),
+    ));
 });
 
 describe("an Instance's story", () => {
-  it('is its entries along the History, and the Snapshots after them', () => {
-    const history = story(
+  it('is its entries along the log, and the Snapshots after them', () => {
+    const entries = story(
       [ROOT, { _tag: 'Opened' }],
       [COUNTER, { _tag: 'Bumped' }],
       [ROOT, { _tag: 'Retitled', title: 'x' }],
       [ROOT, { _tag: 'Closed' }],
       [ROOT, { _tag: 'Opened' }],
     );
-    const counterAfter = (entry: number | null) =>
-      Snapshot.at(History.snapshot(Shelf, history, entry), COUNTER);
-    expect(sentTo(history, COUNTER)).toEqual([1]);
+    const counterAfter = (index: number | null) =>
+      Snapshot.at(after(entries, index), COUNTER);
+    expect(sentTo(entries, COUNTER)).toEqual([1]);
     expect(counterAfter(null)).toBeUndefined();
     expect(counterAfter(0)?.model).toEqual({ count: 0 });
     expect(counterAfter(1)?.model).toEqual({ count: 1 });
     expect(counterAfter(2)).toEqual(counterAfter(1));
     expect(counterAfter(3)).toBeUndefined();
-    expect(counterAfter(4)).toBeUndefined();
-    const again = Address.check(Shelf, 'Shelf/counter#2')!;
-    expect(sentTo(history, again)).toEqual([]);
-    expect(
-      Snapshot.at(History.snapshot(Shelf, history, 3), again),
-    ).toBeUndefined();
-    expect(Snapshot.at(History.snapshot(Shelf, history), again)?.model).toEqual(
-      { count: 0 },
-    );
+    expect(counterAfter(4)?.model).toEqual({ count: 0 });
   });
 
   it('starts at the start for an Instance there since, and tells a Message that changed nothing', () => {
-    const history = story(
+    const entries = story(
       [ROOT, { _tag: 'Closed' }],
       [ROOT, { _tag: 'Retitled', title: 'x' }],
     );
-    expect(sentTo(history, ROOT)).toEqual([0, 1]);
-    const start = History.snapshot(Shelf, history, null);
-    expect(start.root).toBe(history.start.root);
-    expect(History.snapshot(Shelf, history, 0).root).toBe(start.root);
-    expect(History.snapshot(Shelf, history, 1).root).not.toBe(start.root);
-    expect(History.snapshot(Shelf, history, 1).root.model.title).toBe('x');
+    expect(sentTo(entries, ROOT)).toEqual([0, 1]);
+    const start = after(entries, null);
+    expect(start.root).toBe(Snapshot.init(Shelf).root);
+    expect(after(entries, 0).root).toBe(start.root);
+    expect(after(entries, 1).root).not.toBe(start.root);
+    expect(after(entries, 1).root.model.title).toBe('x');
   });
 
   it('is read up to any entry, as a Runtime played it', () =>
@@ -177,8 +247,8 @@ describe("an Instance's story", () => {
         app.root.send({ _tag: 'Opened' });
         app.at(COUNTER)?.send({ _tag: 'Bumped' });
         app.at(COUNTER)?.send({ _tag: 'Bumped' });
-        expect(sentTo(historyOf(app), COUNTER)).toEqual([1, 2]);
-        expect(sentTo(historyOf(app), COUNTER, 1)).toEqual([1]);
+        expect(sentTo(line(app), COUNTER)).toEqual([1, 2]);
+        expect(sentTo(line(app), COUNTER, 1)).toEqual([1]);
         expect(Snapshot.at(seek(app, 1), COUNTER)?.model).toEqual({
           count: 1,
         });
@@ -186,7 +256,7 @@ describe("an Instance's story", () => {
           count: 2,
         });
         expect(Snapshot.at(seek(app, null), COUNTER)).toBeUndefined();
-        expect(sentTo(historyOf(app), COUNTER, null)).toEqual([]);
+        expect(sentTo(line(app), COUNTER, -1)).toEqual([]);
         expect(seek(app, 2)).toEqual(app.snapshot);
       }),
     ));
@@ -196,8 +266,9 @@ describe('a saved Snapshot', () => {
   const through = (saved: SavedSnapshot): SavedSnapshot =>
     JSON.parse(JSON.stringify(saved));
 
-  const open = History.snapshot(
+  const open = Snapshot.replay(
     Shelf,
+    Snapshot.init(Shelf),
     story(
       [ROOT, { _tag: 'Opened' }],
       [COUNTER, { _tag: 'Bumped' }],
@@ -220,8 +291,8 @@ describe('a saved Snapshot', () => {
       from: { kind: 'outside' },
       at: 4,
     };
-    expect(Snapshot.next(Shelf, loaded, closed)).toEqual(
-      Snapshot.next(Shelf, open, closed),
+    expect(applied(Shelf, loaded, closed)).toEqual(
+      applied(Shelf, open, closed),
     );
   });
 
@@ -301,10 +372,17 @@ describe('a saved Snapshot', () => {
       expect(() => Snapshot.load(Shelf, below)).toThrow(fits);
     });
 
-    it('with a Child ahead of what its parent has Invoked', () => {
-      const ahead = { ...saved, root: { ...saved.root, invoked: {} } };
-      expect(() => Snapshot.load(Shelf, ahead)).toThrow(
-        /Shelf has Invoked "counter" 0 times, but holds Shelf\/counter#1/,
+    it('with a Child whose Path is not under its slot', () => {
+      const counter = saved.root.children.counter as Instance;
+      const elsewhere = {
+        ...saved,
+        root: {
+          ...saved.root,
+          children: { counter: { ...counter, path: 'Shelf/other' } },
+        },
+      };
+      expect(() => Snapshot.load(Shelf, elsewhere as never)).toThrow(
+        /no longer fits Shelf: Shelf has no Child "counter"/,
       );
       expect(
         Snapshot.load(Shelf, { ...saved, root: { ...saved.root } }),

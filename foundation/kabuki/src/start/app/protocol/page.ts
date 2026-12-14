@@ -1,5 +1,5 @@
 import { createContext, use } from 'react';
-import type { SavedHistory } from '../../../core/index.ts';
+import type { SavedSnapshot } from '../../../core/index.ts';
 import type { AppRuntime } from '../../../react/index.ts';
 import type { Assets, Script } from '../../contract/index.ts';
 import type { Tag } from '../../../routing/index.ts';
@@ -12,7 +12,7 @@ export interface Drawing {
 export interface Page {
   readonly entry: Assets;
   readonly head: ReadonlyArray<Script>;
-  readonly saved?: SavedHistory;
+  readonly saved?: SavedSnapshot;
   readonly drawn: Drawing;
   readonly scroll?: string;
   readonly data?: string;

@@ -116,7 +116,7 @@ buttons teaches something, a Remember and a Next.
 
 The four Parts are one story, told in order, each page building on the
 last: core (Actor, State machine, Workers; Children, Props, Capabilities;
-History), then react (View, App), routing (Pages, Moving, Data) and start
+Snapshots), then react (View, App), routing (Pages, Moving, Data) and start
 (Serving, Your app, Platforms). Each page explains one idea as a concept
 first, and the code second.
 

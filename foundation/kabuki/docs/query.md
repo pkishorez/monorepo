@@ -110,7 +110,7 @@ page never sees a `QueryDefect`.
 | a thrown error                         | a `Failure` whose `error` is a `QueryDefect`, also reported |
 
 `QueryResult.schema(success, error)` is its Schema, a `QueryDefect` among
-its errors, so a Snapshot keeps it and a saved History carries it;
+its errors, so a Snapshot keeps it and a saved one carries it;
 `QueryResult.schema(success, error, { defects: false })` leaves it out, for
 a Query whose `run` never dies.
 
@@ -206,7 +206,7 @@ Run, it:
    keeps the patch, folded into its answer;
 4. on a failure or an interruption, takes its patches off at once.
 
-Whether it is running is the Actor's own business, so the History shows
+Whether it is running is the Actor's own business, so its Messages show
 it. The usual shape is a `Saving` State and a Command that ends with a
 Message either way:
 

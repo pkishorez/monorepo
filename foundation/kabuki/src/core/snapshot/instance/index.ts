@@ -1,15 +1,16 @@
-export {
-  actorAt,
-  actorFor,
-  instanceAt,
-  isMany,
-  pathTo,
-  replace,
-  slotOf,
-} from './walk.ts';
+export { actorFor, instanceAt, isMany, pathTo, slotOf } from './walk.ts';
 export { wanted, workersOf } from './wanted.ts';
 export { changesOf } from './compare.ts';
-export { argsFor, canonical, encodedOf, heldOf, keyFor } from './data.ts';
+export {
+  argsFor,
+  canonical,
+  encodedOf,
+  heldFrom,
+  heldOf,
+  keyFor,
+} from './data.ts';
+export { create, createChild, keysOf } from './create.ts';
+export { Path, within } from './path/index.ts';
 
 export type { Instance, Kept, Snapshot } from './instance.ts';
 export type { Step } from './walk.ts';

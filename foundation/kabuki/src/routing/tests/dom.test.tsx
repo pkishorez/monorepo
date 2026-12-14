@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import type { Root as ReactRoot } from 'react-dom/client';
 import { Effect, Layer, Schema } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { History, Runtime } from '../../core/index.ts';
+import { Runtime } from '../../core/index.ts';
 import { View } from '../../react/index.ts';
 import { registry } from '../../react/registry.ts';
 import { Page, Router, useRouter } from '../public.ts';
@@ -567,11 +567,11 @@ describe('the Timeline', () => {
             layer: browser(),
             running: false,
           });
-          let timeline = History.init(app.snapshot);
+          let played = 0;
           app.subscribe((entries) => {
-            timeline = History.add(timeline, entries);
+            played += entries.length;
           });
-          const entries = () => History.entries(timeline).length;
+          const entries = () => played;
           const until = (check: () => boolean) =>
             Effect.promise(() =>
               vi.waitFor(() =>

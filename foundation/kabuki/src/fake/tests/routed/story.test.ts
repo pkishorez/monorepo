@@ -58,7 +58,7 @@ describe('a routed app', () => {
       step: 0,
     });
     expect(report.failure?.address).toMatch(
-      /^Router\/page#1\/.+\/SignedIn:account#1$/,
+      /^Router\/page\/.+\/SignedIn:account$/,
     );
   });
 

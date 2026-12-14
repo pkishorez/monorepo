@@ -1,5 +1,4 @@
 import { Effect, Layer } from 'effect';
-import { History } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { DiceLive, Random } from './dice.ts';
@@ -72,18 +71,14 @@ export const DiceApp = View.app(DiceView, {
 // Not part of the app: it reads the running app from beside it.
 function RuntimeBar() {
   const app = DiceApp.useRuntime();
-  const { runtime, history, seeking } = app;
+  const { runtime, seeking } = app;
   if (runtime === null) return null;
-  // The entries from the start to the Head, and which Step one is.
-  const line = History.entries(history);
-  const step = (entry: number | null) =>
-    entry === null ? 0 : line.findIndex(({ id }) => id === entry) + 1;
   return (
     <div className="flex items-center gap-3 rounded-lg border border-border px-3 py-1.5">
       <span className="font-mono text-xs text-muted-foreground tabular-nums">
         {seeking === null
-          ? `Step ${line.length}, ${runtime.running ? 'running' : 'stopped'}`
-          : `Step ${step(seeking.entry)} of ${line.length}, read only`}
+          ? `${runtime.snapshot.root.model.faces.length} rolls, ${runtime.running ? 'running' : 'stopped'}`
+          : `${seeking.root.model.faces.length} rolls, in the past, read only`}
       </span>
       <Button
         variant="ghost"
