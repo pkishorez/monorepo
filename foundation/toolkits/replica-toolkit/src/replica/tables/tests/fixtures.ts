@@ -2,10 +2,12 @@ import { createLiveQueryCollection, eq } from '@tanstack/db';
 import { Effect, Layer, Queue, Schema, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import type { Scope } from 'effect';
+import { ReplicaStorage } from '../../../contract/index.js';
 import type {
   ReplicaPlanError,
   ReplicaStorageError,
   SyncStatus,
+  Table,
 } from '../../../contract/index.js';
 import { Replica } from '../../../index.js';
 import { ReplicaMemory } from '../../../storage/memory.js';
@@ -58,6 +60,22 @@ export const timed = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   );
 
 export const memory = () => ReplicaMemory.layer();
+
+export const storageWith = (
+  base: Layer.Layer<ReplicaStorage>,
+  table: (found: Table) => Partial<Table>,
+): Layer.Layer<ReplicaStorage> =>
+  Layer.effect(
+    ReplicaStorage,
+    Effect.map(ReplicaStorage, (store) => ({
+      ...store,
+      open: (spec) =>
+        Effect.map(store.open(spec), (found) => ({
+          ...found,
+          ...table(found),
+        })),
+    })),
+  ).pipe(Layer.provide(base));
 
 export const buildIn = <A, E>(layer: Layer.Layer<A, E>) =>
   Layer.build(layer) as Effect.Effect<any, never, Scope.Scope>;

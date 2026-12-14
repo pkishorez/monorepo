@@ -66,6 +66,7 @@ export interface Sources<T> {
   readonly group: (selector: Selector, cachedOnly: boolean) => Source<any>;
   readonly added: (table: T) => void;
   readonly idle: (table: T) => void;
+  readonly evicted: (table: T) => void;
   readonly close: Effect.Effect<void>;
 }
 
@@ -73,6 +74,7 @@ interface Entry<T> {
   readonly source: Source<any>;
   readonly info: SourceInfo<T>;
   readonly attached: Map<T, () => void>;
+  readonly wants: (table: T) => boolean;
 }
 
 interface Shape<T> {
@@ -81,14 +83,15 @@ interface Shape<T> {
   readonly accepts: (id: string) => boolean;
   readonly keyOf: (path: string, id: string) => string;
   readonly targets: () => ReadonlyArray<T>;
+  readonly wants: (table: T) => boolean;
 }
 
 export const makeSources = <T extends Watched, S>(
   options: SourcesOptions<T, S>,
 ): Sources<T> => {
   const entries = new Map<string, Entry<T>>();
+  const live = new Set<Entry<T>>();
   const views = new Set<View>();
-  const groups = new Map<Entry<T>, Selector>();
 
   const watch = (entry: Entry<T>, table: T) => {
     if (entry.attached.has(table)) return;
@@ -109,7 +112,7 @@ export const makeSources = <T extends Watched, S>(
     let entry: Entry<T> | null = null;
     const attach = () => {
       if (!entries.has(id)) entries.set(id, entry!);
-      if (shape.info.kind === 'group') groups.set(entry!, shape.info.selector);
+      live.add(entry!);
       for (const table of shape.targets()) watch(entry!, table);
     };
     const view = makeView({
@@ -125,7 +128,7 @@ export const makeSources = <T extends Watched, S>(
       },
       detach: (each) => {
         if (entries.get(id) === entry) entries.delete(id);
-        groups.delete(entry!);
+        live.delete(entry!);
         views.delete(each);
         unwatch(entry!);
       },
@@ -143,7 +146,7 @@ export const makeSources = <T extends Watched, S>(
       cachedOnly: cached,
       [SOURCE]: info,
     }) as Source<any>;
-    entry = { source, info, attached: new Map() };
+    entry = { source, info, attached: new Map(), wants: shape.wants };
     attach();
     return source;
   };
@@ -154,6 +157,7 @@ export const makeSources = <T extends Watched, S>(
     cachedOnly: boolean,
   ): Source<any> => {
     const table = options.tableOf(keys);
+    const current = () => [options.tableOf(keys)];
     const id = `at:${table.path}${single === null ? '' : `#${single}`}${cachedOnly ? ':cached' : ''}`;
     return sourceOf(
       id,
@@ -164,12 +168,13 @@ export const makeSources = <T extends Watched, S>(
           keys: table.keys,
           selector: table.keys,
           single,
-          tables: Effect.succeed([table]),
+          tables: Effect.sync(current),
         },
         getKey: options.rowId,
         accepts: (rowId) => single === null || rowId === single,
         keyOf: (_path, rowId) => rowId,
-        targets: () => [table],
+        targets: current,
+        wants: (each) => each.path === table.path,
       },
       () => at(keys, single, true),
     );
@@ -197,14 +202,22 @@ export const makeSources = <T extends Watched, S>(
         keyOf: groupKeyOf,
         targets: () =>
           options.known().filter((table) => fits(selector, table.keys)),
+        wants: (table) => fits(selector, table.keys),
       },
       () => group(selector, true),
     );
   };
 
   const added = (table: T) => {
-    for (const [entry, selector] of groups)
-      if (fits(selector, table.keys)) watch(entry, table);
+    for (const entry of Array.from(live))
+      if (entry.wants(table)) watch(entry, table);
+  };
+
+  const evicted = (table: T) => {
+    for (const entry of live) {
+      entry.attached.get(table)?.();
+      entry.attached.delete(table);
+    }
   };
 
   const unused = (entry: Entry<T>, table: T) => {
@@ -218,7 +231,7 @@ export const makeSources = <T extends Watched, S>(
   };
 
   const idle = (table: T) => {
-    for (const entry of Array.from(entries.values()))
+    for (const entry of Array.from(live))
       if (unused(entry, table))
         options.fork(
           Effect.promise(() => entry.source.cleanup().catch(() => undefined)),
@@ -234,5 +247,5 @@ export const makeSources = <T extends Watched, S>(
     ),
   );
 
-  return { at, group, added, idle, close };
+  return { at, group, added, idle, evicted, close };
 };

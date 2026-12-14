@@ -62,7 +62,9 @@ prefix holding `/` or `-` never reaches into another prefix.
 in both `put` and `remove` ends up removed. A meta value of `undefined`
 deletes the key. An empty change writes nothing and tells no one.
 
-After the write, the change goes out on the channel. Every other runtime
+After the write, the change goes out on the channel. The write and its
+notice are one uninterruptible step (`tables/handles.ts`): a write that
+lands is always told, even when its caller is interrupted. Every other runtime
 gives it to each of its open handles of that path, on their `changes`
 stream. The writing runtime does not: its other handles of the same path
 hear nothing. `changes` only carries what arrives while it is being read,

@@ -1,8 +1,9 @@
 import { createTransaction } from '@tanstack/db';
 import { Cause, Effect, Exit, Fiber } from 'effect';
 import { ReplicaStorageError } from '../../contract/index.js';
+import type { Target } from '../../contract/index.js';
 import { commitHandles, optimisticHandles, refreshAll } from './handles.js';
-import type { Shapes, Target, Writes } from './handles.js';
+import type { Shapes, Writes } from './handles.js';
 import { Ledger } from './ledger.js';
 
 type Handles = Readonly<Record<string, unknown>>;

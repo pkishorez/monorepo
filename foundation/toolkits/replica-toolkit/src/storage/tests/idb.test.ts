@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { Effect, Fiber } from 'effect';
+import { Effect, Fiber, Stream } from 'effect';
 import { describe, expect } from 'vitest';
 import { ReplicaIdb } from '../idb.js';
 import { live, storageOf, storageSuite } from './suite.js';
@@ -43,6 +43,60 @@ describe('ReplicaIdb', () => {
         id: '1',
         value: 1,
       });
+    }),
+  );
+
+  live('commits nothing when a later put cannot be stored', () =>
+    Effect.gen(function* () {
+      const storage = yield* storageOf(
+        ReplicaIdb.layer({ prefix: 'clone-error', multiTab: false }),
+      );
+      const table = yield* storage.open({ path: 'rows', indexes: [] });
+      const outcome = yield* Effect.exit(
+        table.write({
+          put: [
+            { id: 'valid', value: 1 },
+            { id: 'invalid', value: () => 2 },
+          ],
+          remove: [],
+          meta: {},
+        }),
+      );
+      expect(outcome._tag).toBe('Failure');
+      expect(yield* table.get('valid')).toBeUndefined();
+    }),
+  );
+
+  live('tells other runtimes of every write it commits', () =>
+    Effect.gen(function* () {
+      const prefix = 'interrupt';
+      const first = yield* storageOf(ReplicaIdb.layer({ prefix }));
+      const second = yield* storageOf(ReplicaIdb.layer({ prefix }));
+      const spec = { path: 'rows', indexes: [] };
+      const writer = yield* first.open(spec);
+      const listener = yield* second.open(spec);
+      const heard: Array<unknown> = [];
+      yield* Effect.forkChild(
+        Stream.runForEach(listener.changes, (change) =>
+          Effect.sync(() => void heard.push(change)),
+        ),
+        { startImmediately: true },
+      );
+      for (let at = 0; at < 20; at++) {
+        const writing = yield* Effect.forkChild(
+          writer.write({
+            put: [{ id: `row-${at}`, value: at }],
+            remove: [],
+            meta: {},
+          }),
+          { startImmediately: true },
+        );
+        if (at % 2 === 0) yield* Effect.yieldNow;
+        yield* Fiber.interrupt(writing);
+      }
+      yield* Effect.sleep('50 millis');
+      const stored = yield* listener.read();
+      expect(heard).toHaveLength(stored.length);
     }),
   );
 

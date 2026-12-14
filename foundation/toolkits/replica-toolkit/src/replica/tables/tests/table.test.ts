@@ -380,6 +380,54 @@ describe('a live table', () => {
       }),
     ));
 
+  it('forgets idle tables of every kind once their partitions are evicted', () =>
+    run(
+      Effect.gen(function* () {
+        const Memo = Replica.single('memo', {
+          group: AccountGroup,
+          schema: Schema.Struct({ name: Schema.String }),
+          persist: false,
+          gcTime: '0 millis',
+          fetch: ({ account }) => Effect.succeed({ name: account }),
+        });
+        const Kept = Replica.single('kept', {
+          group: AccountGroup,
+          schema: Schema.Struct({ name: Schema.String }),
+          gcTime: '0 millis',
+          fetch: ({ account }) => Effect.succeed({ name: account }),
+        });
+        const context = yield* Layer.build(
+          Layer.mergeAll(Memo.layer, Kept.layer).pipe(
+            Layer.provideMerge(memory()),
+          ),
+        );
+        yield* Effect.gen(function* () {
+          for (const account of ['a', 'b', 'c']) {
+            yield* Memo.effect.prefetch({ account });
+            yield* Kept.effect.prefetch({ account });
+          }
+          const inspected = () =>
+            Effect.runSync(
+              RootGroup.inspect.effect.snapshot.pipe(
+                Effect.provideContext(context),
+              ),
+            );
+          yield* eventually(() =>
+            expect(inspected().partitions).toHaveLength(0),
+          );
+          const after = inspected();
+          expect(after.branches).toEqual([
+            'account/a/kept',
+            'account/b/kept',
+            'account/c/kept',
+          ]);
+          expect(yield* Memo.effect.snapshot({ account: 'a' })).toMatchObject({
+            value: { name: 'a' },
+          });
+        }).pipe(Effect.provideContext(context));
+      }),
+    ));
+
   it('a shape change drops only its own table, not a child group of the same name', () =>
     run(
       Effect.gen(function* () {

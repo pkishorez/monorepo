@@ -251,14 +251,12 @@ export const makeCollection =
       const { keys, rest } = split(args, 2);
       const id = rest[0] as string;
       const change = rest[1] as (draft: Row) => Row | void;
-      return Effect.gen(function* () {
-        const table = yield* tableFor(keys);
-        const stored = yield* table.get(id);
-        if (stored === undefined) return;
-        const draft = { ...stored } as Row;
-        const changed = change(draft) ?? draft;
-        yield* table.write([changed as object], []);
-      });
+      return Effect.flatMap(tableFor(keys), (table) =>
+        table.update(id, (stored) => {
+          const draft = { ...stored } as Row;
+          return (change(draft) ?? draft) as object;
+        }),
+      );
     };
 
     const command = <A>(

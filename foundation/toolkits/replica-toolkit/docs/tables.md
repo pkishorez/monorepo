@@ -20,8 +20,8 @@ src/replica/
     ├── collection.ts   Replica.collection: its TableSpec and how it plans, refreshes and targets writes
     ├── single.ts       Replica.single: args, $key and fetch resolved once; persist and refetchOnFocus chosen here
     ├── definition.ts   what both share: codec, defaults, fingerprint, versions, where tables are kept, the Layer
-    ├── service.ts      the Service each layer builds: its tables, its sources, focus
-    ├── directory.ts    the open tables of one runtime, and the paths of tables and groups
+    ├── service.ts      the Service each layer builds: makes its tables, its sources, focus
+    ├── directory.ts    the one registry of open tables in a runtime: eviction, group clear, paths
     ├── reads.ts        `reads`: describe a source, lease planned partitions, refresh, loadOlder
     ├── writes.ts       `writes`: `.at(source)` gives writes, confirms, refreshed; `.group(source)` gives refresh
     ├── source/         .at / .group: TanStack DB collections over tables
@@ -48,17 +48,17 @@ src/replica/
 Every arrow points from a parent to a child. A child never holds its parent:
 it gets callbacks.
 
-| Owner                | Owns                                                             | Talks to                                                               |
-| -------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `service.ts`         | one definition's tables by path, its sources, the focus listener | builds tables and sources; registers tables in the directory           |
-| `directory.ts`       | every open table of one runtime (`ReplicaStorage.local`)         | `table.suspend` / `resume` / `close` / `inspect`                       |
-| `source/sources.ts`  | `.at` and `.group` sources, by id                                | `table.watch(listener)`; mounts through the callback the service gives |
-| `table/table.ts`     | one path: a handle, rows and partitions                          | passes each owner the callbacks it needs                               |
-| `table/handle.ts`    | the storage `Table` and the scope it lives in                    | `heard(change)` and `removed()` callbacks                              |
-| `table/rows.ts`      | the rows in memory, the listeners, the one serial path           | `covered(id, row)` and `meta(meta)` callbacks                          |
-| `sync/partitions.ts` | the runs by partition, the requests of each run                  | `read`, `meta` and `save` callbacks from the table                     |
-| `sync/lease.ts`      | each partition's readers, sync demand, disk readiness and GC     | `load`, `start`, `stop`, `evicted` callbacks from `partitions.ts`      |
-| `sync/run.ts`        | one partition's run                                              | publishes `StatusEvent`s; the requests it is handed                    |
+| Owner                | Owns                                                                                | Talks to                                                                                     |
+| -------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `service.ts`         | one definition's sources and focus listener; how its tables are made                | opens its tables through the directory, as one of their owners                               |
+| `directory.ts`       | every open table of one runtime (`ReplicaStorage.local`), its eviction, group clear | `table.suspend` / `resume` / `retire` / `inspect`; each owner's `added` / `idle` / `evicted` |
+| `source/sources.ts`  | `.at` and `.group` sources, by id                                                   | `table.watch(listener)`; mounts through the callback the service gives                       |
+| `table/table.ts`     | one path: a handle, rows and partitions                                             | passes each owner the callbacks it needs                                                     |
+| `table/handle.ts`    | the storage `Table` and the scope it lives in                                       | `heard(change)` and `removed()` callbacks                                                    |
+| `table/rows.ts`      | the rows in memory, the listeners, the one serial path                              | `covered(id, row)` and `meta(meta)` callbacks                                                |
+| `sync/partitions.ts` | the runs by partition, the requests of each run                                     | `read`, `meta` and `save` callbacks from the table                                           |
+| `sync/lease.ts`      | each partition's readers, sync demand, disk readiness and GC                        | `load`, `start`, `stop`, `evicted` callbacks from `partitions.ts`                            |
+| `sync/run.ts`        | one partition's run                                                                 | publishes `StatusEvent`s; the requests it is handed                                          |
 
 ### A table handle
 
@@ -74,13 +74,30 @@ reshaped and closed like any other and dropped on `close`.
 
 ### Row publication
 
-`rows.ts` is the one path rows reach memory and the views: a local or synced
-`write` (storage first, then memory), a change `heard` from another tab, a
-partition's disk `load`, and a focus `reload`. They run one at a time. A
-`load` or `reload` reads outside that path and applies its result inside it;
-a row published after the read began is newer than what was read, so the
-read leaves it alone. Views get changes through `watch(listener)`: the
-current rows first, then every change.
+`rows.ts` is the one owner of a table's rows in memory. Every change to them
+goes through it, under one lock, one at a time:
+
+- `write`: a local or synced write, storage first, then memory;
+- `update`: reads the row from disk and writes the changed row;
+- `heard`: a change another tab wrote;
+- `load` and `reload`: a partition's disk read, and a focus reload;
+- `drop`: closes the handle and empties memory, for a clear;
+- `prune`: drops rows no partition covers any more.
+- `retire`: closes the handle once every change queued before it is done,
+  for an eviction.
+
+A write's storage commit and its publication are one uninterruptible step:
+once the row is on disk, memory, the views and the partition meta hear it,
+even when the caller is interrupted. Storage does the same one level down
+(`src/storage/tables/handles.ts`): a write that lands is always told to
+other tabs.
+
+A `load` or `reload` reads outside the lock and applies its result inside
+it, with two checks. A row published after the read began is newer than
+what was read, so the read leaves it alone. And each `drop` starts a new
+generation: a read that began before it is discarded, so rows read before a
+clear never come back after it. Views get changes through
+`watch(listener)`: the current rows first, then every change.
 
 ### Partition leases
 
@@ -95,11 +112,19 @@ last syncing reader stops the run; the last reader starts `gcTime`
 (`gc-waiting`), after which rows no other partition covers leave memory.
 Disk keeps them.
 
-When a table's last partition is evicted, the service cleans up its `.at`
-and `.group` sources that nothing loads, and the directory closes the
-table's handle if it is still idle. A source still held by the app starts
-again when it is used. A table with `persist: false` drops its in-memory
-store, so the next read fetches.
+When a table's last partition is evicted, every owner cleans up its `.at`
+and `.group` sources that nothing loads, and the directory retires the
+table: under the rows lock, after every row change queued before it, it
+closes the handle and, if no partition is held and nothing else is queued,
+forgets the table and tells its owners (their sources stop watching it).
+Until then the path stays reserved: opening it gives the same table, so a
+write queued during the eviction lands in the table its views watch. A
+change queued during the close makes it try again once that change is
+done. The directory is the only list of open tables; a service asks it
+for its own. A source resolves its table when it is attached or read, so a
+source still held by the app reaches a new table for the same path, made
+when it is used. A table with `persist: false` drops its in-memory store, so
+the next read fetches.
 
 ### Status
 
@@ -107,7 +132,8 @@ store, so the next read fetches.
 `transition(status, event)`. The lease publishes `Loaded`, `Released`,
 `Held` and `Reset`; the run publishes `Leading`, `Following`, `Paused`,
 `Phase`, `Fetched`, `Failed` and `Recovered`; storage writes and changes
-heard publish `Saved`.
+heard publish `Saved`. A failed disk read (`LoadFailed`) keeps its error
+until a later load succeeds or a fetch (`Fetched`) writes the rows again.
 
 One freshness rule decides whether a value is stale: `staleTime` from
 `checkedAt`, or, without `staleTime`, checked before it was mounted. The
@@ -118,7 +144,8 @@ read in a second tab is neither fetching nor stale.
 
 A Group's keys make a path; a table's path is its group path and its name:
 `account/acct-1/computer/mac-1/todos`. Key values are URI-encoded. Clearing a
-group calls `ReplicaStorage.remove` on its path, so every tab drops it.
+group calls `ReplicaStorage.remove` on its path and broadcasts the path, so
+every tab drops it, in storage or only in memory.
 `keep` lists the stored tables under `<parent>/<name>` and clears every id
 not given.
 
@@ -130,8 +157,12 @@ never calls `ReplicaStorage.remove` on a table's own path: only a Group's
 
 ## A live table
 
-Each Collection or Single layer keeps one live table per path it has seen
-(`table/table.ts`). Its meta `shape` is a hash of the Schema and the stored
+A runtime has one live table per path (`table/table.ts`). Every service
+built from the same definition over one storage runtime shares it: each is
+an owner, and the table is suspended and its fibers stopped only when the
+last owner leaves, so its fibers run in a scope of their own, not in the
+service that made it. A second definition that opens the same path is a
+mistake and throws `two definitions open the table <path>`. Its meta `shape` is a hash of the Schema and the stored
 layout; when it differs, every row of that table is removed (a `write` with
 every id, so other tabs see it) and the meta `shape` is set. Sync meta is
 kept under `sync:<shape>:<partition>`, so the old shape's cursors are never
@@ -167,15 +198,38 @@ can still race on disk, and each tab keeps the newer in memory.
 
 ### Clear, keep and a removed table
 
-`clear` and `keep` go through the directory: it suspends every table under
-the path, in memory or not, removes the path from storage, and resumes them,
-even when the remove fails. A table another tab removed suspends and resumes
-itself the same way. Suspending stops the runs, empties the rows (the views
-see them leave) and closes the handle, waiting for an open in flight.
-Partitions nobody reads are dropped. Partitions a mounted reader still holds
-are kept: on resume they are marked loaded and empty (there is nothing left
-on disk), and the syncing ones start their run again. A later write shows in
-the same views, so a mounted reader is never left dead.
+`clear` and `keep` go through the directory, the one owner of a group
+clear. It suspends every table under the path, in memory or not, removes the
+path from storage, and resumes them, even when the remove fails. When the
+remove succeeds, it broadcasts the path on
+`@kestack/replica-toolkit/cleared`.
+
+Suspending stops the runs, empties the rows through `rows.drop` (the views
+see them leave, and a disk read still in flight is discarded) and closes the
+handle, waiting for an open in flight. Partitions nobody reads are dropped.
+Partitions a mounted reader still holds are kept: on resume they are marked
+loaded and empty (there is nothing left on disk), and the syncing ones start
+their run again. A later write shows in the same views, so a mounted reader
+is never left dead.
+
+Every other runtime resets each table once, by the one path that reaches
+it. The directory knows when a table is opened whether storage keeps it:
+
+- A stored table is reset by storage's remove notice, and only by it. Its
+  handle hears `removed`, and the table suspends and resumes itself.
+  Suspending stops the runs and closes the handle, so the removing tab can
+  take the table's lock; without that, `remove` never ends. Resuming
+  restarts its runs, whose first open waits at the gate until the drop is
+  done, so they start from an empty table and fetch. The notice is sure to
+  come even when the broadcast is not: a remove that fails after telling
+  every tab, a direct `ReplicaStorage.remove`, or a tab closed before it
+  broadcasts.
+- A table kept only in memory is never seen by storage, so the directory's
+  broadcast listener resets it, the same way.
+
+The broadcast never touches a stored table. A second reset would drop the
+rows the first one fetched, and a `staleTime` would then skip the fetch,
+leaving a mounted reader with nothing.
 
 ## Sync
 
@@ -283,7 +337,8 @@ gives the tag, the Layer and the hidden service link every source carries.
 A source is what `.at(...)`, `.group(...)` and `.cachedOnly()` return: a
 TanStack DB collection with its details under `SOURCE`. `replica.ts` hands
 `read/` the `reads` object and `write/` the `writes` object; neither imports
-`tables/`.
+`tables/`. The types they hand over (`Read`, `Leased`, `Observed`, `Target`,
+`GroupTarget`) are declared once, in `src/contract/`.
 
 | Operation                      | Gives                                                                                    |
 | ------------------------------ | ---------------------------------------------------------------------------------------- |
@@ -337,7 +392,7 @@ layout. `inspect.effect.snapshot` always lists storage.
 
 ## State per runtime
 
-The directory (open tables, layout count, inspection tick) lives in
+The directory (open tables and their owners, the clear listener, layout count, inspection tick) lives in
 `ReplicaStorage.local`, never in a module variable, so `ReplicaMemory.shared()` can run several runtimes in one
 process. Fibers run in the layer's scope.
 

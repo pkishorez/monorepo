@@ -1,14 +1,7 @@
-import { Cause, Effect, Queue, Stream } from 'effect';
+import { Cause, Effect, Equal, Queue, Stream } from 'effect';
 import type { Scope } from 'effect';
-import type { SyncStatus } from '../../contract/index.js';
+import type { Observed } from '../../contract/index.js';
 import { ReplicaResult } from './result.js';
-
-export interface Observed<A> {
-  readonly value: () => A;
-  readonly empty: () => boolean;
-  readonly status: () => SyncStatus;
-  readonly listen: (tell: () => void) => () => void;
-}
 
 const changesOf = <A, E>(
   observed: Observed<A>,
@@ -31,8 +24,8 @@ const changesOf = <A, E>(
       ),
     { bufferSize: 1, strategy: 'sliding' },
   ).pipe(
-    Stream.changesWith(
-      (left, right) => JSON.stringify(left) === JSON.stringify(right),
+    Stream.changesWith((left: ReplicaResult<A, E>, right) =>
+      Equal.equals(left, right),
     ),
   );
 };

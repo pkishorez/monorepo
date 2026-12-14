@@ -86,18 +86,20 @@ export const idbDriver = (
             ),
           write: (change) =>
             Effect.flatMap(opening, (db) =>
-              committed(`write ${spec.path}`, () => {
-                const transaction = db.transaction([ROWS, META], 'readwrite');
-                const rows = transaction.objectStore(ROWS);
-                const meta = transaction.objectStore(META);
-                for (const row of change.put)
-                  rows.put({ id: row.id, value: row.value });
-                for (const id of change.remove) rows.delete(id);
-                for (const [key, value] of Object.entries(change.meta))
-                  if (value === undefined) meta.delete(key);
-                  else meta.put(value, key);
-                return transaction;
-              }),
+              committed(
+                `write ${spec.path}`,
+                () => db.transaction([ROWS, META], 'readwrite'),
+                (transaction) => {
+                  const rows = transaction.objectStore(ROWS);
+                  const meta = transaction.objectStore(META);
+                  for (const row of change.put)
+                    rows.put({ id: row.id, value: row.value });
+                  for (const id of change.remove) rows.delete(id);
+                  for (const [key, value] of Object.entries(change.meta))
+                    if (value === undefined) meta.delete(key);
+                    else meta.put(value, key);
+                },
+              ),
             ),
         };
       }),

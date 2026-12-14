@@ -1,4 +1,5 @@
 import { Context, Data } from 'effect';
+import type { IR } from '@tanstack/db';
 import type { Effect, Schema, Scope, Stream } from 'effect';
 
 /** What storage fails with: a database that would not open, read, write or delete. */
@@ -163,4 +164,36 @@ export interface Writable<Optimistic, Commit> {
     readonly optimistic: Optimistic;
     readonly commit: Commit;
   };
+}
+
+export interface Read {
+  readonly alias: string;
+  readonly collection: unknown;
+  readonly where: ReadonlyArray<IR.BasicExpression>;
+}
+
+export interface Leased {
+  readonly status: () => SyncStatus;
+  readonly listen: (tell: () => void) => () => void;
+}
+
+export interface Observed<A> extends Leased {
+  readonly value: () => A;
+  readonly empty: () => boolean;
+}
+
+export interface Target {
+  readonly key: string;
+  readonly writes: Readonly<Record<string, (...args: Array<any>) => void>>;
+  readonly confirms: Readonly<
+    Record<
+      string,
+      (...args: Array<any>) => Effect.Effect<void, ReplicaStorageError>
+    >
+  >;
+  readonly refreshed: Effect.Effect<void, ReplicaStorageError>;
+}
+
+export interface GroupTarget {
+  readonly refresh: Effect.Effect<void, ReplicaStorageError>;
 }

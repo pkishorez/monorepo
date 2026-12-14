@@ -25,6 +25,7 @@ export interface RowsOptions {
   };
   readonly layout: Layout;
   readonly table: Effect.Effect<Table, ReplicaStorageError>;
+  readonly close: Effect.Effect<void>;
   readonly covered: (id: string, row: object) => boolean;
   readonly meta: (meta: Readonly<Record<string, unknown>>) => void;
   readonly changed: () => void;
@@ -38,14 +39,15 @@ export interface Missing {
 export interface Rows {
   readonly size: () => number;
   readonly watch: (listener: Listener) => () => void;
-  readonly get: (
-    id: string,
-  ) => Effect.Effect<object | undefined, ReplicaStorageError>;
   readonly write: (
     put: ReadonlyArray<object>,
     remove: ReadonlyArray<string>,
     meta?: Readonly<Record<string, unknown>>,
     missing?: Missing,
+  ) => Effect.Effect<void, ReplicaStorageError>;
+  readonly update: (
+    id: string,
+    change: (row: object) => object,
   ) => Effect.Effect<void, ReplicaStorageError>;
   readonly heard: (change: TableChange) => Effect.Effect<void>;
   readonly load: (
@@ -56,10 +58,8 @@ export interface Rows {
     read: Effect.Effect<ReadonlyArray<StoredRow>, ReplicaStorageError>,
   ) => Effect.Effect<void, ReplicaStorageError>;
   readonly prune: Effect.Effect<void>;
-  readonly exclusive: <A, E>(
-    effect: Effect.Effect<A, E>,
-  ) => Effect.Effect<A, E>;
   readonly drop: Effect.Effect<void>;
+  readonly retire: (forget: () => boolean) => Effect.Effect<boolean>;
 }
 
 interface Entry {
@@ -75,9 +75,16 @@ export const makeRows = (options: RowsOptions): Rows => {
   const serial = Semaphore.makeUnsafe(1);
   let revision = 0;
   let reading = 0;
+  let generation = 0;
+  let queued = 0;
 
   const exclusive = <A, E>(effect: Effect.Effect<A, E>) =>
-    Semaphore.withPermit(serial, effect);
+    Effect.suspend(() => {
+      queued += 1;
+      return Semaphore.withPermit(serial, effect).pipe(
+        Effect.ensuring(Effect.sync(() => void (queued -= 1))),
+      );
+    });
 
   const isNewer = options.versions.newer;
 
@@ -122,30 +129,56 @@ export const makeRows = (options: RowsOptions): Rows => {
       return found !== undefined ? Effect.succeed(found) : fromDisk(table, id);
     });
 
+  const commit = (
+    table: Table,
+    put: ReadonlyArray<object>,
+    remove: ReadonlyArray<string>,
+    meta: Readonly<Record<string, unknown>>,
+    missing: Missing | undefined,
+  ) =>
+    Effect.gen(function* () {
+      const kept = yield* options.versions.kept(put, (row) =>
+        known(table, codec.id(row)),
+      );
+      const removed = [...remove];
+      for (const id of missing?.ids ?? []) {
+        const current = yield* known(table, id);
+        if (current === undefined || missing!.gone(id, current))
+          removed.push(id);
+      }
+      yield* Effect.uninterruptible(
+        Effect.andThen(
+          table.write({
+            put: kept.map(layout.toStored),
+            remove: removed,
+            meta,
+          }),
+          Effect.sync(() => {
+            options.meta(meta);
+            publish(
+              kept.map((row) => ({ id: codec.id(row), row })),
+              removed,
+            );
+            options.changed();
+          }),
+        ),
+      );
+    });
+
   const write: Rows['write'] = (put, remove, meta = {}, missing) =>
+    exclusive(
+      Effect.flatMap(options.table, (table) =>
+        commit(table, put, remove, meta, missing),
+      ),
+    );
+
+  const update: Rows['update'] = (id, change) =>
     exclusive(
       Effect.gen(function* () {
         const table = yield* options.table;
-        const kept = yield* options.versions.kept(put, (row) =>
-          known(table, codec.id(row)),
-        );
-        const removed = [...remove];
-        for (const id of missing?.ids ?? []) {
-          const current = yield* known(table, id);
-          if (current === undefined || missing!.gone(id, current))
-            removed.push(id);
-        }
-        yield* table.write({
-          put: kept.map(layout.toStored),
-          remove: removed,
-          meta,
-        });
-        options.meta(meta);
-        publish(
-          kept.map((row) => ({ id: codec.id(row), row })),
-          removed,
-        );
-        options.changed();
+        const current = yield* fromDisk(table, id);
+        if (current === undefined) return;
+        yield* commit(table, [change(current)], [], {}, undefined);
       }),
     );
 
@@ -164,12 +197,14 @@ export const makeRows = (options: RowsOptions): Rows => {
   ) =>
     Effect.suspend(() => {
       const start = revision;
+      const opened = generation;
       reading += 1;
       return Effect.flatMap(read, (value) =>
         exclusive(
-          Effect.sync(() =>
-            apply(value, (id) => (touched.get(id) ?? -1) > start),
-          ),
+          Effect.sync(() => {
+            if (opened !== generation) return;
+            apply(value, (id) => (touched.get(id) ?? -1) > start);
+          }),
         ),
       ).pipe(
         Effect.ensuring(
@@ -212,14 +247,20 @@ export const makeRows = (options: RowsOptions): Rows => {
     }),
   );
 
-  const drop = Effect.sync(() => {
-    const removed = Array.from(rows.keys(), (id) => ({
-      _tag: 'remove' as const,
-      id,
-    }));
-    rows.clear();
-    show(removed);
-  });
+  const drop = exclusive(
+    Effect.andThen(
+      options.close,
+      Effect.sync(() => {
+        generation += 1;
+        const removed = Array.from(rows.keys(), (id) => ({
+          _tag: 'remove' as const,
+          id,
+        }));
+        rows.clear();
+        show(removed);
+      }),
+    ),
+  );
 
   return {
     size: () => rows.size,
@@ -230,13 +271,19 @@ export const makeRows = (options: RowsOptions): Rows => {
       );
       return () => void listeners.delete(listener);
     },
-    get: (id) => Effect.flatMap(options.table, (table) => fromDisk(table, id)),
     write,
+    update,
     heard,
     load,
     reload,
     prune,
-    exclusive,
     drop,
+    retire: (forget) =>
+      exclusive(
+        Effect.andThen(
+          options.close,
+          Effect.sync(() => queued === 1 && forget()),
+        ),
+      ),
   };
 };

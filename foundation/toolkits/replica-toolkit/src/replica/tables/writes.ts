@@ -1,25 +1,13 @@
 import { Effect } from 'effect';
 import type { Collection } from '@tanstack/db';
-import type { ReplicaStorageError } from '../../contract/index.js';
+import type {
+  GroupTarget,
+  ReplicaStorageError,
+  Target,
+} from '../../contract/index.js';
 import type { RowSync } from './definition.js';
 import { sourceInfo } from './reads.js';
 import type { Info } from './service.js';
-
-export interface Target {
-  readonly key: string;
-  readonly writes: Readonly<Record<string, (...args: Array<any>) => void>>;
-  readonly confirms: Readonly<
-    Record<
-      string,
-      (...args: Array<any>) => Effect.Effect<void, ReplicaStorageError>
-    >
-  >;
-  readonly refreshed: Effect.Effect<void, ReplicaStorageError>;
-}
-
-export interface GroupTarget {
-  readonly refresh: Effect.Effect<void, ReplicaStorageError>;
-}
 
 type Waits = Effect.Effect<
   ReadonlyArray<Effect.Effect<void>>,

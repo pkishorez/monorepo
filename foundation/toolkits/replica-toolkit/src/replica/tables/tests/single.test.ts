@@ -277,6 +277,35 @@ describe('several tabs', () => {
       }),
     ));
 
+  it('clears a Single kept only in memory in every tab when a group is cleared', () =>
+    run(
+      Effect.gen(function* () {
+        const Memo = Replica.single('memo', {
+          group: AccountGroup,
+          schema: Profile,
+          persist: false,
+          staleTime: '1 hour',
+          fetch: ({ account }) =>
+            Effect.succeed({ name: account, plan: 'free' }),
+        });
+        const shared = ReplicaMemory.shared();
+        const tab = () =>
+          Layer.build(Memo.layer.pipe(Layer.provideMerge(shared.layer())));
+        const first = yield* tab();
+        const second = yield* tab();
+        const view = yield* Effect.gen(function* () {
+          yield* Memo.effect.prefetch({ account: 'a' });
+          const memo = yield* Memo;
+          return yield* live<any>(memo.at({ account: 'a' }).cachedOnly());
+        }).pipe(Effect.provideContext(second));
+        expect(view.toArray).toHaveLength(1);
+        yield* AccountGroup.effect
+          .clear({ account: 'a' })
+          .pipe(Effect.provideContext(first));
+        yield* eventually(() => expect(view.toArray).toHaveLength(0));
+      }),
+    ));
+
   it('removes its value when fetch returns one marked deleted', () =>
     run(
       Effect.gen(function* () {

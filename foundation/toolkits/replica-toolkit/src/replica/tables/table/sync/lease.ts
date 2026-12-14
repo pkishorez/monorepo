@@ -1,4 +1,4 @@
-import { Deferred, Effect, Fiber } from 'effect';
+import { Cause, Deferred, Effect, Fiber } from 'effect';
 import type { Scope } from 'effect';
 import { partKeyOf } from './partition.js';
 import type { PartKey } from './partition.js';
@@ -117,7 +117,10 @@ export const makeLeases = (options: LeaseOptions): Leases => {
         }),
       ),
       Effect.catchCause((cause) =>
-        publish({ _tag: 'LoadFailed', error: messageOf(cause) }),
+        publish({
+          _tag: 'LoadFailed',
+          error: messageOf(Cause.squash(cause)),
+        }),
       ),
       Effect.ensuring(
         Effect.sync(() => {

@@ -23,9 +23,8 @@ export type {
   Selection,
 } from './definition.js';
 export type { Directory } from './directory.js';
-export type { Leased, Read } from './reads.js';
+export type { Leased } from './reads.js';
 export type {
-  Observed,
   SingleDef,
   SingleNeeds,
   SingleOptions,
@@ -45,4 +44,3 @@ export type {
   TableInspection,
   Version,
 } from './table/index.js';
-export type { GroupTarget, Target } from './writes.js';

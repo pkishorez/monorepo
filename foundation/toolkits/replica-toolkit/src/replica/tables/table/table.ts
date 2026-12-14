@@ -92,12 +92,13 @@ export interface LiveTable {
   ) => Effect.Effect<Lease, never, Scope.Scope>;
   readonly held: () => ReadonlyArray<PartKey>;
   readonly ids: Effect.Effect<ReadonlyArray<string>, ReplicaStorageError>;
-  readonly get: (
-    id: string,
-  ) => Effect.Effect<object | undefined, ReplicaStorageError>;
   readonly write: (
     put: ReadonlyArray<object>,
     remove: ReadonlyArray<string>,
+  ) => Effect.Effect<void, ReplicaStorageError>;
+  readonly update: (
+    id: string,
+    change: (row: object) => object,
   ) => Effect.Effect<void, ReplicaStorageError>;
   readonly watch: (listener: Listener) => () => void;
   readonly refresh: (
@@ -109,7 +110,7 @@ export interface LiveTable {
   readonly suspend: Effect.Effect<void>;
   readonly resume: Effect.Effect<void>;
   readonly busy: () => boolean;
-  readonly close: Effect.Effect<void>;
+  readonly retire: (forget: () => boolean) => Effect.Effect<boolean>;
   readonly inspect: () => TableInspection;
 }
 
@@ -177,6 +178,7 @@ export const makeTable = (
     versions: config.versions,
     layout,
     table: handle.table,
+    close: handle.close,
     covered: partitions.covers,
     meta: partitions.heard,
     changed: host.changed,
@@ -189,7 +191,7 @@ export const makeTable = (
 
   const suspend = Effect.gen(function* () {
     yield* partitions.suspend;
-    yield* rows.exclusive(Effect.andThen(handle.close, rows.drop));
+    yield* rows.drop;
     host.changed();
   });
 
@@ -227,8 +229,8 @@ export const makeTable = (
     ids: Effect.flatMap(handle.table, (opened) =>
       Effect.map(opened.read(), (stored) => stored.map(({ id }) => id)),
     ),
-    get: rows.get,
     write: (put, remove) => rows.write(put, remove),
+    update: rows.update,
     watch: rows.watch,
     refresh: (wanted) => Effect.forEach(wanted, partitions.refresh),
     older: (wanted) =>
@@ -238,7 +240,7 @@ export const makeTable = (
     suspend,
     resume,
     busy: () => partitions.parts().length > 0,
-    close: rows.exclusive(handle.close),
+    retire: rows.retire,
     inspect,
   };
 };

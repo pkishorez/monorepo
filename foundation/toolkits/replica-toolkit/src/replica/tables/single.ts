@@ -2,6 +2,7 @@ import { Effect, Schema } from 'effect';
 import type { Command } from '@kestack/kabuki';
 import type { Context, Duration, Layer, Scope, Stream } from 'effect';
 import type {
+  Observed,
   ReadData,
   ReadFollow,
   ReplicaResult,
@@ -10,7 +11,6 @@ import type {
   ReplicaSyncError,
   Requiring,
   StoredTable,
-  SyncStatus,
   Writable,
 } from '../../contract/index.js';
 import {
@@ -57,13 +57,6 @@ export interface ValueConfirms<A> {
   readonly upsert: (value: A) => void;
   readonly remove: () => void;
   readonly refresh: () => void;
-}
-
-export interface Observed<A> {
-  readonly value: () => A;
-  readonly empty: () => boolean;
-  readonly status: () => SyncStatus;
-  readonly listen: (tell: () => void) => () => void;
 }
 
 export interface SingleNeeds extends Commands {

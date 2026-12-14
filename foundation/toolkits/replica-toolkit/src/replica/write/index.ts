@@ -12,7 +12,6 @@ export type {
   OptimisticHandles,
   OptimisticOf,
   Requirements,
-  Target,
   Writes,
 } from './handles.js';
 export type { Tx } from './ledger.js';

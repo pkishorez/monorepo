@@ -20,6 +20,7 @@ export interface PartStatus {
   readonly staleTime: number | null;
   readonly failures: number;
   readonly error: unknown;
+  readonly diskError: string | null;
   readonly hasOlder: boolean;
   readonly loadingOlder: boolean;
   readonly state: unknown;
@@ -159,6 +160,7 @@ export const initialStatus = (
   staleTime,
   failures: 0,
   error: null,
+  diskError: null,
   hasOlder: false,
   loadingOlder: false,
   state: null,
@@ -186,6 +188,7 @@ const settled = (
 ): PartStatus => ({
   ...status,
   loaded: true,
+  diskError: null,
   phase:
     status.phase !== 'loading-disk'
       ? status.phase
@@ -205,6 +208,7 @@ const onLoad = (status: PartStatus, event: StatusEvent): PartStatus => {
         phase: status.phase === 'loading-disk' ? 'idle' : status.phase,
         failures: status.failures + 1,
         error: event.error,
+        diskError: event.error,
       };
     case 'Saved':
       return withSaved(status, event.saved);
@@ -243,6 +247,7 @@ const onRun = (status: PartStatus, event: StatusEvent): PartStatus => {
         checkedAt: event.checkedAt,
         hasOlder: event.hasOlder,
         state: event.state,
+        diskError: null,
       };
     case 'Recovered':
       return { ...status, failures: 0, error: null };
@@ -290,6 +295,7 @@ export const combine = (
   now: number,
 ): SyncStatus => {
   const syncing = parts.filter(({ syncs }) => syncs);
+  const unreadable = parts.filter(({ diskError }) => diskError !== null);
   const failing = syncing.filter(
     ({ failures, error }) => failures > 0 && error !== null,
   );
@@ -304,8 +310,11 @@ export const combine = (
     hasOlder: syncing.some(({ hasOlder }) => hasOlder),
     loadingOlder: syncing.some(({ loadingOlder }) => loadingOlder),
     at: times.length === 0 ? now : Math.min(...times),
-    failures: Math.max(0, ...failing.map(({ failures }) => failures)),
-    error: failing[0]?.error ?? null,
+    failures: Math.max(
+      unreadable.length > 0 ? 1 : 0,
+      ...failing.map(({ failures }) => failures),
+    ),
+    error: unreadable[0]?.diskError ?? failing[0]?.error ?? null,
   };
 };
 

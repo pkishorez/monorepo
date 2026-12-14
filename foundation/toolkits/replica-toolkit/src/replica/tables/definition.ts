@@ -3,6 +3,7 @@ import type { Command } from '@kestack/kabuki';
 import { ReplicaStorage } from '../../contract/index.js';
 import type {
   ReplicaPlanError,
+  Target,
   ReplicaStorageError,
   ReplicaStorageShape,
   StoredTable,
@@ -21,7 +22,6 @@ import type {
   Versions,
   Where,
 } from './table/index.js';
-import type { Target } from './writes.js';
 
 export type Codec<T> = Schema.Codec<T, any, never, never>;
 

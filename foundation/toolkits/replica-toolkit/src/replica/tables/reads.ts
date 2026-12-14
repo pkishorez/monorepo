@@ -1,28 +1,23 @@
 import { Clock, Effect } from 'effect';
-import type { IR } from '@tanstack/db';
 import type { Scope } from 'effect';
 import { ReplicaPlanError } from '../../contract/index.js';
-import type { ReplicaStorageError, SyncStatus } from '../../contract/index.js';
+import type {
+  Leased as Leasing,
+  Read,
+  ReplicaStorageError,
+} from '../../contract/index.js';
 import type { Info } from './service.js';
 import { SOURCE } from './source/index.js';
 import { Where, combine } from './table/index.js';
 import type { Lease, LiveTable, Part, PartKey } from './table/index.js';
 
-export interface Leased {
-  readonly status: () => SyncStatus;
-  readonly listen: (tell: () => void) => () => void;
+export interface Leased extends Leasing {
   readonly parts: ReadonlyArray<Part>;
 }
 
 export interface Wanted {
   readonly info: Info;
   readonly where: Where;
-}
-
-export interface Read {
-  readonly collection: unknown;
-  readonly alias: string;
-  readonly where: ReadonlyArray<IR.BasicExpression>;
 }
 
 export const infoOf = (source: unknown): Info | undefined =>

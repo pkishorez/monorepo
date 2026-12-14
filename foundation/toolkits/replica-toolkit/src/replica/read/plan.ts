@@ -2,18 +2,11 @@ import { IR } from '@tanstack/db';
 import { Effect } from 'effect';
 import type { Scope } from 'effect';
 import { ReplicaPlanError } from '../../contract/index.js';
-import type { ReplicaStorageError, SyncStatus } from '../../contract/index.js';
-
-export interface Read {
-  readonly alias: string;
-  readonly collection: unknown;
-  readonly where: ReadonlyArray<IR.BasicExpression>;
-}
-
-export interface Leased {
-  readonly status: () => SyncStatus;
-  readonly listen: (tell: () => void) => () => void;
-}
+import type {
+  Leased,
+  Read,
+  ReplicaStorageError,
+} from '../../contract/index.js';
 
 export interface Reads {
   readonly describe: (collection: unknown) =>

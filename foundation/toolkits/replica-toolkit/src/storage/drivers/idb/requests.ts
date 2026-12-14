@@ -29,18 +29,25 @@ export const request = <A>(
 
 export const committed = (
   message: string,
-  run: () => IDBTransaction,
+  open: () => IDBTransaction,
+  fill: (transaction: IDBTransaction) => void,
 ): Effect.Effect<void, ReplicaStorageError> =>
   Effect.callback<void, ReplicaStorageError>((resume) => {
-    try {
-      const transaction = run();
-      transaction.oncomplete = () => resume(Effect.void);
-      transaction.onerror = () =>
-        resume(Effect.fail(failed(message)(transaction.error)));
-      transaction.onabort = () =>
-        resume(Effect.fail(failed(message)(transaction.error)));
-    } catch (cause) {
+    const fail = (cause: unknown) =>
       resume(Effect.fail(failed(message)(cause)));
+    let transaction: IDBTransaction | undefined;
+    try {
+      transaction = open();
+      const opened = transaction;
+      opened.oncomplete = () => resume(Effect.void);
+      opened.onabort = () => fail(opened.error);
+      fill(opened);
+    } catch (cause) {
+      if (transaction === undefined) fail(cause);
+      else {
+        transaction.onabort = () => fail(cause);
+        transaction.abort();
+      }
     }
   });
 

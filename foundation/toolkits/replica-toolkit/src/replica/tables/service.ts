@@ -1,4 +1,4 @@
-import { Clock, Effect, FiberSet } from 'effect';
+import { Clock, Effect, FiberSet, Scope } from 'effect';
 import { ReplicaStorage } from '../../contract/index.js';
 import type { ReplicaStorageError } from '../../contract/index.js';
 import type { Access, TableSpec } from './definition.js';
@@ -9,6 +9,7 @@ import {
   prefixOf,
   tablePathOf,
 } from './directory.js';
+import type { Owner } from './directory.js';
 import { leaseOf } from './reads.js';
 import { fits, makeSources } from './source/index.js';
 import type {
@@ -61,45 +62,51 @@ const watchFocus = (
 export const makeService = (spec: TableSpec, access: Access) =>
   Effect.gen(function* () {
     const storage = yield* ReplicaStorage;
-    const scope = yield* Effect.scope;
+    const context = yield* Effect.context<any>();
     const clock = yield* Clock.Clock;
     const run = yield* FiberSet.makeRuntime<any>();
     const runPromise = yield* FiberSet.makeRuntimePromise<any>();
     const fork: Fork = (effect) => run(effect);
     const directory = directoryOf(storage);
     const kept = spec.keep(storage);
-    const tables = new Map<string, LiveTable>();
     const pathOf = (keys: Keys) => tablePathOf(spec.names, keys, spec.name);
+    const owner: Owner = {
+      definition: spec,
+      stored: kept.persist,
+      added: (table) => sources.added(table),
+      idle: (table) => sources.idle(table),
+      evicted: (table) => sources.evicted(table),
+    };
+    const known = () => directory.owned(owner);
 
-    const host = (idle: () => void): TableHost => ({
-      config: spec,
-      kept,
-      scope,
-      fork,
-      now: () => clock.currentTimeMillisUnsafe(),
-      changed: directory.changed,
-      reshaped: directory.reshaped,
-      idle,
-    });
+    const host = (home: Scope.Scope, idle: () => void): TableHost => {
+      const run = Effect.runSyncWith(context)(
+        Scope.provide(FiberSet.makeRuntime<any>(), home),
+      );
+      return {
+        config: spec,
+        kept,
+        scope: home,
+        fork: (effect) => run(effect),
+        now: () => clock.currentTimeMillisUnsafe(),
+        changed: directory.changed,
+        reshaped: directory.reshaped,
+        idle,
+      };
+    };
 
     const tableOf = (keys: Keys): LiveTable => {
-      const found = tables.get(pathOf(keys));
-      if (found !== undefined) return found;
       const picked = Object.fromEntries(
         spec.names.map((name) => [name, keys[name] ?? '']),
       );
-      const table = makeTable(
-        host(() => {
-          sources.idle(table);
-          fork(directory.closeIdle(table));
-        }),
-        pathOf(picked),
-        picked,
-      );
-      tables.set(table.path, table);
-      directory.add(table);
-      sources.added(table);
-      return table;
+      return directory.open(owner, pathOf(picked), (home) => {
+        const table = makeTable(
+          host(home, () => directory.idle(table)),
+          pathOf(picked),
+          picked,
+        );
+        return table;
+      });
     };
 
     const tablesOf = (selector: Selector) =>
@@ -108,7 +115,9 @@ export const makeService = (spec: TableSpec, access: Access) =>
         const stored = yield* kept.list(under);
         const paths = new Set([
           ...stored,
-          ...[...tables.keys()].filter((path) => isUnder(path, under)),
+          ...known()
+            .map((table) => table.path)
+            .filter((path) => isUnder(path, under)),
         ]);
         const found: Array<LiveTable> = [];
         for (const path of paths) {
@@ -127,7 +136,7 @@ export const makeService = (spec: TableSpec, access: Access) =>
       pathOf,
       tableOf,
       tablesOf,
-      known: () => [...tables.values()],
+      known,
       load: (info, subset) =>
         leaseOf([{ info, where: Where.fromExpression(subset.where as never) }]),
       fork: (effect) => void fork(effect),
@@ -142,18 +151,14 @@ export const makeService = (spec: TableSpec, access: Access) =>
       group: sources.group,
     };
 
-    const unwatch = watchFocus(spec, () => tables.values(), fork);
+    const unwatch = watchFocus(spec, known, fork);
+    directory.join(owner);
 
     yield* Effect.addFinalizer(() =>
       Effect.gen(function* () {
         unwatch();
-        for (const table of tables.values()) {
-          directory.remove(table);
-          yield* table.suspend;
-        }
-        tables.clear();
+        yield* directory.leave(owner);
         yield* sources.close;
-        directory.changed();
       }),
     );
 

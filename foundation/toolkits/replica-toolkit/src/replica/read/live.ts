@@ -2,7 +2,7 @@ import { createLiveQueryCollection } from '@tanstack/db';
 import type { Collection } from '@tanstack/db';
 import { Effect } from 'effect';
 import { ReplicaPlanError } from '../../contract/index.js';
-import type { Observed } from './observe.js';
+import type { Observed } from '../../contract/index.js';
 import { planOf } from './plan.js';
 import type { Reads } from './plan.js';
 

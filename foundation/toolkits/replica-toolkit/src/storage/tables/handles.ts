@@ -40,8 +40,10 @@ const tableOf = (
   write: (change) =>
     isEmpty(change)
       ? Effect.void
-      : Effect.tap(stored.write(change), () =>
-          Effect.sync(() => wrote(change)),
+      : Effect.uninterruptible(
+          Effect.tap(stored.write(change), () =>
+            Effect.sync(() => wrote(change)),
+          ),
         ),
   changes: Stream.callback<TableChange>((queue) =>
     Effect.acquireRelease(

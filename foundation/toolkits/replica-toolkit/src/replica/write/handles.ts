@@ -1,24 +1,15 @@
 import { Effect } from 'effect';
 import type { Context } from 'effect';
-import type { ReplicaStorageError, Requiring } from '../../contract/index.js';
-
-export interface Target {
-  readonly key: string;
-  readonly writes: Readonly<Record<string, (...args: Array<any>) => void>>;
-  readonly confirms: Readonly<
-    Record<
-      string,
-      (...args: Array<any>) => Effect.Effect<void, ReplicaStorageError>
-    >
-  >;
-  readonly refreshed: Effect.Effect<void, ReplicaStorageError>;
-}
+import type {
+  GroupTarget,
+  ReplicaStorageError,
+  Requiring,
+  Target,
+} from '../../contract/index.js';
 
 export interface Writes {
   readonly at: (source: unknown) => Target;
-  readonly group: (source: unknown) => {
-    readonly refresh: Effect.Effect<void, ReplicaStorageError>;
-  };
+  readonly group: (source: unknown) => GroupTarget;
 }
 
 export type Requirements = Readonly<
