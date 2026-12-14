@@ -6,10 +6,6 @@
       "preset": "default",
       "doors": [
         {
-          "path": "src/query",
-          "reason": "A page's Loader is a Query, so routing is built on it, and an app may fetch with Queries and have no routes."
-        },
-        {
           "path": "src/react",
           "reason": "The Router draws itself as a View and Start draws the app, and an app may be drawn with neither."
         }
