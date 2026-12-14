@@ -28,6 +28,37 @@
         }
       ]
     },
+    "src/pwa": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/pwa/build",
+          "reason": "The Service Worker, the page and the Vite half all read the options, the build's version, the Pages manifest and the messages between page and worker, and these know none of them."
+        }
+      ]
+    },
+    "src/pwa/page": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/pwa/page/status",
+          "reason": "Every extra listens to the browser, starts after mount and asks the Service Worker the way the status does."
+        },
+        {
+          "path": "src/pwa/page/head",
+          "reason": "The status tells the version of the build this page came from, which the head tags carry."
+        }
+      ]
+    },
+    "src/pwa/worker": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/pwa/worker/precache",
+          "reason": "Requests are answered from the caches the precache fills and the pages kept, through the one global scope it reads."
+        }
+      ]
+    },
     "src/routing": {
       "preset": "default",
       "doors": [
