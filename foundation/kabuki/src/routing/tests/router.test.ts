@@ -1,4 +1,4 @@
-import { Effect, Fiber, Layer, Schema } from 'effect';
+import { Effect, Layer, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { Command, Runtime, Snapshot } from '../../core/index.ts';
