@@ -5,7 +5,11 @@ export interface AdapterShape {
   readonly url: () => string;
   /** The Router's key for the entry shown, from its state; null for one the Router never wrote. */
   readonly key: () => string | null;
-  /** Where the entry shown is in the history, counted from the first the app wrote. */
+  /**
+   * Where the entry shown is in the history, counted from the first the app wrote.
+   *
+   * One the Router never wrote, as an in-page `#anchor` makes, is one after the last it knew.
+   */
   readonly index: () => number;
   /** Called when the user moves it, as Back does; never for `push` or `replace`. */
   readonly listen: (changed: () => void) => () => void;
@@ -30,6 +34,9 @@ const keptIn = (state: unknown): Kept | undefined => {
   const kept = (state as Record<string, unknown> | null | undefined)?.[STATE];
   return kept && typeof kept === 'object' ? (kept as Kept) : undefined;
 };
+
+export const keptKey = (): string | null =>
+  typeof history === 'undefined' ? null : (keptIn(history.state)?.key ?? null);
 
 export const memoryAdapter = (url = '/'): AdapterShape => {
   const entries: Array<{ url: string; key: string | null }> = [
@@ -71,7 +78,12 @@ export const memory = (url?: string): Layer.Layer<Adapter> =>
 export const browser = (): Layer.Layer<Adapter> =>
   Layer.sync(Adapter, () => {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    const index = () => keptIn(history.state)?.index ?? 0;
+    let last = -1;
+    const index = () => {
+      const kept = keptIn(history.state);
+      if (kept) last = kept.index;
+      return kept ? kept.index : last + 1;
+    };
     return {
       url: () => `${location.pathname}${location.search}${location.hash}`,
       key: () => keptIn(history.state)?.key ?? null,
@@ -80,10 +92,16 @@ export const browser = (): Layer.Layer<Adapter> =>
         addEventListener('popstate', changed);
         return () => removeEventListener('popstate', changed);
       },
-      push: (url, key) =>
-        history.pushState({ [STATE]: { key, index: index() + 1 } }, '', url),
-      replace: (url, key) =>
-        history.replaceState({ [STATE]: { key, index: index() } }, '', url),
+      push: (url, key) => {
+        const at = index() + 1;
+        history.pushState({ [STATE]: { key, index: at } }, '', url);
+        last = at;
+      },
+      replace: (url, key) => {
+        const at = index();
+        history.replaceState({ [STATE]: { key, index: at } }, '', url);
+        last = at;
+      },
       go: (delta) => history.go(delta),
     };
   });

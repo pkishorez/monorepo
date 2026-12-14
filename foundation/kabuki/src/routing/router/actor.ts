@@ -51,6 +51,8 @@ export interface RouterModel {
 /** The Router's Input: a URL, and Static Data already at hand, by url, as JSON. */
 export interface RouterInput {
   readonly url: string;
+  /** The key the Adapter's entry already has, from a load before this one: the entry keeps it. */
+  readonly key?: string;
   readonly data?: Readonly<Record<string, Schema.Json>>;
 }
 
@@ -103,6 +105,11 @@ const MoveSchema = Schema.Struct({
 });
 
 const origin = 'http://kabuki.invalid';
+
+const after = (key: string, next: number) => {
+  const counted = Number(key);
+  return Number.isSafeInteger(counted) ? Math.max(next, counted + 1) : next;
+};
 
 export const landing = (
   routes: Routes<any>,
@@ -282,6 +289,32 @@ export const routerOf = (routes: Routes<any>, parts: RouterParts) => {
     };
   };
 
+  const adopted = (
+    model: RouterModel,
+    url: string,
+    key: string,
+    kind: 'back' | 'forward',
+  ): Partial<RouterModel> => {
+    const entry = { key, ...landing(routes, url) };
+    const at = kind === 'back' ? model.at : model.at + 1;
+    const entries = [
+      ...model.entries.slice(0, at),
+      entry,
+      ...model.entries.slice(at),
+    ];
+    return {
+      entries,
+      at,
+      next: after(key, model.next),
+      move: {
+        kind,
+        from: kind === 'back' ? model.at + 1 : model.at,
+        resetScroll: true,
+      },
+      data: pruned(model.data, entries, at),
+    };
+  };
+
   const navigationOf = (self: RouterSelf): Navigation['Service'] => {
     const move = (to: AnyRoute, options: MoveOptions, replace: boolean) =>
       Effect.gen(function* () {
@@ -357,7 +390,7 @@ export const routerOf = (routes: Routes<any>, parts: RouterParts) => {
         const known = model.entries.findIndex(
           (entry) => entry.key === key && entry.url === url,
         );
-        const kind: MoveKind =
+        const kind: 'back' | 'forward' =
           known >= 0
             ? known < model.at
               ? 'back'
@@ -376,7 +409,7 @@ export const routerOf = (routes: Routes<any>, parts: RouterParts) => {
           return;
         }
         saveScroll(current(model).key);
-        yield* self.send({ _tag: 'Arrived', url, key });
+        yield* self.send({ _tag: 'Arrived', url, key, kind });
       });
       const moved = Stream.callback<void>((queue) =>
         Effect.acquireRelease(
@@ -401,6 +434,7 @@ export const routerOf = (routes: Routes<any>, parts: RouterParts) => {
     description: "The app's history and the Static Data of the Routes in it.",
     input: {
       url: Schema.String,
+      key: Schema.optionalKey(Schema.String),
       data: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
     },
     model: {
@@ -420,7 +454,11 @@ export const routerOf = (routes: Routes<any>, parts: RouterParts) => {
         replace: Schema.Boolean,
         resetScroll: Schema.optionalKey(Schema.Boolean),
       },
-      Arrived: { url: Schema.String, key: Schema.NullOr(Schema.String) },
+      Arrived: {
+        url: Schema.String,
+        key: Schema.NullOr(Schema.String),
+        kind: Schema.optionalKey(Schema.Literals(['back', 'forward'])),
+      },
       Went: { by: Schema.Number },
       Loaded: { url: Schema.String, value: Schema.Json },
       NotLoaded: { url: Schema.String, message: Schema.String },
@@ -430,14 +468,14 @@ export const routerOf = (routes: Routes<any>, parts: RouterParts) => {
   });
 
   return Router.build({
-    init: ({ url, data = {} }) => {
-      const entries = [{ key: '0', ...landing(routes, url) }];
+    init: ({ url, key = '0', data = {} }) => {
+      const entries = [{ key, ...landing(routes, url) }];
       const keep = near(entries, 0);
       return {
         model: {
           entries,
           at: 0,
-          next: 1,
+          next: after(key, 1),
           move: { kind: 'load', from: null, resetScroll: true },
           data: Object.fromEntries(
             Object.entries(data).flatMap(([file, value]) =>
@@ -461,13 +499,19 @@ export const routerOf = (routes: Routes<any>, parts: RouterParts) => {
       Pushed: ({ url, replace, resetScroll }, { model }) => ({
         model: pushed(model as RouterModel, url, replace, resetScroll),
       }),
-      Arrived: ({ url, key }, held) => {
+      Arrived: ({ url, key, kind }, held) => {
         const model = held.model as RouterModel;
         const known = model.entries.findIndex(
           (entry) => entry.key === key && entry.url === url,
         );
         if (known === model.at) return {};
-        if (known < 0) return { model: pushed(model, url, false) };
+        if (known < 0)
+          return {
+            model:
+              key === null || kind === undefined
+                ? pushed(model, url, false)
+                : adopted(model, url, key, kind),
+          };
         return {
           model: {
             at: known,

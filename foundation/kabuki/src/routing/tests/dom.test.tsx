@@ -65,6 +65,91 @@ afterEach(() => {
   for (const unmount of unmounts.splice(0)) act(unmount);
 });
 
+const STATE = '@kestack/kabuki/routing';
+const kept = () =>
+  (history.state as Record<string, { key: string; index: number }> | null)?.[
+    STATE
+  ];
+
+const openBrowser = async () => {
+  const data = fakeData();
+  const Main = View.app(App, {
+    name: `browser-${made++}`,
+    layer: Layer.merge(data.layer, Router.browser()),
+    input: () => App.startAt(),
+  });
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => root.render(<Main />));
+  unmounts.push(() => {
+    root.unmount();
+    container.remove();
+  });
+  const text = () => container.textContent ?? '';
+  const settle = (test: () => boolean) => act(() => until(test));
+  return { container, text, settle };
+};
+
+describe('a mounted app in the browser history', () => {
+  it('keeps the key a load before wrote, so a reload puts its scroll back', async () => {
+    history.replaceState({ [STATE]: { key: '0', index: 0 } }, '', '/');
+    history.pushState({ [STATE]: { key: '3', index: 1 } }, '', '/settings');
+    sessionStorage.setItem(
+      'kabuki:scroll:0',
+      JSON.stringify({ window: [0, 100] }),
+    );
+    sessionStorage.setItem(
+      'kabuki:scroll:3',
+      JSON.stringify({ window: [0, 700] }),
+    );
+    const app = await openBrowser();
+    expect(app.text()).toContain('settings general');
+    expect(kept()).toEqual({ key: '3', index: 1 });
+    expect(scrolled.at(-1)).toEqual([0, 700]);
+    await act(() => history.back());
+    await app.settle(() => app.text().includes('home'));
+    expect(app.text()).toContain('Home back');
+    expect(kept()).toEqual({ key: '0', index: 0 });
+    expect(scrolled.at(-1)).toEqual([0, 100]);
+  });
+
+  it('counts an in-page #anchor entry after the one shown, so a blocked Back is undone by one', async () => {
+    history.replaceState(null, '', '/settings');
+    const app = await openBrowser();
+    expect(kept()).toEqual({ key: '0', index: 0 });
+    await act(async () => {
+      history.pushState(null, '', '/settings#top');
+      dispatchEvent(new PopStateEvent('popstate', { state: null }));
+    });
+    await app.settle(() => kept()?.key === '1');
+    expect(kept()).toEqual({ key: '1', index: 1 });
+    let blocker: Blocker = { state: 'idle' };
+    const Guard = () => {
+      blocker = Router.useBlocker(true);
+      return null;
+    };
+    const guard = createRoot(document.createElement('div'));
+    await act(async () => guard.render(<Guard />));
+    try {
+      let popped = 0;
+      const pop = () => void (popped += 1);
+      addEventListener('popstate', pop);
+      await act(async () => {
+        history.back();
+        await until(() => popped === 2);
+      });
+      removeEventListener('popstate', pop);
+      expect(location.hash).toBe('#top');
+      expect(blocker.state).toBe('blocked');
+      expect(kept()).toEqual({ key: '1', index: 1 });
+      expect(app.text()).toContain('settings general');
+    } finally {
+      act(() => guard.unmount());
+    }
+  });
+});
+
 describe('a mounted app', () => {
   it('draws each Route through the Outlet of the one above it', async () => {
     const app = await open('/projects/4/tasks/a');

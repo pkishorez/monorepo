@@ -22,7 +22,12 @@ import type {
   RouteOf,
   Routes,
 } from '../route/index.ts';
-import { pageStaticData, readerOf, routerOf } from '../router/index.ts';
+import {
+  keptKey,
+  pageStaticData,
+  readerOf,
+  routerOf,
+} from '../router/index.ts';
 import type {
   AnyRoute,
   Navigation,
@@ -234,7 +239,12 @@ export type RouterOf<N = never> = ActorType<
 /** What `Router.mount` gives: the Router's View, to draw or make into an app, with its Routes. */
 export type Routed<R, N = never> = ViewOf<RouterOf<N>> & {
   readonly routes: R;
-  /** The Router's Input at a URL, with or without the base; the browser's location when none. */
+  /**
+   * The Router's Input at a URL, with or without the base; the browser's location when none.
+   *
+   * At the browser's location it keeps the key a load before this one wrote
+   * there, so a reload finds its scroll and its history.
+   */
   startAt(
     url?: string,
     data?: Readonly<Record<string, Schema.Json>>,
@@ -561,7 +571,15 @@ export const mount = <
   const startAt = (
     url?: string,
     data?: Readonly<Record<string, Schema.Json>>,
-  ): RouterInput => ({ url: url ?? here(), ...(data ? { data } : {}) });
+  ): RouterInput => {
+    const at = here();
+    const key = url === undefined || url === at ? keptKey() : null;
+    return {
+      url: url ?? at,
+      ...(key === null ? {} : { key }),
+      ...(data ? { data } : {}),
+    };
+  };
 
   const preload = async (
     to: string | AnyRoute,

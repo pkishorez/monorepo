@@ -234,6 +234,12 @@ tests and Stories; `Router.browser()` is the browser's history, and keeps a
 key and index in `history.state` so a blocked Back can be undone. Start
 gives `Router.browser()`.
 
+After a reload the Router keeps the key its entry already has, and counts
+on past it, so the scroll saved for it comes back. Back or Forward to an
+entry a load before this one wrote is a Back or Forward with that key, not
+a push. An entry the Router never wrote, as an in-page `#anchor` link
+makes, is counted one after the entry shown.
+
 ### Scroll and head
 
 Always on, only while the app draws live, never while Seeking:

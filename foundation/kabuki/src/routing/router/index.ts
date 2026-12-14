@@ -1,5 +1,5 @@
 export { landing, readerOf, routerOf } from './actor.ts';
-export { Adapter, browser, memory, memoryAdapter } from './adapter.ts';
+export { Adapter, browser, keptKey, memory, memoryAdapter } from './adapter.ts';
 export {
   Navigation,
   StaticData,
