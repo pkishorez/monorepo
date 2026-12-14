@@ -3,7 +3,7 @@ import {
   type ModelChoice,
   Provider,
   sameModel,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
 import type { AgentsShape } from './shape.js';
 
 type Model = InstanceOf<typeof AgentsShape>['model'];

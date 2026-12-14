@@ -1,6 +1,6 @@
 import { Stream } from 'effect';
 import { agent } from '@kestack/ai-toolkit/projection';
-import type { ChatEvent } from '@kestack/connect-protocol/agent';
+import type { ChatEvent } from '@kestack/connect-plugin-contract/shared';
 
 export const TURN_ENDS = new Set<ChatEvent['_tag']>(['Ended', 'Failed']);
 

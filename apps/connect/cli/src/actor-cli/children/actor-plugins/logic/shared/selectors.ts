@@ -1,12 +1,12 @@
 import { join } from 'node:path';
 import type { InstanceOf } from '@kestack/kabuki/types';
+import type { PluginRun } from '@kestack/connect-cloud-contract/heartbeat';
 import type {
-  PluginRun,
   PluginStatus,
   ReportedPlugin,
   Runner,
   Statuses,
-} from '@kestack/connect-protocol/heartbeat';
+} from '@kestack/connect-plugin-contract/shared';
 import type { PluginsShape } from './shape.js';
 
 type Data = InstanceOf<typeof PluginsShape>;

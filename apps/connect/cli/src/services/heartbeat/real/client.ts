@@ -6,7 +6,7 @@ import {
   HeartbeatApi,
   UPGRADE_REQUIRED,
   VERSION_HEADER,
-} from '@kestack/connect-protocol/heartbeat';
+} from '@kestack/connect-cloud-contract/heartbeat';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import {
   versionedClient,

@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import { PluginName } from '@kestack/connect-protocol/package';
+import { PluginName } from '@kestack/connect-plugin-contract/shared';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 
 export const RunningConnection = ESchema.make('RunningConnection', {

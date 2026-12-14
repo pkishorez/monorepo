@@ -1,27 +1,18 @@
 import { Effect, Layer } from 'effect';
 import { HttpRouter } from 'effect/http';
 import { RpcSerialization, RpcServer } from 'effect/rpc';
-import { forwardPath } from '@kestack/connect-protocol/forward';
-import { EVERY_PLUGIN } from '@kestack/connect-protocol/live';
-import {
-  AGENTS_PATH,
-  AgentsApi,
-} from '../../../server/rpc/agents/contract/index.js';
-import {
-  CHATS_PATH,
-  ChatsApi,
-} from '../../../server/rpc/chats/contract/index.js';
-import type { Agents } from '../../agents/contract/index.js';
-import type { Chats } from '../../chats/contract/index.js';
-import type { Live } from '../../live/contract/index.js';
-import type { Secrets } from '../../secrets/contract/index.js';
-import type { Store } from '../../store/contract/index.js';
-import { agentsHandlers } from './agents.js';
-import { chatsHandlers } from './chats.js';
-
-export type Answered = Agents | Chats | Live | Secrets | Store;
-
-export type Forwarded = (request: Request) => Promise<Response>;
+import { forwardPath } from '@kestack/connect-cloud-contract/forward';
+import { EVERY_PLUGIN } from '@kestack/connect-cloud-contract/live';
+import { AGENTS_PATH, AgentsApi } from './rpc/agents/contract/index.js';
+import { CHATS_PATH, ChatsApi } from './rpc/chats/contract/index.js';
+import type { Agents } from '../services/agents/contract/index.js';
+import type { Chats } from '../services/chats/contract/index.js';
+import type { Live } from '../services/live/contract/index.js';
+import type { Secrets } from '../services/secrets/contract/index.js';
+import type { Store } from '../services/store/contract/index.js';
+import type { Forwarded } from '../services/server/contract/index.js';
+import { agentsHandlers } from './rpc/agents/real/index.js';
+import { chatsHandlers } from './rpc/chats/real/index.js';
 
 export const AGENTS_ROUTE = forwardPath(EVERY_PLUGIN, AGENTS_PATH);
 
@@ -49,3 +40,5 @@ export const forwarded = Effect.gen(function* () {
   yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
   return ((request: Request) => app.handler(request)) as Forwarded;
 });
+
+export type Answered = Agents | Chats | Live | Secrets | Store;

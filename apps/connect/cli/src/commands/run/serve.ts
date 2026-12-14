@@ -8,7 +8,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { Console, Effect, Layer, Logger, Option, Stream } from 'effect';
-import type { ComputerKind } from '@kestack/connect-protocol/heartbeat';
+import type { ComputerKind } from '@kestack/connect-plugin-contract/shared';
 import { Cli, type Input, type Why } from '../../actor-cli/index.js';
 import { attach, headless } from '../../devtools/index.js';
 import { computerName, createFolders, hostName } from '../../folders/index.js';

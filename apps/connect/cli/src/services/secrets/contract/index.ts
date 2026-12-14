@@ -1,5 +1,5 @@
 import { Context, Data, type Effect, type Redacted } from 'effect';
-import type { KeyInfo, KeyName } from '@kestack/connect-protocol/agent';
+import type { KeyInfo, KeyName } from '@kestack/connect-plugin-contract/shared';
 
 export class SecretsFailed extends Data.TaggedError('SecretsFailed')<{
   readonly message: string;

@@ -7,7 +7,7 @@ import {
   HOST_PATH,
   HostApi,
   TOKEN_HEADER,
-} from '@kestack/connect-protocol/heartbeat';
+} from '@kestack/connect-plugin-contract/server';
 import { type HostAnswers, HostFailed } from '../contract/index.js';
 
 export const hostAddress = (platform: NodeJS.Platform = process.platform) =>

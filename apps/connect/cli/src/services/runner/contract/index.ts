@@ -1,10 +1,10 @@
 import { Context, Data, type Effect, type Scope } from 'effect';
-import type { ModelChoice } from '@kestack/connect-protocol/agent';
+import type { ModelChoice } from '@kestack/connect-plugin-contract/shared';
 import type {
   HostStatus,
-  Runner as Kind,
   UnknownToken,
-} from '@kestack/connect-protocol/heartbeat';
+} from '@kestack/connect-plugin-contract/server';
+import type { Runner as Kind } from '@kestack/connect-plugin-contract/shared';
 
 export class StartFailed extends Data.TaggedError('StartFailed')<{
   readonly why: string;

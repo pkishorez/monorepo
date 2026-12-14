@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { Console, Effect, Option, Schema } from 'effect';
-import { PluginName } from '@kestack/connect-protocol/package';
+import { PluginName } from '@kestack/connect-plugin-contract/shared';
 import { Hub } from '../../services/hub/contract/index.js';
 import {
   type AccountFlags,

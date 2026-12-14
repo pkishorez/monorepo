@@ -6,7 +6,7 @@ import type {
   HeldRisk,
   ModelChoice,
   Tokens,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
 
 export class ChatsFailed extends Data.TaggedError('ChatsFailed')<{
   readonly message: string;

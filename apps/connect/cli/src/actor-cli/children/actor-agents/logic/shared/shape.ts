@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { ModelChoice, Provider } from '@kestack/connect-protocol/agent';
+import { ModelChoice, Provider } from '@kestack/connect-plugin-contract/shared';
 import { Agents } from '../../../../../services/agents/contract/index.js';
 import { Store } from '../../../../../services/store/contract/index.js';
 

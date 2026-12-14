@@ -1,5 +1,9 @@
 import { Schema } from 'effect';
-import { Risk, RISK_META, riskOfHints } from '@kestack/connect-protocol/agent';
+import {
+  Risk,
+  RISK_META,
+  riskOfHints,
+} from '@kestack/connect-plugin-contract/shared';
 import type { Tool } from '../../door/contract/index.js';
 import { Target, type TargetTool } from '../contract/index.js';
 

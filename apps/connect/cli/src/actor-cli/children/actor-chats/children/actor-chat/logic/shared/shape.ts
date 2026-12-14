@@ -2,14 +2,16 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import {
   ChatEvent,
-  ChatNotFound,
-  ChatRefused,
   ChatStatus,
   HeldRisk,
   ModelChoice,
   Provider,
   Tokens,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
+import {
+  ChatNotFound,
+  ChatRefused,
+} from '@kestack/connect-cloud-contract/agent';
 import { Agents } from '../../../../../../../services/agents/contract/index.js';
 import { Chats } from '../../../../../../../services/chats/contract/index.js';
 import { Door } from '../../../../../../../services/door/contract/index.js';

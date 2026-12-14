@@ -1,10 +1,7 @@
 import { Effect } from 'effect';
-import {
-  AgentsApi,
-  AgentsRefused,
-} from '../../../server/rpc/agents/contract/index.js';
-import { Agents } from '../../agents/contract/index.js';
-import { Secrets } from '../../secrets/contract/index.js';
+import { AgentsApi, AgentsRefused } from '../contract/index.js';
+import { Agents } from '../../../../services/agents/contract/index.js';
+import { Secrets } from '../../../../services/secrets/contract/index.js';
 
 const refused = (failed: { readonly message: string }) =>
   new AgentsRefused({ why: failed.message });

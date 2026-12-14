@@ -1,5 +1,5 @@
 import { Cause, Clock, Effect } from 'effect';
-import { CHAT_CREDENTIAL_MAX_AGE } from '@kestack/connect-protocol/forward';
+import { CHAT_CREDENTIAL_MAX_AGE } from '@kestack/connect-cloud-contract/forward';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { TargetAt } from '../../../../../../../services/target/contract/index.js';
 import type { ChatShape } from '../shared/index.js';

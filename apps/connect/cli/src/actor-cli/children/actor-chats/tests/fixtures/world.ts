@@ -11,7 +11,7 @@ import {
   type ChatEvent,
   type ModelChoice,
   Provider,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
 import { Actor, Runtime } from '@kestack/kabuki';
 import { Agents } from '../../../../../services/agents/contract/index.js';
 import { agents } from '../../../../../services/agents/fake/index.js';

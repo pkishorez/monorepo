@@ -18,9 +18,9 @@ import type {
   Provider,
   ProviderFound,
   ProviderState,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
 import { Secrets } from '../../secrets/contract/index.js';
-import { AgentsRefused } from '@kestack/connect-protocol/agent';
+import { AgentsRefused } from '@kestack/connect-cloud-contract/agent';
 import { Agents, type SettingsAnswers } from '../contract/index.js';
 import { choicesOf, openRouterConfig, PROVIDERS } from './setup.js';
 

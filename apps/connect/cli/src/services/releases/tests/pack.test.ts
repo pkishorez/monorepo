@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Effect } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
-import { loadPackage } from '@kestack/connect-protocol/package';
+import { loadPackage } from '@kestack/connect-plugin-contract/package';
 import { cleanUp, folder } from '../../../tests/fixtures/folders.js';
 import { Releases } from '../contract/index.js';
 import { layer, packFolder } from '../real/index.js';

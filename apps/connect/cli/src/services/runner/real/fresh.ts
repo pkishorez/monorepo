@@ -8,7 +8,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { Effect } from 'effect';
-import { tableBreaks } from '@kestack/connect-protocol/package';
+import { tableBreaks } from '@kestack/connect-plugin-contract/package';
 import {
   type Begun,
   type BeginAsked,

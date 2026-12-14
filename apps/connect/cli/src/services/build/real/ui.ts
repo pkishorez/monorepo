@@ -2,16 +2,17 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { build, type InlineConfig } from 'vite';
-import { UI_CSS_FILE, UI_FILE } from '@kestack/connect-protocol/package';
-import { pluginVite } from './vite.js';
+import { build, type InlineConfig, type Rolldown } from 'vite';
+import { UI_CSS_FILE, UI_FILE } from '@kestack/connect-plugin-contract/package';
+import { UI_PAGE, UI_PAGE_HTML } from '../contract/index.js';
+import { oneFile, pluginVite } from './vite.js';
 
 export const UI_ENTRIES = ['src/ui/index.tsx', 'src/ui/index.ts'] as const;
 
@@ -19,9 +20,28 @@ const UI_STYLES = 'src/ui/styles.css';
 
 const VITE_CONFIG = 'vite.config.ts';
 
-const KIT_UI = dirname(
-  fileURLToPath(import.meta.resolve('@kestack/connect-plugin/ui')),
-);
+const KIT = join('node_modules', '@kestack', 'connect-plugin');
+
+const KIT_UI_PACKAGE = join('node_modules', '@kestack', 'connect-plugin-ui');
+
+const packageIn = (from: string, inside: string): string | null => {
+  const at = join(from, inside);
+  if (existsSync(at)) return realpathSync(at);
+  const up = dirname(from);
+  return up === from ? null : packageIn(up, inside);
+};
+
+const kitUiOf = (root: string): string => {
+  const kit = packageIn(root, KIT);
+  if (kit === null)
+    throw new Error(
+      `${root} has no @kestack/connect-plugin: add it, as every Plugin's UI is built on it`,
+    );
+  const ui = packageIn(kit, KIT_UI_PACKAGE);
+  return ui !== null && existsSync(join(ui, 'src'))
+    ? join(ui, 'src')
+    : join(kit, 'dist');
+};
 
 const posix = (path: string) => path.split('\\').join('/');
 
@@ -108,7 +128,7 @@ const sources = (tmp: string, root: string) => {
   return [
     `@source ${quoted(src)};`,
     ...NEVER_DRAWN.map((path) => `@source not ${quoted(join(src, path))};`),
-    `@source ${quoted(relative(tmp, KIT_UI))};`,
+    `@source ${quoted(relative(tmp, kitUiOf(root)))};`,
   ];
 };
 
@@ -126,12 +146,66 @@ export const componentCss = (tmp: string, root: string) =>
     '',
   ].join('\n');
 
-const componentEntry = (entry: string) =>
+const startEntry = (entry: string) =>
   [
     `import './component.css';`,
-    `export { default } from ${quoted(entry)};`,
+    `import ui from ${quoted(entry)};`,
+    `ui.start();`,
     '',
   ].join('\n');
+
+const KEPT = new Set<string>([UI_FILE, UI_CSS_FILE]);
+
+const outputsOf = (
+  built: Awaited<ReturnType<typeof build>>,
+): ReadonlyArray<Rolldown.OutputChunk | Rolldown.OutputAsset> =>
+  (Array.isArray(built) ? built : [built]).flatMap((each) =>
+    'output' in each ? each.output : [],
+  );
+
+export const sandboxProblems = (
+  outputs: ReadonlyArray<Rolldown.OutputChunk | Rolldown.OutputAsset>,
+): ReadonlyArray<string> => {
+  const chunks = outputs.filter(
+    (each): each is Rolldown.OutputChunk => each.type === 'chunk',
+  );
+  const extra = outputs
+    .map(({ fileName }) => fileName)
+    .filter((name) => !KEPT.has(name));
+  return [
+    ...(chunks.length === 1
+      ? []
+      : [
+          `its UI is ${chunks.length} scripts, not one: a Hub frame runs only ${UI_FILE}`,
+        ]),
+    ...chunks.flatMap(({ fileName, imports, dynamicImports }) => {
+      const others = [...imports, ...dynamicImports].filter(
+        (name) => name !== fileName,
+      );
+      return others.length === 0
+        ? []
+        : [
+            `${fileName} imports ${others.join(', ')}: a Hub frame fetches nothing`,
+          ];
+    }),
+    ...(extra.length === 0
+      ? []
+      : [
+          `its UI needs ${extra.join(', ')} beside ${UI_FILE}: a Hub frame fetches nothing, so inline it`,
+        ]),
+  ];
+};
+
+const removeExtra = (
+  out: string,
+  outputs: ReadonlyArray<{ fileName: string }>,
+) => {
+  for (const { fileName } of outputs)
+    if (!KEPT.has(fileName)) rmSync(join(out, fileName), { force: true });
+  const assets = join(out, 'assets');
+  if (existsSync(assets) && readdirSync(assets).length === 0)
+    rmSync(assets, { recursive: true, force: true });
+};
 
 const baseOf = (root: string): InlineConfig => {
   const configFile = join(root, VITE_CONFIG);
@@ -156,20 +230,22 @@ export const buildUi = async (options: {
   mkdirSync(join(root, 'dist'), { recursive: true });
   const tmp = mkdtempSync(join(root, 'dist', '.connect-plugin-'));
   writeFileSync(join(tmp, 'component.css'), componentCss(tmp, root));
-  writeFileSync(join(tmp, 'component.ts'), componentEntry(entry));
+  writeFileSync(join(tmp, 'component.ts'), startEntry(entry));
   const base = baseOf(root);
   const mode = process.env['NODE_ENV'];
   const from = process.cwd();
   process.env['NODE_ENV'] = 'production';
   process.chdir(root);
   try {
-    await build({
+    const built = await build({
       ...base,
       root: tmp,
       mode: 'production',
       publicDir: false,
       logLevel: 'warn',
       define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+      plugins: [...(base.plugins ?? []), oneFile()],
+      worker: { format: 'es', plugins: () => [oneFile()] },
       build: {
         outDir: out,
         emptyOutDir: false,
@@ -185,6 +261,14 @@ export const buildUi = async (options: {
         },
       },
     });
+    const outputs = outputsOf(built);
+    const problems = sandboxProblems(outputs);
+    removeExtra(out, outputs);
+    if (problems.length > 0)
+      throw new Error(
+        `${root} can't run in a Hub frame: ${problems.join('; ')}`,
+      );
+    writeFileSync(join(out, UI_PAGE), UI_PAGE_HTML);
   } finally {
     process.chdir(from);
     if (mode === undefined) delete process.env['NODE_ENV'];

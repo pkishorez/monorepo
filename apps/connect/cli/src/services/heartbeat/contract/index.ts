@@ -1,5 +1,8 @@
 import { Context, Data, type Effect } from 'effect';
-import type { PluginRun, Report } from '@kestack/connect-protocol/heartbeat';
+import type {
+  PluginRun,
+  Report,
+} from '@kestack/connect-cloud-contract/heartbeat';
 
 export class CloudUnreachable extends Data.TaggedError('CloudUnreachable')<{
   readonly message: string;

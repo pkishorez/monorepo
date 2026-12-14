@@ -9,11 +9,11 @@ import {
 import { join } from 'node:path';
 import { Effect, Layer, Option, Schema } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { contentHash } from '@kestack/connect-protocol/package';
+import { contentHash } from '@kestack/connect-plugin-contract/package';
 import {
   type Release,
   ReleaseListJson,
-} from '@kestack/connect-protocol/releases';
+} from '@kestack/connect-cloud-contract/releases';
 import { Build } from '../../services/build/contract/index.js';
 import { unpack } from '../../services/releases/real/tar.js';
 import { cleanUp, folder } from '../../tests/fixtures/folders.js';

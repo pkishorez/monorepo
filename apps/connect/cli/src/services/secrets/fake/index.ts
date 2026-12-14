@@ -1,6 +1,6 @@
 import { Effect, Layer, Redacted, Schema, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { KeyInfo } from '@kestack/connect-protocol/agent';
+import { KeyInfo } from '@kestack/connect-plugin-contract/shared';
 import { Secrets } from '../contract/index.js';
 
 const Kept = Schema.Struct({ info: KeyInfo, value: Schema.String });

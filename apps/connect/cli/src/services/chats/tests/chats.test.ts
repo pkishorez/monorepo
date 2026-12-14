@@ -1,6 +1,6 @@
 import { Effect, Fiber, Stream } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { ChatEvent } from '@kestack/connect-protocol/agent';
+import type { ChatEvent } from '@kestack/connect-plugin-contract/shared';
 import { cleanUp, folder } from '../../../tests/fixtures/folders.js';
 import {
   Chats,

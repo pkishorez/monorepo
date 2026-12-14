@@ -7,7 +7,7 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Effect, Layer } from 'effect';
-import { TABLES_FILE } from '@kestack/connect-protocol/package';
+import { TABLES_FILE } from '@kestack/connect-plugin-contract/package';
 import { Build, BuildFailed } from '../contract/index.js';
 import { buildPackage } from './package.js';
 import { runTool } from './tools.js';

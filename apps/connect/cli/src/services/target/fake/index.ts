@@ -1,6 +1,6 @@
 import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { Risk } from '@kestack/connect-protocol/agent';
+import { Risk } from '@kestack/connect-plugin-contract/shared';
 import { Target, type TargetTool, TargetAway } from '../contract/index.js';
 
 const FakeTool = Schema.Struct({

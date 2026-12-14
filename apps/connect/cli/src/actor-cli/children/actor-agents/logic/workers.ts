@@ -1,10 +1,7 @@
 import { Effect, Schedule, Schema } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
-import {
-  AgentsRefused,
-  ModelChoice,
-  Provider,
-} from '@kestack/connect-protocol/agent';
+import { AgentsRefused } from '@kestack/connect-cloud-contract/agent';
+import { ModelChoice, Provider } from '@kestack/connect-plugin-contract/shared';
 import { Agents } from '../../../../services/agents/contract/index.js';
 import { Store } from '../../../../services/store/contract/index.js';
 import {

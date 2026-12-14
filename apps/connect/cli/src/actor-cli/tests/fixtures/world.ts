@@ -13,8 +13,8 @@ import { Runtime } from '@kestack/kabuki';
 import type {
   PluginRun,
   Report,
-  Runner as Kind,
-} from '@kestack/connect-protocol/heartbeat';
+} from '@kestack/connect-cloud-contract/heartbeat';
+import type { Runner as Kind } from '@kestack/connect-plugin-contract/shared';
 import {
   Cloudflared,
   TunnelFailed,

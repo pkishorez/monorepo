@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Clock, Effect } from 'effect';
-import { isHeld } from '@kestack/connect-protocol/agent';
+import { isHeld } from '@kestack/connect-plugin-contract/shared';
 import { Chats } from '../../../../../../../services/chats/contract/index.js';
 import type {
   Called,

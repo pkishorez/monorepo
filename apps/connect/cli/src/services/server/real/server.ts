@@ -7,21 +7,21 @@ import {
 } from 'node:http';
 import { join } from 'node:path';
 import { Duration, Effect, Fiber, Stream } from 'effect';
-import { HEALTH } from '@kestack/connect-protocol/forward';
-import { TOKEN_HEADER } from '@kestack/connect-protocol/heartbeat';
+import { HEALTH } from '@kestack/connect-cloud-contract/forward';
+import { TOKEN_HEADER } from '@kestack/connect-plugin-contract/server';
 import {
   EVERY_PLUGIN,
   LIVE_BEAT,
   LIVE_EMPTY,
   LIVE_TYPE,
   liveLine,
-} from '@kestack/connect-protocol/live';
+} from '@kestack/connect-cloud-contract/live';
 import {
   contentTypeOf,
   ICON_FILE,
   UI_CSS_FILE,
   UI_FILE,
-} from '@kestack/connect-protocol/package';
+} from '@kestack/connect-plugin-contract/package';
 import {
   PortFailed,
   type Route,
@@ -38,7 +38,8 @@ import {
   STARTING,
   UNSIGNED,
 } from './guard.js';
-import type { Forwarded } from './forwarded.js';
+import { UI_PAGE, UI_PAGE_HTML } from '../../build/contract/index.js';
+import type { Forwarded } from '../contract/index.js';
 
 const unanswered: Forwarded = async () =>
   new Response('Not found', { status: 404 });
@@ -55,6 +56,8 @@ const UI_FILES: Readonly<Record<string, string>> = {
 };
 
 const ASSETS = '/ui/assets/';
+
+const PAGE = `/ui/${UI_PAGE}`;
 
 const RANGE = /^bytes=(\d*)-(\d*)$/;
 
@@ -85,6 +88,17 @@ const uiFileOf = (folder: string, rest: string): string | null => {
   return safe.length === 1 && safe[0] === ICON_FILE
     ? join(folder, ICON_FILE)
     : null;
+};
+
+const servePage = (request: IncomingMessage, response: ServerResponse) => {
+  const page = Buffer.from(UI_PAGE_HTML);
+  response.writeHead(200, {
+    'content-type': 'text/html; charset=utf-8',
+    'content-length': String(page.byteLength),
+    'cache-control': 'no-cache',
+    'x-content-type-options': 'nosniff',
+  });
+  response.end(request.method === 'HEAD' ? undefined : page);
 };
 
 const rangeOf = (header: string | undefined, size: number) => {
@@ -293,6 +307,8 @@ const answer = async (
   if (asked.door === 'ui') {
     if (!READS.has(method))
       return refuse(response, { status: 405, text: 'UI files are only read' });
+    if (asked.rest === PAGE && existsSync(join(route.folder, UI_FILE)))
+      return servePage(request, response);
     const file = uiFileOf(route.folder, asked.rest);
     return file === null
       ? refuse(response, NOT_FOUND)

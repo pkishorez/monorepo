@@ -2,11 +2,11 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import {
   Attention,
-  ChatRefused,
   ChatStatus,
   ModelChoice,
   Provider,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
+import { ChatRefused } from '@kestack/connect-cloud-contract/agent';
 import { Chats } from '../../../../../services/chats/contract/index.js';
 
 const Input = Schema.Struct({ computerId: Schema.String });

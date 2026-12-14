@@ -1,12 +1,12 @@
 import { join } from 'node:path';
 import { Duration, Effect, Equal, Schedule, Stream } from 'effect';
 import type { InstanceOf, SelfOf, WorkersOf } from '@kestack/kabuki/types';
+import { type Runner as Kind } from '@kestack/connect-plugin-contract/shared';
 import {
-  type Runner as Kind,
   sameSecret,
   UnknownToken,
-} from '@kestack/connect-protocol/heartbeat';
-import { SERVER_FILE } from '@kestack/connect-protocol/package';
+} from '@kestack/connect-plugin-contract/server';
+import { SERVER_FILE } from '@kestack/connect-plugin-contract/package';
 import {
   NoSuchPlugin,
   type OfPlugin,

@@ -1,4 +1,4 @@
-import type { ChatStatus } from '@kestack/connect-protocol/agent';
+import type { ChatStatus } from '@kestack/connect-plugin-contract/shared';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { ChatShape } from './shape.js';
 

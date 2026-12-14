@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { Effect, Layer, Redacted, Semaphore } from 'effect';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
-import type { KeyInfo } from '@kestack/connect-protocol/agent';
+import type { KeyInfo } from '@kestack/connect-plugin-contract/shared';
 import { Secrets, SecretsFailed } from '../contract/index.js';
 import { secretsTable } from './table.js';
 

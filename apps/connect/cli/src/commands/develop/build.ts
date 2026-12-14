@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { Console, Effect, Schema } from 'effect';
-import { releaseAsset, SemVer } from '@kestack/connect-protocol/package';
+import { releaseAsset } from '@kestack/connect-plugin-contract/package';
+import { SemVer } from '@kestack/connect-plugin-contract/shared';
 import { Build } from '../../services/build/contract/index.js';
 import { packFolder } from '../../services/releases/real/index.js';
 import type { Wiring } from '../shared.js';

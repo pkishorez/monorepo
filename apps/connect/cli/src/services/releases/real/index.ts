@@ -8,19 +8,21 @@ import {
   PACKAGE_FILE,
   type PluginPackage,
   PluginPackageJson,
-  type PluginSource,
   TABLES_FILE,
-} from '@kestack/connect-protocol/package';
-import { releaseVersion } from '@kestack/connect-protocol/releases';
+} from '@kestack/connect-plugin-contract/package';
+import { type PluginSource } from '@kestack/connect-plugin-contract/shared';
+import { releaseVersion } from '@kestack/connect-cloud-contract/releases';
 import {
   type Release,
   Releases,
   ReleaseUnavailable,
 } from '../contract/index.js';
 import { attempt, keepOnce, readIfThere } from './disk.js';
-import { folderOf, hashOf, cliBuild } from './folder.js';
+import { cliBuild, folderOf, hashOf } from './folder.js';
 import { gitHub } from './github.js';
 import { pack, unpack } from './tar.js';
+
+export { cliBuild };
 
 const CHECK_EVERY = Duration.minutes(10);
 

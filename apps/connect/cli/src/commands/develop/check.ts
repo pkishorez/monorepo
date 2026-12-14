@@ -5,7 +5,7 @@ import {
   PACKAGE_FILE,
   TABLES_FILE,
   tableBreaks,
-} from '@kestack/connect-protocol/package';
+} from '@kestack/connect-plugin-contract/package';
 import { computerFolders } from '../../folders/index.js';
 import { Build, type Ran } from '../../services/build/contract/index.js';
 import { Releases } from '../../services/releases/contract/index.js';

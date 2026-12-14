@@ -2,9 +2,9 @@ import {
   FORWARD_HEADER,
   RESTART_PATH,
   verifyForward,
-} from '@kestack/connect-protocol/forward';
-import { AGENTS_PATH, CHATS_PATH } from '@kestack/connect-protocol/agent';
-import { LIVE_PATH, REPORT_PATH } from '@kestack/connect-protocol/live';
+} from '@kestack/connect-cloud-contract/forward';
+import { AGENTS_PATH, CHATS_PATH } from '@kestack/connect-cloud-contract/agent';
+import { LIVE_PATH, REPORT_PATH } from '@kestack/connect-cloud-contract/live';
 
 export interface Refusal {
   readonly status: number;

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { build } from 'vite/pack';
-import { SERVER_FILE } from '@kestack/connect-protocol/package';
+import { SERVER_FILE } from '@kestack/connect-plugin-contract/package';
 
 export const SERVER_ENTRIES = ['src/server.ts', 'src/server/index.ts'] as const;
 

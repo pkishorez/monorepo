@@ -1,11 +1,11 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Console, Effect, Option, Schema } from 'effect';
+import { isLocalName } from '@kestack/connect-plugin-contract/shared';
 import {
-  isLocalName,
   PACKAGE_FILE,
   PluginPackageJson,
-} from '@kestack/connect-protocol/package';
+} from '@kestack/connect-plugin-contract/package';
 import {
   newestLogged,
   type Release,
@@ -14,7 +14,7 @@ import {
   releaseTagOf,
   releaseVersion,
   unloggedLine,
-} from '@kestack/connect-protocol/releases';
+} from '@kestack/connect-cloud-contract/releases';
 import { packFolder } from '../../services/releases/real/index.js';
 import type { Wiring } from '../shared.js';
 import { builtOf, logOf } from './release.js';

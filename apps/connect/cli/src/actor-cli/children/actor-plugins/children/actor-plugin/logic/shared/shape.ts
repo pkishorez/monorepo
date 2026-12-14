@@ -1,11 +1,11 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { HostStatus } from '@kestack/connect-plugin-contract/server';
 import {
-  HostStatus,
   PluginStatus,
   Runner as Kind,
   StatusKind,
-} from '@kestack/connect-protocol/heartbeat';
+} from '@kestack/connect-plugin-contract/shared';
 import { Runner } from '../../../../../../../services/runner/contract/index.js';
 import { Secrets } from '../../../../../../../services/secrets/contract/index.js';
 

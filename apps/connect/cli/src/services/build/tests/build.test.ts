@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildPackage } from '../real/package.js';
-import { buildUi } from '../real/ui.js';
+import { buildUi, sandboxProblems } from '../real/ui.js';
 
 const CLI = fileURLToPath(new URL('../../../../', import.meta.url));
 
@@ -147,4 +147,25 @@ describe('a built Plugin', () => {
     expect(callsDevelopmentJsx.test(js)).toBe(false);
     expect(js.includes('react-jsx-dev-runtime.development')).toBe(false);
   }, 120_000);
+
+  it('refuses a UI a Hub frame can’t run: two scripts, an import, or a file beside it', () => {
+    const chunk = (fileName: string, imports: ReadonlyArray<string> = []) =>
+      ({ type: 'chunk', fileName, imports, dynamicImports: [] }) as never;
+    const asset = (fileName: string) => ({ type: 'asset', fileName }) as never;
+    expect(sandboxProblems([chunk('ui.mjs'), asset('ui.css')])).toEqual([]);
+    expect(
+      sandboxProblems([chunk('ui.mjs'), chunk('chunk-a.mjs'), asset('ui.css')]),
+    ).toEqual([
+      'its UI is 2 scripts, not one: a Hub frame runs only ui.mjs',
+      'its UI needs chunk-a.mjs beside ui.mjs: a Hub frame fetches nothing, so inline it',
+    ]);
+    expect(sandboxProblems([chunk('ui.mjs', ['react'])])).toEqual([
+      'ui.mjs imports react: a Hub frame fetches nothing',
+    ]);
+    expect(
+      sandboxProblems([chunk('ui.mjs'), asset('assets/worker-1.js')]),
+    ).toEqual([
+      'its UI needs assets/worker-1.js beside ui.mjs: a Hub frame fetches nothing, so inline it',
+    ]);
+  });
 });

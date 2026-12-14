@@ -5,13 +5,16 @@ import { join } from 'node:path';
 import type { Scope } from 'effect';
 import { Effect, Stream } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FORWARD_HEADER, signForward } from '@kestack/connect-protocol/forward';
+import {
+  FORWARD_HEADER,
+  signForward,
+} from '@kestack/connect-cloud-contract/forward';
 import {
   EVERY_PLUGIN,
   liveLine,
   type LivePlugins,
-} from '@kestack/connect-protocol/live';
-import { TOKEN_HEADER } from '@kestack/connect-protocol/heartbeat';
+} from '@kestack/connect-cloud-contract/live';
+import { TOKEN_HEADER } from '@kestack/connect-plugin-contract/server';
 import { cleanUp, folder } from '../../../tests/fixtures/folders.js';
 import { type Route, Server } from '../contract/index.js';
 import { layer as serverLayer } from '../real/index.js';

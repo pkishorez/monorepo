@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { Duration, Effect, Option, Schema } from 'effect';
-import { ChecksFailed } from '@kestack/connect-protocol/heartbeat';
+import { ChecksFailed } from '@kestack/connect-plugin-contract/server';
 import { passedEnv } from './env.js';
 
 const WITHIN = Duration.seconds(30);

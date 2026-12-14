@@ -10,27 +10,31 @@ import {
 } from 'node:fs';
 import { join, relative } from 'node:path';
 import { Schema } from 'effect';
-import { DESCRIBE_FLAG } from '@kestack/connect-protocol/heartbeat';
+import { DESCRIBE_FLAG } from '@kestack/connect-plugin-contract/server';
 import {
   ICON_FILE,
   PACKAGE_FILE,
   PackageFile,
-  Permissions,
   PluginPackage,
+  SERVER_FILE,
+  TABLES_FILE,
+} from '@kestack/connect-plugin-contract/package';
+import {
+  Permissions,
   Reach,
   Risk,
   Runner,
   SemVer,
-  SERVER_FILE,
   SKILL_FILE,
-  TABLES_FILE,
-} from '@kestack/connect-protocol/package';
+} from '@kestack/connect-plugin-contract/shared';
 import { buildServer, SERVER_ENTRIES, serverEntryOf } from './server.js';
 import { buildUi, uiEntryOf } from './ui.js';
 
 export const PACKAGE_DIR = join('dist', 'package');
 
 export const ICON_SOURCE = join('src', 'assets', ICON_FILE);
+
+const ICON_ASSET_DIR = 'assets';
 
 export const SKILL_SOURCE = SKILL_FILE;
 
@@ -90,8 +94,11 @@ export const buildPackage = async (root: string): Promise<Built> => {
   const described = describe(join(out, SERVER_FILE));
   const ui = uiEntryOf(root);
   if (ui !== null) await buildUi({ root, out });
-  if (existsSync(join(root, ICON_SOURCE)))
+  if (existsSync(join(root, ICON_SOURCE))) {
     copyFileSync(join(root, ICON_SOURCE), join(out, ICON_FILE));
+    mkdirSync(join(out, ICON_ASSET_DIR), { recursive: true });
+    copyFileSync(join(root, ICON_SOURCE), join(out, ICON_ASSET_DIR, ICON_FILE));
+  }
   if (existsSync(join(root, SKILL_SOURCE)))
     copyFileSync(join(root, SKILL_SOURCE), join(out, SKILL_FILE));
   if ((described.tables ?? []).length > 0)

@@ -13,7 +13,7 @@ import { forget } from './run/forget.js';
 import { list } from './run/list.js';
 import { serve } from './run/serve.js';
 import { stop } from './run/stop.js';
-import { HEARTBEAT_EVERY } from '@kestack/connect-protocol/heartbeat';
+import { HEARTBEAT_EVERY } from '@kestack/connect-cloud-contract/heartbeat';
 import { DEFAULT_NAME, type Wiring } from './shared.js';
 
 const DEFAULT_CLOUD = 'https://connect.kishore.app';

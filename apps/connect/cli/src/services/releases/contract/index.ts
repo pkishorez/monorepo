@@ -3,7 +3,7 @@ import type {
   PluginSource,
   Reach,
   Runner,
-} from '@kestack/connect-protocol/package';
+} from '@kestack/connect-plugin-contract/shared';
 
 export class ReleaseUnavailable extends Data.TaggedError('ReleaseUnavailable')<{
   readonly why: string;

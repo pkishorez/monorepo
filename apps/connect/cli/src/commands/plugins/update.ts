@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Console, Effect, Schema } from 'effect';
-import { PluginName } from '@kestack/connect-protocol/package';
+import { PluginName } from '@kestack/connect-plugin-contract/shared';
 import type { ComputerFolders } from '../../folders/index.js';
 import { hold } from '../../services/control/real/index.js';
 import { layer as locksLayer } from '../../services/locks/real/index.js';

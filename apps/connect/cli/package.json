@@ -13,8 +13,19 @@
   "bin": {
     "ke-connect": "bin/ke-connect.mjs"
   },
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/main.ts",
+      "default": "./dist/main.js"
+    },
+    "./testing": {
+      "@kestack/source": "./src/testing.ts",
+      "default": "./dist/testing.js"
+    },
+    "./package.json": "./package.json"
+  },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "vp pack",
     "dev": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx src/dev.ts",
     "dev:cli": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx src/dev-real.ts",
     "dev:real": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' KE_CONNECT_CLOUD=$(portless get connect.kishore) KE_DEVTOOLS=${KE_DEVTOOLS:-http://127.0.0.1:14400} tsx src/dev-real.ts --name ${KE_CONNECT_NAME:-dev}",
@@ -27,8 +38,6 @@
     "@effect/platform-node": "catalog:",
     "@kestack/ai-toolkit": "workspace:*",
     "@kestack/auth-toolkit": "workspace:*",
-    "@kestack/connect-plugin": "workspace:*",
-    "@kestack/connect-protocol": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
@@ -41,14 +50,19 @@
     "vite": "catalog:"
   },
   "devDependencies": {
+    "@kestack/connect-cloud-contract": "workspace:*",
+    "@kestack/connect-plugin": "workspace:*",
+    "@kestack/connect-plugin-contract": "workspace:*",
+    "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
+    "jsdom": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:",
-    "@kestack/devtools-kabuki": "workspace:*"
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   },
   "engines": {
     "node": ">=24"

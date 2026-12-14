@@ -29,8 +29,8 @@ import {
   LEARNINGS_FILE,
   ModelChoice,
   SKILL_FILE,
-} from '@kestack/connect-protocol/agent';
-import { PluginName } from '@kestack/connect-protocol/package';
+} from '@kestack/connect-plugin-contract/shared';
+import { PluginName } from '@kestack/connect-plugin-contract/shared';
 import {
   type ApprovalState,
   type ChatEdit,

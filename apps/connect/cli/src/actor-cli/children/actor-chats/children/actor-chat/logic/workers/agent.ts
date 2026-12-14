@@ -6,7 +6,7 @@ import type {
   Request,
 } from '@kestack/ai-toolkit/agent';
 import { agent as projection } from '@kestack/ai-toolkit/projection';
-import type { Provider, Tokens } from '@kestack/connect-protocol/agent';
+import type { Provider, Tokens } from '@kestack/connect-plugin-contract/shared';
 import { Door } from '../../../../../../../services/door/contract/index.js';
 
 const DOOR_TOOL = `mcp__${Door.SERVER}__`;

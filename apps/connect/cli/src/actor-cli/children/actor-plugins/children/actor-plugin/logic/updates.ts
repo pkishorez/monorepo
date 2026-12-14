@@ -1,5 +1,5 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
-import type { PluginStatus } from '@kestack/connect-protocol/heartbeat';
+import type { PluginStatus } from '@kestack/connect-plugin-contract/shared';
 import { Duration } from 'effect';
 import {
   type PluginShape,

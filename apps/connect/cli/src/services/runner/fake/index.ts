@@ -1,6 +1,6 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { Runner as Kind } from '@kestack/connect-protocol/heartbeat';
+import { Runner as Kind } from '@kestack/connect-plugin-contract/shared';
 import {
   type HostAnswers,
   type PluginRunner,

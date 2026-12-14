@@ -1,10 +1,10 @@
 import { Console, Effect } from 'effect';
-import { statusLine } from '@kestack/connect-protocol/heartbeat';
+import { statusLine } from '@kestack/connect-plugin-contract/shared';
 import type {
   ComputerPlugin,
   PluginEntry,
-} from '@kestack/connect-protocol/hub';
-import { sourceText } from '@kestack/connect-protocol/package';
+} from '@kestack/connect-cloud-contract/hub';
+import { sourceText } from '@kestack/connect-plugin-contract/shared';
 import { Hub } from '../../services/hub/contract/index.js';
 import { Store } from '../../services/store/contract/index.js';
 import {

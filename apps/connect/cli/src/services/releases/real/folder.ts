@@ -8,7 +8,7 @@ import {
   realpathSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Duration, Effect } from 'effect';
 import { ReleaseUnavailable } from '../contract/index.js';
@@ -84,9 +84,17 @@ export const hashOf = (folder: string) => {
   return hash.digest('hex');
 };
 
-const CLI = fileURLToPath(
-  new URL('../../../../bin/ke-connect.mjs', import.meta.url),
-);
+const BIN = join('bin', 'ke-connect.mjs');
+
+const binFrom = (from: string): string => {
+  const at = join(from, BIN);
+  if (existsSync(at)) return at;
+  const up = dirname(from);
+  if (up === from) throw new Error('ke-connect has no bin/ke-connect.mjs');
+  return binFrom(up);
+};
+
+const CLI = binFrom(dirname(fileURLToPath(import.meta.url)));
 
 const lastLines = (text: string) => text.trim().split('\n').slice(-3).join(' ');
 

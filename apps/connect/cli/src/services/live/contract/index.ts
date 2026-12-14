@@ -3,10 +3,12 @@ import type { Stopped } from '@kestack/kabuki';
 import type {
   Attention,
   ChatEvent,
+  ModelChoice,
+} from '@kestack/connect-plugin-contract/shared';
+import type {
   ChatNotFound,
   ChatRefused,
-  ModelChoice,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-cloud-contract/agent';
 
 export class NotLive extends Data.TaggedError('NotLive')<{
   readonly why: string;

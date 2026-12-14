@@ -2,8 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { Effect, Redacted, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
-import { keyEnv } from '@kestack/connect-protocol/agent';
-import { belowMinimum, SERVER_FILE } from '@kestack/connect-protocol/package';
+import { keyEnv } from '@kestack/connect-plugin-contract/shared';
+import { belowMinimum } from '@kestack/connect-plugin-contract/shared';
+import { SERVER_FILE } from '@kestack/connect-plugin-contract/package';
 import {
   Runner,
   type Running,

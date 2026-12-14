@@ -1,6 +1,6 @@
 import { Clock, Duration, Effect, Equal, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
-import type { Report } from '@kestack/connect-protocol/heartbeat';
+import type { Report } from '@kestack/connect-cloud-contract/heartbeat';
 import { Control } from '../../services/control/contract/index.js';
 import { Heartbeat } from '../../services/heartbeat/contract/index.js';
 import { SignIn, SignInFailed } from '../../services/sign-in/contract/index.js';

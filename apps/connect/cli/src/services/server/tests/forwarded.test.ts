@@ -9,8 +9,11 @@ import {
 import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
-import { AgentsApi, ChatsApi } from '@kestack/connect-protocol/agent';
-import { FORWARD_HEADER, signForward } from '@kestack/connect-protocol/forward';
+import { AgentsApi, ChatsApi } from '@kestack/connect-cloud-contract/agent';
+import {
+  FORWARD_HEADER,
+  signForward,
+} from '@kestack/connect-cloud-contract/forward';
 import { agents } from '../../agents/fake/index.js';
 import { chats } from '../../chats/fake/index.js';
 import { Live } from '../../live/contract/index.js';

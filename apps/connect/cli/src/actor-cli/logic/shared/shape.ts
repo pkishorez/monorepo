@@ -1,11 +1,11 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Provider } from '@kestack/connect-protocol/agent';
+import { Provider } from '@kestack/connect-plugin-contract/shared';
 import {
   ComputerKind,
-  PluginRun,
   ReportedPlugin,
-} from '@kestack/connect-protocol/heartbeat';
+} from '@kestack/connect-plugin-contract/shared';
+import { PluginRun } from '@kestack/connect-cloud-contract/heartbeat';
 import { Control } from '../../../services/control/contract/index.js';
 import { Heartbeat } from '../../../services/heartbeat/contract/index.js';
 import { SignIn } from '../../../services/sign-in/contract/index.js';

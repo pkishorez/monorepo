@@ -1,6 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { Clock, Effect, Stream } from 'effect';
-import { ChatNotFound, ChatRefused } from '@kestack/connect-protocol/agent';
+import {
+  ChatNotFound,
+  ChatRefused,
+} from '@kestack/connect-cloud-contract/agent';
 import type { InstanceOf, OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { Chats } from '../../../../../../services/chats/contract/index.js';
 import { type ChatShape, isOff } from './shared/index.js';

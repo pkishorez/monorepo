@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname } from 'node:path';
 import { Duration, Effect, Semaphore } from 'effect';
-import type { Runner as Kind } from '@kestack/connect-protocol/heartbeat';
+import type { Runner as Kind } from '@kestack/connect-plugin-contract/shared';
 import { type PluginRunner, StartFailed } from '../contract/index.js';
 import { dockerRunner } from './docker/runner.js';
 import { processRunner } from './process/runner.js';

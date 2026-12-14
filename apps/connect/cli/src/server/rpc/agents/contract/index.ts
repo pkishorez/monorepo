@@ -2,4 +2,4 @@ export {
   AGENTS_PATH,
   AgentsApi,
   AgentsRefused,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-cloud-contract/agent';

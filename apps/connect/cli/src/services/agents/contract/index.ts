@@ -1,11 +1,11 @@
 import { Context, type Effect, type Scope } from 'effect';
 import type { AgentService } from '@kestack/ai-toolkit/agent';
+import type { AgentsRefused } from '@kestack/connect-cloud-contract/agent';
 import type {
-  AgentsRefused,
   ModelChoice,
   Provider,
   ProviderState,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
 
 export class Agents extends Context.Service<
   Agents,

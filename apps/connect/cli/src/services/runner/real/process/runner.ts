@@ -1,6 +1,9 @@
 import { spawn } from 'node:child_process';
 import { Effect } from 'effect';
-import { CHECKS_FLAG, PluginEnv } from '@kestack/connect-protocol/heartbeat';
+import {
+  CHECKS_FLAG,
+  PluginEnv,
+} from '@kestack/connect-plugin-contract/server';
 import type { PluginRunner, RunnerStart } from '../../contract/index.js';
 import { answeredChecks } from '../checks.js';
 import { stopChild, watched } from '../child.js';

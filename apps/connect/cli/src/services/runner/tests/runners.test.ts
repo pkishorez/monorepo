@@ -15,8 +15,8 @@ import {
   type HostStatus,
   TOKEN_HEADER,
   UnknownToken,
-} from '@kestack/connect-protocol/heartbeat';
-import type { Runner as Kind } from '@kestack/connect-protocol/heartbeat';
+} from '@kestack/connect-plugin-contract/server';
+import type { Runner as Kind } from '@kestack/connect-plugin-contract/shared';
 import { cleanUp, folder } from '../../../tests/fixtures/folders.js';
 import { Runner, type RunnerStart } from '../contract/index.js';
 import { containerOf, IMAGE } from '../real/docker/runner.js';

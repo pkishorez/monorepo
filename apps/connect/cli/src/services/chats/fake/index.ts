@@ -1,6 +1,6 @@
 import { Effect, Layer, PubSub, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import type { ChatInfo } from '@kestack/connect-protocol/agent';
+import type { ChatInfo } from '@kestack/connect-plugin-contract/shared';
 import {
   endsAfter,
   projector,

@@ -3,8 +3,8 @@ import { Fake } from '@kestack/kabuki/fake';
 import {
   type PluginRun,
   type Report,
-  Runner,
-} from '@kestack/connect-protocol/heartbeat';
+} from '@kestack/connect-cloud-contract/heartbeat';
+import { Runner } from '@kestack/connect-plugin-contract/shared';
 import { Heartbeat, type ReportAnswer } from '../contract/index.js';
 
 const Listed = Schema.Struct({

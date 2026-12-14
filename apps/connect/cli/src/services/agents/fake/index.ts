@@ -4,9 +4,9 @@ import {
   ModelChoice,
   Provider,
   type ProviderState,
-} from '@kestack/connect-protocol/agent';
+} from '@kestack/connect-plugin-contract/shared';
 import type { AgentService } from '@kestack/ai-toolkit/agent';
-import { AgentsRefused } from '@kestack/connect-protocol/agent';
+import { AgentsRefused } from '@kestack/connect-cloud-contract/agent';
 import {
   Agents,
   type AgentsSettings,

@@ -1,5 +1,8 @@
 import { Effect, Layer } from 'effect';
-import { MCP_PATH, TOKEN_HEADER } from '@kestack/connect-protocol/heartbeat';
+import {
+  MCP_PATH,
+  TOKEN_HEADER,
+} from '@kestack/connect-plugin-contract/server';
 import type { Called } from '../../door/contract/index.js';
 import { Target, type TargetAt, TargetAway } from '../contract/index.js';
 import { ofPlugin, PREFIX_SPLIT, targetToolOf, toolsOf } from './tools.js';

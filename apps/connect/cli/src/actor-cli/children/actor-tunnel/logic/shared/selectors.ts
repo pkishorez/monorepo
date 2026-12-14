@@ -1,5 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { EVERY_PLUGIN } from '@kestack/connect-protocol/live';
+import { EVERY_PLUGIN } from '@kestack/connect-cloud-contract/live';
 import type { Route } from '../../../../../services/server/contract/index.js';
 import type { TunnelShape } from './shape.js';
 

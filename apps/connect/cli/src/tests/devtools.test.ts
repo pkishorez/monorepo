@@ -14,7 +14,7 @@ import type { Node } from '@kestack/devtools-kabuki/devtools';
 import { describe, expect, it } from 'vitest';
 import { Cli } from '../actor-cli/index.js';
 import { attach, headless } from '../devtools/index.js';
-import { devInput, makeWorld } from '../fakes.js';
+import { devInput, makeWorld } from '../fake.js';
 
 const SESSION = 'ke-connect-fakes';
 

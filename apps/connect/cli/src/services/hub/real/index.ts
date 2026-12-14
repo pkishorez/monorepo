@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect';
-import { HUB_PATH, HubApi } from '@kestack/connect-protocol/hub';
-import { VERSION_HEADER } from '@kestack/connect-protocol/heartbeat';
+import { HUB_PATH, HubApi } from '@kestack/connect-cloud-contract/hub';
+import { VERSION_HEADER } from '@kestack/connect-cloud-contract/heartbeat';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import { SignIn } from '../../sign-in/contract/index.js';

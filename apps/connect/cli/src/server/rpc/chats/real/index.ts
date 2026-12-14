@@ -1,13 +1,15 @@
 import { Effect, Stream } from 'effect';
-import type { Attention, ModelChoice } from '@kestack/connect-protocol/agent';
+import type {
+  Attention,
+  ModelChoice,
+} from '@kestack/connect-plugin-contract/shared';
+import { ChatNotFound, ChatRefused, ChatsApi } from '../contract/index.js';
+import { Agents } from '../../../../services/agents/contract/index.js';
+import { Chats } from '../../../../services/chats/contract/index.js';
 import {
-  ChatNotFound,
-  ChatRefused,
-  ChatsApi,
-} from '../../../server/rpc/chats/contract/index.js';
-import { Agents } from '../../agents/contract/index.js';
-import { Chats } from '../../chats/contract/index.js';
-import { Live, type LiveChat } from '../../live/contract/index.js';
+  Live,
+  type LiveChat,
+} from '../../../../services/live/contract/index.js';
 
 const ASKED_WITHIN = '30 seconds';
 

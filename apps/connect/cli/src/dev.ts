@@ -2,7 +2,7 @@ import { Config, Effect, Layer } from 'effect';
 import { NodeRuntime } from '@effect/platform-node';
 import { Cli } from './actor-cli/index.js';
 import { attach, headless } from './devtools/index.js';
-import { devInput, makeWorld } from './fakes.js';
+import { devInput, makeWorld } from './fake.js';
 
 const DEFAULT_DEVTOOLS = 'http://127.0.0.1:14400';
 

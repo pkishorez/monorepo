@@ -7,7 +7,7 @@ import {
   NotLocalName,
   parseSource,
   sourceText,
-} from '@kestack/connect-protocol/package';
+} from '@kestack/connect-plugin-contract/shared';
 import { Hub } from '../../services/hub/contract/index.js';
 import { Store } from '../../services/store/contract/index.js';
 import {

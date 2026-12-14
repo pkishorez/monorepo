@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { Console, Effect, Option, Schema } from 'effect';
-import { contentHash } from '@kestack/connect-protocol/package';
+import { contentHash } from '@kestack/connect-plugin-contract/package';
 import {
   newestLogged,
   RELEASE_LOG_FILE,
@@ -9,7 +9,7 @@ import {
   ReleaseLogJson,
   releaseVersion,
   unloggedLine,
-} from '@kestack/connect-protocol/releases';
+} from '@kestack/connect-cloud-contract/releases';
 import { Build } from '../../services/build/contract/index.js';
 import { readAll } from '../../services/releases/real/index.js';
 import type { Wiring } from '../shared.js';

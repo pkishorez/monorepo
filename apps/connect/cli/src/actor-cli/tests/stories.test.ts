@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { Story } from '@kestack/kabuki/fake';
 import { describe, expect, it } from 'vitest';
-import { devInput, makeWorld } from '../../fakes.js';
+import { devInput, makeWorld } from '../../fake.js';
 import { Cli } from '../index.js';
 
 const world = makeWorld();

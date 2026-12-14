@@ -1,4 +1,4 @@
-import { Provider } from '@kestack/connect-protocol/agent';
+import { Provider } from '@kestack/connect-plugin-contract/shared';
 import type { AgentsSettings, ModelChoice } from '../contract/index.js';
 
 export const PROVIDERS = Provider.literals;

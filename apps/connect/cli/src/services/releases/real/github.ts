@@ -1,10 +1,10 @@
 import { Effect, Schema } from 'effect';
+import { belowMinimum } from '@kestack/connect-plugin-contract/shared';
 import {
-  belowMinimum,
   releaseAsset,
   releaseTag,
   versionOfTag,
-} from '@kestack/connect-protocol/package';
+} from '@kestack/connect-plugin-contract/package';
 import { ReleaseUnavailable } from '../contract/index.js';
 
 const Refs = Schema.Array(Schema.Struct({ ref: Schema.String }));
@@ -88,10 +88,10 @@ const pickedOf = (
 };
 
 export const gitHub = (options: GitHubOptions) => {
-  const listings = new Map<string, Listing>();
+  const listingsCache = new Map<string, Listing>();
 
   const stale = (key: string, why: string) => {
-    const kept = listings.get(key);
+    const kept = listingsCache.get(key);
     return kept === undefined
       ? Effect.fail(unavailable(why))
       : Effect.succeed(kept.newest);
@@ -115,7 +115,7 @@ export const gitHub = (options: GitHubOptions) => {
     Effect.gen(function* () {
       const where = `${owner}/${repo}`;
       const key = `${where}#${plugin}`;
-      const kept = listings.get(key);
+      const kept = listingsCache.get(key);
       const at = options.now();
       if (kept !== undefined && at < kept.until) return kept.newest;
       const next = at + options.checkEvery;
@@ -135,13 +135,13 @@ export const gitHub = (options: GitHubOptions) => {
           );
         const response = answered.success;
         if (page === 0 && response.status === 304 && kept !== undefined) {
-          listings.set(key, { ...kept, until: next });
+          listingsCache.set(key, { ...kept, until: next });
           return kept.newest;
         }
         const limited = limitedUntil(response);
         if (limited !== null) {
           if (kept !== undefined)
-            listings.set(key, { ...kept, until: limited });
+            listingsCache.set(key, { ...kept, until: limited });
           return yield* stale(
             key,
             `GitHub's rate limit for this machine is reached until ${new Date(limited).toISOString()}`,
@@ -165,7 +165,7 @@ export const gitHub = (options: GitHubOptions) => {
         url = nextOf(response);
       }
       const newest = newestOf(refs, plugin);
-      listings.set(key, { etag, newest, until: next });
+      listingsCache.set(key, { etag, newest, until: next });
       return newest;
     });
 

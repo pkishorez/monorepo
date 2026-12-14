@@ -1,14 +1,14 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { HostStatus } from '@kestack/connect-plugin-contract/server';
+import { PluginRun } from '@kestack/connect-cloud-contract/heartbeat';
 import {
-  HostStatus,
-  PluginRun,
   PluginStatus,
   ReportedPlugin,
   Runner as Kind,
   Statuses,
-} from '@kestack/connect-protocol/heartbeat';
-import { Reach } from '@kestack/connect-protocol/package';
+} from '@kestack/connect-plugin-contract/shared';
+import { Reach } from '@kestack/connect-plugin-contract/shared';
 import { Agents } from '../../../../../services/agents/contract/index.js';
 import { Computer } from '../../../../../services/computer/contract/index.js';
 import { Control } from '../../../../../services/control/contract/index.js';

@@ -18,7 +18,8 @@ import { layer as locksLayer } from './services/locks/real/index.js';
 import { layer as releasesLayer } from './services/releases/real/index.js';
 import { layer as runnerLayer } from './services/runner/real/index.js';
 import { layer as secretsLayer } from './services/secrets/real/index.js';
-import { layerAnswering as serverLayer } from './services/server/real/index.js';
+import { forwarded } from './server/index.js';
+import { layerOver as serverOver } from './services/server/real/index.js';
 import { layer as signInLayer } from './services/sign-in/real/index.js';
 import { layer as storeLayer } from './services/store/real/index.js';
 import { layer as targetLayer } from './services/target/real/index.js';
@@ -65,7 +66,7 @@ const runningLayer = (own: ComputerFolders, cloud: string) => {
   );
   const agents = agentLayer(own, cloud);
   return Layer.mergeAll(
-    serverLayer.pipe(Layer.provide(agents)),
+    serverOver(forwarded).pipe(Layer.provide(agents)),
     agents,
     cloudflaredLayer,
     runnerLayer(cloud, join(own.cache, 'packages')),

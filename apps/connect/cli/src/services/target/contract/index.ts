@@ -1,5 +1,5 @@
 import { Context, Data, type Effect } from 'effect';
-import type { Risk } from '@kestack/connect-protocol/agent';
+import type { Risk } from '@kestack/connect-plugin-contract/shared';
 import type { Called, Tool } from '../../door/contract/index.js';
 
 export class TargetAway extends Data.TaggedError('TargetAway')<{
