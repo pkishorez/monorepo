@@ -84,12 +84,12 @@ describe('a Plugin’s Bundle, as data on the Hub’s origin', () => {
     expect(bundle).toMatchObject({
       name: 'todos',
       version: 'f00d',
-      entry: 'c/b1/ui/ui.mjs',
+      entry: 'ui.mjs',
     });
     expect(bundle.files.map(({ path }) => path)).toEqual([
-      'c/b1/ui/ui.mjs',
-      'c/b1/ui/ui.css',
-      'c/b1/ui/assets/icon.svg',
+      'ui.mjs',
+      'ui.css',
+      'assets/icon.svg',
     ]);
     tunnels.length = 0;
     for (const file of bundle.files) {
@@ -121,11 +121,11 @@ describe('a Plugin’s Bundle, as data on the Hub’s origin', () => {
     const bundle = Schema.decodeUnknownSync(Bundle)(
       await (await ask(ada, BUNDLE, { bearer: true })).json(),
     );
-    expect(bundle.entry).toBe('c/p1/ui/index.html');
+    expect(bundle.entry).toBe('index.html');
     expect(bundle.files.map(({ path }) => path)).toEqual([
-      'c/p1/ui/index.html',
-      'c/p1/ui/ui.mjs',
-      'c/p1/ui/ui.css',
+      'index.html',
+      'ui.mjs',
+      'ui.css',
     ]);
   });
 
@@ -138,7 +138,33 @@ describe('a Plugin’s Bundle, as data on the Hub’s origin', () => {
       await (await ask(ada, BUNDLE)).json(),
     );
     expect(bundle.version).toBe('1.0.0');
-    expect(bundle.entry).toBe('c/old/ui/ui.mjs');
+    expect(bundle.entry).toBe('ui.mjs');
+    tunnels.length = 0;
+    expect(await (await ask(ada, `${HUB}/p/todos/ui.mjs`)).text()).toBe('a');
+    expect(tunnels.at(-1)?.url).toBe(
+      'https://old.tunnel.test/plugins/todos/ui/ui.mjs',
+    );
+  });
+
+  it('names every file the same whichever Computer serves it, so a page kept from one opens whole from another', async () => {
+    const ada = await signInWithTodos('ada');
+    const files = { '/ui/ui.mjs': 'a', '/ui/ui.css': 'b' };
+    await readyOn(ada, 'one', '1.0.0');
+    await readyOn(ada, 'two', '1.0.0');
+    serving('one', files);
+    serving('two', files);
+    const first = await (await ask(ada, BUNDLE)).json();
+    const [served] = new URL(tunnels.at(-1)!.url).hostname.split('.');
+    const other = served === 'one' ? 'two' : 'one';
+    answering.set(`${served}.tunnel.test`, async () => {
+      throw new Error('no answer');
+    });
+    tunnels.length = 0;
+    expect(await (await ask(ada, BUNDLE)).json()).toEqual(first);
+    expect(await (await ask(ada, `${HUB}/p/todos/ui.css`)).text()).toBe('b');
+    expect(tunnels.at(-1)?.url).toBe(
+      `https://${other}.tunnel.test/plugins/todos/ui/ui.css`,
+    );
   });
 
   it('is refused signed out, 404 for a Plugin not on the list, 503 while none that runs it is online', async () => {
@@ -154,6 +180,14 @@ describe('a Plugin’s Bundle, as data on the Hub’s origin', () => {
     await as(ada, (m) => m.TurnOff({ id: 'x1', plugin: 'todos' }));
     expect((await ask(ada, BUNDLE)).status).toBe(404);
     expect((await ask(ada, BUNDLE, { method: 'POST' })).status).toBe(405);
+    expect((await ask(null, `${HUB}/p/todos/ui.mjs`)).status).toBe(401);
+    expect((await ask(ada, `${HUB}/p/notes/ui.mjs`)).status).toBe(404);
+    const switched = await cloudAs(ada)(
+      new Request(BUNDLE, {
+        headers: { cookie: ada.cookie, 'expect-user': 'someone-else' },
+      }),
+    );
+    expect(switched.status).toBe(409);
   });
 
   it('says why when the Computer has no UI to give', async () => {

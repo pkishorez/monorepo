@@ -36,7 +36,9 @@ export const httpOver = (options: HttpOptions) => {
       case 'Forward':
         return forward.answer(request, path);
       case 'Bundle':
-        return bundle(request, path.plugin);
+        return bundle.bundle(request, path.plugin);
+      case 'BundleFile':
+        return bundle.file(request, path.plugin, path.name);
       case 'Link':
         return links.give(request, path.plugin);
       case 'File':

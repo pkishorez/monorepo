@@ -36,3 +36,27 @@ export const fromHub = (request: Request) => {
 
 export const principalOf = (request: Request, whoIs: WhoIs) =>
   whoIs(request).catch(() => undefined);
+
+const EXPECT_USER = 'expect-user';
+
+export const accountChanged = () =>
+  problem(
+    409,
+    'AccountChanged',
+    'You switched account in another tab. Reload to go on.',
+  );
+
+export const signedInAs = async (
+  request: Request,
+  whoIs: WhoIs,
+): Promise<Principal | Response> => {
+  const principal = await principalOf(request, whoIs);
+  if (principal === undefined) return signInUnavailable();
+  if (principal === null) return signedOut();
+  const expected = request.headers.get(EXPECT_USER);
+  return expected !== null &&
+    request.headers.get('authorization') === null &&
+    expected !== principal.user.id
+    ? accountChanged()
+    : principal;
+};

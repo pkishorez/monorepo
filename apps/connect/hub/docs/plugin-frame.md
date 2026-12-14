@@ -16,16 +16,26 @@ The Hub draws each Plugin tab as an `<iframe data-app-frame="<plugin>/<account>"
   stylesheets of its `<link rel="stylesheet">` and the scripts of its
   `<script type="module" src>`, inside the Bundle; a `.js` or `.mjs` entry
   needs itself and every `.css` in the Bundle. The document is a
-  `<head>` with a CSP meta (`default-src 'none'`, inline scripts and
-  styles, `data:` and `blob:` images and media, `data:` fonts, and as
+  `<head>` with a CSP meta (`default-src 'none'`, inline and `data:` scripts,
+  inline styles, `data:` and `blob:` images and media, `data:` fonts, and as
   images and media only this Plugin's file links,
   `https://connect.<zone>/p/<plugin>/file/…`, which `FileLink` gives;
   `connect-src 'none'`, nothing else), the styles inlined as `<style data-file>`, and a `<body>` of
-  `<div id="root">` then each script inlined, in order, as
-  `<script type="module" data-file>`. So a page's code must be one module
+  `<div id="root">` then each script, in order, as
+  `<script type="module" data-file src="data:text/javascript;base64,…">`.
+  A script is never put in the page as text: no escape is safe in every
+  place `</script` or `<!--` can stand in JavaScript, such as a regular
+  expression with the `u` flag or a `String.raw`, and base64 changes
+  nothing. A `blob:` URL would not do, since the sandboxed frame's origin
+  is not the Hub's. So a page's code must be one module
   with no imports, assets inlined, that starts itself; it can fetch nothing,
   and shows a File as an image, video or audio only by its link.
-  Its storage lasts only as long as the frame.
+  Its storage lasts only as long as the frame, so it keeps no File for
+  offline use: the kit's Files answer `keep` with `KeepFailed`, "This device
+  can’t keep files for offline use", and start no worker. A frame may write
+  to the clipboard and go full screen, but never read the clipboard. Opening
+  a link on Connect's own origin, Cloud's or the Hub's, is refused.
+  A built document is kept for the same account and the same files only.
 - **In the phone app** the frame is the Installed page, served from the
   phone at its own origin with `?connect-version=<version>`, and no sandbox.
   Its storage lasts.

@@ -67,9 +67,11 @@ Private to this monorepo: add `"@kestack/connect-cloud-contract": "workspace:*"`
 | `FileLink`, `LINK_MAX_AGE`                                         | Its Schema and one day.                                                     |
 | `pluginComputerPath`                                               | `/p/<plugin>/c/<computer>/…`, where the Hub forwards a Plugin's call.       |
 | `pluginBundlePath`, `BUNDLE_FILE`                                  | `/p/<plugin>/bundle.json`, where a native Shell finds a Plugin UI's Bundle. |
+| `pluginBundleFilePath`                                             | `/p/<plugin>/<file>`, one file of that Bundle, beside `bundle.json`.        |
 | `pluginLinkPath`, `pluginFilePath`                                 | `/p/<plugin>/link` and `/p/<plugin>/file/<token>`.                          |
 | `readHubPath`, `PLUGIN_PREFIX`, `isComputerId`                     | Reads one of those paths back, or `null` for one that leaves its Plugin.    |
 | `Bundle`, `BundleFile`, `BUNDLE_ENTRY`                             | A Bundle's list, each file with its sha256 and size, and `index.html`.      |
+| `BUNDLE_FILES`, `BUNDLE_ICON`                                      | The names a Bundle's files may have, and `assets/icon.svg`.                 |
 
 ### `@kestack/connect-cloud-contract/live`
 

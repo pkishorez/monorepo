@@ -29,7 +29,7 @@ export function Framed({
       title={title}
       {...mark}
       {...(sandboxed ? { sandbox: SANDBOX } : {})}
-      allow="clipboard-read; clipboard-write; fullscreen"
+      allow="clipboard-write; fullscreen"
       ready={ready}
       fallback={
         <div className="pb-(--tab-bar-room)">

@@ -254,6 +254,131 @@ describe('a Plugin’s call, forwarded on the Hub’s origin', () => {
     expect(await part.text()).toBe('234');
   });
 
+  it('lets nothing a Computer answers run on the Hub’s origin: no page, no script, no headers that reach the origin', async () => {
+    const ada = await signInWithTodos('ada');
+    await runningAll(ada, (m) => m.Report(reportOf('x1')));
+    answering.set(
+      'x1.tunnel.test',
+      async () =>
+        new Response('<script>steal(document.cookie)</script>', {
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'content-security-policy': "script-src 'unsafe-inline'",
+            'content-disposition': 'inline',
+            'clear-site-data': '"cookies"',
+            'service-worker-allowed': '/',
+            link: '</p/todos/x.css>; rel=preload',
+            refresh: '0; url=/',
+            'x-from': 'computer',
+          },
+        }),
+    );
+    for (const path of ['/rpc', '/files/page.html', '/ui/index.html']) {
+      const answer = await ask(ada, call('x1', path), { origin: null });
+      expect([path, Object.fromEntries(answer.headers)]).toMatchObject([
+        path,
+        {
+          'content-type': 'text/html; charset=utf-8',
+          'content-security-policy': "sandbox; default-src 'none'",
+          'x-content-type-options': 'nosniff',
+          'content-disposition': 'attachment',
+          'x-from': 'computer',
+        },
+      ]);
+      for (const name of [
+        'clear-site-data',
+        'service-worker-allowed',
+        'link',
+        'refresh',
+        'set-cookie',
+      ])
+        expect([path, name, answer.headers.get(name)]).toEqual([
+          path,
+          name,
+          null,
+        ]);
+    }
+  });
+
+  it('shows a picture, a clip or a sound in place, part by part, but never runs it as a page', async () => {
+    const ada = await signInWithTodos('ada');
+    await runningAll(ada, (m) => m.Report(reportOf('x2')));
+    let type = '';
+    answering.set(
+      'x2.tunnel.test',
+      async () =>
+        new Response('234', {
+          status: 206,
+          headers: { 'content-type': type, 'content-range': 'bytes 2-4/10' },
+        }),
+    );
+    for (const media of [
+      'image/png',
+      'image/jpeg',
+      'image/webp',
+      'video/mp4',
+      'video/webm',
+      'audio/mpeg',
+      'Audio/Ogg; codecs=opus',
+    ]) {
+      type = media;
+      const part = await ask(ada, call('x2', '/files/a'), {
+        origin: null,
+        headers: { range: 'bytes=2-4' },
+      });
+      expect([media, part.status, await part.text()]).toEqual([
+        media,
+        206,
+        '234',
+      ]);
+      expect(part.headers.get('content-disposition')).toBeNull();
+      expect(part.headers.get('content-security-policy')).toBe(
+        "sandbox; default-src 'none'",
+      );
+      expect(part.headers.get('x-content-type-options')).toBe('nosniff');
+    }
+    for (const media of [
+      'image/svg+xml',
+      'application/pdf',
+      'text/plain',
+      'application/xhtml+xml',
+      '',
+    ]) {
+      type = media;
+      const part = await ask(ada, call('x2', '/files/a'), { origin: null });
+      expect([media, part.headers.get('content-disposition')]).toEqual([
+        media,
+        'attachment',
+      ]);
+    }
+  });
+
+  it('refuses with 409 a frame’s call for an account the browser is no longer signed in as, unless it is signed with a bearer', async () => {
+    const ada = await signInWithTodos('ada');
+    await runningAll(ada, (m) => m.Report(reportOf('a1')));
+    tunnels.length = 0;
+    const post = (expected: string, bearer = false) =>
+      cloudAs(ada)(
+        new Request(`${HUB}${call('a1', '/rpc')}`, {
+          method: 'POST',
+          body: '',
+          headers: {
+            origin: HUB,
+            'expect-user': expected,
+            ...(bearer
+              ? { authorization: ada.bearer }
+              : { cookie: ada.cookie }),
+          },
+        }),
+      );
+    const switched = await post('bob-0');
+    expect(switched.status).toBe(409);
+    expect(await switched.json()).toMatchObject({ error: 'AccountChanged' });
+    expect(tunnels).toHaveLength(0);
+    expect((await post(ada.id)).status).toBe(200);
+    expect((await post('bob-0', true)).status).toBe(200);
+  });
+
   it('streams an answer through as it comes, and stops the Computer’s stream when the Hub stops reading', async () => {
     const ada = await signInWithTodos('ada');
     await runningAll(ada, (m) => m.Report(reportOf('s1')));

@@ -20,6 +20,15 @@ const refused = (why: string) => new PageRefused({ why });
 
 const documentCache = new Map<string, string>();
 
+const keyOf = (at: PageAt, bundle: Bundle) =>
+  JSON.stringify([
+    at.account,
+    at.plugin,
+    bundle.version,
+    bundle.entry,
+    bundle.files.map(({ path, sha256 }) => [path, sha256]),
+  ]);
+
 const urlOfDocument = (html: string) =>
   URL.createObjectURL(new Blob([html], { type: 'text/html' }));
 
@@ -86,7 +95,7 @@ export const builtOver = (cloud: Cloud['Service'], connect: string) => {
       const bundle = yield* cloud
         .bundle(at)
         .pipe(Effect.mapError(({ reason }) => refused(reason)));
-      const key = `${at.plugin}@${bundle.version}`;
+      const key = keyOf(at, bundle);
       const cached = documentCache.get(key);
       if (cached !== undefined) return { url: cached, version: bundle.version };
       const wanted = yield* wantedOf(at, bundle);

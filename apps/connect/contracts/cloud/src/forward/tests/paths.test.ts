@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Bundle,
   BUNDLE_ENTRY,
+  pluginBundleFilePath,
   pluginBundlePath,
   pluginComputerPath,
   pluginFilePath,
@@ -55,6 +56,27 @@ describe('a Plugin’s routes on the Hub’s one Cloud origin', () => {
       plugin: 'todos',
       token: 'abc.def',
     });
+  });
+
+  it('names each Bundle file at the root of its Plugin, where bundle.json leads to it, and nothing else there', () => {
+    for (const name of ['index.html', 'ui.mjs', 'ui.css', 'assets/icon.svg']) {
+      expect(pluginBundleFilePath('todos', name)).toBe(`/p/todos/${name}`);
+      expect(
+        new URL(name, `https://hub${pluginBundlePath('todos')}`).pathname,
+      ).toBe(pluginBundleFilePath('todos', name));
+      expect(readHubPath(pluginBundleFilePath('todos', name))).toEqual({
+        _tag: 'BundleFile',
+        plugin: 'todos',
+        name,
+      });
+    }
+    for (const path of [
+      '/p/todos/other.js',
+      '/p/todos/assets/x.svg',
+      '/p/todos/ui.mjs?x=1',
+      '/p/connect/ui.mjs',
+    ])
+      expect(readHubPath(path)).toBe(null);
   });
 
   it('refuses a path that is not a Plugin’s, or leaves it', () => {

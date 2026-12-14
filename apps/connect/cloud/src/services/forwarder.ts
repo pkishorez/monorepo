@@ -51,7 +51,51 @@ const PASSED = [
   'last-event-id',
 ];
 
-const KEPT_BACK = ['set-cookie', 'set-cookie2'];
+const KEPT_BACK = [
+  'set-cookie',
+  'set-cookie2',
+  'clear-site-data',
+  'service-worker-allowed',
+  'link',
+  'refresh',
+  'content-security-policy',
+  'content-disposition',
+];
+
+const INERT = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'image/avif',
+  'video/mp4',
+  'video/webm',
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/ogg',
+  'video/ogg',
+  'audio/wav',
+  'audio/wave',
+  'audio/x-wav',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/aac',
+]);
+
+const NOTHING_RUNS = "sandbox; default-src 'none'";
+
+const mediaOf = (headers: Headers) =>
+  (headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+
+const inertHeaders = (from: Headers) => {
+  const headers = new Headers(from);
+  for (const name of KEPT_BACK) headers.delete(name);
+  headers.set('content-security-policy', NOTHING_RUNS);
+  headers.set('x-content-type-options', 'nosniff');
+  if (!INERT.has(mediaOf(headers)))
+    headers.set('content-disposition', 'attachment');
+  return headers;
+};
 
 const NUDGE_WITHIN = Duration.seconds(2);
 
@@ -144,12 +188,10 @@ export const forwarderOver = (options: {
       const answer = yield* Effect.tryPromise(() =>
         options.fetch(`${computer.url.replace(/\/+$/, '')}${path}`, init),
       );
-      const back = new Headers(answer.headers);
-      for (const name of KEPT_BACK) back.delete(name);
       return new Response(answer.body, {
         status: answer.status,
         statusText: answer.statusText,
-        headers: back,
+        headers: inertHeaders(answer.headers),
       });
     });
 

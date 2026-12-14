@@ -462,11 +462,11 @@ describe('a frame’s calls, relayed by the Hub through Cloud to its Computer', 
       expect(bundle).toMatchObject({
         name: 'todos',
         version: '1.0.0',
-        entry: 'c/relay5/ui/ui.mjs',
+        entry: 'ui.mjs',
       });
       expect(bundle.files.map(({ path }) => path).toSorted()).toEqual([
-        'c/relay5/ui/ui.css',
-        'c/relay5/ui/ui.mjs',
+        'ui.css',
+        'ui.mjs',
       ]);
       for (const file of bundle.files) {
         const bytes = await run(cloud.bundleFile(AT(ada), file));

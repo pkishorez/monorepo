@@ -24,10 +24,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const CONNECT = 'https://connect.kishore.test';
+
 describe('a link the page asks the Hub to open', () => {
   it('opens an https link in a new tab, with no way back to the Hub', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    await Effect.runPromise(openOutside('https://example.com/post'));
+    await Effect.runPromise(openOutside('https://example.com/post', CONNECT));
     expect(open).toHaveBeenCalledWith(
       'https://example.com/post',
       '_blank',
@@ -39,8 +41,24 @@ describe('a link the page asks the Hub to open', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     for (const url of ['javascript:alert(1)', 'blob:x', 'kestack-page://a/'])
       expect(
-        Exit.isFailure(await Effect.runPromiseExit(openOutside(url))),
+        Exit.isFailure(await Effect.runPromiseExit(openOutside(url, CONNECT))),
       ).toBe(true);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('never opens Connect itself, where the User is signed in: not Cloud, not this page, not the Hub on the phone', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    for (const url of [
+      `${CONNECT}/p/todos/c/c1/files/page.html`,
+      `${CONNECT}/p/todos/file/token`,
+      `${location.origin}/anything`,
+      'https://localhost/',
+      'https://CONNECT.kishore.test:443/p/todos/file/token',
+    ])
+      expect([
+        url,
+        Exit.isFailure(await Effect.runPromiseExit(openOutside(url, CONNECT))),
+      ]).toEqual([url, true]);
     expect(open).not.toHaveBeenCalled();
   });
 });

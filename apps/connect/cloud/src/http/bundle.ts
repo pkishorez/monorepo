@@ -1,10 +1,13 @@
 import { Effect } from 'effect';
-import type {
-  Bundle,
-  BundleFile,
+import {
+  type Bundle,
+  BUNDLE_ENTRY,
+  BUNDLE_ICON,
+  type BundleFile,
 } from '@kestack/connect-cloud-contract/forward';
 import { UI_CSS_FILE, UI_FILE } from '@kestack/connect-plugin-contract/package';
 import {
+  type Computer,
   type Forwarder,
   isOn,
   newestFirst,
@@ -14,27 +17,21 @@ import {
   fromHub,
   notAllowed,
   NO_STORE,
-  principalOf,
   problem,
   reads,
-  signedOut,
-  signInUnavailable,
+  signedInAs,
   type WhoIs,
 } from './answers.js';
 import type { Forward } from './forward.js';
-
-export const UI_PAGE = 'index.html';
-
-const ICON = 'assets/icon.svg';
 
 const UI_FILES: ReadonlyArray<{
   readonly name: string;
   readonly needed: boolean;
 }> = [
-  { name: UI_PAGE, needed: false },
+  { name: BUNDLE_ENTRY, needed: false },
   { name: UI_FILE, needed: true },
   { name: UI_CSS_FILE, needed: true },
-  { name: ICON, needed: false },
+  { name: BUNDLE_ICON, needed: false },
 ];
 
 const hex = (digest: ArrayBuffer) =>
@@ -50,9 +47,6 @@ const fileOf = async (
   sha256: hex(await crypto.subtle.digest('SHA-256', bytes)),
   size: bytes.byteLength,
 });
-
-export const bundlePathOf = (computer: string, name: string) =>
-  `c/${computer}/ui/${name}`;
 
 export const bundleOver = (options: {
   readonly store: Pick<Store, 'computers' | 'plugins'>;
@@ -90,24 +84,25 @@ export const bundleOver = (options: {
       const files = yield* Effect.promise(() =>
         Promise.all(
           kept.map(async ({ name, answer }) =>
-            fileOf(
-              bundlePathOf(computer, name),
-              new Uint8Array(await answer.arrayBuffer()),
-            ),
+            fileOf(name, new Uint8Array(await answer.arrayBuffer())),
           ),
         ),
       );
-      const page = kept.some(({ name }) => name === UI_PAGE);
+      const page = kept.some(({ name }) => name === BUNDLE_ENTRY);
       const bundle: Bundle = {
         name: plugin,
         version,
-        entry: bundlePathOf(computer, page ? UI_PAGE : UI_FILE),
+        entry: page ? BUNDLE_ENTRY : UI_FILE,
         files,
       };
       return Response.json(bundle, { headers: NO_STORE });
     });
 
-  const bundleOf = (request: Request, user: string, plugin: string) =>
+  const fromNewest = (
+    user: string,
+    plugin: string,
+    from: (computer: Computer, version: string) => Effect.Effect<Response>,
+  ) =>
     Effect.gen(function* () {
       const entry = (yield* store.plugins.list(user)).find(
         ({ name }) => name === plugin,
@@ -133,25 +128,53 @@ export const bundleOver = (options: {
       for (const computer of serving) {
         const version = computer.versions[plugin] || null;
         if (version === null) continue;
-        answer = yield* fromComputer(
-          request,
-          user,
-          plugin,
-          computer.id,
-          version,
-        );
+        answer = yield* from(computer, version);
         if (answer.status < 500) break;
       }
       return answer;
     });
 
-  return async (request: Request, plugin: string): Promise<Response> => {
+  const bundleOf = (request: Request, user: string, plugin: string) =>
+    fromNewest(user, plugin, (computer, version) =>
+      fromComputer(request, user, plugin, computer.id, version),
+    );
+
+  const fileOfNewest = (
+    request: Request,
+    user: string,
+    plugin: string,
+    name: string,
+  ) =>
+    fromNewest(user, plugin, (computer) =>
+      forward.toComputer(request, {
+        user,
+        plugin,
+        computer: computer.id,
+        rest: `/ui/${name}`,
+      }),
+    );
+
+  const admitted = async (request: Request): Promise<string | Response> => {
     if (!reads(request.method)) return notAllowed('GET, HEAD');
     if (!fromHub(request))
       return problem(403, 'NotTheHub', 'Only the Hub may fetch a Bundle.');
-    const principal = await principalOf(request, options.whoIs);
-    if (principal === undefined) return signInUnavailable();
-    if (principal === null) return signedOut();
-    return Effect.runPromise(bundleOf(request, principal.user.id, plugin));
+    const principal = await signedInAs(request, options.whoIs);
+    return principal instanceof Response ? principal : principal.user.id;
   };
+
+  const bundle = async (request: Request, plugin: string) => {
+    const user = await admitted(request);
+    return user instanceof Response
+      ? user
+      : Effect.runPromise(bundleOf(request, user, plugin));
+  };
+
+  const file = async (request: Request, plugin: string, name: string) => {
+    const user = await admitted(request);
+    return user instanceof Response
+      ? user
+      : Effect.runPromise(fileOfNewest(request, user, plugin, name));
+  };
+
+  return { bundle, file };
 };

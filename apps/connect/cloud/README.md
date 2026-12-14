@@ -30,6 +30,7 @@ So every route of a Plugin lives under `/p/<plugin>/` on that one origin:
 | `POST`        | `/mcp`                                   | a Credential, never a page    | The one MCP for every Plugin.                                                                          |
 | any           | `/p/<plugin>/c/<computer>/<rest>`        | the Hub, signed in; `mayCall` | Signed and streamed to `/plugins/<plugin>/<rest>` on that Computer: calls, streams, Files with ranges. |
 | `GET`, `HEAD` | `/p/<plugin>/bundle.json`                | the Hub, signed in            | The Plugin UI's `Bundle`, from the newest Computer that runs it.                                       |
+| `GET`, `HEAD` | `/p/<plugin>/<Bundle file>`              | the Hub, signed in            | One file of that Bundle, from the same Computer.                                                       |
 | `POST`        | `/p/<plugin>/link`                       | the Hub, signed in            | A signed link to one File, good for a day.                                                             |
 | `GET`, `HEAD` | `/p/<plugin>/file/<token>`               | whoever holds the link        | That one File, forwarded with its range.                                                               |
 | `GET`, `HEAD` | `/releases/<file>`                       | anyone                        | A Release archive the Worker was built with.                                                           |
@@ -42,12 +43,24 @@ CORS and is signed in only by its bearer, never a cookie. A read with no
 Origin is taken too, unless the browser says it came from another site.
 Cloud keeps no Plugin files and imports no Plugin's code.
 
-A Plugin's Bundle lists the files of the Computer it was taken from, each at
-`c/<computer>/ui/<file>`, so each file is fetched beside `bundle.json`
-through the same forward: `ui.mjs`, `ui.css`, `assets/icon.svg` when there,
-and `index.html` when the Computer's CLI builds one. That page is the entry
-a native Shell opens; without one the entry is `ui.mjs`, and the Hub on the
-web builds the frame's page itself.
+A Plugin's Bundle lists the files of the Computer it was taken from by
+their own names, `ui.mjs`, `ui.css`, `assets/icon.svg` when there, and
+`index.html` when the Computer's CLI builds one, so a page kept from one
+Computer opens whole when another serves the same Version. Each file is
+fetched beside `bundle.json`, at `/p/<plugin>/<file>`, from the newest
+Computer that runs it. That page is the entry a native Shell opens at its
+root; without one the entry is `ui.mjs`, and the Hub on the web builds the
+frame's page itself.
+
+Nothing a Computer answers runs on the Hub's origin. Every forwarded answer
+carries `Content-Security-Policy: sandbox; default-src 'none'` and
+`X-Content-Type-Options: nosniff`, and `Content-Disposition: attachment`
+unless it is a picture, clip or sound a page shows in place (PNG, JPEG, GIF,
+WebP, AVIF, MP4, WebM, MP3, Ogg, WAV, M4A, AAC). The Computer's own
+`Content-Security-Policy`, `Content-Disposition`, `Set-Cookie`,
+`Clear-Site-Data`, `Service-Worker-Allowed`, `Link` and `Refresh` are
+dropped. A call from a frame whose `expect-user` is not the signed-in
+account is 409 `AccountChanged`, as the Hub's API answers.
 
 The Worker has five parts: `rpc/` (the Heartbeat and the Hub's API),
 `http/` (every other route), `mcp/` (the one MCP), `services/` (the store,

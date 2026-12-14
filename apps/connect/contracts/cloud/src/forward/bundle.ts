@@ -1,6 +1,16 @@
 import { Schema } from 'effect';
+import { UI_CSS_FILE, UI_FILE } from '@kestack/connect-plugin-contract/package';
 
 export const BUNDLE_ENTRY = 'index.html';
+
+export const BUNDLE_ICON = 'assets/icon.svg';
+
+export const BUNDLE_FILES: ReadonlyArray<string> = [
+  BUNDLE_ENTRY,
+  UI_FILE,
+  UI_CSS_FILE,
+  BUNDLE_ICON,
+];
 
 const BundlePath = Schema.String.check(
   Schema.makeFilter(

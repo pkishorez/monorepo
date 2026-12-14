@@ -11,7 +11,7 @@ export const framePolicyOf = (connect: string, plugin: string) => {
   const links = fileLinksOf(connect, plugin);
   return [
     "default-src 'none'",
-    "script-src 'unsafe-inline'",
+    "script-src 'unsafe-inline' data:",
     "style-src 'unsafe-inline'",
     `img-src data: blob: ${links}`,
     `media-src data: blob: ${links}`,
@@ -74,14 +74,21 @@ const attribute = (text: string) =>
 
 const inStyle = (text: string) => text.replace(/<\/style/gi, '<\\/style');
 
-const inScript = (text: string) =>
-  text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+const BASE64_CHUNK = 0x8000;
+
+const base64Of = (text: string) => {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let at = 0; at < bytes.length; at += BASE64_CHUNK)
+    binary += String.fromCharCode(...bytes.subarray(at, at + BASE64_CHUNK));
+  return btoa(binary);
+};
 
 const styleOf = ({ file, text }: Read) =>
   `<style data-file="${attribute(file.path)}">${inStyle(text)}</style>`;
 
 const scriptOf = ({ file, text }: Read) =>
-  `<script type="module" data-file="${attribute(file.path)}">${inScript(text)}</script>`;
+  `<script type="module" data-file="${attribute(file.path)}" src="data:text/javascript;base64,${base64Of(text)}"></script>`;
 
 export const documentOf = (
   connect: string,

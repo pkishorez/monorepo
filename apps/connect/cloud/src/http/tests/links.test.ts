@@ -88,6 +88,28 @@ describe('a signed link to one file', () => {
     expect(tunnels[1]!.request.method).toBe('HEAD');
   });
 
+  it('opens a file as a download, never as a page on the Hub’s origin, and is not refused for the account a frame expects', async () => {
+    const ada = await signInWithTodos('ada');
+    await runningAll(ada, (m) => m.Report(reportOf('l1page')));
+    const given = await linkFor(ada, 'l1page', 'notes/page.html');
+    const opened = await ask(null, given.url, {
+      headers: { 'expect-user': 'someone-else' },
+    });
+    expect(opened.status).toBe(200);
+    expect(opened.headers.get('content-security-policy')).toBe(
+      "sandbox; default-src 'none'",
+    );
+    expect(opened.headers.get('content-disposition')).toBe('attachment');
+    expect(opened.headers.get('x-content-type-options')).toBe('nosniff');
+    const switched = await ask(ada, LINK, {
+      method: 'POST',
+      origin: HUB,
+      headers: { 'expect-user': 'someone-else' },
+      body: JSON.stringify({ computer: 'l1page', path: 'a.mp4' }),
+    });
+    expect(switched.status).toBe(409);
+  });
+
   it('reaches a file whose name has spaces, other letters or %', async () => {
     const ada = await signInWithTodos('ada');
     await runningAll(ada, (m) => m.Report(reportOf('l1names')));

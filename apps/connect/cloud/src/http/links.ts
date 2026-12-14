@@ -10,11 +10,9 @@ import {
   isTheHub,
   notAllowed,
   NO_STORE,
-  principalOf,
   problem,
   reads,
-  signedOut,
-  signInUnavailable,
+  signedInAs,
   type WhoIs,
 } from './answers.js';
 import type { Forward } from './forward.js';
@@ -58,9 +56,8 @@ export const linksOver = (options: {
     const origin = request.headers.get('origin');
     if (origin === null || !isTheHub(origin, request))
       return problem(403, 'NotTheHub', 'Only the Hub may ask for a link.');
-    const principal = await principalOf(request, options.whoIs);
-    if (principal === undefined) return signInUnavailable();
-    if (principal === null) return signedOut();
+    const principal = await signedInAs(request, options.whoIs);
+    if (principal instanceof Response) return principal;
     return Effect.runPromise(given(request, principal.user.id, plugin));
   };
 

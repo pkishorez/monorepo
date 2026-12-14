@@ -5,14 +5,29 @@ import {
   isOutsideLink,
   SAVE_FILE_MAX,
 } from '@kestack/connect-host-contract';
+import { HUB_ORIGINS_ON_PHONE } from '@kestack/connect-plugin-contract/shared';
 
 const LINK_KEPT = 60_000;
 
 const refused = (why: string) => Effect.fail(new HostRefused({ why }));
 
-export const openOutside = (url: string): Effect.Effect<void, HostRefused> => {
+const isConnect = (url: string, connect: string) => {
+  const { origin } = new URL(url);
+  return (
+    origin === new URL(connect).origin ||
+    HUB_ORIGINS_ON_PHONE.some((hub) => hub === origin) ||
+    (typeof location !== 'undefined' && origin === location.origin)
+  );
+};
+
+export const openOutside = (
+  url: string,
+  connect: string,
+): Effect.Effect<void, HostRefused> => {
   if (!isOutsideLink(url))
     return refused('Only an http or https link opens outside the app');
+  if (isConnect(url, connect))
+    return refused('A page cannot open a link to Connect itself');
   if (typeof window === 'undefined')
     return refused('There is no window here to open the link in');
   return Effect.sync(() => {

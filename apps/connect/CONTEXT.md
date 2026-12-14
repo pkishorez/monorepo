@@ -127,6 +127,7 @@ What Cloud serves for one Plugin under `/p/<plugin>/`, for the Hub only:
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `/p/<plugin>/c/<computer>/…` | Forwarded to `/plugins/<plugin>/…` on that Computer: actions, files, `restart` and the Live line, `live`. Signed in, You caller only. |
 | `/p/<plugin>/bundle.json`    | The Plugin UI's Bundle, from the online Computer with the newest Version.                                                             |
+| `/p/<plugin>/<Bundle file>`  | One file of that Bundle, by its own name: `index.html`, `ui.mjs`, `ui.css`, `assets/icon.svg`.                                        |
 | `/p/<plugin>/file/<token>`   | One File, by a File link.                                                                                                             |
 
 _Avoid_: Plugin door, Plugin subdomain, page server

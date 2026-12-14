@@ -84,8 +84,20 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const pageOf = async () =>
-  new DOMParser().parseFromString(await made[0]!.text(), 'text/html');
+const pageOf = async (at = 0) =>
+  new DOMParser().parseFromString(await made[at]!.text(), 'text/html');
+
+const DATA_SCRIPT = 'data:text/javascript;base64,';
+
+const codeOf = (script: Element | null | undefined) => {
+  const src = script?.getAttribute('src') ?? '';
+  expect(src.startsWith(DATA_SCRIPT)).toBe(true);
+  return new TextDecoder().decode(
+    Uint8Array.from(atob(src.slice(DATA_SCRIPT.length)), (letter) =>
+      letter.charCodeAt(0),
+    ),
+  );
+};
 
 describe('the web page builder', () => {
   it('builds the page from the Bundle’s entry, inlined, behind a CSP', async () => {
@@ -112,7 +124,8 @@ describe('the web page builder', () => {
     ).toBe('body { color: red }');
     const script = page.querySelector('body script[data-file="assets/app.js"]');
     expect(script?.getAttribute('type')).toBe('module');
-    expect(script?.textContent).toBe('document.title = "<\\/script> done";');
+    expect(script?.textContent).toBe('');
+    expect(codeOf(script)).toBe(SOURCES['assets/app.js']);
     expect(script?.previousElementSibling?.id).toBe('root');
     expect(
       page
@@ -132,7 +145,7 @@ describe('the web page builder', () => {
     );
     expect(policy).toEqual({
       'default-src': "'none'",
-      'script-src': "'unsafe-inline'",
+      'script-src': "'unsafe-inline' data:",
       'style-src': "'unsafe-inline'",
       'img-src': 'data: blob: https://connect.test/p/notes/file/',
       'media-src': 'data: blob: https://connect.test/p/notes/file/',
@@ -152,7 +165,36 @@ describe('the web page builder', () => {
     );
     const page = await pageOf();
     expect(
-      page.querySelectorAll('[src], [href], base, iframe, link'),
+      page.querySelectorAll('[href], base, iframe, link, :not(script)[src]'),
+    ).toHaveLength(0);
+    for (const script of page.querySelectorAll('script[src]'))
+      expect(script.getAttribute('src')?.startsWith(DATA_SCRIPT)).toBe(true);
+  });
+
+  it('runs every script exactly as written, whatever it holds', async () => {
+    const nasty = [
+      'const a = "</script><script>alert(1)</script>";',
+      'const b = "<!-- not a comment";',
+      'const c = `<!-- <script>`;',
+      'const d = /<!--|<\\/script>/u.test(a + b + c);',
+      'const e = /[<!--]/v.source;',
+      'const f = String.raw`<!-- \\ </SCRIPT> ${d}`;',
+      'export const g = "é ✓ 𝄞";',
+    ].join('\n');
+    const sources = {
+      'index.html': '<script type="module" src="ui.mjs"></script>',
+      'ui.mjs': nasty,
+    };
+    const { cloud } = cloudOver(await bundleOf('nasty', sources), sources);
+    await Effect.runPromise(
+      builtOver(cloud, CONNECT)({ plugin: 'nasty', account: 'ada' }),
+    );
+    const page = await pageOf();
+    const scripts = page.querySelectorAll('script');
+    expect(scripts).toHaveLength(1);
+    expect(codeOf(scripts[0])).toBe(nasty);
+    expect(
+      page.querySelectorAll('body > *:not(#root):not(script)'),
     ).toHaveLength(0);
   });
 
@@ -168,17 +210,31 @@ describe('the web page builder', () => {
     expect(asked.toSorted()).toEqual(['app.css', 'app.mjs']);
   });
 
-  it('keeps a built page for the same version', async () => {
+  it('keeps a built page for the same account and the same files only', async () => {
     const { cloud, asked } = cloudOver(await bundleOf('kept', SOURCES));
     const build = builtOver(cloud, CONNECT);
     const one = await Effect.runPromise(
       build({ plugin: 'kept', account: 'ada' }),
     );
-    const two = await Effect.runPromise(
+    const again = await Effect.runPromise(
+      build({ plugin: 'kept', account: 'ada' }),
+    );
+    expect(again).toEqual(one);
+    expect(asked).toHaveLength(3);
+    const bobs = await Effect.runPromise(
       build({ plugin: 'kept', account: 'bob' }),
     );
-    expect(two).toEqual(one);
-    expect(asked).toHaveLength(3);
+    expect(bobs.url).not.toBe(one.url);
+    const rebuilt = { ...SOURCES, 'assets/app.js': 'document.title = "new";' };
+    const sameVersion = cloudOver(await bundleOf('kept', rebuilt), rebuilt);
+    const fresh = await Effect.runPromise(
+      builtOver(sameVersion.cloud, CONNECT)({ plugin: 'kept', account: 'ada' }),
+    );
+    expect(fresh.version).toBe(one.version);
+    expect(fresh.url).not.toBe(one.url);
+    expect(
+      codeOf((await pageOf(made.length - 1)).querySelector('script')),
+    ).toBe('document.title = "new";');
   });
 
   it('refuses a file that is not what the Bundle says', async () => {

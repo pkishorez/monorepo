@@ -1,6 +1,8 @@
 import { Effect, Layer } from 'effect';
 import type { Block } from '../../../../actions.ts';
 import { type Page, PageAway, Pages, type Picture } from '../contract/index.ts';
+import { addressOf, type Resolve, resolveHere } from './address.ts';
+import type { Fetch } from './pinned.ts';
 
 const NOTHING: Page = {
   title: null,
@@ -326,10 +328,42 @@ const refusedWith = ({ status }: Response) =>
 const isPage = (response: Response) =>
   /html|xml/i.test(response.headers.get('content-type') ?? 'text/html');
 
-const PRIVATE =
+const NAMED_PRIVATE =
   /^(localhost|.*\.local|0\..*|10\..*|127\..*|169\.254\..*|192\.168\..*|172\.(1[6-9]|2\d|3[01])\..*|\[.*\])$/i;
 
-const isPrivate = (link: string) => PRIVATE.test(new URL(link).hostname);
+const namesPrivate = (link: string) =>
+  NAMED_PRIVATE.test(new URL(link).hostname);
+
+const HOPS_MAX = 5;
+
+const isLink = (url: URL) =>
+  url.protocol === 'https:' || url.protocol === 'http:';
+
+const fetchedOver =
+  (fetcher: Fetch, resolve: Resolve) =>
+  async (
+    link: string,
+    init: RequestInit,
+    privateToo: boolean,
+  ): Promise<{ readonly response: Response; readonly url: string } | null> => {
+    let url = new URL(link);
+    for (let hop = 0; hop <= HOPS_MAX; hop += 1) {
+      if (!isLink(url)) return null;
+      const at = await addressOf(url, resolve, privateToo);
+      if (at === null) return null;
+      const response = await fetcher(
+        url.href,
+        { ...init, redirect: 'manual' },
+        at,
+      );
+      const location = response.headers.get('location');
+      if (response.status < 300 || response.status > 399 || location === null)
+        return { response, url: url.href };
+      await response.body?.cancel().catch(() => undefined);
+      url = new URL(location, url);
+    }
+    return null;
+  };
 
 const PICTURE_TYPE = /^image\/(png|jpeg|gif|webp|avif)$/;
 
@@ -362,23 +396,24 @@ const pictureIn = async (response: Response): Promise<Picture | null> => {
 
 const NO_PICTURE = 'Its picture couldn’t be kept.';
 
-export const pagesOver = (fetcher: Fetch): Layer.Layer<Pages> =>
-  Layer.succeed(Pages, {
+export const pagesOver = (
+  fetcher: Fetch,
+  resolve: Resolve = resolveHere,
+): Layer.Layer<Pages> => {
+  const fetched = fetchedOver(fetcher, resolve);
+  return Layer.succeed(Pages, {
     picture: (url) =>
-      Effect.tryPromise((signal) => {
-        if (absolute(url, url) === null || isPrivate(url))
-          return Promise.resolve(null);
-        return fetcher(url, {
-          signal,
-          redirect: 'follow',
-          headers: { accept: 'image/*', 'user-agent': AGENT },
-        }).then(async (response) => {
-          const strays = isPrivate(response.url || url);
-          const found =
-            response.ok && !strays ? await pictureIn(response) : null;
-          await response.body?.cancel().catch(() => undefined);
-          return found;
-        });
+      Effect.tryPromise(async (signal) => {
+        if (absolute(url, url) === null) return null;
+        const got = await fetched(
+          url,
+          { signal, headers: { accept: 'image/*', 'user-agent': AGENT } },
+          false,
+        );
+        if (got === null) return null;
+        const found = got.response.ok ? await pictureIn(got.response) : null;
+        await got.response.body?.cancel().catch(() => undefined);
+        return found;
       }).pipe(
         Effect.timeout('15 seconds'),
         Effect.orElseSucceed(() => null),
@@ -389,30 +424,32 @@ export const pagesOver = (fetcher: Fetch): Layer.Layer<Pages> =>
         ),
       ),
     read: (url) =>
-      Effect.tryPromise((signal) =>
-        fetcher(url, {
-          signal,
-          redirect: 'follow',
-          headers: {
-            accept: 'text/html,application/xhtml+xml',
-            'user-agent': AGENT,
+      Effect.tryPromise(async (signal) => {
+        const got = await fetched(
+          url,
+          {
+            signal,
+            headers: {
+              accept: 'text/html,application/xhtml+xml',
+              'user-agent': AGENT,
+            },
           },
-        }).then(async (response) => {
-          const from = response.url || url;
-          const strays = isPrivate(from) && !isPrivate(url);
-          if (!response.ok || !isPage(response) || strays) {
-            await response.body?.cancel().catch(() => undefined);
-            return response.ok
-              ? NOTHING
-              : { ...NOTHING, why: refusedWith(response) };
-          }
-          return {
-            ...pageOf(await capped(response), from),
-            framed: framedOf(response.headers, from),
-            why: null,
-          };
-        }),
-      ).pipe(
+          namesPrivate(url),
+        );
+        if (got === null) return NOTHING;
+        const { response, url: from } = got;
+        if (!response.ok || !isPage(response)) {
+          await response.body?.cancel().catch(() => undefined);
+          return response.ok
+            ? NOTHING
+            : { ...NOTHING, why: refusedWith(response) };
+        }
+        return {
+          ...pageOf(await capped(response), from),
+          framed: framedOf(response.headers, from),
+          why: null,
+        };
+      }).pipe(
         Effect.timeout('15 seconds'),
         Effect.mapError(
           () =>
@@ -422,5 +459,8 @@ export const pagesOver = (fetcher: Fetch): Layer.Layer<Pages> =>
         ),
       ),
   });
+};
 
-export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+export { pinnedFetch } from './pinned.ts';
+export type { Fetch } from './pinned.ts';
+export type { Resolve } from './address.ts';

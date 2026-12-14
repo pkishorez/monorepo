@@ -2,14 +2,40 @@ import type { Layer } from 'effect';
 import { Effect, Exit } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Pages } from '../contract/index.ts';
-import { type Fetch, framedOf, pagesOver } from '../real/index.ts';
+import {
+  type Fetch,
+  framedOf,
+  pagesOver,
+  type Resolve,
+} from '../real/index.ts';
+
+const PUBLIC = { address: '93.184.215.14', family: 4 } as const;
+
+const NAMES: Readonly<Record<string, string>> = {
+  localhost: '127.0.0.1 ::1',
+  'router.example.com': '192.168.1.1',
+  'cgnat.example.com': '100.64.0.9',
+  'mapped.example.com': '::ffff:127.0.0.1',
+  'split.example.com': '93.184.215.14 10.0.0.1',
+};
+
+const resolved: Resolve = async (host) =>
+  Object.hasOwn(NAMES, host)
+    ? NAMES[host]!.split(' ').map((address) => ({
+        address,
+        family: address.includes(':') ? 6 : 4,
+      }))
+    : [PUBLIC];
 
 const readWith = (fetcher: Fetch, url = 'https://example.com/a/post') =>
   Effect.runPromise(
     Effect.flatMap(Pages, (pages) => pages.read(url)).pipe(
-      Effect.provide(pagesOver(fetcher) as Layer.Layer<Pages>),
+      Effect.provide(pagesOver(fetcher, resolved) as Layer.Layer<Pages>),
     ),
   );
+
+const movedTo = (location: string) =>
+  new Response(null, { status: 302, headers: { location } });
 
 const page =
   (html: string, type = 'text/html; charset=utf-8') =>
@@ -103,13 +129,53 @@ describe('reading a page', () => {
     },
   );
 
-  it('gives nothing for a public link that leads to a private address', async () => {
-    const answer = new Response('<title>Router</title><p>Hi</p>', {
-      headers: { 'content-type': 'text/html' },
-    });
-    Object.defineProperty(answer, 'url', { value: 'http://192.168.1.1/' });
-    const found = await readWith(() => Promise.resolve(answer));
-    expect(found).toMatchObject({ title: null, blocks: [] });
+  it('gives nothing for a public link that leads or resolves to a private address, and never asks it', async () => {
+    const asked: Array<string> = [];
+    const router: Fetch = async (url) => {
+      asked.push(url);
+      return url.startsWith('https://example.com')
+        ? movedTo('http://192.168.1.1/')
+        : new Response('<title>Router</title><p>Hi</p>', {
+            headers: { 'content-type': 'text/html' },
+          });
+    };
+    for (const url of [
+      'https://example.com/a/post',
+      'https://router.example.com/',
+      'https://split.example.com/',
+    ])
+      expect(await readWith(router, url)).toMatchObject({
+        title: null,
+        blocks: [],
+      });
+    expect(asked).toEqual(['https://example.com/a/post']);
+  });
+
+  it('reads a link that names a private address itself, as the User asked', async () => {
+    expect(
+      (await readWith(page('<title>Router</title>'), 'http://192.168.1.1/'))
+        .title,
+    ).toBe('Router');
+  });
+
+  it('follows a public redirect to the page, each hop asked at the address it was checked at', async () => {
+    const asked: Array<readonly [string, string, RequestRedirect | undefined]> =
+      [];
+    const moving: Fetch = async (url, init, at) => {
+      asked.push([url, at.address, init.redirect]);
+      return url.endsWith('/old')
+        ? movedTo('/new')
+        : new Response('<title>Moved</title>', {
+            headers: { 'content-type': 'text/html' },
+          });
+    };
+    expect((await readWith(moving, 'https://example.com/old')).title).toBe(
+      'Moved',
+    );
+    expect(asked).toEqual([
+      ['https://example.com/old', PUBLIC.address, 'manual'],
+      ['https://example.com/new', PUBLIC.address, 'manual'],
+    ]);
   });
 
   it.each([
@@ -181,6 +247,7 @@ describe('reading a page', () => {
                   reject(new Error('aborted')),
                 ),
               ),
+            resolved,
           ),
         ),
       ),
@@ -200,7 +267,7 @@ describe('reading a page', () => {
 const pictureWith = (fetcher: Fetch, url = 'https://example.com/cover.png') =>
   Effect.runPromiseExit(
     Effect.flatMap(Pages, (pages) => pages.picture(url)).pipe(
-      Effect.provide(pagesOver(fetcher) as Layer.Layer<Pages>),
+      Effect.provide(pagesOver(fetcher, resolved) as Layer.Layer<Pages>),
     ),
   );
 
@@ -237,19 +304,64 @@ describe('keeping a picture', () => {
       asked += 1;
       return Promise.resolve(new Response(new Uint8Array([1])));
     };
-    expect(
-      Exit.isFailure(await pictureWith(counted, 'http://192.168.1.1/a.png')),
-    ).toBe(true);
-    expect(
-      Exit.isFailure(await pictureWith(counted, 'file:///etc/passwd')),
-    ).toBe(true);
+    for (const url of [
+      'http://192.168.1.1/a.png',
+      'http://LOCALHOST./a.png',
+      'http://127.1/a.png',
+      'http://0x7f000001/a.png',
+      'http://0.0.0.0/a.png',
+      'http://100.64.0.1/a.png',
+      'http://169.254.169.254/latest',
+      'http://224.0.0.1/a.png',
+      'http://[::1]/a.png',
+      'http://[::]/a.png',
+      'http://[::ffff:127.0.0.1]/a.png',
+      'http://[fd00::1]/a.png',
+      'http://[fe80::1]/a.png',
+      'http://[ff02::1]/a.png',
+      'https://router.example.com/a.png',
+      'https://cgnat.example.com/a.png',
+      'https://mapped.example.com/a.png',
+      'https://split.example.com/a.png',
+      'file:///etc/passwd',
+    ])
+      expect([url, Exit.isFailure(await pictureWith(counted, url))]).toEqual([
+        url,
+        true,
+      ]);
     expect(asked).toBe(0);
-    const answer = new Response(new Uint8Array([1]), {
-      headers: { 'content-type': 'image/png' },
-    });
-    Object.defineProperty(answer, 'url', { value: 'http://10.0.0.1/a.png' });
+    let hops = 0;
+    const redirecting: Fetch = async (url) => {
+      hops += 1;
+      return url.endsWith('/a.png')
+        ? movedTo('http://10.0.0.1/a.png')
+        : movedTo(`https://example.com/${hops}`);
+    };
     expect(
-      Exit.isFailure(await pictureWith(() => Promise.resolve(answer))),
+      Exit.isFailure(
+        await pictureWith(redirecting, 'https://example.com/a.png'),
+      ),
     ).toBe(true);
+    expect(hops).toBe(1);
+    hops = 0;
+    expect(
+      Exit.isFailure(
+        await pictureWith(redirecting, 'https://example.com/loop'),
+      ),
+    ).toBe(true);
+    expect(hops).toBe(6);
+  });
+
+  it('keeps a picture its link moves to on a public site', async () => {
+    const moving: Fetch = async (url) =>
+      url.endsWith('/old.png')
+        ? movedTo('https://cdn.example.com/new.png')
+        : new Response(new Uint8Array([7]), {
+            headers: { 'content-type': 'image/png' },
+          });
+    const found = await pictureWith(moving, 'https://example.com/old.png');
+    expect(Exit.isSuccess(found) && found.value.bytes).toEqual(
+      new Uint8Array([7]),
+    );
   });
 });

@@ -13,14 +13,7 @@ import {
   type Store,
   tooOldToReload,
 } from '../services/index.js';
-import {
-  fromHub,
-  principalOf,
-  problem,
-  signedOut,
-  signInUnavailable,
-  type WhoIs,
-} from './answers.js';
+import { fromHub, problem, signedInAs, type WhoIs } from './answers.js';
 import { tooOldToFollow } from './live.js';
 
 const doorOf = (rest: string): Door =>
@@ -110,9 +103,8 @@ export const forwardOver = (options: ForwardOptions) => {
   ): Promise<Response> => {
     if (!fromHub(request))
       return problem(403, 'NotTheHub', 'Only the Hub may call a Computer.');
-    const principal = await principalOf(request, options.whoIs);
-    if (principal === undefined) return signInUnavailable();
-    if (principal === null) return signedOut();
+    const principal = await signedInAs(request, options.whoIs);
+    if (principal instanceof Response) return principal;
     return Effect.runPromise(
       toComputer(request, {
         user: principal.user.id,

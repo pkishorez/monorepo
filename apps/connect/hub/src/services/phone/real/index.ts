@@ -52,6 +52,7 @@ const ownFileLink = (connect: string, url: string, plugin: string) => {
 const browserLayer = Layer.effect(
   Phone,
   Effect.gen(function* () {
+    const { connect } = yield* Place;
     const feel = feelOver(yield* (yield* Haptics).support);
     const offers: PhoneOffers = { ...noPhone, feel: feel !== null };
     return Phone.of({
@@ -62,7 +63,7 @@ const browserLayer = Layer.effect(
       download: () => refused('Connect runs in a browser here'),
       readDownload: () => refused('Connect runs in a browser here'),
       removeDownload: () => Effect.void,
-      openLink: (_at, url) => openOutside(url),
+      openLink: (_at, url) => openOutside(url, connect),
       saveFile: (_at, file) => downloadHere(file),
       shared: Stream.make([]),
       taken: () => Effect.void,
@@ -230,7 +231,7 @@ const phoneLayer = Layer.effect(
           downloads.remove(idOf(at, inner)),
           PubSub.publish(relist, undefined),
         ),
-      openLink: (_at, url) => openOutside(url),
+      openLink: (_at, url) => openOutside(url, connect),
       saveFile: (_at, file) => shareOrDownload(file),
       shared: sharedLinks,
       taken: (link) =>

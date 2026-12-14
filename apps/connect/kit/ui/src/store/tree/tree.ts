@@ -20,7 +20,12 @@ import {
 } from './files.js';
 import type { HostService } from '../../services/host/contract/index.js';
 import type { Usage } from '../../shared/index.js';
-import { keeperAt, memoryKeeper, writerHere } from './kept/index.js';
+import {
+  keeperAt,
+  memoryKeeper,
+  unkeptKeeper,
+  writerHere,
+} from './kept/index.js';
 import { poolHere } from './pool.js';
 import { measureTree } from './usage.js';
 
@@ -137,6 +142,14 @@ const memoryFiles = (): Effect.Effect<FilesService> =>
     };
   });
 
+const unkeptFiles = (host: HostService): Effect.Effect<FilesService> =>
+  Effect.sync(() => ({
+    at: (computer) => ({
+      directory: Effect.succeed(null),
+      ...unkeptKeeper(computer, host),
+    }),
+  }));
+
 const forget = (keep: ReadonlyArray<string>, last: string | null) =>
   last !== null && !keep.includes(last);
 
@@ -213,7 +226,7 @@ export const poolDevice = (pool: SQLitePool): Device => {
 
 export const memoryDevice = (
   given?: Layer.Layer<Store>,
-  keeps: 'here' | 'fake' = 'here',
+  keeps: 'here' | 'fake' | 'none' = 'here',
 ): Device => {
   let last: string | null = null;
   const stores = new Map<string, Layer.Layer<Store>>();
@@ -232,7 +245,11 @@ export const memoryDevice = (
     remember: (account) => Effect.sync(() => void (last = account)),
     store: storeOf,
     files: (account, host, reachable) =>
-      keeps === 'fake' ? memoryFiles() : opfsFiles(account, host, reachable),
+      keeps === 'fake'
+        ? memoryFiles()
+        : keeps === 'none'
+          ? unkeptFiles(host)
+          : opfsFiles(account, host, reachable),
     keepAccounts: (keep) =>
       Effect.gen(function* () {
         for (const account of stores.keys())
@@ -267,4 +284,4 @@ export const deviceHere = (): Device => {
 };
 
 export const deviceFor = (storage: Storage): Device =>
-  storage === 'persistent' ? deviceHere() : memoryDevice();
+  storage === 'persistent' ? deviceHere() : memoryDevice(undefined, 'none');

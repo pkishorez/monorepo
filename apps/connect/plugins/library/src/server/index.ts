@@ -20,7 +20,7 @@ import { sherpa } from './services/ears/real/index.ts';
 import type { Judge } from './services/judge/contract/index.ts';
 import { claude } from './services/judge/real/index.ts';
 import type { Pages } from './services/pages/contract/index.ts';
-import { pagesOver } from './services/pages/real/index.ts';
+import { pagesOver, pinnedFetch } from './services/pages/real/index.ts';
 import type { Setup } from './services/setup/contract/index.ts';
 import { checks, onPath } from './services/setup/real/index.ts';
 import { type Row, Shelf } from './services/shelf/contract/index.ts';
@@ -166,7 +166,7 @@ const tools: Layer.Layer<
   ffmpeg,
   sherpa(),
   claude,
-  pagesOver((url, init) => globalThis.fetch(url, init)),
+  pagesOver(pinnedFetch),
 );
 
 export default Plugin.server(LibraryPlugin, {

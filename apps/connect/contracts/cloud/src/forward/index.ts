@@ -1,4 +1,10 @@
-export { Bundle, BUNDLE_ENTRY, BundleFile } from './bundle.js';
+export {
+  Bundle,
+  BUNDLE_ENTRY,
+  BUNDLE_FILES,
+  BUNDLE_ICON,
+  BundleFile,
+} from './bundle.js';
 export { BOT, Door, isOfficial, mayCall, pluginCaller } from './caller.js';
 export {
   CHAT_CREDENTIAL_MAX_AGE,
@@ -23,6 +29,7 @@ export {
   BUNDLE_FILE,
   isComputerId,
   PLUGIN_PREFIX,
+  pluginBundleFilePath,
   pluginBundlePath,
   pluginComputerPath,
   pluginFilePath,
