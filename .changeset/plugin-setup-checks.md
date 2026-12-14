@@ -1,7 +1,6 @@
 ---
 '@kestack/connect': patch
 '@kestack/connect-plugin': patch
-'@kestack/connect-protocol': patch
 '@kestack/connect-cloud': patch
 '@kestack/connect-hub': patch
 '@kestack/connect-plugin-library': patch

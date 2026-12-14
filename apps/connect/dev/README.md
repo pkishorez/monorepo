@@ -1,6 +1,6 @@
 # connect-dev
 
-Runs every part of Connect at once for development, and tests the CLI, Cloud and a Plugin end to end.
+Runs every part of Connect at once for development, and tests them together: each pair across its contract, then the todos Plugin from its page to its Computer.
 
 ## Big picture
 
@@ -9,8 +9,9 @@ Connect is the CLI in [`cli/`](../cli/README.md), the Cloud in
 deployed together by [`deploy/`](../deploy/README.md), and the Plugins in
 [`plugins/`](../plugins/).
 This package is where you go to work on them together. It holds no code of
-any of them: it runs them side by side, and holds the end-to-end tests
-that run the CLI, Cloud and the todos Plugin together. Connect's words are in
+any of them: it runs them side by side, and holds the tests that run them
+together: Ring 3, each pair across its contract, and Ring 4, the todos
+Plugin from its page to its Computer. Connect's words are in
 [CONTEXT.md](../CONTEXT.md) and its decisions in [docs/adr/](../docs/adr/).
 
 `dev:real` needs the local Auth Worker at `auth.kishore.computer`, which
@@ -71,38 +72,86 @@ pnpm dev:pr second  # another Computer, pr<N>-second, beside the first
 - Open the preview's URL on any device, a phone too, to reach it. The
   folder of a closed pull request's preview is removed on the next run.
 
-### Test Connect end to end
+### Test Connect together
 
 ```sh
 pnpm -F connect-dev test
 ```
 
-Each test runs Cloud's Worker in this process over SQLite, a fake Auth
-Worker, and a real CLI with its real Runner, local server, Releases and
-Sign-in; only the tunnel is faked, pointing at the CLI's local port. The
-test Cloud takes a release list, as a deployed one does: todos built from
-its folder by `ke-connect build`, or an archive made by `ke-connect
-releases` that the Cloud serves at `/releases/`. Nothing reaches the
-network, cloudflared or GitHub.
+Nothing reaches the network, cloudflared or GitHub. The pieces are real;
+only what stands between them is in memory:
 
-- `tests/flow/`: Install from the Hub puts todos on a Computer, which runs
-  it, and the Browser's line works through the Worker: `/computers`, the
-  kit's own client calling `/c/<computer>/rpc`, and the one MCP at
-  `connect.<zone>/mcp` with its `computer` argument and `computers` tool.
-- `tests/access/`: every refusal, through HTTP: signed out, another
-  Plugin's Origin, MCP without a Credential, a call to the
-  Computer that Cloud did not sign, a Plugin's Credential at another
-  Plugin, and a Plugin's page at the Hub API.
-- `tests/data/`: a new Version whose tables would break the data is held
-  with its reason while the old one runs; `ke-connect update --force` sets
-  the old database aside, renamed and still on disk, and starts afresh; a
-  safe Version is taken.
-- `tests/release/`: `ke-connect releases` turns todos into an archive; the
-  Computer downloads it from Cloud, checks its hash and runs it at that
-  Version; after a deploy with a newer release it moves to it at the next
-  Heartbeat with its data kept; an archive that is not the one listed is
-  refused, and nothing of it runs.
-- `tests/local/`: `ke-connect add` of a folder named `local-<name>` runs it
-  on that Computer and leaves it off on another; a folder not named so is
-  refused, and so is the same name from a second Computer.
+- `tests/world.ts` is the shared world: Cloud's real Worker in this process
+  over SQLite, a fake Auth Worker that signs the CLI in by the device flow,
+  two people (`DEV`, `GRACE`) with cookies, and a browser whose `fetch`
+  reaches the Worker in memory on Connect's origin with the cookie of the
+  person it signs as. Real CLIs join it as Computers; the only fake is the
+  Tunnel, which points the Worker at a CLI's local port. Unplugging a
+  Computer takes its Tunnel down and cuts what is open through it.
+- `tests/computer.ts` is the one file that reaches into the CLI's source: a
+  real Computer in this process (the Cli Actor with its real services, the
+  Tunnel and the Release downloads handed in), its folders, and
+  `ke-connect build`. It is what the CLI's own `@kestack/connect/testing`
+  door is to give; when that lands, this file imports it and nothing else
+  changes.
+- `tests/frame.ts` is a Plugin's frame with both ends real: the Hub's Host
+  server on one end of a `MessageChannel`, the kit's Host client on the
+  other, and todos' Replica, mutation and client over it. It also gives the
+  Hub's real Cloud and Agents services as a browser tab on Connect's origin
+  runs them.
+
+The test Cloud takes a release list, as a deployed one does: todos built
+from its folder by `ke-connect build`, or an archive made by `ke-connect
+releases` that the Cloud serves at `/releases/`.
+
+#### Ring 3: each pair across its contract
+
+- `tests/seams/cli-cloud/`: a real CLI and Cloud's Worker. The CLI reports
+  by Heartbeat and is listed online; it runs the app Cloud asks for at the
+  Version Cloud lists; it answers a call and a stream Cloud forwards,
+  signed, with its own errors as its own; the Live line tells each app's
+  state as it changes; after a deploy it moves to the newer release with
+  its data kept; an archive that is not the one listed is refused and
+  nothing of it runs.
+- `tests/seams/hub-cloud/`: the Hub's real Cloud service and Cloud's
+  Worker, with a stand-in Computer behind the Tunnel that checks each
+  forward's signature. Signed out, the Hub says Cloud is unreachable; the
+  listing follows each Computer's Live line; a change is told to the
+  Computer; Cloud's releases and its refusals; a relayed call, a stream the
+  Hub leaves stopping on the Computer, a file whole and by range, a file
+  link anyone holding it can fetch, the Bundle with every file intact; an
+  app turned off on one Computer relays nothing to it; another account's
+  Computer is refused.
+- `tests/seams/hub-kit/`: the Hub's real Host server and the kit's real
+  Host client over a real `MessageChannel`, running todos' client, Replica
+  and mutation: calls, streams and their cancel, an action's own error
+  (`CallFailed`) and the Hub's (`HostRefused`), files and links,
+  `'ephemeral'` and `'persistent'` storage, `Drawn`, insets and the tidy of
+  Computers and of signed-out accounts; and, in a page, the one-message
+  handshake: the Hub serves the Host on the port the page hands over.
+
+#### Ring 4: from the page to the Computer
+
+- `tests/e2e/todos.test.ts`: a signed-in person sees their Computer online
+  running todos; the todos frame connects, a todo added through the kit's
+  mutation lands in the Computer's own SQLite and comes back through the
+  Replica, and one added by an MCP client with the Plugin's Credential
+  shows there too; a Computer whose Tunnel goes down is shown offline, then
+  online again; a second account sees none of it and its frame can't reach
+  it.
+- `tests/e2e/access.test.ts`: every refusal, through HTTP: signed out, a
+  page on another site at a Computer or the Hub API, another account at
+  this Computer, a call to the Computer that Cloud did not sign, MCP
+  without a Credential, a Plugin's Credential at another Plugin.
+- `tests/e2e/agents.test.ts`: the Hub's real Agents service starts a Chat
+  on the Computer; a danger call waits for approval and runs once
+  approved.
+- `tests/e2e/data.test.ts`: a new Version whose tables would break the
+  data is held with its reason while the old one runs; `ke-connect update
+  --force` sets the old database aside, renamed and still on disk, and
+  starts afresh; a safe Version is taken.
+- `tests/e2e/local.test.ts`: `ke-connect add` of a folder named
+  `local-<name>` runs it on that Computer and leaves it off on another,
+  where the Hub's relay can't reach it; a folder not named so is refused,
+  and so is the same name from a second Computer.
 - The files run one after another, so two never build a Plugin at once.

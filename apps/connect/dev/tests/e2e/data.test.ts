@@ -11,9 +11,8 @@ import {
 import { join } from 'node:path';
 import { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cliBuild } from '../../../cli/src/services/releases/real/folder.ts';
+import { buildFolder } from '../computer.ts';
 import {
-  CONNECT,
   credentialOf,
   makeWorld,
   mcp,
@@ -31,8 +30,6 @@ let computer: string;
 let plugins: string;
 const source = { folder: '' };
 const variants = new Map<Variant, string>();
-
-const MCP = `${CONNECT}/mcp`;
 
 const sha256 = (text: string) =>
   createHash('sha256').update(text).digest('hex');
@@ -70,7 +67,7 @@ const todosOf = (plugin: string) =>
 const call = async (name: string, args: Record<string, unknown> = {}) =>
   (
     (await (
-      await mcp(world, MCP, credential, {
+      await mcp(world, credential, {
         method: 'tools/call',
         params: {
           name: `todos__${name}`,
@@ -89,7 +86,7 @@ const titles = async () =>
 
 beforeAll(async () => {
   world = await makeWorld('data');
-  const out = await Effect.runPromise(cliBuild(TODOS_FOLDER));
+  const out = await buildFolder(TODOS_FOLDER);
   variantOf(out, 'first', null);
   variantOf(out, 'breaking', '[]\n');
   variantOf(out, 'safe', null);
@@ -97,9 +94,7 @@ beforeAll(async () => {
   mkdirSync(source.folder);
   publish('first');
   world.deploy({ releases: [todosFrom(source.folder)] });
-  ({
-    own: { plugins },
-  } = await world.computer('data', { build: built }));
+  ({ plugins } = await world.computer('data', { build: built }));
   ({ id: computer } = await world.connection());
   await world.hub((hub) =>
     hub.Install({ id: computer, plugin: 'todos', runner: 'process' }),
@@ -111,7 +106,7 @@ afterAll(() => world.close());
 
 describe('a new Version and the data a Computer keeps', () => {
   it('keeps the old Version running when the new one would break its tables, forces it on request, and takes a safe one', async () => {
-    const first = await world.connection(ready('todos'), 120_000);
+    const first = await world.connection(ready('todos'), { timeout: 120_000 });
     const firstVersion = (await todosOf('todos')).version!;
     expect(firstVersion).toMatch(/^local-/);
     await call('add_todo', { title: 'Buy milk' });

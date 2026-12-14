@@ -1,15 +1,14 @@
 import { mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { Effect } from 'effect';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { Plugin } from '@kestack/connect-plugin/ui';
-import { TodosPlugin } from '../../../plugins/todos/src/plugin.ts';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Cloud } from '@kestack/connect-hub/testing';
+import { hubCloudLayer } from '../frame.ts';
 import {
+  CONNECT,
   copyOfTodos,
-  door,
-  inUi,
+  DEV,
   makeWorld,
-  pluginOrigin,
   ready,
   type World,
 } from '../world.ts';
@@ -21,28 +20,29 @@ let folder: string;
 
 const NAME = 'local-notes';
 
-const rpcBody = JSON.stringify({
-  _tag: 'Request',
-  id: '1',
-  tag: 'list_todos',
-  payload: {},
-  headers: [],
-});
+const NOTES = { plugin: NAME, account: DEV.id };
+
+const onHub = <A, E>(
+  program: (cloud: Cloud['Service']) => Effect.Effect<A, E>,
+) =>
+  Effect.runPromise(
+    Effect.flatMap(Cloud, program).pipe(
+      Effect.provide(hubCloudLayer(CONNECT)),
+      Effect.scoped,
+    ),
+  );
 
 beforeAll(async () => {
   world = await makeWorld('local');
+  world.signIn(DEV);
   folder = copyOfTodos(mkdtempSync(join(world.home, 'apps-')), NAME);
   await world.computer('one');
-  ({ id: one } = await world.connection(() => true, 60_000, 'one'));
+  ({ id: one } = await world.connection(() => true, { of: 'one' }));
   await world.computer('two');
-  ({ id: two } = await world.connection(() => true, 60_000, 'two'));
-  vi.stubGlobal('location', { href: `${pluginOrigin(NAME)}/` });
+  ({ id: two } = await world.connection(() => true, { of: 'two' }));
 }, 120_000);
 
-afterAll(async () => {
-  vi.unstubAllGlobals();
-  await world.close();
-});
+afterAll(() => world.close());
 
 describe('an app of your own, from a folder named local-', () => {
   it('runs on the Computer it was added from, and is off on every other', async () => {
@@ -60,29 +60,39 @@ describe('an app of your own, from a folder named local-', () => {
       },
     ]);
 
-    const here = await world.connection(ready(NAME), 120_000, 'one');
+    const here = await world.connection(ready(NAME), {
+      timeout: 120_000,
+      of: 'one',
+    });
     expect(here.id).toBe(one);
     expect(here.plugins.find(({ plugin }) => plugin === NAME)?.version).toMatch(
       /^local-[a-f0-9]{12}$/,
     );
-    const notes = Plugin.client(TodosPlugin).on(one);
-    await inUi(world, NAME)(notes.add_todo({ title: 'Only here' }));
-    expect(await inUi(world, NAME)(notes.list_todos())).toMatchObject({
-      todos: [{ title: 'Only here' }],
-    });
+    await onHub((cloud) =>
+      cloud.call(NOTES, {
+        computer: one,
+        action: 'add_todo',
+        input: { title: 'Only here' },
+      }),
+    );
+    expect(
+      await onHub((cloud) =>
+        cloud.call(NOTES, { computer: one, action: 'list_todos' }),
+      ),
+    ).toMatchObject({ todos: [{ title: 'Only here' }] });
 
-    const there = await world.connection(() => true, 60_000, 'two');
+    const there = await world.connection(() => true, { of: 'two' });
     expect(there.id).toBe(two);
     expect(there.plugins.find(({ plugin }) => plugin === NAME)).toMatchObject({
       on: false,
       version: null,
       status: null,
     });
-    const refused = await door(world, NAME, `/c/${two}/rpc`, {
-      method: 'POST',
-      body: rpcBody,
-    });
-    expect(refused.ok).toBe(false);
+    expect(
+      await onHub((cloud) =>
+        Effect.flip(cloud.call(NOTES, { computer: two, action: 'list_todos' })),
+      ),
+    ).toMatchObject({ _tag: 'Refused' });
   }, 180_000);
 
   it('refuses a folder whose name does not start with local-', async () => {

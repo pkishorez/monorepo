@@ -1,6 +1,6 @@
 {
   "name": "connect-dev",
-  "description": "Runs every part of Connect at once for development, and tests the CLI, Cloud and a Plugin end to end.",
+  "description": "Runs every part of Connect at once for development, and tests them together: each pair across its contract, then the todos Plugin from its page to its Computer.",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -15,16 +15,15 @@
     "node": ">=24"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/connect": "workspace:*",
     "@kestack/connect-cloud": "workspace:*",
-    "@kestack/connect-deploy": "workspace:*",
+    "@kestack/connect-cloud-contract": "workspace:*",
+    "@kestack/connect-host-contract": "workspace:*",
     "@kestack/connect-hub": "workspace:*",
     "@kestack/connect-plugin": "workspace:*",
-    "@kestack/connect-plugin-library": "workspace:*",
     "@kestack/connect-plugin-todos": "workspace:*",
-    "@kestack/connect-protocol": "workspace:*",
+    "@kestack/connect-plugin-ui": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
@@ -32,6 +31,7 @@
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "effect": "catalog:",
+    "jsdom": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

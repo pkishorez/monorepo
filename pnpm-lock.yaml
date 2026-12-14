@@ -444,12 +444,6 @@ importers:
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../../foundation/toolkits/auth-toolkit
-      '@kestack/connect-plugin':
-        specifier: workspace:*
-        version: link:../plugin
-      '@kestack/connect-protocol':
-        specifier: workspace:*
-        version: link:../protocol
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../foundation/kabuki
@@ -481,6 +475,15 @@ importers:
         specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
         version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
     devDependencies:
+      '@kestack/connect-cloud-contract':
+        specifier: workspace:*
+        version: link:../contracts/cloud
+      '@kestack/connect-plugin':
+        specifier: workspace:*
+        version: link:../kit/plugin
+      '@kestack/connect-plugin-contract':
+        specifier: workspace:*
+        version: link:../contracts/plugin
       '@kestack/devtools-kabuki':
         specifier: workspace:*
         version: link:../../../devtools/kabuki
@@ -496,12 +499,18 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.0
+      jsdom:
+        specifier: 'catalog:'
+        version: 30.1.3(@noble/hashes@2.2.0)
       tsx:
         specifier: 'catalog:'
         version: 4.23.15
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.8.0(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/ui@5.1.1)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)
       vitest:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
@@ -511,18 +520,18 @@ importers:
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../../foundation/toolkits/auth-toolkit
-      '@kestack/connect-protocol':
+      '@kestack/connect-cloud-contract':
         specifier: workspace:*
-        version: link:../protocol
+        version: link:../contracts/cloud
+      '@kestack/connect-plugin-contract':
+        specifier: workspace:*
+        version: link:../contracts/plugin
       '@kestack/rpc-toolkit':
         specifier: workspace:*
         version: link:../../../foundation/toolkits/rpc-toolkit
       '@kestack/std-toolkit':
         specifier: workspace:*
         version: link:../../../foundation/toolkits/std-toolkit
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../../platform/web-platform
       effect:
         specifier: 4.1.5
         version: 4.1.5
@@ -530,9 +539,6 @@ importers:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
         version: 5.20261023.1
-      '@kestack/connect-plugin':
-        specifier: workspace:*
-        version: link:../plugin
       '@kestack/monoverse':
         specifier: workspace:*
         version: link:../../../devtools/monoverse
@@ -638,12 +644,15 @@ importers:
       '@kestack/connect-cloud':
         specifier: workspace:*
         version: link:../cloud
+      '@kestack/connect-cloud-contract':
+        specifier: workspace:*
+        version: link:../contracts/cloud
       '@kestack/connect-hub':
         specifier: workspace:*
         version: link:../hub
-      '@kestack/connect-protocol':
+      '@kestack/connect-plugin-contract':
         specifier: workspace:*
-        version: link:../protocol
+        version: link:../contracts/plugin
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../foundation/kabuki
@@ -699,9 +708,6 @@ importers:
 
   apps/connect/dev:
     devDependencies:
-      '@effect/platform-node':
-        specifier: 4.1.5
-        version: 4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1))
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../../foundation/toolkits/auth-toolkit
@@ -711,24 +717,24 @@ importers:
       '@kestack/connect-cloud':
         specifier: workspace:*
         version: link:../cloud
-      '@kestack/connect-deploy':
+      '@kestack/connect-cloud-contract':
         specifier: workspace:*
-        version: link:../deploy
+        version: link:../contracts/cloud
+      '@kestack/connect-host-contract':
+        specifier: workspace:*
+        version: link:../contracts/host
       '@kestack/connect-hub':
         specifier: workspace:*
         version: link:../hub
       '@kestack/connect-plugin':
         specifier: workspace:*
-        version: link:../plugin
-      '@kestack/connect-plugin-library':
-        specifier: workspace:*
-        version: link:../plugins/library
+        version: link:../kit/plugin
       '@kestack/connect-plugin-todos':
         specifier: workspace:*
         version: link:../plugins/todos
-      '@kestack/connect-protocol':
+      '@kestack/connect-plugin-ui':
         specifier: workspace:*
-        version: link:../protocol
+        version: link:../kit/ui
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../foundation/kabuki
@@ -750,6 +756,9 @@ importers:
       effect:
         specifier: 4.1.5
         version: 4.1.5
+      jsdom:
+        specifier: 'catalog:'
+        version: 30.1.3(@noble/hashes@2.2.0)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -762,12 +771,15 @@ importers:
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../../foundation/toolkits/auth-toolkit
-      '@kestack/connect-protocol':
+      '@kestack/connect-cloud-contract':
         specifier: workspace:*
-        version: link:../protocol
-      '@kestack/connect-shell':
+        version: link:../contracts/cloud
+      '@kestack/connect-host-contract':
         specifier: workspace:*
-        version: link:../shell
+        version: link:../contracts/host
+      '@kestack/connect-plugin-contract':
+        specifier: workspace:*
+        version: link:../contracts/plugin
       '@kestack/devtools-kabuki':
         specifier: workspace:*
         version: link:../../../devtools/kabuki
@@ -826,9 +838,6 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
     devDependencies:
-      '@kestack/connect-cloud':
-        specifier: workspace:*
-        version: link:../cloud
       '@kestack/monoverse':
         specifier: workspace:*
         version: link:../../../devtools/monoverse
@@ -869,35 +878,151 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
 
-  apps/connect/plugin:
+  apps/connect/kit/plugin:
+    dependencies:
+      '@effect/platform-node':
+        specifier: 4.1.5
+        version: 4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1))
+      '@kestack/kabuki':
+        specifier: workspace:*
+        version: link:../../../../foundation/kabuki
+      '@kestack/rpc-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/rpc-toolkit
+      '@kestack/std-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/std-toolkit
+      '@kestack/use-gesture':
+        specifier: workspace:*
+        version: link:../../../../foundation/web/use-gesture
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../../../platform/web-platform
+      '@sqlite.org/sqlite-wasm':
+        specifier: 'catalog:'
+        version: 3.54.1-build1
+      '@tanstack/db':
+        specifier: 'catalog:'
+        version: 1.0.0-rc.1.6(typescript@7.0.2)
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.61.0(@types/react@19.3.0)(react@19.3.1)
+      motion:
+        specifier: 'catalog:'
+        version: 14.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@kestack/connect-plugin-contract':
+        specifier: workspace:*
+        version: link:../../contracts/plugin
+      '@kestack/connect-plugin-server':
+        specifier: workspace:*
+        version: link:../server
+      '@kestack/connect-plugin-ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../../devtools/monoverse
+      '@kestack/opfs-files':
+        specifier: workspace:*
+        version: link:../../../../foundation/web/opfs-files
+      '@tsconfig/node22':
+        specifier: 'catalog:'
+        version: 22.0.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.0)
+      fake-indexeddb:
+        specifier: 'catalog:'
+        version: 6.2.6
+      jsdom:
+        specifier: 'catalog:'
+        version: 30.1.3(@noble/hashes@2.2.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.8.0(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/ui@5.1.1)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))(vite@8.4.2(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  apps/connect/kit/server:
     dependencies:
       '@effect/platform-node':
         specifier: 4.1.5
         version: 4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1))
       '@kestack/connect-plugin-contract':
         specifier: workspace:*
-        version: link:../contracts/plugin
-      '@kestack/connect-protocol':
-        specifier: workspace:*
-        version: link:../protocol
-      '@kestack/kabuki':
-        specifier: workspace:*
-        version: link:../../../foundation/kabuki
-      '@kestack/opfs-files':
-        specifier: workspace:*
-        version: link:../../../foundation/web/opfs-files
+        version: link:../../contracts/plugin
       '@kestack/rpc-toolkit':
         specifier: workspace:*
-        version: link:../../../foundation/toolkits/rpc-toolkit
+        version: link:../../../../foundation/toolkits/rpc-toolkit
       '@kestack/std-toolkit':
         specifier: workspace:*
-        version: link:../../../foundation/toolkits/std-toolkit
+        version: link:../../../../foundation/toolkits/std-toolkit
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+    devDependencies:
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../../devtools/monoverse
+      '@tsconfig/node22':
+        specifier: 'catalog:'
+        version: 22.0.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))(vite@8.4.2(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  apps/connect/kit/ui:
+    dependencies:
+      '@kestack/connect-host-contract':
+        specifier: workspace:*
+        version: link:../../contracts/host
+      '@kestack/connect-plugin-contract':
+        specifier: workspace:*
+        version: link:../../contracts/plugin
+      '@kestack/kabuki':
+        specifier: workspace:*
+        version: link:../../../../foundation/kabuki
+      '@kestack/opfs-files':
+        specifier: workspace:*
+        version: link:../../../../foundation/web/opfs-files
+      '@kestack/rpc-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/rpc-toolkit
+      '@kestack/std-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/std-toolkit
       '@kestack/use-gesture':
         specifier: workspace:*
-        version: link:../../../foundation/web/use-gesture
+        version: link:../../../../foundation/web/use-gesture
       '@kestack/web-platform':
         specifier: workspace:*
-        version: link:../../../platform/web-platform
+        version: link:../../../../platform/web-platform
       '@sqlite.org/sqlite-wasm':
         specifier: 'catalog:'
         version: 3.54.1-build1
@@ -922,7 +1047,7 @@ importers:
     devDependencies:
       '@kestack/monoverse':
         specifier: workspace:*
-        version: link:../../../devtools/monoverse
+        version: link:../../../../devtools/monoverse
       '@tsconfig/node22':
         specifier: 'catalog:'
         version: 22.0.6
@@ -952,7 +1077,7 @@ importers:
     dependencies:
       '@kestack/connect-plugin':
         specifier: workspace:*
-        version: link:../../plugin
+        version: link:../../kit/plugin
       '@kestack/devtools-kabuki':
         specifier: workspace:*
         version: link:../../../../devtools/kabuki
@@ -1031,7 +1156,7 @@ importers:
         version: link:../../../../foundation/toolkits/ai-toolkit
       '@kestack/connect-plugin':
         specifier: workspace:*
-        version: link:../../plugin
+        version: link:../../kit/plugin
       '@kestack/devtools-kabuki':
         specifier: workspace:*
         version: link:../../../../devtools/kabuki
@@ -1107,7 +1232,7 @@ importers:
     dependencies:
       '@kestack/connect-plugin':
         specifier: workspace:*
-        version: link:../../plugin
+        version: link:../../kit/plugin
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../../foundation/kabuki
@@ -1167,37 +1292,6 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
 
-  apps/connect/protocol:
-    dependencies:
-      '@kestack/connect-cloud-contract':
-        specifier: workspace:*
-        version: link:../contracts/cloud
-      '@kestack/connect-host-contract':
-        specifier: workspace:*
-        version: link:../contracts/host
-      '@kestack/connect-plugin-contract':
-        specifier: workspace:*
-        version: link:../contracts/plugin
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-    devDependencies:
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../devtools/monoverse
-      '@tsconfig/node22':
-        specifier: 'catalog:'
-        version: 22.0.6
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.5
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))(vite@8.4.2(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-
   apps/connect/shell:
     dependencies:
       '@capacitor/app':
@@ -1212,6 +1306,9 @@ importers:
       '@capacitor/local-notifications':
         specifier: 'catalog:'
         version: 9.0.0(@capacitor/core@9.1.0)
+      '@kestack/connect-hub':
+        specifier: workspace:*
+        version: link:../hub
       '@kestack/plugin-auth-session':
         specifier: workspace:*
         version: link:../../../platform/shell/plugins/auth-session
@@ -16666,7 +16763,7 @@ snapshots:
       '@testing-library/dom': 10.4.2
       '@testing-library/user-event': 14.6.13(@testing-library/dom@10.4.2)
       '@vitest/browser': 5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))(vitest@5.1.1)
-      vitest: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
+      vitest: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1(vitest@5.1.1))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
     transitivePeerDependencies:
       - bufferutil
       - msw
@@ -21228,7 +21325,7 @@ snapshots:
       oxlint: 1.94.0(vite-plus@1.8.0(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/ui@5.1.1)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))
       tsrs: 7.1.0-beta.tsrs4
       vite: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
+      vitest: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1(vitest@5.1.1))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
     optionalDependencies:
       '@voidzero-dev/vite-plus-darwin-arm64': 1.8.0
       '@voidzero-dev/vite-plus-darwin-x64': 1.8.0
