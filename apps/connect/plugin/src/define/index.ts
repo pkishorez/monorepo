@@ -1,5 +1,4 @@
-export { Action, Plugin } from '../shared/index.js';
-export type { KeyName, Risk } from '@kestack/connect-protocol/agent';
+export { Action, Plugin } from '@kestack/connect-plugin-contract';
 export type {
   ActionFor,
   ActionKind,
@@ -7,7 +6,9 @@ export type {
   AnyDefinition,
   ComputerClient,
   Definition,
+  KeyName,
   PluginTable,
+  Risk,
   StreamAction,
   ToolSummary,
-} from '../shared/index.js';
+} from '@kestack/connect-plugin-contract';

@@ -4,31 +4,24 @@ What Connect's CLI and Cloud say to each other: the Heartbeat, the signed forwar
 
 ## Big picture
 
-Connect is three boxes joined by three lines
-([ADR 0041](../docs/adr/0041-three-boxes-three-lines-always-through-the-worker.md)).
-The CLI ([`@kestack/connect`](../cli/README.md)) and Cloud
-([`@kestack/connect-cloud`](../cloud/README.md)) never import each other.
-Everything both sides of a line must agree on lives here, so each line has
-one copy: the Heartbeat a Computer sends Cloud, the forward Cloud sends a
-Computer, and the built Plugin both of them read.
+This package is being retired
+([ADR 0067](../docs/adr/0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md)).
+Its code now lives in three contracts, and each door here only re-exports
+them, so the CLI, Cloud, the kit and `dev` keep working unchanged until T7 of
+[plan.md](../plan.md) points them at the contracts and deletes this package:
 
-It has six doors. `./heartbeat` is the Heartbeat's RPC contract, its
-frozen schema versions and each Plugin's Status. `./forward` is the Plugin
-door's hosts, its own routes and the Plans it hands a Plugin UI, the signature on every forward, and `mayCall`, the one
-function that decides who may call a Plugin
-([ADR 0043](../docs/adr/0043-access-you-a-plugin-bot.md)). `./package` is
-`plugin.json`, `tables.json`, reading a built Plugin, and a Plugin's source:
-a GitHub address or a local folder
-([ADR 0044](../docs/adr/0044-plugins-are-published-as-github-releases.md)).
-`./hub` is the Hub's calls on Cloud, which the Hub and the CLI share.
-`./frame` is what the Hub and a page it frames say to each other. `./live` is
-the Live line a Computer tells its changes on, and how a page follows it
-([ADR 0058](../docs/adr/0058-a-page-hears-a-computer-on-a-live-line-instead-of-asking.md)).
+- [`@kestack/connect-plugin-contract`](../contracts/plugin/README.md): what a
+  Plugin is, `./package` here, and the names and Statuses every door shares.
+- [`@kestack/connect-cloud-contract`](../contracts/cloud/README.md): `./heartbeat`,
+  `./forward`, `./live`, `./hub`, `./releases` and `./agent`.
+- [`@kestack/connect-host-contract`](../contracts/host/README.md): what `./frame`
+  re-exports of the frame's handshake, Phone line and Local pages.
 
-It imports nothing else of Connect; the kit
-([`@kestack/connect-plugin`](../plugin/README.md)) builds on it and
-re-exports what a Plugin needs. Everything here is additive only: an older
-CLI must still understand it ([AGENTS.md](../AGENTS.md)). The words are in
+`src/legacy/` holds the only code left here: the Plugin door's subdomain
+helpers (`pageHost`, `pageOfHost`, `pageOrigin`, `allowsOrigin`, `DoorSession`,
+`DoorRelease`, `UiUpdate`, the `/connect/…` paths) and the old wide `HostRpc`
+with `Watch` and `Fetch`. ADR 0067 removes them, so no contract carries them.
+New code imports the contracts, never this package. The words are in
 [../CONTEXT.md](../CONTEXT.md).
 
 ## Install

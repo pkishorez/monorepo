@@ -59,8 +59,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@kestack/auth-toolkit": "workspace:*",
-    "@kestack/std-toolkit": "workspace:*",
+    "@kestack/connect-cloud-contract": "workspace:*",
+    "@kestack/connect-host-contract": "workspace:*",
+    "@kestack/connect-plugin-contract": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

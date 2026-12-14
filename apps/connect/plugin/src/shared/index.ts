@@ -1,5 +1,4 @@
-export { Action } from './action.js';
-export { Plugin } from './plugin.js';
+export { Action, Plugin } from '@kestack/connect-plugin-contract';
 export type {
   ActionFor,
   ActionKind,
@@ -8,9 +7,10 @@ export type {
   Fields,
   Input,
   StreamAction,
-} from './action.js';
-export type { ArgsOf, Call, ComputerClient, StreamsOf } from './client.js';
-export type {
+  ArgsOf,
+  Call,
+  ComputerClient,
+  StreamsOf,
   ActionsOf,
   AnyDefinition,
   Definition,
@@ -20,4 +20,4 @@ export type {
   ToolOf,
   ToolsOf,
   ToolSummary,
-} from './plugin.js';
+} from '@kestack/connect-plugin-contract';

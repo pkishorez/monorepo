@@ -1,52 +1,22 @@
-export { contentHash } from './content.js';
-export {
-  contentTypeOf,
-  ICON_FILE,
-  PACKAGE_FILE,
-  PackageFile,
-  PackageFileName,
-  PackageFiles,
-  packageHash,
-  PackageTool,
-  PluginPackage,
-  PluginPackageJson,
-  SERVER_FILE,
-  TABLES_FILE,
-  UI_CSS_FILE,
-  UI_FILE,
-} from './manifest.js';
-export { KeyName, Permissions, Risk, SKILL_FILE } from '../shared/index.js';
+export * from '@kestack/connect-plugin-contract/package';
 export {
   belowMinimum,
   isLocalName,
+  KeyName,
   LOCAL_NAME,
   nameOfSource,
   NotLocalName,
   parseSource,
+  Permissions,
   PluginHash,
   PluginName,
   PluginSource,
   PluginUses,
   Reach,
+  Risk,
   Runner,
   SemVer,
+  SKILL_FILE,
   SourceInvalid,
   sourceText,
-} from '../shared/index.js';
-export {
-  filesOf,
-  loadPackage,
-  PackageInvalid,
-  readPackage,
-  sha256,
-  verify,
-} from './read.js';
-export { readTables, tableBreaks, TablesUnreadable } from './tables.js';
-export {
-  LOCAL_PREFIX,
-  localVersion,
-  releaseAsset,
-  releaseTag,
-  versionOfTag,
-} from './release.js';
-export type { LoadedPackage } from './read.js';
+} from '@kestack/connect-plugin-contract/shared';

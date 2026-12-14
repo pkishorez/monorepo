@@ -3,7 +3,13 @@
   "ignore": ["**/tests/**", "**/*.test.ts"],
   "areas": {
     "src": {
-      "preset": "default"
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/legacy",
+          "reason": "The Plugin-door (subdomain) helpers ADR 0067 retires, kept here only for ./forward and ./frame until T7 deletes this package."
+        }
+      ]
     }
   }
 }
