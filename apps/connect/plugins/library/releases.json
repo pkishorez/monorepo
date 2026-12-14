@@ -58,5 +58,10 @@
     "hash": "ff8b6008c9845afbabf07d4859948de60d503d8cb4d59869f3f7a1dfd5bfe8e3",
     "note": "Runs in a Hub frame over the Host contract, on the split Connect packages",
     "date": "2026-12-14"
+  },
+  {
+    "hash": "27f1f5e5937d191a3a4720c7712e429255802271d583a26f754df1ce3b486231",
+    "note": "Rebuilt on updated @kestack/kabuki core",
+    "date": "2026-12-14"
   }
 ]
