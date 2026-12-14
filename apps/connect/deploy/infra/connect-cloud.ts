@@ -40,7 +40,7 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
         DEPLOYED_AT: new Date().toISOString(),
       },
       assets: {
-        runWorkerFirst: ['/', '/rpc/*', '/auth', '/mcp', '/p/*', '/connect/*'],
+        runWorkerFirst: ['/rpc/*', '/auth', '/mcp', '/p/*', '/connect/*'],
       },
       tag: Output.map(table.snapshot, () => 'connections'),
     };

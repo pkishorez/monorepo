@@ -1,5 +1,4 @@
-import { cloudflare } from '@kestack/kabuki/start/vite';
-import { app } from '@kestack/web-platform/app/vite';
+import { app } from '@kestack/web-platform/app/vite/next';
 import { defineConfig } from 'vite';
 import { hubFiles } from './infra/hub-files.ts';
 import { releases } from './infra/releases.ts';
@@ -14,8 +13,7 @@ export default defineConfig({
   plugins: [
     app({
       name: 'Connect',
-      platform: cloudflare(),
-      app: `${HUB}/src/start`,
+      app: `${HUB}/src/app`,
       pwa: {
         neverCache: ['/rpc', '/auth', '/c/', '/p/', '/computers', '/releases/'],
         precache: { exclude: ['releases/**'] },

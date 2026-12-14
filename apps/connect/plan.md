@@ -244,7 +244,8 @@ contracts/host/src/
 
 ```text
 hub/src/
-├── start.tsx                  # Start.app(...) wiring
+├── app.tsx                    # Start.app(...) wiring
+├── routes.ts, mount.tsx       # Router.define and Router.mount
 ├── real.ts                    # Real services Layer
 ├── fake.ts                    # FakeWorld + root Stories (pnpm dev)
 ├── styles.css
@@ -535,7 +536,7 @@ exact owning Actor or contract seam:
 **Depends on:** T2
 
 1. Create `apps/connect/hub` (`@kestack/connect-hub`, private, `kabuki` preset)
-   per the Hub blueprint (`src/start.tsx`, `real.ts`, `fake.ts`, `client/`,
+   per the Hub blueprint (`src/app.tsx`, `real.ts`, `fake.ts`, `client/`,
    `actor-device/`, `services/`).
 2. Remove `@kestack/connect-app` dependency (no reverse dependency on `shell/`).
 3. Update `services/frames/` and `services/pages/`:
