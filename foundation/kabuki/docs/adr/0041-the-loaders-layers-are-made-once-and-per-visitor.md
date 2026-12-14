@@ -1,5 +1,7 @@
 # The Loaders' Layers are made once and per visitor, and the app is one object
 
+Superseded by [ADR 0058](0058-an-app-is-a-shell-and-static-pages-and-its-routes-are-written-apart-from-its-actors.md): there are no Loaders; Static Data is made at the build from one Layer.
+
 Supersedes [ADR 0032](0032-the-loaders-layers-come-in-three-tiers.md).
 
 What a Loader Requires on the server is two plain Layers: `layer`, made once, the first time a request loads, and kept for every request after; and `visitor`, made for each request that loads a dynamic or client place. Neither is a function of the env: the env is a service, `Start.Env`, read typed with `Start.env<WorkerEnv>()`, which the layer gets from the first request that loads and the visitor from its own. The visitor may also read `Start.Request`, `Start.ResponseHeaders` and what the layer gives. A static place's answer is kept for everyone, so a static Loader may use only the layer: Requiring a visitor service is a type error, and on a page whose places are all static the visitor is never made.
