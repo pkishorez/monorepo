@@ -246,6 +246,16 @@ export interface RoutesApi<C> {
   readonly list: ReadonlyArray<RouteInfo>;
   /** Each level of a Route with Static Data, root first. */
   dataOf(route: RouteOf<C>): ReadonlyArray<DataFile>;
+  /** The paths that are never a place, as `Router.define` was given them: each pattern to the Route it becomes. */
+  readonly redirect: Readonly<
+    Record<
+      string,
+      (
+        routes: Makers<C>,
+        params: Readonly<Record<string, string>>,
+      ) => RouteOf<C>
+    >
+  >;
   /** The root's Metadata alone, as `Router.define` was given it: what the App Shell shows before the app draws. */
   readonly rootMetadata: Metadata;
   /** The Metadata of a Route, merged root to leaf; null is the not-found page. */

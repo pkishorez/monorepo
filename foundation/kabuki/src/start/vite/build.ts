@@ -23,6 +23,8 @@ export interface Site {
 
 const AT_ONCE = 8;
 
+const NOT_FOUND_AT = '/_kabuki/404';
+
 const fileOf = (routesBase: string, url: string) => {
   const rest = url.slice(routesBase.length).replace(/^\//, '');
   return rest === '' ? 'index.html' : rest;
@@ -60,7 +62,7 @@ const sitemapOf = (site: string, pages: ReadonlyArray<PageEntry>) =>
 const BEGIN = '# kabuki start: begin';
 const END = '# kabuki start: end';
 
-const withHeaders = (existing: string | null, base: string) => {
+const withOwn = (existing: string | null, lines: ReadonlyArray<string>) => {
   const text = existing ?? '';
   const begin = text.indexOf(BEGIN);
   const end = text.indexOf(END);
@@ -68,10 +70,15 @@ const withHeaders = (existing: string | null, base: string) => {
     begin < 0 || end < begin
       ? text
       : text.slice(0, begin) + text.slice(end + END.length).replace(/^\n/, '');
+  const head = own.length === 0 || own.endsWith('\n') ? own : `${own}\n`;
+  return `${head}${BEGIN}\n${lines.join('\n')}\n${END}\n`;
+};
+
+const headersOf = (base: string) => {
   const at = (file: string) => `${base}${file.replace(/^\//, '')}`;
   const rule = (paths: ReadonlyArray<string>, value: string) =>
     paths.map((file) => `${at(file)}\n  Cache-Control: ${value}`);
-  const lines = [
+  return [
     ...rule(['/assets/*'], 'public, max-age=31536000, immutable'),
     ...rule(
       ['/sw.js', MANIFEST_URL, '/_shell.html', '/index.html', '/_kabuki/*'],
@@ -79,9 +86,36 @@ const withHeaders = (existing: string | null, base: string) => {
     ),
     ...rule(['/_data/*', '/*.html'], 'public, max-age=0, must-revalidate'),
   ];
-  const head = own.length === 0 || own.endsWith('\n') ? own : `${own}\n`;
-  return `${head}${BEGIN}\n${lines.join('\n')}\n${END}\n`;
 };
+
+const HOLE = '__kabuki_param__';
+
+const redirectsOf = (routes: Renderer['routes']): Array<string> =>
+  Object.entries(routes.redirect).flatMap(([from, to]) => {
+    const names = from
+      .split('/')
+      .filter((part) => part.startsWith(':') || part.startsWith('*'));
+    const holes = Object.fromEntries(
+      names.map((name, at) => [name.slice(1), `${HOLE}${at}`]),
+    );
+    let target: string;
+    try {
+      target = routes.path(to(routes, holes) as never);
+    } catch {
+      return [];
+    }
+    names.forEach((name, at) => {
+      target = target
+        .split(`${HOLE}${at}`)
+        .join(name.startsWith('*') ? ':splat' : name);
+    });
+    if (target.includes(HOLE)) return [];
+    const source = from
+      .split('/')
+      .map((part) => (part.startsWith('*') ? '*' : part))
+      .join('/');
+    return [`${routes.base}${source} ${target} 308`];
+  });
 
 const inBatches = async <A, B>(
   items: ReadonlyArray<A>,
@@ -106,6 +140,10 @@ export const writeSite = async (site: Site): Promise<PagesManifest> => {
   const shell = await renderer.shell();
   await write('_shell.html', shell);
   if (!home || site.cdn) await write('index.html', shell);
+  else {
+    const lost = await renderer.render(`${routesBase}${NOT_FOUND_AT}`);
+    if (lost._tag === 'Page') await write('404.html', lost.html);
+  }
 
   const written = new Set<string>();
   const drawPage = async (page: Listed): Promise<PageEntry> => {
@@ -173,13 +211,15 @@ export const writeSite = async (site: Site): Promise<PagesManifest> => {
         '',
       ].join('\n'),
     );
-  const headers = path.join(outDir, '_headers');
-  await write(
-    '_headers',
-    withHeaders(
-      existsSync(headers) ? await readFile(headers, 'utf8') : null,
-      assets.base,
-    ),
-  );
+  const own = async (file: string, lines: ReadonlyArray<string>) => {
+    const at = path.join(outDir, file);
+    await write(
+      file,
+      withOwn(existsSync(at) ? await readFile(at, 'utf8') : null, lines),
+    );
+  };
+  await own('_headers', headersOf(assets.base));
+  const redirects = redirectsOf(renderer.routes);
+  if (redirects.length > 0) await own('_redirects', redirects);
   return manifest;
 };

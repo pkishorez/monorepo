@@ -202,6 +202,17 @@ describe('vite build', () => {
     expect(headers.match(/^\/sw\.js$/gm)).toHaveLength(1);
   });
 
+  it('writes the not-found page to 404.html and the redirects to _redirects, for a host to answer what has no file', async () => {
+    const { read } = await site;
+    const lost = read('404.html');
+    expect(lost).toContain('<title>Not found</title>');
+    expect(lost).toContain('noindex');
+    expect(lost).not.toContain('<h1>Welcome</h1>');
+    expect(read('_redirects')).toBe(
+      '# kabuki start: begin\n/posts/:slug /blog/:slug 308\n# kabuki start: end\n',
+    );
+  });
+
   it("precaches the Shell and the assets in sw.js, never a page or Static Data, and puts the PWA's Build ID in pages.json", async () => {
     const { read, outDir } = await site;
     const self: {
@@ -236,6 +247,7 @@ describe('vite build for a CDN', () => {
     expect(has('blog/hello.html')).toBe(false);
     expect(has('_data/blog.json')).toBe(false);
     expect(has('sw.js')).toBe(false);
+    expect(has('404.html')).toBe(false);
     const manifest = JSON.parse(read('_kabuki/pages.json'));
     expect(manifest.cdn).toBe(true);
     expect(

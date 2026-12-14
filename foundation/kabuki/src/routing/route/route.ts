@@ -355,6 +355,7 @@ export const define = <const C extends Children, const R = {}>(
       chain(route).flatMap(({ level, url }) =>
         url ? [{ name: level.name, url }] : [],
       ),
+    redirect: options.redirect ?? {},
     rootMetadata: options.metadata ?? {},
     metadata: metadataOf,
   }) as unknown as Routes<C>;

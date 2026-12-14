@@ -14,15 +14,19 @@ export interface SiteOptions extends Address {
   /**
    * How the Worker meets the built files: files first, then the Worker, by default.
    *
-   * `static`: no Worker code, only the files, with `index.html` for any path
-   * that is not one. `worker-first`: the Worker answers every path but
-   * `/assets/*`, as a Worker that draws pages on the CDN needs.
+   * `static`: no Worker code, only the files, with `index.html`, the App
+   * Shell, for any path that is not one: an app whose Home is not drawn at the
+   * build. `pages`: no Worker code, every page drawn at the build, and a path
+   * with no file a 404 with the not-found page, `404.html`.
+   * `worker-first`: the Worker answers every path but `/assets/*`, as a Worker
+   * that draws pages on the CDN needs.
    */
-  readonly assets?: 'static' | 'worker-first';
+  readonly assets?: 'static' | 'pages' | 'worker-first';
 }
 
 const ASSETS = {
   static: { notFoundHandling: 'single-page-application' },
+  pages: { notFoundHandling: '404-page' },
   'worker-first': { runWorkerFirst: ['/*', '!/assets/*'] },
 } as const;
 
@@ -56,7 +60,9 @@ export const Site = <
         dev: at.dev ? { port: portlessPort(), strictPort: true } : undefined,
         domain: at.domain(),
         ...own,
-        ...(options.assets === 'static' ? { main: undefined } : {}),
+        ...(options.assets === 'static' || options.assets === 'pages'
+          ? { main: undefined }
+          : {}),
         ...(assets
           ? { assets: { ...assets, ...(own?.assets as object | undefined) } }
           : {}),

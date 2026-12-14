@@ -151,7 +151,8 @@ the browser draws the page. A GET of `/_data/*.json`, with a
 
 1. **Renderer**: an SSR build of the app and the statics, loaded in Node.
 2. **Shell**: `dist/_shell.html`, and `dist/index.html` unless `/` is
-   drawn.
+   drawn. When `/` is drawn, `dist/404.html` is the not-found page, drawn
+   as `notFound` says.
 3. **Pages**: every Static page, eight at a time: `dist/<path>.html`
    (`/` is `index.html`) and each `dist/_data/….json`. A page that fails
    fails the build.
@@ -161,7 +162,11 @@ the browser draws the page. A GET of `/_data/*.json`, with a
 5. **PWA**, last, with `pwa`: the manifest, `sw.js`, and the build's version.
 6. **Headers**: `dist/_headers`: `assets/*` for a year, immutable; `sw.js`,
    the manifest, `_shell.html`, `index.html` and `_kabuki/*` `no-cache`;
-   `_data/*` and every `.html` `max-age=0, must-revalidate`.
+   `_data/*` and every `.html` `max-age=0, must-revalidate`. And
+   `dist/_redirects`: each of `Router.define`'s `redirect`, a 308 in
+   Cloudflare's syntax, `/posts/:slug /blog/:slug 308`. One whose target
+   can't be written with placeholders is left to the app. What
+   `public/_headers` or `public/_redirects` already says is kept.
 
 ```
 dist/
@@ -190,9 +195,12 @@ Worker registers once the app has drawn.
 ## Hosting
 
 `dist` is files. A host needs to answer `/blog/hello` with
-`blog/hello.html`, and a path with no file with `_shell.html` or
-`index.html`. On the Web Platform, `Site({ assets: 'static' })` deploys
-`dist` to Cloudflare with no Worker code. An app with an API Worker serves
+`blog/hello.html`. A path with no file is answered with the App Shell,
+`index.html`, when `/` is not drawn: the app draws it in the browser. When
+`/` is drawn, `index.html` is Home, so a path with no file is a 404 with
+`404.html`. On the Web Platform, `Site({ assets: 'static' })` deploys `dist`
+to Cloudflare with no Worker code, the Shell for any other path;
+`Site({ assets: 'pages' })` the same, with `404.html` for any other path. An app with an API Worker serves
 it, and hands every other request to `env.ASSETS.fetch(request)`.
 
 ### The CDN Worker
