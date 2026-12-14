@@ -215,6 +215,11 @@ in the Pages manifest but writes none. The Worker:
   and in every one when `CF_ZONE_ID` and `CF_PURGE_TOKEN` are set; `warm`
   draws them again.
 
+A page holds the Static Data of every level on its way, so purging `/blog`
+forgets `/blog` and `/_data/blog.json` but not `/blog/hello`, whose page
+still has the old `/blog` data in it. When data a layout shares changes,
+list every page under it in `paths`.
+
 It runs first for every path but `/assets/*`:
 `Site({ assets: 'worker-first' })`.
 
