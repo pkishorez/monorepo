@@ -25,6 +25,7 @@ export type {
   OperationsAsked,
   OperationWritten,
   ProvidedOf,
+  ProvidesOf,
   Reads,
   Refused,
   Requires,

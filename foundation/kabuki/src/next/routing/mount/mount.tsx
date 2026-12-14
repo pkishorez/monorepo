@@ -9,6 +9,7 @@ import type {
   AnyActor,
   LiveInstance,
   Needs,
+  ProvidesOf,
   Types,
 } from '../../../core/index.ts';
 import { View } from '../../../react/index.ts';
@@ -180,10 +181,12 @@ export type ChildrenIn<R> = R extends { readonly '~children'?: infer C }
   ? NonNullable<C>
   : never;
 
-type ViewsIn<T> = T extends object
-  ? | ActorIn<T>
+type NeedsIn<T, Above> = T extends object
+  ? | Exclude<Needs<ActorIn<T>>, Above>
     | (T extends { readonly routes: infer R }
-        ? { [K in keyof R]: ViewsIn<R[K]> }[keyof R]
+        ? {
+            [K in keyof R]: NeedsIn<R[K], Above | ProvidesOf<ActorIn<T>>>;
+          }[keyof R]
         : never)
   : never;
 
@@ -490,7 +493,7 @@ export const mount = <
 >(
   routes: R,
   tree: T & StrictRoot<ChildrenIn<R>, T>,
-): Routed<R, Exclude<Needs<ViewsIn<T>>, Navigation>> => {
+): Routed<R, Exclude<NeedsIn<T, never>, Navigation>> => {
   const root = build(routes, tree as unknown as AnyNode);
   const NotFound = (tree as unknown as AnyNode).notFound ?? DefaultNotFound;
   const reader = readerOf(routes);

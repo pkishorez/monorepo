@@ -13,7 +13,6 @@ import type {
 } from '../api/index.ts';
 import type { Loading } from '../load.ts';
 import { routes } from '../routes.ts';
-import type { Reloads, Toasts } from '../toasts.ts';
 
 export const ada: Account = {
   id: 'ada',
@@ -255,7 +254,7 @@ export const harness = (server: Server) => {
   const open = (path = '/') =>
     Runtime.scoped(App.actor, {
       input: App.startAt(path),
-      layer: api as Layer.Layer<Api | Toasts | Reloads>,
+      layer: api,
     });
 
   return {

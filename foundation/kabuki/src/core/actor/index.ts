@@ -14,6 +14,7 @@ export type {
   Defined,
   DefinedOf,
   OperationWritten,
+  ProvidesOf,
   Refused,
   Types,
 } from './actor.ts';

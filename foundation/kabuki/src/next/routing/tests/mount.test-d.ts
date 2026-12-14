@@ -1,9 +1,10 @@
-import { Schema } from 'effect';
+import { Context, Layer, Schema } from 'effect';
 import { expectTypeOf } from 'vitest';
 import { Actor } from '../../../core/index.ts';
 import { View } from '../../../react/index.ts';
 import { Router } from '../public.ts';
 import type { Navigation } from '../public.ts';
+import type { Needs } from '../../../core/index.ts';
 import type { RouterInput } from '../types.ts';
 import {
   FilesView,
@@ -223,3 +224,75 @@ expectTypeOf<Parameters<typeof App.preload>[0]>().toEqualTypeOf<
 View.app(App);
 expectTypeOf(Router.push(routes.Home())).toHaveProperty('name');
 expectTypeOf<Navigation>().not.toBeNever();
+
+class Session extends Context.Service<Session, { readonly user: string }>()(
+  'Session',
+) {}
+class Clock extends Context.Service<Clock, { readonly now: number }>()(
+  'Clock',
+) {}
+
+const UsesSession = Actor.define('UsesSession', {
+  requires: [Session, Clock],
+}).build({});
+const UsesSessionView = View.make(UsesSession, () => null);
+const GivesSession = Actor.define('GivesSession', {}).build({
+  provides: {
+    capabilities: [Session],
+    layer: () => Layer.succeed(Session, { user: 'ada' }),
+  },
+});
+const GivesSessionView = View.make(GivesSession, () => null);
+const GivesProject = Actor.define('GivesProject', {
+  props: { id: Schema.Number },
+}).build({
+  provides: {
+    capabilities: [Session],
+    layer: () => Layer.succeed(Session, { user: 'ada' }),
+  },
+});
+const GivesProjectView = View.make(GivesProject, () => null);
+const NeedsSessionTask = Actor.define('NeedsSessionTask', {
+  props: { task: Schema.String },
+  requires: [Session],
+}).build({});
+const NeedsSessionTaskView = View.make(NeedsSessionTask, () => null);
+
+const everyRoute = (home: typeof UsesSessionView | typeof HomeView) =>
+  ({
+    Home: { view: home },
+    Projects: projects,
+    Blog: blog,
+    Settings: settings,
+  }) as const;
+
+const ByTheRoot = Router.mount(routes, {
+  view: GivesSessionView,
+  routes: everyRoute(UsesSessionView),
+});
+expectTypeOf<Needs<typeof ByTheRoot.actor>>().toEqualTypeOf<Clock>();
+
+const Unprovided = Router.mount(routes, {
+  routes: everyRoute(UsesSessionView),
+});
+expectTypeOf<Needs<typeof Unprovided.actor>>().toEqualTypeOf<Session | Clock>();
+
+const ByAParent = Router.mount(routes, {
+  routes: {
+    Home: { view: HomeView },
+    Projects: {
+      view: GivesProjectView,
+      props: ({ params }) => ({ id: params.id }),
+      routes: {
+        Task: {
+          view: NeedsSessionTaskView,
+          props: ({ params }) => ({ task: params.task }),
+        },
+        Files: { view: FilesView, props: () => ({ sort: 'name' }) },
+      },
+    },
+    Blog: blog,
+    Settings: settings,
+  },
+});
+expectTypeOf<Needs<typeof ByAParent.actor>>().toBeNever();
