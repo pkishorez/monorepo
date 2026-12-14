@@ -16,7 +16,7 @@ The site's words are in [CONTEXT.md](./CONTEXT.md). How the app is built, part
 by part, is in [docs/story.md](./docs/story.md), and how the particle field
 works is in [docs/field.md](./docs/field.md).
 
-The table of contents is TypeScript, in `src/pages/shared/content`: the
+The table of contents is TypeScript, in `src/content`: the
 packages, and each one's sections and pages. Only written pages are in it. A page's slug
 is its URL and is checked by the router, so a URL not in the table of
 contents is a 404. A page's words are MDX, in its package's `articles` folder
@@ -43,17 +43,17 @@ infrastructure is declared with Alchemy in `alchemy.run.ts` and `src/infra`.
 ```
 mdx/            the build step every page's MDX goes through
 src/
-  pages/        the page definitions; routes.ts reads them into the router
-    shared/content/   the packages, each one's table of contents, and each page's Metadata
-  client/       the Views: drawn by the server, then run by the browser
-    app.tsx       the root page's View, in the layout and the Web Platform's Document
+  routes.ts     every URL of the site, its Metadata and its redirects
+  app.tsx       the Routes joined to their Views, in the layout and the Web Platform's Document
+  static.server.ts  every doc and example path, so the build draws each page
+  content/      the packages, each one's table of contents, and each page's Metadata
+  client/       the Views: drawn at the build, then run by the browser
     views/
       home/         the home page
       kabuki/       a package: its landing/, its articles/ and its demos/
       std-toolkit/  the same, and so are web-platform/ and dune/
       field/        the particle field behind the home and landing pages, and the Stops its stories are told in
       shared/       the header, sidebar, theme, how MDX is drawn; examples/ holds Picture, Live, Run and Files
-  server/       every page there is, so a build draws them all
   infra/        the Worker and its domain, declared with Alchemy
 docs/           the app's story, how the field works, and how to write a page
 ```

@@ -1,4 +1,4 @@
-import { MONOREPO } from '../../../pages/index.ts';
+import { MONOREPO } from '../../../content/index.ts';
 export function GithubLink({ href = MONOREPO }: { readonly href?: string }) {
   return (
     <a

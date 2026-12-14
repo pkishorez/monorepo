@@ -1,7 +1,3 @@
-import { Page } from '@kestack/kabuki/routing';
-import { Schema } from 'effect';
-import { about } from '../shared/content/index.ts';
-
 export const EXAMPLES = {
   inbox: [
     'Clear an inbox',
@@ -31,18 +27,7 @@ export const EXAMPLES = {
 
 export type ExampleName = keyof typeof EXAMPLES;
 
-export const Example = Page.define({
-  path: '/examples/:example',
-  params: {
-    example: Schema.Literals(
-      Object.keys(EXAMPLES) as [ExampleName, ...ExampleName[]],
-    ),
-  },
-  metadata: ({ example }) =>
-    about(
-      '/web-platform/examples/' + example,
-      EXAMPLES[example][0],
-      EXAMPLES[example][1],
-    ),
-});
-export const ExampleLive = Example.build();
+export const EXAMPLE_NAMES = Object.keys(EXAMPLES) as [
+  ExampleName,
+  ...ExampleName[],
+];

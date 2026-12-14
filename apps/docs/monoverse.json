@@ -6,8 +6,12 @@
       "preset": "default",
       "doors": [
         {
-          "path": "src/pages",
-          "reason": "The server lists every page to draw and the views draw them, so both start from the pages and the list of articles."
+          "path": "src/content",
+          "reason": "The routes, the static build and the views all start from the list of articles and packages."
+        },
+        {
+          "path": "src/routes.ts",
+          "reason": "Every view links to a place on the site, and the URL tree is the one list of those places."
         },
         {
           "path": "src/client/views/field",

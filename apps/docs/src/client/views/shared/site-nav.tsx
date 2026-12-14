@@ -1,4 +1,4 @@
-import { Router, useRouter } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/next/routing';
 import {
   SidebarClose,
   SidebarGroup,
@@ -9,14 +9,14 @@ import {
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { XIcon } from 'lucide-react';
-import { router, shelved } from '../../../pages/index.ts';
-import type { Route } from '../../../pages/index.ts';
+import { shelved } from '../../../content/index.ts';
+import { routes } from '../../../routes.ts';
 import { PackageMark } from './brand.tsx';
 import { packageAt, packageRoute } from './package-link.tsx';
 import { Sidebar } from './sidebar.tsx';
 
 export function SiteNav() {
-  const { route } = useRouter<Route>();
+  const { route } = Router.useRouter<typeof routes>();
   const here = packageAt(route);
   return (
     <div className="max-lg:contents lg:sticky lg:top-14 lg:z-10 lg:h-[calc(100dvh-3.5rem)]">
@@ -53,7 +53,7 @@ function Stack() {
   return (
     <nav aria-label="ke stack" className="space-y-7 pt-4 lg:pt-8">
       <SidebarSection title="ke stack">
-        <SidebarLink current render={<Router.Link to={router.Home()} />}>
+        <SidebarLink current render={<Router.Link to={routes.Home()} />}>
           Home
         </SidebarLink>
       </SidebarSection>

@@ -1,7 +1,8 @@
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/next/routing';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { ArrowRightIcon } from 'lucide-react';
-import { packageOf, router } from '../../../../pages/index.ts';
+import { packageOf } from '../../../../content/index.ts';
+import { routes } from '../../../../routes.ts';
 import { column } from '../../shared/index.ts';
 import { shapeAt } from '../../field/index.ts';
 import { Hero } from './hero/hero.tsx';
@@ -31,7 +32,7 @@ export function Opening() {
           <div className="flex flex-wrap gap-3 pt-2">
             <Button
               render={
-                <Router.Link to={router.WebPlatform.Doc({ slug: 'tokens' })} />
+                <Router.Link to={routes.WebPlatform.Doc({ slug: 'tokens' })} />
               }
             >
               See the tokens
@@ -40,7 +41,7 @@ export function Opening() {
             <Button
               variant="ghost"
               render={
-                <Router.Link to={router.WebPlatform.Doc({ slug: 'button' })} />
+                <Router.Link to={routes.WebPlatform.Doc({ slug: 'button' })} />
               }
             >
               Browse components

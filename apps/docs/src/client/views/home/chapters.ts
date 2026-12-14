@@ -1,4 +1,4 @@
-import type { Package } from '../../../pages/index.ts';
+import type { Package } from '../../../content/index.ts';
 import type { ShapeName } from '../field/index.ts';
 
 export type Chapter = {

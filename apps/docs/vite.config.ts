@@ -1,8 +1,7 @@
 import { basename } from 'node:path';
 import mdx from '@mdx-js/rollup';
-import { cloudflare } from '@kestack/kabuki/start/vite';
 import rehypeShiki from '@shikijs/rehype';
-import { app } from '@kestack/web-platform/app/vite';
+import { app } from '@kestack/web-platform/app/vite/next';
 import { defineConfig } from 'vite';
 import remarkGfm from 'remark-gfm';
 import { remarkDocs } from './mdx/remark-docs.ts';
@@ -39,9 +38,8 @@ export default defineConfig({
     },
     app({
       name: 'ke stack',
-      platform: cloudflare(),
-      app: 'src/client/app',
-      loaders: 'src/server/loaders.server',
+      site: 'https://docs.kishore.app',
+      pwa: { preset: 'content' },
       react: { include: /\.(mdx|tsx|ts)$/ },
     }),
   ],

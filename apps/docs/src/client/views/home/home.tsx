@@ -1,5 +1,5 @@
+import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { HomeLive } from '../../../pages/index.ts';
 import { CHAPTERS } from './chapters.ts';
 import { Chapter } from './chapter.tsx';
 import { Field } from '../field/index.ts';
@@ -23,4 +23,6 @@ function Home() {
   );
 }
 
-export const HomeView = View.make(HomeLive, () => <Home />);
+const HomeActor = Actor.define('Home', {}).build({});
+
+export const HomeView = View.make(HomeActor, () => <Home />);

@@ -1,7 +1,7 @@
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/next/routing';
 import { ArrowRightIcon } from 'lucide-react';
-import { packageOf } from '../../../pages/index.ts';
-import type { Package } from '../../../pages/index.ts';
+import { packageOf } from '../../../content/index.ts';
+import type { Package } from '../../../content/index.ts';
 import { docRoute } from './package-link.tsx';
 import { focus } from './styles.ts';
 

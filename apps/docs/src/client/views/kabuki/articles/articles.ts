@@ -1,4 +1,4 @@
-import type { KabukiSlug as Slug } from '../../../../pages/index.ts';
+import type { KabukiSlug as Slug } from '../../../../content/index.ts';
 import { page } from '../../shared/index.ts';
 import type { Page } from '../../shared/index.ts';
 import introduction, {

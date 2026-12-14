@@ -1,16 +1,14 @@
-import { useRouter } from '@kestack/kabuki/routing';
-import { router } from '../../../pages/index.ts';
-import type { Route } from '../../../pages/index.ts';
+import { Router } from '@kestack/kabuki/next/routing';
 
 export function Progress() {
-  const { pending } = useRouter<Route>();
+  const { navigating } = Router.useRouter();
   return (
     <div
       data-testid="pending"
-      data-pending={pending ? router.path(pending.to) : undefined}
+      data-pending={navigating || undefined}
       aria-hidden
       className={`fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-primary transition-[transform,opacity] ${
-        pending
+        navigating
           ? 'scale-x-75 opacity-100 duration-[2s] ease-out'
           : 'scale-x-100 opacity-0 duration-200'
       }`}

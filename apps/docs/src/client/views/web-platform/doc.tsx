@@ -1,9 +1,18 @@
+import { Schema } from 'effect';
+import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { WebPlatformDocLive } from '../../../pages/index.ts';
+import { WEB_PLATFORM_CONTENTS } from '../../../content/index.ts';
 import { DocsPage } from '../shared/index.ts';
 import { WEB_PLATFORM } from './articles/index.ts';
 
-export const DocView = View.make(WebPlatformDocLive, ({ props }) => {
-  const { slug } = props.params;
-  return <DocsPage id="web-platform" slug={slug} page={WEB_PLATFORM[slug]} />;
-});
+const WebPlatformDoc = Actor.define('WebPlatformDoc', {
+  props: { slug: Schema.Literals(WEB_PLATFORM_CONTENTS.slugs) },
+}).build({});
+
+export const DocView = View.make(WebPlatformDoc, ({ props }) => (
+  <DocsPage
+    id="web-platform"
+    slug={props.slug}
+    page={WEB_PLATFORM[props.slug]}
+  />
+));

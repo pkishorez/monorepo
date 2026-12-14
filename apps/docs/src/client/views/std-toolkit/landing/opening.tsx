@@ -1,7 +1,8 @@
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/next/routing';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { ArrowRightIcon } from 'lucide-react';
-import { packageOf, router } from '../../../../pages/index.ts';
+import { packageOf } from '../../../../content/index.ts';
+import { routes } from '../../../../routes.ts';
 import { column } from '../../shared/index.ts';
 import { shapeAt } from '../../field/index.ts';
 import { Databases } from './databases.tsx';
@@ -37,7 +38,7 @@ export function Opening() {
             <Button
               render={
                 <Router.Link
-                  to={router.StdToolkit.Doc({ slug: 'quick-start' })}
+                  to={routes.StdToolkit.Doc({ slug: 'quick-start' })}
                 />
               }
             >
@@ -48,7 +49,7 @@ export function Opening() {
               variant="ghost"
               render={
                 <Router.Link
-                  to={router.StdToolkit.Doc({ slug: 'introduction' })}
+                  to={routes.StdToolkit.Doc({ slug: 'introduction' })}
                 />
               }
             >

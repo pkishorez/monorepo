@@ -1,6 +1,7 @@
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/next/routing';
 import { ArrowRightIcon } from 'lucide-react';
-import { packageOf, router } from '../../../../pages/index.ts';
+import { packageOf } from '../../../../content/index.ts';
+import { routes } from '../../../../routes.ts';
 import { docRoute } from '../../shared/index.ts';
 import { Lit } from './lit.tsx';
 import { BUTTON, COLUMN, EYEBROW, FOCUS } from './styles.ts';
@@ -49,14 +50,14 @@ export function Ending() {
         </ol>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Router.Link
-            to={router.Dune.Doc({ slug: 'quick-start' })}
+            to={routes.Dune.Doc({ slug: 'quick-start' })}
             className={BUTTON.solid}
           >
             Quick start
             <ArrowRightIcon className="size-4" strokeWidth={2.25} />
           </Router.Link>
           <Router.Link
-            to={router.Dune.Doc({ slug: 'introduction' })}
+            to={routes.Dune.Doc({ slug: 'introduction' })}
             className={BUTTON.ghost}
           >
             Read the introduction
@@ -65,7 +66,7 @@ export function Ending() {
         <p className="mt-16 font-mono text-xs text-(--dn-text-3)">
           Part of{' '}
           <Router.Link
-            to={router.Home()}
+            to={routes.Home()}
             className="-my-3 inline-flex min-h-11 items-center text-(--dn-text) underline decoration-(--dn-line) underline-offset-4 transition-colors duration-150 hover:decoration-(--dn-text-3)"
           >
             ke stack

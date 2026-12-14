@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mark } from '@kestack/brand/react';
-import { Router, useRouter } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/next/routing';
 import {
   TabBar,
   TabBarGroup,
   TabBarItem,
 } from '@kestack/web-platform/ui/blocks/tab-bar';
-import { PACKAGES, router } from '../../../pages/index.ts';
-import type { Route } from '../../../pages/index.ts';
+import { PACKAGES } from '../../../content/index.ts';
+import { routes } from '../../../routes.ts';
 import { PackageMark } from './brand.tsx';
 import { packageAt, packageRoute } from './package-link.tsx';
 
@@ -75,7 +75,7 @@ function useEdges(ref: React.RefObject<HTMLElement | null>) {
 const FADE_PX = 20;
 
 export function PackageTabs() {
-  const { route } = useRouter<Route>();
+  const { route } = Router.useRouter<typeof routes>();
   const here = packageAt(route);
   const bar = useRef<HTMLElement>(null);
   const row = useRef<HTMLDivElement>(null);
@@ -93,7 +93,7 @@ export function PackageTabs() {
           <TabBarItem
             aria-label="ke stack"
             current={here === undefined}
-            render={<Router.Link to={router.Home()} />}
+            render={<Router.Link to={routes.Home()} />}
             className="in-data-single:w-16"
           >
             <Mark id="stack" bare />

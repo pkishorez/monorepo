@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import type { MDXProps } from 'mdx/types';
-import { packageOf } from '../../../pages/index.ts';
-import type { Package } from '../../../pages/index.ts';
+import { packageOf } from '../../../content/index.ts';
+import type { Package } from '../../../content/index.ts';
 import { Pager } from './pager.tsx';
 import { prose } from './prose.tsx';
 import { column, label } from './styles.ts';

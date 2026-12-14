@@ -23,7 +23,7 @@ ke stack                    the home page: one line, then a chapter per package
 ```
 
 - **Package.** A package of the stack with docs to read: kabuki and
-  std-toolkit. It is listed in `src/pages/shared/content/packages.ts` with one
+  std-toolkit. It is listed in `src/content/packages.ts` with one
   word for what it is (`kind`), a one-sentence `pitch` and its table of
   contents. It gets a chapter on the home page, a landing page and a
   sidebar; the sidebar, search, pager and page view are shared, and read
@@ -54,7 +54,7 @@ The table of contents is TypeScript; the words are MDX. kabuki's is shown;
 std-toolkit's is the same under `std-toolkit`.
 
 ```
-src/pages/shared/content/kabuki.ts     the table of contents: sections, pages, titles, summaries
+src/content/kabuki.ts     the table of contents: sections, pages, titles, summaries
 src/client/views/
   kabuki/articles/
     articles.ts                        every written page, by slug
@@ -85,7 +85,7 @@ src/client/views/
 ## Adding a page
 
 1. Add it to its section and group in the package's table,
-   `src/pages/shared/content/<package>.ts`: `slug`, `title`, `summary`.
+   `src/content/<package>.ts`: `slug`, `title`, `summary`.
 2. Make its folder,
    `src/client/views/<package>/articles/<section>/<slug>/`, with `<slug>.mdx`.
 3. Register it in `src/client/views/<package>/articles/articles.ts`.

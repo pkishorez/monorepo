@@ -1,10 +1,10 @@
+import { Actor } from '@kestack/kabuki';
+import { Router } from '@kestack/kabuki/next/routing';
 import { View } from '@kestack/kabuki/react';
-import { DuneLive } from '../../../pages/index.ts';
-import { DocView } from './doc.tsx';
 import { Landing } from './landing/index.ts';
 
-export const DuneView = View.make(DuneLive, (self) => {
-  const { Doc: doc } = self.children;
-  if (!doc) return <Landing />;
-  return <DocView instance={doc} />;
-});
+const Dune = Actor.define('Dune', {}).build({});
+
+export const DuneView = View.make(Dune, () => (
+  <Router.Outlet fallback={<Landing />} />
+));

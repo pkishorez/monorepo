@@ -1,6 +1,6 @@
-import { Router } from '@kestack/kabuki/routing';
-import { packageOf } from '../../../pages/index.ts';
-import type { Package } from '../../../pages/index.ts';
+import { Router } from '@kestack/kabuki/next/routing';
+import { packageOf } from '../../../content/index.ts';
+import type { Package } from '../../../content/index.ts';
 import { docRoute } from './package-link.tsx';
 
 export function Pager({
