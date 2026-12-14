@@ -122,7 +122,7 @@ export const register = (blocker: Registered): (() => void) => {
   registered.add(blocker);
   return () => {
     registered.delete(blocker);
-    if (holding?.by === blocker) holding = null;
+    if (holding?.by === blocker) holding.drop();
   };
 };
 
@@ -143,7 +143,13 @@ export const hold = (
     if (holding?.by === by) holding = null;
     by.show(IDLE);
   };
-  holding = { by, drop: settle };
+  holding = {
+    by,
+    drop: () => {
+      settle();
+      drop();
+    },
+  };
   by.show({
     state: 'blocked',
     to,

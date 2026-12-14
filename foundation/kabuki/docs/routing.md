@@ -210,7 +210,9 @@ It preloads on `intent` (50 ms of hover, focus or touch, the default),
 
 `Router.useBlocker(when)` stops a move until the user says: a push or
 replace is held; a Back or Forward is undone and held; `proceed()` makes
-it, `reset()` drops it. While one is on, leaving the page asks too.
+it, `reset()` drops it. A move held is dropped too when another is held
+or its blocker unmounts, so a `Navigation.push` waiting on it ends. While
+one is on, leaving the page asks too.
 
 ### The Router
 

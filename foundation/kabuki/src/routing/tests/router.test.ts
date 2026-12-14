@@ -1,10 +1,11 @@
-import { Layer } from 'effect';
+import { Effect, Layer } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Runtime, Snapshot } from '../../core/index.ts';
 import type { Runtime as RuntimeOf } from '../../core/index.ts';
 import { Adapter, Router } from '../public.ts';
 import { memoryAdapter, register } from '../router/index.ts';
 import type { Blocker } from '../router/index.ts';
+import { attempted } from '../router/navigation.ts';
 import { App, appOf, fakeData, kid, model, routes, until } from './fixture.tsx';
 
 const made: Array<RuntimeOf<any>> = [];
@@ -252,6 +253,18 @@ describe('the Router', () => {
     } finally {
       stop();
     }
+  });
+
+  it('gives up a held move when another move or the blocker going drops it', async () => {
+    let shown = { state: 'idle' } as Blocker;
+    const stop = register({ when: () => true, show: (b) => (shown = b) });
+    const first = Effect.runPromise(attempted({ url: '/a', kind: 'push' }));
+    const second = Effect.runPromise(attempted({ url: '/b', kind: 'push' }));
+    expect(await first).toBe(false);
+    expect(shown.state === 'blocked' && shown.to.url).toBe('/b');
+    stop();
+    expect(await second).toBe(false);
+    expect(shown.state).toBe('idle');
   });
 
   it('undoes a Back a blocker stops, and makes it once it proceeds', async () => {
