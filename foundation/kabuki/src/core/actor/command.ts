@@ -1,5 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { RUN } from './definition/index.ts';
+import { structOf } from './schemas.ts';
+import type { Codec, StructOf, StructWritten } from './schemas.ts';
 
 /**
  * An errand an Update asks for, as `Command.make` makes it: its name and args,
@@ -13,8 +15,6 @@ export interface Command<Out, Ids = never> {
   readonly args: unknown;
   readonly [RUN]: Effect.Effect<Out, never, Ids>;
 }
-
-type Codec<T> = Schema.Codec<T, unknown, never, never>;
 
 const checkerOf = (name: string, schema: Codec<unknown> | undefined) => {
   if (!schema) return () => {};
@@ -31,13 +31,13 @@ const checkerOf = (name: string, schema: Codec<unknown> | undefined) => {
 };
 
 const make: {
-  <Args, Out, Ids = never>(
+  <const W extends StructWritten, Out, Ids = never>(
     name: string,
     options: {
-      readonly args: Codec<Args>;
-      readonly run: (args: Args) => Effect.Effect<Out, never, Ids>;
+      readonly args: W;
+      readonly run: (args: StructOf<W>) => Effect.Effect<Out, never, Ids>;
     },
-  ): (args: Args) => Command<Out, Ids>;
+  ): (args: StructOf<W>) => Command<Out, Ids>;
   <Out, Ids = never>(
     name: string,
     options: {
@@ -48,11 +48,11 @@ const make: {
 } = (
   name: string,
   options: {
-    readonly args?: Codec<unknown>;
+    readonly args?: StructWritten;
     readonly run: (args?: unknown) => Effect.Effect<unknown, never, unknown>;
   },
 ) => {
-  const check = checkerOf(name, options.args);
+  const check = checkerOf(name, structOf(options.args));
   return (args?: unknown) =>
     Object.defineProperty({ name, args }, RUN, {
       value: Effect.suspend(() => {

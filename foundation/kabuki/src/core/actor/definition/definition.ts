@@ -123,6 +123,8 @@ export interface OperationDefinition {
   readonly run: Function;
   /** Whether it answers with a stream of values, not one. */
   readonly stream: boolean;
+  /** Whether omitted `args` default to `{}` because `args` is a struct Schema. */
+  readonly objectArgs: boolean;
   /** Throw unless the args, the answer or a value of its stream, or the failure, match what `define` declares. */
   readonly check: {
     readonly args: Check;

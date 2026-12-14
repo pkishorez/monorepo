@@ -1,4 +1,4 @@
-import type { AnyActor, Types } from '../actor/index.ts';
+import type { ActorType, AnyActor, Types } from '../actor/index.ts';
 import type { Address } from './instance/address/index.ts';
 import {
   changesOf,
@@ -23,15 +23,35 @@ import type { SavedSnapshot } from './saved.ts';
 /** The whole app as one value: every Instance, and the app's Time. */
 export type Snapshot<A = AnyActor> = Of<A>;
 
+type VoidActor = ActorType<
+  string,
+  void,
+  any,
+  any,
+  any,
+  any,
+  any,
+  any,
+  any,
+  any,
+  any
+>;
+
 /**
  * The app right after init, from the root's Input.
  *
  * The same value each time it is asked with the same Input.
  */
-const init = <A extends AnyActor>(
-  actor: A,
-  input?: Types<A>['input'],
-): Snapshot<A> => initial(actor.definition, input) as Snapshot<A>;
+const init: {
+  <A extends VoidActor>(actor: A, input?: Types<A>['input']): Snapshot<A>;
+  <A extends AnyActor>(
+    actor: A,
+    ...args: undefined extends Types<A>['input']
+      ? [input?: Types<A>['input']]
+      : [input: Types<A>['input']]
+  ): Snapshot<A>;
+} = <A extends AnyActor>(actor: A, input?: Types<A>['input']): Snapshot<A> =>
+  initial(actor.definition, input) as Snapshot<A>;
 
 /**
  * The Snapshot right after one more entry, and what came of it: `handled` by a

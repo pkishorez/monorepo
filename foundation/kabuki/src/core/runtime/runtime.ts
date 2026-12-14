@@ -46,23 +46,56 @@ export type MessageOf<A> = [Types<A>] extends [never]
   ? Tagged & { readonly [field: string]: unknown }
   : Types<A>['message'];
 
-export interface RuntimeSettings<A = AnyActor> {
-  /** The Snapshot to run: the app carries on from it. */
+type InputOf<A> = Types<A>['input'];
+
+type NeedsInput<A> = 0 extends 1 & InputOf<A>
+  ? false
+  : [InputOf<A>] extends [void]
+    ? false
+    : undefined extends InputOf<A>
+      ? false
+      : true;
+
+interface RuntimeSettings<A = AnyActor> {
   readonly snapshot?: Snapshot<A>;
-  /** The root's Input, for init: read only when no Snapshot is given. */
-  readonly input?: unknown;
-  /** Whether it runs from the moment it is made, as by default. */
+  readonly input?: InputOf<A>;
   readonly running?: boolean;
 }
 
+type Starting<A> =
+  NeedsInput<A> extends true
+    ? | {
+          /** The Snapshot to run: the app carries on from it. */
+          readonly snapshot: Snapshot<A>;
+          /** The root's Input, for init: read only when no Snapshot is given. */
+          readonly input?: InputOf<A>;
+        }
+      | {
+          /** The Snapshot to run: the app carries on from it. */
+          readonly snapshot?: undefined;
+          /** The root's Input, for init: read only when no Snapshot is given. */
+          readonly input: InputOf<A>;
+        }
+    : {
+        /** The Snapshot to run: the app carries on from it. */
+        readonly snapshot?: Snapshot<A>;
+        /** The root's Input, for init: read only when no Snapshot is given. */
+        readonly input?: InputOf<A>;
+      };
+
 /** How a Runtime of `A` is made: with the app's Layer, which must cover every Capability the tree still needs. */
-export type RuntimeOptions<A> = RuntimeSettings<A> &
+export type RuntimeOptions<A> = {
+  /** Whether it runs from the moment it is made, as by default. */
+  readonly running?: boolean;
+} & Starting<A> &
   ([Needs<A>] extends [never]
     ? { readonly layer?: Layer.Layer<never> }
     : { readonly layer: Layer.Layer<Needs<A>> });
 
 export type OptionsFor<A> = [Needs<A>] extends [never]
-  ? [options?: RuntimeOptions<A>]
+  ? NeedsInput<A> extends true
+    ? [options: RuntimeOptions<A>]
+    : [options?: RuntimeOptions<A>]
   : [options: RuntimeOptions<A>];
 
 export interface Runtime<A = AnyActor> {

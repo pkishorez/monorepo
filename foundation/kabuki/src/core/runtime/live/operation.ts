@@ -49,8 +49,9 @@ export const ask = (
   asked: Asked,
 ): Effect.Effect<unknown, unknown> | Stream.Stream<unknown, unknown> => {
   const refused = new Stopped({ instance: own.address, operation: name });
+  const input = args === undefined && definition.objectArgs ? {} : args;
   const start = Effect.gen(function* () {
-    definition.check.args(args, `the args of Operation "${name}"`);
+    definition.check.args(input, `the args of Operation "${name}"`);
     const cancelled = yield* Deferred.make<never, Stopped>();
     const cancel = () =>
       void Deferred.doneUnsafe(cancelled, Effect.fail(refused));
@@ -75,7 +76,7 @@ export const ask = (
         );
         const services = yield* servicesOr(cancelled);
         return (
-          definition.run(selfOf(own, name), args) as Stream.Stream<
+          definition.run(selfOf(own, name), input) as Stream.Stream<
             unknown,
             unknown,
             any
@@ -93,7 +94,7 @@ export const ask = (
     const answer = Effect.flatMap(servicesOr(cancelled), (services) =>
       Effect.scoped(
         (
-          definition.run(selfOf(own, name), args) as Effect.Effect<
+          definition.run(selfOf(own, name), input) as Effect.Effect<
             unknown,
             unknown,
             any

@@ -538,6 +538,8 @@ const definitionOf = (
     operations[operation] = {
       run,
       stream: schemas.stream !== undefined,
+      objectArgs:
+        schemas.args !== undefined && SchemaAST.isObjects(schemas.args.ast),
       check: {
         args: checkerOf(name)(schemas.args),
         result: checkerOf(name)(schemas.stream ?? schemas.result),

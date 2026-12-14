@@ -6,8 +6,10 @@ import type {
   ModelInit,
   Only,
   Operations,
+  Read,
   Rules,
   Self,
+  ValueOf,
   Workers,
 } from './actor/index.ts';
 
@@ -119,6 +121,17 @@ export type WorkersOf<
   Parts<S>['props'],
   Parts<S>['data']
 >;
+
+/** Its `data` reads by name, at the top of `build`. */
+export type DataOf<S> = {
+  readonly [K in keyof Parts<S>['data']]: Read<
+    Parts<S>['model'],
+    Parts<S>['state'],
+    Parts<S>['props'],
+    ValueOf<Parts<S>['data'][K]>,
+    Parts<S>['requires']
+  >;
+};
 
 /** Its answers to the Operations it declares, by name: only the top of `build` answers any. */
 export type OperationsOf<S> = Operations<

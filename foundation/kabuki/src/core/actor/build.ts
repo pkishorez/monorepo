@@ -96,15 +96,15 @@ export type ValueOf<E> =
     ? A
     : never;
 
-export interface Read<Model, State, Props, A, R extends Requires> {
+export interface Read<Model, State, Props, A, R extends Requires, Args = any> {
   readonly args?: (held: {
     readonly model: Model;
     readonly state: State;
     readonly props: Props;
-  }) => unknown;
+  }) => Args;
   readonly read: (given: {
     /** What `args` gave, for the key this read runs for. */
-    readonly args: any;
+    readonly args: Args;
     /** Keep a value for this key, checked against the entry's Schema. */
     readonly set: (value: A) => Effect.Effect<void>;
   }) => Effect.Effect<unknown, never, IdsOf<R> | Scope.Scope>;
@@ -122,7 +122,11 @@ export type Reads<Model, State, Props, R extends Requires, D> = [
 
 export type { Sent } from './self.ts';
 
-/** What an Operation holds of its Instance: the same `self` its Workers and Provides hold. */
+/**
+ * What an Operation holds of its Instance: the same `self` its Workers and Provides hold.
+ *
+ * @deprecated Use `Self`: every `Self` now holds `until` and `send: Effect<Sent>`.
+ */
 export type OperationSelf<Model, State, Msg, Props = void, D = {}> = Self<
   Model,
   State,
@@ -565,7 +569,9 @@ export type OperationAs<Q, S> = Q extends {
 }
   ? [X] extends [void]
     ? () => AnswerAs<T, Y, E | S>
-    : (args: X) => AnswerAs<T, Y, E | S>
+    : {} extends X
+      ? (args?: X) => AnswerAs<T, Y, E | S>
+      : (args: X) => AnswerAs<T, Y, E | S>
   : never;
 
 type AnswerAs<T, Y, E> = T extends true
