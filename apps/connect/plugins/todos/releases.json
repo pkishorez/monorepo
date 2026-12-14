@@ -55,7 +55,7 @@
     "date": "2026-12-13"
   },
   {
-    "hash": "13f9c93595523d20a327623b06cda5c9c9c6d199548afcfb1ab191f73a8f0662",
+    "hash": "8b402b5feb4864f1a40f6bf51866b061e4eea38609780aaefcb5a7aa51c700d7",
     "note": "Runs in a Hub frame over the Host contract, on the split Connect packages",
     "date": "2026-12-14"
   }
