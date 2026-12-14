@@ -2,6 +2,7 @@ import { pwaVersion } from '@kestack/kabuki/pwa';
 import hubFiles from 'virtual:connect/hub-files';
 import releases from 'virtual:connect/releases';
 import { serve } from '@kestack/connect-cloud/server';
+import { hubOver } from './hub.ts';
 
 interface Env {
   readonly AUTH_URL: string;
@@ -15,31 +16,6 @@ interface Env {
 }
 
 const VERSION_PATH = '/rpc/version';
-
-const CLOUD_ASKS_FOR_THE_SHELL_AT = '/_shell.html';
-
-const isPage = (request: Request) =>
-  (request.method === 'GET' || request.method === 'HEAD') &&
-  !/\.[^/]+$/.test(new URL(request.url).pathname) &&
-  (request.headers.get('accept') ?? '').includes('text/html');
-
-const shellFor = (request: Request) =>
-  new Request(new URL('/', request.url), {
-    method: request.method,
-    headers: { accept: 'text/html' },
-  });
-
-const hubOver =
-  (assets: Fetcher | undefined) =>
-  async (request: Request): Promise<Response> => {
-    if (!assets) return new Response('Not found', { status: 404 });
-    if (new URL(request.url).pathname === CLOUD_ASKS_FOR_THE_SHELL_AT)
-      return assets.fetch(shellFor(request));
-    const answer = await assets.fetch(request);
-    return answer.status === 404 && isPage(request)
-      ? assets.fetch(shellFor(request))
-      : answer;
-  };
 
 let served: ReturnType<typeof serve> | undefined;
 

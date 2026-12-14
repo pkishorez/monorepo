@@ -4,6 +4,6 @@ import { source } from '../../../vitest.shared.ts';
 export default defineConfig({
   ...source,
   test: {
-    include: ['infra/**/*.test.ts'],
+    include: ['infra/**/*.test.ts', 'src/**/*.test.ts'],
   },
 });
