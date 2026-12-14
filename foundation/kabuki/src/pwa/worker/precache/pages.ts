@@ -228,7 +228,6 @@ const pagesCache = Effect.gen(function* () {
     : Option.none<Cache>();
 });
 
-/** Saves a fresh copy of a file a kept page holds, so the kept copy follows the network. */
 export const refreshKept = (
   request: Request,
   response: Response,
@@ -261,13 +260,6 @@ const sweep = (cache: Cache, manifest: string) =>
     );
   });
 
-/**
- * Checks the kept pages against the Pages manifest of the build that just
- * activated: a page it no longer lists is dropped, a page whose hash
- * changed is kept again, and a file no kept page needs is deleted.
- *
- * Offline, or with no manifest, it changes nothing.
- */
 export const recheckKept: Effect.Effect<void, never, GlobalScope> = Effect.gen(
   function* () {
     const cache = yield* pagesCache;

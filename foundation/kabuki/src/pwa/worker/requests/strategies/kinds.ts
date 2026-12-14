@@ -13,7 +13,6 @@ import {
 import { type CacheStore, cacheStore } from './cache-store.ts';
 import { networkFirst } from './network-first.ts';
 
-/** Told each response a strategy fetched, after it saved its own copy. */
 export type OnFresh = (
   request: Request,
   response: Response,
