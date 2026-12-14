@@ -24,7 +24,7 @@ import { Runtime } from '@kestack/kabuki';
 import { fakeGuard, fakeSignIn } from '@kestack/auth-toolkit/fake';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
-import { CloudClient } from '@kestack/connect-cloud/client';
+import { CloudClient } from '@kestack/connect-hub/client';
 import { cloudTable, serveOver } from '@kestack/connect-cloud/server';
 import {
   HEARTBEAT_PATH,

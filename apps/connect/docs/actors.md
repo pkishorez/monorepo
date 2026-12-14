@@ -74,7 +74,7 @@ there returning `Sent`, a keyed-child getter, and a timeout on `until`.
 2. **CLI forced-update list**: `services/store/real/index.ts` read-modify-write
    from three writers (one a separate process). Atomic now, then owned by the
    Plugins Actor (`ForceAsked`; the CLI command goes over the control socket).
-3. **Cloud plugin `off` list**: `cloud/src/worker/db/plugins.ts`
+3. **Cloud plugin `off` list**: `cloud/src/db/plugins.ts`
    `getAndUpdate` ignores `current`; four writers; TurnOff's "all off" check
    reads stale data. Compute inside `getAndUpdate(current => …)`.
 4. **Hub installed page**: `hub/services/pages/real` has three writers and a
@@ -115,7 +115,7 @@ Computer page, Attention.
 - **WP2 CLI Plugins and settings**: items 2, 7, 8; `actor-plugins/**`,
   `actor-plugin/**`, `services/{store,agents,runner}/**`, `commands/plugins/**`.
 - **WP3a Cloud and Hub services**: items 3, 4, 9–11, 15
-  (`cloud/src/worker/**`, `hub/services/**`, `actor-plugin-tab`, a new
+  (`cloud/src/**`, `hub/src/services/**`, `actor-plugin-tab`, a new
   `actor-page`).
 - **WP3b Hub Settings**: every Settings read cached (rule 7), Skeletons
   instead of spinners, the Settings header's spacing, Apps with their

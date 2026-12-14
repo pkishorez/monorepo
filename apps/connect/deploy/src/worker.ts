@@ -2,7 +2,7 @@ import { pwaVersion } from '@kestack/web-platform/pwa';
 import start from 'virtual:kabuki-start/worker';
 import hubFiles from 'virtual:connect/hub-files';
 import releases from 'virtual:connect/releases';
-import { serve } from './worker/index.ts';
+import { serve } from '@kestack/connect-cloud/server';
 
 interface Env {
   readonly AUTH_URL: string;

@@ -72,7 +72,7 @@ jobs:
       - name: Look for the stage
         id: lookup
         run: |
-          if ! stages=$(pnpm -C apps/connect/cloud exec alchemy state list Connect 2>&1); then
+          if ! stages=$(pnpm -C apps/connect/deploy exec alchemy state list Connect 2>&1); then
             echo "::warning::Could not list stages for the Connect stack — attempting destroy anyway."
             echo "$stages"
             echo "exists=true" >> "$GITHUB_OUTPUT"
@@ -87,17 +87,17 @@ jobs:
         id: destroy
         if: steps.lookup.outputs.exists == 'true'
         continue-on-error: true
-        run: pnpm -C apps/connect/cloud exec alchemy destroy --stage "$STAGE" --yes
+        run: pnpm -C apps/connect/deploy exec alchemy destroy --stage "$STAGE" --yes
 
       - name: State tree
         if: steps.lookup.outputs.exists == 'true'
-        run: pnpm -C apps/connect/cloud exec alchemy state list --recursive || true
+        run: pnpm -C apps/connect/deploy exec alchemy state list --recursive || true
 
       - name: Force-clear orphaned state on destroy failure
         if: steps.destroy.outcome == 'failure'
         run: |
           echo "::warning::alchemy destroy failed for stage '$STAGE' — force-clearing alchemy state so the stage does not linger. Some cloud resources may need manual cleanup."
-          pnpm -C apps/connect/cloud exec alchemy state delete "Connect/$STAGE" --recursive
+          pnpm -C apps/connect/deploy exec alchemy state delete "Connect/$STAGE" --recursive
 
       - name: Remove preview label
         if: steps.destroy.outcome != 'failure'

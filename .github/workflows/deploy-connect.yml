@@ -1,6 +1,6 @@
 name: 🚀 deploy:connect
 
-# Connect as one Worker, from apps/connect/cloud: the Hub and its API on
+# Connect as one Worker, from apps/connect/deploy: the Hub and its API on
 # connect.<zone>, every Plugin's door on *-plugin.<zone> (on a PR,
 # *-plugin-pr<N>.<zone>), and its database. Connect's own Plugins ship with
 # this deploy, in the release list its Cloud serves, and no Computer gets one
@@ -89,8 +89,8 @@ jobs:
         if: env.STAGE != 'prod'
         run: |
           node apps/connect/cli/bin/ke-connect.mjs releases apps/connect/plugins \
-            --out apps/connect/cloud/public/releases --base-url /releases
-          echo "CONNECT_RELEASES=public/releases/releases.json" >> "$GITHUB_ENV"
+            --out apps/connect/hub/public/releases --base-url /releases
+          echo "CONNECT_RELEASES=../hub/public/releases/releases.json" >> "$GITHUB_ENV"
 
       - name: Release Connect's apps
         if: env.STAGE == 'prod'
@@ -104,10 +104,10 @@ jobs:
           echo "CONNECT_RELEASES=$out/releases.json" >> "$GITHUB_ENV"
 
       - name: Bootstrap Alchemy state store
-        run: pnpm -C apps/connect/cloud exec alchemy state bootstrap --backend cloudflare
+        run: pnpm -C apps/connect/deploy exec alchemy state bootstrap --backend cloudflare
 
       - name: Deploy connect
-        run: pnpm -C apps/connect/cloud exec alchemy deploy --stage "$STAGE" --yes
+        run: pnpm -C apps/connect/deploy exec alchemy deploy --stage "$STAGE" --yes
 
       - name: Check it answers with this commit
         run: |
@@ -167,4 +167,4 @@ jobs:
 
       - name: State tree
         if: always()
-        run: pnpm -C apps/connect/cloud exec alchemy state list --recursive || true
+        run: pnpm -C apps/connect/deploy exec alchemy state list --recursive || true

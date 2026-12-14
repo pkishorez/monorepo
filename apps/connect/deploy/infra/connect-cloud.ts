@@ -4,7 +4,7 @@ import * as Output from 'alchemy/Output';
 import { Effect } from 'effect';
 import { Site } from '@kestack/web-platform/app/alchemy';
 import { D1 } from '@kestack/std-toolkit/alchemy';
-import { cloudTable } from '../src/worker/index.ts';
+import { cloudTable } from '@kestack/connect-cloud/server';
 import { minCli } from './cli-version.ts';
 import { AuthWorker, CONNECT, where } from './stage.ts';
 

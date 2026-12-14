@@ -3,7 +3,7 @@ import { FetchHttpClient } from 'effect/http';
 import { mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CloudClient } from '@kestack/connect-cloud/client';
+import { CloudClient } from '@kestack/connect-hub/client';
 import { FORWARD_HEADER, HEALTH } from '@kestack/connect-protocol/forward';
 import { HUB_PATH } from '@kestack/connect-protocol/hub';
 import {

@@ -19,6 +19,8 @@
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/connect": "workspace:*",
     "@kestack/connect-cloud": "workspace:*",
+    "@kestack/connect-deploy": "workspace:*",
+    "@kestack/connect-hub": "workspace:*",
     "@kestack/connect-plugin": "workspace:*",
     "@kestack/connect-plugin-library": "workspace:*",
     "@kestack/connect-plugin-todos": "workspace:*",

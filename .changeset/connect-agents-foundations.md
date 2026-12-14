@@ -3,6 +3,7 @@
 '@kestack/connect-plugin': patch
 '@kestack/connect': patch
 '@kestack/connect-cloud': patch
+'@kestack/connect-hub': patch
 ---
 
 The groundwork for a Chat with an agent in every app (ADRs 0063 to 0066).

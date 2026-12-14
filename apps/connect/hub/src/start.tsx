@@ -5,7 +5,7 @@ import type { KabukiDevtoolsProps } from '@kestack/devtools-kabuki/app';
 import { QueryStore } from '@kestack/kabuki/query';
 import { Start } from '@kestack/kabuki/start';
 import { document } from '@kestack/web-platform/app/document';
-import { DeviceView, router, Theme } from './hub/actor-device/index.ts';
+import { DeviceView, router, Theme } from './actor-device/index.ts';
 import { PwaReport, layer as real } from './real.ts';
 
 import './styles.css';

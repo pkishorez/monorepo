@@ -1,5 +1,5 @@
 ---
-'@kestack/connect-cloud': patch
+'@kestack/connect-hub': patch
 '@kestack/connect-plugin': patch
 '@kestack/web-platform': patch
 ---

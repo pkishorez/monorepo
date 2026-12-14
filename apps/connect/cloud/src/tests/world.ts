@@ -20,8 +20,8 @@ import {
   type PluginSource,
   sourceText,
 } from '@kestack/connect-protocol/package';
+import { HUB_PATH, HubApi } from '@kestack/connect-protocol/hub';
 import type { ReleaseList } from '@kestack/connect-protocol/releases';
-import { CloudClient } from '../../client/index.js';
 import { storeOver } from '../db/index.js';
 import { cloudTable, type Hub, type HubFiles, serveOver } from '../index.js';
 
@@ -126,11 +126,16 @@ export const cloudAs = (
   return (request: Request, hub?: Hub) => serve(request, hub);
 };
 
-type Calls = CloudClient['Service'] &
+type HubCalls = RpcClient.FromGroup<
+  typeof HubApi,
+  RpcClientError.RpcClientError | VersionGap
+>;
+
+type Calls = HubCalls &
   RpcClient.FromGroup<
     typeof HeartbeatApi,
     RpcClientError.RpcClientError | VersionGap
-  > & { readonly hub: CloudClient['Service'] };
+  > & { readonly hub: HubCalls };
 
 export const callOn = <A, E>(
   answer: (request: Request) => Promise<Response>,
@@ -146,7 +151,13 @@ export const callOn = <A, E>(
   return Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
-        const hub = yield* CloudClient;
+        const hubProtocol = yield* Layer.build(
+          client(HubApi, { url: `${CLOUD}${HUB_PATH}` }),
+        );
+        const hub: HubCalls = yield* Effect.provideContext(
+          versionedClient(HubApi),
+          hubProtocol,
+        );
         const protocol = yield* Layer.build(
           client(HeartbeatApi, {
             url: `${CLOUD}${HEARTBEAT_PATH}`,
@@ -160,7 +171,6 @@ export const callOn = <A, E>(
         return yield* program({ ...hub, ...heartbeat, hub });
       }),
     ).pipe(
-      Effect.provide(CloudClient.layer(CLOUD)),
       Effect.provideService(
         FetchHttpClient.Fetch,
         fetch as typeof globalThis.fetch,

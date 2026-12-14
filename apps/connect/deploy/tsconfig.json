@@ -1,0 +1,10 @@
+{
+  "extends": ["@tsconfig/node22/tsconfig.json", "../../../tsconfig.base.json"],
+  "compilerOptions": {
+    "types": ["vite/client", "node", "@cloudflare/workers-types"],
+    "target": "ESNext",
+    "rootDir": "."
+  },
+  "include": ["src/**/*", "infra/**/*", "alchemy.run.ts"],
+  "exclude": ["node_modules", "dist"]
+}

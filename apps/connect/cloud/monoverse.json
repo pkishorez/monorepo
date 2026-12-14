@@ -3,7 +3,7 @@
   "ignore": ["**/tests/**", "**/*.test.ts"],
   "areas": {
     "src": {
-      "preset": "kabuki"
+      "preset": "default"
     }
   }
 }

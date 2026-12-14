@@ -16,7 +16,7 @@ import {
   setUp,
   signInWithTodos,
   type User,
-} from '../../../../../worker/tests/world.ts';
+} from '@kestack/connect-cloud/testing';
 import { Cloud, type Listing } from '../../contract/index.ts';
 import { cloudLayer } from '../index.ts';
 import { Place } from '../../../place/contract/index.ts';

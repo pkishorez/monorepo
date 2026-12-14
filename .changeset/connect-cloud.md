@@ -1,5 +1,6 @@
 ---
 '@kestack/connect-cloud': patch
+'@kestack/connect-hub': patch
 ---
 
 Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heartbeat every Computer sends, every Plugin's door and the MCP Bot uses, and it is the only one that knows how to reach a Computer.

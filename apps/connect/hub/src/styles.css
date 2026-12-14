@@ -1,6 +1,9 @@
 @import '@kestack/web-platform/ui/styles.css';
 @import '@kestack/devtools-kabuki/inspector/sources.css';
 
+/* The Hub's own classes, wherever Vite's root is: deploy builds it from its own folder. */
+@source '.';
+
 :root {
   --status-ready: oklch(0.6 0.15 150);
   --status-busy: oklch(0.65 0.13 70);

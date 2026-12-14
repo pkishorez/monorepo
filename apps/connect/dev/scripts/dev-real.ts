@@ -70,7 +70,7 @@ if (await answers(cloud)) {
     `connect dev:real: Connect Cloud already answers at ${cloud}; running only the Computer ${computer} against it`,
   );
 } else {
-  start('Connect Cloud', '@kestack/connect-cloud', 'dev:real');
+  start('Connect Cloud', '@kestack/connect-deploy', 'dev:real');
   while (!(await answers(cloud))) {
     if (running.some((child) => child.exitCode !== null)) process.exit(1);
     await new Promise((resolve) => setTimeout(resolve, 1000));

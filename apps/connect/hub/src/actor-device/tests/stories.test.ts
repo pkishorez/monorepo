@@ -4,7 +4,7 @@ import { Story } from '@kestack/kabuki/fake';
 import { QueryCache } from '@kestack/kabuki/query';
 import { Router } from '@kestack/kabuki/routing';
 import { describe, expect, it, vi } from 'vitest';
-import { world } from '../../../fake.ts';
+import { world } from '../../fake.ts';
 import { DeviceView, router } from '../index.ts';
 
 const aPageThatIsNeverRestored = () => {};

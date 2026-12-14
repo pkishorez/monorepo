@@ -4,7 +4,10 @@ import { defineConfig } from 'vite';
 import { hubFiles } from './infra/hub-files.ts';
 import { releases } from './infra/releases.ts';
 
+const HUB = '../hub';
+
 export default defineConfig({
+  publicDir: `${HUB}/public`,
   server: {
     allowedHosts: ['.connect.kishore.computer', '.ts.net'],
   },
@@ -12,7 +15,7 @@ export default defineConfig({
     app({
       name: 'Connect',
       platform: cloudflare(),
-      app: 'src/start',
+      app: `${HUB}/src/start`,
       pwa: {
         neverCache: ['/rpc', '/auth', '/c/', '/computers', '/releases/'],
         precache: { exclude: ['releases/**'] },

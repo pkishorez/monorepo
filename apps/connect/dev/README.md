@@ -5,7 +5,9 @@ Runs every part of Connect at once for development, and tests the CLI, Cloud and
 ## Big picture
 
 Connect is the CLI in [`cli/`](../cli/README.md), the Cloud in
-[`cloud/`](../cloud/README.md) and the Plugins in [`plugins/`](../plugins/).
+[`cloud/`](../cloud/README.md), the Hub in [`hub/`](../hub/README.md),
+deployed together by [`deploy/`](../deploy/README.md), and the Plugins in
+[`plugins/`](../plugins/).
 This package is where you go to work on them together. It holds no code of
 any of them: it runs them side by side, and holds the end-to-end tests
 that run the CLI, Cloud and the todos Plugin together. Connect's words are in
@@ -26,7 +28,7 @@ pnpm -F connect-dev dev:real second  # another Computer, dev-second, beside the 
 ```
 
 - It stops at once, saying so, when the Auth Worker does not answer.
-- It starts Cloud's `dev:real` under Portless, waits until it
+- It starts Cloud's `dev:real` (in `deploy/`) under Portless, waits until it
   answers, then starts `ke-connect serve dev` against it, with a real
   Cloudflare tunnel.
 - Given a name, it runs the Computer `dev-<name>` instead. When Cloud

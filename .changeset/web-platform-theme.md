@@ -1,6 +1,7 @@
 ---
 '@kestack/web-platform': patch
 '@kestack/connect-cloud': patch
+'@kestack/connect-hub': patch
 ---
 
 The theme has its own subpaths, and every page and frame on a site follows one pick.

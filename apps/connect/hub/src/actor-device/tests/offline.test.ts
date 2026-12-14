@@ -3,7 +3,7 @@ import { Effect, Layer } from 'effect';
 import { Runtime } from '@kestack/kabuki';
 import { Router } from '@kestack/kabuki/routing';
 import { describe, expect, it, vi } from 'vitest';
-import { world } from '../../../fake.ts';
+import { world } from '../../fake.ts';
 import { listingOf } from '../children/actor-account/logic/shared/index.ts';
 import { DeviceView, router } from '../index.ts';
 
