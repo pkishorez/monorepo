@@ -60,6 +60,7 @@ export type {
   Answers,
   OperationsIn,
   OperationAs,
+  OperationSelf,
   Reads,
   Rules,
   Sent,

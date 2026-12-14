@@ -1,0 +1,44 @@
+{
+  "name": "@kestack/connect-plugin-server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Node half of the Plugin kit: a Plugin's server, its tables and Files on the Computer, its checks, and a Plugin served in memory for a test",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/kit/server"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.types.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && pnpm lint:tsc && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "@kestack/connect-plugin-contract": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -21,6 +21,7 @@ export type {
   DefinedOf,
   Held,
   Level,
+  OperationSelf,
   OperationsAsked,
   Self,
   Single,

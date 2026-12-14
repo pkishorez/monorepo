@@ -35,6 +35,8 @@ afterEach(async () => {
 
 const url = '/c/ada/files/lessons/demo/0.mp4';
 
+const played = 'fake-files://ada/lessons/demo/0.mp4';
+
 const button = (name: string) =>
   Array.from(document.querySelectorAll('button')).find(
     (node) =>
@@ -109,7 +111,7 @@ it('reads calm, plays a lesson in the Watch, and points to Settings for the key'
   await vi.waitFor(() => expect(rowsOf('Lessons')).toHaveLength(1));
   rowsOf('Lessons')[0]?.click();
   await vi.waitFor(() =>
-    expect(document.querySelector('video')?.getAttribute('src')).toBe(url),
+    expect(document.querySelector('video')?.getAttribute('src')).toBe(played),
   );
   const video = document.querySelector('video')!;
   expect(video.controls).toBe(true);
