@@ -68,5 +68,10 @@
     "hash": "d46b8d81d406bd005c7c847e690d4d18b55351b137d556bf86adc4cea1376fe8",
     "note": "Rebuilt on @kestack/kabuki with live Instances",
     "date": "2026-12-14"
+  },
+  {
+    "hash": "774a73a5f94415a868621818ca887a1eb02ce5cb81184e219616b8c1a3f2e5a9",
+    "note": "Rebuilt on @kestack/kabuki with quieter parent updates",
+    "date": "2026-12-14"
   }
 ]
