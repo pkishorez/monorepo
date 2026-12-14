@@ -34,7 +34,9 @@ where the PWA was built, and
   the network.
 - Static Data, `/_data/*.json`, is read stale-while-revalidate in every
   preset: a page draws from what it kept, and the next visit has the new
-  file.
+  file. When a build activates, the worker deletes the Static Data every
+  Runtime Cache holds, so the first visit after an update never draws the
+  last build's data with the new code.
 - Kept pages: `Pwa.cachePages(paths)` asks the worker to keep pages, their
   HTML and Static Data, for offline, from the Pages manifest
   (`/_kabuki/pages.json`); `Pwa.dropPages`, `Pwa.cachedPages` and

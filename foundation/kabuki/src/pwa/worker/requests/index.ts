@@ -1,1 +1,1 @@
-export { makeFetchRouter } from './requests.ts';
+export { isStaticData, makeFetchRouter } from './requests.ts';

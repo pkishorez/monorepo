@@ -285,6 +285,22 @@ describe('activate', () => {
     },
   );
 
+  it("drops the last build's Static Data from the Runtime Caches, and nothing else", async () => {
+    const fake = start();
+    const data = runtimeCacheName('data');
+    const images = runtimeCacheName('images');
+    fake.caches.seed(data, {
+      '/_data/blog.json': '{"old":1}',
+      '/app/_data/index.json': '{"old":1}',
+    });
+    fake.caches.seed(images, { '/i.png': 'img' });
+    await settle(fake.dispatch('activate'));
+    expect(fake.caches.urls(data)).toEqual([]);
+    expect(fake.caches.urls(images)).toEqual(['/i.png']);
+    fake.setNetwork(() => new Response('{"new":1}'));
+    expect(await text(fake.fetchEvent('/_data/blog.json'))).toBe('{"new":1}');
+  });
+
   it('deletes every cache under the former name, pwa-toolkit', async () => {
     const fake = start();
     fake.caches.seed(PRECACHE, { '/a': 'new' });

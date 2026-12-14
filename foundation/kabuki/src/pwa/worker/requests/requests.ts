@@ -14,7 +14,7 @@ import { handleRuntimeCache } from './strategies/index.ts';
 
 type Handler = Effect.Effect<Response, Error, GlobalScope | KeepAlive>;
 
-const isStaticData = (url: URL, origin: string): boolean =>
+export const isStaticData = (url: URL, origin: string): boolean =>
   url.origin === origin &&
   url.pathname.includes('/_data/') &&
   url.pathname.endsWith('.json');

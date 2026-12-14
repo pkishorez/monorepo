@@ -22,12 +22,13 @@ import {
   installPrecache,
   KeepAlive,
   keptPages,
+  openCache,
   recheckKept,
   type ServiceWorkerGlobal,
   type WorkerEvent,
   type WorkerMessageEvent,
 } from './precache/index.ts';
-import { makeFetchRouter } from './requests/index.ts';
+import { isStaticData, makeFetchRouter } from './requests/index.ts';
 
 declare const self: ServiceWorkerGlobal;
 
@@ -62,6 +63,18 @@ const onInstall = (
 const keptRuntimeCaches = (config: WorkerConfig): ReadonlySet<string> =>
   new Set(config.strategies.map((rule) => runtimeCacheName(rule.cacheName)));
 
+const dropStaticData = (name: string) =>
+  Effect.gen(function* () {
+    const scope = yield* GlobalScope;
+    const cache = yield* openCache(name);
+    const keys = yield* attempt(() => cache.keys());
+    yield* Effect.forEach(
+      keys.filter((key) => isStaticData(new URL(key.url), scope.origin)),
+      (key) => attempt(() => cache.delete(key)),
+      { discard: true },
+    );
+  });
+
 const onActivate = (
   build: WorkerBuildInfo,
 ): Effect.Effect<void, Error, GlobalScope | KeepAlive> =>
@@ -71,6 +84,13 @@ const onActivate = (
     if (!scope.hasNewerWorker()) yield* deleteOtherPrecaches(build.buildId);
     yield* deleteCaches((name) => isRuntimeCacheName(name) && !kept.has(name));
     yield* deleteCaches(isFormerCacheName);
+    yield* Effect.forEach(
+      (yield* attempt(() => scope.caches.keys())).filter((name) =>
+        kept.has(name),
+      ),
+      dropStaticData,
+      { discard: true },
+    );
     yield* attempt(() => scope.claimClients());
     (yield* KeepAlive)(yield* Effect.forkDetach(recheckKept));
   });
