@@ -53,9 +53,12 @@ export const App = Router.mount(routes, {
   notFound: NotFound,
   routes: {
     Home: { view: HomeView, props: ({ query }) => ({ query }) },
-    Login: { view: LoginView, props: ({ query }) => ({ query }) },
+    Login: {
+      view: LoginView,
+      props: ({ query, search }) => ({ query, search }),
+    },
     Device: { view: DeviceView, props: ({ query }) => ({ query }) },
-    Consent: { view: ConsentView, props: ({ query }) => ({ query }) },
+    Consent: { view: ConsentView, props: ({ search }) => ({ search }) },
     Error: { view: ErrorView, props: ({ query }) => ({ query }) },
   },
 });

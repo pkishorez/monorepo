@@ -5,7 +5,7 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   Api,
   LoginData,
-  oauthQueryOf,
+  signedOAuthQuery,
   returnDestination,
 } from './api/index.ts';
 import {
@@ -25,7 +25,7 @@ const google = Command.make('google', {
     Effect.gen(function* () {
       const api = yield* Api;
       const here = yield* api.location;
-      const oauthQuery = oauthQueryOf(here.search);
+      const oauthQuery = signedOAuthQuery(here.search);
       const errorTo = new URL(here.pathname + here.search, here.origin);
       errorTo.searchParams.delete('error');
       errorTo.searchParams.delete('error_description');
@@ -47,7 +47,7 @@ const google = Command.make('google', {
 
 export const Login = Actor.define('Login', {
   requires: [Api, Reloads, Navigation],
-  props: { query: Schema.Struct(LoginQuery) },
+  props: { query: Schema.Struct(LoginQuery), search: Schema.String },
   model: {
     ...loadFields(LoginData),
     leaving: Schema.Boolean,

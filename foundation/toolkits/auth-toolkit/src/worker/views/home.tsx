@@ -216,7 +216,7 @@ const scopeWords = (grant: Grant) => {
 
 export const HomeView = View.make(HomeLive, (self) => {
   const { model, send } = self;
-  const read = shownOf(self.model, self.props.query);
+  const read = shownOf(self.model, self.props);
   const waited = useWaited(read);
   if (read._tag !== 'Success')
     return (

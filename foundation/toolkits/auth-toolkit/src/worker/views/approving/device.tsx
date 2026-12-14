@@ -102,7 +102,7 @@ function DevicePlaceholder() {
 
 export const DeviceView = View.make(DeviceLive, (self) => {
   const { props, model, send } = self;
-  const shown = shownOf(self.model, self.props.query);
+  const shown = shownOf(self.model, self.props);
   const waited = useWaited(shown);
   if (shown._tag !== 'Success')
     return (

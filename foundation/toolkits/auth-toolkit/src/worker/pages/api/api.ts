@@ -30,7 +30,7 @@ export class Api extends Context.Service<
   {
     readonly page: (
       name: PageName,
-      query: Readonly<Record<string, string | undefined>>,
+      query: Readonly<Record<string, string | undefined>> | string,
     ) => Effect.Effect<unknown, ApiError>;
     readonly accounts: Effect.Effect<AccountList, ApiError>;
     readonly switchTo: (
@@ -108,12 +108,13 @@ const post = <A>(path: string, body: unknown = {}) =>
 
 const withQuery = (
   path: string,
-  query: Readonly<Record<string, string | undefined>>,
+  query: Readonly<Record<string, string | undefined>> | string,
 ) => {
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query))
-    if (value !== undefined) params.set(key, value);
-  const search = params.toString();
+  if (typeof query !== 'string')
+    for (const [key, value] of Object.entries(query))
+      if (value !== undefined) params.set(key, value);
+  const search = typeof query === 'string' ? query : params.toString();
   return search ? `${path}?${search}` : path;
 };
 

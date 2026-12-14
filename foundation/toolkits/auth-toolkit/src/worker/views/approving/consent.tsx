@@ -48,7 +48,7 @@ function ConsentPlaceholder() {
 
 export const ConsentView = View.make(ConsentLive, (self) => {
   const { model, send } = self;
-  const shown = shownOf(self.model, self.props.query);
+  const shown = shownOf(self.model, self.props);
   const waited = useWaited(shown);
   if (shown._tag !== 'Success')
     return (

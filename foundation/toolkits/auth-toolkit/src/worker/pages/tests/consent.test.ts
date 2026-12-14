@@ -21,15 +21,14 @@ describe('Sign in to continue', () => {
     run(
       Effect.gen(function* () {
         const tab = harness(signedOut());
-        const app = yield* tab.open(
-          routes.path(routes.Consent({ oauth: SIGNED })),
-        );
+        const app = yield* tab.open(`/consent?${SIGNED}`);
         yield* settle;
         const request = shownData(app, 'Consent')?.request;
         expect(request?._tag).toBe('Found');
+        expect(signInToContinue(request.query)).toBe(`/login?${SIGNED}`);
         const read = routes.read(signInToContinue(request.query));
         if (read._tag !== 'Found') throw new Error(`read ${read._tag}`);
-        expect(read.route).toEqual(routes.Login({ oauth: SIGNED }));
+        expect(read.path).toBe(`/login?${SIGNED}`);
         push(app, read.route);
         yield* settle;
         expect(shownData(app, 'Login')?.continuing).toBe('Notes');

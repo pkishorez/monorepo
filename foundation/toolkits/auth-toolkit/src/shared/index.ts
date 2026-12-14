@@ -8,12 +8,9 @@ export {
 } from './addresses.js';
 export {
   ADD_ACCOUNT,
-  OAUTH_QUERY,
   RETURN_TO,
   deviceHref,
   loginHref,
-  oauthInOneParam,
-  oauthQueryOf,
   returnDestination,
   sameOriginPath,
   signedOAuthQuery,

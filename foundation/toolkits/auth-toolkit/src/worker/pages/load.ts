@@ -8,6 +8,14 @@ import { Reloads } from './toasts.ts';
 
 export type Query = Readonly<Record<string, string | undefined>>;
 
+export interface Asking {
+  readonly query?: Query;
+  readonly search?: string;
+}
+
+const askedOf = (props: Asking): Query | string =>
+  props.search ?? props.query ?? {};
+
 export type LoadOf<D> =
   | { readonly _tag: 'Pending' }
   | { readonly _tag: 'Failure'; readonly key: string }
@@ -58,16 +66,16 @@ export const unloaded = {
   epoch: null,
 } as const;
 
-export const keyOf = (asked: number, query: Query) =>
-  `${asked}:${JSON.stringify(query)}`;
+export const keyOf = (asked: number, props: Asking) =>
+  `${asked}:${JSON.stringify(askedOf(props))}`;
 
 export const readyOf = <D>(model: Loading<D>): D | undefined =>
   model.load._tag === 'Success' ? model.load.value : undefined;
 
-export const shownOf = <D>(model: Loading<D>, query: Query): Shown<D> => {
+export const shownOf = <D>(model: Loading<D>, props: Asking): Shown<D> => {
   const { load } = model;
   if (load._tag === 'Pending') return load;
-  const fetching = load.key !== keyOf(model.asked, query);
+  const fetching = load.key !== keyOf(model.asked, props);
   return load._tag === 'Success'
     ? { _tag: 'Success', value: load.value, fetching }
     : { _tag: 'Failure', fetching };
@@ -118,9 +126,9 @@ export const askedBy = <M extends Loading<unknown>>(
 export const readFailed = <M extends Loading<unknown>>(
   model: M,
   key: string,
-  query: Query,
+  props: Asking,
 ): M =>
-  key !== keyOf(model.asked, query)
+  key !== keyOf(model.asked, props)
     ? model
     : {
         ...model,
@@ -137,10 +145,10 @@ export const read = <D, M extends Loading<D>>(
   model: M,
   fresh: M,
   key: string,
-  query: Query,
+  props: Asking,
   answer: AnswerOf<D>,
 ) => {
-  if (key !== keyOf(model.asked, query)) return undefined;
+  if (key !== keyOf(model.asked, props)) return undefined;
   const { anew, asked, epoch } = model;
   if (answer._tag === 'Redirect')
     return {
@@ -160,7 +168,7 @@ export const read = <D, M extends Loading<D>>(
 
 interface PageHeld<D> {
   readonly model: Loading<D>;
-  readonly props: { readonly query: Query };
+  readonly props: Asking;
 }
 
 interface PageSelf<D, Message> {
@@ -199,12 +207,12 @@ export const pageWorkers = <S extends Schema.Top>(name: PageName, data: S) => {
         props,
       }: {
         readonly model: Loading<S['Type']>;
-        readonly props: { readonly query: Query };
-      }) => [keyOf(model.asked, props.query)],
+        readonly props: Asking;
+      }) => [keyOf(model.asked, props)],
       run: (self: PageSelf<S['Type'], ReadMessage<S['Type']>>, key: string) =>
         Effect.gen(function* () {
           const { props } = yield* self.get;
-          const raw = yield* (yield* Api).page(name, props.query);
+          const raw = yield* (yield* Api).page(name, askedOf(props));
           const decoded = yield* Schema.decodeUnknownEffect(answer)(raw);
           yield* self.send({
             _tag: 'Read',
@@ -276,12 +284,9 @@ export const loadRules = <M extends Loading<any>, S = never>(
       key,
       answer,
     }: { readonly key: string; readonly answer: AnswerOf<DataOf<M>> },
-    {
-      model,
-      props,
-    }: { readonly model: M; readonly props: { readonly query: Query } },
+    { model, props }: { readonly model: M; readonly props: Asking },
   ) => {
-    const landed = read<DataOf<M>, M>(model, fresh, key, props.query, answer);
+    const landed = read<DataOf<M>, M>(model, fresh, key, props, answer);
     if (!landed) return {};
     const { anew, ...next } = landed;
     return anew && freshState !== undefined
@@ -290,13 +295,10 @@ export const loadRules = <M extends Loading<any>, S = never>(
   },
   ReadFailed: (
     { key }: { readonly key: string },
-    {
-      model,
-      props,
-    }: { readonly model: M; readonly props: { readonly query: Query } },
+    { model, props }: { readonly model: M; readonly props: Asking },
   ) => ({
-    model: readFailed(model, key, props.query),
-    command: key === keyOf(model.asked, props.query) ? landedIf(model) : [],
+    model: readFailed(model, key, props),
+    command: key === keyOf(model.asked, props) ? landedIf(model) : [],
   }),
   Reloaded: (
     { anew }: { readonly anew: boolean },

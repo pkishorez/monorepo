@@ -2,7 +2,7 @@ import { Effect, Schema } from 'effect';
 import { Actor, Command } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/next/routing';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { Api, ConsentData, OAUTH_QUERY } from './api/index.ts';
+import { Api, ConsentData } from './api/index.ts';
 import {
   loadFields,
   loadMessages,
@@ -11,11 +11,9 @@ import {
   readyOf,
   unloaded,
 } from './load.ts';
-import { ConsentQuery } from './routes.ts';
 import { Reloads } from './toasts.ts';
 
-export const signInToContinue = (query: string) =>
-  `/login?${new URLSearchParams({ [OAUTH_QUERY]: query })}`;
+export const signInToContinue = (query: string) => `/login?${query}`;
 
 const answer = Command.make('answer', {
   args: Schema.Struct({
@@ -39,7 +37,7 @@ const answer = Command.make('answer', {
 
 export const Consent = Actor.define('Consent', {
   requires: [Api, Reloads, Navigation],
-  props: { query: Schema.Struct(ConsentQuery) },
+  props: { search: Schema.String },
   state: {
     Asking: { failure: Schema.NullOr(Schema.String) },
     Answering: { accept: Schema.Boolean },

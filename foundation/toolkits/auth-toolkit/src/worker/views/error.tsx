@@ -12,7 +12,7 @@ import { Unready, useWaited } from './shared/frame/unready.tsx';
 
 export const ErrorView = View.make(ErrorPageLive, (self) => {
   const { props } = self;
-  const shown = shownOf(self.model, self.props.query);
+  const shown = shownOf(self.model, self.props);
   const waited = useWaited(shown);
   if (shown._tag !== 'Success')
     return (

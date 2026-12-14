@@ -1,12 +1,10 @@
 export { Api, ApiError, apiLive } from './api.ts';
 export {
   ADD_ACCOUNT,
-  OAUTH_QUERY,
   RETURN_TO,
   deviceHref,
   loginHref,
-  oauthInOneParam,
-  oauthQueryOf,
+  signedOAuthQuery,
   returnDestination,
 } from '../../../shared/index.ts';
 export {

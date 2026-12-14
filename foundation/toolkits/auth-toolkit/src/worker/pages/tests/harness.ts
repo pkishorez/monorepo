@@ -3,7 +3,7 @@ import type { Scope } from 'effect';
 import { Runtime } from '@kestack/kabuki';
 import type { Instance } from '@kestack/kabuki/types';
 import { App } from '../../views/app.tsx';
-import { Api, ApiError, oauthQueryOf } from '../api/index.ts';
+import { Api, ApiError, signedOAuthQuery } from '../api/index.ts';
 import type {
   Account,
   DeviceRequest,
@@ -56,7 +56,16 @@ export const twoAccounts = (): Server => ({
   devices: {},
 });
 
-type Query = Readonly<Record<string, string | undefined>>;
+type Query = Readonly<Record<string, string | undefined>> | string;
+
+const paramsOf = (query: Query) =>
+  new URLSearchParams(
+    typeof query === 'string'
+      ? query
+      : Object.entries(query).flatMap(([key, value]) =>
+          value === undefined ? [] : [[key, value]],
+        ),
+  );
 
 const NAMES: Record<PageName, string> = {
   home: 'Home',
@@ -91,7 +100,7 @@ export const harness = (server: Server) => {
   const page = () => ({ ...env, accounts: accounts() });
   const ready = (data: unknown) => ({ _tag: 'Ready', data });
 
-  const answers: Record<PageName, (query: Query) => unknown> = {
+  const answers: Record<PageName, (query: URLSearchParams) => unknown> = {
     home: () => {
       const data = page();
       const active = data.accounts.active;
@@ -106,14 +115,10 @@ export const harness = (server: Server) => {
     login: (query) =>
       ready({
         ...page(),
-        continuing: oauthQueryOf(
-          new URLSearchParams(query as Record<string, string>).toString(),
-        )
-          ? 'Notes'
-          : null,
+        continuing: signedOAuthQuery(query.toString()) ? 'Notes' : null,
       }),
     device: (query) => {
-      const code = query.code ?? query.user_code;
+      const code = query.get('code') ?? query.get('user_code');
       const found = code ? server.devices[code] : undefined;
       return ready({
         ...page(),
@@ -125,9 +130,7 @@ export const harness = (server: Server) => {
       });
     },
     consent: (query) => {
-      const signed = oauthQueryOf(
-        new URLSearchParams(query as Record<string, string>).toString(),
-      );
+      const signed = signedOAuthQuery(query.toString());
       return ready({
         ...page(),
         request: signed
@@ -147,7 +150,7 @@ export const harness = (server: Server) => {
     Effect.suspend(() => {
       const named = NAMES[name];
       calls[named] = (calls[named] ?? 0) + 1;
-      const answer = answers[name](query);
+      const answer = answers[name](paramsOf(query));
       return Effect.promise(() => gates[named] ?? Promise.resolve()).pipe(
         Effect.as(answer),
       );

@@ -14,7 +14,7 @@ The pages were drawn by the Auth Worker on every request, each from a Loader tha
 
 The pages are a static Kabuki app. The build writes its App Shell, the same for every visitor, and the `worker` door still embeds it with its assets; the Worker answers every page path with it. Each page reads its data from the Worker's Pages API, one same-origin JSON GET per page under `/pages/api`, with the session cookie. The API does what the Loaders did: it reads in-process, decides where a page sends the browser instead (to Login, back to `return_to`, to an app under the Shared Cookie Domain) and answers that as `{ _tag: 'Redirect', to }`; the page follows it with `Router.replace`, or `location.assign` for another origin, before drawing anything but its placeholder. The forms POST to the same endpoints as before.
 
-better-auth sends a signed authorization to `/login` and `/consent` as many query params. The pages' Routes keep only the params they name, so a script in the App Shell moves the signed ones into one `oauth` param before the app starts, and the API reads them from it.
+better-auth sends a signed authorization to `/login` and `/consent` as many query params. Those two Routes keep the whole query as written (`search: 'whole'`), so the URL stays as the OAuth client sent it, and the page hands it to the API, which checks the signature.
 
 ## Consequences
 

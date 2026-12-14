@@ -38,7 +38,7 @@ function LoginPlaceholder() {
 
 export const LoginView = View.make(LoginLive, (self) => {
   const { props, model, send } = self;
-  const shown = shownOf(self.model, self.props.query);
+  const shown = shownOf(self.model, self.props);
   const waited = useWaited(shown);
   if (shown._tag !== 'Success')
     return (

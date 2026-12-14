@@ -1,7 +1,7 @@
 import {
   ADD_ACCOUNT,
   RETURN_TO,
-  oauthQueryOf,
+  signedOAuthQuery,
   returnDestination,
   sameOriginPath,
 } from '../../../shared/index.js';
@@ -82,7 +82,7 @@ export const pagesApi = (context: PagesContext) => {
   };
 
   const continuing = async (query: URLSearchParams) => {
-    const oauth = oauthQueryOf(query.toString());
+    const oauth = signedOAuthQuery(query.toString());
     if (oauth) {
       const found = await tried(() => reads.consentRequest(`?${oauth}`));
       return found.ok ? found.value.client.name : null;
@@ -114,7 +114,7 @@ export const pagesApi = (context: PagesContext) => {
       const staying =
         query.has('client_id') ||
         query.has(ADD_ACCOUNT) ||
-        oauthQueryOf(query.toString()) !== undefined;
+        signedOAuthQuery(query.toString()) !== undefined;
       if (page.accounts.active !== null && !staying) {
         return redirect(
           new URL(returnDestination(query.get(RETURN_TO), trust), page.origin)
@@ -141,7 +141,7 @@ export const pagesApi = (context: PagesContext) => {
     },
     '/consent': async (request, query) => {
       const page = await visit(request);
-      const oauth = oauthQueryOf(query.toString()) ?? '';
+      const oauth = signedOAuthQuery(query.toString()) ?? '';
       const found = await tried(() => reads.consentRequest(`?${oauth}`));
       return ready({
         ...page,

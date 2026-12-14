@@ -115,8 +115,6 @@ const signedQuery = async (clientId: string) => {
   return params.toString();
 };
 
-const oauth = (search: string) => new URLSearchParams({ oauth: search });
-
 describe('the Pages API', () => {
   it('is never kept by a cache, and never read from another site', async () => {
     const worker = make();
@@ -275,7 +273,7 @@ describe('the Login Screen', () => {
     const { mary, cookie } = await twoAccounts(worker);
     await grant(worker, mary.user.id);
     const search = await signedQuery('notes-mcp');
-    const { answer } = await ask(worker, `/login?${oauth(search)}`, cookie);
+    const { answer } = await ask(worker, `/login?${search}`, cookie);
     expect(answer._tag).toBe('Ready');
     expect(answer.data?.continuing).toBe('Claude');
   });
@@ -297,7 +295,7 @@ describe('the Consent Screen', () => {
     const { mary, cookie } = await twoAccounts(worker);
     await grant(worker, mary.user.id);
     const search = await signedQuery('notes-mcp');
-    const { answer } = await ask(worker, `/consent?${oauth(search)}`, cookie);
+    const { answer } = await ask(worker, `/consent?${search}`, cookie);
     expect(answer.data?.request).toMatchObject({
       _tag: 'Found',
       client: { name: 'Claude' },
@@ -314,7 +312,7 @@ describe('the Consent Screen', () => {
       'state-1',
       'state-2',
     );
-    for (const path of ['/consent?client_id=x', `/consent?${oauth(forged)}`]) {
+    for (const path of ['/consent?client_id=x', `/consent?${forged}`]) {
       const { answer } = await ask(worker, path, cookie);
       expect(answer.data?.request._tag).toBe('Invalid');
     }
