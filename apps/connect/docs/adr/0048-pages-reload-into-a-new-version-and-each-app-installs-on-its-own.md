@@ -1,5 +1,7 @@
 # Pages reload into a new Version by themselves, and each app installs on its own
 
+> **Status:** partly replaced by [ADR 0067](./0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md). The Hub still reloads into a new build on its own; per-Plugin standalone PWA installs, manifests and door shells are removed.
+
 Connect never asks before taking a new build. The Hub and every Plugin
 page reload into it as soon as it is ready, with no prompt and no button.
 Each Plugin door is also an installable app of its own.

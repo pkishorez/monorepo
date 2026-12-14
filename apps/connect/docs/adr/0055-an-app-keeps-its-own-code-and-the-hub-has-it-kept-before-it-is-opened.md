@@ -1,5 +1,7 @@
 # An app keeps its own code, and the Hub has it kept before it is opened
 
+> **Status:** replaced by [ADR 0067](./0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md). Browser Plugin frames are sandboxed and ephemeral with no `/#keep` Cache API preloading; native Shells keep bundles via [ADR 0061](./0061-the-phone-app-installs-the-hub-and-every-plugin-page.md).
+
 Replaced by ADR 0061 in Connect's phone apps; it stands for the Browser.
 
 Replaces ADR 0053. Changes how ADR 0047 and ADR 0048 keep `ui.mjs` and

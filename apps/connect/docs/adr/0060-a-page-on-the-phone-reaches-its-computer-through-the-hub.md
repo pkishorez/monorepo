@@ -1,5 +1,7 @@
 # A page on the phone reaches its Computer through the Hub
 
+> **Status:** partly replaced by [ADR 0067](./0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md). Host RPC is now the only channel for every Plugin UI on both web and native; direct Plugin-door calls and Plugin subdomains are removed.
+
 > Changes [ADR 0041](./0041-three-boxes-three-lines-always-through-the-worker.md)
 > (who sends the You line for a page on the phone),
 > [ADR 0052](./0052-an-app-reaches-the-phone-through-the-hub.md) (the line

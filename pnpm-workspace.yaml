@@ -1,6 +1,8 @@
 packages:
   - apps/*
   - apps/connect/*
+  - apps/connect/contracts/*
+  - apps/connect/kit/*
   - apps/connect/plugins/*
   - apps/hybrid/plugins/*
   - devtools/*
