@@ -205,8 +205,10 @@ in the Pages manifest but writes none. The Worker:
 - answers the hashed assets, `sw.js`, the manifest, `_shell.html` and
   `_kabuki/*` from `env.ASSETS`;
 - answers a page or a `/_data/*` GET from `caches.default`; on a miss it
-  draws the page once and keeps the page and each of its files
-  (`s-maxage=31536000`; a 404 for 60 s);
+  draws the page once and keeps the page, under its canonical path
+  (`/u/@k` is kept as `/u/%40k`), and each of its files
+  (`s-maxage=31536000`; a 404 for 60 s). A page asked for with a query is
+  drawn each time and never kept;
 - on a `POST` to `/_kabuki/revalidate` with
   `Authorization: Bearer $KABUKI_REVALIDATE_SECRET` and
   `{ paths, warm? }`, forgets each page and its files in this data center,

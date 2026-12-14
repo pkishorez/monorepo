@@ -125,7 +125,7 @@ export const serveCdn = ({
     wait: (promise: Promise<unknown>) => void,
   ) => {
     const url = new URL(request.url);
-    const key = new Request(`${url.origin}${url.pathname}`);
+    const key = new Request(`${url.origin}${canonical(url.pathname)}`);
     const kept = url.search === '' ? await cache().match(key) : undefined;
     if (kept) return kept;
     const drawn = await (
@@ -158,11 +158,16 @@ export const serveCdn = ({
     return answer;
   };
 
+  const canonical = (path: string) => {
+    const read = routes.read(path);
+    return read._tag === 'Found' ? read.path.split('?')[0]! : path;
+  };
+
   const urlsOf = (origin: string, path: string) => {
     const read = routes.read(path);
     if (read._tag !== 'Found') return [`${origin}${path}`];
     return [
-      `${origin}${read.path.split('?')[0]}`,
+      `${origin}${canonical(path)}`,
       ...routes
         .dataOf(read.route)
         .map((file: { readonly url: string }) => `${origin}${file.url}`),

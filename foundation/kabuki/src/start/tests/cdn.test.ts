@@ -3,7 +3,7 @@ import { serveCdn } from '../render/index.ts';
 import type { CdnEnv, PageCache } from '../render/index.ts';
 import { cloudflare } from '../vite.ts';
 import app from './fixture/src/app.tsx';
-import { reads } from './fixture/src/posts.ts';
+import { posts, reads } from './fixture/src/posts.ts';
 import statics from './fixture/src/static.server.ts';
 
 const ORIGIN = 'https://cdn.test';
@@ -150,6 +150,21 @@ describe('the CDN Worker', () => {
     await purge({ paths: ['/blog/hello'], warm: true });
     expect(cache.kept.has(`${ORIGIN}/blog/hello`)).toBe(true);
     expect(reads.count).toBe(2);
+  });
+
+  it('keeps a page under its canonical path, so a purge finds it however it was asked for', async () => {
+    posts['a@b'] = { title: 'At', body: 'A slug with an at sign.' };
+    try {
+      expect((await ask('/blog/a@b')).status).toBe(200);
+      expect(cache.kept.has(`${ORIGIN}/blog/a%40b`)).toBe(true);
+      expect(await (await ask('/blog/a@b')).text()).toContain('<h2>At</h2>');
+      expect(await (await ask('/blog/a%40b')).text()).toContain('<h2>At</h2>');
+      expect(reads.count).toBe(1);
+      await purge({ paths: ['/blog/a@b'] });
+      expect(cache.kept.size).toBe(0);
+    } finally {
+      delete posts['a@b'];
+    }
   });
 
   it("purges every data center through Cloudflare's API when the zone and token are set", async () => {
