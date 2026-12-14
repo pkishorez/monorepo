@@ -1,6 +1,7 @@
 import { Suspense, lazy, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import type { AppRuntime, Attachment } from '@kestack/kabuki/react/types';
+import { Start } from '@kestack/kabuki/next/start';
+import type { AppRuntime } from '@kestack/kabuki/react/types';
 import { DevtoolsDock } from '@kestack/devtools-kabuki/dock';
 
 const KabukiInspector = lazy(() =>
@@ -8,31 +9,6 @@ const KabukiInspector = lazy(() =>
     default: module.KabukiInspector,
   })),
 );
-
-const attached = {
-  app: null as AppRuntime | null,
-  listeners: new Set<() => void>(),
-  set(app: AppRuntime | null) {
-    attached.app = app;
-    for (const listener of attached.listeners) listener();
-  },
-  subscribe(listener: () => void) {
-    attached.listeners.add(listener);
-    return () => attached.listeners.delete(listener);
-  },
-};
-
-export const devtools: Attachment = (app) => {
-  attached.set(app);
-  return () => attached.set(null);
-};
-
-const useApp = () =>
-  useSyncExternalStore(
-    attached.subscribe,
-    () => attached.app,
-    () => null,
-  );
 
 const useSeeking = (app: AppRuntime | null) =>
   useSyncExternalStore(
@@ -42,7 +18,7 @@ const useSeeking = (app: AppRuntime | null) =>
   );
 
 export function Devtools({ children }: { readonly children: ReactNode }) {
-  const runtime = useApp();
+  const runtime = Start.useRuntime();
   const seeking = useSeeking(runtime);
   return (
     <DevtoolsDock

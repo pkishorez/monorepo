@@ -1,7 +1,9 @@
+import { createContext, use, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { Layer } from 'effect';
 import { View } from '../../../react/index.ts';
+import type { AppRuntime, Attachment } from '../../../react/index.ts';
 import { Router } from '../../routing/public.ts';
 import { partsOf } from './app.tsx';
 import type { StartApp, StartParts } from './app.tsx';
@@ -29,12 +31,59 @@ const drawnPage = (): DrawnPage | null => {
   }
 };
 
+interface Running {
+  readonly now: () => AppRuntime | null;
+  readonly listen: (heard: () => void) => () => void;
+  readonly attach: Attachment;
+}
+
+const RunningContext = createContext<Running | null>(null);
+
+const running = (): Running => {
+  let now: AppRuntime | null = null;
+  const heard = new Set<() => void>();
+  const set = (next: AppRuntime | null) => {
+    now = next;
+    for (const hear of heard) hear();
+  };
+  return {
+    now: () => now,
+    listen: (hear) => {
+      heard.add(hear);
+      return () => heard.delete(hear);
+    },
+    attach: (app) => {
+      set(app as AppRuntime);
+      return () => set(null);
+    },
+  };
+};
+
+const nothing = () => null;
+const deaf = () => () => {};
+
+/**
+ * The running app, for a devtool drawn in `around`: its one Runtime, the
+ * Snapshot it Seeks, and how to Seek another or Fork to it.
+ *
+ * `null` while the server draws the page, while it hydrates, and once the app stops.
+ */
+export const useRuntime = (): AppRuntime | null => {
+  const store = use(RunningContext);
+  return useSyncExternalStore(
+    store?.listen ?? deaf,
+    store?.now ?? nothing,
+    nothing,
+  );
+};
+
 const appOf = (
   parts: StartParts,
   url: string,
   seed: DrawnPage['data'] | undefined,
 ): ReactNode => {
   const { routed, layer, name, attach, around } = parts;
+  const store = running();
   const App = (View.app as unknown as Untyped)(routed, {
     layer: Layer.mergeAll(
       layer ?? (Layer.empty as Layer.Layer<never>),
@@ -42,9 +91,9 @@ const appOf = (
     ),
     input: () => routed.startAt(url, seed),
     ...(name && { name }),
-    ...(attach && { attach }),
+    attach: [...(attach ?? []), store.attach],
   });
-  return around(<App />);
+  return <RunningContext value={store}>{around(<App />)}</RunningContext>;
 };
 
 /**

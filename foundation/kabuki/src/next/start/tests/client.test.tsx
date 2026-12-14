@@ -1,4 +1,6 @@
 import { act } from 'react';
+import type { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Start } from '../public.ts';
 import { boot } from '../app/index.ts';
@@ -113,6 +115,45 @@ describe('booting in the browser', () => {
     await start();
     expect(root().textContent).toContain('the lab');
     expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+describe('Start.useRuntime', () => {
+  it('gives the running app to what is drawn around it, once it has hydrated', async () => {
+    const seen: Array<string | null> = [];
+    const Dock = ({ children }: { readonly children: ReactNode }) => {
+      const runtime = Start.useRuntime();
+      seen.push(runtime?.name ?? null);
+      return (
+        <>
+          <output id="dock">{runtime?.name ?? 'none'}</output>
+          {children}
+        </>
+      );
+    };
+    const docked = Start.app({
+      routed: App,
+      name: 'with-dock',
+      around: (app) => <Dock>{app}</Dock>,
+    });
+    const page = await makeRenderer({ app: docked, statics, assets }).render(
+      '/blog/hello',
+    );
+    open(page._tag === 'Page' ? page.html : '', '/blog/hello');
+    expect(document.getElementById('dock')?.textContent).toBe('none');
+    await act(async () => {
+      booted = await boot(docked);
+    });
+    await until(
+      () => document.getElementById('dock')?.textContent === 'with-dock',
+    );
+    expect(seen[0]).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('is null outside an app Start booted', () => {
+    const Probe = () => <p>{String(Start.useRuntime())}</p>;
+    expect(renderToString(<Probe />)).toBe('<p>null</p>');
   });
 });
 

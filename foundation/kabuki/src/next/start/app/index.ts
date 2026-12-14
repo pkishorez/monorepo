@@ -1,5 +1,5 @@
 export { app, partsOf } from './app.tsx';
-export { boot } from './client.tsx';
+export { boot, useRuntime } from './client.tsx';
 export { DATA_ID, Document, Head, Scripts, StartContext } from './document.tsx';
 
 export type {

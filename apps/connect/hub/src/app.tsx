@@ -1,10 +1,8 @@
-import { useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { Effect, Layer } from 'effect';
 import { connect, KabukiDevtools } from '@kestack/devtools-kabuki/app';
 import type { KabukiDevtoolsProps } from '@kestack/devtools-kabuki/app';
 import { Start } from '@kestack/kabuki/next/start';
-import type { AppRuntime, Attachment } from '@kestack/kabuki/react/types';
 import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { document } from '@kestack/web-platform/app/document/next';
@@ -28,32 +26,9 @@ const layer = Layer.merge(
   fakeWorld ? ReplicaMemory.layer() : ReplicaIdb.layer({ prefix: 'connect' }),
 );
 
-const running = {
-  runtime: null as AppRuntime | null,
-  heard: new Set<() => void>(),
-  set(runtime: AppRuntime | null) {
-    running.runtime = runtime;
-    for (const hear of running.heard) hear();
-  },
-};
-
-const keepRuntime: Attachment = (runtime) => {
-  running.set(runtime as AppRuntime);
-  return () => running.set(null);
-};
-
-const listen = (hear: () => void) => {
-  running.heard.add(hear);
-  return () => running.heard.delete(hear);
-};
-
 function Devtools({ children }: { readonly children: ReactNode }) {
   const world: KabukiDevtoolsProps['world'] = fakeWorld;
-  const runtime = useSyncExternalStore(
-    listen,
-    () => running.runtime,
-    () => null,
-  );
+  const runtime = Start.useRuntime();
   return (
     <KabukiDevtools
       runtime={runtime}
@@ -80,6 +55,6 @@ export default Start.app({
   }),
   layer,
   attach: import.meta.env.DEV
-    ? [connect(fakeWorld ? { world: fakeWorld } : {}), keepRuntime]
+    ? [connect(fakeWorld ? { world: fakeWorld } : {})]
     : [],
 });

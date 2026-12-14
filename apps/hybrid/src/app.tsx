@@ -15,7 +15,7 @@ import { document } from '@kestack/web-platform/app/document/next';
 import shell from '../shell.config.ts';
 import { Api } from './api/index.ts';
 import { App } from './client/views/index.ts';
-import { Devtools, Theme, devtools } from './client/views/shared/index.ts';
+import { Devtools, Theme } from './client/views/shared/index.ts';
 import './styles.css';
 
 const layer = Layer.mergeAll(
@@ -49,5 +49,4 @@ export default Start.app({
     around: (app) => <Devtools>{app}</Devtools>,
   }),
   layer,
-  attach: [devtools],
 });

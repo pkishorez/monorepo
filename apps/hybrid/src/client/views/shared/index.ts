@@ -1,4 +1,4 @@
-export { Devtools, devtools } from './devtools.tsx';
+export { Devtools } from './devtools.tsx';
 export { Feature, SupportNote } from './feature.tsx';
 export { GROUPS, Screen, Shell } from './shell.tsx';
 export { CARD, Card, Empty, Hint, Section } from './surface.tsx';
