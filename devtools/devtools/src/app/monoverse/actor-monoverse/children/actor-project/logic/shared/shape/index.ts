@@ -108,7 +108,7 @@ export const ProjectShape = Actor.define('Project', {
     IgnoredToggled: {},
     ShownToggled: Schema.Struct({ kind: ConnectionKindSchema }).annotate({
       description:
-        'Draw, or stop drawing, one kind of Connection: Violations, Exceptions, or every other import',
+        'Draw, or stop drawing, one kind of Connection: Violations, Exceptions, every other import, or the Package dependencies declared only as devDependencies',
     }),
     OutsideToggled: Schema.Struct({}).annotate({
       description:

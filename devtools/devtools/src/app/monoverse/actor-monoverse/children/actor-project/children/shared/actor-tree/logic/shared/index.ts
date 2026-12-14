@@ -2,6 +2,7 @@ export { TreeShape } from './shape/index.js';
 export {
   buildTree,
   connectionsOf,
+  edgesOf,
   findingsOf,
   findingsWithin,
   focusOf,
@@ -37,6 +38,8 @@ export type {
 export type {
   Connection,
   Crumb,
+  Edge,
+  Edges,
   FolderTree,
   Leaf,
   LinkKinds,

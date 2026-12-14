@@ -32,6 +32,7 @@ import {
   usePanelSlots,
   useVirtualRows,
 } from '../../../../../view/shared/index.js';
+import type { NamedEdges } from '../lenses/connections.js';
 import type { NodeChange } from '../lenses/git.js';
 import { SelectionBar } from '../selection-bar/selection-bar.js';
 import { FocusTrail } from './trail.js';
@@ -61,6 +62,7 @@ export interface OutlineProps {
   readonly rows: ReadonlyArray<Row>;
   readonly selected: string | null;
   readonly connections: ReadonlyMap<string, Connection>;
+  readonly edges: NamedEdges | null;
   readonly findings: Findings;
   readonly selectionFindings: SelectionFindings;
   readonly changes: ReadonlyMap<string, NodeChange>;
@@ -82,6 +84,7 @@ export interface OutlineProps {
 
 export interface TreeActions {
   readonly select: (path: string | null) => void;
+  readonly pick: (path: string) => void;
   readonly toggle: (path: string) => void;
   readonly activate: (node: TreeNode) => void;
   readonly view: (node: TreeNode) => void;
@@ -113,6 +116,7 @@ export function Outline({
   open,
   selected,
   connections,
+  edges,
   findings,
   selectionFindings,
   changes,
@@ -333,6 +337,8 @@ export function Outline({
       root={selectedNode === undefined}
       changesOn={changesOn}
       connections={connections}
+      edges={selectedNode === undefined ? null : edges}
+      onPick={actions.pick}
       findings={selectionFindings}
       colours={outlineColours}
       onActivate={() => actions.view(selectedNode ?? tree.root)}

@@ -250,7 +250,12 @@ describe('Monoverse', () => {
           deleted: true,
           unchanged: 'dim',
           ignored: true,
-          shown: { violations: true, exceptions: true, allowed: true },
+          shown: {
+            violations: true,
+            exceptions: true,
+            allowed: true,
+            dev: true,
+          },
           outside: true,
           reloads: 0,
         });

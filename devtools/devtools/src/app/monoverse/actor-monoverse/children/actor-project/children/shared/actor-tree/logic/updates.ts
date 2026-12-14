@@ -49,6 +49,24 @@ export const updates: UpdatesOf<typeof TreeShape> = {
   Selected: ({ path }, { model }) => ({
     model: { selected: path === model.selected ? null : path },
   }),
+  Picked: ({ path }, { model, props }) => {
+    const above = [...ancestorsOf(path)]
+      .reverse()
+      .filter(
+        (folder) =>
+          folder !== props.base &&
+          isWithin(folder, props.base) &&
+          !model.open.includes(folder),
+      );
+    const outsideFocus = model.focus !== null && !isWithin(path, model.focus);
+    return {
+      model: {
+        selected: path,
+        ...(above.length === 0 ? {} : { open: [...model.open, ...above] }),
+        ...(outsideFocus ? { focus: null } : {}),
+      },
+    };
+  },
   Revealed: ({ folders }, { model }) => {
     const adding = folders.filter((folder) => !model.open.includes(folder));
     return adding.length === 0

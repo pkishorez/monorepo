@@ -11,6 +11,7 @@ export const ConnectionKindSchema = Schema.Literals([
   'violations',
   'exceptions',
   'allowed',
+  'dev',
 ]);
 export type ConnectionKind = typeof ConnectionKindSchema.Type;
 
@@ -18,6 +19,7 @@ export const ShownSchema = Schema.Struct({
   violations: Schema.Boolean,
   exceptions: Schema.Boolean,
   allowed: Schema.Boolean,
+  dev: Schema.Boolean,
 });
 export type Shown = typeof ShownSchema.Type;
 
@@ -78,7 +80,7 @@ export const MonoverseShape = Actor.define('Monoverse', {
     IgnoredToggled: {},
     ShownToggled: Schema.Struct({ kind: ConnectionKindSchema }).annotate({
       description:
-        'Draw, or stop drawing, one kind of Connection: Violations, Exceptions, or every other import',
+        'Draw, or stop drawing, one kind of Connection: Violations, Exceptions, every other import, or the Package dependencies declared only as devDependencies',
     }),
     OutsideToggled: Schema.Struct({}).annotate({
       description:

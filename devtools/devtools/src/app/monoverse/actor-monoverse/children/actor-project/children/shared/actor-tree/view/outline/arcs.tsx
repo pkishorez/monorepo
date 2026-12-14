@@ -32,7 +32,7 @@ interface Arc {
   readonly bend: number;
   readonly d: string;
   readonly colour: string;
-  readonly dashed: boolean;
+  readonly dash: string | null;
   readonly head: number;
   readonly tail: number;
 }
@@ -70,7 +70,14 @@ export const OutlineArcs = memo(function OutlineArcs({
       const rows = Math.abs(to - from) / rowHeight;
       const colourOf = (direction: string) =>
         connection.broken > 0 ? 'var(--outline-broken)' : direction;
-      const dashed = connection.broken === 0 && connection.excepted > 0;
+      const dashOf = (count: number, dev: number) =>
+        connection.broken > 0
+          ? null
+          : connection.excepted > 0
+            ? '3 3'
+            : dev === count
+              ? '1 3'
+              : null;
       const draw = (start: number, end: number, bend: number) => {
         const out = edge - bend;
         const stop = edge - 5;
@@ -86,7 +93,7 @@ export const OutlineArcs = memo(function OutlineArcs({
           bend,
           d: draw(start, end, bend),
           colour: colourOf('var(--outline-uses)'),
-          dashed,
+          dash: dashOf(connection.uses, connection.devUses),
           head: end,
           tail: start,
         });
@@ -100,7 +107,7 @@ export const OutlineArcs = memo(function OutlineArcs({
           bend: Math.min(room, bend + 3),
           d: draw(start, end, Math.min(room, bend + 3)),
           colour: colourOf('var(--outline-used-by)'),
-          dashed,
+          dash: dashOf(connection.usedBy, connection.devUsedBy),
           head: end,
           tail: start,
         });
@@ -136,9 +143,13 @@ export const OutlineArcs = memo(function OutlineArcs({
             opacity={dim(arc) ? 0.15 : 1}
           >
             <path
-              className={arc.dashed ? 'outline-arc-dashed' : 'outline-arc'}
+              className={
+                arc.dash === null ? 'outline-arc' : 'outline-arc-dashed'
+              }
               d={arc.d}
-              {...(arc.dashed ? { strokeDasharray: '3 3' } : { pathLength: 1 })}
+              {...(arc.dash === null
+                ? { pathLength: 1 }
+                : { strokeDasharray: arc.dash })}
               stroke={arc.colour}
               strokeWidth={focus === arc.path ? 2.25 : 1.75}
             />

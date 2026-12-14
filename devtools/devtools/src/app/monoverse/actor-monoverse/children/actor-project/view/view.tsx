@@ -112,6 +112,7 @@ export function Body(self: BodyProps) {
     ignored: props.ignored,
     onIgnored: () => send({ _tag: 'IgnoredToggled' }),
     connections: {
+      packages: state._tag === 'Monorepo' && props.package === null,
       shown: props.shown,
       outside: props.outside,
       onShown: (kind) => send({ _tag: 'ShownToggled', kind }),

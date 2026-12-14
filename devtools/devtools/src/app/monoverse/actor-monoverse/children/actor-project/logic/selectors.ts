@@ -23,6 +23,22 @@ const nameIn = ({
   | InstanceOf<typeof ProjectShape, 'Package'>) =>
   props.name ?? state.workspace.name;
 
+const devLinksOf = (
+  workspace: InstanceOf<typeof ProjectShape, 'Monorepo'>['state']['workspace'],
+) => {
+  const pathOf = new Map(
+    workspace.packages.map(({ name, path }) => [name, rootRelative(path)]),
+  );
+  return workspace.packages.flatMap((pkg) =>
+    pkg.dependencies.flatMap(({ name, kinds }) => {
+      const to = pathOf.get(name);
+      return to === undefined || kinds.some((kind) => kind !== 'dev')
+        ? []
+        : [[rootRelative(pkg.path), to] as const];
+    }),
+  );
+};
+
 const awaitingChanges = (data: Data) =>
   changesAt(data) !== null &&
   changesOf(data) === null &&
@@ -54,6 +70,7 @@ export const treeProps = (
       }),
     ),
     links: state.links,
+    dev: devLinksOf(state.workspace),
     broken: state.cycles.map(([from, to]) => ({
       from,
       to,

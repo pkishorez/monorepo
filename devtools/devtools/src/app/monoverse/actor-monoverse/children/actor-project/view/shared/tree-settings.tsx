@@ -23,6 +23,7 @@ import type {
 } from '../../../../logic/shared/index.js';
 
 export interface ConnectionSettings {
+  readonly packages: boolean;
   readonly shown: Shown;
   readonly outside: boolean;
   readonly onShown: (kind: ConnectionKind) => void;
@@ -52,6 +53,19 @@ const unchangedChoices: ReadonlyArray<{
 const ignoredHint = "A Package's files in none of its areas";
 const outsideHint =
   'With one folder shown, the folders outside it that it connects to';
+
+const devChoice: {
+  kind: ConnectionKind;
+  label: string;
+  hint: string;
+} = {
+  kind: 'dev',
+  label: 'Dev dependencies',
+  hint: 'Package dependencies declared only as devDependencies',
+};
+
+const choicesFor = (connections: ConnectionSettings) =>
+  connections.packages ? [...kindChoices, devChoice] : kindChoices;
 
 const kindChoices: ReadonlyArray<{
   kind: ConnectionKind;
@@ -121,7 +135,7 @@ export function TreeSettingsRows({
         {connections === undefined ? null : (
           <>
             {divider}
-            {kindChoices.map(({ kind, label, hint }) => (
+            {choicesFor(connections).map(({ kind, label, hint }) => (
               <SettingSwitch
                 key={kind}
                 label={label}
@@ -192,7 +206,7 @@ function ConnectionRows({
       <span className="block px-2 pt-1.5 pb-0.5 text-xs text-muted-foreground">
         Connections
       </span>
-      {kindChoices.map(({ kind, label, hint }) => (
+      {choicesFor(connections).map(({ kind, label, hint }) => (
         <SwitchRow
           key={kind}
           label={label}

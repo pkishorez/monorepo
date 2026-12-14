@@ -24,6 +24,7 @@ export const treeProps = ({
   files: state.contents.files,
   packages: [],
   links: state.contents.imports,
+  dev: [],
   broken:
     state.contents.check._tag === 'Checked'
       ? state.contents.check.violations.map(

@@ -45,6 +45,11 @@ manifest, matched by name alone. How the version is written has no bearing;
 sharing a name with a Package is what makes a dependency internal.
 _Avoid_: workspace dependency, internal link
 
+**Dev dependency**:
+A Package dependency named only in `devDependencies`. Drawn dotted in the
+Repo view, and hidden with the Dev dependencies setting.
+_Avoid_: dev edge, test dependency
+
 **Package cycle**:
 Two or more Packages that depend on each other in a loop. A finding wherever
 it appears, drawn red in the Repo view.
@@ -59,7 +64,8 @@ _Avoid_: file list, outline, graph
 **Repo view**:
 The Folder tree of a whole Monorepo with each Package closed into one node of
 its own colour. Selecting a Package lights up the Packages it depends on and
-those that depend on it.
+those that depend on it, drawn dotted where it is a Dev dependency only,
+and lists both by name; picking one from a list selects it.
 _Avoid_: monorepo graph, package cards
 
 **Package view**:
@@ -129,7 +135,8 @@ _Avoid_: outgoing count
 
 **Shown connections**:
 The setting that chooses which Connections are drawn: Violations,
-Exceptions, and Allowed (every other import). All three are on at first.
+Exceptions, and Allowed (every other import), and in the Repo view Dev
+dependencies. All of them are on at first.
 _Avoid_: connection filter
 
 **Leaf folder**:

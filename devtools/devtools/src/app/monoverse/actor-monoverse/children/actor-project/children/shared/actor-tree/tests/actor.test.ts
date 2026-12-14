@@ -12,11 +12,12 @@ const props: TreeProps = {
   files: ['src/a/x.ts', 'src/b.ts'],
   packages: [],
   links: [],
+  dev: [],
   broken: [],
   warned: [],
   excepted: [],
   doors: [],
-  shown: { violations: true, exceptions: true, allowed: true },
+  shown: { violations: true, exceptions: true, allowed: true, dev: true },
   outside: true,
   areas: null,
   changes: null,
@@ -158,6 +159,33 @@ describe('the tree', () => {
     expect(
       play({ _tag: 'Revealed', folders: ['src', 'src/a'] } as never).model,
     ).toMatchObject({ open: ['src', 'src/a'] });
+  });
+
+  it('selects a Package picked from a dependency list, opening the folders above it and never letting it go', () => {
+    const { model } = play(
+      { _tag: 'Toggled', path: 'src' } as never,
+      { _tag: 'Picked', path: 'src/a/x.ts' } as never,
+      { _tag: 'Picked', path: 'src/a/x.ts' } as never,
+    );
+    expect(model).toMatchObject({
+      open: ['src', 'src/a'],
+      selected: 'src/a/x.ts',
+    });
+  });
+
+  it('shows the whole tree again when the Package picked is outside the folder shown alone', () => {
+    expect(
+      play(
+        { _tag: 'Focused', path: 'src/a' } as never,
+        { _tag: 'Picked', path: 'src/b.ts' } as never,
+      ).model,
+    ).toMatchObject({ focus: null, selected: 'src/b.ts' });
+    expect(
+      play(
+        { _tag: 'Focused', path: 'src/a' } as never,
+        { _tag: 'Picked', path: 'src/a/x.ts' } as never,
+      ).model,
+    ).toMatchObject({ focus: 'src/a', selected: 'src/a/x.ts' });
   });
 
   it('tells its parent a file was opened, or a Package entered', () => {

@@ -31,6 +31,7 @@ const kinds = {
   broken: new Set([linkKey(broken)]),
   excepted: new Set([linkKey(serve), linkKey(throughDoor)]),
   byException: new Set([linkKey(serve)]),
+  dev: new Set<string>(),
 };
 
 const excepted = [

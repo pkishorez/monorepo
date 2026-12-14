@@ -48,6 +48,7 @@ const TreePropsSchema = Schema.Struct({
   files: Schema.Array(Schema.String),
   packages: Schema.Array(TreePackageSchema),
   links: Schema.Array(ImportSchema),
+  dev: Schema.Array(ImportSchema),
   broken: Schema.Array(BrokenLinkSchema),
   warned: Schema.Array(WarnedSchema),
   excepted: Schema.Array(ExceptedLinkSchema),
@@ -77,6 +78,10 @@ export const TreeShape = Actor.define('Tree', {
     OpenChosen: { open: Schema.Array(Schema.String) },
     Reset: {},
     Selected: { path: Schema.NullOr(Schema.String) },
+    Picked: Schema.Struct({ path: Schema.String }).annotate({
+      description:
+        'Select one Package the selection depends on or is used by, opening the folders above it so it shows',
+    }),
     Revealed: { folders: Schema.Array(Schema.String) },
     Opened: { path: Schema.String },
     Entered: { path: Schema.String },

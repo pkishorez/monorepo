@@ -42,6 +42,7 @@ const HostShape = Actor.define('Host', {
       violations: Schema.Boolean,
       exceptions: Schema.Boolean,
       allowed: Schema.Boolean,
+      dev: Schema.Boolean,
     }),
     outside: Schema.Boolean,
     reloads: Schema.Number,
@@ -53,7 +54,7 @@ const HostShape = Actor.define('Host', {
     UnchangedChosen: { unchanged: Schema.Literals(['show', 'dim', 'hide']) },
     IgnoredToggled: {},
     ShownToggled: {
-      kind: Schema.Literals(['violations', 'exceptions', 'allowed']),
+      kind: Schema.Literals(['violations', 'exceptions', 'allowed', 'dev']),
     },
     OutsideToggled: {},
     Go: { where: WhereSchema },
@@ -71,7 +72,7 @@ const Host = HostShape.build({
       deleted: true,
       unchanged: 'dim',
       ignored: true,
-      shown: { violations: true, exceptions: true, allowed: true },
+      shown: { violations: true, exceptions: true, allowed: true, dev: true },
       outside: true,
       reloads: 0,
     },
@@ -750,6 +751,46 @@ describe('Project', () => {
         expect(find(app, 'Tree')!.props).toMatchObject({ unchanged: 'dim' });
         send(app, 'Project', { _tag: 'UnchangedChosen', unchanged: 'hide' });
         expect(find(app, 'Tree')!.props).toMatchObject({ unchanged: 'hide' });
+      }),
+    ));
+
+  it('hands the tree the Package dependencies declared only as devDependencies, and hides them once asked', () =>
+    run(
+      Effect.gen(function* () {
+        const tools = {
+          name: 'tools',
+          path: 'apps/tools',
+          private: true,
+          dependencies: [
+            { name: '@me/core', kinds: ['dev' as const] },
+            { name: 'web', kinds: ['runtime' as const, 'dev' as const] },
+          ],
+          check: { _tag: 'Unchecked' as const },
+        };
+        const app = yield* start({}, [], {
+          analyse: () =>
+            Effect.succeed({
+              workspace: {
+                ...monorepo,
+                packages: [...monorepo.packages, tools],
+              },
+              links: [
+                ['apps/web', 'packages/core'],
+                ['apps/tools', 'packages/core'],
+                ['apps/tools', 'apps/web'],
+              ],
+              cycles: [],
+            }),
+        });
+        yield* settle;
+        expect(find(app, 'Tree')!.props).toMatchObject({
+          dev: [['apps/tools', 'packages/core']],
+          shown: { dev: true },
+        });
+        send(app, 'Project', { _tag: 'ShownToggled', kind: 'dev' });
+        expect(find(app, 'Tree')!.props).toMatchObject({
+          shown: { dev: false },
+        });
       }),
     ));
 

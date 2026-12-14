@@ -10,6 +10,7 @@ import {
 } from '../logic/shared/index.js';
 import {
   connectionsOf,
+  edgesOf,
   focusedFiles,
   foldersAround,
   foldersToReveal,
@@ -47,6 +48,7 @@ const kinds = {
     linkKey(['src/cli/serve/serve.ts', 'src/app/feed/actor.ts']),
   ]),
   byException: new Set<string>(),
+  dev: new Set<string>(),
 };
 
 const connections = (selected: string, open: ReadonlyArray<string>) => {
@@ -64,16 +66,51 @@ const connections = (selected: string, open: ReadonlyArray<string>) => {
 describe('connections, rolled up to the tree as drawn', () => {
   test('a folder connects to its siblings and to things beside its ancestors, never inside itself', () => {
     expect(connections('src/app/feed', ['src', 'src/app'])).toEqual({
-      'src/app/list': { uses: 1, usedBy: 1, broken: 0, excepted: 0 },
-      'src/app/index.ts': { uses: 1, usedBy: 0, broken: 1, excepted: 0 },
-      'src/cli': { uses: 0, usedBy: 1, broken: 0, excepted: 1 },
+      'src/app/list': {
+        uses: 1,
+        usedBy: 1,
+        broken: 0,
+        excepted: 0,
+        devUses: 0,
+        devUsedBy: 0,
+      },
+      'src/app/index.ts': {
+        uses: 1,
+        usedBy: 0,
+        broken: 1,
+        excepted: 0,
+        devUses: 0,
+        devUsedBy: 0,
+      },
+      'src/cli': {
+        uses: 0,
+        usedBy: 1,
+        broken: 0,
+        excepted: 1,
+        devUses: 0,
+        devUsedBy: 0,
+      },
     });
   });
 
   test('a closed folder stands for what is inside it, with a count', () => {
     expect(connections('src/app/index.ts', ['src', 'src/app'])).toEqual({
-      'src/app/feed': { uses: 0, usedBy: 1, broken: 1, excepted: 0 },
-      'src/cli': { uses: 0, usedBy: 1, broken: 0, excepted: 0 },
+      'src/app/feed': {
+        uses: 0,
+        usedBy: 1,
+        broken: 1,
+        excepted: 0,
+        devUses: 0,
+        devUsedBy: 0,
+      },
+      'src/cli': {
+        uses: 0,
+        usedBy: 1,
+        broken: 0,
+        excepted: 0,
+        devUses: 0,
+        devUsedBy: 0,
+      },
     });
   });
 
@@ -86,8 +123,22 @@ describe('connections, rolled up to the tree as drawn', () => {
         'src/cli',
       ]),
     ).toEqual({
-      'src/app/feed/rows': { uses: 0, usedBy: 1, broken: 1, excepted: 0 },
-      'src/cli/main.ts': { uses: 0, usedBy: 1, broken: 0, excepted: 0 },
+      'src/app/feed/rows': {
+        uses: 0,
+        usedBy: 1,
+        broken: 1,
+        excepted: 0,
+        devUses: 0,
+        devUsedBy: 0,
+      },
+      'src/cli/main.ts': {
+        uses: 0,
+        usedBy: 1,
+        broken: 0,
+        excepted: 0,
+        devUses: 0,
+        devUsedBy: 0,
+      },
     });
   });
 
@@ -100,9 +151,30 @@ describe('connections, rolled up to the tree as drawn', () => {
         'src/app/feed/rows',
       ]),
     ).toEqual({
-      'src/app/feed/actor.ts': { uses: 0, usedBy: 1, broken: 0, excepted: 0 },
-      'src/app/list': { uses: 0, usedBy: 1, broken: 0, excepted: 0 },
-      'src/app/index.ts': { uses: 1, usedBy: 0, broken: 1, excepted: 0 },
+      'src/app/feed/actor.ts': {
+        uses: 0,
+        usedBy: 1,
+        broken: 0,
+        excepted: 0,
+        devUses: 0,
+        devUsedBy: 0,
+      },
+      'src/app/list': {
+        uses: 0,
+        usedBy: 1,
+        broken: 0,
+        excepted: 0,
+        devUses: 0,
+        devUsedBy: 0,
+      },
+      'src/app/index.ts': {
+        uses: 1,
+        usedBy: 0,
+        broken: 1,
+        excepted: 0,
+        devUses: 0,
+        devUsedBy: 0,
+      },
     });
   });
 
@@ -124,7 +196,12 @@ describe('connections, rolled up to the tree as drawn', () => {
 
 describe('which connections are drawn', () => {
   test('only the kinds chosen are drawn, and all of them to start with', () => {
-    const all = { violations: true, exceptions: true, allowed: true };
+    const all = {
+      violations: true,
+      exceptions: true,
+      allowed: true,
+      dev: true,
+    };
     expect(shownLinks(links, kinds, all)).toBe(links);
     expect(
       shownLinks(links, kinds, { ...all, violations: false, allowed: false }),
@@ -137,6 +214,7 @@ describe('which connections are drawn', () => {
         violations: false,
         exceptions: false,
         allowed: false,
+        dev: true,
       }),
     ).toEqual([]);
   });
@@ -249,5 +327,115 @@ describe('one folder shown alone', () => {
       { path: 'src/app', name: 'app' },
       { path: 'src/app/feed', name: 'feed' },
     ]);
+  });
+});
+
+describe('Package dependencies declared only as devDependencies', () => {
+  const packages = buildTree('', [
+    { path: 'apps/connect/cloud', kind: 'package' as const },
+    { path: 'apps/connect/contracts/cloud', kind: 'package' as const },
+    { path: 'apps/connect/contracts/plugin', kind: 'package' as const },
+    { path: 'devtools/monoverse', kind: 'package' as const },
+  ]);
+  const toCloudContract: Link = [
+    'apps/connect/cloud',
+    'apps/connect/contracts/cloud',
+  ];
+  const toPluginContract: Link = [
+    'apps/connect/contracts/cloud',
+    'apps/connect/contracts/plugin',
+  ];
+  const cloudToMonoverse: Link = ['apps/connect/cloud', 'devtools/monoverse'];
+  const contractToMonoverse: Link = [
+    'apps/connect/contracts/cloud',
+    'devtools/monoverse',
+  ];
+  const packageLinks = [
+    toCloudContract,
+    toPluginContract,
+    cloudToMonoverse,
+    contractToMonoverse,
+  ];
+  const packageKinds = {
+    broken: new Set<string>(),
+    excepted: new Set<string>(),
+    byException: new Set<string>(),
+    dev: new Set([linkKey(cloudToMonoverse), linkKey(contractToMonoverse)]),
+  };
+  const all = { violations: true, exceptions: true, allowed: true, dev: true };
+
+  test('are drawn until the setting hides them', () => {
+    expect(shownLinks(packageLinks, packageKinds, all)).toBe(packageLinks);
+    expect(
+      shownLinks(packageLinks, packageKinds, { ...all, dev: false }),
+    ).toEqual([toCloudContract, toPluginContract]);
+  });
+
+  test('are counted apart, so a closed folder reached only through them is drawn dotted', () => {
+    const isOpen = (path: string) =>
+      ['apps', 'apps/connect', 'apps/connect/contracts'].includes(path);
+    expect(
+      Object.fromEntries(
+        connectionsOf(
+          'apps/connect/contracts/cloud',
+          packageLinks,
+          (path) => visibleOf(packages, isOpen, path),
+          packageKinds,
+        ),
+      ),
+    ).toEqual({
+      'apps/connect/cloud': {
+        uses: 0,
+        usedBy: 1,
+        broken: 0,
+        excepted: 0,
+        devUses: 0,
+        devUsedBy: 0,
+      },
+      'apps/connect/contracts/plugin': {
+        uses: 1,
+        usedBy: 0,
+        broken: 0,
+        excepted: 0,
+        devUses: 0,
+        devUsedBy: 0,
+      },
+      devtools: {
+        uses: 1,
+        usedBy: 0,
+        broken: 0,
+        excepted: 0,
+        devUses: 1,
+        devUsedBy: 0,
+      },
+    });
+  });
+
+  test('list every Package the selection depends on and is used by, marking the dev-only ones', () => {
+    expect(
+      edgesOf('apps/connect/contracts/cloud', packageLinks, packageKinds),
+    ).toEqual({
+      uses: [
+        { path: 'apps/connect/contracts/plugin', dev: false },
+        { path: 'devtools/monoverse', dev: true },
+      ],
+      usedBy: [{ path: 'apps/connect/cloud', dev: false }],
+    });
+  });
+
+  test('a folder lists only what crosses its border, never what stays inside it', () => {
+    expect(edgesOf('apps/connect', packageLinks, packageKinds)).toEqual({
+      uses: [{ path: 'devtools/monoverse', dev: true }],
+      usedBy: [],
+    });
+  });
+
+  test('a Package named both ways counts as a runtime dependency', () => {
+    expect(
+      edgesOf('apps/connect/cloud', [cloudToMonoverse, cloudToMonoverse], {
+        ...packageKinds,
+        dev: new Set<string>(),
+      }).uses,
+    ).toEqual([{ path: 'devtools/monoverse', dev: false }]);
   });
 });

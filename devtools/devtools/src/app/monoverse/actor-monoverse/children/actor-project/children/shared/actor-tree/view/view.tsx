@@ -23,6 +23,7 @@ import {
   useConnections,
   useFindings,
   useLinkKinds,
+  usePackageEdges,
   useSelectionFindings,
 } from './lenses/connections.js';
 import { useChanges } from './lenses/git.js';
@@ -40,6 +41,7 @@ export function Body({
     files,
     packages,
     links,
+    dev,
     broken,
     warned,
     excepted,
@@ -74,7 +76,7 @@ export function Body({
     [base, name, leaves],
   );
   const focus = focusOf(whole, model.focus);
-  const kinds = useLinkKinds(broken, excepted);
+  const kinds = useLinkKinds(broken, excepted, dev);
   const drawnLinks = useMemo(
     () => shownLinks(links, kinds, shown),
     [links, kinds, shown],
@@ -160,6 +162,7 @@ export function Body({
     [selected, model.home, openSet],
   );
   const connections = useConnections(tree, isOpen, selected, drawnLinks, kinds);
+  const edges = usePackageEdges(selected, drawnLinks, kinds, packages);
   const findings = useFindings(broken, packages);
   const selectionFindings = useSelectionFindings(
     selected,
@@ -202,6 +205,7 @@ export function Body({
   const actions = useMemo<TreeActions>(
     () => ({
       select: (path) => send({ _tag: 'Selected', path }),
+      pick: (path) => send({ _tag: 'Picked', path }),
       toggle: (path) => send({ _tag: 'Toggled', path }),
       activate: (node: TreeNode) =>
         send(
@@ -296,6 +300,7 @@ export function Body({
           rows={rows}
           selected={selected}
           connections={connections}
+          edges={edges}
           findings={findings}
           selectionFindings={selectionFindings}
           changes={changeOf}

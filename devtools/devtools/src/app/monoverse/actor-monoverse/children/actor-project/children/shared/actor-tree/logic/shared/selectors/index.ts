@@ -1,5 +1,6 @@
 export {
   connectionsOf,
+  edgesOf,
   focusedFiles,
   foldersAround,
   foldersToReveal,
@@ -21,5 +22,5 @@ export {
 } from './folder-tree.js';
 export { structureOf } from './structure.js';
 
-export type { Connection, LinkKinds } from './connections.js';
+export type { Connection, Edge, Edges, LinkKinds } from './connections.js';
 export type { Crumb, FolderTree, Leaf, Row, TreeNode } from './folder-tree.js';

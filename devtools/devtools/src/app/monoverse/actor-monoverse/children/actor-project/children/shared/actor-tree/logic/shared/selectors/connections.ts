@@ -14,12 +14,25 @@ export interface Connection {
   readonly usedBy: number;
   readonly broken: number;
   readonly excepted: number;
+  readonly devUses: number;
+  readonly devUsedBy: number;
 }
 
 export interface LinkKinds {
   readonly broken: ReadonlySet<string>;
   readonly excepted: ReadonlySet<string>;
   readonly byException: ReadonlySet<string>;
+  readonly dev: ReadonlySet<string>;
+}
+
+export interface Edge {
+  readonly path: string;
+  readonly dev: boolean;
+}
+
+export interface Edges {
+  readonly uses: ReadonlyArray<Edge>;
+  readonly usedBy: ReadonlyArray<Edge>;
 }
 
 export const linkKey = ([from, to]: Link) => `${from}\0${to}`;
@@ -36,9 +49,13 @@ export const shownLinks = (
   kinds: LinkKinds,
   shown: Shown,
 ): ReadonlyArray<Link> =>
-  shown.violations && shown.exceptions && shown.allowed
+  shown.violations && shown.exceptions && shown.allowed && shown.dev
     ? links
-    : links.filter((link) => shown[kindOf(link, kinds)]);
+    : links.filter(
+        (link) =>
+          shown[kindOf(link, kinds)] &&
+          (shown.dev || !kinds.dev.has(linkKey(link))),
+      );
 
 const crossing = (link: Link, folder: string) => {
   const [from, to] = link;
@@ -60,6 +77,8 @@ export function connectionsOf(
       usedBy: Set<string>;
       broken: Set<string>;
       excepted: Set<string>;
+      runtimeUses: Set<string>;
+      runtimeUsedBy: Set<string>;
     }
   >();
   const at = (node: string) => {
@@ -70,6 +89,8 @@ export function connectionsOf(
         usedBy: new Set(),
         broken: new Set(),
         excepted: new Set(),
+        runtimeUses: new Set(),
+        runtimeUsedBy: new Set(),
       };
       found.set(node, entry);
     }
@@ -83,6 +104,8 @@ export function connectionsOf(
     if (node === undefined) continue;
     const entry = at(node);
     (fromInside ? entry.uses : entry.usedBy).add(far);
+    if (!kinds.dev.has(linkKey(link)))
+      (fromInside ? entry.runtimeUses : entry.runtimeUsedBy).add(far);
     const kind = kindOf(link, kinds);
     if (kind === 'violations') entry.broken.add(far);
     if (kind === 'exceptions') entry.excepted.add(far);
@@ -95,9 +118,32 @@ export function connectionsOf(
         usedBy: entry.usedBy.size,
         broken: entry.broken.size,
         excepted: entry.excepted.size,
+        devUses: entry.uses.size - entry.runtimeUses.size,
+        devUsedBy: entry.usedBy.size - entry.runtimeUsedBy.size,
       },
     ]),
   );
+}
+
+export function edgesOf(
+  selected: string,
+  links: ReadonlyArray<Link>,
+  kinds: LinkKinds,
+): Edges {
+  const uses = new Map<string, boolean>();
+  const usedBy = new Map<string, boolean>();
+  for (const link of links) {
+    const crossed = crossing(link, selected);
+    if (crossed === null) continue;
+    const side = crossed.fromInside ? uses : usedBy;
+    const dev = kinds.dev.has(linkKey(link));
+    side.set(crossed.far, (side.get(crossed.far) ?? true) && dev);
+  }
+  const listed = (side: ReadonlyMap<string, boolean>) =>
+    [...side]
+      .map(([path, dev]) => ({ path, dev }))
+      .sort((left, right) => left.path.localeCompare(right.path));
+  return { uses: listed(uses), usedBy: listed(usedBy) };
 }
 
 export function foldersToReveal(

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Popover,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 
 import type { TreeNode } from '../../logic/shared/index.js';
+import type { NamedEdge, NamedEdges } from '../lenses/connections.js';
 import type {
   Connection,
   Finding,
@@ -50,6 +52,8 @@ export function SelectionBar({
   root,
   changesOn,
   connections,
+  edges = null,
+  onPick,
   findings,
   colours,
   onActivate,
@@ -63,6 +67,8 @@ export function SelectionBar({
   root: boolean;
   changesOn: boolean;
   connections: ReadonlyMap<string, Connection>;
+  edges?: NamedEdges | null;
+  onPick?: ((path: string) => void) | undefined;
   findings: SelectionFindings;
   colours: SelectionColours;
   onActivate: () => void;
@@ -91,18 +97,39 @@ export function SelectionBar({
   const compact = onChanges !== undefined && !panel;
   const counts = (
     <>
-      <Count
-        colour={colours.uses}
-        label={words.uses}
-        value={uses}
-        compact={compact}
-      />
-      <Count
-        colour={colours.usedBy}
-        label={words.usedBy}
-        value={usedBy}
-        compact={compact}
-      />
+      {edges === null || onPick === undefined ? (
+        <>
+          <Count
+            colour={colours.uses}
+            label={words.uses}
+            value={uses}
+            compact={compact}
+          />
+          <Count
+            colour={colours.usedBy}
+            label={words.usedBy}
+            value={usedBy}
+            compact={compact}
+          />
+        </>
+      ) : (
+        <>
+          <EdgeList
+            colour={colours.uses}
+            label={words.uses}
+            edges={edges.uses}
+            compact={compact}
+            onPick={onPick}
+          />
+          <EdgeList
+            colour={colours.usedBy}
+            label={words.usedBy}
+            edges={edges.usedBy}
+            compact={compact}
+            onPick={onPick}
+          />
+        </>
+      )}
       {findings.violations.length > 0 ? (
         <FindingList
           findings={findings.violations}
@@ -370,5 +397,90 @@ function Count({
       <span className={compact ? 'max-sm:sr-only' : undefined}>{label}</span>{' '}
       <span className="text-foreground">{value}</span>
     </span>
+  );
+}
+
+function EdgeList({
+  colour,
+  label,
+  edges,
+  compact,
+  onPick,
+}: {
+  colour: string;
+  label: string;
+  edges: ReadonlyArray<NamedEdge>;
+  compact: boolean;
+  onPick: (path: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const dev = edges.filter((edge) => edge.dev).length;
+  const count = (
+    <Count
+      colour={colour}
+      label={label}
+      value={edges.length}
+      compact={compact}
+    />
+  );
+  if (edges.length === 0) return count;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        className="-mx-1 flex h-5 items-center rounded-md px-1 transition-colors duration-150 outline-none hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring/50"
+        aria-label={`${label} ${edges.length}: list them`}
+        title={
+          dev === 0
+            ? `${label} ${edges.length}`
+            : `${label} ${edges.length}, ${dev} only as a dev dependency`
+        }
+      >
+        {count}
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="start"
+        className="max-h-80 w-[min(22rem,calc(100vw-2rem))]"
+      >
+        <div className="flex flex-col gap-1">
+          <span className="px-2 pt-0.5 pb-1 text-[11px] font-medium text-muted-foreground">
+            {label} · {edges.length}
+          </span>
+          <ul className="-mx-1 flex flex-col">
+            {edges.map((edge) => (
+              <li key={edge.path}>
+                <button
+                  type="button"
+                  title={edge.path}
+                  onClick={() => {
+                    setOpen(false);
+                    onPick(edge.path);
+                  }}
+                  className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left transition-colors duration-150 outline-none hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring/50 max-sm:min-h-11"
+                >
+                  <PackageIcon
+                    aria-hidden
+                    className="size-3.5 shrink-0"
+                    style={{ color: colour }}
+                    strokeWidth={1.75}
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-[13px]">{edge.name}</span>
+                    <span className="truncate font-mono text-[11px] text-muted-foreground">
+                      {edge.path}
+                    </span>
+                  </span>
+                  {edge.dev ? (
+                    <span className="shrink-0 rounded-sm bg-muted px-1 text-[11px] text-muted-foreground">
+                      dev
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -4,11 +4,13 @@ import type { Link } from '../../../../../../../../services/projects/contract/in
 import { visibleOf, type FolderTree } from '../../logic/shared/index.js';
 import {
   connectionsOf,
+  edgesOf,
   findingsOf,
   findingsWithin,
   linkKey,
   type BrokenLink,
   type Connection,
+  type Edges,
   type ExceptedLink,
   type Findings,
   type LinkKinds,
@@ -20,6 +22,7 @@ import {
 export function useLinkKinds(
   broken: ReadonlyArray<BrokenLink>,
   excepted: ReadonlyArray<ExceptedLink>,
+  dev: ReadonlyArray<Link>,
 ): LinkKinds {
   return useMemo(
     () => ({
@@ -34,8 +37,9 @@ export function useLinkKinds(
           by === 'exception' ? [linkKey([from, to])] : [],
         ),
       ),
+      dev: new Set(dev.map(linkKey)),
     }),
-    [broken, excepted],
+    [broken, excepted, dev],
   );
 }
 
@@ -85,4 +89,33 @@ export function useSelectionFindings(
         : findingsWithin(selected, base, broken, warned, excepted, packages),
     [selected, base, broken, warned, excepted, packages],
   );
+}
+
+export interface NamedEdge {
+  readonly path: string;
+  readonly name: string;
+  readonly dev: boolean;
+}
+
+export interface NamedEdges {
+  readonly uses: ReadonlyArray<NamedEdge>;
+  readonly usedBy: ReadonlyArray<NamedEdge>;
+}
+
+export function usePackageEdges(
+  selected: string | null,
+  links: ReadonlyArray<Link>,
+  kinds: LinkKinds,
+  packages: ReadonlyArray<TreePackage>,
+): NamedEdges | null {
+  return useMemo(() => {
+    if (selected === null || packages.length === 0) return null;
+    const nameOf = new Map(packages.map(({ path, name }) => [path, name]));
+    const named = (side: Edges['uses']) =>
+      side
+        .map(({ path, dev }) => ({ path, dev, name: nameOf.get(path) ?? path }))
+        .sort((left, right) => left.name.localeCompare(right.name));
+    const { uses, usedBy } = edgesOf(selected, links, kinds);
+    return { uses: named(uses), usedBy: named(usedBy) };
+  }, [selected, links, kinds, packages]);
 }
