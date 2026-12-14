@@ -27,14 +27,17 @@ const download = (
       : Effect.fail(failed(url, `(${response.status})`)),
   );
 
-const withoutRedirect = (response: Response): Response =>
-  response.redirected
-    ? new Response(response.body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-      })
-    : response;
+const REVISION_HEADER = 'x-kabuki-revision';
+
+const withRevision = (response: Response, entry: PrecacheEntry): Response => {
+  const headers = new Headers(response.headers);
+  headers.set(REVISION_HEADER, entry.revision);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+};
 
 const hex = (bytes: ArrayBuffer): string =>
   Array.from(new Uint8Array(bytes), (byte) =>
@@ -99,12 +102,13 @@ const downloadEntry = (
   info: WorkerBuildInfo,
 ): Effect.Effect<void, Error, GlobalScope> =>
   Effect.gen(function* () {
-    if ((yield* attempt(() => cache.match(url))) !== undefined) return;
+    const held = yield* attempt(() => cache.match(url));
+    if (held?.headers.get(REVISION_HEADER) === entry.revision) return;
     const response =
       entry.url === shellOf(info)
         ? yield* downloadShell(url, entry, info.buildId)
-        : withoutRedirect(yield* download(url, { cache: 'reload' }));
-    yield* attempt(() => cache.put(url, response));
+        : yield* download(url, { cache: 'reload' });
+    yield* attempt(() => cache.put(url, withRevision(response, entry)));
   });
 
 export const installPrecache = (

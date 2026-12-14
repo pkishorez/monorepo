@@ -151,12 +151,32 @@ describe('install', () => {
     expect(fake.calls.skipWaiting).toBe(1);
   });
 
-  it('keeps what this Build ID already saved', async () => {
+  it('keeps what this Build ID already saved at the same revision', async () => {
     const fake = start();
-    fake.caches.seed(PRECACHE, { '/_shell.html': 'shell' });
+    fake.caches.seed(PRECACHE, {
+      '/_shell.html': new Response('shell', {
+        headers: { 'x-kabuki-revision': 's1' },
+      }),
+    });
     fake.setNetwork(startNetwork);
     await settle(fake.dispatch('install'));
     expect(fake.requests.map((r) => r.url)).toEqual(['/assets/app.js']);
+  });
+
+  it('downloads a Shell again when only the Shell changed and the Build ID did not', async () => {
+    const fake = start();
+    fake.caches.seed(PRECACHE, {
+      '/_shell.html': new Response('old shell', {
+        headers: { 'x-kabuki-revision': 's0' },
+      }),
+    });
+    fake.setNetwork(startNetwork);
+    await settle(fake.dispatch('install'));
+    const saved = await (
+      await fake.caches.open(PRECACHE)
+    ).match('/_shell.html');
+    expect(await saved?.text()).toBe(SHELL);
+    expect(saved?.headers.get('x-kabuki-revision')).toBe('s1');
   });
 
   it('waits for SKIP_WAITING when an older version is active', async () => {

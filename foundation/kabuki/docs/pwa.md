@@ -57,6 +57,12 @@ gives up on a reply after 3 seconds.
   same in Node and in the browser whatever the list's order. The build's
   commit and time do not feed it, so a rebuild of the same code is no
   update.
+- The App Shell is not in it: the Shell carries the Build ID, so it is
+  drawn after the ID and listed after it. A change to the Shell alone keeps
+  the Build ID and still changes the worker, so it is still an update. Each
+  Precache entry is saved with its revision, and install downloads any
+  entry whose saved revision differs, so the new worker saves the new Shell
+  even into a Precache of the same name.
 - The page reads it, with the commit and time, from the meta tags its
   Document carries, so a page reports the build that drew it, even while a
   newer one waits.
