@@ -1,5 +1,7 @@
 # The Runtime is a Snapshot kept alive, and the History sits beside it
 
+Superseded by [ADR 0057](0057-the-instance-is-the-truth-and-the-history-is-a-devtool.md): each live Instance holds its own data, a Snapshot is read from the live tree when asked, and the History is a DevTool.
+
 Supersedes [ADR 0025](0025-the-runtime-starts-from-a-history.md), and the Restore of [ADR 0021](0021-an-app-is-saved-as-its-log-and-drawn-before-it-runs.md) and [ADR 0029](0029-a-window-compacts-the-history-into-a-restore.md). Amends [ADR 0038](0038-code-outside-the-tree-reaches-live-instances.md) and [ADR 0046](0046-outside-code-tells-asks-and-waits.md): how outside code reaches an Instance and names itself.
 
 One Consequence no longer holds: drawing a Snapshot that changes without waking every View is done. Each View, and each `useChild` and `useChildren`, is told at its own Address, only when its Instance changed, came or went. The Snapshot drawn is compared with the one before, skipping every part that is the same object in both, as the live tree does. A Seek, or a Fork to a Snapshot that shares nothing with the one before, still compares the whole tree. No ADR records that; everything else here stands.
