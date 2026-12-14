@@ -61,7 +61,7 @@ const TAILWIND = createRequire(import.meta.url).resolve(
 
 const INTER = '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2';
 
-const NOT_FOR_PLUGINS = ['src/pwa', 'src/app'];
+const NOT_FOR_PLUGINS = ['src/app'];
 
 const interOf = (tmp: string, webPlatform: string) => {
   const file = createRequire(join(webPlatform, 'package.json')).resolve(INTER);
