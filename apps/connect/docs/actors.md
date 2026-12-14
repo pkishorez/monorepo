@@ -29,7 +29,7 @@ brief: the rules, what Kabuki gives, what was wrong, and the work packages.
 
 7. **Reads are cached.** Data in a std-toolkit table is read through its
    Replica and shown at once, refreshed behind it. A request/response API
-   with no table is read through Kabuki's Query cache, stale while it
+   with no table is read through a Replica Single, stale while it
    revalidates. A loading state shows only on the first load ever, as a
    Skeleton shaped like the content; never a spinner over content already
    known.
@@ -43,7 +43,7 @@ rules hold through atomic updates computed from `current`.
   `send` and `until`; the caller runs `yield* instance.operations.x(args)`.
   `runtime.root` / `runtime.at(address)` reach a live Instance
   (`foundation/kabuki/src/core/runtime/reach.ts`, `runtime/live/operation.ts`).
-- **Reads**: `data` entries, Query / Mutation (`docs/data.md`, `docs/query.md`),
+- **Reads**: `data` entries (`docs/data.md`), Replica Singles and tables,
   `runtime.changes`.
 - **Capabilities**: a State's `provides` gives a Context.Service to the code
   below it, built from `self`.

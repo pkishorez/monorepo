@@ -149,6 +149,7 @@ is how code, this monorepo's app, places them while developing.
 import type { ReactNode } from 'react';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { Start } from '@kestack/kabuki/start';
+import { document } from '@kestack/web-platform/app/document';
 import { KabukiDevtools, connect } from '@kestack/devtools-kabuki/app';
 
 const world = FakeWorld.make([newBuild, computers]);
@@ -167,10 +168,9 @@ export function Devtools({ children }: { readonly children: ReactNode }) {
 }
 
 export default Start.app({
-  router: App.router,
-  view: App.view,
+  routed: App,
   name: 'shop',
-  document: document({ around: (app) => <Devtools>{app}</Devtools> }),
+  ...document({ theme: Theme, around: (app) => <Devtools>{app}</Devtools> }),
   layer: world.layer,
   attach: [connect({ world, environment: 'staging' })],
 });

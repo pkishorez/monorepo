@@ -12,22 +12,22 @@ boxes, and runtime kits.
 
 ## Live Progress Tracker
 
-| Task    | Scope                                                                                                          | Depends On          | Parallel With        | Status     | Notes                                                           |
-| ------- | -------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------- | ---------- | --------------------------------------------------------------- |
-| **T0**  | Write ADR 0067 & mark replaced ADRs (`0039`, `0048`, `0055`, `0060`)                                           | —                   | —                    | `done`     | Completed                                                       |
-| **T1**  | Add collapsed package-level graph view in DevTools Monoverse (`devtools/devtools/src/app/monoverse`)           | T0                  | T2                   | `done`     | Narrower: Monoverse lists dev deps and uses/used-by (446940adf) |
-| **T2**  | Create `contracts/{plugin, cloud, host}` from `protocol/` & `plugin/src/define/`                               | T0                  | T1                   | `done`     | 86140c802                                                       |
-| **T3**  | Create `kit/{server, ui, plugin}` (Host-only UI transport; drop direct/subdomain code)                         | T2                  | T4A, T4D             | `done`     | aacde5692                                                       |
-| **T4A** | Extract pure `cloud/` (Cloudflare Worker only; remove subdomain doors & Hub code)                              | T2                  | T3, T4B, T4D         | `done`     | Zero React/Hub/Shell deps                                       |
-| **T4B** | Extract pure `hub/` (Kabuki web app; uniform HostRpc iframe hosting on web & native)                           | T2                  | T3, T4A, T4D         | `done`     | Zero Worker/D1/Shell deps                                       |
-| **T4C** | Create thin `deploy/` package composing `cloud/` + `hub/` into 1 Cloudflare Worker                             | T4A, T4B            | T4D, T5              | `done`     | Vite + Alchemy + ~40-line worker                                |
-| **T4D** | Rename `app/` → `shell/` (fix reverse dep, Xcode/Gradle paths, Capacitor config)                               | T0                  | T1, T2, T3, T4A, T4B | `done`     | Native iOS/Android shell                                        |
-| **T5**  | Align & audit `cli/` (`@kestack/connect`) as a clean Kabuki server app                                         | T2, T3              | T4C                  | `done`     | 4b75691fa; lifecycle state left in services (see below)         |
-| **T6A** | Clean up & migrate `plugins/todos` (Kabuki server + UI trees)                                                  | T3, T5              | T6B, T6C             | `done`     | ba9f99776                                                       |
-| **T6B** | Clean up & migrate `plugins/library` (Kabuki server + UI trees; tidy loose server files)                       | T3, T5              | T6A, T6C             | `done`     | 357efc58e                                                       |
-| **T6C** | Clean up & migrate `plugins/local-ai-explainer`                                                                | T3, T5              | T6A, T6B             | `done`     | b78694e6a                                                       |
-| **T7**  | Update `dev/` (Ring-3 seam + Ring-4 E2E tests), delete legacy `protocol/` & `plugin/`, update docs             | T4C, T4D, T5, T6A–C | —                    | `done`     | 752731ced + wave 6b cleanup (dev on public doors, docs, CI)     |
-| **P2**  | _(Later phase)_ `web-platform` data & lifecycle abstractions (Replica lists, Query cache, Device→Account tree) | T7                  | —                    | `deferred` | Case-by-case migration after P1                                 |
+| Task    | Scope                                                                                                              | Depends On          | Parallel With        | Status     | Notes                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------ | ------------------- | -------------------- | ---------- | --------------------------------------------------------------- |
+| **T0**  | Write ADR 0067 & mark replaced ADRs (`0039`, `0048`, `0055`, `0060`)                                               | —                   | —                    | `done`     | Completed                                                       |
+| **T1**  | Add collapsed package-level graph view in DevTools Monoverse (`devtools/devtools/src/app/monoverse`)               | T0                  | T2                   | `done`     | Narrower: Monoverse lists dev deps and uses/used-by (446940adf) |
+| **T2**  | Create `contracts/{plugin, cloud, host}` from `protocol/` & `plugin/src/define/`                                   | T0                  | T1                   | `done`     | 86140c802                                                       |
+| **T3**  | Create `kit/{server, ui, plugin}` (Host-only UI transport; drop direct/subdomain code)                             | T2                  | T4A, T4D             | `done`     | aacde5692                                                       |
+| **T4A** | Extract pure `cloud/` (Cloudflare Worker only; remove subdomain doors & Hub code)                                  | T2                  | T3, T4B, T4D         | `done`     | Zero React/Hub/Shell deps                                       |
+| **T4B** | Extract pure `hub/` (Kabuki web app; uniform HostRpc iframe hosting on web & native)                               | T2                  | T3, T4A, T4D         | `done`     | Zero Worker/D1/Shell deps                                       |
+| **T4C** | Create thin `deploy/` package composing `cloud/` + `hub/` into 1 Cloudflare Worker                                 | T4A, T4B            | T4D, T5              | `done`     | Vite + Alchemy + ~40-line worker                                |
+| **T4D** | Rename `app/` → `shell/` (fix reverse dep, Xcode/Gradle paths, Capacitor config)                                   | T0                  | T1, T2, T3, T4A, T4B | `done`     | Native iOS/Android shell                                        |
+| **T5**  | Align & audit `cli/` (`@kestack/connect`) as a clean Kabuki server app                                             | T2, T3              | T4C                  | `done`     | 4b75691fa; lifecycle state left in services (see below)         |
+| **T6A** | Clean up & migrate `plugins/todos` (Kabuki server + UI trees)                                                      | T3, T5              | T6B, T6C             | `done`     | ba9f99776                                                       |
+| **T6B** | Clean up & migrate `plugins/library` (Kabuki server + UI trees; tidy loose server files)                           | T3, T5              | T6A, T6C             | `done`     | 357efc58e                                                       |
+| **T6C** | Clean up & migrate `plugins/local-ai-explainer`                                                                    | T3, T5              | T6A, T6B             | `done`     | b78694e6a                                                       |
+| **T7**  | Update `dev/` (Ring-3 seam + Ring-4 E2E tests), delete legacy `protocol/` & `plugin/`, update docs                 | T4C, T4D, T5, T6A–C | —                    | `done`     | 752731ced + wave 6b cleanup (dev on public doors, docs, CI)     |
+| **P2**  | _(Later phase)_ `web-platform` data & lifecycle abstractions (Replica lists, Replica Singles, Device→Account tree) | T7                  | —                    | `deferred` | Case-by-case migration after P1                                 |
 
 ## What landed
 
@@ -670,6 +670,7 @@ Plugin onto them case by case:
 2. **Synced Entity List & Mutation Blocks** (over `@kestack/std-toolkit/replica`):
    one standard abstraction for `oldToNew` / `newToOld` / `wholeList` synced
    views + optimistic mutations + `Pending`/`Success`/`Failure` UI states.
-3. **Cached One-Off Request Pattern** (over `@kestack/kabuki/query`): clear
-   recipe for non-table request/response calls with `staleTime`, `tags`, and
-   `persist`, so agents know unambiguously when to use Replica vs Query.
+3. **Cached One-Off Request Pattern** (over Replica's Singles, now that
+   `@kestack/kabuki/query` is gone): clear recipe for non-table
+   request/response calls, so agents know unambiguously when to use a
+   Replica Single vs a table.

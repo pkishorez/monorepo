@@ -4,7 +4,7 @@ The way to build a kestack app on Kabuki Start in one go: its UI, its PWA, and t
 
 ## Big picture
 
-Every kestack web app used to wire the same things by hand: the Document, the Theme, the PWA, the screens and the deploy. This Package holds them for apps on Kabuki Start, so a new app writes only its pages. Kabuki Start serves the app and knows none of this; the Web Platform is where the choices are made ([ADR 0010](../../docs/adr/0010-kabuki-start-serves-the-web-platform-decides.md)). It replaces `@kestack/ui-toolkit` and `@kestack/pwa-toolkit`.
+Every kestack web app used to wire the same things by hand: the Document, the Theme, the PWA, the screens and the deploy. This Package holds them for apps on Kabuki Start, so a new app writes only its pages. Kabuki Start builds the app and knows none of this; the Web Platform is where the choices are made ([ADR 0010](../../docs/adr/0010-kabuki-start-serves-the-web-platform-decides.md)). It replaces `@kestack/ui-toolkit` and `@kestack/pwa-toolkit`.
 
 It has three parts, told in [docs/story.md](./docs/story.md): `ui`, how every screen looks, from foundations to components to blocks ([src/ui/README.md](./src/ui/README.md)); `app`, the page around the UI, the PWA and the build; and `native`, what the device does that a page cannot. How a screen is put together is [src/ui/composition.md](./src/ui/composition.md); every look decision is [src/ui/foundations/decisions.md](./src/ui/foundations/decisions.md); touch, focus and the keyboard are [docs/touch.md](./docs/touch.md). The rest of [docs/](./docs/) has one page per module, from [app.md](./docs/app.md) and [pwa.md](./docs/pwa.md) to each block that needs more than its docs page.
 
@@ -25,10 +25,10 @@ An app's stylesheet imports `@kestack/web-platform/ui/styles.css`, which also po
 - `react`, `react-dom`: every component, block and the Document render with React 19.
 - `@kestack/use-gesture`: the touch gestures the Swipe Row, Sidebar, Tab Bar, Gallery, Watch and Thumb Picker blocks are built on.
 - `effect` (optional): the PWA subpaths are built on it.
-- `vite` (optional): needed by `./pwa/vite` and `./app/vite`.
+- `vite` (optional): needed by `./app/vite`.
 - `@tailwindcss/vite`, `@vitejs/plugin-react` (optional): the Tailwind and React plugins `./app/vite` adds.
 - `alchemy` and `@alchemy.run/cloudflare` (optional): the Cloudflare Website and state `./app/alchemy` deploys with.
-- `@kestack/kabuki` (optional): the Start parts `./app/document`'s Document draws, the Start app `./pwa/vite` builds beside, the Actor and View `./ui/blocks/account-switcher` is, and `./pwa/fake`'s Fake, made with its `Fake.make`.
+- `@kestack/kabuki` (optional): the Start parts `./app/document`'s Document draws, the Start plugin `./app/vite` wraps, the headless PWA `./pwa` gives again, the Actor and View `./ui/blocks/account-switcher` is, and `./pwa/fake`'s Fake, made with its `Fake.make`.
 - `@kestack/std-toolkit` (optional): `OnOutdated`, which `./pwa/fake` serves.
 
 ## Exports
@@ -210,7 +210,7 @@ What a plugin package builds on; see [docs/plugins.md](../../docs/plugins.md).
 
 ### `@kestack/web-platform/pwa`
 
-The PWA on the page.
+The PWA on the page: the prompts drawn here, and Kabuki's headless PWA (`@kestack/kabuki/pwa`) given again beside them, so an app imports one path. The Service Worker is `@kestack/kabuki/pwa/worker`'s; how it works is in [Kabuki's docs/pwa.md](../../foundation/kabuki/docs/pwa.md).
 
 | Export                  | What it does                                                                                                                        |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -240,23 +240,6 @@ The PWA on the page.
 | `useStoragePersistence` | Persisted flag with `persist` and `estimate`; `null` while unknown.                                                                 |
 | `StoragePersistence`    | The Effect service behind `useStoragePersistence`, with its `layer`.                                                                |
 
-### `@kestack/web-platform/pwa/splash`
-
-`splashHead` and `splashScreens` alone, without the page's React and worker, for a script that draws the Splash images.
-
-### `@kestack/web-platform/pwa/vite`
-
-| Export  | What it does                                                                                                                                                                                          |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pwa`   | Vite plugins that emit the manifest from the app's `name`, pick the Precache, compute the Build ID, build the worker (or the Kill Switch) with its `plugins`, and add `no-cache` rules to `_headers`. |
-| `noPwa` | The Vite plugin for an app that is no PWA: `PwaHead` and `Pwa` draw nothing of their own, and there is no worker or manifest.                                                                         |
-
-### `@kestack/web-platform/pwa/worker`
-
-| Export             | What it does                                                                                                                                                                                                                            |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runServiceWorker` | Starts the worker, then each of its `plugins` in order; an app's own `src/sw.ts` calls it once, at the top, as the built-in entry does. A plugin that throws while it starts is logged, and the PWA and the other plugins keep working. |
-
 ### `@kestack/web-platform/pwa/fake`
 
 The New build fake, for an app's fake mode, where no service worker runs: the builds a deploy puts out, as the page's PWA sees them. It carries `kestack-fake`, so a production build that brings it in fails.
@@ -267,62 +250,62 @@ The New build fake, for an app's fake mode, where no service worker runs: the bu
 
 ### `@kestack/web-platform/app/vite`
 
-| Export | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `app`  | Every Vite plugin a kestack app needs: Tailwind, React, Kabuki Start and the PWA (`pwa: false` for none), with the Web Platform bundled for the server. Under `vite dev` it pipes a Kabuki Session's socket at `/__devtools/kabuki/connect` to the DevTools Server (`devtools`, `http://127.0.0.1:14400` by default, `false` for none), nothing else of DevTools, and it fails any build that carries a fake (`kestack-fake`), a lazy chunk too. |
+| Export | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`  | Every Vite plugin a kestack app needs: Tailwind, React and Kabuki Start (`start()` from `@kestack/kabuki/start/vite`) with its PWA (`pwa: false` for none), given the worker halves of the app's Shell Plugins, and Start's own options: `app`, `static`, `site`, `cdn`, `base`. Under `vite dev` it pipes a Kabuki Session's socket at `/__devtools/kabuki/connect` to the DevTools Server (`devtools`, `http://127.0.0.1:14400` by default, `false` for none), nothing else of DevTools, and it fails any build that carries a fake (`kestack-fake`), a lazy chunk too. |
 
 ### `@kestack/web-platform/app/document`
 
-| Export     | What it does                                                                                                                                                                                          |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `document` | The Document for `Start.app({ document })`: Start's head and scripts, Inter preloaded, the Theme and the device marked before the first paint, the PWA when the build has it, and the app's own head. |
+| Export     | What it does                                                                                                                                                                                                                                                                                                         |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document` | `{ document, around }` to spread into `Start.app`: the Document, Start's head and scripts, Inter preloaded, the Theme and the device marked before the first paint, the PWA's head tags and the app's own head; and `around`, the PWA and its prompts around the app inside `#root`, outside the app's own `around`. |
 
 ### `@kestack/web-platform/app/alchemy`
 
-| Export              | What it does                                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `Site`              | A Kabuki Start app as a Cloudflare Website: on its domain on a deployed Stage, on Portless's port under `alchemy dev`.         |
-| `State`             | Where alchemy keeps a Stack's state: Cloudflare's state store for a deployed Stage, `.alchemy/state` on disk for anyone's own. |
-| `where`             | Where the Stage being run serves the site and its API Workers, once it is checked it may be run.                               |
-| `isDeployedStage`   | Whether a Stage reaches the world: `prod`, `demo` or a pull request's `prN`.                                                   |
-| `assertStageIsSafe` | Refuses a deployed Stage unless `ALLOW_DEPLOY=true`.                                                                           |
-| `portlessPort`      | The `PORT` `portless run` gives `pnpm dev`; throws when there is none.                                                         |
-| `backend`           | A backend Worker's `build`: anywhere but `alchemy dev`, failing if it carries a fake (`kestack-fake`).                         |
+| Export              | What it does                                                                                                                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Site`              | A Kabuki Start app as a Cloudflare Website: on its domain on a deployed Stage, on Portless's port under `alchemy dev`; `assets: 'static'` for the files alone, `'worker-first'` for a Worker before every path but `/assets/*`. |
+| `State`             | Where alchemy keeps a Stack's state: Cloudflare's state store for a deployed Stage, `.alchemy/state` on disk for anyone's own.                                                                                                  |
+| `where`             | Where the Stage being run serves the site and its API Workers, once it is checked it may be run.                                                                                                                                |
+| `isDeployedStage`   | Whether a Stage reaches the world: `prod`, `demo` or a pull request's `prN`.                                                                                                                                                    |
+| `assertStageIsSafe` | Refuses a deployed Stage unless `ALLOW_DEPLOY=true`.                                                                                                                                                                            |
+| `portlessPort`      | The `PORT` `portless run` gives `pnpm dev`; throws when there is none.                                                                                                                                                          |
+| `backend`           | A backend Worker's `build`: anywhere but `alchemy dev`, failing if it carries a fake (`kestack-fake`).                                                                                                                          |
 
 ## Usage
 
 ### A kestack app
 
-An app writes its Vite config, its `src/app.tsx` and its `alchemy.run.ts`; the Web Platform gives the rest, and the app is a PWA. Lifted from `apps/code`.
+An app writes its Routes, its Vite config, its `src/app.tsx` and its `alchemy.run.ts`; the Web Platform gives the rest, and the app is a PWA. Lifted from `apps/hybrid`.
 
 ```tsx
 // vite.config.ts
-plugins: [app({ name: 'Code', platform: cloudflare(), app: 'src/app' })],
+plugins: [app({ name: 'Hybrid' })],
 
 // src/app.tsx
 export default Start.app({
-  router,
-  view: Shell.view,
-  document: document({ theme: Theme, head: <link rel="icon" href="/favicon.svg" /> }),
+  routed: App, // Router.mount(routes, { … })
+  name: 'hybrid',
   layer,
+  ...document({ theme: Theme, head: <link rel="icon" href="/favicon.svg" /> }),
 });
 
 // alchemy.run.ts
-export default Stack('Code', { providers, state: State }, Site({ host: 'code', zone: 'kishore.app' }));
+export default Stack('Hybrid', { providers, state: State }, Site({ host: 'hybrid', zone: 'kishore.app', assets: 'static' }));
 ```
 
-- Start builds the client and the Worker; `pwa()` then writes `sw.js`, `manifest.webmanifest` and a `_headers` block with `Cache-Control: no-cache` for both into the client's folder. The worker entry is the app's `src/sw.ts` if it has one, or a built-in one.
+- Start builds the client, the App Shell and any static page; the PWA then writes `sw.js`, `manifest.webmanifest` and its `_headers` lines. The worker entry is the app's `src/sw.ts` if it has one, or a built-in one.
 - `name` is all the manifest needs: its colors are the default Theme's, and its icons are `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and `apple-touch-icon.png` in `public/`; the build warns about any that is missing. `pwa: { manifest }` overrides any field. The Install Prompt is titled with the name, and iOS labels the home-screen icon with `short_name`, else `name`.
 - `pwa: { splash: true }` lists the iOS startup images, `/splash/<w>x<h>.png` for each of `splashScreens`, which the app draws into `public/`. It turns on `apple-mobile-web-app-capable`, which iOS shows them only with; the Status Bar Surface keeps the status bar on the Theme.
-- The worker saves the build's assets and Kabuki Start's App Shell, and answers every page navigation with the App Shell, without the network ([ADR 0013](../../docs/adr/0013-the-service-worker-answers-every-page-with-the-app-shell.md)). The app starts in it at the page's URL and each page asks the server for its data, so the app always opens, while server data needs a connection. A static page's data is the exception: it is the same for everyone, so the worker keeps each Static Data file of Kabuki Start's once it has been fetched, and the app starts its static places from them, so a static page opens whole, and offline once it has been seen ([ADR 0014](../../docs/adr/0014-the-service-worker-keeps-the-static-data.md)). A Render Mode otherwise only says what answers when no worker does. The App Shell must carry the server build Start's Pages name: a copy an older deploy drew, as iOS Safari can answer even a `reload` fetch with, is asked for once more past every cache, then fails install, as a network or server failure while asking for Start's Pages does, so the browser tries again. An app that says it is not on Start has no App Shell, and every page is the network's.
-- `pwa: { plugins: ['@acme/downloads/worker'] }` adds to the worker: the built-in entry imports each specifier's default export, a `WorkerPlugin` with a `name` and a `start(global)` that adds its own listeners, and passes them all to `runServiceWorker({ plugins })` ([ADR 0008](./docs/adr/0008-service-worker-plugins-are-module-specifiers.md)). They resolve from the app's root, as the page reads its packages: from `src` under `vite dev`. An app with its own `src/sw.ts` passes its plugins there, and setting `plugins` beside it fails the build. The worker never answers another origin's requests unless a `strategies` rule names that origin, so a large or ranged download elsewhere goes straight to the network.
-- In `vite dev` the worker is off unless `pwa: { dev: true }`. `pwa: { enabled: false }` builds the Kill Switch, and `pwa: false` makes the app no PWA at all. Paths under `neverCache` (default `/api/auth/`), non-GET requests and `navigation.denylist` never reach the caches, and a navigation to a path with a file extension or under `/_kabuki/` goes to the network; an app with other server-only URLs lists them in `navigation.denylist`.
+- The worker precaches the build's assets and the App Shell, `/_shell.html`, and answers every page navigation with it, without the network ([ADR 0013](../../docs/adr/0013-the-service-worker-answers-every-page-with-the-app-shell.md)). The app starts in it at the page's URL and loads that Route's Static Data, which the worker reads stale-while-revalidate, so a page seen once opens whole offline ([ADR 0014](../../docs/adr/0014-the-service-worker-keeps-the-static-data.md)). Data for one visitor is the app's to read, through Replica.
+- `pwa: { plugins: ['@acme/downloads/worker'] }` adds to the worker: the built-in entry imports each specifier's default export, a `WorkerPlugin` with a `name` and a `start(global)` that adds its own listeners, and passes them all to `runServiceWorker({ plugins })` from `@kestack/kabuki/pwa/worker` ([ADR 0008](./docs/adr/0008-service-worker-plugins-are-module-specifiers.md)). `app()` adds the worker halves of the app's Shell Plugins. The worker never answers another origin's requests unless a `strategies` rule names that origin, so a large or ranged download elsewhere goes straight to the network.
+- In `vite dev` the worker is off unless `pwa: { dev: true }`. `pwa: { enabled: false }` builds the Kill Switch, and `pwa: false` makes the app no PWA at all. Paths under `neverCache` (default `/api/auth/`), non-GET requests and `navigation.denylist` never reach the caches, and a navigation to a path with a file extension, or under `/_kabuki/` or `/_data/`, goes to the network.
 - While an update waits, every page is still this build's App Shell, so all stay on one Build ID until the user accepts.
 - `Site` takes what the app adds, such as `env`, from a function given where the Stage serves; app-specific Workers stay in the app.
 
 ### What the Document puts before the first paint
 
-`document({ theme })` draws Start's head and scripts with the Web Platform's look, and `around` wraps every page, as `apps/hybrid` wraps it in Kabuki's devtools. `prompts: { update: 'reload', install: 'off' }` reloads into a new version as soon as it is ready and never offers install, as `apps/docs` does. It takes an update once per build in a tab: a page that comes back still on the build it updated from, because the new worker never took over, keeps running instead of reloading again, and says so in the console.
+`document({ theme })` draws Start's head and scripts with the Web Platform's look, and its `around` option wraps the app, as `apps/hybrid` wraps it in Kabuki's devtools. `prompts: { update: 'reload', install: 'off' }` reloads into a new version as soon as it is ready and never offers install, as `apps/docs` does. It takes an update once per build in a tab: a page that comes back still on the build it updated from, because the new worker never took over, keeps running instead of reloading again, and says so in the console.
 
 ```css
 /* src/styles.css */
