@@ -4,6 +4,8 @@ export {
   keptPages,
   matchKept,
   readPagesManifest,
+  recheckKept,
+  refreshKept,
 } from './pages.ts';
 export {
   deleteOtherPrecaches,

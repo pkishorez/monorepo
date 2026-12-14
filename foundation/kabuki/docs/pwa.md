@@ -39,8 +39,16 @@ where the PWA was built, and
   HTML and Static Data, for offline, from the Pages manifest
   (`/_kabuki/pages.json`); `Pwa.dropPages`, `Pwa.cachedPages` and
   `Pwa.pages` read and change them. They live in the cache `kabuki-pages`,
-  which a new build leaves in place, and the Static Data rule reads it
-  before the network.
+  which a new build leaves in place.
+- A kept copy is the answer of last resort: Static Data goes through its
+  rule first, and `kabuki-pages` answers only when that fails, offline.
+  Static Data is shared by many pages, a layout's by every page under it,
+  so a kept copy read first would hold it at the build that kept it. Each
+  fresh copy fetched replaces the kept one.
+- When a build activates, the worker reads its Pages manifest and checks
+  the kept pages against it: one it no longer lists is dropped, one whose
+  hash changed is kept again, and a file no kept page needs is deleted.
+  Offline, it changes nothing.
 
 ## The message to the worker
 

@@ -84,9 +84,9 @@ const failedWith = (reply: CommandReply | null): never => {
  * The pages of the build, as its Pages manifest lists them, and the ones this
  * device keeps for offline.
  *
- * Kept pages live in the cache `kabuki-pages`, which a new build leaves in
- * place. Navigation still answers with the App Shell; a kept page's Static
- * Data is read from there before the network.
+ * Kept pages live in the cache `kabuki-pages`, which a new build checks
+ * against its Pages manifest. Navigation still answers with the App Shell;
+ * a kept page's Static Data is read from there when the network fails.
  */
 export const Pwa = {
   /** The Pages manifest, from the network, else from the cache. */

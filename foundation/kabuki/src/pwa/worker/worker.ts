@@ -22,6 +22,7 @@ import {
   installPrecache,
   KeepAlive,
   keptPages,
+  recheckKept,
   type ServiceWorkerGlobal,
   type WorkerEvent,
   type WorkerMessageEvent,
@@ -63,7 +64,7 @@ const keptRuntimeCaches = (config: WorkerConfig): ReadonlySet<string> =>
 
 const onActivate = (
   build: WorkerBuildInfo,
-): Effect.Effect<void, Error, GlobalScope> =>
+): Effect.Effect<void, Error, GlobalScope | KeepAlive> =>
   Effect.gen(function* () {
     const scope = yield* GlobalScope;
     const kept = keptRuntimeCaches(build.config);
@@ -71,6 +72,7 @@ const onActivate = (
     yield* deleteCaches((name) => isRuntimeCacheName(name) && !kept.has(name));
     yield* deleteCaches(isFormerCacheName);
     yield* attempt(() => scope.claimClients());
+    (yield* KeepAlive)(yield* Effect.forkDetach(recheckKept));
   });
 
 const answer = (command: Command) => {

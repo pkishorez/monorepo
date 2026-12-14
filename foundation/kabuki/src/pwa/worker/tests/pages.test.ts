@@ -4,6 +4,7 @@ import {
   makeCommand,
   PAGES_CACHE,
   resolvePwaConfig,
+  runtimeCacheName,
   type WorkerBuildInfo,
   workerConfigOf,
 } from '../../build/index.ts';
@@ -146,17 +147,110 @@ describe('kept pages', () => {
     });
   });
 
-  it('answers Static Data from kabuki-pages before the network', async () => {
+  it('answers Static Data from the network first, and from kabuki-pages offline', async () => {
     const fake = start();
     await send(fake, { type: 'kabuki:pages:cache', paths: ['/blog/hello'] });
-    fake.setNetwork(() => Promise.reject(new TypeError('offline')));
+    fake.setNetwork(() => new Response('{"title":"New"}'));
     expect(await text(fake.fetchEvent('/_data/blog/hello.json'))).toBe(
-      '{"title":"Hello"}',
+      '{"title":"New"}',
+    );
+    fake.setNetwork(() => Promise.reject(new TypeError('offline')));
+    fake.caches.caches.delete(runtimeCacheName('data'));
+    expect(await text(fake.fetchEvent('/_data/blog/hello.json'))).toBe(
+      '{"title":"New"}',
     );
     fake.setNetwork(() => new Response('{"fresh":true}'));
     expect(await text(fake.fetchEvent('/_data/other.json'))).toBe(
       '{"fresh":true}',
     );
+    expect(fake.caches.urls(PAGES_CACHE)).not.toContain('/_data/other.json');
+  });
+
+  it('refreshes shared Static Data a kept page holds when it is fetched fresh', async () => {
+    const fake = start();
+    await send(fake, { type: 'kabuki:pages:cache', paths: ['/blog'] });
+    let n = 0;
+    fake.setNetwork(() => new Response(`{"posts":${++n + 1}}`));
+    const first = fake.fetchEvent('/_data/blog.json');
+    expect(await text(first)).toBe('{"posts":2}');
+    await settle(first);
+    const kept = await (
+      await fake.caches.open(PAGES_CACHE)
+    ).match('/_data/blog.json');
+    expect(await kept?.text()).toBe('{"posts":2}');
+  });
+
+  it('does not keep a failed or private answer over a kept copy', async () => {
+    const fake = start();
+    await send(fake, { type: 'kabuki:pages:cache', paths: ['/blog'] });
+    for (const response of [
+      () => new Response('down', { status: 503 }),
+      () =>
+        new Response('{"mine":1}', {
+          headers: { 'cache-control': 'private' },
+        }),
+    ]) {
+      fake.setNetwork(response);
+      await settle(fake.fetchEvent('/_data/blog.json'));
+      fake.caches.caches.delete(runtimeCacheName('data'));
+    }
+    const kept = await (
+      await fake.caches.open(PAGES_CACHE)
+    ).match('/_data/blog.json');
+    expect(await kept?.text()).toBe('{"posts":1}');
+  });
+
+  it('checks kept pages against the new Pages manifest when a build activates', async () => {
+    const fake = start();
+    await send(fake, {
+      type: 'kabuki:pages:cache',
+      paths: ['/blog', '/blog/hello'],
+    });
+    const next = {
+      ...MANIFEST,
+      build: 'b2',
+      pages: [
+        {
+          ...page('/blog/hello', '/blog/hello.html', [
+            '/_data/blog/hello.json',
+          ]),
+          hash: 'h2',
+        },
+      ],
+    };
+    const files: Record<string, string> = {
+      ...FILES,
+      '/_kabuki/pages.json': JSON.stringify(next),
+      '/blog/hello.html': '<p>hello again</p>',
+    };
+    fake.setNetwork((request) => {
+      const body = files[new URL(request.url).pathname];
+      return body === undefined
+        ? new Response('missing', { status: 404 })
+        : new Response(body);
+    });
+    await settle(fake.dispatch('activate'));
+    expect(fake.caches.urls(PAGES_CACHE).sort()).toEqual([
+      '/_data/blog/hello.json',
+      '/_kabuki/pages.json',
+      '/blog/hello.html',
+    ]);
+    const html = await (
+      await fake.caches.open(PAGES_CACHE)
+    ).match('/blog/hello.html');
+    expect(await html?.text()).toBe('<p>hello again</p>');
+    expect(await send(fake, { type: 'kabuki:pages:list' })).toMatchObject({
+      paths: ['/blog/hello'],
+    });
+  });
+
+  it('changes no kept page when it activates offline', async () => {
+    const fake = start();
+    await send(fake, { type: 'kabuki:pages:cache', paths: ['/blog'] });
+    const before = fake.caches.urls(PAGES_CACHE).sort();
+    fake.setNetwork(() => Promise.reject(new TypeError('offline')));
+    await settle(fake.dispatch('activate'));
+    expect(fake.caches.urls(PAGES_CACHE).sort()).toEqual(before);
   });
 
   it('keeps kabuki-pages when a new build activates', async () => {

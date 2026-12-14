@@ -49,6 +49,9 @@ class FakeCacheStorage {
   keys(): Promise<Array<string>> {
     return Promise.resolve([...this.caches.keys()]);
   }
+  has(name: string): Promise<boolean> {
+    return Promise.resolve(this.caches.has(name));
+  }
   delete(name: string): Promise<boolean> {
     return Promise.resolve(this.caches.delete(name));
   }

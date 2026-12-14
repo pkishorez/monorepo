@@ -6,6 +6,7 @@ import {
   type KeepAlive,
   matchKept,
   precachedUrls,
+  refreshKept,
   servePrecached,
 } from '../precache/index.ts';
 import { handleNavigation, isHandledNavigation } from './navigation.ts';
@@ -18,18 +19,30 @@ const isStaticData = (url: URL, origin: string): boolean =>
   url.pathname.includes('/_data/') &&
   url.pathname.endsWith('.json');
 
-const keptFirst = (
-  request: Request,
-  otherwise: Option.Option<Handler>,
-): Option.Option<Handler> =>
-  Option.some(
+const keptWhenOffline = (request: Request, handler: Handler): Handler =>
+  Effect.catch(handler, (error) =>
     Effect.flatMap(
       matchKept(request),
       Option.match({
         onSome: Effect.succeed,
-        onNone: () =>
-          Option.getOrElse(otherwise, (): Handler => fetchNetwork(request)),
+        onNone: () => Effect.fail(error),
       }),
+    ),
+  );
+
+const staticData = (
+  info: WorkerBuildInfo,
+  request: Request,
+  origin: string,
+): Handler =>
+  keptWhenOffline(
+    request,
+    Option.getOrElse(
+      handleRuntimeCache(info.config, request, origin, refreshKept),
+      (): Handler =>
+        Effect.tap(fetchNetwork(request), (response) =>
+          refreshKept(request, response.clone()),
+        ),
     ),
   );
 
@@ -52,7 +65,8 @@ export const makeFetchRouter = (info: WorkerBuildInfo, origin: string) => {
     if (precached.has(url.href)) {
       return Option.some(servePrecached(info.buildId, request));
     }
-    const runtime = handleRuntimeCache(info.config, request, origin);
-    return isStaticData(url, origin) ? keptFirst(request, runtime) : runtime;
+    return isStaticData(url, origin)
+      ? Option.some(staticData(info, request, origin))
+      : handleRuntimeCache(info.config, request, origin);
   };
 };

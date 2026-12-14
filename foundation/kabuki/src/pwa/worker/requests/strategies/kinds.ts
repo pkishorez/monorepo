@@ -13,11 +13,26 @@ import {
 import { type CacheStore, cacheStore } from './cache-store.ts';
 import { networkFirst } from './network-first.ts';
 
+/** Told each response a strategy fetched, after it saved its own copy. */
+export type OnFresh = (
+  request: Request,
+  response: Response,
+) => Effect.Effect<void, never, GlobalScope>;
+
 type Strategy = (
   request: Request,
   store: CacheStore,
   networkTimeoutMs: number | undefined,
 ) => Effect.Effect<Response, Error, GlobalScope | KeepAlive>;
+
+const withFresh = (store: CacheStore, onFresh: OnFresh): CacheStore => ({
+  match: store.match,
+  put: (request, response) =>
+    Effect.andThen(
+      store.put(request, response.clone()),
+      onFresh(request, response),
+    ),
+});
 
 const fetchAndSave = (request: Request, store: CacheStore) =>
   Effect.tap(fetchNetwork(request), (response) =>
@@ -69,15 +84,19 @@ export const handleRuntimeCache = (
   config: WorkerConfig,
   request: Request,
   origin: string,
+  onFresh: OnFresh = () => Effect.void,
 ): Option.Option<Effect.Effect<Response, Error, GlobalScope | KeepAlive>> =>
   Option.map(findStrategyRule(config.strategies, request, origin), (rule) =>
     strategies[rule.strategy](
       request,
-      cacheStore({
-        name: runtimeCacheName(rule.cacheName),
-        maxEntries: rule.maxEntries,
-        maxAgeSeconds: rule.maxAgeSeconds,
-      }),
+      withFresh(
+        cacheStore({
+          name: runtimeCacheName(rule.cacheName),
+          maxEntries: rule.maxEntries,
+          maxAgeSeconds: rule.maxAgeSeconds,
+        }),
+        onFresh,
+      ),
       rule.networkTimeoutMs,
     ),
   );
