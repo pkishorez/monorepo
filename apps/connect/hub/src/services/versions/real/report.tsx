@@ -1,6 +1,6 @@
 import { Effect, SubscriptionRef } from 'effect';
 import { useEffect } from 'react';
-import { usePwa } from '@kestack/web-platform/pwa';
+import { usePwa } from '@kestack/kabuki/pwa';
 import type { Build, Update } from '../contract/index.ts';
 
 export interface Reported {

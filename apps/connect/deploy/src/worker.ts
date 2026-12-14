@@ -1,4 +1,4 @@
-import { pwaVersion } from '@kestack/web-platform/pwa';
+import { pwaVersion } from '@kestack/kabuki/pwa';
 import start from 'virtual:kabuki-start/worker';
 import hubFiles from 'virtual:connect/hub-files';
 import releases from 'virtual:connect/releases';
