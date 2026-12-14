@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect';
 import type { Block } from '../../../../actions.ts';
-import { type Page, PageAway, Pages } from '../contract/index.ts';
+import { type Page, PageAway, Pages, type Picture } from '../contract/index.ts';
 
 const NOTHING: Page = {
   title: null,
@@ -12,6 +12,8 @@ const NOTHING: Page = {
 };
 
 const PAGE_MAX_BYTES = 3 * 1024 * 1024;
+
+const PICTURE_MAX_BYTES = 2 * 1024 * 1024;
 
 const TITLE_MAX = 300;
 
@@ -329,8 +331,63 @@ const PRIVATE =
 
 const isPrivate = (link: string) => PRIVATE.test(new URL(link).hostname);
 
+const PICTURE_TYPE = /^image\/(png|jpeg|gif|webp|avif)$/;
+
+const pictureIn = async (response: Response): Promise<Picture | null> => {
+  const type = (response.headers.get('content-type') ?? '')
+    .split(';')[0]!
+    .trim()
+    .toLowerCase();
+  const size = Number(response.headers.get('content-length') ?? 0);
+  if (!PICTURE_TYPE.test(type) || size > PICTURE_MAX_BYTES) return null;
+  const reader = response.body?.getReader();
+  if (reader === undefined) return null;
+  const chunks: Array<Uint8Array> = [];
+  let kept = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    kept += value.byteLength;
+    if (kept > PICTURE_MAX_BYTES) return null;
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(kept);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return kept === 0 ? null : { bytes, type };
+};
+
+const NO_PICTURE = 'Its picture couldn’t be kept.';
+
 export const pagesOver = (fetcher: Fetch): Layer.Layer<Pages> =>
   Layer.succeed(Pages, {
+    picture: (url) =>
+      Effect.tryPromise((signal) => {
+        if (absolute(url, url) === null || isPrivate(url))
+          return Promise.resolve(null);
+        return fetcher(url, {
+          signal,
+          redirect: 'follow',
+          headers: { accept: 'image/*', 'user-agent': AGENT },
+        }).then(async (response) => {
+          const strays = isPrivate(response.url || url);
+          const found =
+            response.ok && !strays ? await pictureIn(response) : null;
+          await response.body?.cancel().catch(() => undefined);
+          return found;
+        });
+      }).pipe(
+        Effect.timeout('15 seconds'),
+        Effect.orElseSucceed(() => null),
+        Effect.flatMap((found) =>
+          found === null
+            ? Effect.fail(new PageAway({ why: NO_PICTURE }))
+            : Effect.succeed(found),
+        ),
+      ),
     read: (url) =>
       Effect.tryPromise((signal) =>
         fetcher(url, {

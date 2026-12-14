@@ -2,14 +2,15 @@ import { DownloadIcon, GlobeIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import { openProps, Poster, workOf } from '../../../view/shared/index.ts';
-import { playingOf, srcOf } from '../logic/shared/index.ts';
+import { Link } from '@kestack/connect-plugin/ui';
+import { Poster, workOf } from '../../../view/shared/index.ts';
+import { playingOf, srcOf, unplayableOf } from '../logic/shared/index.ts';
 import type { Self } from './props.ts';
 import type { Player } from './use-player.ts';
 
 function OnTheWeb({ url }: { readonly url: string }) {
   return (
-    <Button variant="secondary" size="sm" render={<a {...openProps(url)} />}>
+    <Button variant="secondary" size="sm" render={<Link href={url} />}>
       <GlobeIcon aria-hidden /> Watch on the web
     </Button>
   );
@@ -32,20 +33,24 @@ function Says({
 
 function Cover({ self }: { readonly self: Self }) {
   const { item } = self.props;
-  const opens = playingOf(self) !== null;
-  const says = opens
-    ? null
-    : item.want === 'summary'
-      ? 'Only its summary is kept.'
-      : !item.online
-        ? `The video is on ${item.computerName}, which is away.`
-        : item.state === 'failed'
-          ? 'There is no video to play yet.'
-          : null;
+  const unplayable = unplayableOf(self);
+  const opens = playingOf(self) !== null && !unplayable;
+  const says = unplayable
+    ? 'This video can’t play here right now.'
+    : opens
+      ? null
+      : item.want === 'summary'
+        ? 'Only its summary is kept.'
+        : !item.online
+          ? `The video is on ${item.computerName}, which is away.`
+          : item.state === 'failed'
+            ? 'There is no video to play yet.'
+            : null;
   return (
     <>
       <Poster
-        src={item.picture}
+        computer={item.computer}
+        file={item.pictureUrl}
         className={`absolute inset-0 size-full object-cover ${says === null ? 'opacity-60' : 'opacity-25'}`}
       />
       {says !== null && (
@@ -93,7 +98,6 @@ export function Screen({
           playsInline
           preload="metadata"
           aria-label={item.title}
-          {...(item.picture === null ? {} : { poster: item.picture })}
           {...player.on}
           onLoadedMetadata={() => {
             show(src);

@@ -1,11 +1,13 @@
-import { Effect, Layer, Option, Stream } from 'effect';
+import { Effect, Layer, Option, Schema, Stream } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import {
   FRAME_CONNECT,
   FRAME_FAILED,
   type FrameBoot,
+  FileToSave,
   HostRefused,
   HostRpc,
+  isOutsideLink,
   noPhone,
   type SharedLink,
 } from '@kestack/connect-host-contract';
@@ -26,6 +28,8 @@ const asRefused = <E>(cause: E): Exclude<E, { _tag: 'RpcClientError' }> =>
   cause._tag === 'RpcClientError'
     ? refusedOf(cause)
     : cause) as Exclude<E, { _tag: 'RpcClientError' }>;
+
+const savable = Schema.decodeUnknownEffect(FileToSave);
 
 const installVibrate = (feel: () => void) => {
   if (
@@ -140,6 +144,23 @@ export const hostOver = (port: Port): Layer.Layer<Host> =>
         readDownload: (input) =>
           rpc.ReadDownload(input).pipe(Effect.mapError(refusedOf)),
         removeDownload: (id) => Effect.ignore(rpc.RemoveDownload({ id })),
+        openLink: (url) =>
+          isOutsideLink(url)
+            ? rpc.OpenLink({ url }).pipe(Effect.mapError(refusedOf))
+            : Effect.fail(
+                new HostRefused({
+                  why: 'Only an http or https link opens outside the app',
+                }),
+              ),
+        saveFile: (file) =>
+          savable(file).pipe(
+            Effect.mapError(
+              () => new HostRefused({ why: 'This file cannot be saved' }),
+            ),
+            Effect.flatMap((checked) =>
+              rpc.SaveFile(checked).pipe(Effect.mapError(refusedOf)),
+            ),
+          ),
         installed: page.pipe(
           Stream.map((state) => state.installed),
           Stream.changesWith(

@@ -5,13 +5,13 @@ import type { Item } from '../../actions.ts';
 import { LibraryPlugin } from '../../plugin.ts';
 import { libraryTable } from '../../tables.ts';
 import { fakeTools, TALK, TALK_LENGTH, type Tools, tools } from '../../fake.ts';
-import { libraryServer } from '../index.ts';
+import server from '../index.ts';
 
 const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
 const started = (state: Tools) =>
-  Plugin.test(LibraryPlugin, libraryServer(fakeTools(state)));
+  Plugin.test(LibraryPlugin, server, { layer: fakeTools(state) });
 
 type Client = Effect.Success<ReturnType<typeof started>>['client'];
 
@@ -59,6 +59,7 @@ describe('trimming a video', () => {
         expect(done.language).toBe('en');
         expect(files()).toEqual([
           `items/${video.id}/cuts.json`,
+          `items/${video.id}/picture`,
           `items/${video.id}/trim.json`,
           `items/${video.id}/trimmed-${video.edit!.askedAt}.mp4`,
           `items/${video.id}/video.mp4`,
@@ -468,10 +469,9 @@ describe('trimming a video', () => {
             }),
           ),
         );
-        const { client } = yield* Plugin.test(
-          LibraryPlugin,
-          libraryServer(Layer.merge(fakeTools(state), seeded)),
-        );
+        const { client } = yield* Plugin.test(LibraryPlugin, server, {
+          layer: Layer.merge(fakeTools(state), seeded),
+        });
         const done = (yield* until(client, trimmed('left')))!;
         expect(done.edit!.choice).toBe('normal');
         expect(state.rendered).toEqual([
@@ -540,6 +540,7 @@ describe('trimming a video', () => {
         expect(state.rendered).toEqual([]);
         yield* Effect.sleep('20 millis');
         expect(files()).toEqual([
+          `items/${video.id}/picture`,
           `items/${video.id}/trim.json`,
           `items/${video.id}/words.json`,
         ]);

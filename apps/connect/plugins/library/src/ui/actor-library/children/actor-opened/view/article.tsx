@@ -21,7 +21,8 @@ import {
   TabsTab,
 } from '@kestack/web-platform/ui/components/tabs';
 import type { Block, Notes } from '../../../../../actions.ts';
-import { openProps, Poster } from '../../../view/shared/index.ts';
+import { Link } from '@kestack/connect-plugin/ui';
+import { Poster } from '../../../view/shared/index.ts';
 import { Tab, tabOf, tabsOf } from '../logic/shared/index.ts';
 import { Absent, Quiet } from './absent.tsx';
 import type { Self } from './props.ts';
@@ -103,7 +104,7 @@ function Reading({ text }: { readonly text: Notes['text'] }) {
 
 function OpenPage({ url }: { readonly url: string }) {
   return (
-    <Button variant="secondary" size="sm" render={<a {...openProps(url)} />}>
+    <Button variant="secondary" size="sm" render={<Link href={url} />}>
       <GlobeIcon aria-hidden /> Open the web page
     </Button>
   );
@@ -123,7 +124,8 @@ function Words({ self }: { readonly self: Self }) {
   return (
     <Column>
       <Poster
-        src={item.picture}
+        computer={item.computer}
+        file={item.pictureUrl}
         className="aspect-video w-full rounded-2xl bg-muted object-cover"
       />
       <div className="flex flex-col items-start gap-3">

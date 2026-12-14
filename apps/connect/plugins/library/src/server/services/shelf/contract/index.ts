@@ -50,7 +50,7 @@ export class Shelf extends Context.Service<
   }
 >()('Library/server/Shelf') {}
 
-export type Row = Omit<Item, 'fileUrl' | 'trimmedUrl'>;
+export type Row = Omit<Item, 'fileUrl' | 'trimmedUrl' | 'pictureUrl'>;
 
 export type Change = Partial<Omit<Row, 'id'>>;
 

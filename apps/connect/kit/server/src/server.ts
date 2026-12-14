@@ -64,27 +64,43 @@ type AnyHandler = (
   | Effect.Effect<unknown, unknown, unknown>
   | Stream.Stream<unknown, unknown, unknown>;
 
-export interface PluginServer<D extends AnyDefinition = AnyDefinition> {
+export interface PluginServer<
+  D extends AnyDefinition = AnyDefinition,
+  S = any,
+> {
   readonly definition: D;
   readonly checks: ReadonlyArray<Check>;
   readonly layer: Layer.Layer<any, any, any>;
+  readonly services: Layer.Layer<S, any, any>;
   readonly handlers: Readonly<Record<string, AnyHandler>>;
 }
 
-export const server = <D extends AnyDefinition, ROut = never, LE = never>(
+export const server = <
+  D extends AnyDefinition,
+  ROut = never,
+  LE = never,
+  SOut = never,
+  SE = never,
+>(
   definition: D,
   options: {
     readonly checks?: ReadonlyArray<Check>;
-    readonly layer?: Layer.Layer<ROut, LE, KitServices<NoInfer<D>>>;
+    readonly services?: Layer.Layer<SOut, SE, KitServices<NoInfer<D>>>;
+    readonly layer?: Layer.Layer<
+      ROut,
+      LE,
+      KitServices<NoInfer<D>> | NoInfer<SOut>
+    >;
     readonly handlers: Handlers<
       NoInfer<D>,
-      KitServices<NoInfer<D>> | Caller | NoInfer<ROut>
+      KitServices<NoInfer<D>> | Caller | NoInfer<ROut> | NoInfer<SOut>
     >;
   },
-): PluginServer<D> => ({
+): PluginServer<D, SOut> => ({
   definition,
   checks: options.checks ?? [],
   layer: (options.layer ?? Layer.empty) as Layer.Layer<any, any, any>,
+  services: (options.services ?? Layer.empty) as Layer.Layer<SOut, any, any>,
   handlers: options.handlers as unknown as Record<string, AnyHandler>,
 });
 
@@ -116,6 +132,7 @@ export interface KitParts {
 export const started = (
   plugin: PluginServer,
   parts: KitParts,
+  services: Layer.Layer<any, any, any> = plugin.services,
 ): Effect.Effect<Context.Context<any>, unknown, Scope.Scope> =>
   Effect.gen(function* () {
     const scope = yield* Effect.scope;
@@ -128,9 +145,10 @@ export const started = (
     );
     for (const table of plugin.definition.tables as ReadonlyArray<PluginTable>)
       context = Context.merge(context, yield* tables.open(table));
-    const made = yield* Layer.buildWithScope(plugin.layer, scope).pipe(
-      Effect.provideContext(context),
-    );
+    const made = yield* Layer.buildWithScope(
+      plugin.layer.pipe(Layer.provideMerge(services)),
+      scope,
+    ).pipe(Effect.provideContext(context));
     return Context.merge(context, made);
   });
 

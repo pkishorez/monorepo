@@ -2,6 +2,7 @@ import {
   Deferred,
   Duration,
   Effect,
+  Exit,
   Queue,
   Ref,
   Schedule,
@@ -22,6 +23,7 @@ import {
   noPhoneState,
   type PageState,
   PhoneRpc,
+  SAVE_FILE_MAX,
   type TidyAsked,
   type Tidied,
   zeroInsets,
@@ -220,6 +222,8 @@ describe('Phone: feel, notify, download and shared links', () => {
               Effect.fail(new HostRefused({ why: 'no phone' })),
             RemoveDownload: () => Effect.void,
             TakeLink: () => Effect.fail(new HostRefused({ why: 'not given' })),
+            OpenLink: () => Effect.void,
+            SaveFile: () => Effect.void,
           }),
         );
         expect(yield* rpc.Phone().pipe(Stream.runCollect)).toEqual([
@@ -233,6 +237,91 @@ describe('Phone: feel, notify, download and shared links', () => {
             rpc.Download({ id: 'd1', url: 'https://a', title: 'A' }),
           ),
         ).toEqual(new HostRefused({ why: 'no phone' }));
+      }),
+    ));
+});
+
+describe('Phone: a link opened and a file saved outside the page', () => {
+  const asked = (heard: Ref.Ref<ReadonlyArray<string>>) =>
+    PhoneRpc.toLayer({
+      Phone: () => Stream.make(noPhoneState),
+      Feel: () => Effect.void,
+      Notify: () => Effect.void,
+      Download: () => Effect.void,
+      ReadDownload: () => Effect.fail(new HostRefused({ why: 'no phone' })),
+      RemoveDownload: () => Effect.void,
+      TakeLink: () => Effect.void,
+      OpenLink: ({ url }) =>
+        url.startsWith('http://')
+          ? Effect.fail(new HostRefused({ why: 'only https here' }))
+          : Ref.update(heard, (all) => [...all, url]),
+      SaveFile: ({ name, type, bytes }) =>
+        Ref.update(heard, (all) => [
+          ...all,
+          `${name} ${type} ${bytes.byteLength}`,
+        ]),
+    });
+
+  it('hands the Hub an https link to open and a file to save, or says why not', () =>
+    run(
+      Effect.gen(function* () {
+        const heard = yield* Ref.make<ReadonlyArray<string>>([]);
+        const rpc = yield* across(PhoneRpc, asked(heard));
+        yield* rpc.OpenLink({ url: 'https://example.com/a?b=1' });
+        yield* rpc.SaveFile({
+          name: 'Lesson one.txt',
+          type: 'text/plain;charset=utf-8',
+          bytes: new Uint8Array([104, 105]),
+        });
+        expect(yield* Ref.get(heard)).toEqual([
+          'https://example.com/a?b=1',
+          'Lesson one.txt text/plain;charset=utf-8 2',
+        ]);
+        expect(
+          yield* Effect.flip(rpc.OpenLink({ url: 'http://example.com' })),
+        ).toEqual(new HostRefused({ why: 'only https here' }));
+      }),
+    ));
+
+  it('never sends a link that is not http or https, nor a file name with a folder', () =>
+    run(
+      Effect.gen(function* () {
+        const heard = yield* Ref.make<ReadonlyArray<string>>([]);
+        const rpc = yield* across(PhoneRpc, asked(heard));
+        for (const url of [
+          'javascript:alert(1)',
+          'file:///etc/passwd',
+          'data:text/html,hi',
+          'https://ada:secret@example.com',
+          'not a url',
+        ])
+          expect(
+            Exit.isFailure(yield* Effect.exit(rpc.OpenLink({ url }))),
+          ).toBe(true);
+        for (const name of ['../x.txt', 'a/b.txt', 'a\\b', '', '..'])
+          expect(
+            Exit.isFailure(
+              yield* Effect.exit(
+                rpc.SaveFile({
+                  name,
+                  type: 'text/plain',
+                  bytes: new Uint8Array(),
+                }),
+              ),
+            ),
+          ).toBe(true);
+        expect(
+          Exit.isFailure(
+            yield* Effect.exit(
+              rpc.SaveFile({
+                name: 'big.bin',
+                type: 'application/octet-stream',
+                bytes: new Uint8Array(SAVE_FILE_MAX + 1),
+              }),
+            ),
+          ),
+        ).toBe(true);
+        expect(yield* Ref.get(heard)).toEqual([]);
       }),
     ));
 });

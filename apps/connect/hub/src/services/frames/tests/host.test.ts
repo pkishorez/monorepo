@@ -1,5 +1,6 @@
 import {
   Effect,
+  Exit,
   Fiber,
   Layer,
   Schema,
@@ -9,7 +10,12 @@ import {
 } from 'effect';
 import { Rpc, RpcClient, RpcGroup } from 'effect/rpc';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HostRpc, noPhone, zeroInsets } from '@kestack/connect-host-contract';
+import {
+  HostRpc,
+  noPhone,
+  SAVE_FILE_MAX,
+  zeroInsets,
+} from '@kestack/connect-host-contract';
 import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { client } from '@kestack/rpc-toolkit/rpc/message-port';
 import { Away } from '../../agents/contract/index.ts';
@@ -152,11 +158,53 @@ const listed = (computers: ReadonlyArray<Computer>): Listing => ({
 
 const felt: string[] = [];
 
+const outside: string[] = [];
+
 const phone = {
   state: () =>
     Stream.make({ offers: { ...noPhone, feel: true }, downloads: [] }),
   feel: (touch: string) => Effect.sync(() => void felt.push(touch)),
+  openLink: (at: { readonly plugin: string }, url: string) =>
+    Effect.sync(() => void outside.push(`${at.plugin} opens ${url}`)),
+  saveFile: (
+    at: { readonly plugin: string },
+    file: { readonly name: string; readonly bytes: Uint8Array },
+  ) =>
+    Effect.sync(
+      () =>
+        void outside.push(
+          `${at.plugin} saves ${file.name} ${file.bytes.byteLength}`,
+        ),
+    ),
 } as unknown as Phone['Service'];
+
+const Untrusted = RpcGroup.make(
+  Rpc.make('OpenLink', { payload: { url: Schema.String } }),
+  Rpc.make('SaveFile', {
+    payload: {
+      name: Schema.String,
+      type: Schema.String,
+      bytes: Schema.Uint8Array,
+    },
+  }),
+);
+
+const untrusted = (hosting: Hosting) =>
+  Effect.gen(function* () {
+    const { port1, port2 } = yield* Effect.acquireRelease(
+      Effect.sync(() => new MessageChannel()),
+      ({ port1: one, port2: other }) =>
+        Effect.sync(() => {
+          one.close();
+          other.close();
+        }),
+    );
+    yield* Layer.build(serveHost(port2, hosting) as Layer.Layer<never>);
+    const context = yield* Layer.build(client(Untrusted, port1));
+    return yield* RpcClient.make(Untrusted).pipe(
+      Effect.provideContext(context),
+    );
+  });
 
 const agents = {
   models: ({ computer: id }: { readonly computer: string }) =>
@@ -516,6 +564,53 @@ describe('Phone', () => {
         expect(yield* Effect.flip(host.TakeLink({ id: 'l1' }))).toMatchObject({
           _tag: 'HostRefused',
         });
+      }),
+    ));
+});
+
+describe('Outside the page', () => {
+  it('opens the page’s https link and saves its file, for this app only', () =>
+    run(
+      Effect.gen(function* () {
+        serveCloud();
+        outside.length = 0;
+        const host = yield* connected((yield* world).hosting());
+        yield* host.OpenLink({ url: 'https://example.com/post' });
+        yield* host.SaveFile({
+          name: 'notes.txt',
+          type: 'text/plain',
+          bytes: new Uint8Array([1, 2, 3]),
+        });
+        expect(outside).toEqual([
+          'notes opens https://example.com/post',
+          'notes saves notes.txt 3',
+        ]);
+      }),
+    ));
+
+  it('never acts on a link or a file the contract does not allow, whatever the page sends', () =>
+    run(
+      Effect.gen(function* () {
+        serveCloud();
+        outside.length = 0;
+        const page = yield* untrusted((yield* world).hosting());
+        for (const url of ['javascript:alert(1)', 'file:///etc/passwd', ''])
+          expect(
+            Exit.isFailure(yield* Effect.exit(page.OpenLink({ url }))),
+          ).toBe(true);
+        for (const file of [
+          { name: '../x', type: 'text/plain', bytes: new Uint8Array(1) },
+          { name: 'a.txt', type: 'not a type', bytes: new Uint8Array(1) },
+          {
+            name: 'big.bin',
+            type: 'application/octet-stream',
+            bytes: new Uint8Array(SAVE_FILE_MAX + 1),
+          },
+        ])
+          expect(Exit.isFailure(yield* Effect.exit(page.SaveFile(file)))).toBe(
+            true,
+          );
+        expect(outside).toEqual([]);
       }),
     ));
 });

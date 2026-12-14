@@ -56,6 +56,61 @@ export const DownloadPiece = Schema.Struct({
 });
 export type DownloadPiece = typeof DownloadPiece.Type;
 
+export const SAVE_FILE_MAX = 8 * 1024 * 1024;
+
+export const isOutsideLink = (href: string) => {
+  const url = URL.parse(href);
+  return (
+    url !== null &&
+    (url.protocol === 'https:' || url.protocol === 'http:') &&
+    url.username === '' &&
+    url.password === ''
+  );
+};
+
+export const OutsideLink = Schema.String.check(
+  Schema.isMaxLength(8192),
+  Schema.makeFilter((href: string) => isOutsideLink(href), {
+    expected: 'an http or https address, with no name or password in it',
+  }),
+);
+
+const isFileName = (name: string) =>
+  name !== '.' &&
+  name !== '..' &&
+  ![...name].some(
+    (char) => char < ' ' || char === '\u007f' || '/\\'.includes(char),
+  );
+
+export const FileName = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(200),
+  Schema.makeFilter((name: string) => isFileName(name), {
+    expected: 'a file name with no folder in it',
+  }),
+);
+
+export const MimeType = Schema.String.check(
+  Schema.isMaxLength(200),
+  Schema.isPattern(
+    /^[a-z0-9][\w!#$&^.+-]*\/[a-z0-9][\w!#$&^.+-]*(; ?[\w.-]+=[\w.-]+)*$/i,
+  ),
+);
+
+export const FileToSave = Schema.Struct({
+  name: FileName,
+  type: MimeType,
+  bytes: Schema.Uint8Array.check(
+    Schema.makeFilter(
+      (bytes: Uint8Array) => bytes.byteLength <= SAVE_FILE_MAX,
+      {
+        expected: `at most ${SAVE_FILE_MAX} bytes`,
+      },
+    ),
+  ),
+});
+export type FileToSave = typeof FileToSave.Type;
+
 export const PhoneState = Schema.Struct({
   offers: PhoneOffers,
   downloads: Schema.Array(PhoneDownload),
@@ -112,6 +167,16 @@ export const PhoneRpc = RpcGroup.make(
   }),
   Rpc.make('TakeLink', {
     payload: { id: Id },
+    success: Schema.Void,
+    error: HostRefused,
+  }),
+  Rpc.make('OpenLink', {
+    payload: { url: OutsideLink },
+    success: Schema.Void,
+    error: HostRefused,
+  }),
+  Rpc.make('SaveFile', {
+    payload: FileToSave,
     success: Schema.Void,
     error: HostRefused,
   }),

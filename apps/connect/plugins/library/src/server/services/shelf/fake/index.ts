@@ -7,6 +7,7 @@ import { type Row, Shelf, ShelfFailed } from '../contract/index.ts';
 const {
   fileUrl: _fileUrl,
   trimmedUrl: _trimmedUrl,
+  pictureUrl: _pictureUrl,
   ...rowFields
 } = Item.fields;
 
@@ -246,7 +247,12 @@ export const shelfFake = Fake.make({
         placedAt: now,
         savedAt: now,
       }),
-      shown: (row) => ({ ...row, fileUrl: null, trimmedUrl: null }),
+      shown: (row) => ({
+        ...row,
+        fileUrl: null,
+        trimmedUrl: null,
+        pictureUrl: null,
+      }),
       transcript: (row, version) =>
         Effect.succeed({
           id: row.id,

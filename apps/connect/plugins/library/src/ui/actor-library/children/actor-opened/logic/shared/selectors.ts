@@ -72,6 +72,20 @@ export const srcOf = (
   return data.model.file?.key === playing.copy ? data.model.file.src : null;
 };
 
+export const unplayableOf = (
+  data: Data & Pick<InstanceOf<typeof OpenedShape>, 'data'>,
+) => {
+  const playing = playingOf(data);
+  const streamed = data.data.streamed.value;
+  return (
+    playing !== null &&
+    playing.copy === null &&
+    streamed !== null &&
+    streamed.url === playing.url &&
+    streamed.src === null
+  );
+};
+
 export const tabsOf = ({ props: { item } }: Data): ReadonlyArray<Tab> =>
   item.kind === 'video'
     ? ['summary', 'transcript']

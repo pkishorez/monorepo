@@ -2,7 +2,7 @@ import { Clock, Effect, Result, Schema } from 'effect';
 import { Block, type Summary, type Text } from '../../../../actions.ts';
 import { askTwice, decodePageSummary, pagePrompt } from './edit/text.ts';
 import { readJson, writeJson } from './json.ts';
-import { filesOf, folderOf, type Library } from './library.ts';
+import { filesOf, folderOf, type Library, pictureKept } from './library.ts';
 import { Judge } from '../../judge/contract/index.ts';
 import { type Page, Pages } from '../../pages/contract/index.ts';
 import type { Reading, Row } from '../contract/index.ts';
@@ -78,6 +78,7 @@ export const read = (row: Row, told: Reading) =>
       framed: page.framed,
     };
     yield* told.known(change);
+    yield* pictureKept(row.id, change.picture);
     const known = { ...row, ...change };
     const files = yield* filesOf;
     if (known.want !== 'summary' && page.blocks.length > 0)

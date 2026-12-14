@@ -34,17 +34,20 @@ export {
 } from './shared/index.js';
 export { Account } from './shared/index.js';
 export {
+  FileImage,
   HostContext,
   Immersive,
+  Link,
   useHost,
   useImmersive,
+  useSaveFile,
 } from './shared/index.js';
 export { Host } from './services/host/contract/index.js';
 export { fakeHost } from './services/host/fake/index.js';
 export { Files } from './store/tree/files.js';
 export { KeepFailed, KeptFile } from './store/tree/kept/index.js';
 export { fakeConnect } from './fake-connect.js';
-export type { ImmersiveProps } from './shared/index.js';
+export type { FileMade, ImmersiveProps, LinkProps } from './shared/index.js';
 export type { Client } from './client.js';
 export type { AnyCard, CardAt, CardInput, CardProps } from './shared/index.js';
 export type { PluginUi, MountOptions } from './mount.js';
@@ -58,6 +61,10 @@ export type { FilesAt, FilesService } from './store/tree/files.js';
 export type { ToKeep } from './store/tree/kept/index.js';
 export type { FakeHost, FakeHostOptions } from './services/host/fake/index.js';
 export type { HostService, Note } from './services/host/contract/index.js';
-export type { SharedLink, Touch } from '@kestack/connect-host-contract';
+export type {
+  FileToSave,
+  SharedLink,
+  Touch,
+} from '@kestack/connect-host-contract';
 export type { PageShellProps, WatchProps } from './actor-page/index.js';
 export type { FakeOptions, TransportService } from './shared/index.js';

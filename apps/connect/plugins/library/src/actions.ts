@@ -48,6 +48,7 @@ export const Item = Schema.Struct({
   size: Schema.NullOr(Schema.Finite),
   edit: Schema.NullOr(Edit),
   trimmedUrl: Schema.NullOr(Schema.String),
+  pictureUrl: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
 export type Item = typeof Item.Type;
 
@@ -154,7 +155,7 @@ const Id = Schema.String.annotate({
 });
 
 const ABOUT_ONE =
-  'Each item has its id, kind (video or bookmark), want (what is kept of it: ready, summary or download), url, title, source (its channel or site), about (how its page describes it), picture (a url or null) and framed (whether its site lets its page show inside another). next is true while it is in Up next, to watch or read now; else it is in the Vault, under folder, or Unsorted when folder is null. state is queued, downloading, ready or failed, with progress (0 to 1) and error; a bookmark is ready once its page is read and summed up. A video also has its duration in seconds, file and fileUrl once downloaded, size in bytes, watched (how much of it, 0 to 1), and edit, how far its trim is.';
+  'Each item has its id, kind (video or bookmark), want (what is kept of it: ready, summary or download), url, title, source (its channel or site), about (how its page describes it), picture (its web address or null), pictureUrl (where this Computer keeps a copy of it, or null) and framed (whether its site lets its page show inside another). next is true while it is in Up next, to watch or read now; else it is in the Vault, under folder, or Unsorted when folder is null. state is queued, downloading, ready or failed, with progress (0 to 1) and error; a bookmark is ready once its page is read and summed up. A video also has its duration in seconds, file and fileUrl once downloaded, size in bytes, watched (how much of it, 0 to 1), and edit, how far its trim is.';
 
 export const saveItem = Action.mutation('save_item', {
   about: `Saves a link on this Computer, in Up next unless next is false, and gives it back at once. A video is downloaded there, one at a time, then trimmed into a shorter copy with a transcript and summary; any other page is kept as a bookmark, with its text to read and a summary. want keeps less than that. A link already saved, even written a little differently, is not saved twice: the one already saved comes back as it is. ${ABOUT_ONE}`,

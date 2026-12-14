@@ -1,5 +1,5 @@
 import { PlayIcon } from 'lucide-react';
-import { useState } from 'react';
+import { FileImage } from '@kestack/connect-plugin/ui';
 import { lengthOf, type Shown } from '../logic/shared/index.ts';
 import { clock, workOf } from './shared/index.ts';
 
@@ -10,24 +10,21 @@ export function Picture({
   item,
   className = '',
 }: {
-  readonly item: Pick<Shown, 'picture' | 'source'>;
+  readonly item: Pick<Shown, 'computer' | 'pictureUrl' | 'source'>;
   readonly className?: string;
 }) {
-  const [broken, setBroken] = useState<string | null>(null);
-  if (item.picture === null || item.picture === broken)
-    return (
-      <span className="absolute inset-0 flex items-center justify-center text-lede font-semibold text-muted-foreground">
-        {item.source.slice(0, 1).toUpperCase()}
-      </span>
-    );
   return (
-    <img
-      src={item.picture}
+    <FileImage
+      computer={item.computer}
+      file={item.pictureUrl}
+      fallback={
+        <span className="absolute inset-0 flex items-center justify-center text-lede font-semibold text-muted-foreground">
+          {item.source.slice(0, 1).toUpperCase()}
+        </span>
+      }
       alt=""
       loading="lazy"
-      referrerPolicy="no-referrer"
       draggable={false}
-      onError={() => setBroken(item.picture)}
       className={`absolute inset-0 size-full object-cover ${className}`}
     />
   );

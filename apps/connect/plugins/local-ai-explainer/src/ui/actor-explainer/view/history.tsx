@@ -1,4 +1,4 @@
-import { PageShell } from '@kestack/connect-plugin/ui';
+import { PageShell, useSaveFile } from '@kestack/connect-plugin/ui';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Tabs,
@@ -13,7 +13,6 @@ import {
   CollapsibleTrigger,
 } from '@kestack/web-platform/ui/components/collapsible';
 import { eventsOf, type Job } from '../logic/shared/index.ts';
-import { exportText } from './export-text.ts';
 import type { Self } from './props.ts';
 const unpack = (detail: string): unknown => {
   try {
@@ -57,6 +56,7 @@ export function History({
   readonly self: Self;
   readonly job: Job;
 }) {
+  const save = useSaveFile();
   const entries = eventsOf(self, job.id).filter((e) => e.kind !== 'position');
   const raw = () =>
     entries
@@ -91,7 +91,7 @@ export function History({
           size="sm"
           flush="end"
           disabled={!entries.length}
-          onClick={() => exportText(job.id + '.jsonl', raw())}
+          onClick={() => save({ name: job.id + '.jsonl', data: raw() })}
         >
           Export JSONL
         </Button>
@@ -173,10 +173,10 @@ export function History({
                         <Button
                           variant="quiet"
                           onClick={() =>
-                            exportText(
-                              e.id + '.json',
-                              JSON.stringify(unpack(e.detail), null, 2),
-                            )
+                            save({
+                              name: e.id + '.json',
+                              data: JSON.stringify(unpack(e.detail), null, 2),
+                            })
                           }
                         >
                           Save record

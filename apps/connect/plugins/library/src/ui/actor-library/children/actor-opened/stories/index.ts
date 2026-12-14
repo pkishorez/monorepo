@@ -8,6 +8,7 @@ import {
   type Tab,
   tabOf,
   tabsOf,
+  unplayableOf,
 } from '../logic/shared/index.ts';
 
 const story = Story.for(Opened);
@@ -227,6 +228,12 @@ export const lostStories = [
     expect: when(
       (seen) => seen.model.broken.length === 1 && playingOf(seen) === null,
     ),
+  }),
+];
+
+export const unlinkedStories = [
+  story('it says it can’t play here, and offers the web', {
+    expect: when((seen) => unplayableOf(seen) && srcOf(seen) === null),
   }),
 ];
 

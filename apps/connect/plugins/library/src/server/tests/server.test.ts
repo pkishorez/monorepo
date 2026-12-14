@@ -5,13 +5,13 @@ import type { Item } from '../../actions.ts';
 import { LibraryPlugin } from '../../plugin.ts';
 import { libraryTable } from '../../tables.ts';
 import { fakeTools, type Tools, tools } from '../../fake.ts';
-import { libraryServer } from '../index.ts';
+import server from '../index.ts';
 
 const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
 const started = (state: Tools) =>
-  Plugin.test(LibraryPlugin, libraryServer(fakeTools(state)));
+  Plugin.test(LibraryPlugin, server, { layer: fakeTools(state) });
 
 const POST = 'https://example.com/post';
 
@@ -50,7 +50,7 @@ describe('the library Plugin server', () => {
       }),
     ));
 
-  it('queues a saved video, downloads it with its progress, and keeps its file', () =>
+  it('queues a saved video, downloads it with its progress, and keeps its file and picture', () =>
     live(
       Effect.gen(function* () {
         const state = tools({ held: yield* Deferred.make<void>() });
@@ -86,9 +86,11 @@ describe('the library Plugin server', () => {
           file: path,
           fileUrl: `/c/test/files/${path}`,
           size: 'the video at '.length + YOUTUBE.length,
+          picture: 'https://i.example.com/thumb.jpg',
+          pictureUrl: `/c/test/files/items/${saved.id}/picture`,
         });
         expect(ready[0]!.readyAt).not.toBeNull();
-        expect(files()).toEqual([path]);
+        expect(files()).toEqual([`items/${saved.id}/picture`, path]);
         expect(yield* client.item_info({ id: saved.id })).toEqual(ready[0]);
         yield* sayingSoon(lines, 'Ready');
       }),
@@ -270,10 +272,9 @@ describe('the library Plugin server', () => {
         const seeded = Layer.effectDiscard(
           Effect.orDie(libraryTable.entities.items.insert(stored)),
         );
-        const { client } = yield* Plugin.test(
-          LibraryPlugin,
-          libraryServer(Layer.merge(fakeTools(state), seeded)),
-        );
+        const { client } = yield* Plugin.test(LibraryPlugin, server, {
+          layer: Layer.merge(fakeTools(state), seeded),
+        });
         const ready = yield* until(client, one('left', 'ready'));
         expect(ready[0]?.file).toBe('items/left/video.mp4');
         expect(state.asked).toEqual(['https://vimeo.com/9']);
@@ -290,7 +291,10 @@ describe('the library Plugin server', () => {
           want: 'download',
         });
         yield* until(client, one(kept.id, 'ready'));
-        expect(files()).toEqual([`items/${kept.id}/video.mp4`]);
+        expect(files()).toEqual([
+          `items/${kept.id}/picture`,
+          `items/${kept.id}/video.mp4`,
+        ]);
         expect(yield* client.remove_item({ id: kept.id })).toEqual({
           removed: kept.id,
         });

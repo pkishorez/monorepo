@@ -119,6 +119,8 @@ export const stubHub = (options: HubOptions) => {
     felt: [] as Array<Touch>,
     notified: [] as Array<string>,
     taken: [] as Array<string>,
+    opened: [] as Array<string>,
+    saved: [] as Array<string>,
     immersive: [] as Array<boolean>,
     drawn: 0,
     tidied: [] as Array<Tidied>,
@@ -204,6 +206,14 @@ export const stubHub = (options: HubOptions) => {
             ...now,
             links: now.links.filter((link) => link.id !== id),
           })),
+        ),
+      OpenLink: ({ url }) => Effect.sync(() => void seen.opened.push(url)),
+      SaveFile: ({ name, type, bytes }) =>
+        Effect.sync(
+          () =>
+            void seen.saved.push(
+              `${name} ${type} ${new TextDecoder().decode(bytes)}`,
+            ),
         ),
     }),
     ChatRpc.toLayer({ ...noChat('No agent here'), ...options.chat }),

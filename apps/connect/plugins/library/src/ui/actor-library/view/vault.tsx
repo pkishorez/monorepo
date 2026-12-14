@@ -62,7 +62,7 @@ function Shelf({
       </ListText>
       <span aria-hidden className="flex shrink-0 -space-x-3">
         {items
-          .filter(({ picture }) => picture !== null)
+          .filter(({ pictureUrl }) => (pictureUrl ?? null) !== null)
           .slice(0, 3)
           .map((item) => (
             <span

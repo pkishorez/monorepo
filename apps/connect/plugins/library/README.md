@@ -97,10 +97,13 @@ The page runs in the Hub's sandboxed frame: it fetches nothing and keeps
 nothing of its own beyond the kit's Store. Its limits:
 
 - A video plays from the link the kit gives its File (`Files.link`), or from
-  a copy kept on this device as a `blob:`.
-- A picture saved with an item is the site's own address, which the frame's
-  policy refuses on the web: it is then left out, as it is when it fails to
-  load.
+  a copy kept on this device as a `blob:`. With neither, it says the video
+  can't play here and offers its web page.
+- A picture is never loaded from its site. The Computer keeps a copy (at most
+  2 MB, png, jpeg, gif, webp or avif) beside the item as `items/<id>/picture`,
+  and the page shows it with the kit's `FileImage`; without one it shows the
+  site's first letter.
+- A web page opens outside the frame, through the Hub (the kit's `Link`).
 - On the web the frame refuses other frames, so an open bookmark shows its
   text when its frame is refused.
 

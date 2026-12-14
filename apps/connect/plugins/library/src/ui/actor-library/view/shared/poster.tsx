@@ -1,21 +1,20 @@
-import { useState } from 'react';
+import { FileImage } from '@kestack/connect-plugin/ui';
 
 export function Poster({
-  src,
+  computer,
+  file,
   className,
 }: {
-  readonly src: string | null;
+  readonly computer: string;
+  readonly file: string | null | undefined;
   readonly className: string;
 }) {
-  const [refused, setRefused] = useState<string | null>(null);
-  if (src === null || src === refused) return null;
   return (
-    <img
-      src={src}
+    <FileImage
+      computer={computer}
+      file={file}
       alt=""
-      referrerPolicy="no-referrer"
       draggable={false}
-      onError={() => setRefused(src)}
       className={className}
     />
   );

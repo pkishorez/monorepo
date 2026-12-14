@@ -12,9 +12,11 @@ export {
   sessionHere,
 } from './connect.js';
 export { FakeModeContext, useFakeMode } from './fake.js';
+export { FileImage } from './file-image.js';
 export { exampleOf, labelOf, rowsOf, valueText } from './fields.js';
 export { applyInsets, HostContext, useHost, useImmersive } from './host.js';
 export { Immersive, SCREEN_EDGES } from './immersive.js';
+export { Link, useSaveFile } from './outside.js';
 export { Saved, savedLayer } from './saved.js';
 export {
   Computer,
@@ -27,7 +29,9 @@ export {
 } from './transport.js';
 export { accountBytes, usageBytes } from './usage.js';
 export type { AnyCard, CardAt, CardInput, CardProps } from './card.js';
+export type { FileImageProps } from './file-image.js';
 export type { ImmersiveProps } from './immersive.js';
+export type { FileMade, LinkProps } from './outside.js';
 export type { FakeMode, FakeOption, FakeStoriesProps } from './fake.js';
 export type { FieldRow } from './fields.js';
 export type { CallError, FakeOptions, TransportService } from './transport.js';

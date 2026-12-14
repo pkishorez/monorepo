@@ -21,7 +21,7 @@ export type Read = typeof Read.Type;
 
 export const Streamed = Schema.Struct({
   url: Schema.String,
-  src: Schema.String,
+  src: Schema.NullOr(Schema.String),
 });
 export type Streamed = typeof Streamed.Type;
 

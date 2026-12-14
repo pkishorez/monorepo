@@ -88,6 +88,8 @@ describe('the one Host contract', () => {
                 Effect.succeed({ bytes: new Uint8Array(), eof: true }),
               RemoveDownload: () => Effect.void,
               TakeLink: () => Effect.void,
+              OpenLink: () => Effect.void,
+              SaveFile: () => Effect.void,
             }),
             ChatRpc.toLayer(noChat('none')),
             LifecycleRpc.toLayer({

@@ -2,6 +2,7 @@ import { Context } from 'effect';
 import type { Effect, Stream } from 'effect';
 import type {
   DownloadPiece,
+  FileToSave,
   HostRefused,
   PhoneDownload,
   PhoneOffers,
@@ -36,6 +37,14 @@ export class Phone extends Context.Service<
       },
     ) => Effect.Effect<DownloadPiece, HostRefused>;
     readonly removeDownload: (at: AppAt, id: string) => Effect.Effect<void>;
+    readonly openLink: (
+      at: AppAt,
+      url: string,
+    ) => Effect.Effect<void, HostRefused>;
+    readonly saveFile: (
+      at: AppAt,
+      file: FileToSave,
+    ) => Effect.Effect<void, HostRefused>;
     readonly shared: Stream.Stream<ReadonlyArray<SharedLink>>;
     readonly taken: (link: string) => Effect.Effect<void>;
     readonly keepAccounts: (keep: ReadonlyArray<string>) => Effect.Effect<void>;
@@ -58,4 +67,4 @@ export interface AppAt {
   readonly account: string;
 }
 
-export type { PhoneOffers, SharedLink, Touch };
+export type { FileToSave, PhoneOffers, SharedLink, Touch };

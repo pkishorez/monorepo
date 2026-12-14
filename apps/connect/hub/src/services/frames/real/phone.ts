@@ -17,6 +17,8 @@ export const phoneHandlers = ({ phone, board, at }: Hosting) =>
     Download: (input) => phone.download(at, input),
     ReadDownload: (input) => phone.readDownload(at, input),
     RemoveDownload: ({ id }) => phone.removeDownload(at, id),
+    OpenLink: ({ url }) => phone.openLink(at, url),
+    SaveFile: (file) => phone.saveFile(at, file),
     TakeLink: ({ id }) =>
       Effect.gen(function* () {
         const { links } = yield* board.shownNow(at);

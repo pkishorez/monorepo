@@ -7,7 +7,10 @@ export class PageAway extends Data.TaggedError('PageAway')<{
 
 export class Pages extends Context.Service<
   Pages,
-  { readonly read: (url: string) => Effect.Effect<Page, PageAway> }
+  {
+    readonly read: (url: string) => Effect.Effect<Page, PageAway>;
+    readonly picture: (url: string) => Effect.Effect<Picture, PageAway>;
+  }
 >()('Library/server/Pages') {}
 
 export interface Page {
@@ -17,4 +20,9 @@ export interface Page {
   readonly framed: boolean;
   readonly blocks: ReadonlyArray<Block>;
   readonly why: string | null;
+}
+
+export interface Picture {
+  readonly bytes: Uint8Array;
+  readonly type: string;
 }

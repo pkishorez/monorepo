@@ -32,28 +32,30 @@ Private to this monorepo: add `"@kestack/connect-host-contract": "workspace:*"`.
 
 ### `@kestack/connect-host-contract`
 
-| Export                                                                               | What it does                                                                                                                                                                |
-| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HostRpc`                                                                            | Every group below put together: what the Hub serves a frame.                                                                                                                |
-| `HostRefused`                                                                        | The error when the Hub will not do what was asked, with `why`.                                                                                                              |
-| `ComputersRpc`                                                                       | `Computers`: streams `ComputersState`.                                                                                                                                      |
-| `ComputersState`, `Computer`, `Storage`                                              | The account, its Computers with Status and Version, and `ephemeral` or `persistent`.                                                                                        |
-| `CallsRpc`                                                                           | `Call` and `Stream`: one action on one Computer, its input and answer already encoded; `Restart`, the Plugin's server there started again.                                  |
-| `CallAsked`, `Encoded`, `CallFailed`                                                 | A call, an encoded value, and the action's own error, encoded.                                                                                                              |
-| `FilesRpc`                                                                           | `ReadFile` streams a file's `Head`, then its `Bytes`; `FileLink` gives a link to it.                                                                                        |
-| `FileAsked`, `FileRange`, `FilePart`, `FileNotFound`, `FILE_PIECE_MAX`               | A file asked for, a range of it, one part back, and the error for none.                                                                                                     |
-| `PhoneRpc`                                                                           | `Phone`, `Feel`, `Notify`, `Download`, `ReadDownload`, `RemoveDownload`, `TakeLink`.                                                                                        |
-| `PhoneState`, `PhoneOffers`, `PhoneDownload`, `SharedLink`, `DownloadPiece`, `Touch` | What the phone offers and holds for the page, and a tap's feel.                                                                                                             |
-| `noPhone`, `noPhoneState`                                                            | What a page is given where there is no phone.                                                                                                                               |
-| `ChatRpc`                                                                            | `ChatChoices`, `Chats`, `ChatStart`, `ChatSend`, `ChatOpen`, `ChatRespond`, `ChatCancel`, `ChatNotes`.                                                                      |
-| `StartChat`, `SendChat`, `ChatAt`, `AnswerApproval`                                  | What starts and continues a Chat, names one, and answers an Approval.                                                                                                       |
-| `noChat`                                                                             | `ChatRpc` handlers that refuse every call, with why.                                                                                                                        |
-| `LifecycleRpc`                                                                       | `Page`, `Drawn`, `SetImmersive`, `OpenSettings`, `CheckForUpdate`, `UpdateNow`, `Tidy`, `Tidied`.                                                                           |
-| `PageState`, `Insets`, `Theme`, `PageVersion`, `InstalledPage`, `PageUpdate`         | The room to keep clear, the theme, the Version shown and the one installed, and whether the page runs the Version its Computers serve: offline, current, updating or stuck. |
-| `SettingsPlace`, `zeroInsets`                                                        | Where Settings opens, and no room to keep clear.                                                                                                                            |
-| `TidyPlan`, `TidyAsked`, `Tidied`                                                    | What to keep, `Accounts` or `Computers`, as asked, and the page's answer.                                                                                                   |
-| `FrameBoot`, `FrameConnect`, `FrameFailed`, `FRAME_CONNECT`, `FRAME_FAILED`          | What a page posts first: its port, or why it failed.                                                                                                                        |
-| `isLocalPage`, `LOCAL_PAGE_SCHEME`, `LOCAL_PAGE_HOST_SUFFIX`                         | Whether an address is a Local page the phone serves.                                                                                                                        |
+| Export                                                                               | What it does                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HostRpc`                                                                            | Every group below put together: what the Hub serves a frame.                                                                                                                                                     |
+| `HostRefused`                                                                        | The error when the Hub will not do what was asked, with `why`.                                                                                                                                                   |
+| `ComputersRpc`                                                                       | `Computers`: streams `ComputersState`.                                                                                                                                                                           |
+| `ComputersState`, `Computer`, `Storage`                                              | The account, its Computers with Status and Version, and `ephemeral` or `persistent`.                                                                                                                             |
+| `CallsRpc`                                                                           | `Call` and `Stream`: one action on one Computer, its input and answer already encoded; `Restart`, the Plugin's server there started again.                                                                       |
+| `CallAsked`, `Encoded`, `CallFailed`                                                 | A call, an encoded value, and the action's own error, encoded.                                                                                                                                                   |
+| `FilesRpc`                                                                           | `ReadFile` streams a file's `Head`, then its `Bytes`; `FileLink` gives a link to it.                                                                                                                             |
+| `FileAsked`, `FileRange`, `FilePart`, `FileNotFound`, `FILE_PIECE_MAX`               | A file asked for, a range of it, one part back, and the error for none.                                                                                                                                          |
+| `PhoneRpc`                                                                           | `Phone`, `Feel`, `Notify`, `Download`, `ReadDownload`, `RemoveDownload`, `TakeLink`; `OpenLink`, an http(s) link opened outside the page; `SaveFile`, a small file the page made, saved or shared by the device. |
+| `PhoneState`, `PhoneOffers`, `PhoneDownload`, `SharedLink`, `DownloadPiece`, `Touch` | What the phone offers and holds for the page, and a tap's feel.                                                                                                                                                  |
+| `noPhone`, `noPhoneState`                                                            | What a page is given where there is no phone.                                                                                                                                                                    |
+| `OutsideLink`, `isOutsideLink`                                                       | An `http` or `https` address with no name or password in it: the only links `OpenLink` takes.                                                                                                                    |
+| `FileToSave`, `FileName`, `MimeType`, `SAVE_FILE_MAX`                                | A file to save: its name with no folder, its type and its bytes, at most 8 MiB.                                                                                                                                  |
+| `ChatRpc`                                                                            | `ChatChoices`, `Chats`, `ChatStart`, `ChatSend`, `ChatOpen`, `ChatRespond`, `ChatCancel`, `ChatNotes`.                                                                                                           |
+| `StartChat`, `SendChat`, `ChatAt`, `AnswerApproval`                                  | What starts and continues a Chat, names one, and answers an Approval.                                                                                                                                            |
+| `noChat`                                                                             | `ChatRpc` handlers that refuse every call, with why.                                                                                                                                                             |
+| `LifecycleRpc`                                                                       | `Page`, `Drawn`, `SetImmersive`, `OpenSettings`, `CheckForUpdate`, `UpdateNow`, `Tidy`, `Tidied`.                                                                                                                |
+| `PageState`, `Insets`, `Theme`, `PageVersion`, `InstalledPage`, `PageUpdate`         | The room to keep clear, the theme, the Version shown and the one installed, and whether the page runs the Version its Computers serve: offline, current, updating or stuck.                                      |
+| `SettingsPlace`, `zeroInsets`                                                        | Where Settings opens, and no room to keep clear.                                                                                                                                                                 |
+| `TidyPlan`, `TidyAsked`, `Tidied`                                                    | What to keep, `Accounts` or `Computers`, as asked, and the page's answer.                                                                                                                                        |
+| `FrameBoot`, `FrameConnect`, `FrameFailed`, `FRAME_CONNECT`, `FRAME_FAILED`          | What a page posts first: its port, or why it failed.                                                                                                                                                             |
+| `isLocalPage`, `LOCAL_PAGE_SCHEME`, `LOCAL_PAGE_HOST_SUFFIX`                         | Whether an address is a Local page the phone serves.                                                                                                                                                             |
 
 ## Usage
 
@@ -104,3 +106,23 @@ const page = Effect.gen(function* () {
 - The Hub builds `HostRpc` from one Layer per group; `src/tests/` drives each
   group alone across a real `MessageChannel`.
 - Cancelling a `Stream` on the page stops it on the Hub.
+
+### Open a link, or save a file, outside the page
+
+A framed page has no popups and no downloads, so it asks the Hub. The Hub
+acts only on the page's own request, which carries the person's tap.
+
+```ts
+yield * rpc.OpenLink({ url: 'https://example.com/post' });
+yield *
+  rpc.SaveFile({
+    name: 'Lesson one.txt',
+    type: 'text/plain;charset=utf-8',
+    bytes: new TextEncoder().encode(transcript),
+  });
+```
+
+- `OpenLink` takes only `http` and `https`; the Hub opens a new tab on the
+  web and the system browser in the phone app.
+- `SaveFile` takes at most `SAVE_FILE_MAX` bytes; the Hub downloads it on the
+  web and offers the share sheet in the phone app where it can share files.

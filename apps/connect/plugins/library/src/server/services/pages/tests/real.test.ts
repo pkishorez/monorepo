@@ -196,3 +196,60 @@ describe('reading a page', () => {
     ).toBeNull();
   });
 });
+
+const pictureWith = (fetcher: Fetch, url = 'https://example.com/cover.png') =>
+  Effect.runPromiseExit(
+    Effect.flatMap(Pages, (pages) => pages.picture(url)).pipe(
+      Effect.provide(pagesOver(fetcher) as Layer.Layer<Pages>),
+    ),
+  );
+
+const image =
+  (bytes: Uint8Array<ArrayBuffer>, type = 'image/png') =>
+  () =>
+    Promise.resolve(new Response(bytes, { headers: { 'content-type': type } }));
+
+describe('keeping a picture', () => {
+  it('keeps a small picture with its type', async () => {
+    const found = await pictureWith(
+      image(new Uint8Array([1, 2, 3]), 'image/jpeg; q=1'),
+    );
+    expect(Exit.isSuccess(found) && found.value).toEqual({
+      bytes: new Uint8Array([1, 2, 3]),
+      type: 'image/jpeg',
+    });
+  });
+
+  it.each([
+    ['a page', image(new Uint8Array([1]), 'text/html')],
+    ['an svg', image(new Uint8Array([1]), 'image/svg+xml')],
+    ['nothing', image(new Uint8Array(0))],
+    ['more than two megabytes', image(new Uint8Array(2 * 1024 * 1024 + 1))],
+    ['a failure', () => Promise.resolve(new Response('no', { status: 404 }))],
+    ['no answer', () => Promise.reject(new Error('offline'))],
+  ])('keeps nothing for %s', async (_, fetcher) => {
+    expect(Exit.isFailure(await pictureWith(fetcher))).toBe(true);
+  });
+
+  it('never asks a private address, nor follows a link to one', async () => {
+    let asked = 0;
+    const counted: Fetch = () => {
+      asked += 1;
+      return Promise.resolve(new Response(new Uint8Array([1])));
+    };
+    expect(
+      Exit.isFailure(await pictureWith(counted, 'http://192.168.1.1/a.png')),
+    ).toBe(true);
+    expect(
+      Exit.isFailure(await pictureWith(counted, 'file:///etc/passwd')),
+    ).toBe(true);
+    expect(asked).toBe(0);
+    const answer = new Response(new Uint8Array([1]), {
+      headers: { 'content-type': 'image/png' },
+    });
+    Object.defineProperty(answer, 'url', { value: 'http://10.0.0.1/a.png' });
+    expect(
+      Exit.isFailure(await pictureWith(() => Promise.resolve(answer))),
+    ).toBe(true);
+  });
+});

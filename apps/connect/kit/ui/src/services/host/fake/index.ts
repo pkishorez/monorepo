@@ -13,7 +13,9 @@ import {
   type FileAsked,
   FileNotFound,
   type FilePart,
+  type FileToSave,
   HostRefused,
+  isOutsideLink,
   type InstalledPage,
   type Insets,
   type PageState,
@@ -125,6 +127,8 @@ export const fakeHost = (
   const settings: Array<SettingsPlace> = [];
   const tidied: Array<Tidied> = [];
   const restarted: Array<string> = [];
+  const opened: Array<string> = [];
+  const saved: Array<FileToSave> = [];
   let readyCount = 0;
   let shared = 0;
   let tidyCount = 0;
@@ -141,6 +145,8 @@ export const fakeHost = (
       settings,
       tidied,
       restarted,
+      opened,
+      saved,
       setUpdate: (update) =>
         SubscriptionRef.update(state, (now) => ({ ...now, update })),
       setInstalled: (installed) =>
@@ -249,6 +255,13 @@ export const fakeHost = (
               downloads: now.downloads.filter((each) => each.id !== id),
             })),
           ),
+        openLink: (url) =>
+          isOutsideLink(url)
+            ? Effect.sync(() => void opened.push(url))
+            : Effect.fail(
+                new HostRefused({ why: 'Only an http or https link opens' }),
+              ),
+        saveFile: (file) => Effect.sync(() => void saved.push(file)),
         installed: changes.pipe(
           Stream.map((now) => now.installed),
           Stream.changes,
@@ -280,6 +293,8 @@ export interface FakeHost {
   readonly settings: ReadonlyArray<SettingsPlace>;
   readonly tidied: ReadonlyArray<Tidied>;
   readonly restarted: ReadonlyArray<string>;
+  readonly opened: ReadonlyArray<string>;
+  readonly saved: ReadonlyArray<FileToSave>;
   readonly setUpdate: (update: PageUpdate | null) => Effect.Effect<void>;
   readonly tidy: (plan: TidyPlan) => Effect.Effect<boolean>;
   readonly setInstalled: (

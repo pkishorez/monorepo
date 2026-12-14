@@ -372,5 +372,34 @@ describe.each(['ephemeral', 'persistent'] as const)(
           expect(Exit.isFailure(exit)).toBe(true);
         }),
       ));
+
+    it('asks the Hub to open an https link and save a file, and refuses the rest before asking', () =>
+      live(
+        Effect.gen(function* () {
+          const { hub, host } = yield* framed(storage);
+          yield* host.openLink('https://example.com/post');
+          yield* host.saveFile({
+            name: 'lesson.txt',
+            type: 'text/plain;charset=utf-8',
+            bytes: new TextEncoder().encode('hello'),
+          });
+          const link = yield* Effect.flip(host.openLink('javascript:alert(1)'));
+          const file = yield* Effect.flip(
+            host.saveFile({
+              name: '../lesson.txt',
+              type: 'text/plain',
+              bytes: new Uint8Array(),
+            }),
+          );
+          expect([link._tag, file._tag]).toEqual([
+            'HostRefused',
+            'HostRefused',
+          ]);
+          expect(hub.seen.opened).toEqual(['https://example.com/post']);
+          expect(hub.seen.saved).toEqual([
+            'lesson.txt text/plain;charset=utf-8 hello',
+          ]);
+        }),
+      ));
   },
 );

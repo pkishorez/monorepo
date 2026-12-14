@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRightIcon, EllipsisIcon } from 'lucide-react';
-import { Watch } from '@kestack/connect-plugin/ui';
+import { useSaveFile, Watch } from '@kestack/connect-plugin/ui';
 import { ListSection } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -30,7 +30,6 @@ import {
   watchingOf,
   type Word,
 } from '../logic/shared/index.ts';
-import { exportText } from './export-text.ts';
 import { Lessons } from './lessons.tsx';
 import type { Self } from './props.ts';
 import { Transcript } from './transcript.tsx';
@@ -127,6 +126,7 @@ function Player({
 }) {
   const { send, props } = self;
   const { job, lesson, index, watching } = current;
+  const save = useSaveFile();
   const video = useRef<HTMLVideoElement>(null);
   const track = useRef<HTMLTrackElement>(null);
   const raw = timingOf(self, job, index);
@@ -268,7 +268,7 @@ function Player({
               )}
               <MenuItem
                 onClick={() =>
-                  exportText(lesson.title + '.txt', lesson.transcript)
+                  save({ name: lesson.title + '.txt', data: lesson.transcript })
                 }
               >
                 Save transcript

@@ -28,6 +28,17 @@ const PhoneFakeState = Schema.Struct({
   taken: Schema.Array(Schema.String),
   downloads: Schema.Array(Schema.Struct({ at: At, download: PhoneDownload })),
   shared: Schema.Finite,
+  opened: Schema.Array(
+    Schema.Struct({ plugin: Schema.String, url: Schema.String }),
+  ),
+  saved: Schema.Array(
+    Schema.Struct({
+      plugin: Schema.String,
+      name: Schema.String,
+      type: Schema.String,
+      size: Schema.Finite,
+    }),
+  ),
 });
 type PhoneFakeState = typeof PhoneFakeState.Type;
 
@@ -83,6 +94,8 @@ export const phone = Fake.make({
     taken: [],
     downloads: [],
     shared: 0,
+    opened: [],
+    saved: [],
   },
   controls: {
     SetPhone: Fake.control(
@@ -181,6 +194,19 @@ export const phone = Fake.make({
             downloads: then.downloads.filter(
               (each) => !(same(each.at, at) && each.download.id === id),
             ),
+          })),
+        openLink: (at, url) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            opened: [...now.opened, { plugin: at.plugin, url }],
+          })),
+        saveFile: (at, { name, type, bytes }) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            saved: [
+              ...now.saved,
+              { plugin: at.plugin, name, type, size: bytes.byteLength },
+            ],
           })),
         shared: SubscriptionRef.changes(state).pipe(
           Stream.map((now) => (now.where === 'app' ? now.waiting : [])),

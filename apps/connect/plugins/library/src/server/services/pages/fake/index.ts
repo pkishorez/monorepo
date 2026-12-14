@@ -10,6 +10,8 @@ const PAGES: Readonly<
   },
 };
 
+const PICTURE = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+
 const PAGE_BLOCKS = [
   { kind: 'heading', text: 'Keep the link' },
   { kind: 'text', text: 'A link kept is a link found again. '.repeat(20) },
@@ -18,6 +20,10 @@ const PAGE_BLOCKS = [
 
 export const fakePages = (state: PagesKnobs): Layer.Layer<Pages> =>
   Layer.succeed(Pages, {
+    picture: () =>
+      state.pages !== null
+        ? Effect.fail(new PageAway({ why: state.pages }))
+        : Effect.succeed({ bytes: PICTURE, type: 'image/png' }),
     read: (url) =>
       state.pages !== null
         ? Effect.fail(new PageAway({ why: state.pages }))

@@ -130,7 +130,7 @@ describe('offline copies kept through the kit', () => {
     expect(copies).toEqual([]);
   });
 
-  it('streams a video by the link the kit gives its file, and leaves any other address as it is', async () => {
+  it('streams a video by the link the kit gives its file, and refuses any other address', async () => {
     const { at } = keeper();
     const link = (url: string) =>
       run(
@@ -142,9 +142,15 @@ describe('offline copies kept through the kit', () => {
     expect(await link('/c/pc/files/items/a%201.mp4')).toBe(
       'https://door.example/link/items/a 1.mp4',
     );
-    expect(await link('https://videos.example/a.mp4')).toBe(
-      'https://videos.example/a.mp4',
+    const refused = await run(
+      at,
+      Effect.flip(
+        Effect.flatMap(Offline, (offline) =>
+          offline.link({ computer: 'pc', url: 'https://videos.example/a.mp4' }),
+        ),
+      ),
     );
+    expect(refused.why).toBe('This video is not one of the library’s files');
   });
 
   it('refuses a video that has no file on its Computer', async () => {

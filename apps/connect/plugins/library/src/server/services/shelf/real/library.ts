@@ -5,6 +5,7 @@ import type { Item, Notes } from '../../../../actions.ts';
 import { libraryTable } from '../../../../tables.ts';
 import { writeJson } from './json.ts';
 import { Downloader } from '../../downloader/contract/index.ts';
+import { Pages } from '../../pages/contract/index.ts';
 import { type Fetching, type Row, ShelfFailed } from '../contract/index.ts';
 
 const LIST = 'items';
@@ -23,6 +24,8 @@ export const fileOf = (id: string) => `${folderOf(id)}/video.mp4`;
 export const soundOf = (id: string) => `${folderOf(id)}/sound.m4a`;
 
 export const sharedOf = (id: string) => `${folderOf(id)}/notes.json`;
+
+export const pictureOf = (id: string) => `${folderOf(id)}/picture`;
 
 export const filesOf = Effect.map(Library, ({ files }) => files);
 
@@ -62,7 +65,19 @@ export const itemOf =
       row.edit?.state === 'ready' && row.edit.file !== null
         ? files.url(row.edit.file)
         : null,
+    pictureUrl: row.picture === null ? null : files.url(pictureOf(row.id)),
   });
+
+export const pictureKept = (id: string, url: string | null) =>
+  url === null
+    ? Effect.void
+    : Effect.gen(function* () {
+        const files = yield* filesOf;
+        const { bytes } = yield* Effect.flatMap(Pages, (pages) =>
+          pages.picture(url),
+        );
+        yield* files.write(pictureOf(id), bytes);
+      }).pipe(Effect.ignore);
 
 export const everyRow = Effect.gen(function* () {
   const found: Array<Stored> = [];
@@ -165,6 +180,7 @@ export const fetched = (row: Row, told: Fetching) =>
       picture: info.thumbnail,
       language: info.language ?? null,
     });
+    yield* pictureKept(row.id, info.thumbnail);
     let shownPercent = -1;
     const progress = (fraction: number) => {
       const percent = Math.floor(fraction * 100);

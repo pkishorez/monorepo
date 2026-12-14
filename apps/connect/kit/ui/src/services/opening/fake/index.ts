@@ -98,6 +98,8 @@ const hostOf = (state: SubscriptionRef.SubscriptionRef<World>) => {
       download: () => refused,
       readDownload: () => refused,
       removeDownload: () => Effect.void,
+      openLink: () => refused,
+      saveFile: () => refused,
       installed: Stream.make(null),
       checkForUpdate: refused,
       updateNow: refused,

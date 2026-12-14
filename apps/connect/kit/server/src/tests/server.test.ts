@@ -1,5 +1,6 @@
-import { Effect, type Scope, Stream } from 'effect';
+import { Context, Effect, Layer, Schema, type Scope, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { Action, Plugin as Define } from '@kestack/connect-plugin-contract';
 import { Plugin } from '../index.ts';
 import { NotesPlugin, notesServer } from './fixture.ts';
 
@@ -8,7 +9,46 @@ const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
 
 const tested = Plugin.test(NotesPlugin, notesServer, { computer: 'mac' });
 
+class Namer extends Context.Service<Namer, { readonly name: string }>()(
+  'Named/server/Namer',
+) {}
+
+const NamedPlugin = Define.define({
+  name: 'named',
+  title: 'Named',
+  about: 'Says whose name it was given.',
+  minCli: '0.0.0',
+  actions: [Action.query('name', { for: 'rpc', output: Schema.String })],
+});
+
+const realNamer = Layer.succeed(Namer, { name: 'the real one' });
+
+const namedServer = Plugin.server(NamedPlugin, {
+  services: realNamer,
+  layer: Layer.effectDiscard(
+    Effect.gen(function* () {
+      yield* Plugin.status(`Named by ${(yield* Namer).name}`);
+    }),
+  ),
+  handlers: {
+    name: () => Effect.map(Effect.service(Namer), ({ name }) => name),
+  },
+});
+
 describe('Plugin.test', () => {
+  it('runs the server on its own services, or on the fakes a test gives in their place', () =>
+    live(
+      Effect.gen(function* () {
+        const real = yield* Plugin.test(NamedPlugin, namedServer);
+        const faked = yield* Plugin.test(NamedPlugin, namedServer, {
+          layer: Layer.succeed(Namer, { name: 'a fake' }),
+        });
+        expect(yield* real.client.name()).toBe('the real one');
+        expect(yield* faked.client.name()).toBe('a fake');
+        expect(faked.lines()).toEqual(['Named by a fake']);
+      }),
+    ));
+
   it('answers each action, typed, with its error', () =>
     live(
       Effect.gen(function* () {

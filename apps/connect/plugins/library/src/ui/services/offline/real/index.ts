@@ -104,7 +104,11 @@ export const layer = Layer.effect(
       link: ({ computer, url }) => {
         const path = pathOf(computer, url);
         return path === null
-          ? Effect.succeed(url)
+          ? Effect.fail(
+              new OfflineFailed({
+                why: 'This video is not one of the library’s files',
+              }),
+            )
           : files
               .at(computer)
               .link(path)

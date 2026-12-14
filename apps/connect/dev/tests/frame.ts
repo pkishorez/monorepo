@@ -90,6 +90,8 @@ export const noPhoneHere: Phone['Service'] = {
   download: () => Effect.fail(new HostRefused({ why: 'No phone here.' })),
   readDownload: () => Effect.fail(new HostRefused({ why: 'No phone here.' })),
   removeDownload: () => Effect.void,
+  openLink: () => Effect.fail(new HostRefused({ why: 'No phone here.' })),
+  saveFile: () => Effect.fail(new HostRefused({ why: 'No phone here.' })),
   shared: Stream.never,
   taken: () => Effect.void,
   keepAccounts: () => Effect.void,

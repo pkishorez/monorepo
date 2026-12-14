@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { EllipsisIcon, PlayIcon, RotateCwIcon } from 'lucide-react';
-import { PageShell } from '@kestack/connect-plugin/ui';
+import { Link, PageShell } from '@kestack/connect-plugin/ui';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Collapsible,
@@ -159,15 +159,13 @@ export function Series({
             </CollapsibleTrigger>
             <CollapsiblePanel>
               {job.sources.map((url) => (
-                <a
+                <Link
                   key={url}
                   className="block min-h-11 py-3 text-caption wrap-anywhere underline"
                   href={url}
-                  target="_blank"
-                  rel="noreferrer"
                 >
                   {url}
-                </a>
+                </Link>
               ))}
             </CollapsiblePanel>
           </Collapsible>

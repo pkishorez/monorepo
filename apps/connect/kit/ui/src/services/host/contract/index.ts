@@ -19,6 +19,7 @@ import type {
   FileAsked,
   FileNotFound,
   FilePart,
+  FileToSave,
   HostRefused,
   InstalledPage,
   PageState,
@@ -91,6 +92,8 @@ export interface HostService {
     readonly length: number;
   }) => Effect.Effect<DownloadPiece, HostRefused>;
   readonly removeDownload: (id: string) => Effect.Effect<void>;
+  readonly openLink: (url: string) => Effect.Effect<void, HostRefused>;
+  readonly saveFile: (file: FileToSave) => Effect.Effect<void, HostRefused>;
   readonly installed: Stream.Stream<InstalledPage | null>;
   readonly checkForUpdate: Effect.Effect<void, HostRefused>;
   readonly updateNow: Effect.Effect<void, HostRefused>;

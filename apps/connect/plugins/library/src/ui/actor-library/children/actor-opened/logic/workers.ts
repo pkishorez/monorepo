@@ -66,7 +66,7 @@ export const linkStream = ({
     : Effect.flatMap(Offline, (offline) =>
         offline.link({ computer, url }),
       ).pipe(
-        Effect.orElseSucceed(() => url),
+        Effect.orElseSucceed((): string | null => null),
         Effect.flatMap((src) => set({ url, src })),
       );
 

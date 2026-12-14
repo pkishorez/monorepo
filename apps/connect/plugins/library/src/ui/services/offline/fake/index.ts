@@ -30,7 +30,12 @@ const FAKE_TEXT = JSON.stringify({
   },
 });
 
-export const emptyDevice: FakeDevice = { copies: [], full: false, lost: [] };
+export const emptyDevice: FakeDevice = {
+  copies: [],
+  full: false,
+  lost: [],
+  unlinked: false,
+};
 
 const on = (computer: string) => (copy: Copy) =>
   copy.key.startsWith(`${computer}:`);
@@ -99,11 +104,19 @@ export const fakeOffline = (
     open: ({ key }) => Effect.as(here(device, key), video),
     read: ({ key }) => Effect.as(here(device, key), FAKE_TEXT),
     close: () => Effect.void,
-    link: () => Effect.succeed(video),
+    link: () =>
+      Effect.flatMap(SubscriptionRef.get(device), ({ unlinked }) =>
+        unlinked
+          ? Effect.fail(
+              new OfflineFailed({ why: 'Connect would not link this file' }),
+            )
+          : Effect.succeed(video),
+      ),
   });
 
 export interface FakeDevice {
   readonly copies: ReadonlyArray<Copy>;
   readonly full: boolean;
   readonly lost: ReadonlyArray<string>;
+  readonly unlinked: boolean;
 }

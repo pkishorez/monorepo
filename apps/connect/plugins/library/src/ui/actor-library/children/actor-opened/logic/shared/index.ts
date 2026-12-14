@@ -8,5 +8,6 @@ export {
   streamArgsOf,
   tabOf,
   tabsOf,
+  unplayableOf,
 } from './selectors.ts';
 export type { Read, Streamed } from './shape.ts';

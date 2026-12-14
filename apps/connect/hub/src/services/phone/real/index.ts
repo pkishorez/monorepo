@@ -20,6 +20,7 @@ import { type AppAt, Phone } from '../contract/index.ts';
 import { Place } from '../../place/contract/index.ts';
 import { feelOver } from './feel.ts';
 import { followed } from './heard.ts';
+import { downloadHere, openOutside, shareOrDownload } from './outside.ts';
 
 const prefixOf = ({ plugin, account }: AppAt) => `${plugin}/${account}/`;
 
@@ -61,6 +62,8 @@ const browserLayer = Layer.effect(
       download: () => refused('Connect runs in a browser here'),
       readDownload: () => refused('Connect runs in a browser here'),
       removeDownload: () => Effect.void,
+      openLink: (_at, url) => openOutside(url),
+      saveFile: (_at, file) => downloadHere(file),
       shared: Stream.make([]),
       taken: () => Effect.void,
       keepAccounts: () => Effect.void,
@@ -227,6 +230,8 @@ const phoneLayer = Layer.effect(
           downloads.remove(idOf(at, inner)),
           PubSub.publish(relist, undefined),
         ),
+      openLink: (_at, url) => openOutside(url),
+      saveFile: (_at, file) => shareOrDownload(file),
       shared: sharedLinks,
       taken: (link) =>
         shareSupport._tag === 'Receives'

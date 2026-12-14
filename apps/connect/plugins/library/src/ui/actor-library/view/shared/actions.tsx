@@ -18,7 +18,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
-import { NotSaved } from '@kestack/connect-plugin/ui';
+import { Link, NotSaved } from '@kestack/connect-plugin/ui';
 import type { Version } from '../../../../actions.ts';
 import {
   type Ask,
@@ -30,7 +30,6 @@ import {
   type Unsaved,
 } from '../../logic/shared/index.ts';
 import { clock, megabytes } from './format.ts';
-import { openProps } from './web.ts';
 
 const sized = (...parts: ReadonlyArray<string | null>) =>
   parts.filter((part) => part !== null).join(' · ');
@@ -181,7 +180,7 @@ export function ItemActions({ item, onAsk }: ItemProps) {
           </MenuItem>
         </>
       )}
-      <MenuItem render={<a {...openProps(item.url)} />}>
+      <MenuItem render={<Link href={item.url} />}>
         <GlobeIcon aria-hidden /> Open the web page
       </MenuItem>
       <Offline item={item} onAsk={onAsk} />

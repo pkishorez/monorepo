@@ -59,7 +59,13 @@ export {
 } from './lifecycle.js';
 export {
   DownloadPiece,
+  FileName,
+  FileToSave,
+  isOutsideLink,
+  MimeType,
   noPhone,
+  OutsideLink,
+  SAVE_FILE_MAX,
   noPhoneState,
   PhoneDownload,
   PhoneOffers,

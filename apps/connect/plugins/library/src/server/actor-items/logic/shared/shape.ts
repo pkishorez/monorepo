@@ -7,6 +7,7 @@ import { Shelf } from '../../../services/shelf/contract/index.ts';
 const {
   fileUrl: _fileUrl,
   trimmedUrl: _trimmedUrl,
+  pictureUrl: _pictureUrl,
   ...rowFields
 } = Item.fields;
 

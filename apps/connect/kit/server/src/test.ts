@@ -13,7 +13,7 @@ import type {
   ComputerClient,
 } from '@kestack/connect-plugin-contract';
 import { failedChecks } from './checks.js';
-import type { PluginServer } from './server.js';
+import type { KitServices, PluginServer } from './server.js';
 import { mcpRoutes, rpcHandlers, started, toolHandlers } from './server.js';
 import {
   type AppsAt,
@@ -108,35 +108,41 @@ const overChannel = (definition: AnyDefinition, handlers: Layer.Layer<any>) =>
     }),
   );
 
-export const test = <D extends AnyDefinition>(
+export const test = <D extends AnyDefinition, S = never>(
   definition: D,
-  plugin: PluginServer<D>,
+  plugin: PluginServer<D, S>,
   options: {
     readonly computer?: string;
     readonly apps?: AppsAt;
     readonly models?: ReadonlyArray<ModelChoice>;
+    readonly layer?: Layer.Layer<NoInfer<S>, unknown, KitServices<NoInfer<D>>>;
   } = {},
 ): Effect.Effect<Tested<D>, unknown, Scope.Scope> =>
   Effect.gen(function* () {
     const scope = yield* Effect.scope;
     const lines: Array<string> = [];
     const files = memoryFiles(options.computer ?? 'test');
-    const context = yield* started(plugin as PluginServer, {
-      tables: {
-        open: (table) => Layer.buildWithScope(Memory.bind(table).layer, scope),
+    const context = yield* started(
+      plugin as PluginServer,
+      {
+        tables: {
+          open: (table) =>
+            Layer.buildWithScope(Memory.bind(table).layer, scope),
+        },
+        files: files.service,
+        status: {
+          line: (text) => Effect.sync(() => void lines.push(text)),
+        },
+        apps: {
+          mcp:
+            options.apps === undefined
+              ? Effect.fail(new AppsAway({ why: 'this test has no apps' }))
+              : Effect.succeed(options.apps),
+        },
+        models: { list: Effect.succeed(options.models ?? []) },
       },
-      files: files.service,
-      status: {
-        line: (text) => Effect.sync(() => void lines.push(text)),
-      },
-      apps: {
-        mcp:
-          options.apps === undefined
-            ? Effect.fail(new AppsAway({ why: 'this test has no apps' }))
-            : Effect.succeed(options.apps),
-      },
-      models: { list: Effect.succeed(options.models ?? []) },
-    });
+      options.layer,
+    );
     const handlers = Layer.succeedContext(
       yield* Layer.build(rpcHandlers(plugin as PluginServer, context)),
     );
