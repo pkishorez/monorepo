@@ -1,43 +1,69 @@
 # @kestack/connect-cloud
 
-Connect's one Cloudflare Worker: the Hub's API and the Heartbeat on connect.<zone>, MCP, and every Plugin's door on <plugin>-plugin.<zone>, which forwards each call, signed, through the Tunnel of the User's Computer
+Connect's one Cloudflare Worker, on the Hub's one origin: the Hub's API, the Heartbeat, the Live line, MCP, and every Plugin's calls, Bundle and file links under /p/<plugin>/, each forwarded, signed, through the Tunnel of the User's Computer
 
 ## Big picture
 
 Cloud is the part of Connect that lives in the cloud: one Worker, `src/`,
 the only box that knows each Computer's Tunnel
-([ADR 0041](../docs/adr/0041-three-boxes-three-lines-always-through-the-worker.md)). The CLI
-([`@kestack/connect`](../cli/README.md)) sends it a Heartbeat with its
-Tunnel URL, Key, its kind, and each Plugin's Status, Version, title and
+([ADR 0041](../docs/adr/0041-three-boxes-three-lines-always-through-the-worker.md)).
+The CLI ([`@kestack/connect`](../cli/README.md)) sends it a Heartbeat with
+its Tunnel URL, Key, its kind, and each Plugin's Status, Version, title and
 reach, and is answered with the Plugins it runs, each with its Source and a
 Credential. The Hub, [`@kestack/connect-hub`](../hub/README.md), calls it
-from the browser; [`@kestack/connect-deploy`](../deploy/README.md) puts the
-two in one Worker and deploys it.
+from the browser and from the phone;
+[`@kestack/connect-deploy`](../deploy/README.md) puts the two in one Worker
+and deploys it.
 
-Every Plugin has a door, `<plugin>-plugin[-<stage>].<zone>`, served by the
-same Worker. It serves the Plugin's shell, its UI from the online Computer
-with the newest Version, `/connect/computers` (the account and its
-Computers, and `ui`, the Version it serves the UI of; the older
-`/computers` stays for published Plugins), the Tidy page at
-`/connect/tidy`, an App manifest at `/connect/manifest.webmanifest` with
-icons it draws itself from the Plugin's name, and `/c/<computer>/<rest>`, which it
-signs with that Computer's Key and streams through its Tunnel, only for the
-signed-in User, from the Plugin's own origin, to a Computer of theirs with
-the Plugin on. Cloud keeps no Plugin files and imports no Plugin's code.
-The door also signs File links for the phone's downloader, at
-`POST /connect/link` and `GET|HEAD /connect/file/<token>`.
+A Plugin UI never calls Cloud: it runs only in a Hub frame and asks the Hub,
+which calls Cloud on its own origin, signed in
+([ADR 0067](../docs/adr/0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md)).
+So every route of a Plugin lives under `/p/<plugin>/` on that one origin:
 
-The Worker has three parts: `api/` (the Hub's calls at `/rpc/app` and the
-Heartbeat at `/rpc/heartbeat`), `door/`, and `db/`, a std-toolkit table on
-D1 of Computers and each User's Plugin list. The contracts live in
-[`@kestack/connect-protocol`](../protocol/README.md), which the CLI shares.
-On a deployed stage the Worker asks the Auth Worker who is calling over a
-service binding. Words are in [CONTEXT.md](CONTEXT.md), decisions in
+| Method        | Path                                     | Who may call                  | What it does                                                                                           |
+| ------------- | ---------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `GET`         | `/auth`                                  | anyone                        | Where to sign in.                                                                                      |
+| `POST`        | `/rpc/heartbeat`                         | the CLI, signed in, no Origin | `HeartbeatApi`; 426 below the Minimum CLI.                                                             |
+| `POST`        | `/rpc/app`                               | the Hub, signed in            | `HubApi`.                                                                                              |
+| `POST`        | `/rpc/live/<computer>`                   | the Hub, signed in            | Follows every Plugin on one Computer (the Live line).                                                  |
+| `POST`        | `/rpc/agents/<c>`, `/rpc/chats/<c>`      | the Hub, signed in            | A Computer's agents and Chats; mints each Chat credential.                                             |
+| `POST`        | `/mcp`                                   | a Credential, never a page    | The one MCP for every Plugin.                                                                          |
+| any           | `/p/<plugin>/c/<computer>/<rest>`        | the Hub, signed in; `mayCall` | Signed and streamed to `/plugins/<plugin>/<rest>` on that Computer: calls, streams, Files with ranges. |
+| `GET`, `HEAD` | `/p/<plugin>/bundle.json`                | the Hub, signed in            | The Plugin UI's `Bundle`, from the newest Computer that runs it.                                       |
+| `POST`        | `/p/<plugin>/link`                       | the Hub, signed in            | A signed link to one File, good for a day.                                                             |
+| `GET`, `HEAD` | `/p/<plugin>/file/<token>`               | whoever holds the link        | That one File, forwarded with its range.                                                               |
+| `GET`, `HEAD` | `/releases/<file>`                       | anyone                        | A Release archive the Worker was built with.                                                           |
+| `GET`, `HEAD` | `/connect/hub-bundle.json` and its files | anyone                        | The Hub's own Bundle for a native Shell.                                                               |
+| any           | anything else                            | anyone                        | The Hub.                                                                                               |
+
+"The Hub" is a request from the Worker's own origin or from the Hub inside
+Connect's apps (`capacitor://localhost`, `https://localhost`), which gets
+CORS and is signed in only by its bearer, never a cookie. A read with no
+Origin is taken too, unless the browser says it came from another site.
+Cloud keeps no Plugin files and imports no Plugin's code.
+
+A Plugin's Bundle lists the files of the Computer it was taken from, each at
+`c/<computer>/ui/<file>`, so each file is fetched beside `bundle.json`
+through the same forward: `ui.mjs`, `ui.css`, `assets/icon.svg` when there,
+and `index.html` when the Computer's CLI builds one. That page is the entry
+a native Shell opens; without one the entry is `ui.mjs`, and the Hub on the
+web builds the frame's page itself.
+
+The Worker has five parts: `rpc/` (the Heartbeat and the Hub's API),
+`http/` (every other route), `mcp/` (the one MCP), `services/` (the store,
+the forwarder that signs and sends to a Tunnel, and the signer of
+Credentials and file links), and `db/`, a std-toolkit table on D1 of
+Computers and each User's Plugin list. It is plain handlers per request; the
+db keeps each change whole with atomic updates. The contracts live in
+[`@kestack/connect-cloud-contract`](../contracts/cloud/README.md) and
+[`@kestack/connect-plugin-contract`](../contracts/plugin/README.md). On a
+deployed stage the Worker asks the Auth Worker who is calling over a service
+binding. Words are in [CONTEXT.md](CONTEXT.md), decisions in
 [../docs/adr/](../docs/adr/).
 
-The package has two subpaths: `./server` is `serveOver` and `serve` for a
-host, and `./testing` is the in-memory world its tests run Cloud in, for
-another package's tests.
+The package has two subpaths: `./server` is `serveOver`, `serve` and
+`cloudTable` for a host, and `./testing` is the in-memory world its tests
+run Cloud in, for another package's tests.
 
 ## Usage
 
@@ -45,29 +71,37 @@ another package's tests.
 
 `pnpm test` runs Cloud over an in-memory SQLite database, through real RPC
 clients as the CLI and the Hub call it, with auth-toolkit's fake Guard for
-the RPCs, a cookie lookup for the door, and a fake Tunnel that records
-every forward.
+the RPCs, a cookie or bearer lookup for the rest, and a fake Tunnel that
+records every forward.
 
 ```ts
-const serve = serveOver({
-  guard: fakeGuard.rpc({ as: user?.principal ?? null }),
-  whoIs: async (request) =>
-    known.get(request.headers.get('cookie') ?? '') ?? null,
-  authInfo: { url: 'https://auth.test' },
-  origins: ORIGINS,
-  driver,
-  stage: options.stage ?? null,
-  fetch: tunnel,
-  now: () => now,
-  minCli: MIN_CLI,
-});
+import {
+  cloudAs,
+  reportOf,
+  runningAll,
+  setUp,
+  signInWithTodos,
+  tunnels,
+} from '@kestack/connect-cloud/testing';
+
+await setUp();
+const ada = await signInWithTodos('ada');
+await runningAll(ada, (cloud) => cloud.Report(reportOf('c1')));
+await cloudAs(ada)(
+  new Request('https://connect.kishore.test/p/todos/c/c1/rpc', {
+    method: 'POST',
+    headers: { cookie: ada.cookie, origin: 'https://connect.kishore.test' },
+    body: '',
+  }),
+);
+console.log(tunnels[0]?.url);
 ```
 
-- `serveOver` answers `/auth`, `/rpc/heartbeat`, `/rpc/app` and every
-  Plugin door as one `(request, hub?) => Promise<Response>`.
+- `serveOver` answers every route above as one
+  `(request, hub?) => Promise<Response>`; `hub` answers what is not Cloud's.
 - A new User's Plugin list is empty; `signInWithTodos` adds todos first.
-- `fetch` reaches the Tunnels. The door tests check each forward with
-  `verifyForward`, and that no cookie goes or comes back.
+- `answering` sets how a fake Computer answers; otherwise each forward is
+  kept in `tunnels`, so a test checks it with `verifyForward`.
 - The table must be set up first; a Worker's is set up at deploy.
 
 ### Run it

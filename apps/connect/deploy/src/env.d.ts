@@ -10,7 +10,7 @@ declare module 'virtual:connect/hub-files' {
 }
 
 declare module 'virtual:connect/releases' {
-  import type { ReleaseList } from '@kestack/connect-protocol/releases';
+  import type { ReleaseList } from '@kestack/connect-cloud-contract/releases';
 
   const releases: ReleaseList;
   export default releases;

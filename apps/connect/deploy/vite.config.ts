@@ -17,7 +17,7 @@ export default defineConfig({
       platform: cloudflare(),
       app: `${HUB}/src/start`,
       pwa: {
-        neverCache: ['/rpc', '/auth', '/c/', '/computers', '/releases/'],
+        neverCache: ['/rpc', '/auth', '/c/', '/p/', '/computers', '/releases/'],
         precache: { exclude: ['releases/**'] },
         ...(process.env['CONNECT_COMMIT']
           ? { version: { commit: process.env['CONNECT_COMMIT'] } }

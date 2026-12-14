@@ -28,11 +28,11 @@ keeps its local state in `.alchemy/`, git-ignored.
 ### Deploy it
 
 `pnpm deploy` runs `alchemy.run.ts`: the Worker at `connect.kishore.app`
-and its D1 database `connect-cloud-<stage>`. On `prod` it also routes
-`*-plugin.<zone>/*` to the Worker, with a wildcard DNS record; any other
-stage routes `*-plugin-<stage>.<zone>/*`, so every Plugin a User adds
-there has a door, such as `todos-plugin-pr165.<zone>`. A route's wildcard
-may only lead the host, which is why the stage follows `-plugin`.
+and its D1 database `connect-cloud-<stage>`. The Worker serves that one
+origin only: a Plugin's calls, Bundle and file links live under
+`/p/<plugin>/` on it, so there are no Plugin subdomains, routes or wildcard
+DNS records
+([ADR 0067](../docs/adr/0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md)).
 
 - Cloud has no Plugin registry: the deploy reads nothing from `../plugins/`
   but the Release list, and every Plugin is one a User added

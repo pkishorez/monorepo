@@ -7,8 +7,6 @@ import { serve } from '@kestack/connect-cloud/server';
 interface Env {
   readonly AUTH_URL: string;
   readonly AUTH?: Fetcher;
-  readonly ALLOWED_ORIGINS: string;
-  readonly HOST_STAGE?: string;
   readonly MIN_CLI?: string;
   readonly DB: D1Database;
   readonly LINK_KEY: string;
@@ -22,14 +20,12 @@ const VERSION_PATH = '/rpc/version';
 let served: ReturnType<typeof serve> | undefined;
 
 const make = (env: Env) => {
-  if (!env.AUTH_URL || !env.ALLOWED_ORIGINS || !env.LINK_KEY)
-    throw new Error('Cloud needs AUTH_URL, ALLOWED_ORIGINS and LINK_KEY');
+  if (!env.AUTH_URL || !env.LINK_KEY)
+    throw new Error('Cloud needs AUTH_URL and LINK_KEY');
   return serve({
     auth: { url: env.AUTH_URL, service: env.AUTH },
-    origins: env.ALLOWED_ORIGINS.split(','),
     database: env.DB,
     linkKey: env.LINK_KEY,
-    stage: env.HOST_STAGE || null,
     ...(env.MIN_CLI ? { minCli: env.MIN_CLI } : {}),
     releases,
     hub: {

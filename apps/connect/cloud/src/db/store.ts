@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect';
 import type { StdTableService } from '@kestack/std-toolkit/db';
-import type { Report } from '@kestack/connect-protocol/heartbeat';
+import type { Report } from '@kestack/connect-cloud-contract/heartbeat';
 import {
   find,
   list,
@@ -22,7 +22,7 @@ import {
   turnOff,
   turnOn,
 } from './plugins.js';
-import type { Runner } from '@kestack/connect-protocol/heartbeat';
+import type { Runner } from '@kestack/connect-plugin-contract/shared';
 
 export type CloudTable = StdTableService<'connections'>;
 

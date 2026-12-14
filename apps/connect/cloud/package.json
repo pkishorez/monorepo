@@ -2,7 +2,7 @@
   "name": "@kestack/connect-cloud",
   "version": "0.0.0",
   "private": true,
-  "description": "Connect's one Cloudflare Worker: the Hub's API and the Heartbeat on connect.<zone>, MCP, and every Plugin's door on <plugin>-plugin.<zone>, which forwards each call, signed, through the Tunnel of the User's Computer",
+  "description": "Connect's one Cloudflare Worker, on the Hub's one origin: the Hub's API, the Heartbeat, the Live line, MCP, and every Plugin's calls, Bundle and file links under /p/<plugin>/, each forwarded, signed, through the Tunnel of the User's Computer",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -12,8 +12,9 @@
       "default": "./dist/index.js"
     },
     "./testing": {
-      "@kestack/source": "./src/tests/world.ts",
-      "default": "./src/tests/world.ts"
+      "@kestack/source": "./src/testing.ts",
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
     }
   },
   "scripts": {
@@ -25,15 +26,14 @@
   },
   "dependencies": {
     "@kestack/auth-toolkit": "workspace:*",
-    "@kestack/connect-protocol": "workspace:*",
+    "@kestack/connect-cloud-contract": "workspace:*",
+    "@kestack/connect-plugin-contract": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
-    "@kestack/web-platform": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
-    "@kestack/connect-plugin": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",

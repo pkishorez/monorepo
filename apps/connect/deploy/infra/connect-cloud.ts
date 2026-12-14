@@ -16,31 +16,6 @@ export const ConnectCloudDatabase = Cloudflare.D1.Database(
   }),
 );
 
-const zoneId = () => {
-  const id = process.env['CONNECT_ZONE_ID'];
-  if (id === undefined || id === '')
-    throw new Error(`CONNECT_ZONE_ID is not set: the id of ${CONNECT.zone}`);
-  return id;
-};
-
-const doorRoutes = (stage: string) => [
-  stage === 'prod'
-    ? `*-plugin.${CONNECT.zone}/*`
-    : `*-plugin-${stage}.${CONNECT.zone}/*`,
-];
-
-const EveryName = Effect.gen(function* () {
-  const at = yield* where;
-  if (at.stage !== 'prod' || at.domain() === undefined) return;
-  yield* Cloudflare.DNS.Record('EveryName', {
-    zoneId: zoneId(),
-    name: `*.${CONNECT.zone}`,
-    type: 'AAAA',
-    content: '100::',
-    proxied: true,
-  });
-});
-
 export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
   Effect.gen(function* () {
     const at = yield* where;
@@ -51,7 +26,6 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
       database,
       mode: 'persistent',
     });
-    yield* EveryName;
     return {
       main: './src/worker.ts',
       env: {
@@ -59,32 +33,14 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
         ...(at.url() === undefined ? {} : { VITE_CONNECT_URL: at.url()! }),
         AUTH_URL: at.authUrl,
         ...(deployed ? { AUTH: yield* AuthWorker } : {}),
-        ALLOWED_ORIGINS: at.origins,
-        HOST_STAGE: deployed && at.stage !== 'prod' ? at.stage : '',
         MIN_CLI: yield* minCli,
         DB: ConnectCloudDatabase,
         LINK_KEY: yield* makeRandom('LinkKey'),
         COMMIT: process.env['CONNECT_COMMIT'] ?? 'local',
         DEPLOYED_AT: new Date().toISOString(),
       },
-      ...(deployed
-        ? {
-            routes: doorRoutes(at.stage).map((pattern) => ({
-              pattern,
-              zoneId: zoneId(),
-            })),
-          }
-        : {}),
       assets: {
-        runWorkerFirst: [
-          '/',
-          '/rpc/*',
-          '/auth',
-          '/c/*',
-          '/computers',
-          '/ui/*',
-          '/connect/*',
-        ],
+        runWorkerFirst: ['/', '/rpc/*', '/auth', '/mcp', '/p/*', '/connect/*'],
       },
       tag: Output.map(table.snapshot, () => 'connections'),
     };

@@ -3,7 +3,13 @@
   "ignore": ["**/tests/**", "**/*.test.ts"],
   "areas": {
     "src": {
-      "preset": "default"
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/services",
+          "reason": "The rpc/ and http/ handlers reach the db and every Computer through the store, the forwarder and the signer."
+        }
+      ]
     }
   }
 }

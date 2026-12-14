@@ -1,11 +1,12 @@
 import { Schema, Struct } from 'effect';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
-import { PluginHash, PluginName } from '@kestack/connect-protocol/package';
 import {
+  PluginHash,
+  PluginName,
   PluginStatus,
   Statuses,
   Runner,
-} from '@kestack/connect-protocol/heartbeat';
+} from '@kestack/connect-plugin-contract/shared';
 
 const DEFAULT = 'default';
 

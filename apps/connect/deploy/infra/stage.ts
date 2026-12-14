@@ -16,6 +16,5 @@ export const where = Effect.gen(function* () {
     authUrl: at.dev
       ? 'https://auth.kishore.computer'
       : 'https://auth.kishore.app',
-    origins: at.dev ? 'https://*.kishore.computer' : 'https://*.kishore.app',
   };
 });

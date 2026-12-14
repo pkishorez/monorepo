@@ -1,6 +1,6 @@
 # Cloud
 
-One Worker, `src/`: the You line (`api/`, the Hub's calls), the Heartbeat (`api/`), every Plugin door (`door/`), and their data in D1 (`db/`). Only it knows each Computer's Tunnel. MCP lives in `door/mcp/`, a child of the door, because it is the door's way to Computers too: the door hands it the forward, and the Worker routes `connect.<zone>/mcp` to it. The Hub, Cloud's screens, is its own package, with its words in [../hub/CONTEXT.md](../hub/CONTEXT.md). Its other words are in [../CONTEXT.md](../CONTEXT.md).
+One Worker, `src/`, on the Hub's one origin: the You line (`rpc/` for the Hub's API, `http/` for a Plugin's calls, Bundle and file links, the Live line and the agents line), the Heartbeat (`rpc/`), the one MCP (`mcp/`), what they share (`services/`: the store, the forwarder, the signer) and their data in D1 (`db/`). Only it knows each Computer's Tunnel. A Plugin UI never calls it: the Hub calls it for the Plugin it frames (ADR 0067). The Hub, Cloud's screens, is its own package, with its words in [../hub/CONTEXT.md](../hub/CONTEXT.md). Its other words are in [../CONTEXT.md](../CONTEXT.md).
 
 ## Language
 
@@ -13,11 +13,11 @@ The part of Cloud only the CLI calls, at `/rpc/heartbeat`. It carries the Comput
 _Avoid_: Report, poll, ping, health check
 
 **Live line**:
-A Computer's `/plugins/<plugin>/live`, forwarded and left open: `/c/<computer>/live` on a Plugin door, and `/rpc/live/<computer>` for the Hub, from its own origin only, which tells of every Plugin. A CLI too old for it is answered 409 `ComputerTooOld` (ADR 0058).
+A Computer's `/plugins/<plugin>/live`, forwarded and left open: `/p/<plugin>/c/<computer>/live` for one Plugin, and `/rpc/live/<computer>`, which tells of every Plugin; the Hub's only. A CLI too old for it is answered 409 `ComputerTooOld` (ADR 0058).
 _Avoid_: event stream, socket
 
 **Hub agents line**:
-A Computer's `AgentsApi` and `ChatsApi`, reached by the Hub at `/rpc/agents/<computer>` and `/rpc/chats/<computer>` (a trailing slash is fine), from its own origin only, signed and forwarded to `/plugins/connect/agents` and `/plugins/connect/chats` with the answer streamed through. Into each `Start`, `Send` and `Respond` the Worker mints a Chat credential, signed with that Computer's Key, naming the User, that Computer, the Plugin and the Target: `Start`'s own `target`, or the `connect-target` header of the call; a Target not the User's is refused 403 `TargetNotYours`, and a credential the caller sent is dropped. A CLI that answers 401 or 404 is too old: 409 `ComputerTooOld`.
+A Computer's `AgentsApi` and `ChatsApi`, reached by the Hub at `/rpc/agents/<computer>` and `/rpc/chats/<computer>` (a trailing slash is fine), the Hub's only, signed and forwarded to `/plugins/connect/agents` and `/plugins/connect/chats` with the answer streamed through. Into each `Start`, `Send` and `Respond` the Worker mints a Chat credential, signed with that Computer's Key, naming the User, that Computer, the Plugin and the Target: `Start`'s own `target`, or the `connect-target` header of the call; a Target not the User's is refused 403 `TargetNotYours`, and a credential the caller sent is dropped. A CLI that answers 401 or 404 is too old: 409 `ComputerTooOld`.
 _Avoid_: agents proxy
 
 **Order**:
@@ -28,12 +28,16 @@ _Avoid_: sort, priority
 The signed `POST /plugins/connect/report` Cloud sends the Computers a change in the Plugin list or a run is for, so each sends a Heartbeat now. Waits at most two seconds and fails silently.
 _Avoid_: push, ping
 
-**Plugin door**:
-`<plugin>-plugin.<zone>`, or `<plugin>-plugin-<stage>.<zone>` on a PR or demo stage, served by the same Worker; a stage has one route, `*-plugin-<stage>.<zone>/*`, for every Plugin. It serves the Plugin's shell and service worker, its UI forwarded from the online Computer with the newest Version, `/computers` (each Computer the Plugin is on: `{ id, name, online, kind }`, kept as it is for published Plugin bundles), `/connect/computers` (`{ account, computers, ui }`, the Active Account's id beside the same list and the Version the door serves the UI of now, which each UI file also names in `x-connect-version`), the Tidy page at `/connect/tidy` (no Principal, no data, framed only by its Hub), the App manifest at `/connect/manifest.webmanifest` and the icons Cloud draws for it under `/connect/` (no Principal needed), and `/c/<computer>/<rest>`: from the Plugin's own origin only, signed in, to a Computer of yours with the Plugin on, signed with the Computer Key and streamed to `/plugins/<plugin>/<rest>` on its Tunnel. Cookies are never forwarded.
-_Avoid_: page server, Reach, proxy
+**Plugin route**:
+What Cloud serves for one Plugin, all under `/p/<plugin>/` on the Hub's origin, for the Hub only: its own origin, or the Hub inside Connect's apps by its bearer, never a cookie, with CORS. `/p/<plugin>/c/<computer>/<rest>`: signed in, `mayCall` with the You caller, to a Computer of yours with the Plugin on, signed with the Computer Key and streamed both ways to `/plugins/<plugin>/<rest>` on its Tunnel, ranges kept and cookies never forwarded; a path that leaves its Plugin or its Computer is 404. `/p/<plugin>/bundle.json`: the Plugin UI's Bundle from the online Computer with the newest Version, each file at `c/<computer>/ui/<file>` beside it. `/p/<plugin>/link` and `/p/<plugin>/file/<token>`: a File link, signed for a day, and the one File it opens. There is no Plugin subdomain, page, manifest or Tidy page any more (ADR 0067).
+_Avoid_: Plugin door, page server, Reach, proxy
+
+**Bundle**:
+A Plugin UI as data: its name, Version, entry and files, each with its sha256 and size. The Hub on the web builds the frame's page from it; a native Shell installs it as a Local page. Its entry is the Computer's own `index.html` when its CLI builds one, else `ui.mjs`.
+_Avoid_: shell, door page
 
 **MCP**:
-Streamable HTTP, POST only, at `connect.<zone>/mcp`: every Plugin's tools, named `<plugin>__<tool>`. The caller sends `Authorization: Bearer` with a Credential, which is that Plugin, a Chat credential, which is a Chat that may call only its Plugin on its Target (ADR 0063), or the Bot when it is the official `bot` and the Computer that signed it reports its `reach` as `all`; it asks `mayCall` with door `mcp` and shows only the Plugins the caller may call, never Bot itself. A request with an Origin is refused 403 `BrowserRefused`, and it sends no CORS headers. Every tool gets a `computer` argument, the id of one of the User's Computers the Plugin is on, required with more than one, and a `computers` tool lists them. Without `computer` a call goes to the only online one. The Worker strips `computer` and forwards the call to `/plugins/<plugin>/mcp` as one sessionless POST, MCP `2026-07-28`, each request carrying its own metadata, and streams the answer through untouched. It rewrites only `tools/list`, read from JSON or server-sent events, and gives a tool from a Plugin built before Risk its `_meta['connect/risk']` from its hints (ADR 0065). An unknown or offline Computer is a tool error. The Worker answers `initialize` itself (tools only, no list changes),; `tools/list` asks every Plugin with an online Computer at once, waiting five seconds for each. Nothing is kept between requests. The client never gets a session id (ADRs 0045, 0051).
+Streamable HTTP, POST only, at `/mcp`: every Plugin's tools, named `<plugin>__<tool>`. The caller sends `Authorization: Bearer` with a Credential, which is that Plugin, a Chat credential, which is a Chat that may call only its Plugin on its Target (ADR 0063), or the Bot when it is the official `bot` and the Computer that signed it reports its `reach` as `all`; it asks `mayCall` with door `mcp` and shows only the Plugins the caller may call, never Bot itself. A request with an Origin is refused 403 `BrowserRefused`, and it sends no CORS headers. Every tool gets a `computer` argument, the id of one of the User's Computers the Plugin is on, required with more than one, and a `computers` tool lists them. Without `computer` a call goes to the only online one. The Worker strips `computer` and forwards the call to `/plugins/<plugin>/mcp` as one sessionless POST, MCP `2026-07-28`, each request carrying its own metadata, and streams the answer through untouched. It rewrites only `tools/list`, read from JSON or server-sent events, and gives a tool from a Plugin built before Risk its `_meta['connect/risk']` from its hints (ADR 0065). An unknown or offline Computer is a tool error. The Worker answers `initialize` itself (tools only, no list changes),; `tools/list` asks every Plugin with an online Computer at once, waiting five seconds for each. Nothing is kept between requests. The client never gets a session id (ADRs 0045, 0051).
 _Avoid_: MCP proxy, Reach
 
 **Plugin list**:
@@ -57,7 +61,7 @@ A Plugin on the Plugin list that a Computer runs, with its Runner, Process or Do
 _Avoid_: Instance, Enabled Plugin, installed, active, wanted
 
 **Version**:
-One build of a Plugin, named by its Release's version, or `local-<hash>` when a Computer built it from a folder. The Computer reports which it runs; the door serves the UI of the newest one online.
+One build of a Plugin, named by its Release's version, or `local-<hash>` when a Computer built it from a folder. The Computer reports which it runs; a Bundle is the UI of the newest one online.
 _Avoid_: Release, Package, build, deploy
 
 **Minimum CLI**:
@@ -77,5 +81,5 @@ When a Computer last sent a Heartbeat, by Cloud's clock.
 _Avoid_: last active, updated at, online
 
 **Reachable**:
-A Computer with an address, Last Seen within the last 11 minutes by Cloud's clock: the rule `isOnline` from `@kestack/connect-protocol/heartbeat`. One that lost power may be reachable and not answer; a page knows better from its Live line.
+A Computer with an address, Last Seen within the last 11 minutes by Cloud's clock: the rule `isOnline` from `@kestack/connect-cloud-contract/heartbeat`. One that lost power may be reachable and not answer; a page knows better from its Live line.
 _Avoid_: online, up, alive

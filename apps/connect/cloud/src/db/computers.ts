@@ -2,13 +2,15 @@ import { Clock, Effect } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
 import {
   type ComputerKind,
-  ConnectionRemoved,
-  ConnectionTaken,
-  type Report,
   type ReportedPlugin,
   type Runner,
   type Statuses,
-} from '@kestack/connect-protocol/heartbeat';
+} from '@kestack/connect-plugin-contract/shared';
+import {
+  ConnectionRemoved,
+  ConnectionTaken,
+  type Report,
+} from '@kestack/connect-cloud-contract/heartbeat';
 import type { ConnectionRecord } from './connection.js';
 import { runsWith, startOff } from './plugins.js';
 import { cloudTable } from './table.js';

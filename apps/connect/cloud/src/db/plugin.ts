@@ -1,6 +1,9 @@
 import { Schema } from 'effect';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
-import { PluginName, PluginSource } from '@kestack/connect-protocol/package';
+import {
+  PluginName,
+  PluginSource,
+} from '@kestack/connect-plugin-contract/shared';
 
 const SourceV1 = Schema.Union([
   Schema.Struct({

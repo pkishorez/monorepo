@@ -3,14 +3,14 @@ import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Schema } from 'effect';
 import {
-  isLocalName,
   PACKAGE_FILE,
   PluginPackageJson,
-} from '@kestack/connect-protocol/package';
+} from '@kestack/connect-plugin-contract/package';
+import { isLocalName } from '@kestack/connect-plugin-contract/shared';
 import {
   ReleaseList,
   ReleaseListJson,
-} from '@kestack/connect-protocol/releases';
+} from '@kestack/connect-cloud-contract/releases';
 import type { Plugin } from 'vite';
 
 const MODULE = 'virtual:connect/releases';

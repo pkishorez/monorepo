@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Effect, Schema } from 'effect';
-import { belowMinimum } from '@kestack/connect-protocol/package';
+import { belowMinimum } from '@kestack/connect-plugin-contract/shared';
 import { where } from './stage.ts';
 
 const CLI_PACKAGE = new URL('../../cli/package.json', import.meta.url);

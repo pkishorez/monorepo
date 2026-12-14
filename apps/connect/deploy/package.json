@@ -15,8 +15,9 @@
   },
   "dependencies": {
     "@kestack/connect-cloud": "workspace:*",
+    "@kestack/connect-cloud-contract": "workspace:*",
     "@kestack/connect-hub": "workspace:*",
-    "@kestack/connect-protocol": "workspace:*",
+    "@kestack/connect-plugin-contract": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/plugin-background-download": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",

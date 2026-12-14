@@ -1,20 +1,20 @@
 import { Effect } from 'effect';
-import type { Runner } from '@kestack/connect-protocol/heartbeat';
 import {
-  ConnectionNotFound,
-  type PluginEntry,
-  PluginNotFound,
-  PluginTaken,
-} from '@kestack/connect-protocol/hub';
-import { isOfficial } from '@kestack/connect-protocol/forward';
-import {
+  type Runner,
   isLocalName,
   nameOfSource,
   NotLocalName,
   parseSource,
   SourceInvalid,
   sourceText,
-} from '@kestack/connect-protocol/package';
+} from '@kestack/connect-plugin-contract/shared';
+import {
+  ConnectionNotFound,
+  type PluginEntry,
+  PluginNotFound,
+  PluginTaken,
+} from '@kestack/connect-cloud-contract/hub';
+import { isOfficial } from '@kestack/connect-cloud-contract/forward';
 import type { Entity } from '@kestack/std-toolkit/core';
 import type { Run } from './computers.js';
 import type { DatabaseError } from '@kestack/std-toolkit/db';
