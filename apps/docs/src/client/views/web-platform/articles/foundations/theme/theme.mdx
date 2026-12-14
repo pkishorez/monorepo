@@ -25,11 +25,11 @@ Make the app's theme once, and hand it to the Document:
 
 ```tsx
 import { createTheme } from '@kestack/web-platform/theme';
-import { document } from '@kestack/web-platform/app/document';
+import { document } from '@kestack/web-platform/app/document/next';
 
 export const Theme = createTheme({ defaultTheme: 'dark' });
 
-Start.app({ document: document({ theme: Theme }), … });
+Start.app({ routed: App, ...document({ theme: Theme }) });
 ```
 
 `document()` puts the theme's `Script` in the head. It reads the

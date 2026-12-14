@@ -141,8 +141,8 @@ const saved = Snapshot.save(DiceLive, runtime.snapshot);
 is a Runtime, a Message sent is dropped. Once the App mounts in a browser,
 it makes the Runtime from that Snapshot, and carries on.
 
-That's how a server draws your app: no Runtime, just a Snapshot, drawn to
-HTML that the browser carries on from. [Serving](/kabuki/serving) shows
+That's how the build draws your pages: no Runtime, just a Snapshot, drawn
+to HTML that the browser carries on from. [Serving](/kabuki/serving) shows
 the whole trip.
 
 ## Drawing a Runtime you made
@@ -186,7 +186,7 @@ loaded with the rest of the app, since a Replay needs every Actor.
 
 To load the code early, call `ChartView.preload()`, say when the pointer
 is over a link. `View.preload(ids)` loads every lazy View made with those
-ids, so a browser picking up a page the server drew doesn't wait for
+ids, so a browser picking up a page the build drew doesn't wait for
 them. Start's Vite plugin gives each lazy View its id for you.
 
 <Callout title="Remember">
@@ -194,5 +194,5 @@ them. Start's Vite plugin gives each lazy View its id for you.
   Requires, and `useRuntime` reads and steers the app from anywhere on the page.
 </Callout>
 
-Your app runs and draws. Next, the data it reads from a server, cached
-and shared: [Queries](/kabuki/queries).
+Your app runs and draws. Next, giving it places in the URL:
+[Routes](/kabuki/pages).

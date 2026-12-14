@@ -119,35 +119,16 @@ const TABLE = [
     ],
   },
   {
-    title: 'query',
-    path: '@kestack/kabuki/query',
-    groups: [
-      {
-        docs: [
-          {
-            slug: 'queries',
-            title: 'Queries',
-            summary: 'A server’s answers, cached and shared by every reader.',
-          },
-          {
-            slug: 'mutations',
-            title: 'Mutations',
-            summary: 'One write, shown at once, and the answers it outdates.',
-          },
-        ],
-      },
-    ],
-  },
-  {
     title: 'routing',
-    path: '@kestack/kabuki/routing',
+    path: '@kestack/kabuki/next/routing',
     groups: [
       {
         docs: [
           {
             slug: 'pages',
-            title: 'Pages',
-            summary: 'An Actor with a place in the URL.',
+            title: 'Routes',
+            summary:
+              'The app’s places as typed values, each drawn by an Actor.',
           },
           {
             slug: 'moving',
@@ -156,8 +137,9 @@ const TABLE = [
           },
           {
             slug: 'data',
-            title: 'Data',
-            summary: 'Each page’s Loader, loaded before the move lands.',
+            title: 'Static Data',
+            summary:
+              'JSON made at the build, one file per page, loaded with the move.',
           },
         ],
       },
@@ -165,7 +147,7 @@ const TABLE = [
   },
   {
     title: 'start',
-    path: '@kestack/kabuki/start',
+    path: '@kestack/kabuki/next/start',
     groups: [
       {
         docs: [
@@ -173,17 +155,17 @@ const TABLE = [
             slug: 'serving',
             title: 'Serving',
             summary:
-              'One request: Loaders, HTML and the Snapshot, then the browser carries on.',
+              'An App Shell and static pages, drawn at the build; the browser carries on.',
           },
           {
             slug: 'your-app',
             title: 'Your app',
-            summary: 'Three files you write; the Vite plugin writes the rest.',
+            summary: 'Four files you write; the Vite plugin writes the rest.',
           },
           {
             slug: 'platforms',
-            title: 'Platforms',
-            summary: 'Cloudflare Workers, or any host Nitro serves.',
+            title: 'Hosting',
+            summary: 'Any host that serves files, or pages drawn on the CDN.',
           },
         ],
       },

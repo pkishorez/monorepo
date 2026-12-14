@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
-import { Page, Router } from '@kestack/kabuki/routing';
+import { Actor } from '@kestack/kabuki';
+import { Navigation, Route, Router } from '@kestack/kabuki/next/routing';
 
 export const Item = Schema.Struct({
   id: Schema.Number,
@@ -7,58 +8,54 @@ export const Item = Schema.Struct({
   price: Schema.Number,
 });
 
-// One product, at /products/2. Its data is loaded for each visit, and a
-// copy stays fresh for 10 seconds.
-export const Product = Page.define({
-  path: '/:id',
-  params: { id: Schema.FiniteFromString },
-  loader: Item,
-  render: 'dynamic',
-  staleTime: 10_000,
-  metadata: ({ id }, item) => ({ title: item?.name ?? `Product ${id}` }),
-  message: { Bought: {} },
-});
+// The shop's places, written apart from any Actor. A Route with `data`
+// has Static Data: one JSON file for each of its paths.
+export const routes = Router.define(
+  {
+    Products: Route.at('/products', {
+      data: Schema.Struct({ items: Schema.Array(Item) }),
+      metadata: { title: 'Products' },
+      children: {
+        // One product, at /products/2: the URL holds '2', the Route the number 2.
+        Product: Route.at('/:id', {
+          params: { id: Schema.FiniteFromString },
+          data: Item,
+          metadata: ({ params, data }) => ({
+            title: data?.name ?? `Product ${params.id}`,
+          }),
+        }),
+      },
+    }),
+    Thanks: Route.at('/thanks', { metadata: { title: 'Thank you' } }),
+  },
+  {
+    metadata: { title: 'Shop' },
+    notFound: { title: 'Not found' },
+    // `/` is never a place: it always goes to the list.
+    redirect: { '/': (r) => r.Products() },
+  },
+);
 
-export const ProductLive = Product.build({
+export type ShopRoute = typeof routes.schema.Type;
+
+// One plain Actor per screen. None of them knows its URL: what it shows
+// comes in as Props.
+// The root: the frame every page of the shop is drawn in.
+export const Shop = Actor.define('Shop', {}).build({});
+
+export const Products = Actor.define('Products', {
+  props: { items: Schema.Array(Item) },
+}).build({});
+
+export const Product = Actor.define('Product', {
+  requires: [Navigation],
+  props: { item: Item },
+  message: { Bought: {} },
+}).build({
   on: {
     // Buying moves the app. The order is done, so Back skips this page.
-    Bought: () => ({ command: Router.replace(router.Thanks()) }),
+    Bought: () => ({ command: Router.replace(routes.Thanks()) }),
   },
 });
 
-// The list at /products, with the product it opens drawn beside it.
-export const Products = Page.define({
-  path: '/products',
-  loader: Schema.Struct({ items: Schema.Array(Item) }),
-  metadata: { title: 'Products' },
-  pages: { Product },
-});
-
-export const ProductsLive = Products.build({
-  pages: { Product: ProductLive },
-});
-
-export const Thanks = Page.define({
-  path: '/thanks',
-  metadata: { title: 'Thank you' },
-});
-
-export const ThanksLive = Thanks.build();
-
-// The root page: no path, no Loader, every page under it.
-export const Shop = Page.define({
-  metadata: { title: 'Shop' },
-  pages: { Products, Thanks },
-});
-
-export const ShopLive = Shop.build({
-  pages: { Products: ProductsLive, Thanks: ThanksLive },
-});
-
-// The router, read down from the root.
-export const router = Router.define(Shop, {
-  redirect: { '/': (r) => r.Products() },
-  notFound: { title: 'Not found' },
-});
-
-export type Route = typeof router.route.Type;
+export const Thanks = Actor.define('Thanks', {}).build({});

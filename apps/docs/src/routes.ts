@@ -102,6 +102,8 @@ export const routes = Router.define(
     metadata: { meta: [{ property: 'og:site_name', content: NAME }] },
     notFound: { title: 'Not found', robots: 'noindex' },
     redirect: {
+      '/kabuki/queries': (r) => r.Kabuki.Doc({ slug: 'outside-data' }),
+      '/kabuki/mutations': (r) => r.StdToolkit.Doc({ slug: 'replica' }),
       '/std-toolkit/std-sync': (r) => r.StdToolkit.Doc({ slug: 'replica' }),
       '/std-toolkit/paced-updates': (r) =>
         r.StdToolkit.Doc({ slug: 'replica' }),

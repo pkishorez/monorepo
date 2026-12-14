@@ -1,232 +1,122 @@
 import { ShopApp } from '../shop/shop-app.tsx';
 
-Most Pages show something they have to load. In kabuki, a Page says what
-it loads, a **Loader** loads it, and the Page reads it as `data.loader`.
-The Page never fetches, and its View has no `useEffect`: it draws whatever
-has arrived.
+Most pages show something that isn't in your code: a list of products, a
+blog post. When it's the same for every visitor until your next deploy, it
+is **Static Data**: JSON made when you build, one file for each page, that
+the Router loads with the move. The Actor never fetches. It's handed the
+data as Props.
 
-## A Page says what it loads
+## A Route says what it has
 
-`loader` in its Shape is the Schema of what it loads.
-
-```ts
-export const Product = Page.define({
-  path: '/:id',
-  params: { id: Schema.FiniteFromString },
-  loader: Item,
-});
-```
-
-A Page with a `loader` gets one [Data](/kabuki/outside-data) entry of its
-own, `data.loader`, that kabuki fills.
-
-## One Loader per Page
-
-The Loaders live apart from the Pages, written with `router.loaders`: one
-per Page with a `loader`, by its dotted name from the root. That name is the
-Page's **Place**.
+`data` on a Route is the Schema of its Static Data.
 
 ```ts
-export const loaders = router.loaders({
-  Products: () => Effect.succeed({ items: LISTED }),
-  'Products.Product': ({ id }) =>
-    Effect.gen(function* () {
-      const item = LISTED.find((each) => each.id === id);
-      if (!item) return yield* Page.notFound();
-      return item;
+Products: Route.at('/products', {
+  data: Schema.Struct({ items: Schema.Array(Item) }),
+  children: {
+    Product: Route.at('/:id', {
+      params: { id: Schema.FiniteFromString },
+      data: Item,
+      metadata: ({ params, data }) => ({
+        title: data?.name ?? `Product ${params.id}`,
+      }),
     }),
-});
-```
-
-A Loader is an Effect. It's handed every path param down to its Page,
-typed. A dynamic or client Page's Loader gets its own query and the request
-too; a static Page is the same whatever the query, so its Loader doesn't.
-Forget a Loader, add one for a Page with no data, or return the wrong
-shape, and it doesn't compile.
-
-A static Page whose path names a param writes its Loader as
-`{ paths, load }`: `paths` lists every path it is at, and Start draws each
-one when you build. That's on the [Serving](/kabuki/serving) page.
-
-Loaders never wait on one another. The list and the product load side by
-side.
-
-Like TanStack Router's loaders, they start with the move, not once the
-Page is drawn. Unlike them, they sit in their own file, apart from the
-Pages. Your Pages ship to
-the browser; your Loaders can stay on the server.
-
-## Draw `data.loader`
-
-`data.loader.value` is where the Page's data is: a **Query result**, as on
-the [Queries](/kabuki/queries) page. The View draws all three cases with a
-`switch`, as it draws States.
-
-```tsx
-const ProductView = View.make(ProductLive, ({ data }) => {
-  const item = data.loader.value;
-  switch (item._tag) {
-    case 'Pending':
-      return <Spinner />;
-    case 'Failure':
-      return <p>{item.error.reason}</p>;
-    case 'Success':
-      return <h2>{item.value.name}</h2>;
-  }
-});
-```
-
-- `Pending`: nothing has arrived yet.
-- `Failure`: its Loader failed. `error` has `reason`, and `notFound` if it
-  said so.
-- `Success`: here's `value`. `fetching` is true while it loads again
-  behind what you see.
-
-`Success` also has `at`, when the data arrived, and `stale`, whether it is
-past its Stale time. Nice to know, and never needed to draw.
-
-An Update reads `data` beside the Model. To keep an editable copy, an
-Update copies `data.loader` into the Model.
-
-## The Router moves, the Query cache keeps
-
-A Page's Loader is a Query, `Product.query`: its args are the Page's
-params, and its `run` asks the Loader. The Router keeps no data. It
-works out the Queries of the Pages a move brings, and asks the
-[Query cache](/kabuki/queries) for them.
-
-It loads before the move lands. As on the [Moving](/kabuki/moving) page,
-the Router holds a move up to 150 ms while the new Page's data loads, so a
-quick answer shows no loading screen at all. A Page whose name and path
-params didn't change keeps what it has.
-
-Every answer lands on its own Page as a Data entry. So a past Step shows
-the data as it was then, and going back in time never fetches anything.
-
-## The Query cache
-
-A Page's Query doesn't load anything itself. It asks a Capability,
-`Loading`. `Loading.memory` runs your Loaders in place, for tests, stories
-and the shop on this page. The `QueryCache` keeps what they answer:
-
-```ts
-export const loading = Layer.mergeAll(
-  Loading.memory(router, loaders),
-  QueryCache.layer(),
-);
-
-export const ShopApp = View.app(Router.view(router, ShopView), {
-  layer: loading,
-});
-```
-
-A tree with a Page that has a `loader` needs both. The Query cache keeps
-one copy per Page and params, up to 50 unless `QueryCache.layer({
-maxEntries })` says, the least recently used dropped first. A move to a
-Page with a copy, by Back, a link or a Preload, shows it at once. With
-`maxEntries: 0`, a Page's copy goes as it is left, so Back loads it again:
-for an app where what one person saw must never show for another.
-
-Under start, the browser has a Query cache in front of the server's
-Loaders, and you write none of this. A server never keeps one: a copy
-there would be shared by every visitor.
-
-## Stale time
-
-How long a copy stays fresh is its Page's **Stale time**:
-
-```ts
-export const Product = Page.define({
-  path: '/:id',
-  loader: Item,
-  render: 'dynamic',
-  staleTime: 10_000,
-});
-```
-
-- A fresh copy is shown, and nothing loads.
-- An older copy is shown, `stale` and `fetching`, and loaded again behind
-  it.
-- A Page's own Stale time, else its parent's, else the router's, else 0:
-  every copy of a dynamic or client Page loads again when shown.
-- A static Page's copy is fresh until your next deploy, so it has none.
-
-## Preload
-
-A **Preload** asks the Router to prefetch the Queries of a Route the app
-may move to. A `Router.Link` sends one on hover by default; an Update
-returns `Router.preload(route)`. Nothing comes back: the next move just
-finds a copy. A Page with a fresh copy isn't loaded again, and a move made
-during a Preload joins it.
-
-It also loads the code of the lazy Views on that Route, made with
-`View.lazy`.
-
-## Reload
-
-After a save, the data on screen is out of date. A **Reload** loads every
-Page on screen again:
-
-```ts
-Saved: () => ({ command: Router.reload() }),
-```
-
-The data stays shown, `fetching`, and the Pages keep their Models and
-States. `useRouter().reload()` does the same from a component, and
-`<Router.Retry>` is a button for it, for a Page whose Loader broke.
-
-To reload some Pages and not the rest, name their tags. A Page says its
-own from its params, and every Page's Query also answers to `page:` and
-its dotted name, like `page:Products.Product`:
-
-```ts
-export const Product = Page.define({
-  path: '/:id',
-  loader: Item,
-  tags: ({ id }) => [`product:${id}`],
-});
-
-Saved: (_, { props }) => ({
-  command: QueryCache.reload({ tags: [`product:${props.params.id}`] }),
+  },
 }),
 ```
 
-A [Mutation](/kabuki/mutations) names them in its `invalidates`, and they
-load again once it is done.
+Each level of a Route has its own file, at its own path under `/_data`:
+the list is `/_data/products.json`, product 2 is `/_data/products/2.json`.
+`metadata` reads it too, once it's there, so the page's title is the
+product's name.
 
-When what the data belongs to changed, like the signed-in account, use
-`Router.reload({ anew: true })`. The data shown is no one's any more, so
-it's never shown behind the load: the Query cache is cleared, the Router
-holds it as a move, then each Page shows it is loading. Add `hold: true`
-to keep the old data until the new data comes, however long.
+## The Actor gets Props
 
-## When a Loader fails
+The Router decodes each file with its Schema, and mount hands it to the
+node as `data`, typed. The node makes its Actor's Props from it:
 
-A Loader can fail in three ways, and only its own Page shows it.
-
-- **It breaks.** A defect fails its Page with `reason`, never a
-  `QueryDefect`: a Page's `error` is always `{ reason, notFound }`. The
-  Page draws it, with a `Router.Retry`.
-- **Not found.** `Page.notFound()`: the Page's `error` has `notFound`, and
-  a server answers `404`.
-- **Somewhere else.** `Page.redirect(route)` is a **Redirect** for this
-  visitor: the move goes on to the Route, and Back never returns to the
-  first one.
-
-```ts
-Page.redirect(router.SignIn()); // to a Route of the app
-Page.redirect(router.Blog.Post({ slug }), { permanent: true }); // 308 on a server
-Page.redirect('https://accounts.example.com/sign-in'); // out of the app
+```tsx
+Product: {
+  view: ProductView,
+  props: ({ data }) => ({ item: data }),
+  pending: <Spinner />,
+  error: NotLoaded,
+},
 ```
 
-There's no route guard. Who may see a Page is its Loader's to say: write
-the check once, and have each Loader under a section call it.
+- `pending` is drawn while the file loads. Nothing, by default.
+- `error` is drawn if it fails, handed the `error` and a `retry`. Without
+  one, the nearest above draws.
+
+The Actor is only made once its data is there. It never has a loading
+State, and its View never checks for one: it draws an item, because it
+has one.
+
+## The build makes the files
+
+`src/static.server.ts` says, for each Route with `data`, how to make its
+file. It runs when you build, and never ships to the browser.
+
+```ts
+// src/static.server.ts
+export default Start.static(routes, {
+  layer: CatalogLive,
+  routes: {
+    Products: { data: () => Catalog.list() },
+    'Products.Product': {
+      paths: () => Catalog.ids(), // [{ id: '1' }, { id: '2' }, …]
+      data: ({ id }) => Catalog.get(id),
+    },
+  },
+});
+```
+
+- A key is a Route's dotted name. Each `data` is an Effect, handed every
+  param down to its Route. Leave one out, or return the wrong shape, and
+  it doesn't compile.
+- `paths` lists every path of a Route with params, so the build knows which
+  pages there are. It draws each one as HTML, and writes each file beside it.
+- `layer` is what the Effects Require: a CMS, a database.
+- `Start.notFound()` from a `data` Effect: that page is a `404`.
+
+How the build draws the pages is on the [Serving](/kabuki/serving) page.
+
+## Loaded with the move
+
+A move to a page asks for the files of each level it changes, all at once.
+A level whose params didn't change keeps what it has: moving from product
+2 to 3 loads only product 3. The files go in the Router's Model, so a past
+Step shows the data as it was then, and going back in time never fetches.
+
+A link's preload asks for them early, on hover. A move made during a
+preload joins it.
+
+The Router fetches each file from where the build put it. In a test, a
+story, or the shop on this page, give it your own **StaticData** in the
+Layer: the shop's comes from memory, each product after a while.
+
+## When a file fails
+
+- **Not there.** A product the build didn't list has no file. A page
+  opened at its URL is a `404`. A move to it in the app draws the Route's
+  `error`.
+- **It breaks.** The `error` View is drawn, with a `retry` that asks for
+  the file again.
+
+Only that Route draws it. The pages above it are drawn as they are.
+
+## Data for one visitor
+
+Static Data is the same for everyone, so it can't say who is signed in, or
+show their cart. Data for one visitor is read in the browser, by the Actor
+that shows it: through [Data](/kabuki/outside-data) in its Shape, or a
+[Replica](/std-toolkit/replica) for rows that sync.
 
 ## Try it
 
-<Live app={ShopApp} url="shop.app" caption="Click the Clock: its Loader breaks, and only the product shows it. Press Retry. Click the Vase: not found. Open the Chair, wait ten seconds, open the Lamp and come back: the stale copy shows at once, and loads again behind it.">
+<Live app={ShopApp} url="shop.app" caption="Click the Clock: its file fails, and only the product shows it. Press Retry. Click the Vase: there is no file. Open the Chair, then the Lamp, and come back with Back: the Chair shows at once, from the Router's Model.">
 
-```ts file=../shop/loaders.ts
+```ts file=../shop/files.ts
 
 ```
 
@@ -241,10 +131,9 @@ the check once, and have each Loader under a section call it.
 </Live>
 
 <Callout title="Remember">
-  A Page says what it loads, and its Loader loads it. The Query cache keeps
-  every Page's data, and each Page reads its own as `data.loader`.
+  A Route says what Static Data it has, the build makes one file per page, and
+  the Router loads it with the move. The Actor is handed it as Props.
 </Callout>
 
-So far your Loaders ran in the page. In a real app they run on a server,
-and the first page arrives drawn with its data. That's start's job:
-[Serving](/kabuki/serving).
+So far the files came from memory. In a real app the build writes them,
+beside the pages it draws. That's start's job: [Serving](/kabuki/serving).
