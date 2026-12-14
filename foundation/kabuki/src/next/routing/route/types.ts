@@ -242,6 +242,8 @@ export interface RoutesApi<C> {
   readonly list: ReadonlyArray<RouteInfo>;
   /** Each level of a Route with Static Data, root first. */
   dataOf(route: RouteOf<C>): ReadonlyArray<DataFile>;
+  /** The root's Metadata alone, as `Router.define` was given it: what the App Shell shows before the app draws. */
+  readonly rootMetadata: Metadata;
   /** The Metadata of a Route, merged root to leaf; null is the not-found page. */
   metadata(route: RouteOf<C> | null, data: (url: string) => unknown): Metadata;
 }

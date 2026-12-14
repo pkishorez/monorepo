@@ -133,9 +133,11 @@ describe('vite build', () => {
     expect(read('blog.html')).not.toMatch(/lab\.view-/);
   });
 
-  it('writes the Shell with loading in #root and no Static Data', async () => {
+  it("writes the Shell with loading in #root, the root's Metadata and no Static Data", async () => {
     const { read } = await site;
     const shell = read('_shell.html');
+    expect(shell).toContain('<title>Fixture</title>');
+    expect(shell).not.toContain('Not found');
     expect(shell).toContain(
       '<div id="root"><p class="splash">Loading…</p></div>',
     );

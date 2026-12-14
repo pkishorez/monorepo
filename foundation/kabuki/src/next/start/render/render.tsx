@@ -293,9 +293,10 @@ export const makeRenderer = ({
     return listed;
   };
 
+  const { canonical: _everyPage, ...shellMetadata } = routes.rootMetadata;
   const shell = async () =>
     page(
-      { assets, metadata: null, views: [], page: null },
+      { assets, metadata: shellMetadata, views: [], page: null },
       renderToStaticMarkup(<>{parts.loading}</>),
     );
 
