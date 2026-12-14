@@ -22,7 +22,8 @@ interface SlotPlan {
   readonly slot: string;
   readonly many: boolean;
   readonly lasting: boolean;
-  readonly items: ReadonlyArray<Item>;
+  readonly keys: ReadonlyArray<string>;
+  readonly items: ReadonlyArray<Item> | 'same';
 }
 
 type Item =
@@ -34,21 +35,26 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
   const { definition } = live;
   const held = heldFrom(definition, next, next.kept);
   const used = new Set<Live>();
+  const removed: Array<Live> = [];
   const slots: Array<SlotPlan> = [];
   for (const [slot, child] of Object.entries(
     definition.children[next.state._tag] ?? {},
   )) {
     const lasting = definition.lasting.includes(slot);
+    const many = child.kind === 'each';
+    const carried = !entered || lasting;
+    const current = Object.hasOwn(live.children, slot)
+      ? live.children[slot]
+      : undefined;
+    const keys = child.keys(held);
+    if (carried && !child.handsProps && live.keys?.[slot] === keys) {
+      slots.push({ slot, many, lasting, keys, items: 'same' });
+      continue;
+    }
     const byKey = new Map<string, Live>(
-      !entered || lasting
-        ? listOf(
-            Object.hasOwn(live.children, slot)
-              ? live.children[slot]
-              : undefined,
-          ).map((kid) => [kid.key ?? '', kid])
-        : [],
+      carried ? listOf(current).map((kid) => [kid.key ?? '', kid]) : [],
     );
-    const items = keysOf(slot, child.keys(held)).map((key): Item => {
+    const items = keysOf(slot, keys).map((key): Item => {
       const kept = byKey.get(key);
       if (!kept)
         return {
@@ -79,8 +85,12 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
         ),
       };
     });
-    slots.push({ slot, many: child.kind === 'each', lasting, items });
+    slots.push({ slot, many, lasting, keys, items });
+    for (const kid of listOf(current)) if (!used.has(kid)) removed.push(kid);
   }
+  for (const [slot, gone] of Object.entries(live.children))
+    if (!slots.some((planned) => planned.slot === slot))
+      removed.push(...listOf(gone));
   return {
     live,
     next,
@@ -91,9 +101,7 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
       next.state !== live.state ||
       next.props !== live.props,
     slots,
-    removed: Object.values(live.children)
-      .flatMap((held) => listOf(held))
-      .filter((kid) => !used.has(kid)),
+    removed,
   };
 };
 
@@ -118,7 +126,16 @@ export const commit = (plan: Plan): void => {
       guard(() => enter(host!, live.definition, effects, live.state._tag));
   }
   const children: Record<string, Live | ReadonlyArray<Live>> = {};
-  for (const { slot, many, lasting, items } of plan.slots) {
+  const keys: Record<string, ReadonlyArray<string>> = {};
+  for (const { slot, many, lasting, keys: used, items } of plan.slots) {
+    keys[slot] = used;
+    if (items === 'same') {
+      const same = Object.hasOwn(live.children, slot)
+        ? live.children[slot]
+        : undefined;
+      if (same) children[slot] = same;
+      continue;
+    }
     const lives = items.map((item) => {
       if ('kept' in item) return item.kept;
       if ('plan' in item) {
@@ -139,6 +156,7 @@ export const commit = (plan: Plan): void => {
     if (many) children[slot] = lives;
     else if (lives[0]) children[slot] = lives[0];
   }
+  live.keys = keys;
   live.hold(children);
   live.notify();
   if (failure) throw failure.error;

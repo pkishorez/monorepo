@@ -190,3 +190,72 @@ describe('restore', () => {
       }),
     ));
 });
+
+const Shelf = Actor.define('Shelf', {
+  model: Schema.Struct({
+    ids: Schema.Array(Schema.String),
+    title: Schema.String,
+  }),
+  state: Schema.TaggedUnion({ Open: {}, Shut: {} }),
+  message: Schema.TaggedUnion({
+    Renamed: { title: Schema.String },
+    Toggled: {},
+    Added: { id: Schema.String },
+  }),
+}).build({
+  init: () => ({
+    model: { ids: ['a', 'b'], title: '' },
+    state: { _tag: 'Open' },
+  }),
+  children: { rows: Actor.child(Counter, { each: ({ model }) => model.ids }) },
+  states: {
+    Open: {
+      children: {
+        open: Actor.child(Counter, { each: ({ model }) => model.ids }),
+      },
+    },
+    Shut: {
+      children: {
+        open: Actor.child(Counter, { each: ({ model }) => model.ids }),
+      },
+    },
+  },
+  on: {
+    Renamed: ({ title }) => ({ model: { title } }),
+    Toggled: (_, { state }) => ({
+      state: { _tag: state._tag === 'Open' ? 'Shut' : 'Open' },
+    }),
+    Added: ({ id }, { model }) => ({ model: { ids: [...model.ids, id] } }),
+  },
+});
+
+describe('a parent whose Children did not change', () => {
+  it('keeps them as they are, and still follows new keys and new States', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* scoped(Shelf);
+        const rows = app.root.children.rows;
+        const open = app.root.children.open;
+        rows[0]!.send({ _tag: 'Bumped' });
+        app.root.send({ _tag: 'Renamed', title: 'x' });
+        app.root.send({ _tag: 'Renamed', title: 'y' });
+        expect(app.root.children.rows).toBe(rows);
+        expect(app.root.children.open).toBe(open);
+        expect(rows[0]!.model).toEqual({ count: 1 });
+
+        app.root.send({ _tag: 'Toggled' });
+        expect(app.root.children.rows).toBe(rows);
+        expect(app.root.children.open[0]).not.toBe(open[0]);
+        expect(open[0]!.stopped).toBe(true);
+
+        app.root.send({ _tag: 'Added', id: 'c' });
+        expect(app.root.children.rows.map((row) => row.key)).toEqual([
+          'a',
+          'b',
+          'c',
+        ]);
+        expect(app.root.children.rows[0]).toBe(rows[0]);
+        expect(app.snapshot.root.children.rows[0]!.model).toEqual({ count: 1 });
+      }),
+    ));
+});

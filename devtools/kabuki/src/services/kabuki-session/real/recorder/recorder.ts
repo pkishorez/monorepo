@@ -64,7 +64,7 @@ const record = (app: AppRuntime, initialWindow: number): Recorder => {
   let entries: Array<Recorded> = [];
   let ids = 0;
   let line = 0;
-  let last: Snapshot | null = null;
+  let restores = 0;
   let restoring = false;
   let seeked: {
     readonly step: number | 'start';
@@ -83,7 +83,7 @@ const record = (app: AppRuntime, initialWindow: number): Recorder => {
 
   const begin = (from: Snapshot) => {
     start = from;
-    last = from;
+    restores = runtime?.restores ?? 0;
     entries = [];
     seeked = null;
     line++;
@@ -133,7 +133,7 @@ const record = (app: AppRuntime, initialWindow: number): Recorder => {
     const from = ready();
     if (id === null) return from.start;
     const index = kept(id);
-    if (index === entries.length - 1 && last) return last;
+    if (index === entries.length - 1 && runtime) return runtime.snapshot;
     return moveTo(index).snapshot;
   };
 
@@ -151,9 +151,8 @@ const record = (app: AppRuntime, initialWindow: number): Recorder => {
     if (!runtime) return;
     if (batch.length > 0) {
       for (const entry of batch) entries.push({ id: ids++, entry });
-      last = runtime.snapshot;
       fold();
-    } else if (!restoring && runtime.snapshot !== last) {
+    } else if (!restoring && runtime.restores !== restores) {
       begin(runtime.snapshot);
     }
     tell();
@@ -233,7 +232,7 @@ const record = (app: AppRuntime, initialWindow: number): Recorder => {
       } finally {
         restoring = false;
       }
-      last = runtime.snapshot;
+      restores = runtime.restores;
       tell();
     },
     keep: (next) => {

@@ -59,6 +59,7 @@ export class Live {
   #held: AnyHeld | undefined;
   #snapshot: Instance | undefined;
   #shown: Instance['children'] | undefined;
+  keys: Readonly<Record<string, ReadonlyArray<string>>> | undefined;
   #byPath: Map<string, Live> | undefined;
   #operations:
     | Readonly<Record<string, (args?: unknown) => Answering>>
@@ -254,6 +255,7 @@ export class Live {
     this.#byPath = undefined;
     this.#shown = instance.children;
     this.#snapshot = instance;
+    this.keys = undefined;
   }
 
   forget(): void {
@@ -278,6 +280,7 @@ const sameChildren = (a: Children, b: Children): boolean => {
   if (slots.length !== Object.keys(b).length) return false;
   return slots.every((slot) => {
     if (!Object.hasOwn(b, slot)) return false;
+    if (a[slot] === b[slot]) return true;
     const was = listOf(a[slot]);
     const now = listOf(b[slot]);
     return (

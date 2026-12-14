@@ -84,6 +84,8 @@ export interface SlotDefinition {
   readonly input: (held: AnyHeld, key: string) => unknown;
   /** The Props of the Instance with this key, worked out again after each of the parent's Updates. */
   readonly props: (held: AnyHeld, key: string) => unknown;
+  /** Whether it hands Props: without, a Child kept under the same keys needs nothing worked out again. */
+  readonly handsProps: boolean;
   /** By the tag of what the Child Emits, the parent's Message it becomes, given the Child's key. */
   readonly emits: Readonly<
     Record<string, ((event: Tagged, key: string) => Tagged) | undefined>

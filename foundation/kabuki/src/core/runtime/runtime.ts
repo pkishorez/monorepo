@@ -177,6 +177,11 @@ export interface Runtime<A = AnyActor> {
    */
   restore(snapshot: Snapshot<A>): Promise<void>;
   /**
+   * How many times it became a Snapshot handed in, by `restore`: what a
+   * tool keeping its entries reads to learn they no longer lead to it.
+   */
+  readonly restores: number;
+  /**
    * Play one entry, a Message or a value a read set, in `mode: 'snapshot'` alone.
    *
    * The Update is checked and written, the Children brought in line and the
@@ -441,6 +446,7 @@ const open = <A extends AnyActor>(
     read = given;
   };
 
+  let restores = 0;
   const restore = (next: Snapshot<A>): Promise<void> => {
     if (disposing) return Promise.resolve();
     let given: Snapshot;
@@ -460,6 +466,7 @@ const open = <A extends AnyActor>(
     } catch (error) {
       return Promise.reject(error);
     }
+    restores++;
     time.set(given.at);
     notify();
     return wanted ? start() : halted;
@@ -547,6 +554,9 @@ const open = <A extends AnyActor>(
     stop,
     dispose,
     restore,
+    get restores() {
+      return restores;
+    },
     apply,
     subscribe,
     changes: Stream.callback<Snapshot<A>>(

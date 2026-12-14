@@ -175,10 +175,12 @@ export const keep = (live: Live, entry: DataSetEntry): Played => {
 };
 
 export class Committed {
-  constructor(
-    readonly played: Played,
-    readonly cause: unknown,
-  ) {}
+  readonly played: Played;
+  readonly cause: unknown;
+  constructor(played: Played, cause: unknown) {
+    this.played = played;
+    this.cause = cause;
+  }
 }
 
 const committed = (written: Plan | undefined, played: Played): Played => {
@@ -239,6 +241,11 @@ const afterOf = ({ live, next, slots }: Plan): Instance => {
   const { model, state, props, kept } = next;
   const children: Record<string, Instance | ReadonlyArray<Instance>> = {};
   for (const { slot, many, items } of slots) {
+    if (items === 'same') {
+      const shown = live.snapshot().children;
+      if (Object.hasOwn(shown, slot)) children[slot] = shown[slot]!;
+      continue;
+    }
     const shown = items.map((item) =>
       'kept' in item
         ? item.kept.snapshot()

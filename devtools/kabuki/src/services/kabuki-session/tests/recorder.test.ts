@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import type { Scope } from 'effect';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from '@kestack/kabuki';
 import { recorderOf } from '../real/index.ts';
 import { started } from './diary.ts';
@@ -31,6 +31,21 @@ const writing = Effect.gen(function* () {
 });
 
 describe('the Recorder', () => {
+  it('reads no Snapshot while it records', () =>
+    run(
+      Effect.gen(function* () {
+        const diary = yield* started;
+        const recorder = recorderOf(diary.app);
+        const read = vi.spyOn(diary.runtime, 'snapshot', 'get');
+        diary.write('first', 0);
+        diary.bump();
+        yield* settle;
+        expect(recorder.entries).toHaveLength(2);
+        expect(read).not.toHaveBeenCalled();
+        read.mockRestore();
+      }),
+    ));
+
   it('records each entry the app plays, numbered from the start', () =>
     run(
       Effect.gen(function* () {

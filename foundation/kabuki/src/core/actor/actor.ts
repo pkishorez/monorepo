@@ -732,6 +732,7 @@ const slotOf = (child: AnyChild): SlotDefinition => {
         : one,
     input: (child.input ?? NOTHING) as SlotDefinition['input'],
     props: (child.props ?? NOTHING) as SlotDefinition['props'],
+    handsProps: child.props !== undefined,
     emits: (child.emits ?? {}) as SlotDefinition['emits'],
   };
 };
