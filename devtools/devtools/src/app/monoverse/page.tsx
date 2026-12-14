@@ -1,34 +1,17 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { Page, Router } from '@kestack/kabuki/routing';
+import { Navigation, Router } from '@kestack/kabuki/next/routing';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { RefreshCwIcon } from 'lucide-react';
+import { routes } from '../routes.js';
+import { Toolbar } from '../view.js';
 import {
   Monoverse,
   MonoverseView,
   PlaceSchema,
   type Place,
 } from './actor-monoverse/index.js';
-
-export const MonoversePage = Page.define({
-  path: '/monoverse',
-  query: {
-    project: Schema.optionalKey(Schema.String),
-    package: Schema.optionalKey(Schema.String),
-    branch: Schema.optionalKey(Schema.String),
-    base: Schema.optionalKey(Schema.String),
-    changes: Schema.optionalKey(Schema.String),
-  },
-  model: { reloads: Schema.Number },
-  message: {
-    Moved: { place: PlaceSchema },
-    Reloaded: Schema.Struct({}).annotate({
-      description:
-        'Read the project again from disk and git: its Packages, branches, changes and the open file, keeping what is open and selected',
-    }),
-  },
-});
 
 interface Query {
   readonly project?: string;
@@ -38,7 +21,7 @@ interface Query {
   readonly changes?: string;
 }
 
-const placeOf = (query: Query): Place => ({
+export const placeOf = (query: Query): Place => ({
   project: query.project ?? null,
   package: query.package ?? null,
   branch: query.branch ?? null,
@@ -46,8 +29,7 @@ const placeOf = (query: Query): Place => ({
   changes: query.changes === '1',
 });
 
-const routeOf = (place: Place) => ({
-  _tag: 'Monoverse' as const,
+const queryOf = (place: Place): Query => ({
   ...(place.project === null ? {} : { project: place.project }),
   ...(place.package === null ? {} : { package: place.package }),
   ...(place.branch === null ? {} : { branch: place.branch }),
@@ -55,13 +37,24 @@ const routeOf = (place: Place) => ({
   ...(place.changes ? { changes: '1' } : {}),
 });
 
-export const MonoversePageLive = MonoversePage.build({
+export const MonoversePage = Actor.define('MonoversePage', {
+  requires: [Navigation],
+  props: { place: PlaceSchema },
+  model: { reloads: Schema.Number },
+  message: {
+    Moved: { place: PlaceSchema },
+    Reloaded: Schema.Struct({}).annotate({
+      description:
+        'Read the project again from disk and git: its Packages, branches, changes and the open file, keeping what is open and selected',
+    }),
+  },
+}).build({
   init: () => ({ model: { reloads: 0 } }),
   children: {
     tool: Actor.child(Monoverse, {
-      input: ({ props }) => placeOf(props.query),
+      input: ({ props }) => props.place,
       props: ({ model, props }) => ({
-        ...placeOf(props.query),
+        ...props.place,
         reloads: model.reloads,
       }),
       emits: {
@@ -72,12 +65,13 @@ export const MonoversePageLive = MonoversePage.build({
   on: {
     Reloaded: (_, { model }) => ({ model: { reloads: model.reloads + 1 } }),
     Moved: ({ place }, { props }) => {
-      const named = placeOf(props.query);
-      const route = routeOf(place);
-      if (JSON.stringify(route) === JSON.stringify(routeOf(named))) return {};
+      const named = props.place;
+      const query = queryOf(place);
+      if (JSON.stringify(query) === JSON.stringify(queryOf(named))) return {};
       const elsewhere =
         place.project !== named.project || place.package !== named.package;
       const found = place.project !== null;
+      const route = routes.Monoverse(query);
       return {
         command:
           elsewhere && found ? Router.push(route) : Router.replace(route),
@@ -87,18 +81,21 @@ export const MonoversePageLive = MonoversePage.build({
 });
 
 export const MonoversePageView = View.make(
-  MonoversePageLive,
-  ({ children }) => <MonoverseView instance={children.tool} />,
+  MonoversePage,
+  ({ children, send }) => (
+    <>
+      <Toolbar>
+        <Button
+          size="icon-sm"
+          variant="quiet"
+          aria-label="Reload this project"
+          title="Reload this project"
+          onClick={() => send({ _tag: 'Reloaded' })}
+        >
+          <RefreshCwIcon className="size-3.5" />
+        </Button>
+      </Toolbar>
+      <MonoverseView instance={children.tool} />
+    </>
+  ),
 );
-
-export const MonoverseReloadView = View.make(MonoversePageLive, ({ send }) => (
-  <Button
-    size="icon-sm"
-    variant="quiet"
-    aria-label="Reload this project"
-    title="Reload this project"
-    onClick={() => send({ _tag: 'Reloaded' })}
-  >
-    <RefreshCwIcon className="size-3.5" />
-  </Button>
-));
