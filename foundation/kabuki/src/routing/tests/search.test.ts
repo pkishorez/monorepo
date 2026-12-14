@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { afterEach, describe, expect, expectTypeOf, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { Actor, Runtime } from '../../core/index.ts';
 import type { Runtime as RuntimeOf } from '../../core/index.ts';
 import { View } from '../../react/index.ts';
@@ -12,12 +12,17 @@ const signed =
 const routes = Router.define({
   Home: Route.at('/'),
   Login: Route.at('/login', {
-    search: 'whole',
-    query: { return_to: Schema.optionalKey(Schema.String) },
+    query: {
+      return_to: Schema.optionalKey(Schema.String),
+      client_id: Schema.optionalKey(Schema.String),
+    },
+  }),
+  Settings: Route.at('/settings', {
+    query: { tab: Schema.optionalKey(Schema.String) },
   }),
 });
 
-describe("a Route with search: 'whole'", () => {
+describe('a query with fields no Route declares', () => {
   it('keeps every key of the query, repeated or not, as written', () => {
     const read = routes.read(`/login?${signed}&return_to=%2F`);
     expect(read).toEqual({
@@ -25,43 +30,55 @@ describe("a Route with search: 'whole'", () => {
       route: {
         _tag: 'Login',
         params: {},
-        query: { return_to: '/' },
+        query: { return_to: '/', client_id: 'a' },
         search: `${signed}&return_to=%2F`,
         child: null,
       },
       path: `/login?${signed}&return_to=%2F`,
     });
-    expect(routes.read('/login')).toMatchObject({
+    expect(routes.read('/login')).toEqual({
       _tag: 'Found',
-      route: { search: '' },
+      route: routes.Login(),
       path: '/login',
+    });
+    expect(routes.read('/settings?tab=a')).toEqual({
+      _tag: 'Found',
+      route: routes.Settings({ tab: 'a' }),
+      path: '/settings?tab=a',
     });
   });
 
-  it('lands at the URL as written, never a canonical one', () => {
+  it('puts only the declared fields right, and leaves the rest in place', () => {
+    const read = routes.read('/settings/?utm_source=x&tab=a&tab=b&seed=1');
+    expect(read).toEqual({
+      _tag: 'Redirect',
+      to: {
+        ...routes.Settings({ tab: 'a' }),
+        search: 'utm_source=x&tab=a&seed=1',
+      },
+    });
+    expect(
+      routes.path(read._tag === 'Redirect' ? read.to : routes.Home(), {
+        hash: 'top',
+      }),
+    ).toBe('/settings?utm_source=x&tab=a&seed=1#top');
+  });
+
+  it('lands at the URL as written, and keeps the rest through a redirect', () => {
     expect(landing(routes, `/login?${signed}#top`).url).toBe(
       `/login?${signed}#top`,
     );
-    expect(landing(routes, '/?client_id=a').url).toBe('/');
+    expect(landing(routes, '/?client_id=a').url).toBe('/?client_id=a');
+    expect(landing(routes, '/settings/?debug').url).toBe('/settings?debug');
   });
 
-  it('writes its URL from search, or from its query fields when none is given', () => {
-    expect(routes.path(routes.Login({ search: signed }))).toBe(
-      `/login?${signed}`,
-    );
+  it('writes a Route made by its maker from its declared fields alone', () => {
     const back = routes.Login({ return_to: '/a b' });
-    expect(back).toMatchObject({ search: 'return_to=%2Fa+b' });
+    expect(routes.path(back)).toBe('/login?return_to=%2Fa+b');
     expect(routes.read(routes.path(back))).toMatchObject({
       _tag: 'Found',
       route: back,
     });
-    type Routed = ReturnType<typeof routes.Home>;
-    expectTypeOf<
-      Extract<Routed, { _tag: 'Login' }>['search']
-    >().toEqualTypeOf<string>();
-    expectTypeOf<Extract<Routed, { _tag: 'Home' }>>().not.toHaveProperty(
-      'search',
-    );
   });
 });
 
@@ -81,6 +98,9 @@ const App = Router.mount(routes, {
         returnTo: query.return_to ?? null,
       }),
     },
+    Settings: {
+      view: View.make(Actor.define('SettingsPage', {}).build({}), () => null),
+    },
   },
 });
 
@@ -89,8 +109,8 @@ afterEach(async () => {
   for (const runtime of made.splice(0)) await runtime.dispose();
 });
 
-describe("Router.mount at a Route with search: 'whole'", () => {
-  it("hands the Route's Actor the whole query in its match", () => {
+describe('Router.mount', () => {
+  it("hands every Route's Actor the whole query in its match", () => {
     const runtime = Runtime.make(App.actor, {
       input: App.startAt(`/login?${signed}&return_to=%2F`),
     });

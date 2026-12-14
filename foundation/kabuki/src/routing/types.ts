@@ -15,7 +15,6 @@ export type {
   RouterOptions,
   Routes,
   RoutesApi,
-  SearchOption,
 } from './route/index.ts';
 export type {
   AdapterShape,

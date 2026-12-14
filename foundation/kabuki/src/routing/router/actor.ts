@@ -74,7 +74,7 @@ export interface RouteNode {
   readonly params: Readonly<Record<string, string>>;
   /** Every query field down to this level, as the URL writes them. */
   readonly query: Readonly<Record<string, string>>;
-  /** The URL's whole query, without `?`, at or below a Route with `search: 'whole'`; `''` elsewhere. */
+  /** The URL's whole query, without `?`, as written: the fields no Route declares too. */
   readonly search: string;
   /** null when the level has no Static Data. */
   readonly data: NodeData | null;
@@ -178,6 +178,7 @@ export const readerOf = (routes: Routes<any>) => {
     if (known) return known;
     const entry = current(model);
     const urls = new Map(filesOf(entry.route));
+    const search = new URL(entry.url, origin).search.slice(1);
     const stateOf = (url: string): NodeData => {
       const loaded = model.data[url];
       return !loaded
@@ -197,7 +198,7 @@ export const readerOf = (routes: Routes<any>) => {
         name,
         params: { ...above.params, ...at.params },
         query: { ...above.query, ...at.query },
-        search: at.search ?? above.search,
+        search,
         data: url === undefined ? null : stateOf(url),
         child: null,
         notFound: null,
@@ -208,7 +209,7 @@ export const readerOf = (routes: Routes<any>) => {
       name: '',
       params: {},
       query: {},
-      search: '',
+      search,
       data: null,
       child: null,
       notFound: entry.notFound,

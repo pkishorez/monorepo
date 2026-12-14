@@ -19,6 +19,5 @@ export type {
   RouterOptions,
   Routes,
   RoutesApi,
-  SearchOption,
   Unique,
 } from './types.ts';

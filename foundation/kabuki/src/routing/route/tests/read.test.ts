@@ -76,12 +76,31 @@ describe('routes.read', () => {
   it('redirects a URL written another way to its canonical Route', () => {
     const settings = { _tag: 'Redirect', to: routes.Settings({ tab: 'a' }) };
     expect(routes.read('/settings/?tab=a')).toEqual(settings);
-    expect(routes.read('/settings?tab=a&unknown=1')).toEqual(settings);
     expect(routes.read('/settings?tab=a&page=x')).toEqual(settings);
     expect(routes.read('//settings?tab=a')).toEqual(settings);
     expect(routes.read('/projects/04')).toEqual({
       _tag: 'Redirect',
       to: routes.Projects({ id: 4 }),
+    });
+    expect(routes.read('/settings?tab=a&page=02&tab=b')).toEqual({
+      _tag: 'Redirect',
+      to: routes.Settings({ tab: 'a', page: 2 }),
+    });
+  });
+
+  it('keeps a query field no Route declares in its place, and declared ones as written beside it', () => {
+    expect(routes.read('/settings?tab=a&unknown=1')).toEqual({
+      _tag: 'Found',
+      route: { ...routes.Settings({ tab: 'a' }), search: 'tab=a&unknown=1' },
+      path: '/settings?tab=a&unknown=1',
+    });
+    expect(routes.read('/settings?page=2&unknown&tab=a')).toEqual({
+      _tag: 'Found',
+      route: {
+        ...routes.Settings({ tab: 'a', page: 2 }),
+        search: 'page=2&unknown&tab=a',
+      },
+      path: '/settings?page=2&unknown&tab=a',
     });
     expect(routes.read('/settings?page=2&tab=a')).toEqual({
       _tag: 'Redirect',

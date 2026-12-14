@@ -13,7 +13,6 @@ import type {
   RouteOptions,
   RouterOptions,
   Routes,
-  SearchOption,
   Unique,
 } from './types.ts';
 import {
@@ -21,6 +20,7 @@ import {
   checkSplat,
   dataUrl,
   decodeSegment,
+  fieldOf,
   fit,
   normaliseBase,
   pathOf,
@@ -43,18 +43,10 @@ const at = <
   const Q extends Schema.Struct.Fields = {},
   D extends Schema.Top = never,
   const Ch extends Children = {},
-  const S extends SearchOption = undefined,
 >(
   path: Path,
-  options: RouteOptions<Path, P, Q, D, Ch, S> = {},
-): RouteDefinition<
-  Path,
-  NoInfer<P>,
-  NoInfer<Q>,
-  NoInfer<D>,
-  NoInfer<Ch>,
-  NoInfer<S>
-> => {
+  options: RouteOptions<Path, P, Q, D, Ch> = {},
+): RouteDefinition<Path, NoInfer<P>, NoInfer<Q>, NoInfer<D>, NoInfer<Ch>> => {
   const names = segmentsOf(path).flatMap((segment) =>
     segment.kind === 'static' ? [] : [segment.name],
   );
@@ -72,12 +64,11 @@ const at = <
       names.map((name) => [name, given[name] ?? Schema.String]),
     ),
     query,
-    search: options.search,
     data: options.data,
     metadata: options.metadata,
     children: options.children ?? {},
   };
-  return definition as RouteDefinition<Path, P, Q, D, Ch, S>;
+  return definition as RouteDefinition<Path, P, Q, D, Ch>;
 };
 
 /** Writes Routes: one typed place each in the app's URL tree. */
@@ -152,7 +143,7 @@ const unionOf = (levels: Readonly<Record<string, Level>>): Schema.Top => {
       _tag: Schema.Literal(level.key),
       params: level.params,
       query: Schema.Struct(level.definition.query),
-      ...(level.definition.search === 'whole' && { search: Schema.String }),
+      search: Schema.optionalKey(Schema.String),
       child:
         Object.keys(level.children).length > 0
           ? Schema.NullOr(unionOf(level.children))
@@ -188,18 +179,6 @@ const pick = (
 
 type Args = Readonly<Record<string, unknown>>;
 
-const searchOf = (level: Level, query: Args): string =>
-  new URLSearchParams(
-    Object.entries(
-      Schema.encodeUnknownSync(
-        Schema.Struct(level.definition.query) as unknown as Schema.Codec<
-          unknown,
-          Readonly<Record<string, string | undefined>>
-        >,
-      )(query),
-    ).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
-  ).toString();
-
 const makersOf = (
   levels: Readonly<Record<string, Level>>,
   wrap: (value: Value, args: Args) => Value,
@@ -210,15 +189,6 @@ const makersOf = (
         _tag: level.key,
         params: pick(Object.keys(level.definition.params), args),
         query: pick(Object.keys(level.definition.query), args),
-        ...(level.definition.search === 'whole' && {
-          search:
-            typeof args['search'] === 'string'
-              ? args['search']
-              : searchOf(
-                  level,
-                  pick(Object.keys(level.definition.query), args),
-                ),
-        }),
         child,
       });
       const make = (args: Args = {}) => wrap(own(args, null), args);
@@ -285,6 +255,18 @@ export const define = <const C extends Children, const R = {}>(
     .map(([from, to]) => ({ pattern: segmentsOf(from), to }))
     .sort((a, b) => bySpecificity(a.pattern, b.pattern));
 
+  const keeping = (route: Route, asked: string): Route => {
+    const { search: _search, ...plain } = route as Route & { search?: string };
+    const { search: kept, declared } = write(
+      levels,
+      encode({ ...plain, search: asked } as Route),
+    );
+    const rest = kept
+      .split('&')
+      .some((part) => part !== '' && !declared.has(fieldOf(part) ?? ''));
+    return (rest ? { ...plain, search: kept } : plain) as Route;
+  };
+
   const read = (url: string): Read<C> => {
     const { pathname, search } = url.startsWith('/')
       ? new URL(`${origin}${url}`)
@@ -295,23 +277,26 @@ export const define = <const C extends Children, const R = {}>(
     if (parts.some((part) => part === undefined))
       return { _tag: 'NotFound', path: app };
     const rest = parts as Array<string>;
+    const asked = search.slice(1);
     for (const redirect of redirects) {
       const params = fit(redirect.pattern, rest);
-      if (params) return { _tag: 'Redirect', to: redirect.to(makers, params) };
+      if (params)
+        return {
+          _tag: 'Redirect',
+          to: keeping(redirect.to(makers, params), asked),
+        };
     }
     const query = new URLSearchParams(search);
     for (const level of byMatch) {
       const found = fit(level.pattern, rest);
-      const value = found && valueAt(level, found, query, search.slice(1));
+      const value = found && valueAt(level, found, query);
       if (!value) continue;
-      const route = value as unknown as Route;
+      const route = keeping(value as unknown as Route, asked);
       const canonical = write(levels, encode(route));
       const same =
         (app === '/' || raw.every(Boolean)) &&
         JSON.stringify(canonical.segments) === JSON.stringify(rest) &&
-        (canonical.search === undefined
-          ? JSON.stringify(canonical.query) === JSON.stringify([...query])
-          : canonical.search === search.slice(1));
+        canonical.search === asked;
       return same
         ? { _tag: 'Found', route, path: `${base}${pathOf(canonical)}` }
         : { _tag: 'Redirect', to: route };

@@ -23,13 +23,9 @@ export const ErrorQuery = {
 export const routes = Router.define(
   {
     Home: Route.at('/', { metadata: hidden }),
-    Login: Route.at('/login', {
-      query: LoginQuery,
-      search: 'whole',
-      metadata: hidden,
-    }),
+    Login: Route.at('/login', { query: LoginQuery, metadata: hidden }),
     Device: Route.at('/device', { query: DeviceQuery, metadata: hidden }),
-    Consent: Route.at('/consent', { search: 'whole', metadata: hidden }),
+    Consent: Route.at('/consent', { metadata: hidden }),
     Error: Route.at('/error', { query: ErrorQuery, metadata: hidden }),
   },
   { metadata: hidden, notFound: hidden },

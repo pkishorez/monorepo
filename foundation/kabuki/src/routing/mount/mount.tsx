@@ -67,7 +67,7 @@ type Kids<D> = D extends AnyRouteDefinition ? D['children'] : {};
 export interface Match<P, Q, Data> {
   readonly params: P;
   readonly query: Q;
-  /** The URL's whole query, without `?`, as written, at or below a Route with `search: 'whole'`; `''` elsewhere. */
+  /** The URL's whole query, without `?`, as written: the fields no Route declares too. */
   readonly search: string;
   /** Its own Static Data, decoded; `never` for a Route with none. */
   readonly data: Data;

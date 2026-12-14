@@ -156,7 +156,6 @@ export const valueAt = (
   level: Level,
   found: Record<string, string>,
   search: URLSearchParams,
-  whole: string,
 ): Value | undefined => {
   let value: Value | null = null;
   for (let at: Level | null = level; at; at = at.parent) {
@@ -170,7 +169,6 @@ export const valueAt = (
       _tag: at.key,
       params: params.value,
       query,
-      ...(at.definition.search === 'whole' && { search: whole }),
       child: value,
     };
   }
@@ -179,9 +177,43 @@ export const valueAt = (
 
 export interface Written {
   readonly segments: ReadonlyArray<string>;
-  readonly query: ReadonlyArray<readonly [string, string]>;
-  readonly search: string | undefined;
+  readonly search: string;
+  readonly declared: ReadonlySet<string>;
 }
+
+export const fieldOf = (part: string): string | undefined =>
+  new URLSearchParams(part).keys().next().value;
+
+const pair = (name: string, value: string) =>
+  new URLSearchParams([[name, value]]).toString();
+
+export const searchWith = (
+  raw: string | undefined,
+  query: ReadonlyArray<readonly [string, string]>,
+  declared: ReadonlySet<string>,
+): string => {
+  if (raw === undefined)
+    return new URLSearchParams(
+      query.map(([key, value]) => [key, value]),
+    ).toString();
+  const wanted = new Map(query);
+  const out: Array<string> = [];
+  for (const part of raw === '' ? [] : raw.split('&')) {
+    const name = fieldOf(part);
+    if (name === undefined || !declared.has(name)) {
+      out.push(part);
+      continue;
+    }
+    const value = wanted.get(name);
+    if (value === undefined) continue;
+    wanted.delete(name);
+    out.push(
+      new URLSearchParams(part).get(name) === value ? part : pair(name, value),
+    );
+  }
+  for (const [name, value] of wanted) out.push(pair(name, value));
+  return out.join('&');
+};
 
 export const write = (
   levels: Readonly<Record<string, Level>>,
@@ -190,7 +222,7 @@ export const write = (
 ): Written => {
   const segments: Array<string> = [];
   const query: Array<readonly [string, string]> = [];
-  let search: string | undefined;
+  const declared = new Set<string>();
   let layer = levels;
   for (let at: RouteEncoded | null = route; at; at = at.child) {
     const level = layer[at._tag];
@@ -203,21 +235,22 @@ export const write = (
             ? [String(at.params[segment.name])]
             : String(at.params[segment.name]).split('/')),
       );
-    for (const key of Object.keys(level.definition.query))
+    for (const key of Object.keys(level.definition.query)) {
+      declared.add(key);
       if (at.query[key] !== undefined) query.push([key, String(at.query[key])]);
-    if (level.definition.search === 'whole') search = at.search ?? '';
+    }
     each?.(level, segments);
     layer = level.children;
   }
-  return { segments, query, search };
+  return {
+    segments,
+    search: searchWith(route.search, query, declared),
+    declared,
+  };
 };
 
-export const pathOf = ({ segments, query, search: whole }: Written): string => {
-  const search =
-    whole ??
-    new URLSearchParams(query.map(([key, value]) => [key, value])).toString();
-  return `/${segments.map(encodeURIComponent).join('/')}${search ? `?${search}` : ''}`;
-};
+export const pathOf = ({ segments, search }: Written): string =>
+  `/${segments.map(encodeURIComponent).join('/')}${search ? `?${search}` : ''}`;
 
 export const dataUrl = (
   base: string,

@@ -46,18 +46,8 @@ export interface MetadataAt<Params, Query, Data> {
   readonly data: Data | undefined;
 }
 
-/** `'whole'`: the Route keeps its URL's whole query, as written, in `search`. */
-export type SearchOption = 'whole' | undefined;
-
 /** The options of `Route.at`. */
-export interface RouteOptions<
-  Path extends string,
-  P,
-  Q extends Fields,
-  D,
-  Ch,
-  S extends SearchOption = undefined,
-> {
+export interface RouteOptions<Path extends string, P, Q extends Fields, D, Ch> {
   /** One per `:name` in the path, `Schema.String` when not given; a name the path lacks is a type error. */
   readonly params?: P & {
     readonly [K in Exclude<keyof P, ParamNames<Path>>]: never;
@@ -66,13 +56,6 @@ export interface RouteOptions<
   readonly query?: Q & {
     readonly [K in Extract<keyof Q, ParamNames<Path>>]: never;
   };
-  /**
-   * `'whole'` keeps the URL's whole query as `search`, and the URL as written.
-   *
-   * Every key is kept, named or not, repeated or not: for a query someone else
-   * writes, such as a signed one. The `query` fields are read from it as well.
-   */
-  readonly search?: S;
   /** The Schema of this Route's Static Data, whose encoded side is JSON. */
   readonly data?: D;
   /** Its title and tags, merged over the Routes above it. */
@@ -94,7 +77,6 @@ export interface AnyRouteDefinition {
   readonly path: string;
   readonly params: Readonly<Record<string, ParamSchema>>;
   readonly query: Fields;
-  readonly search: SearchOption;
   readonly data: Schema.Top | undefined;
   readonly metadata: Metadata | ((at: any) => Metadata) | undefined;
   readonly children: Readonly<Record<string, AnyRouteDefinition>>;
@@ -107,7 +89,6 @@ export interface RouteDefinition<
   Q extends Fields = {},
   D = never,
   Ch extends Readonly<Record<string, AnyRouteDefinition>> = {},
-  S extends SearchOption = undefined,
 > extends AnyRouteDefinition {
   readonly path: Path;
   readonly params: {
@@ -118,7 +99,6 @@ export interface RouteDefinition<
       : typeof Schema.String;
   };
   readonly query: Q;
-  readonly search: S;
   readonly data: [D] extends [never] ? undefined : D & Schema.Top;
   readonly children: Ch;
 }
@@ -132,13 +112,6 @@ type OwnParams<D> = D extends AnyRouteDefinition
 type QueryOf<D> = D extends AnyRouteDefinition
   ? Simplify<Schema.Struct.Type<D['query']>>
   : never;
-
-type SearchOf<D> = D extends { readonly search: 'whole' }
-  ? {
-      /** The URL's whole query, without `?`, as written. */
-      readonly search: string;
-    }
-  : {};
 
 type ChildrenOf<D> = D extends AnyRouteDefinition ? D['children'] : {};
 
@@ -176,7 +149,9 @@ export type RouteOf<C> = {
     readonly params: OwnParams<C[K]>;
     readonly query: QueryOf<C[K]>;
     readonly child: RouteOf<ChildrenOf<C[K]>> | null;
-  } & SearchOf<C[K]>;
+    /** The URL's whole query, without `?`, when it holds more than the declared fields: the rest is kept as written. */
+    readonly search?: string;
+  };
 }[keyof C & string];
 
 /** A Route as JSON: every param and query field as the URL writes it. */
@@ -184,7 +159,7 @@ export interface RouteEncoded {
   readonly _tag: string;
   readonly params: Readonly<Record<string, string>>;
   readonly query: Readonly<Record<string, string>>;
-  /** The whole query, at a Route with `search: 'whole'`. */
+  /** The URL's whole query, when it holds more than the declared fields. */
   readonly search?: string;
   readonly child: RouteEncoded | null;
 }
@@ -213,7 +188,7 @@ export interface RouteInfo {
 
 type Call<Args, R> = {} extends Args ? (args?: Args) => R : (args: Args) => R;
 
-type ArgsOf<D> = OwnParams<D> & QueryOf<D> & Partial<SearchOf<D>>;
+type ArgsOf<D> = OwnParams<D> & QueryOf<D>;
 
 type Maker<Root, D, Above> = Call<
   Simplify<Above & ArgsOf<D>>,

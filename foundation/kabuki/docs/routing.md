@@ -63,9 +63,11 @@ export const routes = Router.define(
   `fallback`.
 - `params` reads each `:name` with a Schema from text; a param with none is
   a string. A last `*name` is a splat, the rest of the path.
-- `query` reads the query's fields; a key no Route declares is dropped.
-  `search: 'whole'` keeps the URL's whole query as written, in the Route's
-  `search`, for a signed query someone else writes, such as OAuth's.
+- `query` reads the query's fields. A key no Route declares is kept as
+  written, in its place, such as `?utm_source`, a debug flag or a signed
+  query someone else writes, like OAuth's: only the declared fields are put
+  right. Every Route's match has the URL's whole query, as written, in
+  `search`.
 - `data` is the Schema of the Route's [Static Data](#static-data).
 - `metadata` is the Route's title, description and sharing tags, or a
   function of its params, query and Static Data. They merge from the
@@ -90,7 +92,9 @@ routes.schema; // the Route's Schema, held in the Router's Model
 ```
 
 A Route is plain data: one tagged level per place, each with its own
-`params` and `query`, and `child`, the level under it or `null`.
+`params` and `query`, and `child`, the level under it or `null`. A Route
+read from a URL whose query holds more than its declared fields keeps that
+query in `search`, so `routes.path` writes it back as it came.
 
 ## The Actors
 
