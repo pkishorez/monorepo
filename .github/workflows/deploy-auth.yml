@@ -81,8 +81,6 @@ jobs:
     needs: plan
     if: github.event_name != 'pull_request' && (inputs.stage == 'staging' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
-    environment:
-      name: ${{ inputs.stage == 'prod' && 'auth-production' || 'auth-staging' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
