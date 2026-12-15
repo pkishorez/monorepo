@@ -16,6 +16,7 @@ import { Frame } from './shared/frame/frame.tsx';
 import { useRoot } from './shared/root.ts';
 import { ago, onDay } from './time.ts';
 import { Unready, useWaited } from './shared/frame/unready.tsx';
+import type { UnreadyProps } from './shared/frame/unready.tsx';
 
 const KIND = {
   browser: Monitor,
@@ -214,20 +215,26 @@ const scopeWords = (grant: Grant) => {
   return words.length === 0 ? ['Know who you are'] : words;
 };
 
+export function HomeUnready({ result, retry }: UnreadyProps) {
+  return (
+    <Unready
+      result={result}
+      title="Your account"
+      retry={retry}
+      layout="account"
+    >
+      <HomePlaceholder />
+    </Unready>
+  );
+}
+
 export const HomeView = View.make(HomeLive, (self) => {
   const { model, send } = self;
   const read = shownOf(self.model, self.props);
   const waited = useWaited(read);
   if (read._tag !== 'Success')
     return (
-      <Unready
-        result={read}
-        title="Your account"
-        retry={() => self.send({ _tag: 'Retried' })}
-        layout="account"
-      >
-        <HomePlaceholder />
-      </Unready>
+      <HomeUnready result={read} retry={() => self.send({ _tag: 'Retried' })} />
     );
   const data = read.value;
   const { brand, scopes } = data;

@@ -9,6 +9,21 @@ import {
   TaskHeadingPlaceholder,
 } from './shared/frame/heading.tsx';
 import { Unready, useWaited } from './shared/frame/unready.tsx';
+import type { UnreadyProps } from './shared/frame/unready.tsx';
+
+export function ErrorUnready({ result, retry }: UnreadyProps) {
+  return (
+    <Unready result={result} title="Sign-in didn't finish" retry={retry}>
+      <div className="flex flex-col">
+        <TaskHeadingPlaceholder
+          title="Sign-in didn't finish"
+          lead="Google sign-in didn't finish. Try again."
+        />
+        <Skeleton className="mt-8 h-11 rounded-lg" />
+      </div>
+    </Unready>
+  );
+}
 
 export const ErrorView = View.make(ErrorPageLive, (self) => {
   const { props } = self;
@@ -16,19 +31,10 @@ export const ErrorView = View.make(ErrorPageLive, (self) => {
   const waited = useWaited(shown);
   if (shown._tag !== 'Success')
     return (
-      <Unready
+      <ErrorUnready
         result={shown}
-        title="Sign-in didn't finish"
         retry={() => self.send({ _tag: 'Retried' })}
-      >
-        <div className="flex flex-col">
-          <TaskHeadingPlaceholder
-            title="Sign-in didn't finish"
-            lead="Google sign-in didn't finish. Try again."
-          />
-          <Skeleton className="mt-8 h-11 rounded-lg" />
-        </div>
-      </Unready>
+      />
     );
   const data = shown.value;
   const { error, error_description, return_to } = props.query;

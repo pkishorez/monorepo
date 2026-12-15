@@ -1,6 +1,6 @@
 import type { BrowserReads } from '../browser/index.js';
 import type { Brand } from '../shared/index.js';
-import { AUTH_PAGES } from '../../../shared/index.js';
+import { AUTH_PAGES, SHELL_BRAND_ID } from '../../../shared/index.js';
 
 /** What the Auth Worker's pages read through its Pages API. */
 export interface PagesContext {
@@ -45,6 +45,11 @@ const decodeBase64 = (value: string) =>
 const bodyOf = (asset: EmbeddedAsset) =>
   'body' in asset ? asset.body : decodeBase64(asset.base64);
 
+const textOf = (asset: EmbeddedAsset) =>
+  'body' in asset
+    ? asset.body
+    : new TextDecoder().decode(decodeBase64(asset.base64));
+
 const assetResponse = (pathname: string, asset: EmbeddedAsset) =>
   new Response(bodyOf(asset), {
     headers: {
@@ -55,8 +60,27 @@ const assetResponse = (pathname: string, asset: EmbeddedAsset) =>
     },
   });
 
-const shellResponse = (pathname: string, shell: EmbeddedAsset) =>
-  new Response(bodyOf(shell), {
+const scriptJson = (value: unknown) =>
+  JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+
+export const brandedShell = (shell: string, brand: Brand): string =>
+  shell.replace(
+    '</head>',
+    () =>
+      `<script type="application/json" id="${SHELL_BRAND_ID}">${scriptJson({
+        name: brand.name,
+        logo: brand.logo ?? null,
+        accent: brand.accent ?? null,
+      })}</script></head>`,
+  );
+
+const shellResponse = (pathname: string, shell: string) =>
+  new Response(shell, {
     status: PAGE_PATHS.has(pathname) ? 200 : 404,
     headers: {
       'content-type': 'text/html; charset=utf-8',
@@ -67,15 +91,18 @@ const shellResponse = (pathname: string, shell: EmbeddedAsset) =>
     },
   });
 
-export const servePages = (pages: PagesApp, request: Request): Response => {
-  const { pathname } = new URL(request.url);
-  const asset = pathname === SHELL ? undefined : pages.assets[pathname];
-  if (asset) return assetResponse(pathname, asset);
-  const shell = pages.assets[SHELL];
-  const page =
-    (request.method === 'GET' || request.method === 'HEAD') &&
-    !/\.[^/]+$/.test(pathname);
-  return shell && page
-    ? shellResponse(pathname, shell)
-    : new Response('Not found', { status: 404 });
+export const servePages = (pages: PagesApp, brand: Brand) => {
+  const embedded = pages.assets[SHELL];
+  const shell = embedded && brandedShell(textOf(embedded), brand);
+  return (request: Request): Response => {
+    const { pathname } = new URL(request.url);
+    const asset = pathname === SHELL ? undefined : pages.assets[pathname];
+    if (asset) return assetResponse(pathname, asset);
+    const page =
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      !/\.[^/]+$/.test(pathname);
+    return shell !== undefined && page
+      ? shellResponse(pathname, shell)
+      : new Response('Not found', { status: 404 });
+  };
 };

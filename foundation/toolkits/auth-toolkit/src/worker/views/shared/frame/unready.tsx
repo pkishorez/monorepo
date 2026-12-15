@@ -3,6 +3,15 @@ import type { Shown } from '../../../pages/index.ts';
 import { Notice, buttonClass } from '../ui/index.ts';
 import { Frame } from './frame.tsx';
 
+export type Unsettled =
+  | { readonly _tag: 'Pending' }
+  | { readonly _tag: 'Failure'; readonly fetching: boolean };
+
+export interface UnreadyProps {
+  readonly result: Unsettled;
+  readonly retry: () => void;
+}
+
 export function Unready({
   result,
   title,
@@ -10,9 +19,7 @@ export function Unready({
   layout = 'task',
   children,
 }: {
-  result:
-    | { readonly _tag: 'Pending' }
-    | { readonly _tag: 'Failure'; readonly fetching: boolean };
+  result: Unsettled;
   title: string;
   retry: () => void;
   layout?: 'account' | 'task';

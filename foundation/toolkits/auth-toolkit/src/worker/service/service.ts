@@ -161,6 +161,8 @@ export const makeAuthWorker = (
     reads: browser.reads,
   });
 
+  const serve = pages ? servePages(pages, config.brand) : undefined;
+
   const handler = async (request: Request) => {
     const { pathname } = new URL(request.url);
     const isApiPath =
@@ -173,8 +175,8 @@ export const makeAuthWorker = (
       if (pathname.startsWith(`${PAGES_API_PATH}/`)) {
         return pagesRead(request, pathname.slice(PAGES_API_PATH.length));
       }
-      return pages
-        ? servePages(pages, request)
+      return serve
+        ? serve(request)
         : new Response('Not found', { status: 404 });
     }
 

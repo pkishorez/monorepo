@@ -3,6 +3,8 @@ export const AUTH_API_PATH = '/api/auth';
 /** Where the Auth Worker's pages read what they show, as JSON. */
 export const PAGES_API_PATH = '/pages/api';
 
+export const SHELL_BRAND_ID = 'auth-brand';
+
 export const AUTH_PAGES = {
   login: '/login',
   consent: '/consent',

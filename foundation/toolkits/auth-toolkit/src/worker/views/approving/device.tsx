@@ -14,6 +14,7 @@ import {
 } from '../shared/frame/heading.tsx';
 import { useRoot } from '../shared/root.ts';
 import { Unready, useWaited } from '../shared/frame/unready.tsx';
+import type { UnreadyProps } from '../shared/frame/unready.tsx';
 
 const spaced = (code: string) =>
   /^[A-Z0-9]{8}$/i.test(code) ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
@@ -100,19 +101,24 @@ function DevicePlaceholder() {
   );
 }
 
+export function DeviceUnready({ result, retry }: UnreadyProps) {
+  return (
+    <Unready result={result} title="Approve a sign-in" retry={retry}>
+      <DevicePlaceholder />
+    </Unready>
+  );
+}
+
 export const DeviceView = View.make(DeviceLive, (self) => {
   const { props, model, send } = self;
   const shown = shownOf(self.model, self.props);
   const waited = useWaited(shown);
   if (shown._tag !== 'Success')
     return (
-      <Unready
+      <DeviceUnready
         result={shown}
-        title="Approve a sign-in"
         retry={() => self.send({ _tag: 'Retried' })}
-      >
-        <DevicePlaceholder />
-      </Unready>
+      />
     );
   const { value: data, fetching } = shown;
   const { brand, lookup } = data;

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { shellBrand } from '../../../pages/api/index.ts';
 import type { Brand, PageData } from '../../../pages/api/index.ts';
 import { cx } from '../ui/index.ts';
 import { AccountMenu } from './account-menu.tsx';
@@ -8,6 +9,8 @@ import { ThemeToggle } from './theme.tsx';
 
 const safeColor = (value: string) => value.replace(/[;{}<>\\]/g, '');
 
+export const LOGO_CLASS = 'size-6 shrink-0 rounded-md object-contain';
+
 function BrandMark({ brand }: { brand: Brand }) {
   return brand.logo ? (
     <img
@@ -15,11 +18,12 @@ function BrandMark({ brand }: { brand: Brand }) {
       alt=""
       width={24}
       height={24}
-      className="size-6 shrink-0 rounded-md object-contain"
+      className={LOGO_CLASS}
     />
   ) : (
     <span
       aria-hidden="true"
+      data-brand-mark=""
       className="grid size-6 shrink-0 select-none place-items-center rounded-md bg-accent text-xs font-semibold text-accent-fg"
     >
       {brand.name.trim().charAt(0).toUpperCase()}
@@ -28,6 +32,8 @@ function BrandMark({ brand }: { brand: Brand }) {
 }
 
 const bar = 'mx-auto w-full max-w-[688px] px-4 sm:px-6';
+
+const UNNAMED: Brand = { name: '', logo: null, accent: null };
 
 export function Frame({
   data,
@@ -47,7 +53,7 @@ export function Frame({
   if (data) root.last.current = data;
   const chrome = data ?? root.last.current;
   const switching = root.switching?.shown === true;
-  const brand = chrome?.brand;
+  const brand = chrome?.brand ?? shellBrand();
   const active = data?.accounts.list.find(
     (account) => account.id === data.accounts.active,
   );
@@ -61,17 +67,19 @@ export function Frame({
       <header
         className={cx(bar, 'flex h-16 items-center justify-between gap-4')}
       >
-        {brand ? (
-          <a
-            href="/"
-            className="-mx-1.5 flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg px-1.5 font-medium"
-          >
-            <BrandMark brand={brand} />
-            <span className="truncate">{brand.name}</span>
-          </a>
-        ) : (
-          <span />
-        )}
+        <a
+          href="/"
+          data-brand=""
+          className={cx(
+            '-mx-1.5 flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg px-1.5 font-medium',
+            !brand && 'invisible',
+          )}
+        >
+          <BrandMark brand={brand ?? UNNAMED} />
+          <span data-brand-name="" className="truncate">
+            {brand?.name}
+          </span>
+        </a>
         <div className="flex shrink-0 items-center gap-2">
           {chrome ? (
             <ThemeToggle

@@ -1,5 +1,6 @@
 import { Context, Data, Effect, Layer } from 'effect';
 import { PAGES_API_PATH } from '../../../shared/index.ts';
+import { PAGE_REQUEST, takeEarlyRead } from './early.ts';
 import type { AccountList } from './schemas.ts';
 
 const BASE = '/api/auth';
@@ -72,19 +73,31 @@ export class Api extends Context.Service<
   }
 >()('@kestack/auth-toolkit/pages/Api') {}
 
-const request = <A>(url: string, init?: { body: unknown }) =>
+const send = (url: string, signal: AbortSignal, init?: { body: unknown }) =>
+  fetch(
+    url,
+    init
+      ? {
+          ...PAGE_REQUEST,
+          method: 'POST',
+          signal,
+          headers: {
+            ...PAGE_REQUEST.headers,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify(init.body),
+        }
+      : { ...PAGE_REQUEST, signal },
+  );
+
+const request = <A>(
+  url: string,
+  init?: { body: unknown },
+  early?: Promise<Response>,
+) =>
   Effect.tryPromise({
     try: async (signal) => {
-      const response = await fetch(url, {
-        method: init ? 'POST' : 'GET',
-        credentials: 'same-origin',
-        cache: 'no-store',
-        signal,
-        headers: init
-          ? { 'content-type': 'application/json', accept: 'application/json' }
-          : { accept: 'application/json' },
-        ...(init ? { body: JSON.stringify(init.body) } : {}),
-      });
+      const response = await (early ?? send(url, signal, init));
       const body = (await response.json().catch(() => null)) as
         | (A & { error?: string; message?: string; code?: string })
         | null;
@@ -120,7 +133,10 @@ const withQuery = (
 
 export const apiLive = Layer.succeed(Api, {
   page: (name, query) =>
-    request<unknown>(withQuery(`${PAGES_API_PATH}/${name}`, query)),
+    Effect.suspend(() => {
+      const url = withQuery(`${PAGES_API_PATH}/${name}`, query);
+      return request<unknown>(url, undefined, takeEarlyRead(url));
+    }),
   accounts: get<AccountList>('/accounts'),
   switchTo: (userId) => post('/accounts/switch', { userId }),
   signOut: (userId) => post('/accounts/sign-out', { userId }),

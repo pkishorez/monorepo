@@ -5,6 +5,6 @@ export { ErrorPageLive } from './error.ts';
 export { HomeLive, othersOf } from './home.ts';
 export { LoginLive } from './login.ts';
 export { readyOf, shownOf } from './load.ts';
-export { routes } from './routes.ts';
+export { EARLY_READ_SCRIPT, routes } from './routes.ts';
 export type { Shown } from './load.ts';
 export type { Reloads, Toasts } from './toasts.ts';

@@ -16,6 +16,7 @@ import {
 import { GoogleSignIn } from './shared/frame/google-sign-in.tsx';
 import { useRoot } from './shared/root.ts';
 import { Unready, useWaited } from './shared/frame/unready.tsx';
+import type { UnreadyProps } from './shared/frame/unready.tsx';
 
 function LoginPlaceholder() {
   const last = useRoot().last.current;
@@ -36,19 +37,24 @@ function LoginPlaceholder() {
   );
 }
 
+export function LoginUnready({ result, retry }: UnreadyProps) {
+  return (
+    <Unready result={result} title="Sign in" retry={retry}>
+      <LoginPlaceholder />
+    </Unready>
+  );
+}
+
 export const LoginView = View.make(LoginLive, (self) => {
   const { props, model, send } = self;
   const shown = shownOf(self.model, self.props);
   const waited = useWaited(shown);
   if (shown._tag !== 'Success')
     return (
-      <Unready
+      <LoginUnready
         result={shown}
-        title="Sign in"
         retry={() => self.send({ _tag: 'Retried' })}
-      >
-        <LoginPlaceholder />
-      </Unready>
+      />
     );
   const data = shown.value;
   const { brand, maxAccounts, continuing } = data;

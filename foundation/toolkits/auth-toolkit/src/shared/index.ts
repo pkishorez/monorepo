@@ -2,6 +2,7 @@ export {
   AUTH_API_PATH,
   AUTH_PAGES,
   PAGES_API_PATH,
+  SHELL_BRAND_ID,
   authWorkerApiUrl,
   authWorkerIssuer,
   authWorkerJwksUrl,

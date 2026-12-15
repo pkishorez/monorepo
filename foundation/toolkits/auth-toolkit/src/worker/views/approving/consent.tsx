@@ -12,6 +12,7 @@ import {
 import { Frame } from '../shared/frame/frame.tsx';
 import { useRoot } from '../shared/root.ts';
 import { Unready, useWaited } from '../shared/frame/unready.tsx';
+import type { UnreadyProps } from '../shared/frame/unready.tsx';
 
 const hostOf = (uri: string | null) => {
   if (!uri) return null;
@@ -46,19 +47,24 @@ function ConsentPlaceholder() {
   );
 }
 
+export function ConsentUnready({ result, retry }: UnreadyProps) {
+  return (
+    <Unready result={result} title="Allow access" retry={retry}>
+      <ConsentPlaceholder />
+    </Unready>
+  );
+}
+
 export const ConsentView = View.make(ConsentLive, (self) => {
   const { model, send } = self;
   const shown = shownOf(self.model, self.props);
   const waited = useWaited(shown);
   if (shown._tag !== 'Success')
     return (
-      <Unready
+      <ConsentUnready
         result={shown}
-        title="Allow access"
         retry={() => self.send({ _tag: 'Retried' })}
-      >
-        <ConsentPlaceholder />
-      </Unready>
+      />
     );
   const data = shown.value;
   const { brand, request } = data;
