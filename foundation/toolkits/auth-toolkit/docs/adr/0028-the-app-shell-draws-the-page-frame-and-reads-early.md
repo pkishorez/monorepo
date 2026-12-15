@@ -5,6 +5,8 @@ Date: 2026-12-15
 ## Status
 
 Accepted. Builds on [ADR 0027](./0027-the-pages-are-a-static-app-that-reads-the-pages-api.md).
+Replaced by [ADR 0030](./0030-a-page-reads-only-once-its-code-runs.md) in the
+read that starts in the head; the frame and the Brand in the Shell still hold.
 
 ## Context
 

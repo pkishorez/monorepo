@@ -1,6 +1,5 @@
 import { Schema } from 'effect';
 import { Route, Router } from '@kestack/kabuki/routing';
-import { earlyReadScript } from './api/index.ts';
 
 const text = Schema.optionalKey(Schema.String);
 const hidden = { robots: 'noindex' };
@@ -33,8 +32,3 @@ export const routes = Router.define(
 );
 
 export type Routes = typeof routes;
-
-export const EARLY_READ_SCRIPT = earlyReadScript({
-  device: Object.keys(DeviceQuery),
-  error: Object.keys(ErrorQuery),
-});

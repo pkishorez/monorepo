@@ -6,7 +6,7 @@ export { HomeLive, othersOf } from './home.ts';
 export { LoginLive } from './login.ts';
 export { accountsKey, pagesLayer } from './reads.ts';
 export { readyOf, shownOf } from './page.ts';
-export { EARLY_READ_SCRIPT, routes } from './routes.ts';
+export { routes } from './routes.ts';
 export type { Read } from './reads.ts';
 export type { Shown, Trouble } from './page.ts';
 export type { Reloads, Toasts } from './toasts.ts';

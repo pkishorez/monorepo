@@ -1,5 +1,4 @@
 export { Api, ApiError, apiLive } from './api.ts';
-export { earlyReadScript } from './early.ts';
 export { shellBrand } from './shell.ts';
 export {
   ADD_ACCOUNT,

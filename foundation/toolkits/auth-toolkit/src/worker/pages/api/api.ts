@@ -1,9 +1,14 @@
 import { Context, Data, Effect, Layer } from 'effect';
 import { PAGES_API_PATH } from '../../../shared/index.ts';
-import { PAGE_REQUEST, takeEarlyRead } from './early.ts';
 import type { AccountList } from './schemas.ts';
 
 const BASE = '/api/auth';
+
+const PAGE_REQUEST = {
+  credentials: 'same-origin',
+  cache: 'no-store',
+  headers: { accept: 'application/json' },
+} as const satisfies RequestInit;
 
 export class ApiError extends Data.TaggedError('ApiError')<{
   readonly status: number;
@@ -90,14 +95,10 @@ const send = (url: string, signal: AbortSignal, init?: { body: unknown }) =>
       : { ...PAGE_REQUEST, signal },
   );
 
-const request = <A>(
-  url: string,
-  init?: { body: unknown },
-  early?: Promise<Response>,
-) =>
+const request = <A>(url: string, init?: { body: unknown }) =>
   Effect.tryPromise({
     try: async (signal) => {
-      const response = await (early ?? send(url, signal, init));
+      const response = await send(url, signal, init);
       const body = (await response.json().catch(() => null)) as
         | (A & { error?: string; message?: string; code?: string })
         | null;
@@ -133,10 +134,7 @@ const withQuery = (
 
 export const apiLive = Layer.succeed(Api, {
   page: (name, query) =>
-    Effect.suspend(() => {
-      const url = withQuery(`${PAGES_API_PATH}/${name}`, query);
-      return request<unknown>(url, undefined, takeEarlyRead(url));
-    }),
+    request<unknown>(withQuery(`${PAGES_API_PATH}/${name}`, query)),
   accounts: get<AccountList>('/accounts'),
   switchTo: (userId) => post('/accounts/switch', { userId }),
   signOut: (userId) => post('/accounts/sign-out', { userId }),
