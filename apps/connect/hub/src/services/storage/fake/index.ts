@@ -1,13 +1,8 @@
-import {
-  Effect,
-  Layer,
-  Schedule,
-  Schema,
-  Stream,
-  SubscriptionRef,
-} from 'effect';
-import { Fake, FakeWorld } from '@kestack/kabuki/fake';
-import { Store } from '@kestack/std-toolkit/replica';
+import { Effect, Layer, Option, Schema, Stream, SubscriptionRef } from 'effect';
+import { fakeSignIn } from '@kestack/auth-toolkit/fake';
+import { Fake } from '@kestack/kabuki/fake';
+import { Replica } from '@kestack/replica-toolkit';
+import { AccountGroup, accountsOf } from '../../../replica/index.ts';
 import {
   ClearFailed,
   type Kept,
@@ -25,6 +20,7 @@ const StorageFakeState = Schema.Struct({
   persisted: Schema.Boolean,
   asked: Schema.Boolean,
   reloads: Schema.Finite,
+  accounts: Schema.Array(Schema.String),
 });
 type StorageFakeState = typeof StorageFakeState.Type;
 
@@ -36,7 +32,16 @@ const DEVICE = 2 * KB;
 
 const LISTING = 18 * KB;
 
-const lookEvery = (playing: boolean) => (playing ? '10 millis' : '200 millis');
+const LeftBehind = Replica.collection('left-behind', {
+  group: AccountGroup,
+  schema: Schema.Struct({ id: Schema.String }),
+  id: 'id',
+});
+
+const leaving = new WeakMap<
+  SubscriptionRef.SubscriptionRef<StorageFakeState>,
+  (account: string) => Effect.Effect<void, string>
+>();
 
 const persistenceOf = (now: StorageFakeState): Persistence => {
   if (now.browser === 'unsupported') return 'unknown';
@@ -44,13 +49,10 @@ const persistenceOf = (now: StorageFakeState): Persistence => {
   return now.asked ? 'refused' : 'evictable';
 };
 
-const keptOf = (
-  now: StorageFakeState,
-  accounts: ReadonlyArray<string>,
-): Kept => {
+const keptOf = (now: StorageFakeState): Kept => {
   const databases = [
     { name: 'device' as const, account: null, bytes: DEVICE },
-    ...accounts.map((account) => ({
+    ...now.accounts.map((account) => ({
       name: 'listing' as const,
       account,
       bytes: LISTING,
@@ -78,8 +80,26 @@ export const storage = Fake.make({
     persisted: false,
     asked: false,
     reloads: 0,
+    accounts: [],
   },
   controls: {
+    LeaveData: Fake.control(
+      StorageFakeState,
+      Schema.Struct({ email: Schema.String }).annotate({
+        description:
+          "An Account at kestack.test that was once signed in on this browser left its data here, as the Account page keeps it; whether it is still signed in is the accounts fake's to say.",
+      }),
+      ({ email }, state) => {
+        const leave = leaving.get(state);
+        const id = fakeSignIn(email.trim(), '')?.user.id;
+        if (!leave) return Effect.fail('Connect has not opened on this world.');
+        if (!id)
+          return Effect.fail(
+            `Only an email at kestack.test signs in here, not ${email.trim()}.`,
+          );
+        return leave(id);
+      },
+    ),
     SetBrowser: Fake.control(
       StorageFakeState,
       Schema.Struct({ browser: Browser }).annotate({
@@ -107,23 +127,31 @@ export const storage = Fake.make({
     Layer.effect(
       Storage,
       Effect.gen(function* () {
-        const store = yield* Store;
-        const playing = yield* FakeWorld.Playing;
-        const listed = Stream.fromEffectSchedule(
-          store.list.pipe(
-            Effect.map((instances) =>
-              instances
-                .filter(({ replica }) => replica === 'listing')
-                .map(({ key }) => key)
-                .sort(),
+        const leftBehind = yield* Layer.build(LeftBehind.layer);
+        const seen = ({ branches }: { branches: ReadonlyArray<string> }) =>
+          SubscriptionRef.updateSome(state, (now) => {
+            const accounts = accountsOf(branches);
+            return now.accounts.join() === accounts.join()
+              ? Option.none()
+              : Option.some({ ...now, accounts });
+          });
+        yield* Effect.forkScoped(
+          Stream.runForEach(AccountGroup.inspect.effect.stream, seen),
+        );
+        yield* Effect.acquireRelease(
+          Effect.sync(() =>
+            leaving.set(state, (account) =>
+              LeftBehind.effect.upsert({ account }, [{ id: 'left' }]).pipe(
+                Effect.provideContext(leftBehind),
+                Effect.mapError(({ message }) => message),
+              ),
             ),
-            Effect.orElseSucceed(() => []),
           ),
-          Schedule.spaced(lookEvery(playing)),
+          () => Effect.sync(() => leaving.delete(state)),
         );
         return Storage.of({
-          kept: Stream.zipLatest(SubscriptionRef.changes(state), listed).pipe(
-            Stream.map(([now, accounts]) => keptOf(now, accounts)),
+          kept: SubscriptionRef.changes(state).pipe(
+            Stream.map(keptOf),
             Stream.changesWith(sameKept),
           ),
           persist: SubscriptionRef.update(state, (now) => ({

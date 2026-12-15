@@ -87,17 +87,10 @@ const online =
 
 const checking = (device: Seen) => device._tag === 'Checking';
 
-const Stored = Schema.Struct({ stored: Schema.Array(Schema.String) });
-
-const LISTING = 'replica/listing·';
+const Stored = Schema.Struct({ accounts: Schema.Array(Schema.String) });
 
 const dataOf = (world: World) =>
-  Schema.decodeUnknownSync(Stored)(world.databases)
-    .stored.flatMap((name) =>
-      name.startsWith(LISTING) ? [name.slice(LISTING.length)] : [],
-    )
-    .sort()
-    .join();
+  Schema.decodeUnknownSync(Stored)(world.storage).accounts.join();
 
 const keeping =
   (data: ReadonlyArray<Who>, expect: (device: Seen) => boolean) =>
@@ -110,7 +103,7 @@ const keeping =
         .join();
 
 const leaveData = ({ email }: Who) =>
-  Story.control('databases', 'LeaveData', { email });
+  Story.control('storage', 'LeaveData', { email });
 
 const signInAs = ({ email, name }: Who) =>
   Story.control('accounts', 'SignInAs', { email, name });

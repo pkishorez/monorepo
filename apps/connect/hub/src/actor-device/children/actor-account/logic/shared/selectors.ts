@@ -48,69 +48,32 @@ export type Listing =
 
 export const OFFLINE = 'This browser is offline.';
 
-type Result<Row> =
-  | { readonly _tag: 'Pending' }
-  | {
-      readonly _tag: 'Success';
-      readonly value: ReadonlyArray<Row>;
-      readonly stale: boolean;
-      readonly fetching: boolean;
-    }
-  | {
-      readonly _tag: 'Failure';
-      readonly value: ReadonlyArray<Row> | null;
-      readonly error: { readonly message: string };
-    };
-
-const resultOf = <Row>(
-  entry: { readonly value: Result<Row> | null } | undefined,
-): Result<Row> => entry?.value ?? { _tag: 'Pending' };
-
 type Data = NonNullable<Account['data']>;
 
 const onlineOf = (data: Data) => data.online?.value ?? true;
 
-const rowsOf = <Row>(result: Result<Row>): ReadonlyArray<Row> =>
-  result._tag === 'Pending' ? [] : (result.value ?? []);
+const UNSYNCED = { _tag: 'Pending' as const };
 
-const fresh = (result: Result<unknown>) =>
-  result._tag === 'Success' && !result.stale;
+const syncedOf = (data: Data) => data.listing?.value ?? UNSYNCED;
 
 export const listingOf = ({ data = {} }: Account): Listing => {
-  const computers = resultOf(data.computers);
-  const plugins = resultOf(data.plugins);
-  if (computers._tag === 'Pending' || plugins._tag === 'Pending')
+  const result = syncedOf(data);
+  if (result._tag === 'Pending' || data.tab?.value?._tag === 'Pending')
     return { _tag: 'Loading' };
-  const failure =
-    computers._tag === 'Failure'
-      ? computers
-      : plugins._tag === 'Failure'
-        ? plugins
-        : null;
-  const computerRows = rowsOf(computers);
-  const pluginRows = rowsOf(plugins);
-  if (failure !== null && computerRows.length + pluginRows.length === 0)
-    return { _tag: 'Unreachable', reason: failure.error.message };
-  const stale =
-    failure !== null ? failure.error.message : onlineOf(data) ? null : OFFLINE;
+  const failure = result._tag === 'Failure' ? result.error.message : null;
+  if (result.value === null)
+    return failure === null
+      ? { _tag: 'Loading' }
+      : { _tag: 'Unreachable', reason: failure };
+  const stale = onlineOf(data) ? failure : OFFLINE;
   return {
     _tag: 'Listed',
     stale,
-    computers: computerRows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      reported: row.reported,
-      kind: row.kind,
-      online: stale === null && row.online,
-      lastSeen: row.lastSeen,
-      outdated: row.outdated,
-      plugins: row.plugins,
+    computers: result.value.computers.map((computer) => ({
+      ...computer,
+      online: stale === null && computer.online,
     })),
-    plugins: pluginRows.map(({ name, source, kind }) => ({
-      name,
-      source,
-      kind,
-    })),
+    plugins: result.value.plugins,
   };
 };
 
@@ -144,16 +107,15 @@ const Plan = Schema.fromJsonString(
 );
 
 export const phonePlansOf = ({ data = {} }: Account): ReadonlyArray<string> => {
-  const computers = resultOf(data.computers);
-  const plugins = resultOf(data.plugins);
-  if (!onlineOf(data) || !fresh(computers) || !fresh(plugins)) return [];
-  const listed = rowsOf(plugins).map(({ name }) => name);
-  return listed.map((plugin) =>
+  const result = syncedOf(data);
+  if (!onlineOf(data) || result._tag !== 'Success' || result.stale) return [];
+  const { computers, plugins } = result.value;
+  return plugins.map(({ name }) =>
     Schema.encodeSync(Plan)({
-      plugin,
-      keep: rowsOf(computers)
+      plugin: name,
+      keep: computers
         .filter((computer) =>
-          computer.plugins.some((each) => each.plugin === plugin && each.on),
+          computer.plugins.some((each) => each.plugin === name && each.on),
         )
         .map(({ id }) => id)
         .sort(),
@@ -399,8 +361,12 @@ export const pluginTabsOf = ({
 const isFixedTab = (tab: string) =>
   tab === COMPUTERS_TAB || tab === SETTINGS_TAB;
 
-const rememberedOf = ({ data = {} }: Account): string | null =>
-  rowsOf(resultOf(data.tab))[0]?.tab ?? null;
+const rememberedOf = ({ data = {} }: Account): string | null => {
+  const result = data.tab?.value;
+  return result === undefined || result._tag === 'Pending'
+    ? null
+    : (result.value?.tab ?? null);
+};
 
 export const currentTabOf = (account: Account): string => {
   const listing = listingOf(account);
@@ -615,13 +581,13 @@ export const moreAskedOf = (
   };
 };
 
-export const acceptedOf = <
-  Row extends AcceptedSet & { readonly plugin: string },
->(
-  entry: { readonly value: Result<Row> | null } | undefined,
-  plugin: string,
-): AcceptedSet | null =>
-  rowsOf(resultOf(entry)).find((row) => row.plugin === plugin) ?? null;
+export const acceptedAs = (plugin: string, permissions: Permissions) => ({
+  plugin,
+  keys: [...(permissions.keys ?? [])],
+  agents: permissions.agents === true,
+  files: permissions.files === true,
+  network: permissions.network === true,
+});
 
 export const asksForAnything = (permissions: Permissions) =>
   permissionLinesOf(permissions).length > 0;

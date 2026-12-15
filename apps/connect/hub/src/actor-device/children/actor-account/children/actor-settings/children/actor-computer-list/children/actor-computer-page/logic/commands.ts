@@ -2,6 +2,11 @@ import { Effect, type Redacted, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
+  AskedKeys,
+  AskedModels,
+  AskedProviders,
+} from '../../../../../../../../../../replica/index.ts';
+import {
   KeyName,
   ModelChoice,
   Provider,
@@ -10,12 +15,7 @@ import {
   Agents,
   Away,
 } from '../../../../../../../../../../services/agents/contract/index.ts';
-import {
-  AskedKeys,
-  AskedModels,
-  AskedProviders,
-  withTurned,
-} from './shared/index.ts';
+import { withTurned } from './shared/index.ts';
 
 const At = { account: Schema.String, computer: Schema.String };
 

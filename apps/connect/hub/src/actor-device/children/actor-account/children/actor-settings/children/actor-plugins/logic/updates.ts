@@ -1,11 +1,13 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import { Accepted } from '../../../../../../../../replica/index.ts';
 import {
+  acceptedAs,
   targetOf,
   writesChosen,
   writesDismissed,
   writesEnded,
 } from '../../../../../logic/shared/index.ts';
-import { accept, change } from './commands.ts';
+import { change } from './commands.ts';
 import { type PluginsShape, reviewOf } from './shared/index.ts';
 
 export const init: InitOf<typeof PluginsShape> = ({ account }) => ({
@@ -39,11 +41,9 @@ export const updates: UpdatesOf<typeof PluginsShape> = {
       ? { model: { reviewing: null } }
       : {
           model: { reviewing: null },
-          command: accept({
-            account: self.model.account,
-            plugin: review.plugin,
-            permissions: review.permissions,
-          }),
+          command: Accepted.upsert({ account: self.model.account }, [
+            acceptedAs(review.plugin, review.permissions),
+          ]),
         };
   },
   ReviewLeft: () => ({ model: { reviewing: null } }),

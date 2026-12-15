@@ -83,8 +83,8 @@ over (**UpdateDoesNotTake**). `accounts` is auth-toolkit's Sign-in fake
 (**SignInAs**, **Cancel**, **EndSignIn**) with Connect's own controls
 beside it. `network`'s **SetOnline** takes the browser offline. `storage`
 measures what the Hub keeps and stands for the browser's storage.
-`databases`' **LeaveData** leaves an account's Listing behind, as if it had
-signed in here before.
+Its **LeaveData** leaves an account's data behind, as if it had signed in
+here before.
 
 ### Play its Stories
 
@@ -110,4 +110,4 @@ story('Opens Connect already signed in while the sign-in service is slow, with d
 - An opening's steps are controls, run before the Hub starts, so its first
   check already sees them.
 - `keeping` checks the world beside the Device: the accounts whose data is
-  still here, as the `databases` fake shows it.
+  still here, as the `storage` fake shows it.

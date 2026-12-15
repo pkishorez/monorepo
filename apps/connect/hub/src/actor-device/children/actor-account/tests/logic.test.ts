@@ -66,7 +66,7 @@ const listed = (computers: ReadonlyArray<Computer>) => ({
 type Result = Readonly<Record<string, unknown>>;
 
 const success = (
-  value: ReadonlyArray<object>,
+  value: object | null,
   heard: { readonly stale?: boolean; readonly fetching?: boolean } = {},
 ): Result => ({
   _tag: 'Success',
@@ -77,7 +77,7 @@ const success = (
   at: 0,
 });
 
-const failure = (value: ReadonlyArray<object>): Result => ({
+const failure = (value: object | null): Result => ({
   _tag: 'Failure',
   value,
   error: { _tag: 'ReplicaFailure', message: 'Cloud is down.' },
@@ -85,17 +85,19 @@ const failure = (value: ReadonlyArray<object>): Result => ({
   failures: 1,
 });
 
-const rows = (list: ReadonlyArray<object>) =>
-  list.map((each, order) => ({ ...each, order }));
+const kept = (computers: ReadonlyArray<Computer>) => ({
+  computers,
+  plugins: LIST,
+});
 
 const account = (
   computers: ReadonlyArray<Computer>,
   tab: string | null = null,
   visited: ReadonlyArray<string> = [],
   given: {
-    readonly computers?: Result;
-    readonly plugins?: Result;
+    readonly listing?: Result;
     readonly remembered?: string;
+    readonly tab?: Result;
     readonly doors?: ReadonlyArray<string>;
     readonly online?: boolean;
     readonly chats?: ReadonlyArray<{
@@ -115,14 +117,15 @@ const account = (
       chats: given.chats ?? [],
     },
     data: {
-      computers: { value: given.computers ?? success(rows(computers)) },
-      plugins: { value: given.plugins ?? success(rows(LIST)) },
+      listing: { value: given.listing ?? success(kept(computers)) },
       tab: {
-        value: success(
-          given.remembered === undefined
-            ? []
-            : [{ id: 'tab', tab: given.remembered }],
-        ),
+        value:
+          given.tab ??
+          success(
+            given.remembered === undefined
+              ? null
+              : { id: 'tab', tab: given.remembered },
+          ),
       },
       doors: { value: given.doors ?? [] },
       online: { value: given.online ?? true },
@@ -303,23 +306,27 @@ describe('writes', () => {
 describe('listingOf', () => {
   const computers = [computer('mac', [plugin('todos')])];
 
-  it('is loading while either list never synced here', () => {
+  it('is loading while the list never synced here', () => {
     expect(
-      listingOf(account(computers, null, [], { plugins: { _tag: 'Pending' } })),
+      listingOf(account(computers, null, [], { listing: { _tag: 'Pending' } })),
+    ).toEqual({ _tag: 'Loading' });
+  });
+
+  it('is loading until the remembered tab is read, so another never shows first', () => {
+    expect(
+      listingOf(account(computers, null, [], { tab: { _tag: 'Pending' } })),
     ).toEqual({ _tag: 'Loading' });
   });
 
   it('is unreachable when Cloud fails and nothing is kept', () => {
     expect(
-      listingOf(
-        account([], null, [], { computers: failure([]), plugins: failure([]) }),
-      ),
+      listingOf(account([], null, [], { listing: failure(null) })),
     ).toEqual({ _tag: 'Unreachable', reason: 'Cloud is down.' });
   });
 
   it('keeps what it last heard when Cloud fails, every Computer offline', () => {
     const listing = listingOf(
-      account(computers, null, [], { computers: failure(rows(computers)) }),
+      account(computers, null, [], { listing: failure(kept(computers)) }),
     );
     expect(listing).toMatchObject({ _tag: 'Listed', stale: 'Cloud is down.' });
     expect(listing._tag === 'Listed' && listing.computers[0]?.online).toBe(
@@ -331,7 +338,18 @@ describe('listingOf', () => {
     expect(
       listingOf(
         account(computers, null, [], {
-          computers: success(rows(computers), { stale: true }),
+          listing: success(kept(computers), { stale: true }),
+          online: false,
+        }),
+      ),
+    ).toMatchObject({ _tag: 'Listed', stale: OFFLINE });
+  });
+
+  it('says this browser is offline, not how Cloud failed before that', () => {
+    expect(
+      listingOf(
+        account(computers, null, [], {
+          listing: failure(kept(computers)),
           online: false,
         }),
       ),
@@ -342,7 +360,7 @@ describe('listingOf', () => {
     expect(
       listingOf(
         account(computers, null, [], {
-          computers: success(rows(computers), { stale: true, fetching: true }),
+          listing: success(kept(computers), { stale: true, fetching: true }),
         }),
       ),
     ).toMatchObject({ _tag: 'Listed', stale: null });
@@ -366,9 +384,9 @@ describe('phonePlansOf', () => {
 
   it('plans nothing from a list that is not fresh, or while offline', () => {
     expect(
-      plans({ computers: success(rows(computers), { stale: true }) }),
+      plans({ listing: success(kept(computers), { stale: true }) }),
     ).toEqual([]);
-    expect(plans({ computers: failure(rows(computers)) })).toEqual([]);
+    expect(plans({ listing: failure(kept(computers)) })).toEqual([]);
     expect(plans({ online: false })).toEqual([]);
   });
 });

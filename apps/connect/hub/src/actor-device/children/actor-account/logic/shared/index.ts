@@ -1,5 +1,5 @@
 export {
-  acceptedOf,
+  acceptedAs,
   attendedOf,
   attentionKeyOf,
   chatOf,
@@ -39,16 +39,11 @@ export {
   writesEnded,
 } from './selectors.ts';
 export {
-  Accepted,
   AccountShape,
-  Accepting,
   Change,
-  keepAccepted,
   Permissions,
   Computer,
-  LastTab,
-  ListedComputers,
-  ListedPlugins,
+  RememberedTab,
   ComputerPlugin,
   COMPUTERS_TAB,
   People,

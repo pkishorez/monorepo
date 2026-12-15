@@ -9,7 +9,8 @@ import {
   Plugin,
   Write,
 } from '../../../../logic/shared/index.ts';
-import { Listing } from '../../../../../../logic/shared/index.ts';
+import { Replica } from '@kestack/replica-toolkit';
+import { Accepted } from '../../../../../../../replica/index.ts';
 
 export const Release = Schema.Struct({
   name: Schema.String,
@@ -23,7 +24,7 @@ export type Release = typeof Release.Type;
 export const ComputersShape = Actor.define('Computers', {
   description:
     'The Account’s Computers, all together or one picked from the list under the title: online or not, its kind, the apps on it with how each runs, its Status line and a held update, and for the picked one the official apps it can add; add an app to it or remove one from it, stop or start an app, reload one that isn’t working, rename or remove the Computer',
-  requires: [Cloud, Phone, Listing],
+  requires: [Cloud, Phone, ...Replica.requires(Accepted)],
   input: Schema.Struct({ account: Schema.String }),
   props: {
     computers: Schema.Array(Computer),

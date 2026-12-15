@@ -1,15 +1,7 @@
 import { Actor } from '@kestack/kabuki';
 import { Router } from '@kestack/kabuki/routing';
 import { View } from '@kestack/kabuki/react';
-import { Layer } from 'effect';
-import { Replicas } from '@kestack/std-toolkit/replica';
 import { Account, AccountView } from './children/actor-account/index.ts';
-import {
-  AskedKeys,
-  AskedModels,
-  AskedProviders,
-  asking,
-} from './children/actor-account/children/actor-settings/children/actor-computer-list/children/actor-computer-page/index.ts';
 import { HubUpdate } from './children/actor-hub-update/index.ts';
 import {
   checkingWorkers,
@@ -22,7 +14,7 @@ import {
   updates,
   workers,
 } from './logic/index.ts';
-import { DeviceShape, Listing, peopleOf } from './logic/shared/index.ts';
+import { DeviceShape, peopleOf } from './logic/shared/index.ts';
 import { Body } from './view/index.ts';
 
 export const Device = DeviceShape.build({
@@ -30,10 +22,6 @@ export const Device = DeviceShape.build({
   on: updates,
   workers,
   data,
-  provides: {
-    capabilities: [Listing, AskedProviders, AskedModels, AskedKeys],
-    layer: () => Layer.merge(Replicas.layer([Listing]), asking),
-  },
   children: { update: Actor.child(HubUpdate) },
   states: {
     Checking: { workers: checkingWorkers },

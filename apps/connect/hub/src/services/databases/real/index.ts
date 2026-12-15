@@ -1,14 +1,7 @@
 import { Effect, Layer } from 'effect';
 import { deviceAccountsTable } from '@kestack/auth-toolkit/client/device';
 import { IDB } from '@kestack/std-toolkit/db/idb';
-import { IdbStore } from '@kestack/std-toolkit/replica/idb';
 import { Databases } from '../contract/index.ts';
-
-const store = Layer.unwrap(
-  Effect.map(Databases, (databases) =>
-    IdbStore.make({ name: databases.nameOf('replica') }),
-  ),
-);
 
 const signIns = Layer.unwrap(
   Effect.map(
@@ -21,7 +14,7 @@ const signIns = Layer.unwrap(
   ),
 );
 
-const tidy = Layer.effectDiscard(
+const databasesNoLongerKept = Layer.effectDiscard(
   Effect.forkScoped(
     Layer.build(IDB.under(Databases, 'connect', { tidy: true })).pipe(
       Effect.scoped,
@@ -30,6 +23,6 @@ const tidy = Layer.effectDiscard(
   ),
 );
 
-export const databasesLayer = Layer.mergeAll(store, signIns, tidy).pipe(
+export const databasesLayer = Layer.merge(signIns, databasesNoLongerKept).pipe(
   Layer.provideMerge(IDB.under(Databases, 'connect')),
 );

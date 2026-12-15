@@ -1,9 +1,8 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { Store } from '@kestack/std-toolkit/replica';
+import { AccountGroup, RootGroup } from '../../replica/index.ts';
 import { Accounts } from '../../services/accounts/contract/index.ts';
 import { Phone } from '../../services/phone/contract/index.ts';
-import { AccountGroup, Listing, RootGroup } from './shared/index.ts';
 
 const ended =
   (action: 'google' | 'switch') =>
@@ -80,25 +79,10 @@ export const signOutAll = Command.make('signOutAll', {
 });
 
 export const pruned = (keep: ReadonlyArray<string>) =>
-  Effect.gen(function* () {
-    const store = yield* Store;
-    const gone = yield* store
-      .prune([[Listing, keep]])
-      .pipe(
-        Effect.catch((error) =>
-          Effect.as(
-            Effect.logWarning(
-              'Could not delete the listings of the accounts signed out here',
-              error,
-            ),
-            null,
-          ),
-        ),
-      );
-    if (gone === null || gone.length > 0)
-      yield* forgotten(AccountGroup.effect.keep(keep));
-    yield* Effect.flatMap(Phone, (phone) => phone.keepAccounts(keep));
-  });
+  Effect.andThen(
+    forgotten(AccountGroup.effect.keep(keep)),
+    Effect.flatMap(Phone, (phone) => phone.keepAccounts(keep)),
+  );
 
 export const pruneAccounts = Command.make('pruneAccounts', {
   args: Schema.Struct({ keep: Schema.Array(Schema.String) }),

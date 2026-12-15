@@ -1,7 +1,6 @@
 import 'fake-indexeddb/auto';
-import { Effect } from 'effect';
+import { Effect, Layer } from 'effect';
 import { Story } from '@kestack/kabuki/fake';
-import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { describe, expect, it, vi } from 'vitest';
 import { world } from '../../fake.ts';
 import { App as app } from '../../mount.tsx';
@@ -20,7 +19,7 @@ describe('Device stories', () => {
           Effect.flatMap(
             Story.headless(app, world, {
               url: '/',
-              layer: ReplicaMemory.layer(),
+              layer: Layer.empty,
             }),
             (stage) => Story.play(stage, id, { timeout: RETRIED_WITHIN }),
           ),

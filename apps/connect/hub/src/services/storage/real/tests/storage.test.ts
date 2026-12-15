@@ -2,13 +2,16 @@ import 'fake-indexeddb/auto';
 import { Context, Effect, Layer, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { IDB } from '@kestack/std-toolkit/db/idb';
-import { IdbStore } from '@kestack/std-toolkit/replica/idb';
+import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Accepted, LastTab } from '../../../../replica/index.ts';
 import { Databases } from '../../../databases/contract/index.ts';
 import { type Kept, Storage } from '../../contract/index.ts';
 import { storageLayer } from '../index.ts';
 
 const ROOT = 'connect-storage-test';
+
+const APP = 'replica/connect-plugin/account/ada/todos/@1';
 
 const names = async () =>
   (await indexedDB.databases())
@@ -52,31 +55,36 @@ beforeEach(async () => {
     });
   await make(`${ROOT}:device`, [{ id: 'ada', name: 'Ada' }]);
   await make(`${ROOT}:doors`, [{ plugin: 'todos' }]);
-  await make(`${ROOT}:replica/listing·ada`, [{ title: 'Ada-MacBook' }]);
-  await make(`${ROOT}:replica/listing·bob`, [{ title: 'NAS' }, { t: 'Pi' }]);
-  await make('connect-plugin:account:ada:replica/connect', [{ x: 1 }]);
+  await make(APP, [{ x: 1 }]);
+  await Effect.gen(function* () {
+    for (const account of ['ada', 'bob'])
+      yield* LastTab.effect.upsert({ account }, [{ id: 'tab', tab: 'todos' }]);
+    yield* Accepted.effect.upsert({ account: 'ada' }, [
+      { plugin: 'todos', keys: [], agents: true, files: false, network: false },
+    ]);
+  }).pipe(
+    Effect.provide(
+      Layer.merge(LastTab.layer, Accepted.layer).pipe(
+        Layer.provide(ReplicaIdb.layer({ prefix: ROOT })),
+      ),
+    ),
+    Effect.runPromise,
+  );
 });
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis.navigator, 'storage');
 });
 
-const storageOn = Effect.gen(function* () {
-  const databases = IDB.under(Databases, ROOT, { tidy: false });
-  const store = Layer.unwrap(
-    Effect.map(Databases, (level) =>
-      IdbStore.make({ name: level.nameOf('replica') }),
+const storageOn = Effect.map(
+  Layer.build(
+    storageLayer.pipe(
+      Layer.provide(IDB.under(Databases, ROOT)),
+      Layer.provide(ReplicaIdb.layer({ prefix: ROOT })),
     ),
-  );
-  return Context.get(
-    yield* Layer.build(
-      storageLayer.pipe(
-        Layer.provide(store.pipe(Layer.provideMerge(databases))),
-      ),
-    ),
-    Storage,
-  );
-});
+  ),
+  (built) => Context.get(built, Storage),
+);
 
 const first = (storage: Storage['Service']) =>
   storage.kept.pipe(
@@ -89,7 +97,7 @@ const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
 describe('what the Hub keeps on this device', () => {
-  it('measures its own databases and each account’s Listing, and nothing of an app’s', async () => {
+  it('measures its own databases and each account’s as one, and nothing of an app’s', async () => {
     browser(true);
     const kept = await run(Effect.flatMap(storageOn, first));
     expect(kept.estimate).toBe(5_000_000);
@@ -127,12 +135,8 @@ describe('what the Hub keeps on this device', () => {
     expect(kept.persistence).toBe('unknown');
   });
 
-  it('clears every Listing, and keeps who is signed in, the doors it owes, and every app’s copy', async () => {
+  it('clears what every account kept, and keeps who is signed in, the doors it owes, and every app’s copy', async () => {
     await run(Effect.flatMap(storageOn, (storage) => storage.clear));
-    expect(await names()).toEqual([
-      'connect-plugin:account:ada:replica/connect',
-      `${ROOT}:device`,
-      `${ROOT}:doors`,
-    ]);
+    expect(await names()).toEqual([`${ROOT}:device`, `${ROOT}:doors`, APP]);
   });
 });

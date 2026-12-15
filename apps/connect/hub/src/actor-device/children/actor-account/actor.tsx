@@ -3,6 +3,7 @@ import { View } from '@kestack/kabuki/react';
 import { Computers, ComputersView } from './children/actor-computers/index.ts';
 import { PluginTab, PluginTabView } from './children/actor-plugin-tab/index.ts';
 import { Settings, SettingsView } from './children/actor-settings/index.ts';
+import { AccountListing } from '../../../replica/index.ts';
 import {
   AccountShape,
   computersPropsOf,
@@ -10,9 +11,7 @@ import {
   data,
   init,
   isListed,
-  LastTab,
-  ListedComputers,
-  ListedPlugins,
+  RememberedTab,
   settingsPropsOf,
   tabInputOf,
   tabKeysOf,
@@ -27,9 +26,8 @@ export const Account = AccountShape.build({
   on: updates,
   workers,
   data: {
-    computers: ListedComputers.follow(({ model }) => ({ account: model.id })),
-    plugins: ListedPlugins.follow(({ model }) => ({ account: model.id })),
-    tab: LastTab.follow(({ model }) => ({ account: model.id })),
+    listing: AccountListing.read(({ model }) => ({ account: model.id })),
+    tab: RememberedTab.read(({ model }) => ({ account: model.id })),
     ...data,
   },
   children: {

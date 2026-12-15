@@ -3,8 +3,6 @@ import { Effect, Layer } from 'effect';
 import { connect, KabukiDevtools } from '@kestack/devtools-kabuki/app';
 import type { KabukiDevtoolsProps } from '@kestack/devtools-kabuki/app';
 import { Start } from '@kestack/kabuki/start';
-import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
-import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { document } from '@kestack/web-platform/app/document';
 import { Frame, Theme } from './actor-device/index.ts';
 import { App } from './mount.tsx';
@@ -17,14 +15,9 @@ const fakeWorld =
     ? () => import('./fake.ts').then((fake) => fake.world)
     : undefined;
 
-const layer = Layer.merge(
-  fakeWorld
-    ? Layer.unwrap(
-        Effect.map(Effect.promise(fakeWorld), (world) => world.layer),
-      )
-    : real,
-  fakeWorld ? ReplicaMemory.layer() : ReplicaIdb.layer({ prefix: 'connect' }),
-);
+const layer = fakeWorld
+  ? Layer.unwrap(Effect.map(Effect.promise(fakeWorld), (world) => world.layer))
+  : real;
 
 function Devtools({ children }: { readonly children: ReactNode }) {
   const world: KabukiDevtoolsProps['world'] = fakeWorld;

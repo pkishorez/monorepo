@@ -9,7 +9,7 @@ What the Hub's screens call a Plugin, for the User. Code, the CLI and these docs
 _Avoid_: Plugin (on screen), extension
 
 **Listing**:
-What the Hub keeps of one account in this browser, a Replica under `connect:replica`: its Computers, each with the apps on it and the Version each runs, its Plugin list with where each Plugin is from, and the tab it last left open. It is fetched only for the Active Account while it is verified and the browser is online; otherwise the Hub shows the last one kept, under the stale banner. The Device deletes an account's Listing once that account is no longer signed in here.
+One account's Computers, each with the apps on it and the Version each runs, and its Plugin list with where each Plugin is from: one Single of `@kestack/replica-toolkit`, kept in this browser. It is fetched only for the Active Account while it is verified and the browser is online; otherwise the Hub shows the last one kept, under the stale banner. The Device deletes it, with everything else kept under the account, such as its last tab, once that account is no longer signed in here.
 _Avoid_: cache, snapshot
 
 **App frame**:
@@ -28,5 +28,5 @@ a Computer takes one. At most three Plugin frames stay mounted.
 _Avoid_: cached page, offline copy
 
 **Kept on this device**:
-What the Hub keeps in this browser, measured for Settings' Device tab: `connect:device` (who is signed in, and the last) and each account's Listing, beside the browser's estimate and whether it keeps them for good. Clearing it deletes every Listing and reloads; `connect:device` stays. Each app's own data is cleared from its own About.
+What the Hub keeps in this browser, measured for Settings' Device tab: `connect:device` (who is signed in, and the last) and, as one figure each, what is kept under an account in `replica/connect/…` (its Listing, its last tab, the permissions it accepted, and what its Computers last answered about agents), beside the browser's estimate and whether it keeps them for good. Clearing it deletes all of that for every account and reloads; `connect:device` stays. Each app's own data is cleared from its own About.
 _Avoid_: cache size, quota

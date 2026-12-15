@@ -1,6 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
-  acceptedOf,
   asksForAnything,
   attemptOf,
   type Change,
@@ -63,6 +62,13 @@ export interface Review {
   readonly more: Permissions;
 }
 
+const acceptedOf = ({ data }: Self, plugin: string) => {
+  const result = data?.accepted?.value;
+  return result == null || result._tag === 'Pending'
+    ? null
+    : (result.value?.find((row) => row.plugin === plugin) ?? null);
+};
+
 const offeredOf = ({ data }: Self, plugin: string): Permissions | null =>
   (data?.offered?.value ?? []).find(({ name }) => name === plugin)
     ?.permissions ?? null;
@@ -70,7 +76,7 @@ const offeredOf = ({ data }: Self, plugin: string): Permissions | null =>
 const moreOf = (self: Self, plugin: string): Permissions | null => {
   const offered = offeredOf(self, plugin);
   if (offered === null) return null;
-  return moreAskedOf(offered, acceptedOf(self.data?.accepted, plugin));
+  return moreAskedOf(offered, acceptedOf(self, plugin));
 };
 
 const failedOf = (write: ReturnType<typeof failureOf>): Failed | null =>
@@ -119,7 +125,7 @@ export const pluginRowsOf = (self: Self): ReadonlyArray<PluginRow> => {
       asksMore:
         more !== null &&
         asksForAnything(more) &&
-        acceptedOf(self.data?.accepted, plugin.name) !== null,
+        acceptedOf(self, plugin.name) !== null,
     };
   });
 };

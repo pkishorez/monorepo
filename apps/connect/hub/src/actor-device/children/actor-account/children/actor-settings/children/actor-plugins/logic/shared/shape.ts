@@ -1,9 +1,9 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Cloud } from '../../../../../../../../../services/cloud/contract/index.ts';
-import { Listing } from '../../../../../../../../logic/shared/index.ts';
+import { Replica } from '@kestack/replica-toolkit';
+import { Accepted } from '../../../../../../../../../replica/index.ts';
 import {
-  Accepted,
   Change,
   Computer,
   Permissions,
@@ -17,10 +17,19 @@ export const Offered = Schema.Struct({
 });
 export type Offered = typeof Offered.Type;
 
+export const AcceptedApps = Replica.query('Plugins.AcceptedApps', {
+  requires: { accepted: Accepted },
+  args: Schema.Struct({ account: Schema.String }),
+  query:
+    ({ account }, { accepted }) =>
+    (q) =>
+      q.from({ app: accepted.at({ account }) }),
+});
+
 export const PluginsShape = Actor.define('Plugins', {
   description:
     'The Account’s apps, each an official one added from Computers or a folder of the User’s own added with `ke-connect add`, turned on or off on every Computer, with what each may use; review what an update asks to use beyond that; remove one',
-  requires: [Cloud, Listing],
+  requires: [Cloud, ...Replica.requires(Accepted)],
   input: Schema.Struct({ account: Schema.String }),
   props: {
     computers: Schema.Array(Computer),
@@ -33,7 +42,7 @@ export const PluginsShape = Actor.define('Plugins', {
   },
   data: {
     offered: { schema: Schema.Array(Offered), initial: [] },
-    accepted: Accepted.result,
+    accepted: AcceptedApps.data,
   },
   message: {
     ChangeChosen: Schema.Struct({ change: Change }).annotate({

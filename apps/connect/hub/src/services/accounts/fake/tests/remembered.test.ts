@@ -4,12 +4,15 @@ import type { AccountsState } from '@kestack/auth-toolkit/client';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { expect, it } from 'vitest';
 import { Accounts } from '../../contract/index.ts';
-import { databases } from '../../../databases/fake/index.ts';
+import { databasesLayer } from '../../../databases/fake/index.ts';
 import { accounts } from '../index.ts';
 
 type World = ReturnType<typeof worldOf>;
 
-const worldOf = () => FakeWorld.make([databases, accounts]);
+const worldOf = () => {
+  const world = FakeWorld.make([accounts]);
+  return { ...world, layer: Layer.provide(world.layer, databasesLayer) };
+};
 
 const reload = <A, E>(
   playing: boolean,

@@ -1,4 +1,5 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import { Accepted } from '../../../../../../replica/index.ts';
 import {
   targetOf,
   writesChosen,
@@ -6,8 +7,8 @@ import {
   writesEnded,
 } from '../../../logic/shared/index.ts';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { asksForAnything } from '../../../logic/shared/index.ts';
-import { accept, change } from './commands.ts';
+import { acceptedAs, asksForAnything } from '../../../logic/shared/index.ts';
+import { change } from './commands.ts';
 import type { ComputersShape } from './shared/index.ts';
 
 type Model = InstanceOf<typeof ComputersShape>['model'];
@@ -89,11 +90,9 @@ export const updates: UpdatesOf<typeof ComputersShape> = {
         ...(release === undefined
           ? []
           : [
-              accept({
-                account: model.account,
-                plugin,
-                permissions: release.permissions,
-              }),
+              Accepted.upsert({ account: model.account }, [
+                acceptedAs(plugin, release.permissions),
+              ]),
             ]),
       ],
     };

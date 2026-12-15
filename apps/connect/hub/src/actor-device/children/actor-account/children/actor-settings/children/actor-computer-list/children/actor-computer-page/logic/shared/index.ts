@@ -13,15 +13,7 @@ export {
   withoutModel,
   withTurned,
 } from './selectors.ts';
-export {
-  AskedKeys,
-  AskedModels,
-  AskedProviders,
-  asking,
-  ComputerPageShape,
-  Slip,
-  Unreached,
-} from './shape.ts';
+export { ComputerPageShape, Slip } from './shape.ts';
 export type {
   AgentHint,
   AgentRow,

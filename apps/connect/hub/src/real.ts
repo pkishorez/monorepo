@@ -1,4 +1,6 @@
 import { Layer } from 'effect';
+import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
+import { replicaLayer } from './replica/index.ts';
 import { accountsLayer } from './services/accounts/real/index.ts';
 import { agentsLayer } from './services/agents/real/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
@@ -15,6 +17,7 @@ import { versionsLayer } from './services/versions/real/index.ts';
 export { PwaReport } from './services/versions/real/index.ts';
 
 export const layer = Layer.mergeAll(
+  replicaLayer,
   versionsLayer,
   storageLayer,
   framesLayer,
@@ -27,4 +30,5 @@ export const layer = Layer.mergeAll(
   Layer.provideMerge(accountsLayer),
   Layer.provideMerge(databasesLayer),
   Layer.provideMerge(placeLayer),
+  Layer.provideMerge(ReplicaIdb.layer({ prefix: 'connect' })),
 );

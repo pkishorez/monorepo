@@ -3,10 +3,8 @@ import {
   AskedKeys,
   AskedModels,
   AskedProviders,
-  ComputerPageShape,
-  init,
-  updates,
-} from './logic/index.ts';
+} from '../../../../../../../../../replica/index.ts';
+import { ComputerPageShape, init, updates } from './logic/index.ts';
 import { Body } from './view/index.ts';
 
 export const ComputerPage = ComputerPageShape.build({

@@ -1,5 +1,6 @@
 import { Effect, Layer, Schedule, Stream, SubscriptionRef } from 'effect';
-import { Store } from '@kestack/std-toolkit/replica';
+import { ReplicaStorage } from '@kestack/replica-toolkit';
+import { accountsOf, RootGroup } from '../../../replica/index.ts';
 import { Databases } from '../../databases/contract/index.ts';
 import {
   ClearFailed,
@@ -11,8 +12,6 @@ import {
 import { bytesOf } from './size.ts';
 
 const MEASURE_EVERY = '15 seconds';
-
-const LISTING = 'listing·';
 
 interface StorageManagerish {
   readonly estimate?: () => Promise<{ readonly usage?: number }>;
@@ -47,34 +46,38 @@ const placeOf = (
   device: string,
 ): Omit<KeptDatabase, 'bytes'> | null => {
   if (name === device) return { name: 'device', account: null };
-  const listing = `${replica}/${LISTING}`;
-  return name.startsWith(listing)
-    ? { name: 'listing', account: name.slice(listing.length) }
-    : null;
+  if (!name.startsWith(replica)) return null;
+  const [account] = accountsOf([name.slice(replica.length)]);
+  return account === undefined ? null : { name: 'listing', account };
 };
 
 export const storageLayer = Layer.effect(
   Storage,
   Effect.gen(function* () {
     const databases = yield* Databases;
-    const store = yield* Store;
+    const replica = yield* ReplicaStorage;
     const asked = yield* SubscriptionRef.make({ refused: false, round: 0 });
     const names = {
-      replica: databases.nameOf('replica'),
+      replica: `replica/${encodeURIComponent(replica.prefix)}/`,
       device: databases.nameOf('device'),
     };
     const measured = Effect.promise(async () => {
       const factory = globalThis.indexedDB;
       if (factory === undefined || typeof factory.databases !== 'function')
         return [];
-      const found: Array<KeptDatabase> = [];
+      const found = new Map<string, KeptDatabase>();
       for (const { name } of await factory.databases().catch(() => [])) {
         if (name === undefined) continue;
         const place = placeOf(name, names.replica, names.device);
-        if (place !== null)
-          found.push({ ...place, bytes: await bytesOf(factory, name) });
+        if (place === null) continue;
+        const key = `${place.name}/${place.account}`;
+        const bytes = await bytesOf(factory, name);
+        found.set(key, {
+          ...place,
+          bytes: bytes + (found.get(key)?.bytes ?? 0),
+        });
       }
-      return found;
+      return [...found.values()];
     });
     const measure = Effect.gen(function* () {
       const kept = yield* persisted;
@@ -103,11 +106,13 @@ export const storageLayer = Layer.effect(
           round: round + 1,
         }));
       }),
-      clear: store.prune([]).pipe(
+      clear: RootGroup.effect.clear().pipe(
+        Effect.provideService(ReplicaStorage, replica),
         Effect.mapError(
           (error) => new ClearFailed({ why: String(error.message) }),
         ),
         Effect.andThen(Effect.sync(() => globalThis.location?.reload())),
+        Effect.uninterruptible,
       ),
     });
   }),

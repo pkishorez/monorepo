@@ -1,42 +1,22 @@
-import { Effect, Schema } from 'effect';
+import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { nextUlid } from '@kestack/std-toolkit/core';
-import { Replica, type Wire } from '@kestack/std-toolkit/replica';
+import { Replica } from '@kestack/replica-toolkit';
 import { Attention } from '@kestack/connect-plugin-contract/shared';
 import { Agents } from '../../../../../services/agents/contract/index.ts';
-import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { Network } from '../../../../../services/network/contract/index.ts';
 import { Pages } from '../../../../../services/pages/contract/index.ts';
 import { Phone } from '../../../../../services/phone/contract/index.ts';
 import { SharedLink } from '@kestack/connect-host-contract';
 import {
-  AcceptedRow,
+  AccountListing,
+  Computer,
   ComputerPlugin,
-  Listing,
-  PluginKind,
+  LastTab,
+  Plugin,
   Runner,
-} from '../../../../logic/shared/index.ts';
+} from '../../../../../replica/index.ts';
 
-export { ComputerPlugin, Runner };
-
-export const Computer = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  reported: Schema.String,
-  kind: Schema.NullOr(Schema.Literals(['mac', 'linux', 'windows'])),
-  online: Schema.Boolean,
-  lastSeen: Schema.Finite,
-  outdated: Schema.Boolean,
-  plugins: Schema.Array(ComputerPlugin),
-});
-export type Computer = typeof Computer.Type;
-
-export const Plugin = Schema.Struct({
-  name: Schema.String,
-  source: Schema.String,
-  kind: PluginKind,
-});
-export type Plugin = typeof Plugin.Type;
+export { Computer, ComputerPlugin, Plugin, Runner };
 
 const PluginAt = { computer: Schema.String, plugin: Schema.String };
 
@@ -100,37 +80,13 @@ export const People = {
   failed: Schema.NullOr(Schema.String),
 };
 
-const Of = Schema.Struct({ account: Schema.String });
-
-export const ListedComputers = Replica.read('Account.Computers', {
-  uses: [Listing],
-  args: Of,
+export const RememberedTab = Replica.query('Account.RememberedTab', {
+  requires: { tabs: LastTab },
+  args: Schema.Struct({ account: Schema.String }),
   query:
-    ({ account }) =>
+    ({ account }, { tabs }) =>
     (q) =>
-      q
-        .from({ computer: Listing.at(account).computers })
-        .orderBy(({ computer }) => computer.order),
-});
-
-export const ListedPlugins = Replica.read('Account.Plugins', {
-  uses: [Listing],
-  args: Of,
-  query:
-    ({ account }) =>
-    (q) =>
-      q
-        .from({ plugin: Listing.at(account).plugins })
-        .orderBy(({ plugin }) => plugin.order),
-});
-
-export const LastTab = Replica.read('Account.Tab', {
-  uses: [Listing],
-  args: Of,
-  query:
-    ({ account }) =>
-    (q) =>
-      q.from({ tab: Listing.at(account).tab }),
+      q.from({ remembered: tabs.at({ account }) }).findOne(),
 });
 
 export const Permissions = Schema.Struct({
@@ -141,60 +97,6 @@ export const Permissions = Schema.Struct({
 });
 export type Permissions = typeof Permissions.Type;
 
-export const Accepted = Replica.read('Account.Accepted', {
-  uses: [Listing],
-  args: Of,
-  query:
-    ({ account }) =>
-    (q) =>
-      q.from({ accepted: Listing.at(account).accepted }),
-});
-
-const encodeAccepted = Schema.encodeEffect(AcceptedRow.entity);
-
-const Accepting = Schema.Struct({
-  account: Schema.String,
-  plugin: Schema.String,
-  permissions: Permissions,
-});
-type Accepting = typeof Accepting.Type;
-
-const accepting = Replica.mutation('Account.keepAccepted', {
-  uses: [Listing],
-  into: ({ account }: Accepting) => [Listing.at(account)],
-  run: ({ plugin, permissions }: Accepting) =>
-    Effect.flatMap(nextUlid, (_u) =>
-      encodeAccepted({
-        value: {
-          plugin,
-          keys: [...(permissions.keys ?? [])],
-          agents: permissions.agents === true,
-          files: permissions.files === true,
-          network: permissions.network === true,
-        },
-        meta: {
-          _e: AcceptedRow.name,
-          _v: AcceptedRow.latestVersion,
-          _u,
-          _d: false,
-        },
-      }),
-    ).pipe(
-      Effect.map((wire) => [wire as Wire]),
-      Effect.orDie,
-    ),
-});
-
-export const keepAccepted = (args: Accepting) =>
-  accepting(args).pipe(
-    Effect.asVoid,
-    Effect.catch((error) =>
-      Effect.logWarning('Could not keep what an app may use', error),
-    ),
-  );
-
-export { Accepting };
-
 export const COMPUTERS_TAB = 'computers';
 
 export const SETTINGS_TAB = 'settings';
@@ -202,7 +104,13 @@ export const SETTINGS_TAB = 'settings';
 export const AccountShape = Actor.define('Account', {
   description:
     'Everything of one Account the Hub shows: its Computers, a tab per app on its list with the app’s own page, and Settings, kept on this browser so they show offline',
-  requires: [Cloud, Listing, Network, Phone, Pages, Agents],
+  requires: [
+    Network,
+    Phone,
+    Pages,
+    Agents,
+    ...Replica.requires(AccountListing, LastTab),
+  ],
   input: Schema.Struct({ id: Schema.String }),
   props: People,
   model: Schema.Struct({
@@ -223,9 +131,8 @@ export const AccountShape = Actor.define('Account', {
     computersAsked: Schema.Finite,
   }),
   data: {
-    computers: ListedComputers.result,
-    plugins: ListedPlugins.result,
-    tab: LastTab.result,
+    listing: AccountListing.data,
+    tab: RememberedTab.data,
     online: { schema: Schema.Boolean, initial: true },
     local: { schema: Schema.Boolean, initial: false },
     shared: { schema: Schema.Array(SharedLink), initial: [] },

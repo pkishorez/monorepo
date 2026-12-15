@@ -1,17 +1,2 @@
 export { peopleOf, switchingOf } from './selectors.ts';
-export {
-  AcceptedRow,
-  AccountGroup,
-  ComputerPlugin,
-  ComputerRow,
-  DeviceShape,
-  Failure,
-  GroupingRow,
-  Listing,
-  PluginKind,
-  PluginRow,
-  RootGroup,
-  Runner,
-  TabRow,
-  Who,
-} from './shape.ts';
+export { DeviceShape, Failure, Who } from './shape.ts';

@@ -67,7 +67,7 @@ bottom `TabBar`, which scrolls sideways when the apps outgrow it; from
 48rem it is a rail at the side. An app's tab shows its glyph, with a red or
 grey dot when it failed or is only on an offline Computer. Each panel stays
 mounted once opened, at its real size, so an app keeps its place. The Hub
-remembers each Account's last tab in its Listing, so it outlives a reload
+remembers each Account's last tab on this device, so it outlives a reload
 and goes when the account signs out.
 
 ## 4. Screens
