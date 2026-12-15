@@ -8,7 +8,7 @@ name: 🚀 deploy:connect
 # A pull request gets its own, at pr<N>-connect.kestack.dev, and main's is at
 # connect.kestack.dev, both signed in through the staging Auth Worker;
 # `pnpm dev:pr` runs a branch's ke-connect against its preview. Production,
-# at connect.kishore.app, ships by hand, and only once the ke-connect it
+# at connect.kishore.app, ships with a release, and only once the ke-connect it
 # expects is on npm as latest, installs and runs.
 
 on:

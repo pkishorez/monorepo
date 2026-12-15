@@ -9,6 +9,7 @@ The Hub, Connect's own app, is rewritten: your Computers, a tab for each app, an
 - Settings turns apps on or off per Computer, switches accounts, picks the theme, and shows and clears what this device keeps.
 - The Hub and every app open offline from what this device keeps. Each account's data is kept apart and deleted once it signs out.
 - The Hub moves to a new build by itself.
+- On staging it shows the command that runs the CLI built with it.
 - On an iPhone an app's saved data no longer goes an hour after the last tap. Connect's phone apps have a new address for this, so sign in once more.
 - In the phone apps it signs in through the system's sheet, buzzes, notifies, downloads with Connect closed, and opens links shared from other apps. The tab bar slides away while an app takes the whole screen, and a field stays above the keyboard.
 - Its data now lives in `@kestack/replica-toolkit`. The last tab and the permissions accepted for each app start again once.

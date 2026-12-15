@@ -190,5 +190,5 @@ pnpm --filter hybrid deploy        # your own stage, at its workers.dev URLs
 `.github/workflows/release.yml` calls `deploy-hybrid.yml` to deploy `staging` from `main`, at
 `https://hybrid.kestack.dev`, and a `pr<N>` stage for each pull request, at
 `https://pr<N>-hybrid.kestack.dev`; `cleanup-hybrid.yml` destroys it once the
-pull request closes. Production, at `https://hybrid.kishore.app`, ships by
-hand: see [docs/ci.md](../../docs/ci.md#staging-and-the-ship-button).
+pull request closes. Production, at `https://hybrid.kishore.app`, ships
+with a release: see [docs/ci.md](../../docs/ci.md#staging-and-production).

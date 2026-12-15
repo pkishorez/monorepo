@@ -5,10 +5,10 @@ pull request, a push to main and a manual run. The release job stays in
 this file so the publishing workflow keeps its identity.
 
 ```text
-Plan ─┬─ Previews on a PR, staging on main, and a PR's production Auth plan
+Plan ─┬─ Previews on a PR, staging and package test builds on main
       ├─ Lint ─────┐
-      └─ Test ─────┴─ Checks ─┬─ Changesets on main
-                              └─ Production, when shipped by hand
+      └─ Test ─────┴─ Checks ─── Packages to npm, or the release PR ─── Production apps
+                                 (on main)                              (on a release)
 ```
 
 Each selected preview can start as soon as planning finishes. Lint and
@@ -16,25 +16,28 @@ tests run alongside previews. A failure blocks merging through the required
 check and leaves the preview available for debugging. A failed preview or
 staging deploy fails `Checks` too. Package releases require passing checks.
 
-## Staging and the ship button
+## Staging and production
 
-A push to main never changes production. It deploys staging, at
-`<app>.kestack.dev`, the domain previews are on as `pr<N>-<app>.kestack.dev`.
-Both sign in through `auth.kestack.dev`, whose accounts and cookies are apart
-from production's. Why is in
-[ADR 0024](adr/0024-main-deploys-staging-and-production-ships-by-hand.md).
+| You merge                                   | What gets it                                       |
+| ------------------------------------------- | -------------------------------------------------- |
+| Your pull request                           | Staging: the changed apps, and package test builds |
+| The release PR, **chore: release packages** | Production: packages to npm, then every app        |
 
-To ship, open **Verify and ship** in Actions, choose **Run workflow** on
-main, target `everything` (or one app) and stage `prod`; or:
+**Staging** is at `<app>.kestack.dev`, the domain previews are on as
+`pr<N>-<app>.kestack.dev`. Both sign in through `auth.kestack.dev`, whose
+accounts and cookies are apart from production's. Every package is on
+pkg.pr.new at main's commit, and Connect's staging shows the command that runs
+its own `ke-connect` from there, as a Computer named `staging`.
 
-```sh
-gh workflow run release.yml --ref main -f target=everything -f stage=prod
-```
+**Production** ships when the release PR merges. Changesets keeps that PR
+open and lists in it everything waiting. A run on main ships when it finds
+changesets removed since the last run that passed, and none left. If a deploy
+fails, choose **Re-run failed jobs** on that run, or fix it and release again.
+Never re-run an older run: it would deploy older code over newer data.
 
-It ships main's newest commit, and refuses one whose own run on main did not
-pass, so nothing ships that staging does not run. Auth then waits for
-approval on the `auth-production` environment; the other apps do not wait
-for it.
+A plan that would replace or delete Auth's or Connect's production database
+or secret fails before it changes anything. Why it works this way is in
+[ADR 0024](adr/0024-main-deploys-staging-and-a-release-ships-production.md).
 
 ## Tests, previews and manual runs
 
@@ -55,11 +58,16 @@ and runs. A pending CLI changeset blocks deployment. Each bundled plug-in's
 build hash must match the newest entry in its own `releases.json`. Previews
 and staging serve the current builds directly without requiring release entries.
 
+A pull request that changes a package must bring a changeset, an empty one
+(`pnpm changeset add --empty`) when there is nothing to tell. GitHub starts
+no run for the release PR, as its own token opens it, so the run on main
+starts one by hand.
+
 For a manual run choose **Verify and ship** and leave **target** at
-`checks` or choose what to deploy. Docs and Hybrid accept `staging`,
-`demo`, `pr<N>` or `prod`, and Connect the same but `demo`. Auth and
-`everything` accept `staging` or `prod`. Any branch may go to staging, until
-main's next push replaces it. Manual runs never publish packages.
+`checks` or choose one app. Docs and Hybrid accept `staging`, `demo` or
+`pr<N>`, Connect `staging` or `pr<N>`, and Auth `staging`. Any branch may go
+to staging, until main's next push replaces it. A manual run never publishes
+packages and never reaches production.
 
 ## Scripts
 

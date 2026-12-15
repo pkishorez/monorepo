@@ -13,13 +13,15 @@ const pr = {
   },
   files: ['apps/docs/src/file.ts'],
   reached: ['/repo/apps/docs'],
+  changesets: ['.changeset/docs.md'],
 };
 
 test('preview plans only affected apps and two test groups', () => {
   assert.deepEqual(plan(pr), {
     needed: true,
     stage: 'pr168',
-    preview: true,
+    packages: true,
+    ship: [],
     shards: [1, 2],
     docs: true,
     hybrid: false,
@@ -51,7 +53,7 @@ test('forks and release PRs run checks without previews or credentials', () => {
     });
     assert.ok(jobs.needed);
     assert.ok(
-      !jobs.preview &&
+      !jobs.packages &&
         !jobs.docs &&
         !jobs.auth &&
         !jobs.connect &&
@@ -61,20 +63,22 @@ test('forks and release PRs run checks without previews or credentials', () => {
 });
 test('metadata-only PRs skip CI work', () => {
   const jobs = plan({ ...pr, files: ['.changeset/a.md'] });
-  assert.ok(!jobs.needed && !jobs.preview && !jobs.docs);
+  assert.ok(!jobs.needed && !jobs.packages && !jobs.docs);
 });
+const main = {
+  event: 'push',
+  payload: {},
+  files: ['pnpm-lock.yaml', '.changeset/docs.md'],
+  reached: [],
+  changesets: ['.changeset/docs.md'],
+};
 test('a push to main runs every check and deploys staging, never production', () => {
-  const push = plan({
-    event: 'push',
-    ref: 'refs/heads/main',
-    payload: {},
-    files: ['pnpm-lock.yaml'],
-    reached: [],
-  });
+  const push = plan(main);
   assert.deepEqual(push, {
     needed: true,
     stage: 'staging',
-    preview: false,
+    packages: true,
+    ship: [],
     shards: [1, 2, 3, 4],
     docs: true,
     hybrid: true,
@@ -82,12 +86,20 @@ test('a push to main runs every check and deploys staging, never production', ()
     auth: true,
   });
 });
+test('merging the release pull request ships every app', () => {
+  const every = ['docs', 'hybrid', 'connect', 'auth'];
+  const release = plan({ ...main, changesets: [] });
+  assert.equal(release.stage, 'staging');
+  assert.equal(release.needed, true);
+  assert.deepEqual(release.ship, every);
+  const later = { ...main, files: ['README.md'], changesets: [] };
+  assert.deepEqual(plan(later).ship, []);
+});
 test('dispatch defaults to checks and limits deployments to the requested target', () => {
-  const manual = (target, stage, ref = 'refs/heads/topic') =>
+  const manual = (target, stage) =>
     plan({
       ...pr,
       event: 'workflow_dispatch',
-      ref,
       payload: { inputs: { target, stage } },
     });
   assert.equal(manual().docs, false);
@@ -97,28 +109,7 @@ test('dispatch defaults to checks and limits deployments to the requested target
   assert.throws(() => manual('docs', 'prod'));
   assert.throws(() => manual('connect', 'demo'));
   assert.throws(() => manual('docs', 'pr1\nprod'));
-  assert.throws(() => manual('everything', 'pr168'));
   assert.equal(manual('auth', 'staging').auth, true);
-});
-test('shipping takes main as its own run checked it', () => {
-  const ship = (target) =>
-    plan({
-      ...pr,
-      event: 'workflow_dispatch',
-      ref: 'refs/heads/main',
-      payload: { inputs: { target, stage: 'prod' } },
-    });
-  const everything = ship('everything');
-  assert.equal(everything.needed, false);
-  assert.equal(everything.stage, 'prod');
-  assert.ok(
-    everything.docs &&
-      everything.hybrid &&
-      everything.connect &&
-      everything.auth,
-  );
-  const docs = ship('docs');
-  assert.ok(docs.docs && !docs.hybrid && !docs.connect && !docs.auth);
 });
 
 test('only a current open preview can deploy, with no production from a PR', () => {

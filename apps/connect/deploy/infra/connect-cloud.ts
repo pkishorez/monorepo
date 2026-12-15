@@ -1,4 +1,4 @@
-import { makeRandom, Stage } from 'alchemy';
+import { makeRandom, RemovalPolicy, Stage } from 'alchemy';
 import * as Cloudflare from '@alchemy.run/cloudflare';
 import * as Output from 'alchemy/Output';
 import { Effect } from 'effect';
@@ -8,13 +8,22 @@ import { cloudTable } from '@kestack/connect-cloud/server';
 import { minCli } from './cli-version.ts';
 import { authWorkerOf, CONNECT, where } from './stage.ts';
 
+const inProduction = Effect.map(Stage, (stage) => stage === 'prod');
+
 export const ConnectCloudDatabase = Cloudflare.D1.Database(
   'ConnectCloudDatabase',
   Effect.gen(function* () {
     const stage = yield* Stage;
     return { name: `connect-cloud-${stage}` };
   }),
-);
+).pipe(RemovalPolicy.protect(inProduction));
+
+const connectCommand = (stage: string, url: string | undefined) =>
+  stage === 'staging'
+    ? {
+        VITE_CONNECT_COMMAND: `npx https://pkg.pr.new/@kestack/connect@${process.env['CONNECT_COMMIT']?.slice(0, 7)} --name staging --cloud ${url}`,
+      }
+    : {};
 
 export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
   Effect.gen(function* () {
@@ -31,11 +40,14 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
       env: {
         VITE_AUTH_URL: at.authUrl,
         ...(at.url() === undefined ? {} : { VITE_CONNECT_URL: at.url()! }),
+        ...connectCommand(at.stage, at.url()),
         AUTH_URL: at.authUrl,
         ...(deployed ? { AUTH: yield* authWorkerOf(at.stage) } : {}),
         MIN_CLI: yield* minCli,
-        DB: ConnectCloudDatabase,
-        LINK_KEY: yield* makeRandom('LinkKey'),
+        DB: database,
+        LINK_KEY: yield* makeRandom('LinkKey').pipe(
+          RemovalPolicy.protect(inProduction),
+        ),
         COMMIT: process.env['CONNECT_COMMIT'] ?? 'local',
         DEPLOYED_AT: new Date().toISOString(),
       },

@@ -4,7 +4,7 @@ set -euo pipefail
 app=$1
 case "$STAGE" in
   prod)
-    [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request ]]
+    [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" == push ]]
     exit ;;
   staging)
     [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]

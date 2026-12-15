@@ -194,8 +194,8 @@ A bug goes into the lowest ring that can show it.
 The rules for every app are in the [root AGENTS.md](../../AGENTS.md#shipping).
 Connect adds:
 
-- **The CLI ships before Cloud.** npm gets a new CLI when the release PR
-  merges, and Cloud ships after it. So a new CLI must work with the Cloud
+- **The CLI ships before Cloud.** A release publishes the CLI to npm, then
+  deploys Cloud. So a new CLI must work with the Cloud
   that is live.
 - **Test with a Computer of its own.** `pnpm dev:pr` runs one with its own
   data folder. Never point a User's own Computer at staging or a preview.

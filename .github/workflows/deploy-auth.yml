@@ -3,9 +3,8 @@ name: 🚀 deploy:auth
 # Auth's two Workers: production at auth.kishore.app, which holds the Alchemy
 # names it was moved with, and staging at auth.kestack.dev, which staging and
 # every preview sign in through, with its own database and secret. A pull
-# request only plans production, to read for a replaced or deleted `authv2`
-# or `AuthSecret`, which would sign every User out. The `auth-production`
-# environment then holds the deploy until its reviewer has read the plan.
+# request only plans production. A plan that would replace or delete `authv2`
+# or `AuthSecret`, which would sign every User out, fails.
 
 on:
   workflow_call:
@@ -72,8 +71,6 @@ jobs:
           pnpm -C apps/auth exec alchemy plan --stage "$STAGE" --no-input | tee plan.txt
           {
             echo "## 🚀 deploy:auth: plan for \`$STAGE\`"
-            echo ''
-            echo 'A replaced or deleted `authv2` or `AuthSecret` signs every User out.'
             echo ''
             echo '```'
             cat plan.txt

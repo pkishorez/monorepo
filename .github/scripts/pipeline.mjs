@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
 import { needsChecks } from './checks-scope.mjs';
 
 const apps = {
@@ -47,35 +47,10 @@ function lastGreen() {
   }
 }
 
-function assertGreenOnMain(sha) {
-  const runs = run(
-    'gh',
-    'run',
-    'list',
-    '--workflow',
-    'release.yml',
-    '--branch',
-    'main',
-    '--event',
-    'push',
-    '--commit',
-    sha,
-    '--status',
-    'success',
-    '--json',
-    'databaseId',
-    '--jq',
-    'length',
-  );
-  if (runs === '0')
-    throw new Error(
-      'Only a commit whose run on main passed ships: ' +
-        sha +
-        ' has none. Wait for it, or fix what failed.',
-    );
-}
+const isChangeset = (file) =>
+  /^\.changeset\/[^/]+\.md$/.test(file) && !file.endsWith('/README.md');
 
-export function plan({ event, ref, payload, files, reached }) {
+export function plan({ event, payload, files, reached, changesets }) {
   const pr = event === 'pull_request';
   const manual = event === 'workflow_dispatch';
   const target = payload.inputs?.target ?? 'checks';
@@ -84,8 +59,9 @@ export function plan({ event, ref, payload, files, reached }) {
     : manual
       ? payload.inputs?.stage
       : 'staging';
-  const ship = manual && target !== 'checks' && stage === 'prod';
-  const needed = pr ? needsChecks(files) : !ship;
+  const released =
+    event === 'push' && changesets.length === 0 && files.some(isChangeset);
+  const needed = !pr || needsChecks(files);
   const eligible =
     !pr ||
     (needed &&
@@ -96,20 +72,18 @@ export function plan({ event, ref, payload, files, reached }) {
     needed,
     stage: manual && target === 'checks' ? '' : stage,
     shards: pr ? [1, 2] : [1, 2, 3, 4],
-    preview: pr && eligible,
+    packages: !manual && eligible,
+    ship: released ? Object.keys(apps) : [],
   };
   if (manual && target !== 'checks') {
     if (
-      !(target === 'everything' || Object.hasOwn(apps, target)) ||
-      !/^(prod|staging|demo|pr[1-9]\d*)$/.test(stage) ||
-      (['everything', 'auth'].includes(target) &&
-        !['prod', 'staging'].includes(stage)) ||
+      !Object.hasOwn(apps, target) ||
+      !/^(staging|demo|pr[1-9]\d*)$/.test(stage) ||
+      (target === 'auth' && stage !== 'staging') ||
       (target === 'connect' && stage === 'demo')
     )
       throw new Error('Choose a valid app and stage.');
   }
-  if (ship && ref !== 'refs/heads/main')
-    throw new Error('Production requires main.');
   const all = files.some((file) =>
     [
       'package.json',
@@ -126,9 +100,7 @@ export function plan({ event, ref, payload, files, reached }) {
       all ||
       files.includes('.github/workflows/deploy-' + name + '.yml') ||
       reached.some((path) => dirs.some((dir) => reaches(path, dir)));
-    result[name] =
-      eligible &&
-      (manual ? target === name || target === 'everything' : changed);
+    result[name] = eligible && (manual ? target === name : changed);
   }
   return result;
 }
@@ -162,13 +134,13 @@ if (import.meta.main) {
     : [];
   const jobs = plan({
     event,
-    ref: env.GITHUB_REF,
     payload,
     files,
     reached,
+    changesets: readdirSync('.changeset')
+      .map((file) => '.changeset/' + file)
+      .filter(isChangeset),
   });
-  if (event === 'workflow_dispatch' && jobs.stage === 'prod')
-    assertGreenOnMain(env.GITHUB_SHA);
   console.log(jobs);
   for (const [name, value] of Object.entries(jobs))
     appendFileSync(

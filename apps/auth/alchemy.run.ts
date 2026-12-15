@@ -41,9 +41,11 @@ const settings = Effect.gen(function* () {
     );
   }
 
-  const db = yield* d1Database('authv2').pipe(RemovalPolicy.retain(!isLocal));
+  const db = yield* d1Database('authv2').pipe(RemovalPolicy.protect(!isLocal));
 
-  const authSecret = yield* makeRandom('AuthSecret');
+  const authSecret = yield* makeRandom('AuthSecret').pipe(
+    RemovalPolicy.protect(!isLocal),
+  );
 
   const domain = `auth.${zone}`;
 

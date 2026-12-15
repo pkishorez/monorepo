@@ -97,8 +97,8 @@ local `alchemy deploy` cannot touch them.
 The `.github/workflows/release.yml` workflow calls `deploy-docs.yml`. Pushes to `main` deploy
 `staging` at `docs.kestack.dev`. Pull requests deploy `pr<N>` previews at
 `pr<N>-docs.kestack.dev` and destroy them when the PR closes. Production, at
-`docs.kishore.app`, ships by hand: see
-[docs/ci.md](../../docs/ci.md#staging-and-the-ship-button).
+`docs.kishore.app`, ships with a release: see
+[docs/ci.md](../../docs/ci.md#staging-and-production).
 
 First-time setup, once per Cloudflare account:
 

@@ -10,10 +10,10 @@ on:
       target:
         description: Run checks only, or what to deploy
         type: choice
-        options: [checks, everything, docs, hybrid, connect, auth]
+        options: [checks, docs, hybrid, connect, auth]
         default: checks
       stage:
-        description: prod ships main. Or staging, pr<N>, or demo for Docs and Hybrid
+        description: staging, pr<N>, or demo for Docs and Hybrid
         type: string
         default: staging
 
@@ -36,7 +36,8 @@ jobs:
       needed: ${{ steps.plan.outputs.needed }}
       shards: ${{ steps.plan.outputs.shards }}
       stage: ${{ steps.plan.outputs.stage }}
-      preview: ${{ steps.plan.outputs.preview }}
+      packages: ${{ steps.plan.outputs.packages }}
+      ship: ${{ steps.plan.outputs.ship }}
       docs: ${{ steps.plan.outputs.docs }}
       hybrid: ${{ steps.plan.outputs.hybrid }}
       auth: ${{ steps.plan.outputs.auth }}
@@ -56,7 +57,7 @@ jobs:
 
   connect-preview:
     needs: scope
-    if: needs.scope.outputs.connect == 'true' && needs.scope.outputs.stage != 'prod'
+    if: needs.scope.outputs.connect == 'true'
     permissions:
       contents: write
       pull-requests: write
@@ -70,7 +71,7 @@ jobs:
 
   docs-preview:
     needs: scope
-    if: needs.scope.outputs.docs == 'true' && needs.scope.outputs.stage != 'prod'
+    if: needs.scope.outputs.docs == 'true'
     permissions:
       contents: read
       pull-requests: write
@@ -86,7 +87,7 @@ jobs:
 
   hybrid-preview:
     needs: scope
-    if: needs.scope.outputs.hybrid == 'true' && needs.scope.outputs.stage != 'prod'
+    if: needs.scope.outputs.hybrid == 'true'
     permissions:
       contents: read
       pull-requests: write
@@ -127,7 +128,7 @@ jobs:
 
   preview-packages:
     needs: scope
-    if: needs.scope.outputs.preview == 'true'
+    if: needs.scope.outputs.packages == 'true'
     permissions:
       contents: read
       pull-requests: read
@@ -142,11 +143,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: ./.github/actions/setup
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # What has no changeset is never in the release pull request, so it
+      # would stay on staging.
+      - name: A changed package has a changeset
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: pnpm changeset status --since="$BASE"
 
       - name: Build
         run: pnpm build
@@ -224,6 +235,7 @@ jobs:
       - docs-preview
       - hybrid-preview
       - auth-staging
+      - auth-plan
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -237,30 +249,30 @@ jobs:
           echo "scope: $SCOPE, needed: $NEEDED, lint: $LINT, test: $TEST"
           case "$SCOPE/$NEEDED/$LINT/$TEST" in
             success/true/success/success) ;;
-            success/false/skipped/skipped) echo "Nothing to check: only changesets changed, or main ships as its own run checked it." ;;
+            success/false/skipped/skipped) echo "Only changesets and changelogs changed." ;;
             *) echo "::error::Lint or a test shard did not pass." >&2; exit 1 ;;
           esac
 
-      # A deploy is skipped when its app is not affected, on a fork, and when
-      # production ships.
+      # A deploy is skipped when its app is not affected, and on a fork.
       - name: No preview or staging deploy failed
         env:
           CONNECT: ${{ needs.connect-preview.result }}
           DOCS: ${{ needs.docs-preview.result }}
           HYBRID: ${{ needs.hybrid-preview.result }}
           AUTH: ${{ needs.auth-staging.result }}
+          AUTH_PLAN: ${{ needs.auth-plan.result }}
         run: |
-          echo "connect: $CONNECT, docs: $DOCS, hybrid: $HYBRID, auth: $AUTH"
-          for result in "$CONNECT" "$DOCS" "$HYBRID" "$AUTH"; do
+          echo "connect: $CONNECT, docs: $DOCS, hybrid: $HYBRID, auth: $AUTH, auth plan: $AUTH_PLAN"
+          for result in "$CONNECT" "$DOCS" "$HYBRID" "$AUTH" "$AUTH_PLAN"; do
             case "$result" in
               success|skipped) ;;
               *) echo "::error::A preview or staging deploy did not pass." >&2; exit 1 ;;
             esac
           done
 
-  # Each job below asks for `checks` by its result: without a status function in
-  # its `if`, GitHub also skips a job when a job before `checks` was skipped, as
-  # a deploy of an unchanged app is.
+  # Each job below asks for the one before it by its result: without a status
+  # function in its `if`, GitHub also skips a job when a job before `checks`
+  # was skipped, as a deploy of an unchanged app is.
   release:
     needs: checks
     if: ${{ !cancelled() && needs.checks.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -268,6 +280,7 @@ jobs:
       contents: write
       pull-requests: write
       id-token: write
+      actions: write
     runs-on: ubuntu-latest
 
     steps:
@@ -295,15 +308,23 @@ jobs:
           NPM_CONFIG_REGISTRY: https://registry.npmjs.org
           NPM_CONFIG_PROVENANCE: true
 
+      # GitHub starts no run for a pull request its own token opens, so the
+      # release pull request would wait for `Checks` forever.
+      - name: Check the release pull request
+        if: steps.changesets.outputs.pr-number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release.yml --ref changeset-release/main -f target=checks
+
   docs-production:
-    needs: [scope, checks]
-    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.scope.outputs.docs == 'true' && needs.scope.outputs.stage == 'prod' }}
+    needs: [scope, release]
+    if: ${{ !cancelled() && needs.release.result == 'success' && contains(fromJSON(needs.scope.outputs.ship), 'docs') }}
     permissions:
       contents: read
       pull-requests: write
     uses: ./.github/workflows/deploy-docs.yml
     with:
-      stage: ${{ needs.scope.outputs.stage }}
+      stage: prod
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
@@ -312,21 +333,21 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
   hybrid-production:
-    needs: [scope, checks]
-    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.scope.outputs.hybrid == 'true' && needs.scope.outputs.stage == 'prod' }}
+    needs: [scope, release]
+    if: ${{ !cancelled() && needs.release.result == 'success' && contains(fromJSON(needs.scope.outputs.ship), 'hybrid') }}
     permissions:
       contents: read
       pull-requests: write
     uses: ./.github/workflows/deploy-hybrid.yml
     with:
-      stage: ${{ needs.scope.outputs.stage }}
+      stage: prod
     secrets:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
   auth-production:
-    needs: [scope, checks]
-    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.scope.outputs.auth == 'true' && needs.scope.outputs.stage == 'prod' }}
+    needs: [scope, release]
+    if: ${{ !cancelled() && needs.release.result == 'success' && contains(fromJSON(needs.scope.outputs.ship), 'auth') }}
     permissions:
       contents: read
     uses: ./.github/workflows/deploy-auth.yml
@@ -339,15 +360,15 @@ jobs:
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
 
   connect-production:
-    needs: [scope, checks]
-    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.scope.outputs.connect == 'true' && needs.scope.outputs.stage == 'prod' }}
+    needs: [scope, release]
+    if: ${{ !cancelled() && needs.release.result == 'success' && contains(fromJSON(needs.scope.outputs.ship), 'connect') }}
     permissions:
       contents: write
       pull-requests: write
       issues: write
     uses: ./.github/workflows/deploy-connect.yml
     with:
-      stage: ${{ needs.scope.outputs.stage }}
+      stage: prod
     secrets:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

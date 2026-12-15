@@ -61,12 +61,11 @@ pnpm -F auth-worker dev
 ### Deploy staging and production
 
 Only CI deploys them, through `.github/workflows/release.yml` and
-`deploy-auth.yml`. A push to `main` deploys staging. Production ships by hand
-([docs/ci.md](../../docs/ci.md#staging-and-the-ship-button)), and a pull
+`deploy-auth.yml`. A push to `main` deploys staging. Production ships with a release
+([docs/ci.md](../../docs/ci.md#staging-and-production)), and a pull
 request that reaches it prints production's plan to its summary.
-The production deploy then waits for approval on the `auth-production`
-environment: read the plan first, as a replaced or deleted `authv2` or
-`AuthSecret` signs every User out.
+A replaced or deleted `authv2` or `AuthSecret` would sign every User out, so
+both are protected: a plan that would do either fails.
 
 The Google client's redirect addresses must hold each Auth Worker's
 `https://<auth>/api/auth/callback/google`.
