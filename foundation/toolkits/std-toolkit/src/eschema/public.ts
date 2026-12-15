@@ -3,6 +3,7 @@ export { EntityESchema } from './entity-eschema/index.js';
 export { ValueESchema } from './value-eschema/index.js';
 export {
   ESchemaError,
+  OnOutdated,
   OutdatedVersion,
   findOutdatedVersion,
 } from './shared/model/index.js';

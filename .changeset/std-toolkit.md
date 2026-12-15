@@ -2,7 +2,7 @@
 '@kestack/std-toolkit': patch
 ---
 
-The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. Every table now keeps its own snapshot inside itself, checked the same way everywhere. A StdTable is now defined, made, then bound.
+Every table now keeps its own snapshot inside itself, checked the same way everywhere. A StdTable is now defined, made, then bound.
 
 **Breaking**
 
@@ -31,17 +31,7 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - Rename types: `MemoryTable`, `SQLiteTable`, `IDBTable` and `DynamoDBTable` are now `MemoryBinding`, `SQLiteBinding`, `IDBBinding` and `DynamoDBBinding`.
 - Use `SQLiteConfig`, which now has `mode`, instead of `SQLiteSetupConfig`, which is gone.
 - The `StdTable` type is now `StdTable<Name, Entities, Primary, Lsis, Gsis>`.
-- `@kestack/std-toolkit/replica`: `Query`, `Action`, `Replica.build` and the `Replicas` actor are gone. `Replica` is now `{ make, read, mutation }`, and `Replicas` is only `{ layer }`.
-  - Declare a Replica with `Replica.make`.
-  - Read it with `Replica.read`. Its `ReadData` and `ReadFollow` types are exported, so a package can publish an Actor that reads a Replica.
-  - Write with `Replica.mutation`.
-  - Bind Replicas to a Store with `Replicas.layer([…], store?)`.
-- Pass `Replica.make` the Gate, the GC Time and each Collection's `sync`: a Strategy, or one per Window with `by`. The Replica it gives is a Capability of its own, with `at(key)`.
-- `/replica/idb`: use `IdbStore.make({ name })` instead of `Store.idb({ prefix })`. Each Instance is its own database under the new name. The old `replica:*` IndexedDB databases are left behind, and their data is fetched again.
-- `/replica/memory`: use `MemoryStore.make()` instead of `Store.memory()`.
 - `/db/idb`: `IDB.prune({ prefix, keep })` is gone. List every database the app keeps with `IDB.databases` and `IDB.each` instead, and let a group `keep` its ids.
-- Use a `@kestack/kabuki` that has `@kestack/kabuki/query`. `/replica` needs it.
-- Install `@tanstack/db` `^1.0.0-rc.1.6`. `/replica` needs it.
 - Install `effect` `^4.1.5`, and `alchemy` and `@alchemy.run/*` `2.0.0-beta.87`.
 - Run `vitest -u` once. Every StdTable now holds `__snapshot`, `__snapshot_entity` and `__snapshot_version`, so every committed table snapshot file gains them. Table-wide reads and change notices skip them.
 - Do not start entity names with `__`. Those names are reserved.
@@ -63,15 +53,9 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
   - `at(id)` gives a copy. Its `database(name)` opens only what the list names, and its `nameOf(name)` gives that database's full name.
   - `keep(ids)` deletes every other id, with everything under it, and every name the list no longer has.
 - A Capability typed `IDBLevel<typeof Databases.list.groups.account>` hands a lower level only its own copy.
-- A listed name owns every database named under it with `/`. A Replica Store placed at a level with `IdbStore.make({ name: level.nameOf('replica') })` is kept with its id and deleted with it, by `keep` and by `tidy`.
+- A listed name owns every database named under it with `/`. They are kept with its id and deleted with it, by `keep` and by `tidy`.
 - A name, group or id that is empty or contains `:` or `/` throws. A group cannot be named `database` or `nameOf`.
 - A delete that another tab holds open fails at once instead of waiting.
-- `Replica.read` is a named live query. An Actor reads it through its `data` as a `QueryResult`.
-- `Replica.mutation` is an optimistic action run as an Effect. It keeps the Backend's answer with `put`.
-- Replica Windows load from IndexedDB on demand.
-- Every tab hears writes through the StdTable's Broadcaster.
-- One Web Lock per scope decides which tab fetches.
-- `wholeList({ schema, read })`, from `/replica`, is a Strategy for a Backend that answers with the whole list each time. It writes the rows that changed, writes rows gone from the list as deleted, and writes nothing for an equal list.
 - A keyed entity's `put` and `tx.put` store an Entity from another system as it is, keeping its `_u` and `_d`. The newer `_u` wins and an older one is skipped. A version newer than the code knows fails with `NewerVersion`.
 - `StdTableService` is exported from `/db` as a value. `StdTableService(table.meta.logicalName)` is a StdTable's Context key: what its operations need and what its `bind` gives. An Actor or Layer can require one table by its name.
 - `StdTable.storedSnapshot(table)` and every table's read-only `meta.storedSnapshot` give the snapshot and mode a table keeps, or `null` before any setup.
@@ -84,7 +68,6 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - `@kestack/std-toolkit/db/sqlite/opfs/testing` gives `testOrigin()`: pages of one origin sharing a pool, in Node, for tests.
 - Install the new optional peer `@sqlite.org/sqlite-wasm` `^3.54.1-build1` to use `/db/sqlite/opfs`. It uses SQLite's `opfs-sahpool` file system, which needs no COOP or COEP headers.
 - `SQLite.bind(table, { …, setup: 'onFirstUse' })` makes the layer run the table's setup once, before its first read or write, and again after a failed setup. The default, `separately`, is as before.
-- `@kestack/std-toolkit/replica/sqlite` gives `SqliteStore.make({ pool, name? })`: the Replica Store in a pool of SQLite files, one file per Instance named `<name>/<replica>·<key>`, shared by tabs as the IndexedDB Store is. On iOS, a cross-origin frame's IndexedDB is wiped at every app launch, while OPFS stays.
 
 **Patch**
 
@@ -92,7 +75,6 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - `D1.table` sends its setup queries one at a time. A new local table now sets up under `alchemy dev` instead of failing with `SQLITE_BUSY`.
 - Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo. Nothing changes for code that does not ask for it.
 - READMEs link to the proofs their examples come from, instead of story files that no longer exist.
-- `/replica` exports the `CollectionNeeds` and `ReplicaId` types, so a package that exports a Replica can be built with declarations.
 - `IDB.databases`, `IDB.each` and `IDB.under` are now built on one tree of databases, shared with `OpfsSQLite`. They work as before.
 - `/db/sqlite/opfs` names a file as its user named it, though SQLite's OPFS pool keeps its path as a URI, so a name such as `replica/todos·mac` is listed and removed as itself.
 - An OPFS pool's page that leaves the screen finishes what it was asked, stops its worker and lets the lead go, and queues again once back, so a page a browser froze in the background never holds the pool from the one on screen. `PoolGlobals` gains `shown`.

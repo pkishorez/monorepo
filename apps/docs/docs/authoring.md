@@ -34,7 +34,9 @@ ke stack                    the home page: one line, then a chapter per package
   routing, start, each using only the ones before it), and Demos.
   std-toolkit's are Get started and its five Parts: Evolving schema,
   Entities, StdTable, Adapters, Sync. A Part's section carries
-  its import path, which its pages show above their title.
+  its import path, which its pages show above their title. Sync's is
+  `@kestack/replica-toolkit`, the package that keeps std-toolkit's entities on
+  a device.
 - **Group.** The pages of a section read together, under a small title of
   their own or none: at most three, so the reader holds one group at a time.
 - **Page.** One URL, `/<package>/<slug>`. A slug is unique in its package, so

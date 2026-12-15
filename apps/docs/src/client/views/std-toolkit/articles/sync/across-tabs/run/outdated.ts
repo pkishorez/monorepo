@@ -42,7 +42,7 @@ export const program = Effect.gen(function* () {
     },
   );
 
-  // Not bad data: this tab is out of date. The Replica leaves the task
-  // out, runs your OnOutdated, and waits for a reload.
+  // Not bad data: this tab is out of date. The Replica keeps the rows it
+  // has, and tries again until a reload brings the new code.
   return outdated ? 'outdated: reload to read it' : 'bad data';
 });

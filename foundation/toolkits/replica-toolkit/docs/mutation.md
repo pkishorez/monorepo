@@ -36,15 +36,21 @@ Then three steps run, each with its own failure path:
    If it succeeds, the record is removed from the ledger at once: the
    backend has the change, so it is never retryable from here on.
 3. **Local reconciliation.** `commit(result, args, handles)` collects
-   `upsert`, `remove` and `refresh` calls, then runs them in order, still
+   `insert`, `upsert`, `remove` and `refresh` calls, then runs them in order, still
    inside the held transaction. Each confirmed row is written to storage
    and pushed to the views before the optimistic layer drops, so no frame
-   shows the old value. Without `commit`, every source `optimistic` wrote
+   shows the old value. The handle made in step 1 is used again, so an
+   answer knows when its write began: without a `version`, it is left out
+   for a row that changed since (see [Versions](tables.md#versions)).
+   Without `commit`, every source `optimistic` wrote
    to is refreshed (`writes.at(source).refreshed`): the partitions that are syncing
    ask their tab to fetch again, and the attempt waits until each of them
    saved its result (or failed, paused or stopped; at most 30s). The
    optimistic layer is held until then, so an inserted row does not vanish
    and come back. A source no syncing partition reads is not waited for.
+   If that refresh fails, the optimistic layer still drops and the saved
+   rows show as before the change, so a mutation whose answer says what
+   changed should `commit` it.
 
 Anything that goes wrong in step 3, a thrown `commit`, a failed write or a
 defect such as a row its Schema cannot encode, falls back to refreshing the
@@ -62,10 +68,10 @@ is already gone, as in step 2.
 
 ### Handles
 
-| Required     | In `optimistic`                                                   | In `commit`                                                                              |
-| ------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| a Collection | `.at(keys)`: `insert(row)`, `update(id, d => …)`, `delete(id)`    | `.at(keys)`: `upsert(rows)`, `remove(ids)`, `refresh()`; `.group(sel)`: `refresh()`      |
-| a Single     | `.at(keys & args)`: `insert(value)`, `update(d => …)`, `delete()` | `.at(keys & args)`: `upsert(value)`, `remove()`, `refresh()`; `.group(sel)`: `refresh()` |
+| Required     | In `optimistic`                                                   | In `commit`                                                                                         |
+| ------------ | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| a Collection | `.at(keys)`: `insert(row)`, `update(id, d => …)`, `delete(id)`    | `.at(keys)`: `insert(rows)`, `upsert(rows)`, `remove(ids)`, `refresh()`; `.group(sel)`: `refresh()` |
+| a Single     | `.at(keys & args)`: `insert(value)`, `update(d => …)`, `delete()` | `.at(keys & args)`: `upsert(value)`, `remove()`, `refresh()`; `.group(sel)`: `refresh()`            |
 
 A Single's handle takes no id: its args are its key. `update` and `delete`
 do nothing when the row is not loaded in that view. Optimistic writes go

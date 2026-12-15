@@ -16,7 +16,6 @@ export interface IDBConnection {
   readonly setup: (
     storeName: string,
     indexes: readonly IDBIndexDefinition[],
-    signal?: AbortSignal,
   ) => Effect.Effect<void, unknown>;
   /**
    * Makes version changes until the database needs none of `upgrades`, one
@@ -24,7 +23,6 @@ export interface IDBConnection {
    */
   readonly upgrade: (
     upgrades: readonly IDBUpgrade[],
-    signal?: AbortSignal,
   ) => Effect.Effect<void, unknown>;
 }
 
@@ -142,16 +140,9 @@ const makeConnection = (configuration: IDBDatabaseConfig): IDBConnection => {
     },
   });
 
-  const attempt = (
-    run: (check: () => void) => Promise<void>,
-    ending: AbortSignal | undefined,
-  ) =>
+  const attempt = (run: (check: () => void) => Promise<void>) =>
     Effect.tryPromise({
-      try: (interrupted) =>
-        run(() => {
-          interrupted.throwIfAborted();
-          ending?.throwIfAborted();
-        }),
+      try: (interrupted) => run(() => interrupted.throwIfAborted()),
       catch: (cause) => cause,
     });
 
@@ -159,10 +150,9 @@ const makeConnection = (configuration: IDBDatabaseConfig): IDBConnection => {
     compare: (left, right) => resolveFactory(configuration).cmp(left, right),
     open: getCurrent,
     existing,
-    setup: (storeName, indexes, signal) =>
-      attempt((check) => setup.setup(storeName, indexes, check), signal),
-    upgrade: (upgrades, signal) =>
-      attempt((check) => setup.upgrade(upgrades, check), signal),
+    setup: (storeName, indexes) =>
+      attempt((check) => setup.setup(storeName, indexes, check)),
+    upgrade: (upgrades) => attempt((check) => setup.upgrade(upgrades, check)),
   };
 };
 

@@ -1,4 +1,4 @@
-import { Data } from 'effect';
+import { Context, Data, Effect } from 'effect';
 
 export class ESchemaError extends Data.TaggedError('ESchemaError')<{
   message: string;
@@ -67,3 +67,15 @@ export const findOutdatedVersion = (
   }
   return undefined;
 };
+
+/**
+ * What the app does when it meets a value newer than it knows.
+ *
+ * Nothing, unless the app's Layer gives it something quick, such as asking
+ * for its newest build. Its key keeps the `replica` name it was first
+ * published under, so two installed versions of this package still share it.
+ */
+export const OnOutdated = Context.Reference<Effect.Effect<void>>(
+  '@kestack/std-toolkit/replica/OnOutdated',
+  { defaultValue: () => Effect.void },
+);

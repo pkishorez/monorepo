@@ -188,7 +188,7 @@ _Avoid_: adapter, client (as a kind), capability (for this)
 
 ### Routing
 
-Gone, with the old Router and the query Part: Page, Place, Loader, Paths (now a Route's `paths` in `Start.static`), Render Mode, Status, Data cache, Stale time, Reload, Query, Query cache and Mutation. `QueryResult` is `@kestack/std-toolkit/replica`'s.
+Gone, with the old Router and the query Part: Page, Place, Loader, Paths (now a Route's `paths` in `Start.static`), Render Mode, Status, Data cache, Stale time, Reload, Query, Query cache and Mutation. An answer from outside is `@kestack/replica-toolkit`'s `ReplicaResult`.
 
 **Route**:
 One typed place in the app, with its params and query: what a URL means once it is read, one tagged value per level, its `child` the level under it or `null`. Every URL reads as exactly one Route, a Redirect, or not found, rather than failing. Plain data, JSON-safe once encoded: held by the Router in its Model, and handed down as Props.

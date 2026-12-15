@@ -33,8 +33,8 @@ export type Level<
   readonly database: (name: Names) => Connection;
   /**
    * The full name of one of its databases, for code that names its own
-   * databases under it, as `IdbStore.make({ name: level.nameOf('replica') })`
-   * does: they are that name's family, so `keep` and `tidy` leave them be.
+   * databases under it with a `/`: they are that name's family, so `keep` and
+   * `tidy` leave them be.
    */
   readonly nameOf: (name: Names) => string;
 } & { readonly [Kind in keyof Groups]: Group<Groups[Kind], Connection> };

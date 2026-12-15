@@ -17,7 +17,7 @@ const READ_NEW_TO_OLD: ReadonlyArray<ReadonlyArray<number>> = [
 const CAPTIONS = [
   'Eight changes on the Backend, oldest on the left. Neither strategy has read any yet.',
   'The first page: oldToNew reads the three oldest, newToOld the three newest.',
-  'The next page: oldToNew moves forward, while newToOld fills in older changes behind.',
+  'The next page: oldToNew moves forward, while newToOld, asked for older ones, fills in behind.',
   'Both are caught up. Every change is in the copy, read in a different order.',
   'A ninth change arrives. oldToNew polls past its cursor, newToOld keeps its top fresh.',
 ];

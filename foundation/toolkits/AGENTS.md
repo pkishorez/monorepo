@@ -7,23 +7,22 @@ std-toolkit are the first principles the Web Platform builds on.
 ## What is here
 
 - `std-toolkit/`: describe the app's data once, change its shape safely,
-  keep it in DynamoDB, SQLite, IndexedDB or memory, and keep a copy on each
-  device. Each module has its own `CONTEXT.md` under `src/`.
+  keep it in DynamoDB, SQLite, IndexedDB or memory. Each module has its own
+  `CONTEXT.md` under `src/`.
 - `rpc-toolkit/`: Effect RPC and HttpApi, with Middleware both sides agree
   on and Transports with a fixed protocol.
 - `auth-toolkit/`: the one sign-in service, the Guard both sides of an API
   import, and the Layers a web app or a device signs in with.
 - `replica-toolkit/`: a copy of backend data in the browser for Kabuki
-  apps, on TanStack DB, kept in OPFS, IndexedDB or memory. It replaces
-  std-toolkit's `replica` module. Read its
+  apps, on TanStack DB, kept in OPFS, IndexedDB or memory. Every app keeps
+  its copy through this one, defined behind its `replica/` door. Read its
   [AGENTS.md](replica-toolkit/AGENTS.md).
 - `ai-toolkit/`: coding agent harnesses (Claude Code, Codex, OpenCode and
   more) as Effect Services, each with a fake.
 
 ## Dependencies
 
-- `std-toolkit` uses `kabuki`, only in its `replica` module, as an optional
-  peer.
+- `std-toolkit` uses nothing here.
 - `rpc-toolkit` uses `std-toolkit`.
 - `auth-toolkit` uses `rpc-toolkit`, `std-toolkit`, and `kabuki` and
   `replica-toolkit` for the Auth Worker's pages. `replica-toolkit` never

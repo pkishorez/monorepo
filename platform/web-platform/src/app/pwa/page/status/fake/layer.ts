@@ -1,5 +1,5 @@
 import { Effect, Layer, Stream, SubscriptionRef } from 'effect';
-import { OnOutdated } from '@kestack/std-toolkit/replica';
+import { OnOutdated } from '@kestack/std-toolkit/eschema';
 import type { NewBuildState } from '@kestack/kabuki/pwa/fake';
 
 export const RELOAD_AFTER = 1_500;

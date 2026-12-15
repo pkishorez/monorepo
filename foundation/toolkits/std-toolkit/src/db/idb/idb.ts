@@ -31,13 +31,6 @@ import { ensureIDBStore, reconcileIDBStore } from './shared/database/index.js';
 export interface IDBConfig {
   readonly database: IDBConnection;
   readonly storeName?: string;
-  /**
-   * Ends the binding when it aborts.
-   *
-   * Nothing opens the database, or goes on preparing it, from then on: one
-   * deleted after stays deleted.
-   */
-  readonly signal?: AbortSignal;
   /** Required: whether this store's data must survive every schema change. */
   readonly mode: TableMode;
   /**
@@ -190,24 +183,8 @@ const bind = <Name extends string>(
 ): IDBBinding<Name> => {
   const meta = table.meta;
   const storeName = config.storeName ?? meta.logicalName;
-  const { signal } = config;
-  const shared = config.database;
-  const database: IDBConnection = signal
-    ? {
-        ...shared,
-        open: async () => {
-          signal.throwIfAborted();
-          return shared.open();
-        },
-        existing: async () => {
-          signal.throwIfAborted();
-          return shared.existing();
-        },
-        setup: (name, indexes) => shared.setup(name, indexes, signal),
-        upgrade: (upgrades) => shared.upgrade(upgrades, signal),
-      }
-    : shared;
-  const preparing = prepareStore(table, { ...config, database }, storeName);
+  const { database } = config;
+  const preparing = prepareStore(table, config, storeName);
   let prepared: Promise<void> | undefined;
   const prepare = () =>
     (prepared ??= Effect.runPromise(preparing.pipe(Effect.orDie)).catch(

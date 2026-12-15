@@ -11,7 +11,7 @@ import {
 
 type Step = {
   readonly read: boolean;
-  readonly window?: string;
+  readonly partition?: string;
   readonly rows: number;
   readonly stale?: boolean;
   readonly stored: number;
@@ -24,40 +24,39 @@ const STEPS: ReadonlyArray<Step> = [
     rows: 0,
     stored: 2,
     caption:
-      'The Store holds two tasks of the work board from last time. Nothing reads them, so none is loaded.',
+      'The Storage holds two tasks of the work board from last time. Nothing reads them, so none is loaded.',
   },
   {
     read: true,
-    window: 'from IndexedDB',
+    partition: 'from IndexedDB',
     rows: 2,
     stale: true,
     stored: 2,
     caption:
-      'A Page reads BoardTasks for work. Its where opens that Window, and the two stored tasks show at once, stale.',
+      'A Page reads BoardTasks for work. Its where opens that Partition, and the two stored tasks show at once, stale.',
   },
   {
     read: true,
-    window: 'Web Lock: this tab',
+    partition: 'Web Lock: this tab',
     rows: 3,
     stale: false,
     stored: 3,
     caption:
-      'This tab holds the Window’s Web Lock, so its Strategy fetches. A third task is stored, every tab hears it, and the Read is fresh.',
+      'This tab holds the Partition’s Web Lock, so it fetches. A third task is stored, every tab hears it, and the rows are fresh.',
   },
   {
     read: false,
-    window: 'GC Time: 5s',
+    partition: 'gcTime: 5s',
     rows: 0,
     stored: 3,
     caption:
-      'The Page goes. The Window stays open for its GC Time, in case it is read again.',
+      'The Page goes. The rows stay in memory for the gcTime, in case they are read again.',
   },
   {
     read: false,
     rows: 0,
     stored: 3,
-    caption:
-      'Then its rows leave the Collection. The Store keeps all three tasks.',
+    caption: 'Then they leave memory. The Storage keeps all three tasks.',
   },
 ];
 const CAPTIONS = STEPS.map((each) => each.caption);
@@ -71,7 +70,7 @@ const reveal = (there: boolean) => ({
   'aria-hidden': !there,
 });
 
-export function WindowPicture() {
+export function PartitionPicture() {
   const walk = useWalkthrough(CAPTIONS);
   const { step, round } = walk;
   const now = STEPS[step]!;
@@ -82,14 +81,18 @@ export function WindowPicture() {
       <div className="px-4 py-8 sm:px-8">
         <div className="mx-auto grid max-w-md gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Box name="Replicas.layer" compact />
+            <Box name="tasks" compact />
             <div className="ml-4 space-y-2 border-l border-border pl-3">
-              <Box name="board·ann" compact />
+              <Box name="user: ann" compact />
               <div className="ml-4 border-l border-border pl-3">
-                <motion.div {...reveal(now.window !== undefined)}>
-                  <Box name="Window work" compact flash={flash(1) ?? flash(3)}>
+                <motion.div {...reveal(now.partition !== undefined)}>
+                  <Box
+                    name="boardId: work"
+                    compact
+                    flash={flash(1) ?? flash(3)}
+                  >
                     <Pill className="whitespace-nowrap">
-                      {now.window ?? 'GC Time: 5s'}
+                      {now.partition ?? 'gcTime: 5s'}
                     </Pill>
                   </Box>
                 </motion.div>
@@ -123,7 +126,7 @@ export function WindowPicture() {
           </motion.div>
         </div>
         <div className="relative mx-auto mt-4 flex max-w-md items-center justify-between rounded-lg border border-dashed border-border px-3 py-2 text-[11px]">
-          <span className="font-medium">Store</span>
+          <span className="font-medium">Storage</span>
           <span className="font-mono text-[10px] text-muted-foreground">
             IndexedDB · {now.stored} tasks
           </span>

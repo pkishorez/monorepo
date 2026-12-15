@@ -1,12 +1,15 @@
 # replica-toolkit
 
 A copy of backend data in the browser for Kabuki apps: Groups, Collections,
-Singles, Queries and Mutations on TanStack DB, kept by a Storage Layer. It
-replaces std-toolkit's `replica` module. Its words are in
+Singles, Queries and Mutations on TanStack DB, kept by a Storage Layer. It is
+the only Replica in the repo: [ADR 0005](docs/adr/0005-one-replica.md). Its
+words are in
 [CONTEXT.md](CONTEXT.md); the design every name follows is in
 [usage.md](usage.md); how tables, queries, mutations and storage work is in
 [docs/tables.md](docs/tables.md), [docs/query.md](docs/query.md),
 [docs/mutation.md](docs/mutation.md) and [docs/storage.md](docs/storage.md).
+Where an app puts its definitions is in
+[usage.md](usage.md#where-definitions-live-in-an-app).
 
 ## Where things are
 
@@ -61,8 +64,8 @@ driver runs one suite, `src/storage/tests/suite.ts`.
   are `refresh`, `loadOlder`, `prefetch`, `run`, `retry`, `dismiss`, `keep`
   and `clear`. A new door for Kabuki is never added: the main door already
   speaks it.
-- The local copy is a disposable cache. A shape change wipes a table's copy
-  and syncs again, so no migration code is written here.
+- The local copy is a disposable cache. A changed Schema starts a new,
+  empty copy and syncs again, so no migration code is written here.
 - `.js` import extensions, no `import * as`, values exported before types.
 - `@effect/vitest` does not run in this package yet: tests use plain
   `vitest` and run Effects with `Effect.runPromise`, as in

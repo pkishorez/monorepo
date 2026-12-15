@@ -37,13 +37,13 @@ const STEPS: ReadonlyArray<Step> = [
     store: 2,
     screen: 0,
     moving: { label: 'fetch', from: 0, to: 1 },
-    caption: 'A Strategy fetches what changed, and the Store keeps it.',
+    caption: 'A strategy fetches what changed, and the Storage keeps it.',
   },
   {
     backend: 2,
     store: 2,
     screen: 2,
-    caption: 'The screen’s Read shows what the Store holds.',
+    caption: 'The screen’s Query shows what the Storage holds.',
   },
   {
     backend: 2,
@@ -65,12 +65,12 @@ const STEPS: ReadonlyArray<Step> = [
     store: 3,
     screen: 3,
     moving: { label: 'saved', from: 0, to: 1 },
-    caption: 'The Backend’s answer is kept in the Store, and the mark goes.',
+    caption: 'The Backend’s answer is kept in the Storage, and the mark goes.',
   },
 ];
 const CAPTIONS = STEPS.map((each) => each.caption);
 
-const STOPS = ['Backend', 'Store', 'Screen'] as const;
+const STOPS = ['Backend', 'Storage', 'Screen'] as const;
 
 function StopCard({
   title,

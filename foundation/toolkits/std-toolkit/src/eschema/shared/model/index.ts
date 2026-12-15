@@ -1,6 +1,7 @@
 export { readEncoded, registerEncoded, writeEncoded } from './encoded.js';
 export {
   ESchemaError,
+  OnOutdated,
   OutdatedVersion,
   UnrepresentableFieldError,
   findOutdatedVersion,

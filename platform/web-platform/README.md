@@ -29,7 +29,7 @@ An app's stylesheet imports `@kestack/web-platform/ui/styles.css`, which also po
 - `@tailwindcss/vite`, `@vitejs/plugin-react` (optional): the Tailwind and React plugins `./app/vite` adds.
 - `alchemy` and `@alchemy.run/cloudflare` (optional): the Cloudflare Website and state `./app/alchemy` deploys with.
 - `@kestack/kabuki` (optional): the Start parts `./app/document`'s Document draws, the Start plugin `./app/vite` wraps, the headless PWA `./pwa` gives again, the Actor and View `./ui/blocks/account-switcher` is, and `./pwa/fake`'s Fake, made with its `Fake.make`.
-- `@kestack/std-toolkit` (optional): `OnOutdated`, which `./pwa/fake` serves.
+- `@kestack/std-toolkit` (optional): `OnOutdated`, from its `./eschema`, which `./pwa/fake` serves.
 
 ## Exports
 

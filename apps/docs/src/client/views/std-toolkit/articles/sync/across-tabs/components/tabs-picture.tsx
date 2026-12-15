@@ -26,7 +26,7 @@ const STEPS: ReadonlyArray<Step> = [
   {
     stored: 2,
     caption:
-      'Two tabs share one store in IndexedDB. Tab 1 holds the lock, so only it reads the Backend.',
+      'Two tabs share one Storage in IndexedDB. Tab 1 holds the lock, so only it reads the Backend.',
   },
   {
     two: { title: 'Call home', saving: true },
@@ -38,7 +38,7 @@ const STEPS: ReadonlyArray<Step> = [
     stored: 3,
     broadcast: true,
     caption:
-      'The Backend confirms it. It goes into the shared store, and every tab is told.',
+      'The Backend confirms it. It goes into the shared Storage, and every tab is told.',
   },
   {
     one: CALL,
@@ -161,7 +161,7 @@ export function TabsPicture() {
           </div>
           <div className="mx-auto h-4 w-px bg-border" />
           <div className="relative flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2 text-[11px] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-            <span className="font-medium whitespace-nowrap">Store</span>
+            <span className="font-medium whitespace-nowrap">Storage</span>
             <span className="flex items-center gap-2 font-mono text-[10px] whitespace-nowrap text-muted-foreground">
               <motion.span
                 initial={false}

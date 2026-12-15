@@ -42,6 +42,7 @@ few named folders, the **doors**. A file may import:
 | `children/shared/`                               | Actors that several Actors below place          |
 | `capabilities/*/contract/`                       | a Context.Service the Actor provides            |
 | `services/*/contract/`                           | a Context.Service the app or a feature offers   |
+| `replica/`                                       | an app's or a feature's Collections and Singles |
 | `server/rpc/contract/`, `server/rpc/*/contract/` | what a feature's browser and server agree on    |
 | `server/db/`                                     | a server's table, for its services' `real/`     |
 | `mcp/*/contract/`                                | a server's MCP tools, for that server only      |
@@ -60,6 +61,7 @@ the files its `ignore` names, such as tests, are skipped.
 src/
 ├── actor-app/       the root Actor
 ├── services/        contracts every Actor in the app may use
+├── replica/         the backend data several Actors read, when there is any
 └── kabuki/          one folder per feature, named for it
 ```
 
@@ -121,6 +123,7 @@ monoverse/
 ├── page.tsx           its Route Actor, when the app routes to it: a plain Actor around the root Actor
 ├── actor-monoverse/   its root Actor, in the shape below
 ├── services/          Effect contracts its Actors use, in the shape of capabilities/
+├── replica/           the backend data its Actors read, when there is any
 └── server/            its server half, when it has one
 ```
 
@@ -398,21 +401,26 @@ here; lint does not.
    Ending".
 7. **Reads are cached.** What was shown once shows at once next time, and
    is refreshed behind it:
-   - Rows in a std-toolkit table are read through its Replica, as
-     `Replica.read(…).result` in the Shape's `data` and `.follow(…)` in
-     the build. The Store keeps them on the device (the kit's
-     `SqliteStore` on OPFS, `apps/connect/kit/ui/src/store/tree/tree.ts`),
-     so a Read shows them before any request and its Strategy fetches
-     behind it. See
-     [the Replica README](../../../foundation/toolkits/std-toolkit/src/replica/README.md)
-     and `apps/connect/plugins/todos/src/ui/actor-todos/logic/shared/shape.ts`.
+   - Rows are a Collection (`Replica.collection`,
+     `@kestack/replica-toolkit`), read through a `Replica.query`: its
+     `.data` in the Shape's `data` and `.read(…)` in the build. The
+     Storage keeps them on the device, so a query shows them before any
+     request and the Collection's sync fetches behind it. See
+     [the replica-toolkit usage](../../../foundation/toolkits/replica-toolkit/usage.md),
+     `apps/connect/plugins/todos/src/ui/replica/index.ts` and
+     `apps/connect/plugins/todos/src/ui/actor-todos/logic/shared/shape.ts`.
    - A plain request and answer, with no table, is a Replica Single
-     (`Replica.single`, `@kestack/replica-toolkit`) read through `data`,
+     (`Replica.single`) read through `data`,
      never a fetch per mount or per Worker start. It shows an answer it
      holds and fetches a stale one behind it; give it a `group`, a
      `staleTime`, and `persist: false` when it should not outlive a
      reload. See
      [the replica-toolkit usage](../../../foundation/toolkits/replica-toolkit/usage.md#4-singles--one-value-per-key).
+   - Groups, Collections, Singles, and the queries and mutations several
+     Actors use are defined in `replica/`, at the app's or the feature's
+     root. It may read `services/*/contract`, never React, an Actor or a
+     storage: the entry file picks the storage. A query one Actor reads
+     stays in that Actor's `logic/shared/shape.ts`.
    - What every visitor sees the same until the next deploy is a Route's
      Static Data, made by `static.server.ts` and handed to the Route's
      Actor as Props: see [start.md](../../../foundation/kabuki/docs/start.md).

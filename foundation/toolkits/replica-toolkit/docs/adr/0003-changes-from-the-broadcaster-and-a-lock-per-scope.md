@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by [ADR 0005](0005-one-replica.md), with `@kestack/std-toolkit/replica`, the module it was written for
 ---
 
 # Changes come from the StdTable's Broadcaster, and fetching is one lock per scope

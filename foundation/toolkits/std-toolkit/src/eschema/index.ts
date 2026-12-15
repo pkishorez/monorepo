@@ -1,6 +1,7 @@
 export { EntityESchema } from './entity-eschema/index.js';
 export { ESchema } from './eschema/index.js';
 export {
+  OnOutdated,
   findNestedESchemas,
   findOutdatedVersion,
   inspectESchema,

@@ -26,6 +26,7 @@ See the [top README](../../README.md).
 | `ESchemaError`        | Tagged error raised when a value cannot be read or written.                                        |
 | `OutdatedVersion`     | Tagged error raised when a value carries a version newer than the schema knows.                    |
 | `findOutdatedVersion` | Finds the `OutdatedVersion` inside any failure, such as an Effect Schema error.                    |
+| `OnOutdated`          | What the app does on meeting a value newer than it knows: nothing, unless its Layer says.          |
 | `eschemaOf`           | The ESchema whose `schema` a schema is, or undefined; tells a versioned boundary from a plain one. |
 | `checkAnnotation`     | Names a check the built-in catalogue does not know, so a snapshot can list it.                     |
 | `SnapshotTypeSchema`  | Effect Schema for the snapshot type language that describes a field's stored shape.                |

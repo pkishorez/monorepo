@@ -1,128 +1,140 @@
 import { FlowPicture } from './components/flow-picture.tsx';
-import { WindowPicture } from './components/window-picture.tsx';
+import { PartitionPicture } from './components/partition-picture.tsx';
 import { program } from './run/board.ts';
 
 You've seen the idea by hand: a copy on the device that asks for what changed
 after its cursor. A **Replica** does that work for you, and gives your
 screens the copy as something they can query.
 
-It's made for a [kabuki](/kabuki) app: an Actor reads it through its
+It's a package of its own, `@kestack/replica-toolkit`. It keeps any rows, and
+it takes the entities you already have as they are. It's made for a
+[kabuki](/kabuki) app: an Actor reads it through its
 [`data`](/kabuki/outside-data), the way it reads anything it doesn't own.
 
-<Picture caption="A fetch fills the Store, and the screen's Read shows it. An edit shows at once, goes to the Backend, and the Backend's answer replaces it.">
+<Picture caption="A fetch fills the Storage, and the screen's Query shows it. An edit shows at once, goes to the Backend, and the Backend's answer replaces it.">
   <FlowPicture />
 </Picture>
 
 ## Say what to copy
 
-`Replica.make` names the copy and lists its **Collections**: one for each kind
-of thing, with the same schema your table uses, and a `sync` that says how it
-reads the Backend. It runs nothing yet.
+A **Collection** is the copy of one kind of thing. `stdEntity` gives it your
+table's own schema, and `sync` says how it reads the Backend. It runs nothing
+yet.
 
 ```ts
-import { Schema } from 'effect';
-import { oldToNew, Replica } from '@kestack/std-toolkit/replica';
+import { Effect, Schema } from 'effect';
+import { Partition, Replica, Sync } from '@kestack/replica-toolkit';
+import { stdEntity, stdRow } from '@kestack/replica-toolkit/std-toolkit';
 
-const Board = Replica.make('board', {
-  key: Schema.String,
-  gate: ({ key }) => signedIn(key),
+const UserGroup = Replica.root().child('user');
+
+const Boards = Replica.collection('boards', {
+  group: UserGroup,
+  ...stdEntity(BoardInfo),
+  gate: ({ user }) => signedIn(user), // a Stream of true and false
+  sync: ({ user }) =>
+    Sync.oldToNew({
+      fetch: ({ after }) =>
+        Effect.map(api.boards(user, after?._u), (page) => page.map(stdRow)),
+      pollEvery: '5 seconds',
+    }),
+});
+
+const Tasks = Replica.collection('tasks', {
+  group: UserGroup,
+  ...stdEntity(Task),
   gcTime: '5 seconds',
-  collections: {
-    boards: {
-      schema: BoardInfo,
-      sync: oldToNew({
-        fetch: ({ key, after }) => api.boards(key, after),
+  partitions: [
+    Partition.by(['boardId'], ({ user, boardId }) =>
+      Sync.oldToNew({
+        fetch: ({ after }) =>
+          Effect.map(api.tasks(user, boardId, after?._u), (page) =>
+            page.map(stdRow),
+          ),
         pollEvery: '5 seconds',
       }),
-    },
-    tasks: {
-      schema: Task,
-      by: 'boardId',
-      sync: (boardId: string) =>
-        oldToNew({
-          fetch: ({ key, after }) => api.tasks(key, boardId, after),
-          pollEvery: '5 seconds',
-        }),
-    },
-  },
+    ),
+  ],
 });
 ```
 
-- The **Key** tells one copy from another: here, whose boards they are. Each
-  Key gets its own database on the device, and `Board.at('ann')` gives Ann's.
-  Leave it out and there is one copy, at `Board.at()`.
-- The **Gate** says whether a copy may fetch now. While it's shut, the copy
+- The **Group** says whose rows these are. Each user has their own copy:
+  Ann's is at `tasks.at({ user: 'ann' })`. Leave the Group out and there is
+  one copy, at `tasks.at()`.
+- A row is the task's fields, with `_u` beside them. `stdRow` makes one from an
+  entity your Backend sent.
+- The **gate** says whether a copy may fetch now. While it's shut, the copy
   stays readable and nothing is fetched.
-- The **GC Time** is how long a copy stays open once nothing reads it.
+- The **gcTime** is how long rows stay in memory once nothing reads them.
 
-`oldToNew` is a **Strategy**. This one asks for everything changed after the
-newest task it has, then asks again every five seconds.
+`Sync.oldToNew` is a **strategy**. This one asks for everything changed after
+the newest task it has, then asks again every five seconds.
 [Strategies](/std-toolkit/strategies) shows the others.
 
 ## Only the board on screen
 
-`tasks` has `by: 'boardId'`, so it loads in **Windows**, one per board, only
-while something reads that board.
+`Tasks` has `Partition.by(['boardId'], …)`, so it loads in **Partitions**, one
+per board, only while something reads that board.
 
-<Picture caption="A Read of the work board opens its Window, and the stored tasks show at once, stale. This tab holds the Window's Web Lock, so it fetches, and every tab hears what it stores. Once no one reads it, the Window stays for its GC Time, then its rows leave memory. The Store keeps them.">
-  <WindowPicture />
+<Picture caption="A Query of the work board opens its Partition, and the stored tasks show at once, stale. This tab holds the Partition's Web Lock, so it fetches, and every tab hears what it stores. Once no one reads it, the rows stay for the gcTime, then leave memory. The Storage keeps them.">
+  <PartitionPicture />
 </Picture>
 
-## Bind it
+## Say where it's kept
 
-A Replica is a Capability. `Replicas.layer` binds it to a **Store**, the place
-on the device where copies are kept, for as long as your app's Layer lives:
+A Collection never names the place it's kept in. You pick a **Storage** once,
+where the app starts, and give it to every Collection's Layer:
 
 ```ts
 import { Layer } from 'effect';
-import { Replicas } from '@kestack/std-toolkit/replica';
-import { IdbStore } from '@kestack/std-toolkit/replica/idb';
+import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 
-const layer = Replicas.layer([Board], IdbStore.make({ name: 'my-app' })).pipe(
+const layer = Layer.mergeAll(Boards.layer, Tasks.layer).pipe(
+  Layer.provideMerge(ReplicaIdb.layer({ prefix: 'my-app' })),
   Layer.provide(ApiLive),
 );
 ```
 
-What the Gate and the Strategies need, here `ApiLive`, is given to this
-layer, not beside it.
+What the gates and the strategies need, here `ApiLive`, is given to this
+Layer.
 
 ## Read it
 
-A **Read** is a named question to the copy, written as a TanStack DB query:
+A **Query** is a named question to the copy, written as a TanStack DB query:
 
 ```ts
 import { eq } from '@tanstack/db';
 
-const BoardTasks = Replica.read('BoardTasks', {
-  uses: [Board],
+const BoardTasks = Replica.query('BoardTasks', {
+  requires: { tasks: Tasks },
   args: Schema.Struct({ user: Schema.String, boardId: Schema.String }),
   query:
-    ({ user, boardId }) =>
+    ({ user, boardId }, { tasks }) =>
     (q) =>
       q
-        .from({ task: Board.at(user).tasks })
+        .from({ task: tasks.at({ user }) })
         .where(({ task }) => eq(task.boardId, boardId))
         .orderBy(({ task }) => task.title),
 });
 ```
 
-Its `where` says what loads. An `eq` on `by` opens one Window, an `inArray`
-one per value.
+Its `where` says what loads. An `eq` on `boardId` opens one Partition, an
+`inArray` one per value.
 
-An Actor reads it through its `data`: `result` goes in the Shape, `follow` in
+An Actor reads it through its `data`: `.data` goes in the Shape, `.read` in
 the Build, with the args worked out from what the Actor holds.
 
 ```ts
 const Page = Actor.define('Page', {
-  requires: [Board],
+  requires: Replica.requires(BoardTasks),
   model: { user: Schema.String, boardId: Schema.String },
-  data: { tasks: BoardTasks.result },
+  data: { tasks: BoardTasks.data },
 });
 
 const PageLive = Page.build({
   init: () => ({ model: { user: 'ann', boardId: 'work' } }),
   data: {
-    tasks: BoardTasks.follow(({ model }) => ({
+    tasks: BoardTasks.read(({ model }) => ({
       user: model.user,
       boardId: model.boardId,
     })),
@@ -130,13 +142,13 @@ const PageLive = Page.build({
 });
 ```
 
-`data.tasks` holds a kabuki `QueryResult` of the rows:
+`data.tasks` holds a `ReplicaResult` of the rows:
 
 - **Pending**: there are no rows, and the Backend has never answered for
   this board on this device. Draw a skeleton only for this.
-- **Success**: the rows. `stale` is true until the Backend has answered since
-  this tab opened the board.
-- **Failure**: the rows, and why the last fetch didn't work.
+- **Success**: the rows. `fetching` says the Backend is being asked right now,
+  and `stale` that the rows may be old.
+- **Failure**: why the last fetch didn't work, and the rows it still has.
 
 ## Write to it
 
@@ -144,22 +156,30 @@ A **Mutation** changes the screen at once, calls the Backend, and keeps what
 the Backend answered:
 
 ```ts
-const renameTask = Replica.mutation('RenameTask', {
-  uses: [Board],
-  optimistic: ({ user, taskId, title }: Rename) =>
-    Board.at(user).tasks.update(taskId, (task) => {
+const RenameTask = Replica.mutation('RenameTask', {
+  requires: { tasks: Tasks },
+  args: Schema.Struct({
+    user: Schema.String,
+    taskId: Schema.String,
+    title: Schema.String,
+  }),
+  optimistic: ({ user, taskId, title }, { tasks }) =>
+    tasks.at({ user }).update(taskId, (task) => {
       task.title = title;
     }),
   run: (rename) => api.renameTask(rename),
+  commit: (saved, { user }, { tasks }) =>
+    tasks.at({ user }).upsert([stdRow(saved)]),
 });
 ```
 
-`run` answers the Entities the Backend saved, in the encoded form it sends
-them. They go into the Store and show before the optimistic change is
-dropped, so nothing flickers. If anything fails, the change is undone. The
-screen never shows as saved what wasn't.
+`commit` keeps the saved task before the optimistic change is dropped, so
+nothing flickers. Leave it out, and the rows you touched are fetched again
+instead. If anything fails, the change is undone. The screen never shows as
+saved what wasn't: until then a row's `$sync` says `pending`.
 
-`renameTask(args)` is an Effect: run it from a Command.
+`RenameTask.run(args)` is a Command, and `RenameTask.args` is a Message's
+fields, so an Actor needs no more than one line to use it.
 
 ## See it run
 

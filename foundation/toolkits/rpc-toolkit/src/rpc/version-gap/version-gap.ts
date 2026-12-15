@@ -5,8 +5,7 @@ import {
   type RpcClientError,
   type RpcGroup,
 } from 'effect/rpc';
-import { findOutdatedVersion } from '@kestack/std-toolkit/eschema';
-import { OnOutdated } from '@kestack/std-toolkit/replica';
+import { findOutdatedVersion, OnOutdated } from '@kestack/std-toolkit/eschema';
 
 /** A call failed because the `older` side is older than the other. */
 export class VersionGap

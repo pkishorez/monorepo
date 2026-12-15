@@ -12,11 +12,6 @@
       ],
       "@kestack/std-toolkit/snapshot": ["./src/snapshot/index.ts"],
       "@kestack/std-toolkit/snapshot/vitest": ["./src/snapshot/vitest.ts"],
-      "@kestack/std-toolkit/replica": ["./src/replica/index.ts"],
-      "@kestack/std-toolkit/replica/idb": ["./src/replica/store/idb/index.ts"],
-      "@kestack/std-toolkit/replica/memory": [
-        "./src/replica/store/memory/index.ts"
-      ],
       "@kestack/std-toolkit/db": ["./src/db/public.ts"],
       "@kestack/std-toolkit/db/dynamodb": ["./src/db/dynamodb/index.ts"],
       "@kestack/std-toolkit/db/idb": ["./src/db/idb/index.ts"],
@@ -39,9 +34,6 @@
       ],
       "@kestack/std-toolkit/db/sqlite/opfs": [
         "./src/db/sqlite/drivers/opfs/index.ts"
-      ],
-      "@kestack/std-toolkit/replica/sqlite": [
-        "./src/replica/store/sqlite/index.ts"
       ],
       "@kestack/std-toolkit/db/sqlite/opfs/testing": [
         "./src/db/sqlite/drivers/opfs/testing.ts"

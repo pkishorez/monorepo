@@ -1,19 +1,19 @@
 import { OrderPicture } from './components/order-picture.tsx';
 import { program } from './run/cursor.ts';
 
-A Replica's Collection reads the Backend through a **Strategy**. It decides two
+A Collection reads the Backend through a **strategy**. It decides two
 things: in what order the copy fills in, and when it asks again. This page
-shows the two built in, the one rule every fetch must keep, and how to load
+shows the three built in, the one rule every fetch must keep, and how to load
 only what's on screen.
 
 ## Oldest first, or newest first
 
-`oldToNew` reads from the oldest change forward, a page at a time,
-then keeps asking for anything newer. `newToOld` shows the newest
-page first, then fills in older pages behind it, while keeping the top
-fresh.
+`Sync.oldToNew` reads from the oldest change forward, a page at a time,
+then keeps asking for anything newer. `Sync.newToOld` shows the newest
+page first and keeps the top fresh. It reads older pages when you ask, with the
+Query's `loadOlder`.
 
-<Picture caption="The same eight changes, read two ways. oldToNew fills in from the oldest; newToOld shows the newest page first. Both pick up a change that arrives later.">
+<Picture caption="The same eight changes, read two ways. oldToNew fills in from the oldest; newToOld shows the newest page first, then the older ones as they are asked for. Both pick up a change that arrives later.">
   <OrderPicture />
 </Picture>
 
@@ -23,21 +23,23 @@ a chat.
 
 ## The cursor rule
 
-A strategy hands your `fetch` its cursor as `after`: the newest Entity read
-so far, or `null` the first time. Return only what comes **strictly after**
-it, oldest first. Filter with `>`, never `>=`.
+A strategy hands your `fetch` its cursor as `after`: the newest row read so
+far, or `null` the first time. Return only what comes **strictly after** it,
+oldest first. Filter with `>`, never `>=`.
 
 ```ts
-const fetch = ({ after }: { after: Wire | null }) =>
-  api.tasksChangedAfter(after === null ? null : after.meta._u);
+Sync.oldToNew({
+  fetch: ({ after }) =>
+    Effect.map(api.tasksChangedAfter(after?._u), (page) => page.map(stdRow)),
+});
 ```
 
-A `Wire` is an Entity in encoded form, just as the Backend sends it. Hand it
-over as it came: the Replica reads it with your schema.
+Your `api` answers entities, decoded by the schema they travel with. `stdRow`
+turns each into a row, with its `_u` beside its fields.
 
 Why so strict? With `>=`, every page starts with the last page's final task
-again. The Strategy notices the cursor isn't moving and stops, but you've paid for a
-page you already had.
+again. The strategy notices the cursor isn't moving and stops, but you've paid
+for a page you already had.
 
 Run it to watch the pages. Each one starts where the last one ended, until a
 page comes back empty. Then the same fetch with `>=` repeats a task.
@@ -50,91 +52,81 @@ page comes back empty. Then the same fetch with `>=` repeats a task.
 
 </Run>
 
-`newToOld` keeps the same rule the other way: its `fetchOlder({ before })`
-returns only what is strictly before.
+`newToOld` takes two: `fetchNewer({ after })` keeps this rule, and
+`fetchOlder({ before })` keeps it the other way, with only what is strictly
+before, newest first.
 
 ## Pulling, or being pushed
 
-`oldToNew` can read three ways:
+`oldToNew` can keep fresh in two ways:
 
 ```ts
 // Pull: catch up page by page, then ask again every five seconds.
-oldToNew({ fetch, pollEvery: '5 seconds' });
+Sync.oldToNew({ fetch, pollEvery: '5 seconds' });
 
-// Pushed: the Backend replays everything after the cursor, then streams.
-oldToNew({ subscribe });
-
-// Both: catch up by pulling, then stay live on the feed.
-oldToNew({ fetch, subscribe });
+// Pushed: catch up by pulling, then stay live on the feed.
+Sync.oldToNew({ fetch, subscribe });
 ```
 
-Without `pollEvery`, a `fetch` catches up once and stops. If a feed drops, it
-opens again from the saved cursor, so nothing is missed.
+With neither, a `fetch` catches up once and stops. If a feed drops, it
+catches up from the saved cursor and opens the feed again, so nothing is
+missed.
 
 ## Only what's on screen
 
-So far one strategy covers the whole Collection. Give the Collection a `by`
-field instead, and it loads in **Windows**: one per value of that field, like
-the tasks of one board. Then `sync` is a function, with one strategy per
-value.
+So far one strategy covers the whole Collection. Give it `partitions` instead,
+and it loads in **Partitions**: one per value of a field, like the tasks of one
+board, each with a strategy of its own.
 
 ```ts
-const Board = Replica.make('board', {
-  collections: {
-    tasks: {
-      schema: Task,
-      by: 'boardId',
-      sync: (boardId: string) =>
-        oldToNew({
-          fetch: ({ after }) => api.changesOn(boardId, after),
-          pollEvery: '5 seconds',
-        }),
-    },
-  },
+const Tasks = Replica.collection('tasks', {
+  ...stdEntity(Task),
+  partitions: [
+    Partition.by(['boardId'], ({ boardId }) =>
+      Sync.oldToNew<StdRow<Task>>({
+        fetch: ({ after }) => changesOn(boardId, after?._u),
+        pollEvery: '5 seconds',
+      }),
+    ),
+  ],
 });
 ```
 
-A Window opens when a Read filters on `boardId` with `eq`, and its strategy
-runs while that Read is there. When the last one leaves, the strategy stops,
+A Partition opens when a Query filters on `boardId` with `eq`, and its strategy
+runs while that Query is read. When the last one leaves, the strategy stops,
 and the rows stay on the device. So a board you opened once still shows
 offline.
 
-| You give  | It loads                                     |
-| --------- | -------------------------------------------- |
-| no `by`   | Everything, while any Read uses it.          |
-| `by`      | Only the values a Read asks for.             |
-| no `sync` | Nothing: its rows come only from your edits. |
+| You give     | It loads                                     |
+| ------------ | -------------------------------------------- |
+| `sync`       | Everything, while any Query uses it.         |
+| `partitions` | Only the values a Query asks for.            |
+| neither      | Nothing: its rows come only from your edits. |
 
-## A Backend that's a little late
-
-Some Backends make a write readable a moment after its `_u` was made, from
-replica lag or parallel writers. A cursor that already moved past it would
-skip it for good.
-
-Set `settleWindow: '5 seconds'` on the strategy. It then never saves its
-cursor past the newest `_u` read minus five seconds, so each poll reads the
-last five seconds again. Repeats are ignored, since a newer `_u` wins. It's
-off unless you set it.
+A Query that names no board has no Partition to open, so it fails and says so.
+Add `Partition.all(…)` to say how to read everything, or read what is already
+on the device with `.cachedOnly()`.
 
 ## A Backend with no cursor
 
-Some Backends can only answer with the whole list, every time. `wholeList`
+Some Backends can only answer with the whole list, every time. `Sync.snapshot`
 reads those. It remembers each row it last kept, writes only the ones that
-changed, and marks a row gone from the list as deleted.
+changed, and removes a row gone from the list.
 
 ```ts
-const computers = wholeList({
-  schema: Computer,
-  read: () => api.watchComputers(), // a Stream: each answer is the whole list
-});
+// Ask for the list every fifteen seconds.
+Sync.snapshot({ fetch: () => api.computers, pollEvery: '15 seconds' });
+
+// Or let the Backend push it: each item of the Stream is the whole list.
+Sync.snapshot({ subscribe: () => api.watchComputers });
 ```
 
 An answer equal to the last one writes nothing.
 
 <Callout title="Remember">
   Return only what's strictly after the cursor. Read the oldest first when you
-  need it all, the newest first when the rest can wait, and use `by` to load
-  only what's on screen.
+  need it all, the newest first when the rest can wait, and use `partitions` to
+  load only what's on screen.
 </Callout>
 
 So far it's been one tab, online. Next, [Across tabs and

@@ -54,7 +54,6 @@ const program = saveAndRead.pipe(Effect.provide(idb.layer));
 - One `IDB.database` connection can serve several StdTables; each gets its own store.
 - Pass `indexedDB` in the database config to use a different factory, such as `fake-indexeddb` in tests.
 - `storeName` defaults to the table's logical name; `_std_contract` is reserved.
-- The Replica's IndexedDB Store uses `mode: 'disposable'`, since the Backend holds the data.
 
 ### List every database in one place
 
@@ -92,7 +91,7 @@ const name = account.nameOf('saved'); // 'connect:account:a:saved'
 ```
 
 - Names are built from the list under the root: `connect:device`, `connect:account:a:saved`, `connect:account:a:computer:c1:status`.
-- `nameOf(name)` gives a database's full name, for code that names its own databases under it, as a Replica Store does. A listed name owns its family: itself and every database named under it with `/`, such as `connect:account:a:replica/todos·c1`. `keep` and `tidy` keep or delete a family whole, and never read what follows the `/`, so it may hold `:`.
+- `nameOf(name)` gives a database's full name, for code that names its own databases under it. A listed name owns its family: itself and every database named under it with `/`, such as `connect:account:a:replica/todos`. `keep` and `tidy` keep or delete a family whole, and never read what follows the `/`, so it may hold `:`.
 - A name, group or id is never empty and never holds `:` or `/`, and a group is never named `database` or `nameOf`; one that breaks this throws. Opening a name the list does not have throws too, and does not compile.
 - `keep(ids)` deletes every other id with everything under it, and every database under a kept id that the list no longer names. It says what it keeps, never what it drops, so a database no one remembers still goes, and it answers the names it deleted. A group below is kept by its own level: `databases.account.at(id).computer.keep(…)`.
 - A level hands the one below it only its own copy, as a Capability typed `IDBLevel<typeof Databases.list.groups.account>`, so the level below opens its databases by name and knows nothing above it.

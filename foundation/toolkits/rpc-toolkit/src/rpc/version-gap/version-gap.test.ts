@@ -6,8 +6,7 @@ import { HttpRouter } from 'effect/http';
 import { Rpc, RpcGroup, RpcSerialization, RpcServer } from 'effect/rpc';
 import { NodeHttpServer } from '@effect/platform-node';
 import { describe, expect, it } from 'vitest';
-import { ESchema } from '@kestack/std-toolkit/eschema';
-import { OnOutdated } from '@kestack/std-toolkit/replica';
+import { ESchema, OnOutdated } from '@kestack/std-toolkit/eschema';
 import { client } from '../transport/websocket/index.ts';
 import { versionedClient, VersionGap } from './index.ts';
 

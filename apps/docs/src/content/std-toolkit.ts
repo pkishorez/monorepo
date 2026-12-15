@@ -264,7 +264,7 @@ const TABLE = [
   },
   {
     title: 'Sync',
-    path: '@kestack/std-toolkit/replica',
+    path: '@kestack/replica-toolkit',
     groups: [
       {
         docs: [

@@ -192,7 +192,7 @@ describe('IDB.databases', () => {
     ]);
   });
 
-  it('a listed name owns the databases named under it with "/", as a Replica Store\'s', async () => {
+  it('a listed name owns the databases named under it with "/"', async () => {
     const { left, databases } = await browserWith([
       'connect:account:a:saved',
       'connect:account:a:saved/todos·c:1',

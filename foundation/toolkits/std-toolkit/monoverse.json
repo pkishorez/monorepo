@@ -11,7 +11,7 @@
         },
         {
           "path": "src/eschema",
-          "reason": "A snapshot, a database and a replica all work on data an ESchema describes."
+          "reason": "A snapshot and a database both work on data an ESchema describes."
         },
         {
           "path": "src/snapshot",
@@ -20,9 +20,9 @@
       ],
       "exceptions": [
         {
-          "from": "src/{alchemy,replica}/",
-          "to": "src/db/{dynamodb,idb,memory,sqlite}/**/index.ts",
-          "reason": "Each picks the one database it works with, through that database's own entry: db's front page would load every database into every app."
+          "from": "src/alchemy/",
+          "to": "src/db/{dynamodb,sqlite}/**/index.ts",
+          "reason": "It picks the databases it deploys, through each one's own entry: db's front page would load every database."
         }
       ]
     },
@@ -31,7 +31,7 @@
       "doors": [
         {
           "path": "src/db",
-          "reason": "Alchemy creates the tables db describes, and a replica keeps its rows in one."
+          "reason": "Alchemy creates the tables db describes."
         },
         {
           "path": "src/db/std-table",

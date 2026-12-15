@@ -20,7 +20,7 @@ pnpm add @kestack/rpc-toolkit @kestack/std-toolkit effect
 
 - `effect` (peer, required): every door builds on `effect/rpc` or `effect/http-api`.
 - `alchemy` and `@alchemy.run/cloudflare` (peers, optional): needed only by the `alchemy` door, which wraps Alchemy's Cloudflare resources.
-- `@kestack/std-toolkit` (peer, required): `sqliteStreamStore` keeps stream state in a StdTable on the Durable Object's SQLite.
+- `@kestack/std-toolkit` (peer, required): `sqliteStreamStore` keeps stream state in a StdTable on the Durable Object's SQLite, and `versionedClient` runs the `OnOutdated` of its `./eschema`.
 
 ## Exports
 
@@ -73,10 +73,10 @@ Each door exports plain names, so an app imports only what it uses and two doors
 
 ### `@kestack/rpc-toolkit/rpc/version-gap`
 
-| Export            | What it does                                                                                                                                                                             |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VersionGap`      | Error of a call that failed because one side is older than the other, naming which: `client` or `server`.                                                                                |
-| `versionedClient` | `RpcClient.make(group)` on any Transport, whose every call fails with `VersionGap` where Effect RPC would die of an older side, telling the app's `OnOutdated` when the client is older. |
+| Export            | What it does                                                                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VersionGap`      | Error of a call that failed because one side is older than the other, naming which: `client` or `server`.                                                                                    |
+| `versionedClient` | `RpcClient.make(group)` on any Transport, whose every call fails with `VersionGap` where Effect RPC would die of an older side, telling std-toolkit's `OnOutdated` when the client is older. |
 
 ### `@kestack/rpc-toolkit/http-api`
 

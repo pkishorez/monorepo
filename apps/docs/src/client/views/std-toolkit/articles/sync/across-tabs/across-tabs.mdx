@@ -7,26 +7,28 @@ what happens offline.
 
 ## Where the copy lives
 
-The **Store** is where a Replica keeps its copy. You give it when you bind
-the Replica:
+The **Storage** is where a Replica keeps its copy. You pick it once, where the
+app starts:
 
 ```ts
-import { Replicas } from '@kestack/std-toolkit/replica';
-import { IdbStore } from '@kestack/std-toolkit/replica/idb';
+import { Layer } from 'effect';
+import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 
-const layer = Replicas.layer([Board], IdbStore.make({ name: 'my-app' }));
+const layer = Tasks.layer.pipe(
+  Layer.provideMerge(ReplicaIdb.layer({ prefix: 'my-app' })),
+);
 ```
 
 Now the copy is in IndexedDB, shared by every tab of your app in this
 browser. It outlives a reload, and the tabs agree.
 
-There are three Stores:
+There are three Storages:
 
-- `IdbStore.make({ name })`, from `/replica/idb`: the browser's IndexedDB.
-- `SqliteStore.make({ pool })`, from `/replica/sqlite`: SQLite files in the
-  browser. Use it where IndexedDB doesn't last, such as inside an iOS app.
-- `MemoryStore.make()`, from `/replica/memory`: gone with the page. It's for
-  tests, stories, and devices where nothing should touch the disk.
+- `ReplicaIdb`, from `/idb`: the browser's IndexedDB.
+- `ReplicaOpfs`, from `/opfs`: one SQLite file in the browser. Use it where
+  IndexedDB doesn't last, such as inside an iOS app.
+- `ReplicaMemory`, from `/memory`: gone with the page. It's for tests, stories,
+  and devices where nothing should touch the disk.
 
 <Picture caption="Tab 1 holds the lock, so only it reads the Backend. Tab 2's new task shows at once, is confirmed, and Tab 1 is told. Offline, the board stays, and an edit that can't be saved is undone.">
   <TabsPicture />
@@ -35,31 +37,32 @@ There are three Stores:
 ## One tab reads for all
 
 If every tab polled the Backend, three tabs would cost three times as much.
-So each reading job, a whole Collection's or one Window's, has a **lock**.
+So each reading job, a whole Collection's or one Partition's, has a **lock**.
 One tab holds it and fetches; the others wait.
 
-What that tab reads goes into the Store. Every write to the Store is
-broadcast, so each tab that has those rows on screen shows them too.
+What that tab reads goes into the Storage. Every write is broadcast, so each
+tab that has those rows on screen shows them too.
 
 When the tab with the lock closes, another takes over from the saved cursor.
-Different tabs may hold the locks of different Windows. A tab that comes back
-into view reads its open Windows from the Store again, in case it missed
-something.
+Different tabs may hold the locks of different Partitions. A tab that comes
+back into view reads its open Partitions from the Storage again, in case it
+missed something.
 
 ## Offline
 
-A Read shows what the Store holds before any network call, so the board is
+A Query shows what the Storage holds before any network call, so the board is
 there at once, even with no signal. Each strategy then resumes from its
 saved cursor.
 
 When a fetch fails, it tries again, waiting longer each time, and the rows
-stay on screen. The Read says `Failure` meanwhile, so you can show that the
+stay on screen. The Query says `Failure` meanwhile, so you can show that the
 board may be old. Once the network is back, reading picks up where it
 stopped.
 
 An edit is different. A Mutation calls the Backend directly. If it can't, the
-edit is undone, rather than shown as saved when it isn't. Edits that wait
-offline and send later aren't in this version.
+edit is undone, rather than shown as saved when it isn't. The Mutation keeps
+what you asked for, so you can offer to `retry` it. Edits that wait offline
+and send later by themselves aren't in this version.
 
 ## A tab older than the data
 
@@ -69,14 +72,16 @@ receives it.
 
 The old tab can't read a version it has never heard of. That is the
 [`OutdatedVersion`](/std-toolkit/gotchas) you met in Evolving schema. It
-isn't bad data; the tab is behind. So the Replica leaves that task out, and
-stops reading there until a reload brings the new code.
+isn't bad data; the tab is behind. So the whole answer is refused, not only
+that task. The rows it already had stay, the Query says `Failure`, and it
+tries again, waiting longer each time, until a reload brings the new code.
 
-It also runs your **OnOutdated**, so the app can ask for its newest build:
+Something should ask for that reload. A `versionedClient`, from
+`@kestack/rpc-toolkit`, runs your **OnOutdated** when it can't read an answer:
 
 ```ts
 import { Layer } from 'effect';
-import { OnOutdated } from '@kestack/std-toolkit/replica';
+import { OnOutdated } from '@kestack/std-toolkit/eschema';
 
 const bound = layer.pipe(
   Layer.provide(Layer.succeed(OnOutdated, askForNewestBuild)),
@@ -93,28 +98,28 @@ const bound = layer.pipe(
 
 ## Signing out
 
-Nothing is deleted on its own. Make the user's id the Replica's Key, so one
-person never sees another's rows. On sign-out, tell the Store:
+Nothing is deleted on its own. Keep each user's rows in a Group named by their
+id, so one person never sees another's. On sign-out, clear it:
 
 ```ts
-import { Effect } from 'effect';
-import { Store } from '@kestack/std-toolkit/replica';
+const UserGroup = Replica.root().child('user');
 
-const signOut = (userId: string) =>
-  Effect.gen(function* () {
-    const store = yield* Store;
-    yield* store.remove(Board, userId);
-  });
+// In an Update, as a Command:
+SignedOut: ({ user }) => ({ command: UserGroup.clear({ user }) }),
 ```
 
-`store.list` names every copy kept in this browser. `store.prune` keeps the
-ones you name and deletes the rest, which also clears out a Replica you have
-since renamed.
+Every Collection in the Group goes, on disk and in every tab. With several
+users signed in, `UserGroup.keep(ids)` keeps the ones you name and deletes the
+rest.
+
+The copy can always be thrown away. If you change what a row looks like
+without an ESchema, the old copy goes too, and the rows are fetched again.
+With your entities, old rows are upgraded instead.
 
 <Callout title="Remember">
-  One Store serves every tab and survives a reload. One tab reads for all, the
+  One Storage serves every tab and survives a reload. One tab reads for all, the
   board opens offline, an edit the Backend never confirmed is undone, and a tab
-  too old for the data waits for a reload.
+  too old for the data keeps what it has until a reload.
 </Callout>
 
 That's std-toolkit, from a shape to a screen: a schema that keeps every

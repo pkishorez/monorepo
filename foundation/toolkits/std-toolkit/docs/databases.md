@@ -89,7 +89,7 @@ worker but no cross-origin isolation.
   file deletes every kept path that reads back as it, or as its journal.
 
 iOS drops an embedded frame's IndexedDB on every launch, and keeps its OPFS
-files. That is why a Replica can keep its copy here.
+files. That is why a copy of a Backend's data can be kept here.
 
 ## IndexedDB
 
@@ -121,7 +121,7 @@ hand, and code for one account gets only that account's.
   remembers still goes.
 - `tidy` deletes, at the start, names the list no longer has.
 - `fresh` deletes everything first. It is for tests.
-- What follows a `/` belongs to the name before it. A Replica names its own
+- What follows a `/` belongs to the name before it. Code may name its own
   databases there, with any `:` it likes, and `keep` and `tidy` leave them.
 - One database that cannot be deleted does not stop the others. Each is tried,
   then the first failure is told.

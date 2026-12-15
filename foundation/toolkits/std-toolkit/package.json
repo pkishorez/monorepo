@@ -2,7 +2,7 @@
   "name": "@kestack/std-toolkit",
   "version": "0.0.6",
   "private": false,
-  "description": "Describe your app's data once, change its shape safely, keep it in DynamoDB, SQLite, IndexedDB or memory, and keep a fresh copy of it on each device",
+  "description": "Describe your app's data once, change its shape safely, and keep it in DynamoDB, SQLite, IndexedDB or memory",
   "keywords": [
     "dynamodb",
     "effect",
@@ -118,26 +118,6 @@
       "types": "./dist/snapshot/vitest.d.ts",
       "default": "./dist/snapshot/vitest.js"
     },
-    "./replica": {
-      "@kestack/source": "./src/replica/index.ts",
-      "types": "./dist/replica/index.d.ts",
-      "default": "./dist/replica/index.js"
-    },
-    "./replica/idb": {
-      "@kestack/source": "./src/replica/store/idb/index.ts",
-      "types": "./dist/replica/store/idb/index.d.ts",
-      "default": "./dist/replica/store/idb/index.js"
-    },
-    "./replica/memory": {
-      "@kestack/source": "./src/replica/store/memory/index.ts",
-      "types": "./dist/replica/store/memory/index.d.ts",
-      "default": "./dist/replica/store/memory/index.js"
-    },
-    "./replica/sqlite": {
-      "@kestack/source": "./src/replica/store/sqlite/index.ts",
-      "types": "./dist/replica/store/sqlite/index.d.ts",
-      "default": "./dist/replica/store/sqlite/index.js"
-    },
     "./alchemy": {
       "@kestack/source": "./src/alchemy/index.ts",
       "types": "./dist/alchemy/index.d.ts",
@@ -170,9 +150,7 @@
     "@alchemy.run/cloudflare": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "@effect/vitest": "catalog:",
-    "@kestack/kabuki": "workspace:*",
     "@sqlite.org/sqlite-wasm": "catalog:",
-    "@tanstack/db": "catalog:",
     "@tsconfig/node22": "catalog:",
     "@types/better-sqlite3": "catalog:",
     "@types/bun": "catalog:",
@@ -191,9 +169,7 @@
   "peerDependencies": {
     "@alchemy.run/aws": "2.0.0-beta.87",
     "@alchemy.run/cloudflare": "2.0.0-beta.87",
-    "@kestack/kabuki": "workspace:*",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
-    "@tanstack/db": "^1.0.0-rc.1.6",
     "alchemy": "2.0.0-beta.87",
     "effect": "^4.1.5",
     "vitest": "^5.0.0"
@@ -209,12 +185,6 @@
       "optional": true
     },
     "vitest": {
-      "optional": true
-    },
-    "@kestack/kabuki": {
-      "optional": true
-    },
-    "@tanstack/db": {
       "optional": true
     },
     "@sqlite.org/sqlite-wasm": {

@@ -68,7 +68,9 @@ the tables then stop sync and start `gcTime`.
 
 `ReplicaResult.of(value, leased.status(), { empty })` over the joined
 status, so a Query is `fetching` if any syncing source is, `stale` if any
-is, `paused` if any is, and `at` is the oldest `checkedAt`. `empty` is "no
+is, `paused` if any is, and `at` is the oldest `checkedAt`, or `0` when no
+source was ever fetched: that is how a `cachedOnly()` read of no rows tells
+"nothing saved here" from "saved, and empty". `empty` is "no
 rows" for a list, and "no row" after `.findOne()`. An empty read whose
 syncing sources have never synced is `Pending`; a failing source gives
 `Failure` with the last value kept.

@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, type Scope, Stream } from 'effect';
 import { FakeWorld } from '@kestack/kabuki/fake';
-import { OnOutdated } from '@kestack/std-toolkit/replica';
+import { OnOutdated } from '@kestack/std-toolkit/eschema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newBuild, type NewBuildState } from '../index.ts';
 import { MOVING, RELOAD_AFTER } from '../layer.ts';
