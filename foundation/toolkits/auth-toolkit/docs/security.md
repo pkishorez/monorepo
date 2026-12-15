@@ -31,8 +31,14 @@ a sign-in is named by its id.
 The Pages API answers only a GET from the pages' own origin: a request whose
 `Sec-Fetch-Site` is `same-site` or `cross-site` gets a 403, so a sibling app
 under the Shared Cookie Domain cannot read it with the browser's cookie. Every
-answer is `Cache-Control: no-store`, so no browser, CDN or Service Worker keeps
-one Account's data. Where a page sends the browser next (`return_to`, after
+answer is `Cache-Control: no-store`, so no browser cache or CDN keeps one
+Account's data, and the Service Worker never answers or keeps `/pages/api/`,
+`/api/`, `/.well-known/` or `/oauth2/`. Only the pages keep an answer, and only
+Home's: it is stored in IndexedDB under `auth-pages`, so a later visit shows it
+at once, and it is deleted when this browser signs out, revokes its own
+sign-in, or is sent away from Home. A consent request or a device code is
+held in memory only, for one visit
+([ADR 0029](./adr/0029-the-pages-read-through-replica-and-are-a-pwa.md)). Where a page sends the browser next (`return_to`, after
 sign-in) is worked out by the API, with `returnDestination`, never by the page.
 The App Shell is the same for everyone and is served `no-cache` with
 `frame-ancestors 'none'`, so no other site frames the consent or device
