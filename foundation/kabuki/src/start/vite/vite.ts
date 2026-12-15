@@ -1,8 +1,8 @@
-import { readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Plugin, ViteDevServer } from 'vite';
+import type { Plugin, Rolldown, ViteDevServer } from 'vite';
 import { fnv1a64 } from '../../pwa/build/index.ts';
 import type { PwaOptions } from '../../pwa/build/index.ts';
 import { noPwa, pwa } from '../../pwa/vite.ts';
@@ -188,7 +188,8 @@ const resolved = (id: string) => `\0${id}`;
  * browser, and `/_data/*.json` is made from `static.server.ts` when asked.
  * `vite build` builds the client, then writes the Shell, every static page
  * and its Static Data, `/_kabuki/pages.json`, `sitemap.xml`, `robots.txt`,
- * then the PWA, and one `_headers`.
+ * then the PWA, and one `_headers`. A host's Worker builds after that, and
+ * the bundle that draws the pages is never among what the host deploys.
  */
 export const start = (options: StartOptions = {}): Plugin[] => {
   let root = process.cwd();
@@ -234,8 +235,7 @@ export const start = (options: StartOptions = {}): Plugin[] => {
                       outDir:
                         config.environments?.[RENDERER]?.build?.outDir ??
                         path.join(root, RENDERER_DIR),
-                      emptyOutDir: true,
-                      copyPublicDir: false,
+                      write: false,
                       rolldownOptions: {
                         input: { render: RENDER },
                         output: {
@@ -248,17 +248,7 @@ export const start = (options: StartOptions = {}): Plugin[] => {
                 }
               : {}),
           },
-          ...(config.builder?.buildApp
-            ? {}
-            : {
-                builder: {
-                  buildApp: async (builder) => {
-                    const environment = builder.environments.client;
-                    if (environment && !environment.isBuilt)
-                      await builder.build(environment);
-                  },
-                },
-              }),
+          builder: {},
         };
       },
     },
@@ -304,55 +294,60 @@ export const start = (options: StartOptions = {}): Plugin[] => {
       return named === undefined ? undefined : { code: named, map: null };
     },
 
-    buildApp: {
-      order: 'post',
-      async handler(builder) {
-        const client = builder.environments.client;
-        const renderer = builder.environments[RENDERER];
-        if (!client || !renderer) return;
-        if (!client.isBuilt) await builder.build(client);
-        const outDir = path.resolve(root, client.config.build.outDir);
-        const setting = client.config.build.manifest;
-        const manifestFile = path.join(
-          outDir,
-          typeof setting === 'string' ? setting : '.vite/manifest.json',
+    async buildApp(builder) {
+      const client = builder.environments.client;
+      const renderer = builder.environments[RENDERER];
+      if (!client || !renderer) return;
+      if (!client.isBuilt) await builder.build(client);
+      const outDir = path.resolve(root, client.config.build.outDir);
+      const setting = client.config.build.manifest;
+      const manifestFile = path.join(
+        outDir,
+        typeof setting === 'string' ? setting : '.vite/manifest.json',
+      );
+      const manifestText = readFileSync(manifestFile, 'utf8');
+      if (setting === OWN_MANIFEST)
+        rmSync(path.dirname(manifestFile), { recursive: true, force: true });
+      const assets = assetsFrom(
+        JSON.parse(manifestText) as Manifest,
+        client.config.base,
+      );
+      const { output } = (await builder.build(
+        renderer,
+      )) as Rolldown.RolldownOutput;
+      const rendererFile = path.join(
+        renderer.config.build.outDir,
+        RENDERER_FILE,
+      );
+      mkdirSync(path.dirname(rendererFile), { recursive: true });
+      writeFileSync(rendererFile, output[0].code);
+      const loaded = (await import(
+        `${pathToFileURL(rendererFile).href}?at=${Date.now()}`
+      ).catch((cause: unknown) => {
+        throw new Error(
+          '[@kestack/kabuki/start] the build runs the app to draw its pages, and its modules failed as they loaded: read what only a browser has inside a Layer or an effect, never as a module loads',
+          { cause },
         );
-        const manifestText = readFileSync(manifestFile, 'utf8');
-        if (setting === OWN_MANIFEST)
-          rmSync(path.dirname(manifestFile), { recursive: true, force: true });
-        const assets = assetsFrom(
-          JSON.parse(manifestText) as Manifest,
-          client.config.base,
+      })) as { readonly default: MakeRenderer };
+      const drawing = loaded.default(assets);
+      if (`${drawing.routes.base}/` !== assets.base)
+        throw new Error(
+          `[@kestack/kabuki/start] the Routes are under base '${drawing.routes.base || '/'}' and start({ base }) is '${assets.base}': give start the Routes' base`,
         );
-        if (!renderer.isBuilt) await builder.build(renderer);
-        const loaded = (await import(
-          `${pathToFileURL(path.join(renderer.config.build.outDir, RENDERER_FILE)).href}?at=${Date.now()}`
-        ).catch((cause: unknown) => {
-          throw new Error(
-            '[@kestack/kabuki/start] the build runs the app to draw its pages, and its modules failed as they loaded: read what only a browser has inside a Layer or an effect, never as a module loads',
-            { cause },
-          );
-        })) as { readonly default: MakeRenderer };
-        const drawing = loaded.default(assets);
-        if (`${drawing.routes.base}/` !== assets.base)
-          throw new Error(
-            `[@kestack/kabuki/start] the Routes are under base '${drawing.routes.base || '/'}' and start({ base }) is '${assets.base}': give start the Routes' base`,
-          );
-        const written = await writeSite({
-          outDir,
-          publicDir: client.config.publicDir || false,
-          renderer: drawing,
-          assets,
-          build: buildId ?? fnv1a64(manifestText),
-          cdn: options.cdn !== undefined,
-          site: options.site,
-          warn: (message) =>
-            client.logger.warn(`[@kestack/kabuki/start] ${message}`),
-        });
-        client.logger.info(
-          `[@kestack/kabuki/start] wrote the App Shell and ${written.pages.length} page${written.pages.length === 1 ? '' : 's'}${options.cdn ? ' to the Pages manifest, for the CDN Worker to draw' : ''}`,
-        );
-      },
+      const written = await writeSite({
+        outDir,
+        publicDir: client.config.publicDir || false,
+        renderer: drawing,
+        assets,
+        build: buildId ?? fnv1a64(manifestText),
+        cdn: options.cdn !== undefined,
+        site: options.site,
+        warn: (message) =>
+          client.logger.warn(`[@kestack/kabuki/start] ${message}`),
+      });
+      client.logger.info(
+        `[@kestack/kabuki/start] wrote the App Shell and ${written.pages.length} page${written.pages.length === 1 ? '' : 's'}${options.cdn ? ' to the Pages manifest, for the CDN Worker to draw' : ''}`,
+      );
     },
 
     configureServer(server) {

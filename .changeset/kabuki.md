@@ -54,3 +54,4 @@ Routing and Start
 - A Message goes straight to its Instance, and only that Instance's View draws again. Changing one item in a list of 500 drops from 247µs to about 9µs.
 - What an Update Emits plays right after it, before any Message already waiting.
 - `Router.Link` and `useRouter` draw again only when what they show changes.
+- A Start app with its own Worker deploys again: `start()` builds the client first and leaves the Worker to the host's plugin, such as Alchemy's. A site with no Worker is no longer taken for one.

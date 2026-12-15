@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { Schema } from 'effect';
 import { createBuilder } from 'vite';
-import type { InlineConfig } from 'vite';
+import type { InlineConfig, Plugin } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
 import { PagesManifest } from '../../pwa/build/index.ts';
 import { cloudflare, start } from '../vite.ts';
@@ -35,7 +35,11 @@ export const aliases = [
   },
 ];
 
-const build = async (name: string, options: StartOptions) => {
+const build = async (
+  name: string,
+  options: StartOptions,
+  plugins: Array<Plugin> = [],
+) => {
   const outDir = path.join(temp, name);
   const config: InlineConfig = {
     root,
@@ -49,7 +53,7 @@ const build = async (name: string, options: StartOptions) => {
         build: { outDir: path.join(temp, `${name}-render`) },
       },
     },
-    plugins: [start(options)],
+    plugins: [start(options), ...plugins],
   };
   const builder = await createBuilder(config);
   await builder.buildApp();
@@ -259,5 +263,41 @@ describe('vite build for a CDN', () => {
       /^\/assets\//,
     );
     expect(read('robots.txt')).toBe('User-agent: *\nAllow: /\n');
+  }, 120_000);
+});
+
+describe('vite build beside a host that builds a Worker', () => {
+  it("builds the client, then leaves the host's Worker to the host, and writes no bundle of its own", async () => {
+    const written: Array<string> = [];
+    const host: Plugin = {
+      name: 'host',
+      sharedDuringBuild: true,
+      config: (config) => ({
+        environments: {
+          ssr: {
+            build: {
+              outDir: path.join(temp, 'host-worker'),
+              rolldownOptions: { input: path.join(root, 'src/posts.ts') },
+            },
+          },
+        },
+        ...(config.builder?.buildApp
+          ? {}
+          : {
+              builder: {
+                buildApp: async (builder) => {
+                  for (const environment of Object.values(builder.environments))
+                    if (!environment.isBuilt) await builder.build(environment);
+                },
+              },
+            }),
+      }),
+      writeBundle() {
+        written.push(this.environment.name);
+      },
+    };
+    const { has } = await build('host', {}, [host]);
+    expect(written).toEqual(['client', 'ssr']);
+    expect(has('blog/hello.html')).toBe(true);
   }, 120_000);
 });
