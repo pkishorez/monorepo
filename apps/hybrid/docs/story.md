@@ -47,7 +47,9 @@ Every page is drawn at the build, from `static.server.ts`, so its HTML shows
 before any code loads. It shows only what is the same for every visitor: what
 depends on the account or the device draws as not known yet, and fills in once
 the page's Actors run in the browser. The site is its built files alone, with no
-Worker in front: a path with no page is answered with `404.html`.
+Worker in front: a path with no page is answered with `404.html`. The Service
+Worker answers every visit after the first with the App Shell, which draws the
+sidebar, and the header and page as Skeletons, until the app starts.
 
 ## The doors and the exception
 
