@@ -9,7 +9,7 @@ import {
 import { computerFolders } from '../../folders/index.js';
 import { Build, type Ran } from '../../services/build/contract/index.js';
 import { Releases } from '../../services/releases/contract/index.js';
-import { DEFAULT_NAME, type Wiring } from '../shared.js';
+import type { Wiring } from '../shared.js';
 
 const BUILT = join('dist', 'package');
 
@@ -50,7 +50,9 @@ const newestRelease = (wiring: Wiring, root: string, plugin: string) =>
       releases.newest(plugin, { _tag: 'GitHub', ...repo, plugin }),
     ).pipe(
       Effect.provide(
-        wiring.releases(join(computerFolders(DEFAULT_NAME).cache, 'packages')),
+        wiring.releases(
+          join(computerFolders(wiring.defaults.name).cache, 'packages'),
+        ),
       ),
       Effect.orElseSucceed(() => null),
     );

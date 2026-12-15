@@ -12,7 +12,7 @@ export default defineConfig({
   },
   plugins: [
     app({
-      name: 'Connect',
+      name: process.env['CONNECT_NAME'] ?? 'Connect',
       app: `${HUB}/src/app`,
       pwa: {
         neverCache: ['/rpc', '/auth', '/c/', '/p/', '/computers', '/releases/'],

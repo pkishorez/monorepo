@@ -25,10 +25,14 @@ import { readConnection } from '../services/store/real/index.js';
 
 const STOPPING = '30 seconds';
 
-export const DEFAULT_NAME = 'main';
+export interface Defaults {
+  readonly name: string;
+  readonly cloud: string;
+}
 
 export interface Wiring {
   readonly version: string;
+  readonly defaults: Defaults;
   readonly store: (own: ComputerFolders) => Layer.Layer<Store, unknown>;
   readonly account: (
     own: ComputerFolders,

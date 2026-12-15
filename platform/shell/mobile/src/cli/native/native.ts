@@ -168,7 +168,7 @@ export const patchAndroidManifest = (
 export const stampIos = (project: string, shell: ShellConfig): string => {
   const ids = [
     ...project.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";]+)"?;/g),
-  ].map((match) => match[1] ?? '');
+  ].map((match) => (match[1] ?? '').replace(/\$\(\w+\)/g, ''));
   const stray = ids.find(
     (id) => id !== shell.id && !id.startsWith(`${shell.id}.`),
   );

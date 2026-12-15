@@ -24,11 +24,9 @@ import { layer as signInLayer } from './services/sign-in/real/index.js';
 import { layer as storeLayer } from './services/store/real/index.js';
 import { layer as targetLayer } from './services/target/real/index.js';
 
-const version = (
-  JSON.parse(
-    readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-  ) as { readonly version: string }
-).version;
+const { version, defaults } = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+) as Pick<Wiring, 'version' | 'defaults'>;
 
 const ownStore = (own: ComputerFolders) =>
   storeLayer({
@@ -77,6 +75,7 @@ const runningLayer = (own: ComputerFolders, cloud: string) => {
 
 const wiring: Wiring = {
   version,
+  defaults,
   store: ownStore,
   account: accountLayer,
   running: runningLayer,

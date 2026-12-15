@@ -2,6 +2,10 @@
   "name": "@kestack/connect",
   "version": "0.0.6",
   "minCli": "0.0.7",
+  "defaults": {
+    "name": "main",
+    "cloud": "https://connect.kishore.app"
+  },
   "description": "Connects a computer to the cloud so its User reaches it from anywhere: ke-connect signs in, opens a Cloudflare tunnel, reports its Heartbeat and runs the Plugins Cloud lists for it",
   "repository": {
     "type": "git",

@@ -183,6 +183,15 @@ describe('iOS', () => {
     ).toThrow(/notesWidgets/);
   });
 
+  it('takes an id that ends in a build setting, for an app beside the first', () => {
+    const suffixed = project.replaceAll(
+      'PRODUCT_BUNDLE_IDENTIFIER = app.example.notes;',
+      'PRODUCT_BUNDLE_IDENTIFIER = "app.example.notes$(APP_SUFFIX)";',
+    );
+    expect(suffixed).toContain('$(APP_SUFFIX)');
+    expect(() => stampIos(suffixed, shell)).not.toThrow();
+  });
+
   it('refuses a project made for another id', () => {
     expect(() => stampIos(project, { ...shell, id: 'app.other' })).toThrow(
       /bundle id/,

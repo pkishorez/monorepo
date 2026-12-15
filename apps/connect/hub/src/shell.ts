@@ -6,5 +6,8 @@ export default defineShell({
   url: 'https://connect.kishore.app',
   build: 6,
   minBuild: 1,
-  mobile: { pages: 'web', allowNavigation: ['auth.kishore.app'] },
+  mobile: {
+    pages: 'web',
+    allowNavigation: ['auth.kishore.app', 'auth.kestack.dev'],
+  },
 });

@@ -392,6 +392,7 @@
 		224270FB271A6BD946A8C766 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APP_NAME = Connect;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = App/ConnectShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -399,7 +400,7 @@
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "../../../../../platform/shell/plugins/share-target/ios/Extension/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = Connect;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_NAME)";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -407,11 +408,11 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.kishore.connect.ConnectShare;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.kishore.connect$(APP_SUFFIX).ConnectShare";
 				PRODUCT_NAME = ConnectShare;
 				SDKROOT = iphoneos;
-				SHARE_TARGET_APP_GROUP = group.app.kishore.connect;
-				SHARE_TARGET_SCHEME = app.kishore.connect;
+				SHARE_TARGET_APP_GROUP = "group.app.kishore.connect$(APP_SUFFIX)";
+				SHARE_TARGET_SCHEME = "app.kishore.connect$(APP_SUFFIX)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -530,6 +531,7 @@
 		504EC3171FED79650016851F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APP_NAME = Connect;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -543,9 +545,9 @@
 				);
 				MARKETING_VERSION = 1.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
-				PRODUCT_BUNDLE_IDENTIFIER = app.kishore.connect;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.kishore.connect$(APP_SUFFIX)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SHARE_TARGET_APP_GROUP = group.app.kishore.connect;
+				SHARE_TARGET_APP_GROUP = "group.app.kishore.connect$(APP_SUFFIX)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -555,6 +557,7 @@
 		504EC3181FED79650016851F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APP_NAME = Connect;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -567,9 +570,9 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.kishore.connect;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.kishore.connect$(APP_SUFFIX)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SHARE_TARGET_APP_GROUP = group.app.kishore.connect;
+				SHARE_TARGET_APP_GROUP = "group.app.kishore.connect$(APP_SUFFIX)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -593,7 +596,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.kishore.connect.LiveStatusWidgets;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.kishore.connect$(APP_SUFFIX).LiveStatusWidgets";
 				PRODUCT_NAME = LiveStatusWidgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -620,7 +623,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.kishore.connect.LiveStatusWidgets;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.kishore.connect$(APP_SUFFIX).LiveStatusWidgets";
 				PRODUCT_NAME = LiveStatusWidgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -632,6 +635,7 @@
 		7B8F8C496128F9D6A0BD3F09 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APP_NAME = Connect;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = App/ConnectShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -639,7 +643,7 @@
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "../../../../../platform/shell/plugins/share-target/ios/Extension/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = Connect;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_NAME)";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -647,11 +651,11 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.kishore.connect.ConnectShare;
+				PRODUCT_BUNDLE_IDENTIFIER = "app.kishore.connect$(APP_SUFFIX).ConnectShare";
 				PRODUCT_NAME = ConnectShare;
 				SDKROOT = iphoneos;
-				SHARE_TARGET_APP_GROUP = group.app.kishore.connect;
-				SHARE_TARGET_SCHEME = app.kishore.connect;
+				SHARE_TARGET_APP_GROUP = "group.app.kishore.connect$(APP_SUFFIX)";
+				SHARE_TARGET_SCHEME = "app.kishore.connect$(APP_SUFFIX)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";

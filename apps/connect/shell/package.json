@@ -14,7 +14,8 @@
     "mobile": "kestack-mobile sync",
     "android:apk": "cd android && ./gradlew assembleDebug",
     "ios:sim": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
-    "ios:device": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/build-device -allowProvisioningUpdates build"
+    "ios:device": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/build-device -allowProvisioningUpdates build",
+    "ios:preview": "scripts/ios-preview.sh"
   },
   "dependencies": {
     "@capacitor/app": "catalog:",

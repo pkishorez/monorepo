@@ -14,18 +14,18 @@ import { list } from './run/list.js';
 import { serve } from './run/serve.js';
 import { stop } from './run/stop.js';
 import { HEARTBEAT_EVERY } from '@kestack/connect-cloud-contract/heartbeat';
-import { DEFAULT_NAME, type Wiring } from './shared.js';
+import type { Defaults, Wiring } from './shared.js';
 
-const DEFAULT_CLOUD = 'https://connect.kishore.app';
 const DEFAULT_HEARTBEAT = HEARTBEAT_EVERY / 1000;
 
-const name = Flag.String('name').pipe(
-  Flag.withAlias('n'),
-  Flag.withDescription(
-    `The Computer's name on this machine; ${DEFAULT_NAME} unless given`,
-  ),
-  Flag.withDefault(DEFAULT_NAME),
-);
+const nameOr = (fallback: string) =>
+  Flag.String('name').pipe(
+    Flag.withAlias('n'),
+    Flag.withDescription(
+      `The Computer's name on this machine; ${fallback} unless given`,
+    ),
+    Flag.withDefault(fallback),
+  );
 
 const port = Flag.Int('port').pipe(
   Flag.withAlias('p'),
@@ -35,11 +35,12 @@ const port = Flag.Int('port').pipe(
   Flag.withDefault(0),
 );
 
-const cloud = Flag.String('cloud').pipe(
-  Flag.withDescription(`Cloud; KE_CONNECT_CLOUD, else ${DEFAULT_CLOUD}`),
-  Flag.withFallbackConfig(Config.String('KE_CONNECT_CLOUD')),
-  Flag.withDefault(DEFAULT_CLOUD),
-);
+const cloudOr = (fallback: string) =>
+  Flag.String('cloud').pipe(
+    Flag.withDescription(`Cloud; KE_CONNECT_CLOUD, else ${fallback}`),
+    Flag.withFallbackConfig(Config.String('KE_CONNECT_CLOUD')),
+    Flag.withDefault(fallback),
+  );
 
 const heartbeat = Flag.Int('heartbeat').pipe(
   Flag.withDescription(
@@ -157,7 +158,14 @@ const exitWith = (error: unknown) =>
     process.exitCode = exitCodeOf(error);
   });
 
-const runCommands = (wiring: Wiring) => [
+const placeOf = ({ name, cloud }: Defaults) => ({
+  name: nameOr(name),
+  cloud: cloudOr(cloud),
+});
+
+type Place = ReturnType<typeof placeOf>;
+
+const runCommands = (wiring: Wiring, { name }: Place) => [
   Command.make('stop', { name }, (flags) =>
     stop(flags.name).pipe(Effect.catch(exitWith)),
   ).pipe(Command.withDescription('Stop a running Computer')),
@@ -175,7 +183,7 @@ const runCommands = (wiring: Wiring) => [
   ),
 ];
 
-const pluginCommands = (wiring: Wiring) => [
+const pluginCommands = (wiring: Wiring, { name, cloud }: Place) => [
   Command.make(
     'add',
     {
@@ -260,21 +268,23 @@ const developCommands = (wiring: Wiring) => [
   ),
 ];
 
-const root = (wiring: Wiring) =>
-  Command.make(
+const root = (wiring: Wiring) => {
+  const place = placeOf(wiring.defaults);
+  return Command.make(
     'ke-connect',
-    { name, port, cloud, heartbeat, devtools },
+    { ...place, port, heartbeat, devtools },
     (flags) => serve(wiring)(flags).pipe(Effect.catch(exitWith)),
   ).pipe(
     Command.withDescription(
       'Run this machine as a Computer: signed in, reachable through its tunnel, sending its Heartbeat and running your Plugins',
     ),
     Command.withSubcommands([
-      { group: 'This Computer', commands: runCommands(wiring) },
-      { group: 'Your Plugins', commands: pluginCommands(wiring) },
+      { group: 'This Computer', commands: runCommands(wiring, place) },
+      { group: 'Your Plugins', commands: pluginCommands(wiring, place) },
       { group: 'Making a Plugin', commands: developCommands(wiring) },
     ]),
   );
+};
 
 export const run = (wiring: Wiring) =>
   Command.runWith(root(wiring), { version: wiring.version })(

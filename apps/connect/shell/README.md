@@ -61,7 +61,7 @@ The extension was added once with
 
 ```sh
 pnpm -F @kestack/connect-shell mobile          # installs the Hub from connect.kishore.app
-SHELL_URL=https://pr165-connect.kestack.dev pnpm -F @kestack/connect-shell mobile
+pnpm -F @kestack/connect-shell ios:preview 165 # a PR's preview, on the paired iPhone
 pnpm -F @kestack/connect-shell ios:device      # signed with the team in the Xcode project
 xcrun devicectl device install app --device <udid> \
   apps/connect/shell/ios/build-device/Build/Products/Debug-iphoneos/App.app
@@ -75,8 +75,11 @@ adb install -r apps/connect/shell/android/app/build/outputs/apk/debug/app-debug.
   `shell.json` naming the site, stamps `build` on both projects, checks
   them and runs `cap sync`. Run it after changing the config, `web/` or a
   plugin.
-- The bootstrap installs the Hub from `SHELL_URL` when set, such as a PR's
-  preview. A phone that already has a Hub keeps it: delete the app to
-  switch stages.
+- `ios:preview` builds an app of its own, `app.kishore.connect.preview`, named
+  "PR 165 Connect" with the amber icon, installs it beside Connect and opens
+  it. It deletes the preview app that was there first, with its data, as a
+  phone keeps the Hub it has. Run `mobile` before the next build of Connect.
+- Xcode makes both from one project: `APP_SUFFIX`, empty for Connect, ends
+  every bundle id, App Group and scheme, and `APP_NAME` is under the icon.
 - A native change ships in a new build: raise `build`, and raise
   `minBuild` once that build is out.

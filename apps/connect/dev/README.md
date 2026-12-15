@@ -51,7 +51,8 @@ Each shows the command that runs the CLI built with it, in its Hub and, for a
 preview, in a comment on the pull request:
 
 ```sh
-npx https://pkg.pr.new/@kestack/connect@<commit> --name pr<N> --cloud https://pr<N>-connect.kestack.dev
+npx https://pkg.pr.new/@kestack/connect@<N>    # a preview's
+npx https://pkg.pr.new/@kestack/connect@main   # staging's
 ```
 
 - Every pull request that touches Connect gets its own Connect at
@@ -62,12 +63,18 @@ npx https://pkg.pr.new/@kestack/connect@<commit> --name pr<N> --cloud https://pr
   in `~/.local/share/kestack/connect/`: `main` is production's, and `staging`,
   `pr1` and `pr2` are beside it. All of them can run at once. A folder stays
   until `ke-connect forget --name pr<N>` and deleting it.
-- After a push, stop it and run the new command: same name, same data.
+- It needs no flags: the package is published with its own `defaults` in
+  `package.json`, a name and a Cloud, where npm's has `main` and production.
+- After a push, stop it and run the command again: it takes the new build,
+  with the same name and the same data.
 - Add an app from the Hub: open the Computer, then Add. The CLI downloads it
   from `/releases/` there and checks its hash, as a User's Computer does.
-- For an app of your own, in a folder named `local-<name>`, add
-  `add ./local-<name> --name pr<N>` to the command's `npx` part: it runs on
-  this Computer only, built from that folder.
+- For an app of your own, in a folder named `local-<name>`, run the command
+  with `add ./local-<name>` after it: it runs on this Computer only, built
+  from that folder.
+- The preview's web app is named "PR <N> Connect", staging's "Staging
+  Connect", both with an amber icon (`hub/preview-icons/`). For the iPhone app,
+  see [the Shell](../shell/README.md#put-the-app-on-a-phone).
 - Open the Hub's URL on any device, a phone too, to reach the Computer.
 
 ### Look at a Plugin's frame in real browsers

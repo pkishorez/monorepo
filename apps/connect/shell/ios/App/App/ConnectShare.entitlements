@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.app.kishore.connect</string>
+		<string>group.app.kishore.connect$(APP_SUFFIX)</string>
 	</array>
 </dict>
 </plist>
