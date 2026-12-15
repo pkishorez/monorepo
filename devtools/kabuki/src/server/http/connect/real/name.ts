@@ -1,4 +1,4 @@
-const ASKED = 'kabuki-session';
+import { askedIn } from '../contract/index.ts';
 
 const keyOf = (app: string) => `@kestack/devtools-kabuki:${app}:name`;
 
@@ -41,14 +41,6 @@ const ANIMALS = [
 ] as const;
 
 export type Kept = Pick<Storage, 'getItem' | 'setItem'> | undefined;
-
-const askedIn = (page: string): string | undefined => {
-  try {
-    return new URL(page).searchParams.get(ASKED) || undefined;
-  } catch {
-    return undefined;
-  }
-};
 
 export const readableName = (random: () => number = Math.random): string => {
   const pick = <A>(from: ReadonlyArray<A>) =>

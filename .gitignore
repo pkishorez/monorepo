@@ -7,6 +7,7 @@ node_modules
 dist
 .coordination.*
 .wrangler
+.shots
 .claude/settings.local.json
 .claude/prds
 /apps/finances/.claude/prds

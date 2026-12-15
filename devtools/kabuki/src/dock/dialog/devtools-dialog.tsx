@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Network } from 'lucide-react';
 import { CLEAR_OF_LAUNCHER, useIsMobile } from '../../shared/index.ts';
 import { cn } from '@kestack/web-platform/ui/foundations';
+import { DEVTOOLS_BUTTON } from '../shared/index.ts';
 
 export function DevtoolsDialog({
   devtools,
@@ -99,6 +100,7 @@ export function DevtoolsDialog({
       {!away && (
         <div
           ref={button}
+          {...{ [DEVTOOLS_BUTTON]: '' }}
           className={cn(
             'bg-background fixed right-3 bottom-[9px] z-50 flex h-9 items-center rounded-md border transition-shadow duration-150',
             CLEAR_OF_LAUNCHER,

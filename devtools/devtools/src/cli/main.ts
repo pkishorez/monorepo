@@ -2,10 +2,11 @@
 import { exec } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { Config, Effect, References } from 'effect';
-import { Command, Flag } from 'effect/cli';
+import { Config, Effect, Option, References } from 'effect';
+import { Argument, Command, Flag } from 'effect/cli';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { defaultDbPath, makeDevtoolsServer } from './serve/index.js';
+import { SIZES, tabsOf, takeShots } from './shots/index.js';
 import { tools } from './tools.js';
 
 const HOST = '127.0.0.1';
@@ -25,7 +26,7 @@ const openInBrowser = (url: string) => {
 
 const port = Flag.Int('port').pipe(
   Flag.withAlias('p'),
-  Flag.withDescription('Port to listen on'),
+  Flag.withDescription('Port the DevTools Server listens on'),
   Flag.withFallbackConfig(Config.Int('DEVTOOLS_PORT')),
   Flag.withDefault(14400),
 );
@@ -41,6 +42,67 @@ const db = Flag.String('db').pipe(
 const open = Flag.Boolean('open').pipe(
   Flag.withDescription('Open DevTools in your default browser'),
   Flag.withDefault(false),
+);
+
+const shots = Flag.String('shots').pipe(
+  Flag.withDescription('The folder the pictures are saved in'),
+  Flag.withOptionalValue('.shots'),
+);
+
+const story = Flag.String('story').pipe(
+  Flag.withDescription(
+    'Only this Story and the ones after it, by its id or a part of it; every Story when absent',
+  ),
+  Flag.optional,
+);
+
+const size = Flag.Literals('size', SIZES).pipe(
+  Flag.withDescription('Only this size; both when absent'),
+  Flag.optional,
+);
+
+const app = Argument.String('url').pipe(
+  Argument.withDescription(
+    'Where the Kabuki app runs on its dev server, in fake mode',
+  ),
+);
+
+const kabuki = Command.make(
+  'kabuki',
+  { app, shots, story, size, port },
+  Effect.fn(
+    function* ({ app, shots, story, size, port }) {
+      const started = Date.now();
+      const tabs = yield* tabsOf({ devtools: `http://${HOST}:${port}`, app });
+      const { pictures, missed } = yield* takeShots({
+        tabs,
+        folder: path.resolve(shots),
+        sizes: Option.match(size, {
+          onNone: () => SIZES,
+          onSome: (one) => [one],
+        }),
+        story: Option.getOrUndefined(story),
+      });
+      const seconds = ((Date.now() - started) / 1000).toFixed(1);
+      console.log(
+        `${pictures} pictures in ${path.resolve(shots)}, ${seconds}s`,
+      );
+      for (const { size, story, why } of missed)
+        console.error(`✗ ${size} ${story}\n  ${why}`);
+      if (missed.length > 0) process.exitCode = 1;
+    },
+    Effect.scoped,
+    Effect.catchTag('ShotsRefused', ({ message }) =>
+      Effect.sync(() => {
+        console.error(message);
+        process.exitCode = 1;
+      }),
+    ),
+  ),
+).pipe(
+  Command.withDescription(
+    'Plays every Story of a running Kabuki app, through the DevTools Server, and saves a picture of each',
+  ),
 );
 
 const command = Command.make(
@@ -63,6 +125,7 @@ const command = Command.make(
   Command.withDescription(
     "Run the DevTools Server: the app, each Tool's RPC, OTLP ingestion and Kabuki Sessions, on loopback",
   ),
+  Command.withSubcommands([kabuki]),
 );
 
 command.pipe(

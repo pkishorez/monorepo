@@ -21,7 +21,7 @@ const packed = (entry: Record<string, string>) => ({
   outputOptions: { inlineDynamicImports: true },
   deps: {
     alwaysBundle: [/./],
-    neverBundle: [/^@kestack\/monoverse/, /^tsx/],
+    neverBundle: [/^@kestack\/monoverse/, /^tsx/, /^playwright-core/],
     onlyBundle: false as const,
   },
 });

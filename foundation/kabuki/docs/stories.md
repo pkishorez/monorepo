@@ -6,11 +6,12 @@ ways the app is opened. Read from an opening, one path is a story: "Opens
 Connect for the first time, then the sign-in service goes down, then
 chooses Google."
 
-The same Stories are played three ways:
+The same Stories are played four ways:
 
 1. by a test, with no browser, every path one test;
 2. by a person, from DevTools' Stories panel: one click puts the app there;
-3. by an agent, through `kabuki_stories` and `kabuki_play`.
+3. by an agent, through `kabuki_stories` and `kabuki_play`;
+4. by `devtools kabuki <url> --shots`, which saves a picture of each.
 
 Stories exist only in fake mode: only a FakeWorld can be built anew and
 driven.

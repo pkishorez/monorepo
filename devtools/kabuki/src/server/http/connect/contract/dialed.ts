@@ -7,6 +7,22 @@ export interface Dialed {
   readonly environment: string;
 }
 
+const ASKED = 'kabuki-session';
+
+export const askingFor = (page: string, name: string): string => {
+  const url = new URL(page);
+  url.searchParams.set(ASKED, name);
+  return url.toString();
+};
+
+export const askedIn = (page: string): string | undefined => {
+  try {
+    return new URL(page).searchParams.get(ASKED) || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export const DEFAULT_ENVIRONMENT = 'default';
 
 export const dialUrl = (server: string, dialed: Dialed): string => {

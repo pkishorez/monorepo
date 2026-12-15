@@ -49,9 +49,10 @@ The package has no library subpaths: it ships the `devtools` binary only.
 
 ### CLI
 
-| Command                             | What it does                                                                            |
-| ----------------------------------- | --------------------------------------------------------------------------------------- |
-| `devtools [--port] [--db] [--open]` | Runs the DevTools Server: the app, each Tool's RPC, OTLP ingestion and MCP on loopback. |
+| Command                                                              | What it does                                                                                               |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `devtools [--port] [--db] [--open]`                                  | Runs the DevTools Server: the app, each Tool's RPC, OTLP ingestion and MCP on loopback.                    |
+| `devtools kabuki <url> --shots[=folder] [--story] [--size] [--port]` | Plays every Story of the Kabuki app running at `url`, and saves a picture of each, in `.shots` by default. |
 
 The server reads `DEVTOOLS_PORT` and `DEVTOOLS_DB` when the flags are absent;
 it listens on `127.0.0.1:14400` by default.
@@ -208,6 +209,39 @@ How it works:
   back arrow top left leaves the file, then the folder. Three buttons in a
   diff's header expand it, wrap it and lay it side by side; the browser
   keeps them.
+
+### Take a picture of every Story
+
+With the server running, and a Kabuki app on its dev server in fake mode,
+one command plays each of the app's
+[Stories](../../foundation/kabuki/docs/stories.md) and saves what it shows.
+
+```sh
+npx playwright-core install chromium-headless-shell # once per machine
+
+devtools kabuki http://localhost:5173 --shots
+devtools kabuki http://localhost:5173 --shots --story signs-in --size mobile
+# 12 pictures in /app/.shots, 3.1s
+```
+
+How it works:
+
+- A picture is `<folder>/<size>/<Story id>.png`, where a size is `mobile`,
+  390×844 with touch, or `desktop`, 1440×900, both at twice the pixels, in
+  the dark theme with reduced motion. One already there is replaced; one of
+  a Story that is gone stays until you delete it.
+- `--story` takes an id or any whole part of one, and takes the Stories
+  after it too.
+- One hidden browser opens three tabs, each a Kabuki Session with storage
+  of its own. A tab plays a Story over the same call the Inspector and
+  `kabuki_play` use, then is pictured once it has painted. More tabs, or
+  more browsers, were no faster.
+- A Story that fails has no picture: it is listed with its reason, and the
+  command exits with 1. One not done in 10 seconds fails too, and the rest
+  go on in a new tab.
+- A picture shows the app as the Story's `expect` left it. When two runs
+  differ, the Story ends while something is still loading: have its `expect`
+  wait for it.
 
 ### Give an AI agent Lotel and Kabuki over MCP
 

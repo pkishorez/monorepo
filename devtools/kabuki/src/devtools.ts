@@ -10,6 +10,8 @@ export {
   useSpace,
 } from './actor-inspector/view/shared/index.ts';
 export type { Rect } from './actor-inspector/view/shared/index.ts';
+export { DEVTOOLS_BUTTON } from './dock/shared/index.ts';
+export { askingFor } from './server/http/connect/contract/index.ts';
 export { CONNECT_PATH } from './server/rpc/contract/index.ts';
 export {
   ControlRefused,

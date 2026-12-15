@@ -34,6 +34,7 @@
   },
   "dependencies": {
     "@kestack/monoverse": "workspace:*",
+    "playwright-core": "catalog:",
     "tsx": "catalog:"
   },
   "devDependencies": {
