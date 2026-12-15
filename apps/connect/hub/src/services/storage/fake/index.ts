@@ -6,7 +6,7 @@ import {
   Stream,
   SubscriptionRef,
 } from 'effect';
-import { Fake } from '@kestack/kabuki/fake';
+import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import { Store } from '@kestack/std-toolkit/replica';
 import {
   ClearFailed,
@@ -36,7 +36,7 @@ const DEVICE = 2 * KB;
 
 const LISTING = 18 * KB;
 
-const LOOK_EVERY = '200 millis';
+const lookEvery = (playing: boolean) => (playing ? '10 millis' : '200 millis');
 
 const persistenceOf = (now: StorageFakeState): Persistence => {
   if (now.browser === 'unsupported') return 'unknown';
@@ -108,6 +108,7 @@ export const storage = Fake.make({
       Storage,
       Effect.gen(function* () {
         const store = yield* Store;
+        const playing = yield* FakeWorld.Playing;
         const listed = Stream.fromEffectSchedule(
           store.list.pipe(
             Effect.map((instances) =>
@@ -118,7 +119,7 @@ export const storage = Fake.make({
             ),
             Effect.orElseSucceed(() => []),
           ),
-          Schedule.spaced(LOOK_EVERY),
+          Schedule.spaced(lookEvery(playing)),
         );
         return Storage.of({
           kept: Stream.zipLatest(SubscriptionRef.changes(state), listed).pipe(

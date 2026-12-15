@@ -1,5 +1,5 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
-import { Fake } from '@kestack/kabuki/fake';
+import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import {
   type Build,
   HubRefused,
@@ -263,52 +263,54 @@ export const versions = Fake.make({
     ),
   },
   layer: (state) =>
-    Layer.succeed(
+    Layer.effect(
       Versions,
-      Versions.of({
-        seen: SubscriptionRef.changes(state).pipe(
-          Stream.filter(({ cloud }) => cloud !== 'slow'),
-          Stream.map((now) => now.hub?.shown ?? seenOf(now)),
-          Stream.changesWith(sameSeen),
-        ),
-        onPhone: Effect.map(
-          SubscriptionRef.get(state),
-          ({ hub }) => hub !== null,
-        ),
-        pace: {
-          firstCheckAfter: 0,
-          checkEvery: '1 minute',
-          installWithin: '1 second',
-        },
-        running: Effect.map(SubscriptionRef.get(state), ({ hub }) =>
-          hubBuild(hub?.running ?? FIRST_HUB),
-        ),
-        live: Effect.map(SubscriptionRef.get(state), ({ hub, cloud }) =>
-          hub === null || cloud === 'unreachable' ? null : hubBuild(hub.live),
-        ),
-        install: Effect.flatMap(
-          hubWhen(state, ({ install }) => install !== 'slow'),
-          (hub) =>
-            hub.install === 'fails'
-              ? Effect.fail(
-                  new HubRefused({
-                    why: 'Couldn’t download the Hub: the phone is offline.',
-                  }),
-                )
-              : Effect.succeed(hubBuild(hub.live)),
-        ),
-        hidden: Effect.asVoid(hubWhen(state, ({ away }) => away)),
-        useHub: Effect.asVoid(
-          onPhoneHub(state, (hub) => ({ ...hub, used: hub.live })).pipe(
-            Effect.orDie,
+      Effect.map(FakeWorld.Playing, (playing) =>
+        Versions.of({
+          seen: SubscriptionRef.changes(state).pipe(
+            Stream.filter(({ cloud }) => cloud !== 'slow'),
+            Stream.map((now) => now.hub?.shown ?? seenOf(now)),
+            Stream.changesWith(sameSeen),
           ),
-        ),
-        show: (seen) =>
-          Stream.runForEach(seen, (shown) =>
-            SubscriptionRef.update(state, (now) =>
-              now.hub === null ? now : { ...now, hub: { ...now.hub, shown } },
+          onPhone: Effect.map(
+            SubscriptionRef.get(state),
+            ({ hub }) => hub !== null,
+          ),
+          pace: {
+            firstCheckAfter: 0,
+            checkEvery: '1 minute',
+            installWithin: playing ? '50 millis' : '1 second',
+          },
+          running: Effect.map(SubscriptionRef.get(state), ({ hub }) =>
+            hubBuild(hub?.running ?? FIRST_HUB),
+          ),
+          live: Effect.map(SubscriptionRef.get(state), ({ hub, cloud }) =>
+            hub === null || cloud === 'unreachable' ? null : hubBuild(hub.live),
+          ),
+          install: Effect.flatMap(
+            hubWhen(state, ({ install }) => install !== 'slow'),
+            (hub) =>
+              hub.install === 'fails'
+                ? Effect.fail(
+                    new HubRefused({
+                      why: 'Couldn’t download the Hub: the phone is offline.',
+                    }),
+                  )
+                : Effect.succeed(hubBuild(hub.live)),
+          ),
+          hidden: Effect.asVoid(hubWhen(state, ({ away }) => away)),
+          useHub: Effect.asVoid(
+            onPhoneHub(state, (hub) => ({ ...hub, used: hub.live })).pipe(
+              Effect.orDie,
             ),
           ),
-      }),
+          show: (seen) =>
+            Stream.runForEach(seen, (shown) =>
+              SubscriptionRef.update(state, (now) =>
+                now.hub === null ? now : { ...now, hub: { ...now.hub, shown } },
+              ),
+            ),
+        }),
+      ),
     ),
 });

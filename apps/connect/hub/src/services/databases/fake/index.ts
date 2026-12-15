@@ -1,5 +1,6 @@
 import {
   Context,
+  Duration,
   Effect,
   Layer,
   Option,
@@ -10,7 +11,7 @@ import {
 import { fakeSignIn } from '@kestack/auth-toolkit/fake';
 import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import { IDB } from '@kestack/std-toolkit/db/idb';
-import { Store } from '@kestack/std-toolkit/replica';
+import { RetryAfter, Store } from '@kestack/std-toolkit/replica';
 import { IdbStore } from '@kestack/std-toolkit/replica/idb';
 import { Databases } from '../contract/index.ts';
 
@@ -23,7 +24,9 @@ const opened = new WeakMap<Ref, (id: string) => Effect.Effect<void, string>>();
 
 const LISTING = 'listing·';
 
-const LOOK_EVERY = '200 millis';
+const lookEvery = (playing: boolean) => (playing ? '10 millis' : '200 millis');
+
+const PLAYING_RETRY = Duration.millis(10);
 
 const namesUnder = (root: string) =>
   Effect.promise(() => indexedDB.databases()).pipe(
@@ -94,7 +97,7 @@ export const databases = Fake.make({
         );
         yield* seen;
         yield* Effect.forkScoped(
-          Effect.repeat(seen, Schedule.spaced(LOOK_EVERY)),
+          Effect.repeat(seen, Schedule.spaced(lookEvery(playing))),
         );
         yield* Effect.acquireRelease(
           Effect.sync(() =>
@@ -109,6 +112,7 @@ export const databases = Fake.make({
         const prune: typeof store.prune = (keep) =>
           Effect.tap(store.prune(keep), () => seen);
         return Layer.mergeAll(
+          playing ? Layer.succeed(RetryAfter, PLAYING_RETRY) : Layer.empty,
           Layer.succeed(Databases, level),
           Layer.succeed(
             Store,

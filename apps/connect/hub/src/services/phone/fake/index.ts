@@ -7,7 +7,7 @@ import {
   SharedLink,
   Touch,
 } from '@kestack/connect-host-contract';
-import { Fake } from '@kestack/kabuki/fake';
+import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import { type AppAt, Phone } from '../contract/index.ts';
 
 const Where = Schema.Literals(['app', 'browser']);
@@ -27,6 +27,7 @@ const PhoneFakeState = Schema.Struct({
   waiting: Schema.Array(SharedLink),
   taken: Schema.Array(Schema.String),
   downloads: Schema.Array(Schema.Struct({ at: At, download: PhoneDownload })),
+  downloadTakes: Schema.Finite,
   shared: Schema.Finite,
   opened: Schema.Array(
     Schema.Struct({ plugin: Schema.String, url: Schema.String }),
@@ -62,9 +63,18 @@ const browserRefused = new HostRefused({
   why: 'Connect runs in a browser here',
 });
 
+const taking = (state: Ref) =>
+  Effect.flatMap(FakeWorld.Playing, (playing) =>
+    playing
+      ? Effect.void
+      : Effect.flatMap(SubscriptionRef.get(state), ({ downloadTakes }) =>
+          Effect.sleep(downloadTakes),
+        ),
+  );
+
 const finishing = (state: Ref, at: AppAt, id: string) =>
   Effect.andThen(
-    Effect.sleep('60 millis'),
+    taking(state),
     SubscriptionRef.update(state, (now) => ({
       ...now,
       downloads: now.downloads.map((each) =>
@@ -93,6 +103,7 @@ export const phone = Fake.make({
     waiting: [],
     taken: [],
     downloads: [],
+    downloadTakes: 1000,
     shared: 0,
     opened: [],
     saved: [],
@@ -106,6 +117,20 @@ export const phone = Fake.make({
       }),
       ({ where }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, where })),
+    ),
+    SetDownloadTime: Fake.control(
+      PhoneFakeState,
+      Schema.Struct({
+        millis: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
+      }).annotate({
+        description:
+          'How many milliseconds a download takes on this phone. While a Story plays, none.',
+      }),
+      ({ millis }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          downloadTakes: millis,
+        })),
     ),
     SharesLink: Fake.control(
       PhoneFakeState,
