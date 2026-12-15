@@ -1,4 +1,5 @@
-import { MotionGlobalConfig } from 'motion/react';
+import { animate, MotionGlobalConfig } from 'motion/react';
+import type * as Motion from 'motion/react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +9,11 @@ import {
   useGesture,
 } from '../../../gesture/index.ts';
 import { type Sidebar, type SidebarOptions, useSidebar } from '../index.ts';
+
+vi.mock('motion/react', async (load) => {
+  const motion = await load<typeof Motion>();
+  return { ...motion, animate: vi.fn(motion.animate) };
+});
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -302,6 +308,15 @@ describe('useSidebar', () => {
       render({ enabled: false, open: true });
       expect(guarded(5)).toBe(false);
     });
+  });
+
+  it('takes as long to settle as `visualDuration` says', () => {
+    const settling = () => vi.mocked(animate).mock.lastCall?.[2];
+    render({ open: false });
+    render({ open: true });
+    expect(settling()).toMatchObject({ visualDuration: 0.13, bounce: 0 });
+    render({ open: false, visualDuration: 0.25 });
+    expect(settling()).toMatchObject({ visualDuration: 0.25, bounce: 0 });
   });
 
   it('stays shut when its width changes', () => {

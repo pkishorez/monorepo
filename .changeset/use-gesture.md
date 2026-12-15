@@ -15,7 +15,7 @@
 - `GestureProvider`, `GestureZone`, `useGesture`, `useSwipe`, `useSidebar` and `usePullToRefresh`.
 - `useBackSwipe` and `useForwardSwipe` drag a stacked screen away.
 - A gesture sees every finger at its first movement, and can choose its `directions` from them.
-- `useSwipe` takes `reversal` and gives `along` and `furthest`. `useSidebar` takes `stretch`. `tension` is exported.
+- `useSwipe` takes `reversal` and gives `along` and `furthest`. `useSidebar` takes `stretch`, and a `visualDuration` for a panel that should settle slower than a drawer. `tension` is exported.
 - `/types` gives each hook's options and results.
 
 **Patch**

@@ -20,7 +20,8 @@ the numbers and choices in `src/patterns/` and `src/swipe/`.
 
 - Its springs are drawer-fast with no bounce. Shutting is quicker than
   opening, as the eye has already moved on. A Swipe's velocity still
-  carries into either.
+  carries into either. `visualDuration` slows both for a panel that takes the
+  whole screen's place, where drawer-fast reads as a jump.
 - A Swipe has to carry it, with its momentum, only under half its width to
   open or close it, so a relaxed drag does it on a phone, where it spans
   the screen.

@@ -37,6 +37,13 @@ export type SidebarOptions = {
    * 0, a dead stop at open, by default.
    */
   readonly stretch?: number;
+  /**
+   * How long it seems to take to settle, in seconds, open or closed.
+   *
+   * Without it, it is as quick as a drawer. A panel that swaps places with the
+   * whole screen reads better at about 0.25.
+   */
+  readonly visualDuration?: number;
 };
 
 export type Sidebar = {
@@ -72,7 +79,14 @@ const COMMIT = 0.3;
  * width either way.
  */
 export function useSidebar(options: SidebarOptions): Sidebar {
-  const { side, width, edge, enabled = true, stretch = 0 } = options;
+  const {
+    side,
+    width,
+    edge,
+    enabled = true,
+    stretch = 0,
+    visualDuration,
+  } = options;
   const [own, setOwn] = useState(options.defaultOpen ?? false);
   const open = options.open ?? own;
   const sign = side === 'left' ? 1 : -1;
@@ -116,6 +130,7 @@ export function useSidebar(options: SidebarOptions): Sidebar {
     }
     animation.current = animate(position, at(next ? width : 0), {
       ...(next ? OPEN_SPRING : CLOSE_SPRING),
+      ...(visualDuration !== undefined && { visualDuration }),
       velocity,
     });
   };
