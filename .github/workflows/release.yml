@@ -201,7 +201,7 @@ jobs:
   # Runs whatever happened before it: a skipped job would count as passed.
   checks:
     name: Checks
-    needs: [scope, lint, test]
+    needs: [scope, lint, test, connect-preview, docs-preview, hybrid-preview]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -219,9 +219,27 @@ jobs:
             *) echo "::error::Lint or a test shard did not pass." >&2; exit 1 ;;
           esac
 
+      # A preview is skipped when its app is not affected, on a fork and on main.
+      - name: No preview deploy failed
+        env:
+          CONNECT: ${{ needs.connect-preview.result }}
+          DOCS: ${{ needs.docs-preview.result }}
+          HYBRID: ${{ needs.hybrid-preview.result }}
+        run: |
+          echo "connect: $CONNECT, docs: $DOCS, hybrid: $HYBRID"
+          for result in "$CONNECT" "$DOCS" "$HYBRID"; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::A preview deploy did not pass." >&2; exit 1 ;;
+            esac
+          done
+
+  # Each job below asks for `checks` by its result: without a status function in
+  # its `if`, GitHub also skips a job when a job before `checks` was skipped, as
+  # the previews are on main.
   release:
     needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && needs.checks.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
       pull-requests: write
@@ -255,7 +273,7 @@ jobs:
 
   docs-production:
     needs: [scope, checks]
-    if: needs.scope.outputs.docs == 'true' && needs.scope.outputs.stage == 'prod'
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.scope.outputs.docs == 'true' && needs.scope.outputs.stage == 'prod' }}
     permissions:
       contents: read
       pull-requests: write
@@ -271,7 +289,7 @@ jobs:
 
   hybrid-production:
     needs: [scope, checks]
-    if: needs.scope.outputs.hybrid == 'true' && needs.scope.outputs.stage == 'prod'
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.scope.outputs.hybrid == 'true' && needs.scope.outputs.stage == 'prod' }}
     permissions:
       contents: read
       pull-requests: write
@@ -284,7 +302,7 @@ jobs:
 
   auth-production:
     needs: [scope, checks]
-    if: needs.scope.outputs.auth == 'true' && needs.scope.outputs.stage == 'prod'
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.scope.outputs.auth == 'true' && needs.scope.outputs.stage == 'prod' }}
     permissions:
       contents: read
     uses: ./.github/workflows/deploy-auth.yml
@@ -296,7 +314,7 @@ jobs:
 
   connect-production:
     needs: [scope, checks]
-    if: needs.scope.outputs.connect == 'true' && needs.scope.outputs.stage == 'prod'
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.scope.outputs.connect == 'true' && needs.scope.outputs.stage == 'prod' }}
     permissions:
       contents: write
       pull-requests: write
