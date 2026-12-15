@@ -1,3 +1,4 @@
+export { RetryAfter } from './retry.js';
 export { newToOld, oldToNew, wholeList } from './strategy.js';
 export type {
   ForwardOptions,

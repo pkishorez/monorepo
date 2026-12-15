@@ -387,13 +387,13 @@ describe('IndexedDB setups that race', () => {
     let raced = false;
     const racing: IDBConnection = {
       ...connection,
-      open: async () => {
+      existing: async () => {
         if (++uses === theWipe) {
           raced = true;
           await setup(factory, before, 'persistent');
           await insertTask(factory, before, 'persistent', 't2');
         }
-        return connection.open();
+        return connection.existing();
       },
     };
 
@@ -425,7 +425,7 @@ describe('IndexedDB setups that race', () => {
     let rewritten = false;
     const racing: IDBConnection = {
       ...connection,
-      open: async () => {
+      existing: async () => {
         if (++uses === theReindex) {
           rewritten = true;
           await Effect.runPromise(
@@ -439,7 +439,7 @@ describe('IndexedDB setups that race', () => {
               ),
           );
         }
-        return connection.open();
+        return connection.existing();
       },
     };
 

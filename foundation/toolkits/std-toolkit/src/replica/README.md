@@ -33,6 +33,7 @@ See the [top README](../../README.md). This subpath needs the optional peers `@k
 | `ReplicaError`     | What a Replica's Effects fail with: a Store that failed, a Replica not bound, a Mutation whose changes or answer could not be kept.                         |
 | `ReplicaFailure`   | The Schema of a Read's `Failure` error: a Strategy it waits on is failing, the Store could not read, or an Instance it read closed, and why.                |
 | `OnOutdated`       | What the app does when a Strategy or a Mutation's answer meets an Entity newer than it knows; given to `Replicas.layer`.                                    |
+| `RetryAfter`       | How long a Strategy that failed waits before its first try again, 1 second unless given to `Replicas.layer`; each failure after doubles it.                 |
 
 ### `@kestack/std-toolkit/replica/idb`
 

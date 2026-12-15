@@ -27,6 +27,7 @@ export interface Adapter {
   readonly table: (
     database: string,
     table: StdTable,
+    signal: AbortSignal,
   ) => Layer.Layer<StdTableService<string>>;
   readonly channel: (database: string) => Channel;
   readonly lock: Lock;
@@ -104,9 +105,10 @@ export const makeStore = (adapter: Adapter): Layer.Layer<Store> => {
     const here = openers.get(database) ?? new Set();
     openers.set(database, here.add(opener));
     const channel = adapter.channel(database);
+    const ending = new AbortController();
     return {
       database,
-      table: adapter.table(database, table),
+      table: adapter.table(database, table, ending.signal),
       channel,
       lock: (name, effect, waiting) =>
         adapter.lock(`${database}/${name}`, effect, waiting),
@@ -115,6 +117,7 @@ export const makeStore = (adapter: Adapter): Layer.Layer<Store> => {
       },
       close: () => {
         channel.close();
+        ending.abort();
         openers.get(database)?.delete(opener);
         Deferred.doneUnsafe(opener.closed, Exit.void);
       },

@@ -17,8 +17,8 @@ import {
   type AnyEntityESchema,
 } from '../../../../../eschema/index.js';
 import type { Strategy, Wire } from '../../../../shared/define/index.js';
+import { RetryAfter } from '../../../../shared/strategy/index.js';
 
-const FIRST_RETRY = Duration.seconds(1);
 const LAST_RETRY = Duration.seconds(30);
 
 type Opaque = {} | null;
@@ -266,11 +266,8 @@ export const syncScope = <K, R>(
     );
   });
 
-  const wait = Effect.suspend(() => {
-    const delay = Duration.min(
-      Duration.times(FIRST_RETRY, 2 ** retries),
-      LAST_RETRY,
-    );
+  const wait = Effect.flatMap(RetryAfter, (first) => {
+    const delay = Duration.min(Duration.times(first, 2 ** retries), LAST_RETRY);
     retries += 1;
     return Effect.sleep(delay);
   });

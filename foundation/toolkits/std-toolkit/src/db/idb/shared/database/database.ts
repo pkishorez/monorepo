@@ -10,10 +10,13 @@ export interface IDBDatabaseConfig {
 export interface IDBConnection {
   readonly compare: (left: IDBValidKey, right: IDBValidKey) => number;
   readonly open: () => Promise<IDBDatabase>;
+  /** Opens the database only when it exists: one deleted stays deleted. */
+  readonly existing: () => Promise<IDBDatabase>;
   /** Creates the store when missing, then adds or replaces the indexes it lacks. */
   readonly setup: (
     storeName: string,
     indexes: readonly IDBIndexDefinition[],
+    signal?: AbortSignal,
   ) => Effect.Effect<void, unknown>;
   /**
    * Makes version changes until the database needs none of `upgrades`, one
@@ -21,6 +24,7 @@ export interface IDBConnection {
    */
   readonly upgrade: (
     upgrades: readonly IDBUpgrade[],
+    signal?: AbortSignal,
   ) => Effect.Effect<void, unknown>;
 }
 
@@ -119,6 +123,13 @@ const makeConnection = (configuration: IDBDatabaseConfig): IDBConnection => {
     return cached;
   };
   const getCurrent = () => current ?? open();
+  const existing = () =>
+    current ??
+    open(undefined, () => {
+      throw new Error(
+        `IndexedDB database "${configuration.databaseName}" was deleted`,
+      );
+    });
   const setup = makeIDBSetup({
     open: getCurrent,
     upgrade: (version, onUpgrade) => {
@@ -131,15 +142,27 @@ const makeConnection = (configuration: IDBDatabaseConfig): IDBConnection => {
     },
   });
 
-  const attempt = <A>(run: () => Promise<A>) =>
-    Effect.tryPromise({ try: run, catch: (cause) => cause });
+  const attempt = (
+    run: (check: () => void) => Promise<void>,
+    ending: AbortSignal | undefined,
+  ) =>
+    Effect.tryPromise({
+      try: (interrupted) =>
+        run(() => {
+          interrupted.throwIfAborted();
+          ending?.throwIfAborted();
+        }),
+      catch: (cause) => cause,
+    });
 
   return {
     compare: (left, right) => resolveFactory(configuration).cmp(left, right),
     open: getCurrent,
-    setup: (storeName, indexes) =>
-      attempt(() => setup.setup(storeName, indexes)),
-    upgrade: (upgrades) => attempt(() => setup.upgrade(upgrades)),
+    existing,
+    setup: (storeName, indexes, signal) =>
+      attempt((check) => setup.setup(storeName, indexes, check), signal),
+    upgrade: (upgrades, signal) =>
+      attempt((check) => setup.upgrade(upgrades, check), signal),
   };
 };
 

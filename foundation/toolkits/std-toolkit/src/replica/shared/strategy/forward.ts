@@ -1,4 +1,5 @@
 import { Duration, Effect, Option, Schedule, Stream } from 'effect';
+import { RetryAfter } from './retry.js';
 import { uTime, type Entity } from '../../../core/index.js';
 
 export type Wire = Entity<unknown>;
@@ -33,8 +34,6 @@ export type ForwardOptions<K, R> = {
 );
 
 type Batch = readonly [Wire, ...Wire[]];
-
-const REOPEN_DELAY = Duration.seconds(1);
 
 const isBatch = (batch: ReadonlyArray<Wire>): batch is Batch =>
   batch.length > 0;
@@ -136,7 +135,11 @@ export const readForward = <K, R>(
     const body = fetch
       ? () => Stream.concat(catchUp(fetch), live(subscribe))
       : () => live(subscribe);
-    return cycle(body).pipe(Stream.repeat(Schedule.spaced(REOPEN_DELAY)));
+    return Stream.unwrap(
+      Effect.map(RetryAfter, (after) =>
+        cycle(body).pipe(Stream.repeat(Schedule.spaced(after))),
+      ),
+    );
   }
   const once = cycle(() => catchUp(fetch));
   return options.pollEvery === undefined

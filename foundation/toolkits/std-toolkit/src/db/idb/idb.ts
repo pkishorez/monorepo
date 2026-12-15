@@ -31,6 +31,13 @@ import { ensureIDBStore, reconcileIDBStore } from './shared/database/index.js';
 export interface IDBConfig {
   readonly database: IDBConnection;
   readonly storeName?: string;
+  /**
+   * Ends the binding when it aborts.
+   *
+   * Nothing opens the database, or goes on preparing it, from then on: one
+   * deleted after stays deleted.
+   */
+  readonly signal?: AbortSignal;
   /** Required: whether this store's data must survive every schema change. */
   readonly mode: TableMode;
   /**
@@ -183,19 +190,41 @@ const bind = <Name extends string>(
 ): IDBBinding<Name> => {
   const meta = table.meta;
   const storeName = config.storeName ?? meta.logicalName;
+  const { signal } = config;
+  const shared = config.database;
+  const database: IDBConnection = signal
+    ? {
+        ...shared,
+        open: async () => {
+          signal.throwIfAborted();
+          return shared.open();
+        },
+        existing: async () => {
+          signal.throwIfAborted();
+          return shared.existing();
+        },
+        setup: (name, indexes) => shared.setup(name, indexes, signal),
+        upgrade: (upgrades) => shared.upgrade(upgrades, signal),
+      }
+    : shared;
+  const preparing = prepareStore(table, { ...config, database }, storeName);
   let prepared: Promise<void> | undefined;
   const prepare = () =>
-    (prepared ??= Effect.runPromise(
-      prepareStore(table, config, storeName).pipe(Effect.orDie),
-    ).catch((cause) => {
-      prepared = undefined;
-      throw cause;
-    }));
+    (prepared ??= Effect.runPromise(preparing.pipe(Effect.orDie)).catch(
+      (cause) => {
+        prepared = undefined;
+        throw cause;
+      },
+    ));
   const connection: IDBConnection = {
-    ...config.database,
+    ...database,
     open: async () => {
       await prepare();
-      return config.database.open();
+      return database.open();
+    },
+    existing: async () => {
+      await prepare();
+      return database.existing();
     },
   };
   return {
@@ -204,7 +233,7 @@ const bind = <Name extends string>(
       meta.logicalName,
       makeTableContract(connection, meta, storeName),
     ),
-    setup: Effect.suspend(() => prepareStore(table, config, storeName)),
+    setup: preparing,
   };
 };
 

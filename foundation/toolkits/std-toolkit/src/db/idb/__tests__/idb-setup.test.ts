@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { Effect, Schema } from 'effect';
+import { Effect, Exit, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
 import { StdTable } from '../../std-table/table/index.js';
@@ -62,6 +62,41 @@ describe('IndexedDB setup', () => {
         .objectStore('people')
         .indexNames.contains('GSI1'),
     ).toBe(true);
+  });
+
+  it('leaves a deleted database deleted when a table is read after', async () => {
+    const factory = new IDBFactory();
+    const databaseName = 'deleted';
+    const database = IDB.database({ databaseName, indexedDB: factory });
+    const people = StdTable.define('people').primary('pk', 'sk').build();
+    await Effect.runPromise(setup(people, database));
+    const table = makeTableContract(database, people, people.logicalName);
+    const read = Effect.exit(table.getItem({ pk: 'a', sk: 'a' }));
+    expect(Exit.isSuccess(await Effect.runPromise(read))).toBe(true);
+
+    await requestResult(factory.deleteDatabase(databaseName));
+    expect(Exit.isFailure(await Effect.runPromise(read))).toBe(true);
+    expect(await factory.databases()).toEqual([]);
+
+    await Effect.runPromise(setup(people, database));
+    expect(Exit.isSuccess(await Effect.runPromise(read))).toBe(true);
+  });
+
+  it('makes no database once its setup is interrupted', async () => {
+    const factory = new IDBFactory();
+    const database = IDB.database({
+      databaseName: 'interrupted',
+      indexedDB: factory,
+    });
+    const people = StdTable.define('people').primary('pk', 'sk').build();
+    const stop = new AbortController();
+    const going = Effect.runPromiseExit(setup(people, database), {
+      signal: stop.signal,
+    });
+    stop.abort();
+    await going;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await factory.databases()).toEqual([]);
   });
 
   it('keeps the version stable when setup is unchanged and bumps once for a new index', async () => {

@@ -56,10 +56,15 @@ export const makeIDBSetup = (connection: {
 }) => {
   let queue: Promise<void> = Promise.resolve();
 
-  const upgradeUntil = (upgrades: readonly IDBUpgrade[]): Promise<void> => {
+  const upgradeUntil = (
+    upgrades: readonly IDBUpgrade[],
+    check: () => void,
+  ): Promise<void> => {
     const run = queue.then(async () => {
       for (;;) {
+        check();
         const database = await connection.open();
+        check();
         const needed = upgrades.filter((upgrade) => upgrade.needed(database));
         if (needed.length === 0) return;
         const nextVersion = database.version + 1;
@@ -77,8 +82,9 @@ export const makeIDBSetup = (connection: {
     setup: (
       storeName: string,
       indexes: readonly IDBIndexDefinition[],
-    ): Promise<void> => upgradeUntil([reconcileStore(storeName, indexes)]),
-    upgrade: (upgrades: readonly IDBUpgrade[]): Promise<void> =>
-      upgradeUntil(upgrades),
+      check: () => void,
+    ): Promise<void> =>
+      upgradeUntil([reconcileStore(storeName, indexes)], check),
+    upgrade: upgradeUntil,
   };
 };

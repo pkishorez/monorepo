@@ -19,9 +19,9 @@ export const withConnection = async <A>(
   run: (connection: IDBDatabase) => Promise<A>,
 ): Promise<A> => {
   try {
-    return await run(await database.open());
+    return await run(await database.existing());
   } catch (cause) {
     if (!closedUnderneath(cause)) throw cause;
-    return run(await database.open());
+    return run(await database.existing());
   }
 };

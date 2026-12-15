@@ -1,4 +1,9 @@
-export { newToOld, oldToNew, wholeList } from './shared/strategy/index.js';
+export {
+  newToOld,
+  oldToNew,
+  RetryAfter,
+  wholeList,
+} from './shared/strategy/index.js';
 export {
   OnOutdated,
   QueryDefect,

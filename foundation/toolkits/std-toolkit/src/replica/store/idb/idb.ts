@@ -27,10 +27,11 @@ const idb = (options: IdbOptions = {}) => {
   const name = options.name ?? 'replica';
   return makeStore({
     name,
-    table: (database, table) =>
+    table: (database, table, signal) =>
       IDB.bind(table, {
         database: IDB.database({ databaseName: database }),
         mode: 'disposable',
+        signal,
       }).layer,
     ...sharedByTabs(name),
     databases: Effect.tryPromise(() => factory().databases()).pipe(
