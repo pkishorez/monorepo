@@ -108,5 +108,10 @@
     "hash": "c4d122ed63e9817e5f2eab5a4dd70fdf0de4f5deef1d84f6954bf8770e906a2a",
     "note": "About no longer asks the browser to keep its data, which it always refused",
     "date": "2026-12-15"
+  },
+  {
+    "hash": "90a088761f71cb619c479c27dc25e2bbd2444295cd68b260d1c390ac73b61463",
+    "note": "Built with the latest shared UI, with nothing new to see",
+    "date": "2026-12-15"
   }
 ]

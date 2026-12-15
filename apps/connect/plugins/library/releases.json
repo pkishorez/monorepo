@@ -108,5 +108,10 @@
     "hash": "8bc046db9d4fffedb5c361d2563ebd3f58e815db5f5ff9d234743101e3597fa4",
     "note": "About no longer asks the browser to keep its data, which it always refused",
     "date": "2026-12-15"
+  },
+  {
+    "hash": "bd94f1dd0d618344f226a1eb503d8558929846876a6e71fb5b1a18f491e57eac",
+    "note": "A finger that holds a row can slide to an action in its menu and lift to choose it",
+    "date": "2026-12-15"
   }
 ]
