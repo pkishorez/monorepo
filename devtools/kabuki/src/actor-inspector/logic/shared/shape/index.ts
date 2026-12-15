@@ -34,7 +34,6 @@ export const InspectorShape = Actor.define('Inspector', {
     now: Schema.NullOr(Now),
     epoch: Schema.String,
     entries: Schema.Array(Entry),
-    branch: Schema.NullOr(Schema.Number),
     shown: Schema.NullOr(Step),
     stepped: Schema.NullOr(Stepped),
     previewing: Schema.Boolean,
@@ -54,16 +53,13 @@ export const InspectorShape = Actor.define('Inspector', {
       description:
         'Shows the Instances at a Step of the History, and what its Message changed; null follows the Head',
     }),
-    Branched: Schema.Struct({ id: Schema.Number }).annotate({
-      description: 'Shows the Step that starts another Branch from here',
-    }),
     Previewed: Schema.Struct({ on: Schema.Boolean }).annotate({
       description:
         'Makes the app itself draw the Step shown, or the Head again when off; it keeps its History',
     }),
     Forked: Schema.Struct({}).annotate({
       description:
-        'Moves the app’s Head to the Step shown, so its next Message starts a new Branch',
+        'Carries the app on from the Step shown, dropping every Step after it',
     }),
     Toggled: Schema.Struct({ removed: Schema.Boolean }).annotate({
       description:
@@ -177,14 +173,9 @@ export interface Tick {
   readonly tone: Tone;
 }
 
-export interface Next extends Tick {
-  readonly on: boolean;
-}
-
 export interface Timeline {
   readonly ticks: ReadonlyArray<Tick>;
   readonly at: number | null;
-  readonly next: ReadonlyArray<Next>;
   readonly running: boolean;
   readonly place: Place;
 }

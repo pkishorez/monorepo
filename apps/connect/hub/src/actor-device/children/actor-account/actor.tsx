@@ -73,7 +73,7 @@ export const AccountView = View.make(Account, (self) => (
     }
     tabs={self.children.tabs.map((tab) => ({
       key: tab.key,
-      view: <PluginTabView key={tab.address} instance={tab} />,
+      view: <PluginTabView key={tab.key} instance={tab} />,
     }))}
     settings={
       self.children.settings ? (

@@ -5,7 +5,7 @@ import immersiveView, {
   headings as immersiveViewHeadings,
 } from './blocks/immersive-view/immersive-view.mdx';
 import examples, { headings as exampleHeadings } from './examples/examples.mdx';
-import type { WebPlatformSlug as Slug } from '../../../../pages/index.ts';
+import type { WebPlatformSlug as Slug } from '../../../../content/index.ts';
 import { page } from '../../shared/index.ts';
 import type { Page } from '../../shared/index.ts';
 import tokens, {

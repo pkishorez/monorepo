@@ -173,7 +173,7 @@ describe('Viewer', () => {
         expect(asked).toContain('diff src/gone.ts');
         expect(asked).not.toContain('read src/gone.ts');
 
-        app.at(fileOf(app.snapshot.root)!.address)!.send({
+        app.at(fileOf(app.snapshot.root)!.path)!.send({
           _tag: 'Closed',
         } as never);
         expect(app.snapshot.root.state).toMatchObject({ showing: false });

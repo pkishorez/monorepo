@@ -5,7 +5,6 @@ import {
   type QueryBuilder,
   type QueryResult as RowOf,
 } from '@tanstack/db';
-import { QueryResult } from '@kestack/kabuki/query';
 import { Effect, Queue, Schema } from 'effect';
 import type { Scope } from 'effect';
 import {
@@ -15,7 +14,7 @@ import {
   type Uses,
 } from '../../shared/define/index.js';
 import { captureLoads, later, type Load } from '../shared/instance/index.js';
-import { resultOf, type ReadResult } from './result.js';
+import { QueryResult, resultOf, type ReadResult } from './result.js';
 
 type Codec<T> = Schema.Codec<T, unknown, never, never>;
 

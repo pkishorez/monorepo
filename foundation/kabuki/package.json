@@ -2,7 +2,7 @@
   "name": "@kestack/kabuki",
   "version": "0.0.5",
   "private": false,
-  "description": "An app as one tree of Actors outside React: each Actor a small state machine driven by Messages, one immutable Snapshot for the whole app, Effect running the work, and React only drawing it.",
+  "description": "An app as one tree of Actors outside React: each Actor a small state machine driven by Messages, each live Instance holding its own data, Effect running the work, and React only drawing it.",
   "keywords": [
     "effect",
     "react",
@@ -43,16 +43,6 @@
       "types": "./dist/react/types.d.ts",
       "default": "./dist/react/types.js"
     },
-    "./query": {
-      "@kestack/source": "./src/query/public.ts",
-      "types": "./dist/query/public.d.ts",
-      "default": "./dist/query/public.js"
-    },
-    "./query/types": {
-      "@kestack/source": "./src/query/types.ts",
-      "types": "./dist/query/types.d.ts",
-      "default": "./dist/query/types.js"
-    },
     "./routing": {
       "@kestack/source": "./src/routing/public.ts",
       "types": "./dist/routing/public.d.ts",
@@ -74,29 +64,49 @@
       "default": "./dist/fake/types.js"
     },
     "./start": {
-      "@kestack/source": "./src/start/index.ts",
-      "types": "./dist/start/index.d.ts",
-      "default": "./dist/start/index.js"
+      "@kestack/source": "./src/start/public.ts",
+      "types": "./dist/start/public.d.ts",
+      "default": "./dist/start/public.js"
     },
     "./start/types": {
       "@kestack/source": "./src/start/types.ts",
       "types": "./dist/start/types.d.ts",
       "default": "./dist/start/types.js"
     },
-    "./start/server": {
-      "@kestack/source": "./src/start/server/index.ts",
-      "types": "./dist/start/server/index.d.ts",
-      "default": "./dist/start/server/index.js"
-    },
-    "./start/client": {
-      "@kestack/source": "./src/start/client/index.ts",
-      "types": "./dist/start/client/index.d.ts",
-      "default": "./dist/start/client/index.js"
+    "./start/static": {
+      "@kestack/source": "./src/start/static.ts",
+      "types": "./dist/start/static.d.ts",
+      "default": "./dist/start/static.js"
     },
     "./start/vite": {
-      "@kestack/source": "./src/start/vite/index.ts",
-      "types": "./dist/start/vite/index.d.ts",
-      "default": "./dist/start/vite/index.js"
+      "@kestack/source": "./src/start/vite.ts",
+      "types": "./dist/start/vite.d.ts",
+      "default": "./dist/start/vite.js"
+    },
+    "./pwa": {
+      "@kestack/source": "./src/pwa/public.ts",
+      "types": "./dist/pwa/public.d.ts",
+      "default": "./dist/pwa/public.js"
+    },
+    "./pwa/types": {
+      "@kestack/source": "./src/pwa/types.ts",
+      "types": "./dist/pwa/types.d.ts",
+      "default": "./dist/pwa/types.js"
+    },
+    "./pwa/fake": {
+      "@kestack/source": "./src/pwa/fake.ts",
+      "types": "./dist/pwa/fake.d.ts",
+      "default": "./dist/pwa/fake.js"
+    },
+    "./pwa/worker": {
+      "@kestack/source": "./src/pwa/worker.ts",
+      "types": "./dist/pwa/worker.d.ts",
+      "default": "./dist/pwa/worker.js"
+    },
+    "./pwa/vite": {
+      "@kestack/source": "./src/pwa/vite.ts",
+      "types": "./dist/pwa/vite.d.ts",
+      "default": "./dist/pwa/vite.js"
     }
   },
   "scripts": {

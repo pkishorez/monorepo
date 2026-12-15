@@ -1,4 +1,4 @@
-import { MONOREPO } from '../../../../pages/index.ts';
+import { MONOREPO } from '../../../../content/index.ts';
 
 export const SOURCE = `${MONOREPO}/tree/main/foundation/web/dune`;
 

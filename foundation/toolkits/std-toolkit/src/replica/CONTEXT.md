@@ -98,8 +98,15 @@ _Avoid_: retire, garbage-collect, cleanup, sweep.
 **Read**:
 A named TanStack DB live query over the Collections of any Instances, joins
 included, shared by every Actor that reads it with the same args. An Actor
-reads it through a `data` entry, as a Kabuki `QueryResult` of its rows.
-_Avoid_: Query (a Kabuki word for a cached read from a server), selector.
+reads it through a `data` entry, as a `QueryResult` of its rows.
+_Avoid_: Query, selector.
+
+**QueryResult**:
+What a reader of a Read is set, TanStack Query's status and fetch status in
+one union: `Pending`, no rows yet; `Success`, its value, when it arrived, and
+whether it is loading again behind it or stale; `Failure`, its error, the
+last value if any, whether it is trying again, and how many tries in a row
+failed. It has a Schema, `QueryResult.schema`, so a Snapshot keeps it.
 
 **Never Synced**:
 A Scope whose Strategy has never answered on this device: the Store holds

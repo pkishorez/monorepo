@@ -219,7 +219,7 @@ const send = (
   app: App,
   actor: string,
   message: { readonly _tag: string; readonly [field: string]: unknown },
-) => app.at(find(app, actor)!.address)!.send(message as any);
+) => app.at(find(app, actor)!.path)!.send(message as any);
 const named = (asked: Asked, name: string) =>
   asked.filter(([each]) => each === name).map(([, input]) => input);
 
@@ -325,12 +325,12 @@ describe('Monoverse', () => {
       Effect.gen(function* () {
         const app = yield* start({ project: 'm' });
         yield* settle;
-        const project = find(app, 'Project')!.address;
+        const project = find(app, 'Project')!.path;
         send(app, 'Project', { _tag: 'SwitchAsked' });
         expect(find(app, 'ProjectPicker')!.props).toEqual({ current: 'm' });
         send(app, 'Monoverse', { _tag: 'Dismissed' });
         expect(find(app, 'ProjectPicker')).toBeUndefined();
-        expect(find(app, 'Project')!.address).toBe(project);
+        expect(find(app, 'Project')!.path).toBe(project);
       }),
     ));
 
@@ -340,12 +340,12 @@ describe('Monoverse', () => {
         const asked: Asked = [];
         const app = yield* start({ project: 'm', package: 'apps/web' }, asked);
         yield* settle;
-        const project = find(app, 'Project')!.address;
+        const project = find(app, 'Project')!.path;
         send(app, 'Project', { _tag: 'BranchChosen', branch: 'next' });
         yield* settle;
         expect(host(app).place).toMatchObject({ branch: 'next' });
         expect(tool(app).model).toMatchObject({ branch: 'next' });
-        expect(find(app, 'Project')!.address).toBe(project);
+        expect(find(app, 'Project')!.path).toBe(project);
         expect(named(asked, 'analyse')).toEqual([
           { root: '/repo', branch: null },
           { root: '/repo', branch: 'next' },
@@ -404,18 +404,18 @@ describe('Monoverse', () => {
         const asked: Asked = [];
         const app = yield* start({ project: 'm' }, asked);
         yield* settle;
-        const before = tool(app).address;
-        const first = find(app, 'Project')!.address;
+        const before = tool(app).path;
+        const first = find(app, 'Project')!.path;
 
         app.root.send({ _tag: 'Go', place: place({ project: 's' }) });
         yield* settle;
-        expect(tool(app).address).toBe(before);
+        expect(tool(app).path).toBe(before);
         expect(tool(app).state).toEqual({
           _tag: 'Showing',
           project: 's',
           root: '/solo',
         });
-        expect(find(app, 'Project')!.address).not.toBe(first);
+        expect(find(app, 'Project')!.path).not.toBe(first);
         expect(find(app, 'Project')!.state).toMatchObject({ _tag: 'Package' });
 
         app.root.send({

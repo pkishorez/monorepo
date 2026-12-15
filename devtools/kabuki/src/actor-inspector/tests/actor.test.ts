@@ -146,7 +146,7 @@ const inspect = Effect.gen(function* () {
   const send = (actor: string, message: unknown) =>
     Effect.andThen(
       Effect.sync(() =>
-        app.at(all(app, actor)[0]!.address)?.send(message as never),
+        app.at(all(app, actor)[0]!.path)?.send(message as never),
       ),
       settle,
     );

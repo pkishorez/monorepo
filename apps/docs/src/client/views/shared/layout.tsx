@@ -1,8 +1,8 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { useRouter } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { Sidebar as Menu } from '@kestack/web-platform/ui/blocks/sidebar';
-import type { Route } from '../../../pages/index.ts';
+import type { routes } from '../../../routes.ts';
 import { Footer } from './footer.tsx';
 import { Header } from './header.tsx';
 import { packageAt } from './package-link.tsx';
@@ -19,7 +19,7 @@ function followPage(change: () => void) {
 const atStart = () => window.scrollX <= 0;
 
 export function Layout({ children }: { readonly children: ReactNode }) {
-  const { route } = useRouter<Route>();
+  const { route } = Router.useRouter<typeof routes>();
   const atLeft = useSyncExternalStore(followPage, atStart, () => true);
   const inPackage = packageAt(route) !== undefined;
   return (

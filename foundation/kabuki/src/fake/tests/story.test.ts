@@ -392,7 +392,7 @@ describe('Story.play', () => {
     expect(report.failure).toMatchObject({
       story: 'opens/account/clears-its-nickname',
       step: 0,
-      address: 'Device/SignedIn:account#1',
+      address: 'Device/SignedIn:account',
     });
     expect(report.failure?.reason).toMatch(/^Account refused "Nicknamed": /);
     expect(failedIn(report)).toEqual({

@@ -1,9 +1,9 @@
+import { usePwa } from '@kestack/kabuki/pwa';
 import { type ReactNode, useState } from 'react';
 import {
   Toaster,
   createToaster,
 } from '../../../../ui/components/toast/index.ts';
-import { usePwa } from './status.js';
 import { useUpdateToast } from './update-toast.js';
 
 /**

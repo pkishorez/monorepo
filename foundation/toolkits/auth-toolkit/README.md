@@ -38,8 +38,9 @@ The Guard is Middleware from
 [`@kestack/rpc-toolkit`](../rpc-toolkit/README.md), and the clients keep
 their Accounts in [`@kestack/std-toolkit`](../std-toolkit/README.md) tables.
 [`@kestack/web-platform`](../../../platform/web-platform) builds its Gate on
-`Accounts`. The pages are a [`@kestack/kabuki`](../../kabuki) app,
-bundled into the `worker` door.
+`Accounts`. The pages are a static [`@kestack/kabuki`](../../kabuki) app,
+an App Shell bundled into the `worker` door, that reads the Worker's JSON
+under `/pages/api`.
 
 How the code is split, how a sign-in travels through it, and where a change
 goes, is in [docs/story.md](./docs/story.md). Why each security rule is as it
@@ -103,11 +104,12 @@ Peer dependencies, all optional; install the ones your doors need:
 
 ### `@kestack/auth-toolkit/worker`
 
-| Export           | What it does                                                                                              |
-| ---------------- | --------------------------------------------------------------------------------------------------------- |
-| `authWorker`     | Builds the Auth Worker: the better-auth instance and a fetch handler for the API, pages and assets.       |
-| `d1`             | Builds the Primary Database from a Cloudflare D1 binding.                                                 |
-| `makeAuthWorker` | `authWorker` paired with a pages app of its own, as `PagesApp`: the door pairs it with the bundled pages. |
+| Export           | What it does                                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| `authWorker`     | Builds the Auth Worker: the better-auth instance and a fetch handler for the API, the Pages API and the pages. |
+| `d1`             | Builds the Primary Database from a Cloudflare D1 binding.                                                      |
+| `makeAuthWorker` | `authWorker` with built pages of its own, as `PagesApp`: the App Shell and its assets, by path.                |
+| `PAGES_API_PATH` | `/pages/api`: where the pages read their data, as JSON. A host that serves the pages itself sends it here.     |
 
 ### `@kestack/auth-toolkit/worker/vite`
 
@@ -115,9 +117,9 @@ Only inside this monorepo, where it is read from `src`: the published package
 does not ship it. A deployment's `vite.config.ts` uses it to run the `worker`
 door from source under `alchemy dev`, as `apps/auth` does.
 
-| Export  | What it does                                                                           |
-| ------- | -------------------------------------------------------------------------------------- |
-| `pages` | The Vite plugins that serve the Auth Worker's pages: Tailwind, React and Kabuki Start. |
+| Export  | What it does                                                                                                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pages` | The Vite plugins that build the Auth Worker's pages as an App Shell: Tailwind, React and Kabuki Start. `vite dev` leaves `WORKER_PATHS` to the Worker. |
 
 ### `@kestack/auth-toolkit/worker/memory`
 

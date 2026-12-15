@@ -2,26 +2,18 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/routing';
 import { ArrowUpRightIcon } from 'lucide-react';
 import type { MDXComponents } from 'mdx/types';
-import { PACKAGES, router } from '../../../pages/index.ts';
-import type { Route } from '../../../pages/index.ts';
-import { docRoute, packageRoute } from './package-link.tsx';
+import { PACKAGES } from '../../../content/index.ts';
+import { routes } from '../../../routes.ts';
+import type { SiteRoute } from '../../../routes.ts';
 import { Files, Live, Picture, Run } from './examples/index.ts';
 import { OwnTouch } from './examples/index.ts';
 import { link } from './styles.ts';
 
-const routeOf = (href: string): Route => {
-  const path = href.split('#')[0]!.replace(/\/$/, '');
-  if (path === '') return router.Home();
-  for (const pkg of PACKAGES) {
-    if (path === `/${pkg.id}`) return packageRoute(pkg.id);
-    const slug = path.slice(pkg.id.length + 2);
-    if (
-      path.startsWith(`/${pkg.id}/`) &&
-      (pkg.contents.slugs as ReadonlyArray<string>).includes(slug)
-    )
-      return docRoute(pkg.id, slug);
-  }
-  throw new Error(`A docs page links to ${href}, which is not on the site.`);
+const routeOf = (href: string): SiteRoute => {
+  const read = routes.read(href.split('#')[0]!);
+  if (read._tag === 'NotFound')
+    throw new Error(`A docs page links to ${href}, which is not on the site.`);
+  return read._tag === 'Found' ? read.route : read.to;
 };
 
 const FULL_SCREEN = new Set(

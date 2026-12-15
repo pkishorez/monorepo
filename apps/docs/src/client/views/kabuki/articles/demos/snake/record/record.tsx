@@ -11,6 +11,7 @@ import {
   lineOf,
   showStep,
   stepOf,
+  useRecorder,
 } from '../../../../../shared/index.ts';
 import { Seed } from '../app/capabilities/seed.ts';
 import { BrowserKeyboard, keyLock } from '../app/browser/keyboard.ts';
@@ -56,7 +57,7 @@ export function SnakeRecord() {
             {over && (
               <div className="mt-auto flex items-center justify-between gap-4 p-6">
                 <p className="text-sm text-muted-foreground">
-                  Go back, and play on as a new Branch.
+                  Go back, and play on from there.
                 </p>
                 <Button
                   variant="secondary"
@@ -78,29 +79,29 @@ export function SnakeRecord() {
 }
 
 const rewind = (runtime: AppRuntime, ms: number) => {
-  const branch = lineOf(runtime);
-  const until = (branch.at(-1)?.at ?? 0) - ms;
-  carryOn(runtime, branch.findLastIndex((entry) => entry.at <= until) + 1);
+  const line = lineOf(runtime);
+  const until = (line.at(-1)?.entry.at ?? 0) - ms;
+  carryOn(runtime, line.findLastIndex((one) => one.entry.at <= until) + 1);
 };
 
 function useKeys(
   runtime: AppRuntime,
   setSkips: (skip: (n: number) => number) => void,
 ) {
+  const { seeking } = useRecorder(runtime);
   const at = stepOf(runtime);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === '[') showStep(runtime, at - 1);
       else if (event.key === ']') showStep(runtime, at + 1);
-      else if (event.key === 'l') runtime.toHead();
-      else if (event.key === 'f' && runtime.seeking !== null)
-        carryOn(runtime, at);
+      else if (event.key === 'l') showStep(runtime, Infinity);
+      else if (event.key === 'f' && seeking !== null) carryOn(runtime, at);
       else if (event.key === 'n') setSkips((n) => n + 1);
       else return;
       event.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [runtime, at, setSkips]);
+  }, [runtime, at, seeking, setSkips]);
 }

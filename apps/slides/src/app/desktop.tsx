@@ -1,5 +1,5 @@
 import { Layer } from 'effect';
-import { browser } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { mount } from './mount.tsx';
 import { decksLayer } from './services/decks/real/index.ts';
 import { memoryLayer } from './control/services/memory/real/index.ts';
@@ -18,6 +18,6 @@ mount(
     windowsLayer(bridge),
     showLinkLayer(),
     memoryLayer,
-    browser(),
+    Router.browser(),
   ),
 );

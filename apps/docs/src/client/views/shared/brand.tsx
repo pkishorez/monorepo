@@ -1,14 +1,15 @@
 import { Mark } from '@kestack/brand/react';
-import { Router, useRouter } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { Badge } from '@kestack/web-platform/ui/components/badge';
-import { packageOf, router } from '../../../pages/index.ts';
-import type { Package, Route } from '../../../pages/index.ts';
+import { packageOf } from '../../../content/index.ts';
+import type { Package } from '../../../content/index.ts';
+import { routes } from '../../../routes.ts';
 import { inPackage, packageRoute, slugAt } from './package-link.tsx';
 
 export function StackBrand() {
   return (
     <Router.Link
-      to={router.Home()}
+      to={routes.Home()}
       className="flex shrink-0 items-center gap-2 text-sm font-semibold"
     >
       <Mark id="stack" className="size-5" />
@@ -36,12 +37,12 @@ export function PackageMark({
 }
 
 export function PackageBrand({ id }: { readonly id: Package['id'] }) {
-  const { route } = useRouter<Route>();
+  const { route } = Router.useRouter<typeof routes>();
   const atLanding = inPackage(route, id) && slugAt(route) === undefined;
   const { name } = packageOf(id);
   return (
     <Router.Link
-      to={atLanding ? router.Home() : packageRoute(id)}
+      to={atLanding ? routes.Home() : packageRoute(id)}
       title={atLanding ? 'Back to ke stack' : `${name} home`}
       className="flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-tight"
     >

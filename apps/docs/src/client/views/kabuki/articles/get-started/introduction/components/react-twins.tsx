@@ -1,7 +1,8 @@
 import { Router } from '@kestack/kabuki/routing';
 import { ArrowRightIcon } from 'lucide-react';
-import { KABUKI_CONTENTS, router } from '../../../../../../../pages/index.ts';
-import type { KabukiSlug as Slug } from '../../../../../../../pages/index.ts';
+import { KABUKI_CONTENTS } from '../../../../../../../content/index.ts';
+import type { KabukiSlug as Slug } from '../../../../../../../content/index.ts';
+import { routes } from '../../../../../../../routes.ts';
 
 const { docOf, sectionOf } = KABUKI_CONTENTS;
 
@@ -12,7 +13,7 @@ const TWINS: ReadonlyArray<{ readonly react: string; readonly slug: Slug }> = [
   { react: 'Child components', slug: 'children' },
   { react: 'Props', slug: 'props' },
   { react: 'Context', slug: 'capabilities' },
-  { react: 'Nothing quite like it', slug: 'history' },
+  { react: 'Nothing quite like it', slug: 'snapshots' },
   { react: 'JSX', slug: 'view' },
 ];
 
@@ -27,7 +28,7 @@ export function ReactTwins() {
         {TWINS.map(({ react, slug }) => (
           <li key={slug}>
             <Router.Link
-              to={router.Kabuki.Doc({ slug })}
+              to={routes.Kabuki.Doc({ slug })}
               className="group grid min-h-11 grid-cols-2 items-center px-4 text-sm hover:bg-muted/40"
             >
               <span

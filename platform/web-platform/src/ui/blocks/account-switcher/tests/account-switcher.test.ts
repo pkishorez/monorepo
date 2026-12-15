@@ -182,7 +182,7 @@ const opened = Effect.gen(function* () {
   const app = yield* Runtime.scoped(Root, { layer: accounts.layer });
   yield* wait(20);
   const send = (message: { readonly _tag: string; readonly id?: string }) =>
-    app.at(find(app, 'AccountSwitcher').address)?.send(message as never);
+    app.at(find(app, 'AccountSwitcher').path)?.send(message as never);
   return { app, send, ...accounts };
 });
 
@@ -283,7 +283,7 @@ describe('CurrentAccount', () => {
     run(
       Effect.gen(function* () {
         const { app, asked } = yield* opened;
-        app.at(find(app, 'Page').address)?.send({
+        app.at(find(app, 'Page').path)?.send({
           _tag: 'Ask',
           id: 'bob',
         } as never);

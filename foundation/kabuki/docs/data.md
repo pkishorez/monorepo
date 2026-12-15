@@ -5,7 +5,7 @@ from outside and does not own, whether the browser is online or a row a
 server holds, is its `data`: declared once, read by a Worker the Runtime
 owns, with no Message, Update or Model field to write. Core knows nothing
 more of where a value comes from; a cached read from a server is a
-[Query](query.md), built on this. Why is
+Single or Query of `@kestack/replica-toolkit`, built on this. Why is
 [ADR 0053](adr/0053-an-actor-reads-data-from-outside-as-declarative-workers.md).
 
 ## Shape and Build
@@ -86,7 +86,7 @@ Everything that reads what an Instance holds reads `data` beside `model`,
 | What happens                            | The read                                     | The entry                                    |
 | --------------------------------------- | -------------------------------------------- | -------------------------------------------- |
 | the Instance starts                     | starts for its key                           | `initial`                                    |
-| `set(value)`                            | goes on, or finishes                         | `ready`: one Data entry in the History       |
+| `set(value)`                            | goes on, or finishes                         | `ready`: one Data entry in the log           |
 | `set` of the value kept for the key     | goes on                                      | as it was: no entry                          |
 | an Update that leaves the key           | left alone                                   | as it was                                    |
 | an Update that changes the key          | closed; one starts for the new key           | `changing`, in the Snapshot that Update gave |
@@ -109,9 +109,9 @@ browser. A value already kept for that key stays `ready` meanwhile, and
 a read that sets the same value again adds nothing, so a restart shows
 nothing new until something differs.
 
-## The History and Time Travel
+## Replay and Time Travel
 
-What `set` gives is a Data entry, not a Message: the Address it is for, the
+What `set` gives is a Data entry, not a Message: the Path it is for, the
 entry's name, the key and the value, its Source the read, and its Time.
 Playing it keeps the value and the key and runs no Update, so it Emits
 nothing and is a Chain of its own. Replay and Seek give every value from
@@ -119,26 +119,24 @@ the Data entries and run no read, so a past Step shows what the app read
 then. A Change lists each entry whose status or value differs, before and
 after.
 
-Saved, a value is its Schema's encoded side, in the History and in a
-Snapshot alike. A History or Snapshot saved before Instances kept data is
-refused.
+Saved, a value is its Schema's encoded side, in a log entry and in a
+Snapshot alike. A Snapshot saved before Instances kept data is refused.
 
-## On a server
+## At the build
 
-Nothing reads on a server. Start never runs a Runtime, so every entry is
+Nothing reads at the build. Start never runs a Runtime, so every entry is
 `initial` in the page it draws, and the browser's first drawing, from the
-same Snapshot, matches it; the reads start once the Runtime runs. The one
-value a server gives is a Page's Loader's answer, which Start sets as the
-page's `data.loader` before it draws: see
-[routing.md](routing.md#a-pages-data-is-a-query).
+same Snapshot, matches it; the reads start once the Runtime runs. What a
+build does give a page is its Route's Static Data, handed to its Actor as
+Props: see [routing.md](routing.md#static-data).
 
-## Data, a Worker, or a Query
+## Data, a Worker, or a Replica read
 
 - **`data`** for a value to show: a setting, a connection, a row a sync
   engine keeps.
-- **A Query** for an answer from a server that several Instances may share,
-  that goes stale, or that a write makes old: `GetTask.result` in the
-  Shape, `GetTask.follow` in the Build. See [query.md](query.md).
+- **A Replica Single** for an answer from a server that several Instances
+  may share, that goes stale, or that a write makes old: `GetTask.data` in
+  the Shape, `GetTask.read` in the Build, from `@kestack/replica-toolkit`.
 - **A Worker** that Sends Messages, for events and work that are not a
   value: an upload's progress, a socket's messages, a timer.
 - **An Operation** for code outside the tree to ask the Instance something,

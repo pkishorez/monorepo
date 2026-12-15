@@ -1,5 +1,5 @@
 import { ArrowUpRightIcon } from 'lucide-react';
-import { MONOREPO } from '../../../pages/index.ts';
+import { MONOREPO } from '../../../content/index.ts';
 import { button } from '../shared/index.ts';
 import { Stop } from '../field/index.ts';
 

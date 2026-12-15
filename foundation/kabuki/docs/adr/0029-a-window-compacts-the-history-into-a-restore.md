@@ -1,5 +1,7 @@
 # A Window Compacts the History into a Restore
 
+Superseded by [ADR 0057](0057-the-instance-is-the-truth-and-the-history-is-a-devtool.md): Kabuki keeps no History, so it has no Window; DevTools' Recorder keeps its own.
+
 Partly superseded by [ADR 0048](0048-the-runtime-is-a-snapshot-kept-alive.md): there is no Restore. Compacting moves the History's start forward to the Snapshot right before the oldest entry kept, and whoever keeps the History says its Window. Keeping ids, and sweeping what does not grow from the start, stand.
 
 A History grows by one entry per Message, and Replay remembers a Snapshot for each live one, so a long-running app slows the page. A History can have a Window: how many entries it keeps on the Head's Branch, none by default. It is set when the History is made, or at any time with `history.keep(n)`, even while a Runtime runs, since Compacting never moves or removes the Head. After every append and every change of Window, the History Compacts: the oldest entry kept becomes a Restore of the Snapshot right after it, with its own id and Time and no parent, and every entry that does not grow from it is swept, on any Branch. Doing it twice is doing it once.

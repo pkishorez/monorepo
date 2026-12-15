@@ -1,7 +1,8 @@
 import { Cause, Effect, Exit, Layer, Schema, Scope } from 'effect';
-import { Actor, History, Runtime, Snapshot } from '@kestack/kabuki';
+import { Actor, Runtime, Snapshot } from '@kestack/kabuki';
 import type { AnyActor, RuntimeOptions } from '@kestack/kabuki/types';
-import type { AppRuntime, Step } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/react/types';
+import { recorderOf } from '../real/index.ts';
 
 const Note = Schema.Struct({ at: Schema.DateFromString, text: Schema.String });
 
@@ -46,21 +47,13 @@ export const running = <A extends AnyActor>(
       ...(layer === undefined ? {} : { layer }),
     } as RuntimeOptions<AnyActor>;
     let runtime = Runtime.make(actor as AnyActor, options) as Runtime<A>;
-    let history = History.init(runtime.snapshot);
-    let window: number | null = null;
-    let seeking: Step | null = null;
+    let seeking: Snapshot<A> | null = null;
     let built: Scope.Closeable | undefined;
     const listeners = new Set<() => void>();
     const changed = () => {
       for (const listener of listeners) listener();
     };
-    const follow = (made: Runtime<A>) =>
-      made.subscribe((entries) => {
-        history = History.compact(actor, History.add(history, entries), window);
-        changed();
-      });
-    let unfollow = follow(runtime);
-    void runtime.start();
+    let unfollow = runtime.subscribe(changed);
     const letGo = async () => {
       unfollow();
       await runtime.dispose();
@@ -74,43 +67,26 @@ export const running = <A extends AnyActor>(
       get runtime() {
         return runtime as Runtime;
       },
-      get history() {
-        return history;
-      },
-      get window() {
-        return window;
-      },
-      keep: (next) => {
-        history = History.compact(actor, history, next);
-        window = next;
-        changed();
-      },
       get seeking() {
-        return seeking;
+        return seeking as Snapshot | null;
       },
       failure: null,
-      seek: (entry) => {
-        const snapshot = History.snapshot(actor, history, entry);
-        seeking = { entry, at: snapshot.at, snapshot };
+      seek: (snapshot) => {
+        seeking = snapshot as Snapshot<A>;
         changed();
       },
       toHead: () => {
+        if (seeking === null) return;
         seeking = null;
         changed();
       },
-      fork: (entry) => {
-        seeking = null;
-        history = History.move(history, entry);
-        void runtime.follow(History.snapshot(actor, history), {
-          restart: true,
-        });
+      fork: (snapshot) => {
+        app.toHead();
+        void runtime.restore(snapshot as Snapshot<A>);
       },
       startOver: () => {
-        seeking = null;
-        history = History.init(Snapshot.init(actor));
-        void runtime.follow(History.snapshot(actor, history), {
-          restart: true,
-        });
+        app.toHead();
+        void runtime.restore(Snapshot.init(actor as AnyActor) as Snapshot<A>);
       },
       reopen: async ({ before, provide, running: runs } = {}) => {
         seeking = null;
@@ -125,16 +101,14 @@ export const running = <A extends AnyActor>(
           ),
         );
         const ran = before ? await Effect.runPromiseExit(before) : Exit.void;
-        history = History.init(Snapshot.init(actor));
         runtime = Runtime.make(
           actor as AnyActor,
           {
-            snapshot: History.snapshot(actor, history),
             layer: Layer.succeedContext(context),
             running: false,
           } as RuntimeOptions<AnyActor>,
         ) as Runtime<A>;
-        unfollow = follow(runtime);
+        unfollow = runtime.subscribe(changed);
         changed();
         if (runs !== false) await runtime.start();
         if (Exit.isFailure(ran)) throw Cause.squash(ran.cause);
@@ -144,9 +118,11 @@ export const running = <A extends AnyActor>(
       stop: () => void runtime.stop(),
       subscribe: (listener) => {
         listeners.add(listener);
-        return () => listeners.delete(listener);
+        return () => void listeners.delete(listener);
       },
     };
+    recorderOf(app);
+    void runtime.start();
     return {
       app,
       get runtime() {

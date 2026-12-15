@@ -10,12 +10,12 @@ export function Tree({
   readonly runtime: AppRuntime<typeof StageLive>;
 }) {
   const { seeking } = runtime;
-  const stage = (seeking ?? runtime.runtime)?.snapshot.root;
+  const stage = (seeking ?? runtime.runtime?.snapshot)?.root;
   if (stage === undefined) return null;
   const game = stage._tag === 'Playing' ? stage.children.game : undefined;
   const workers = (instance: Instance) =>
     seeking === null
-      ? (runtime.runtime?.at(instance.address)?.workers ?? [])
+      ? (runtime.runtime?.at(instance.path)?.workers ?? [])
           .filter((worker) => worker.status === 'running')
           .map((worker) => worker.name)
       : null;
@@ -39,7 +39,7 @@ export function Tree({
         <AnimatePresence initial={false}>
           {game && (
             <motion.div
-              key={game.address}
+              key={game.path}
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}

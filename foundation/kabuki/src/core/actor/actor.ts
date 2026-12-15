@@ -5,6 +5,7 @@ import type {
   Doubled,
   MakeChild,
   OpenOfBehavior,
+  ProvidedOf,
   Undeclared,
   Unprovided,
   KidsByState,
@@ -455,8 +456,20 @@ export type BuiltOf<D, B> =
         OperationsAsked<B, Qs>,
         Emits,
         D
-      >
+      > &
+        ProvidesFor<ProvidedOf<B>>
     : never;
+
+type ProvidesFor<P> = [P] extends [never]
+  ? unknown
+  : { readonly '~provides'?: P };
+
+/** The Capabilities an Actor Provides to everything below it in every State: read by the types alone. */
+export type ProvidesOf<A> = A extends { readonly '~provides'?: infer P }
+  ? unknown extends P
+    ? never
+    : NonNullable<P>
+  : never;
 
 function build(
   definition: Pick<AnyDefined, 'name' | 'shape'>,
@@ -538,6 +551,8 @@ const definitionOf = (
     operations[operation] = {
       run,
       stream: schemas.stream !== undefined,
+      objectArgs:
+        schemas.args !== undefined && SchemaAST.isObjects(schemas.args.ast),
       check: {
         args: checkerOf(name)(schemas.args),
         result: checkerOf(name)(schemas.stream ?? schemas.result),
@@ -730,6 +745,7 @@ const slotOf = (child: AnyChild): SlotDefinition => {
         : one,
     input: (child.input ?? NOTHING) as SlotDefinition['input'],
     props: (child.props ?? NOTHING) as SlotDefinition['props'],
+    handsProps: child.props !== undefined,
     emits: (child.emits ?? {}) as SlotDefinition['emits'],
   };
 };

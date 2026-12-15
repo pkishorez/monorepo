@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
-import { History, Snapshot } from '@kestack/kabuki';
-import type { Address } from '@kestack/kabuki';
+import { Snapshot } from '@kestack/kabuki';
+import type { Path } from '@kestack/kabuki';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
 import { InstanceNotFound } from '../../../server/rpc/session/contract/index.ts';
 import type {
@@ -10,6 +10,7 @@ import type {
 import { blueprintAt, encodedData, keyOf } from './encode.ts';
 import { askedOf, providesOf, takesOf } from './levels.ts';
 import { instancesOf } from './played.ts';
+import { recorderOf } from './recorder/index.ts';
 import { replayed, resolve, runtimeOf } from './running.ts';
 import { slotOf } from './step.ts';
 import { workerOf } from './work.ts';
@@ -18,24 +19,24 @@ export const lookAt = (app: AppRuntime, { at, address }: LookAsked) =>
   Effect.gen(function* () {
     const runtime = yield* runtimeOf(app);
     const { actor } = runtime;
-    const { history } = app;
-    const { id, step } = yield* resolve(history, at);
-    const snapshot = yield* replayed(history, step, () =>
-      History.snapshot(actor, history, id),
+    const recorder = recorderOf(app);
+    const { id, step } = yield* resolve(recorder, at);
+    const snapshot = yield* replayed(recorder, step, () =>
+      recorder.snapshotAt(id),
     );
     const instances = instancesOf(snapshot);
-    const instance = instances.find((one) => one.address === address);
+    const instance = instances.find((one) => one.path === address);
     if (!instance)
       return yield* new InstanceNotFound({
         instance: address,
         at: step,
-        available: instances.map((one) => one.address),
+        available: instances.map((one) => one.path),
       });
     const print = blueprintAt(actor.blueprint, address);
     const tag = instance.state._tag;
     const live =
-      id === history.head && runtime.running
-        ? (runtime.at(address as Address)?.workers ?? [])
+      id === recorder.head && runtime.running
+        ? (runtime.at(address as Path)?.workers ?? [])
         : [];
     const { state, model, ...rest } = encodedData(instance, print);
     const key = keyOf(address);
@@ -56,7 +57,7 @@ export const lookAt = (app: AppRuntime, { at, address }: LookAsked) =>
       workers: askedOf(
         print,
         tag,
-        Snapshot.workers(actor, snapshot, address as Address),
+        Snapshot.workers(actor, snapshot, address as Path),
       ).map((asked) => {
         const found = live.find(
           (one) =>

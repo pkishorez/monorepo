@@ -1,10 +1,10 @@
+import { Actor } from '@kestack/kabuki';
+import { Router } from '@kestack/kabuki/routing';
 import { View } from '@kestack/kabuki/react';
-import { StdToolkitLive } from '../../../pages/index.ts';
-import { DocView } from './doc.tsx';
 import { Landing } from './landing/landing.tsx';
 
-export const StdToolkitView = View.make(StdToolkitLive, (self) => {
-  const { Doc: doc } = self.children;
-  if (!doc) return <Landing />;
-  return <DocView instance={doc} />;
-});
+const StdToolkit = Actor.define('StdToolkit', {}).build({});
+
+export const StdToolkitView = View.make(StdToolkit, () => (
+  <Router.Outlet fallback={<Landing />} />
+));

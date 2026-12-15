@@ -1,12 +1,13 @@
-export { AppContext, make } from './view.tsx';
+export { AppContext, drawnOf, keyOf, make } from './view.tsx';
 export { useChild, useChildren } from './child.ts';
 export { useLive } from './live.ts';
 export { LazyContext, lazy, lazyOf, preload } from './lazy.tsx';
 
 export type {
   Drawable,
-  DrawnApp,
+  Drawing,
   Handle,
+  Held,
   Root,
   ViewOf,
   ViewProps,

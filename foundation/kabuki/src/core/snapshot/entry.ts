@@ -1,5 +1,5 @@
 import type { Tagged } from '../actor/index.ts';
-import type { Address } from './instance/address/index.ts';
+import type { Path } from './instance/index.ts';
 
 /**
  * Who Sent a Message, or set a value: the Instance, and what in it did: its
@@ -12,36 +12,36 @@ import type { Address } from './instance/address/index.ts';
  * Instance, named by whoever Sent it.
  */
 export type From =
-  | { readonly kind: 'view'; readonly instance: Address }
+  | { readonly kind: 'view'; readonly instance: Path }
   | {
       readonly kind: 'command';
-      readonly instance: Address;
+      readonly instance: Path;
       readonly name: string;
     }
   | {
       readonly kind: 'worker';
-      readonly instance: Address;
+      readonly instance: Path;
       readonly name: string;
       /** The key an `each` Worker runs for. */
       readonly key?: string;
     }
-  | { readonly kind: 'provides'; readonly instance: Address }
+  | { readonly kind: 'provides'; readonly instance: Path }
   | {
       readonly kind: 'data';
-      readonly instance: Address;
+      readonly instance: Path;
       /** The data entry whose read it is. */
       readonly name: string;
     }
   | {
       readonly kind: 'operation';
-      readonly instance: Address;
+      readonly instance: Path;
       /** The Operation that Sent it, as code outside the tree asked it. */
       readonly name: string;
     }
   | {
       readonly kind: 'emit';
       /** The Child that Emitted it. */
-      readonly instance: Address;
+      readonly instance: Path;
       /** The tag of what it Emitted. */
       readonly name: string;
     }
@@ -53,7 +53,7 @@ export type From =
 
 /** One Message as it is played: who it is for, who Sent it, and its Time. */
 export interface MessageEntry {
-  readonly to: Address;
+  readonly to: Path;
   readonly message: Tagged;
   readonly from: From;
   /** The app's Time when it was Sent, in milliseconds. */
@@ -68,7 +68,7 @@ export interface MessageEntry {
  * Playing it keeps the value and the key, and runs no Update.
  */
 export interface DataSetEntry {
-  readonly to: Address;
+  readonly to: Path;
   readonly data: {
     readonly name: string;
     /** The canonical JSON of the args it was read with; `''` without. */

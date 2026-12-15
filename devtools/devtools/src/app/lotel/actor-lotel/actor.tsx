@@ -42,7 +42,7 @@ export const LotelView = View.make(Lotel, (self) => (
     trace={
       self.children.trace ? (
         <TraceView
-          key={self.children.trace.address}
+          key={self.children.trace.path}
           instance={self.children.trace}
         />
       ) : null

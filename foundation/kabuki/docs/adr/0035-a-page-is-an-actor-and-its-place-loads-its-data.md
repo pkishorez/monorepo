@@ -1,5 +1,7 @@
 # A page is an Actor, and its Place loads its data
 
+Superseded by [ADR 0058](0058-an-app-is-a-shell-and-static-pages-and-its-routes-are-written-apart-from-its-actors.md): a page is a plain Actor, joined to its Route by `Router.mount`.
+
 Partly superseded by [ADR 0037](0037-a-page-is-defined-apart-from-its-build-and-the-router-holds-its-data.md): there is no Place, the Router holds every page's data and hands it down as `status`, and a move takes only a Route value. A page as an Actor with a place in the URL, its `status` Prop, the held move and the Data cache stand.
 
 Supersedes the page parts of [ADR 0030](0030-a-server-draws-pages-started-from-their-loaders.md) and amends [ADR 0013](0013-a-child-owns-its-data-after-input.md) for pages. A page was a Route in a tree written apart from it, served by an Actor that started from its Loader's answer as its Input, through an outlet its parent wrote by hand; while it had no Input it did not exist, and its slot showed a pending or failed screen the Router chose. Now a page is written as an Actor with a place in the URL, `Route.page({ path, params, data, pages, … }).build(…)`, and the Routes are read down from the root page, `Route.tree(() => App)`. Kabuki writes one more Actor around each page, its Place, which holds its data and loads it, and hands it to the page as one Prop, `status`: `Loading`, `Failed` or `Ready { data, refreshing }`. A page takes no Input: it exists before its data, draws all three states itself, and keeps its own Model through a reload.

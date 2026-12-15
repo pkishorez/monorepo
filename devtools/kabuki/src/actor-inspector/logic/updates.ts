@@ -1,6 +1,6 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import { fork, preview } from './commands.ts';
-import { awayFromHead, nextOf, onBranch } from './shared/index.ts';
+import { nextOf } from './shared/index.ts';
 import type { InspectorShape, Step } from './shared/index.ts';
 
 export const init: InitOf<typeof InspectorShape> = (input) => ({
@@ -9,7 +9,6 @@ export const init: InitOf<typeof InspectorShape> = (input) => ({
     now: null,
     epoch: '',
     entries: [],
-    branch: null,
     shown: null,
     stepped: null,
     previewing: false,
@@ -27,46 +26,27 @@ const shownIn = (previewing: boolean, shown: Step | null) =>
   previewing ? { command: preview({ at: shown }) } : {};
 
 export const updates: UpdatesOf<typeof InspectorShape> = {
-  Heard: ({ now, epoch, entries }, data) => {
-    const { model } = data;
+  Heard: ({ now, epoch, entries }, { model }) => {
     const { shown } = model;
     const kept =
       epoch === model.epoch || model.epoch === ''
         ? typeof shown !== 'number' || entries.some(({ id }) => id === shown)
         : shown === null;
-    const off =
-      kept &&
-      typeof shown === 'number' &&
-      !onBranch({ ...data, model: { ...model, now, entries } }, shown);
     return {
       model: {
         now,
         epoch,
         entries,
         shown: kept ? shown : null,
-        branch: off ? shown : kept ? model.branch : null,
         problem: null,
       },
     };
   },
   Read: ({ stepped }) => ({ model: { stepped, problem: null } }),
   Failed: ({ problem }) => ({ model: { problem } }),
-  Picked: ({ step }, data) => ({
-    model: {
-      shown: step,
-      playing: false,
-      branch:
-        step === null
-          ? null
-          : typeof step === 'number' && !onBranch(data, step)
-            ? step
-            : data.model.branch,
-    },
-    ...shownIn(data.model.previewing, step),
-  }),
-  Branched: ({ id }, { model }) => ({
-    model: { shown: id, branch: id, playing: false },
-    ...shownIn(model.previewing, id),
+  Picked: ({ step }, { model }) => ({
+    model: { shown: step, playing: false },
+    ...shownIn(model.previewing, step),
   }),
   Previewed: ({ on }, { model }) => ({
     model: { previewing: on },
@@ -76,12 +56,7 @@ export const updates: UpdatesOf<typeof InspectorShape> = {
     model.shown === null
       ? {}
       : {
-          model: {
-            shown: null,
-            branch: null,
-            previewing: false,
-            playing: false,
-          },
+          model: { shown: null, previewing: false, playing: false },
           command: fork({ from: model.shown }),
         },
   Toggled: ({ removed }) => ({ model: { removed } }),
@@ -96,14 +71,12 @@ export const updates: UpdatesOf<typeof InspectorShape> = {
       : { model: { playing } },
   Ticked: (_, data) => {
     const next = nextOf(data);
-    return next === null && awayFromHead(data)
-      ? { model: { playing: false } }
-      : next === null
-        ? {
-            model: { playing: false, shown: null, branch: null },
-            ...shownIn(data.model.previewing, null),
-          }
-        : { model: { shown: next }, ...shownIn(data.model.previewing, next) };
+    return next === null
+      ? {
+          model: { playing: false, shown: null },
+          ...shownIn(data.model.previewing, null),
+        }
+      : { model: { shown: next }, ...shownIn(data.model.previewing, next) };
   },
   Switched: ({ aside }) => ({ model: { aside } }),
   Drawn: ({ open }) => ({ model: { drawn: open } }),

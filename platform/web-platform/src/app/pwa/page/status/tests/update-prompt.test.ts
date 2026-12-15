@@ -1,7 +1,8 @@
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { PwaProvider, UpdatePrompt } from '../index.js';
+import { PwaProvider } from '@kestack/kabuki/pwa';
+import { UpdatePrompt } from '../index.js';
 
 const ssr = (child: ReturnType<typeof createElement>) =>
   renderToString(createElement(PwaProvider, null, child));

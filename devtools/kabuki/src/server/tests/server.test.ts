@@ -26,6 +26,7 @@ import {
   remote,
 } from '../../devtools.ts';
 import type { FakeNow, KabukiSessionsClient, Told } from '../../devtools.ts';
+import { recorderOf } from '../../services/kabuki-session/real/index.ts';
 import { started } from '../../services/kabuki-session/tests/diary.ts';
 
 const OWN = 'http://127.0.0.1:14400';
@@ -213,7 +214,7 @@ describe('the full path: an app connected through a DevTools Server, called thro
           expect(lost).toMatchObject({ _tag: 'StepNotFound', step: 999 });
 
           yield* session.preview({ at: 'start' });
-          expect(diary.app.seeking).toMatchObject({ entry: null });
+          expect(recorderOf(diary.app).seeking).toBe('start');
           const previewing = yield* Effect.flip(
             session.send({ to: 'Diary', message: { _tag: 'Wrote' } }),
           );
@@ -223,7 +224,7 @@ describe('the full path: an app connected through a DevTools Server, called thro
           });
           yield* session.preview({ at: null });
           yield* session.fork({ from: after.entries[0]!.id });
-          expect(diary.app.history.head).toBe(after.entries[0]!.id);
+          expect(recorderOf(diary.app).head).toBe(after.entries[0]!.id);
 
           expect(
             yield* session.control({

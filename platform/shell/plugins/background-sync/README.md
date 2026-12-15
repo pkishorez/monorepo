@@ -129,7 +129,7 @@ app({ pwa: { plugins: ['@kestack/plugin-background-sync/worker'] } });
 
 // or, in an app-owned src/sw.ts
 import backgroundSync from '@kestack/plugin-background-sync/worker';
-import { runServiceWorker } from '@kestack/web-platform/pwa/worker';
+import { runServiceWorker } from '@kestack/kabuki/pwa/worker';
 
 runServiceWorker({ plugins: [backgroundSync] });
 ```

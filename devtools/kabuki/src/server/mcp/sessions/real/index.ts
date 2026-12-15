@@ -17,7 +17,7 @@ import { chainsOf } from './chains.ts';
 import { changesOf, drawn, knownOf } from './details.ts';
 import {
   type Held,
-  branchOf,
+  lineOf,
   changedSince,
   heldOf,
   lineThrough,
@@ -104,7 +104,7 @@ const pastAddress = (
 };
 
 const newSince = (held: Held, after: number | null) =>
-  chainsOf(branchOf(held).filter(({ id }) => after === null || id > after));
+  chainsOf(lineOf(held).filter(({ id }) => after === null || id > after));
 
 const fromDevtools = (address: string) => (entry: Entry) =>
   entry.to === address &&
@@ -264,7 +264,7 @@ const handlers = SessionsTools.toLayer(
               historyOf(session, client),
               stepNow(client),
             ]);
-            const line = branchOf(held);
+            const line = lineOf(held);
             const address =
               instance === undefined
                 ? undefined

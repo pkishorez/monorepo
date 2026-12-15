@@ -11,7 +11,14 @@ import {
 } from '../shared/frame/heading.tsx';
 import { Frame } from '../shared/frame/frame.tsx';
 import { useRoot } from '../shared/root.ts';
-import { Unready, useWaited } from '../shared/frame/unready.tsx';
+import {
+  Stale,
+  Unready,
+  useOnline,
+  useShown,
+  useWaited,
+} from '../shared/frame/unready.tsx';
+import type { UnreadyProps } from '../shared/frame/unready.tsx';
 
 const hostOf = (uri: string | null) => {
   if (!uri) return null;
@@ -46,18 +53,25 @@ function ConsentPlaceholder() {
   );
 }
 
+export function ConsentUnready({ result, retry }: UnreadyProps) {
+  return (
+    <Unready result={result} title="Allow access" retry={retry}>
+      <ConsentPlaceholder />
+    </Unready>
+  );
+}
+
 export const ConsentView = View.make(ConsentLive, (self) => {
   const { model, send } = self;
-  const { loader } = self.data;
-  const waited = useWaited(loader);
-  if (loader.value._tag !== 'Success')
-    return (
-      <Unready result={loader.value}>
-        <ConsentPlaceholder />
-      </Unready>
-    );
-  const data = loader.value.value;
+  const shown = useShown(self.data.page.value);
+  const waited = useWaited(shown);
+  const online = useOnline();
+  const retry = () => self.send({ _tag: 'Retried' });
+  if (shown._tag !== 'Success')
+    return <ConsentUnready result={shown} retry={retry} />;
+  const data = shown.value;
   const { brand, request } = data;
+  const offline = !online || shown.trouble?.offline === true;
 
   const body = (() => {
     if (request._tag === 'Invalid')
@@ -122,6 +136,11 @@ export const ConsentView = View.make(ConsentLive, (self) => {
             ) : null}
             <div className="mt-6 flex flex-col gap-3">
               {failure ? <Notice>{failure}</Notice> : null}
+              {offline && !none ? (
+                <Notice tone="warning">
+                  You're offline. Connect to the internet to answer.
+                </Notice>
+              ) : null}
               {none ? (
                 <LinkButton tone="primary" size="lg" href={signIn}>
                   Sign in to continue
@@ -139,7 +158,7 @@ export const ConsentView = View.make(ConsentLive, (self) => {
                     <Button
                       tone="primary"
                       size="lg"
-                      disabled={!chosen || answering === false}
+                      disabled={!chosen || offline || answering === false}
                       busy={answering === true && 'Allowing…'}
                       onClick={() =>
                         chosen &&
@@ -155,7 +174,7 @@ export const ConsentView = View.make(ConsentLive, (self) => {
                     <Button
                       tone="secondary"
                       size="lg"
-                      disabled={!chosen || answering === true}
+                      disabled={!chosen || offline || answering === true}
                       busy={answering === false && 'Cancelling…'}
                       onClick={() =>
                         chosen &&
@@ -189,7 +208,17 @@ export const ConsentView = View.make(ConsentLive, (self) => {
   })();
 
   return (
-    <Frame data={data} waited={waited}>
+    <Frame
+      data={data}
+      title="Allow access"
+      waited={waited}
+      refreshing={shown.refreshing}
+    >
+      <Stale
+        trouble={shown.trouble}
+        retrying={shown.refreshing}
+        retry={retry}
+      />
       {body}
     </Frame>
   );

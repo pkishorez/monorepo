@@ -1,5 +1,7 @@
 # What a Message did is worked out, and an Emit is played next
 
+Partly superseded by [ADR 0057](0057-the-instance-is-the-truth-and-the-history-is-a-devtool.md): a Change is per Path, there is no `Snapshot.next`, and a Chain is read from the log a recorder keeps. The Change, the Chain and the Work report stand.
+
 **Status:** proposed
 
 Amends [ADR 0044](0044-a-child-emits-to-its-parent-and-is-made-with-child.md) and [ADR 0051](0051-an-instance-tries-a-message-without-sending-it.md). A tool that explains an app, a person in the DevTools or an agent through MCP, asks three things of every Message: what it did across the tree, what it set off at once, and whether the work it asked for is going well. Kabuki answers the first only as two Snapshots to compare by hand, the second only by luck of order, and the third only as a Worker's status with no reason. So it gains three things, each in the folder it belongs to, and the History still keeps only a start Snapshot and Messages.

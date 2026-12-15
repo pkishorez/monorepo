@@ -2,143 +2,63 @@ import { ShopApp } from '../shop/shop-app.tsx';
 
 So far your app has one place: the tree is whatever its State says. A real
 app has many places, and the URL says which one you're at. Routing gives
-an Actor a place in the URL. That Actor is a **Page**.
+your app those places. Each one is a **Route**, and an Actor draws it.
 
-A Page isn't a route component that wraps your logic. It's an Actor, with
-its own Model, States, Messages, Workers and Children, defined and built
-the way you already know. The URL only decides which Pages exist.
+The places and the Actors are written apart. The Routes are a plain list
+of URLs, with no Actor in sight. The Actors are the ones you already know,
+with no URL in sight. One call, `Router.mount`, joins them.
 
-## A Page is an Actor
+## The Routes
 
-`Page.define` is `Actor.define` with a place in the URL. Every field is
-optional.
-
-```ts
-export const Product = Page.define({
-  path: '/:id',
-  params: { id: Schema.FiniteFromString },
-  loader: Item,
-  render: 'dynamic',
-  staleTime: 10_000,
-  metadata: ({ id }, item) => ({ title: item?.name ?? `Product ${id}` }),
-  message: { Bought: {} },
-});
-```
-
-- `path` is where it sits, and `params` reads each `:param` with a Schema.
-  The URL holds the text `'2'`; the Page gets the number `2`.
-- `loader` is the Schema of what its **Loader** loads. `staleTime` says how
-  long a copy stays fresh. Both are on the [Data](/kabuki/data) page.
-- `render` is its **Render Mode**: when its data is first known. An app
-  starts static, at the build, for everyone. A page says `dynamic`, on the
-  server for each request, or `client`, in the browser, and the pages under
-  it follow.
-- `metadata` is what the Page says about itself to the browser and to
-  search: its title, description and sharing tags. It is worked out from
-  its params, and from its data once it is there.
-- Then its own `model`, `state` and `message`, as any Actor's.
-
-The query is read with Schemas too. A page that sorts its list:
+`Router.define` writes the app's URL tree. `Route.at` is one place in it:
+its path, and what it reads from the URL.
 
 ```ts
-query: { sort: Schema.optionalKey(Schema.Literals(['name', 'price'])) },
-```
-
-## Build it
-
-A Page is built like any Actor. Here, buying moves the app, with a
-Command you'll meet on the next page:
-
-```ts
-export const ProductLive = Product.build({
-  on: {
-    Bought: () => ({ command: Router.replace(router.Thanks()) }),
+export const routes = Router.define(
+  {
+    Products: Route.at('/products', {
+      metadata: { title: 'Products' },
+      children: {
+        Product: Route.at('/:id', {
+          params: { id: Schema.FiniteFromString },
+        }),
+      },
+    }),
+    Thanks: Route.at('/thanks'),
   },
-});
+  { redirect: { '/': (r) => r.Products() } },
+);
 ```
 
-A Page with nothing to do is still built: `Thanks.build()`.
+- The keys are the Routes' names. A Route under another is in its
+  `children`, and the paths join: the Product is at `/products/:id`.
+- `params` reads each `:param` with a Schema. The URL holds the text
+  `'2'`; the Route holds the number `2`. A param with no Schema is a
+  string.
+- `query` reads the query the same way. A list that sorts:
+  `query: { sort: Schema.optionalKey(Schema.Literals(['name', 'price'])) }`.
+- `metadata` is what the page says to the browser and to search: its
+  title, description and sharing tags. It can be worked out from the
+  params, and from the page's [Static Data](/kabuki/data).
 
-A Page takes no Input, because it exists before its data does. Instead it
-is handed Props:
-
-- `params` and `query`: its own, typed from its Schemas;
-- `route`: where it sits, and the Route one level down.
-
-A Page with a `loader` reads what it loaded as `data.loader`, beside its
-Props, as on the [Data](/kabuki/data) page.
-
-## Pages under a page
-
-A Page can hold Pages. Its Shape names their Shapes; its Build
-names their Builds, under the same keys.
-
-```ts
-export const Products = Page.define({
-  path: '/products',
-  loader: Schema.Struct({ items: Schema.Array(Item) }),
-  pages: { Product },
-});
-
-export const ProductsLive = Products.build({
-  pages: { Product: ProductLive },
-});
-```
-
-The paths join: the Product is at `/products/:id`.
-
-Each Page under it is a Child, there while the URL names it. Open product
-2 and a Product Child starts. Open product 3 and that one stops, and a new
-one starts with fresh state. Change only the query, and it's the same Page.
-
-The parent's View decides where its Page is drawn, as with any Child.
-When the URL ends at `/products`, there's no Product, so the parent draws
-what goes there. That's why there's no index page.
-
-```tsx
-const ProductsView = View.make(ProductsLive, ({ children, root }) => (
-  <div {...root}>
-    <List />
-    {children.Product ? (
-      <ProductView instance={children.Product} />
-    ) : (
-      <p>Pick a product.</p>
-    )}
-  </div>
-));
-```
-
-## The router, read down from the root
-
-At the top sits the root Page: no path, no Loader, every Page under it.
-`Router.define` reads the app's **router** down from it.
-
-```ts
-export const Shop = Page.define({ pages: { Products, Thanks } });
-
-export const router = Router.define(Shop, {
-  redirect: { '/': (r) => r.Products() },
-  notFound: { title: 'Not found' },
-});
-```
-
-It reads Shapes only. It never imports a Build or a View, so any
-Build can import it, as `ProductLive` does above to move the app.
+There's no index Route. When the URL ends at `/products`, there's no
+Product, and the list draws what goes there.
 
 ## Routes are typed values
 
-The router makes every **Route**, the typed value a URL means once it's
-read: one tagged level per Page.
+`routes` makes every **Route**, the typed value a URL means once it's read:
+one tagged level per place.
 
 ```ts
-router.Products.Product({ id: 2 });
-// { _tag: 'Products', page: { _tag: 'Product', id: 2 } }
+routes.Products.Product({ id: 2 });
+// { _tag: 'Products', params: {}, query: {},
+//   child: { _tag: 'Product', params: { id: 2 }, query: {} } }
 
-router.Products.Product({ id: 'two' }); // doesn't compile
-router.Products.Lamp(); // doesn't compile: no such page
+routes.Products.Product({ id: 'two' }); // doesn't compile
+routes.Products.Lamp(); // doesn't compile: no such Route
 ```
 
-The type of any Route of the app is `typeof router.route.Type`.
+The type of any Route of the app is `typeof routes.schema.Type`.
 
 If you've used TanStack Router, this is its typed route tree. The
 difference is that a Route here is plain data: the Router holds it in its
@@ -146,44 +66,112 @@ Model, and every move to it is a Message you can replay.
 
 ## The URL, both ways
 
-The same router reads a URL into a Route, and writes a Route back as a URL.
+The same `routes` read a URL into a Route, and write a Route back as a URL.
 They can't disagree.
 
 ```ts
-router.read('/products/2').route; // router.Products.Product({ id: 2 })
-router.path(router.Products.Product({ id: 2 })); // '/products/2'
+routes.read('/products/2'); // { _tag: 'Found', route: routes.Products.Product({ id: 2 }), … }
+routes.path(routes.Products.Product({ id: 2 })); // '/products/2'
 ```
 
-## Draw it
+## A plain Actor draws each one
 
-`Router.view` puts the **Router**, one Actor, above the root Page's View.
-Then `View.app` makes the app, as for any tree.
+The Actor that draws a Route is a plain Actor. It knows nothing about URLs:
+what it shows comes in as [Props](/kabuki/props).
+
+```ts
+export const Product = Actor.define('Product', {
+  requires: [Navigation],
+  props: { item: Item },
+  message: { Bought: {} },
+}).build({
+  on: {
+    Bought: () => ({ command: Router.replace(routes.Thanks()) }),
+  },
+});
+```
+
+Buying moves the app, with a Command you'll meet on the next page. The
+Actor imports `routes` to name where it goes. `routes` never imports an
+Actor, so any Actor can.
+
+## Mount them
+
+`Router.mount` joins each Route to the View that draws it. Its tree has the
+same keys as the Routes, and the types hold it to them: leave a Route out,
+or name one that isn't there, and it doesn't compile.
 
 ```tsx
-const ShopView = View.make(ShopLive, ({ children, props, root }) => (
-  <div {...root}>
-    {children.Products && <ProductsView instance={children.Products} />}
-    {children.Thanks && <ThanksView instance={children.Thanks} />}
-    {props.route.notFound !== null && <NotFound />}
-  </div>
-));
-
-export const ShopApp = View.app(Router.view(router, ShopView));
+const App = Router.mount(routes, {
+  view: ShopView,
+  notFound: ({ path }) => <p>Nothing at {path}.</p>,
+  routes: {
+    Products: {
+      view: ProductsView,
+      props: ({ data }) => ({ items: data.items }),
+      routes: {
+        Product: { view: ProductView, props: ({ data }) => ({ item: data }) },
+      },
+    },
+    Thanks: { view: ThanksView },
+  },
+});
 ```
 
-The Router is the only thing in your app that knows about URLs. It holds
-where the app is, and hands each Page its Props.
+- `view` is the View of the Actor that draws the Route.
+- `props` makes that Actor's Props from the Route: its `params` and
+  `query`, every one down to it, and its `data`. An Actor with Props needs
+  it; one with none can't have it. Get the shape wrong and it doesn't
+  compile.
+- `layout` instead of `view` draws a plain component around what's under
+  it, with no Actor of its own.
+- The root's `view` is drawn around everything: here, the shop's frame.
+
+The list and the product take their `data`: where it comes from is on the
+[Static Data](/kabuki/data) page.
+
+Each Route's Actor is a Child of the one above it, there while the URL
+names it. Open product 2 and a Product starts. Open product 3 and that one
+stops, and a new one starts with fresh state. Change only the query, and
+it's the same Actor.
+
+## The Outlet
+
+A parent's View says where the Route under it is drawn, with
+`<Router.Outlet />`. When there's none, it draws its `fallback`:
+
+```tsx
+const ProductsView = View.make(Products, ({ props }) => (
+  <div>
+    <List items={props.items} />
+    <Router.Outlet fallback={<p>Pick a product.</p>} />
+  </div>
+));
+```
+
+`View.app` makes the app from what `mount` gives, as for any tree:
+
+```tsx
+export const ShopApp = View.app(App, {
+  input: () => App.startAt('/products'),
+});
+```
+
+The **Router**, one Actor, sits above the root. It is the only thing in
+your app that knows about URLs. It holds where the app is, and hands each
+Route's Actor its Props.
 
 ## Redirects and not found
 
-A URL that names no Page isn't an error. It reads as the not-found Route,
-and the root Page gets its path as `props.route.notFound`, to draw what it
-likes. The router's `notFound` option is that Route's Metadata.
+A URL that names no Route isn't an error. The root's Outlet draws mount's
+`notFound`, handed the path. The router's `notFound` option is that page's
+Metadata.
 
 A **Redirect** sends the app somewhere other than the URL asked for, so
-Back never returns to it. In the router, for a URL that is never a place,
-like an old path: above, `/` always goes to the list. A Loader can Redirect
-too, for one visitor; that's on the [Data](/kabuki/data) page.
+Back never returns to it. It's in the routes, for a URL that is never a
+place, like an old path: above, `/` always goes to the list. A move that
+depends on logic, like signing in first, is an Actor's to make, with
+`Router.replace`.
 
 ## Try it
 
@@ -203,9 +191,9 @@ draws its own bar, and under it the Route the Router holds.
 </Live>
 
 <Callout title="Remember">
-  A Page is an Actor with a place in the URL. The router is read down from the
-  root Page, and makes every Route.
+  The Routes are a typed list of places, written apart from your Actors.
+  `Router.mount` joins each Route to the plain Actor that draws it.
 </Callout>
 
-Next, how the app goes from one Page to another:
+Next, how the app goes from one place to another:
 [Moving](/kabuki/moving).

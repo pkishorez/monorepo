@@ -96,7 +96,7 @@ describe('The Work report', () => {
           commands: [],
           provides: [{ status: 'building' }],
         });
-        expect(waiting.instances['Slow/below#1']!.workers).toEqual([
+        expect(waiting.instances['Slow/below']!.workers).toEqual([
           { name: 'forever', key: '', status: 'waiting', since: 0 },
           { name: 'once', key: '', status: 'waiting', since: 0 },
           { name: 'boom', key: '', status: 'waiting', since: 0 },
@@ -109,7 +109,7 @@ describe('The Work report', () => {
         expect(after.instances['Slow']!.provides).toEqual([
           { status: 'built' },
         ]);
-        const [forever, once, boom] = after.instances['Slow/below#1']!.workers;
+        const [forever, once, boom] = after.instances['Slow/below']!.workers;
         expect(forever).toEqual({
           name: 'forever',
           key: '',
@@ -129,12 +129,12 @@ describe('The Work report', () => {
         });
         expect(boom!.failure).toContain('Error: boom');
         expect(after.failures).toMatchObject([
-          { address: 'Slow/below#1', kind: 'worker', name: 'boom', at: 1000 },
+          { path: 'Slow/below', kind: 'worker', name: 'boom', at: 1000 },
         ]);
         expect(after.layer).toEqual({ status: 'built' });
         expect(after.settled).toBe(true);
-        expect(app.at(app.root.children.below.address)?.workers).toEqual(
-          after.instances['Slow/below#1']!.workers,
+        expect(app.at(app.root.children.below.path)?.workers).toEqual(
+          after.instances['Slow/below']!.workers,
         );
       }),
     ));
@@ -146,7 +146,7 @@ describe('The Work report', () => {
         const app = yield* Runtime.scoped(Holder);
         yield* settle;
         expect(
-          app.work().instances['Holder/Open:crash#1']!.workers,
+          app.work().instances['Holder/Open:crash']!.workers,
         ).toMatchObject([{ name: 'boom', status: 'failed' }]);
         app.root.send({ _tag: 'Close' });
         yield* settle;
@@ -154,7 +154,7 @@ describe('The Work report', () => {
         expect(Object.keys(work.instances)).toEqual(['Holder']);
         expect(work.failures).toHaveLength(1);
         expect(work.failures[0]).toMatchObject({
-          address: 'Holder/Open:crash#1',
+          path: 'Holder/Open:crash',
           kind: 'worker',
           name: 'boom',
         });
@@ -194,7 +194,7 @@ describe('The Work report', () => {
         const work = app.work();
         expect(work.instances['Fetcher']!.commands).toEqual([]);
         expect(work.failures).toMatchObject([
-          { address: 'Fetcher', kind: 'command', name: 'explode', at: 0 },
+          { path: 'Fetcher', kind: 'command', name: 'explode', at: 0 },
         ]);
         expect(work.failures[0]!.failure).toContain('exploded');
         expect(String(errors.mock.calls[0]?.[0])).toContain('exploded');
@@ -212,10 +212,10 @@ describe('The Work report', () => {
         expect(provides).toMatchObject({ status: 'failed' });
         expect(provides!.failure).toContain('no sign in');
         expect(work.failures).toMatchObject([
-          { address: 'Broken', kind: 'provides', name: '' },
+          { path: 'Broken', kind: 'provides', name: '' },
         ]);
         expect(
-          work.instances['Broken/below#1']!.workers.map(({ status }) => status),
+          work.instances['Broken/below']!.workers.map(({ status }) => status),
         ).toEqual(['waiting', 'waiting', 'waiting']);
         expect(work.settled).toBe(false);
       }),

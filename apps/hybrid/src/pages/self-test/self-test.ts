@@ -1,9 +1,8 @@
 import { Clock, Effect, Schema } from 'effect';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor } from '@kestack/kabuki';
 import { BackgroundDownload } from '@kestack/plugin-background-download';
 import { BackgroundSync } from '@kestack/plugin-background-sync';
 import { Api } from '../../api/index.ts';
-import { about } from '../shared/metadata/index.ts';
 import { freshId, runtime } from '../shared/records/index.ts';
 import { CASES } from './suite.ts';
 
@@ -36,18 +35,12 @@ const attempt = (index: number, runId: string) =>
       : ({ _tag: 'Failed', reason: result.failure, ms } as const);
   });
 
-export const SelfTest = Page.define({
-  path: '/self-test',
-  query: {
-    auto: Schema.optionalKey(Schema.String),
-    run: Schema.optionalKey(Schema.String),
-  },
+const SelfTest = Actor.define('SelfTest', {
   requires: [BackgroundDownload, BackgroundSync, Api],
-  metadata: about(
-    '/self-test',
-    'Self-test',
-    'Every promise of the two background services checked on this device against the real API Worker, and reported.',
-  ),
+  props: {
+    auto: Schema.NullOr(Schema.String),
+    run: Schema.NullOr(Schema.String),
+  },
   model: {
     runId: Schema.NullOr(Schema.String),
     outcomes: Schema.Array(Outcome),
@@ -97,8 +90,7 @@ export const SelfTestLive = SelfTest.build({
     Idle: {
       workers: {
         auto: {
-          while: ({ props, model }) =>
-            props.query.auto === '1' && !model.autoStarted,
+          while: ({ props, model }) => props.auto === '1' && !model.autoStarted,
           run: (self) => self.send({ _tag: 'AutoStarted' }),
         },
       },
@@ -106,7 +98,7 @@ export const SelfTestLive = SelfTest.build({
         AutoStarted: (_, { props }) => ({
           state: { _tag: 'Running' },
           model: {
-            runId: props.query.run ?? null,
+            runId: props.run,
             outcomes: waiting,
             reported: { _tag: 'Unsent' },
             autoStarted: true,

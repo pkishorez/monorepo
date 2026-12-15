@@ -1,8 +1,6 @@
 import { Effect, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
 import { DeskIsland, type DeskIslandSupport } from '@hybrid/desk-island';
-import { about } from './shared/metadata/index.ts';
 import {
   timerFrom,
   timerInit,
@@ -52,14 +50,8 @@ const end = Command.make('end', {
     ),
 });
 
-export const DeskIslandPage = Page.define({
-  path: '/desk-island',
+export const DeskIslandPage = Actor.define('DeskIsland', {
   requires: [DeskIsland],
-  metadata: about(
-    '/desk-island',
-    'Desk Island',
-    'A timer in a pill at the top of the screen, over every app: the desktop app’s own.',
-  ),
   model: timerModel,
   message: timerMessages,
 });

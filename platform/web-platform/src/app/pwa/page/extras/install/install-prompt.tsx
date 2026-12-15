@@ -1,3 +1,4 @@
+import { useInstall } from '@kestack/kabuki/pwa';
 import { type ReactNode, useId, useState } from 'react';
 import {
   Drawer,
@@ -7,7 +8,6 @@ import {
   DrawerTitle,
 } from '../../../../../ui/components/drawer/index.ts';
 import { InstallActions, IosSteps } from './install-content.js';
-import { useInstall } from './install.js';
 import { useMediaQuery } from './media-query.js';
 
 /**

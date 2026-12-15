@@ -69,11 +69,11 @@ and where a change goes, is in [docs/story.md](./docs/story.md).
 
 ```
 src/
-  pages/               what each page does, and its URL: one file per page (self-test/ a folder: the page and its suite); pages.ts the root page and the router
-    shared/            metadata/ each page's title and description; records/ the Schemas the pages keep of each service
+  app.tsx              Start.app: the mounted Routes, the Document with devtools around it, and the browser's Layer (the API client, the plugins' services, the Accounts)
+  pages/               what each page does: one Actor per page (self-test/ a folder: the Actor and its suite); routes.ts every URL, title and description; pages.ts the root Actor
+    shared/            records/ the Schemas the pages keep of each service
   client/
-    app.tsx            Start.app: the router, the root View, the Document with devtools around it, and the browser's Layer (the API client, the plugins' services, the Accounts)
-    views/             one View per page; views.tsx draws the root page
+    views/             one View per page; views.tsx draws the root Actor and mounts every page on its Route
       shared/          the layout with its sidebar, Account Switcher and update notice, cards, devtools, theme; docs/ the help text of each feature
   api/                 the API Worker: worker.server.ts and its files/, outbox/, reports/ and whoami/; api.ts is the browser's client
   infra/               the site, the API Worker, its D1 database and their domains, declared with Alchemy
@@ -89,8 +89,8 @@ plugins in `package.json` are all it takes.
 ```bash
 pnpm --filter hybrid dev     # alchemy dev through Portless
 pnpm --filter hybrid lint    # vp check, tsc and monoverse lint
-pnpm --filter hybrid test    # the API Worker's files answered in-process
-pnpm --filter hybrid build   # client and Worker -> dist/client, dist/ssr
+pnpm --filter hybrid test    # the API Worker's files answered in-process, and the Routes
+pnpm --filter hybrid build   # every page, the App Shell, the assets and the PWA -> dist
 ```
 
 `pnpm dev` serves the site at `https://hybrid.kishore.computer`

@@ -1,14 +1,13 @@
 // oxlint-disable-next-line no-restricted-imports -- the app's one mount effect: counting mounts makes and lets go of the Runtime, which lives outside React.
-import { Suspense, use, useEffect, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { Cause, Effect, Exit, Layer, Scope } from 'effect';
-import type { Context, Fiber } from 'effect';
-import { Snapshot, History, Runtime } from '../core/index.ts';
-import type { SavedHistory, Needs, AnyActor } from '../core/index.ts';
-import { makeDrawn } from './drawn.ts';
-import { rootOf } from './kabuki.tsx';
-import { AppContext, LazyContext } from './draw/index.ts';
-import type { DrawnApp, LazyView, ViewOf } from './draw/index.ts';
+import type { Context } from 'effect';
+import { Runtime, Snapshot } from '../core/index.ts';
+import type { AnyActor, Needs, SavedSnapshot } from '../core/index.ts';
+import { Drawn } from './kabuki.tsx';
+import { LazyContext } from './draw/index.ts';
+import type { LazyView, ViewOf } from './draw/index.ts';
 import { registry } from './registry.ts';
 
 type Unmet<A, Provided> = [Exclude<Needs<A>, Provided>] extends [never]
@@ -31,22 +30,17 @@ type ProvidedBy<S> = S extends {
 
 export interface AppOptions {
   /**
-   * What the app is called: the History its last mount leaves is picked up by
+   * What the app is called: the Snapshot its last mount leaves is picked up by
    * the next mount of an app with this name, after a hot reload too.
    */
   readonly name?: string;
-  /** A History saved before: the app is first drawn at its Head, and its Runtime carries on from there. */
-  readonly saved?: SavedHistory;
+  /** A Snapshot saved before: the app is first drawn at it, and its Runtime carries on from there. */
+  readonly saved?: SavedSnapshot;
   /**
-   * The root's Input, read once, when the app first makes its History: not for
-   * a saved History, nor one a hot reload left.
+   * The root's Input, read once, when the app is first made from init: not for
+   * a saved Snapshot, nor one a hot reload left.
    */
   readonly input?: () => unknown;
-  /**
-   * How many entries its History keeps on the Head's Branch; the last 100 by
-   * default, and `null` keeps every one.
-   */
-  readonly window?: number | null;
   /**
    * What runs beside the app in a browser, such as a devtool: each is called
    * with the app once its Runtime is made at the first mount, and what it
@@ -68,37 +62,21 @@ export interface AppRuntime<A = AnyActor> {
   readonly name: string;
   /**
    * The app's Runtime, the same through every Seek, Fork and start over, and a
-   * new one after each `reopen`: `null` until the app is first mounted and
-   * drawn, and on a server.
+   * new one after each `reopen`: `null` until the app is first mounted, and on
+   * a server.
    *
-   * Reach any Instance from its `root`, or straight `at` its Address.
+   * Reach any Instance from its `root`, or straight `at` its Path.
    */
   readonly runtime: Runtime<A> | null;
-  /** The app's History: every entry its Runtime played, kept to the Window. */
-  readonly history: History;
-  /** How many entries the History keeps on the Head's Branch, or `null` for every one. */
-  readonly window: number | null;
-  /** Change the Window, and Compact the History to it now. */
-  keep(window: number | null): void;
-  /** The Step the Views draw, or `null` while they draw the Runtime's Snapshot. */
-  readonly seeking: Step<A> | null;
-  /**
-   * Time Travel: draw the app right after an entry (`null`: the History's
-   * start), on any Branch, while the Runtime stays where it is.
-   */
-  seek(entry: number | null): void;
-  /** Stop Seeking: draw the Runtime's Snapshot again. */
+  /** The Snapshot the Views draw instead of the Runtime, or `null` while they draw the Runtime. */
+  readonly seeking: Snapshot<A> | null;
+  /** Time Travel: draw a Snapshot through a Runtime in `mode: 'snapshot'`, while the Runtime runs on. */
+  seek(snapshot: Snapshot<A>): void;
+  /** Stop Seeking: draw the Runtime again. */
   toHead(): void;
-  /** Move the History's Head to an entry (`null`: its start): the Runtime follows the Snapshot there, its work starting again, and the next Message grows a new Branch. */
-  fork(entry: number | null): void;
-  /**
-   * Start the app over from init, with the root's Input read again: a new
-   * History with no entries, which the Runtime follows, its work starting
-   * again.
-   *
-   * Where `fork(null)` goes to the History's start, which is init only until
-   * the Window folds the oldest entries away, this always goes to init.
-   */
+  /** The Runtime becomes a Snapshot, its work starting again if it ran, and the Views draw it. */
+  fork(snapshot: Snapshot<A>): void;
+  /** Start the app over from init, with the root's Input read again, its work starting again. */
   startOver(): void;
   /**
    * Open the app again, as if the page were loaded anew, with its Layer built
@@ -110,13 +88,13 @@ export interface AppRuntime<A = AnyActor> {
    * mounted or its Layer cannot be built.
    */
   reopen(options?: ReopenOptions): Promise<Runtime<A>>;
-  /** Run the Runtime again from its Snapshot. */
+  /** Run the Runtime again from what it holds. */
   start(): void;
   /** Stop all the Runtime's work; nothing can be Sent until it starts again. */
   stop(): void;
   /** What the last Seek, start, stop, Fork or start over failed at, and why, also logged; `null` once one succeeds. */
   readonly failure: Failure | null;
-  /** Calls `listener` whenever anything here changes, the Runtime's Snapshot included; returns how to stop. */
+  /** Calls `listener` whenever anything here changes, the Runtime's Instances included; returns how to stop. */
   subscribe(listener: () => void): () => void;
 }
 
@@ -135,21 +113,23 @@ export interface ReopenOptions {
   readonly running?: boolean;
 }
 
-export interface Step<A = AnyActor> {
-  readonly entry: number | null;
-  /** Its Time: its Snapshot's. */
-  readonly at: number;
-  readonly snapshot: Snapshot<A>;
-}
-
 export interface Failure {
-  /** What it could not do, as logged: `start`, `fork from 3`. */
+  /** What it could not do, as logged: `start`, `fork`. */
   readonly what: string;
   readonly error: unknown;
 }
 
+export interface AppProps {
+  readonly fallback?: ReactNode;
+  /** A Snapshot to draw first, as a server drew it: taken only by an app not yet mounted that left none. */
+  readonly saved?: SavedSnapshot;
+  readonly onLazyView?: (view: LazyView<AnyActor>) => void;
+}
+
+const closingNow = new Map<AppRuntime, () => void>();
+
 /**
- * A View as the app: its Actor's tree run on one History, drawn as one React
+ * A View as the app: its Actor's tree run on one Runtime, drawn as one React
  * component, `<App />`.
  *
  * What the tree Requires comes from `setup.layer`; leaving out a Capability is
@@ -164,33 +144,16 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
   const layer = setup?.layer as Layer.Layer<any, never, never> | undefined;
   const actor = view.actor;
   const startFrom = options.input ?? view.input;
-  const RootView = view;
   const name = options.name ?? actor.name;
-  const root = rootOf(actor);
-  const app = {};
 
-  const windowKey = `@kestack/kabuki:${name}:window`;
-  const keptWindow = (): number | null => {
-    const stored = readStored(windowKey);
-    if (stored === 'all') return null;
-    const count = Number(stored);
-    if (stored !== undefined && Number.isInteger(count) && count >= 0)
-      return count;
-    return options.window === undefined ? 100 : options.window;
-  };
-  let written: number | null | undefined;
-  const remember = (window: number | null) => {
-    if (written === undefined) written = keptWindow();
-    if (window === written) return;
-    written = window;
-    writeStored(windowKey, window === null ? 'all' : `${window}`);
-  };
-
-  const fresh = () =>
-    History.init(Snapshot.init(actor, startFrom ? startFrom() : undefined));
-  const read = (saved: SavedHistory) => {
+  const fresh = (): Snapshot<A> =>
+    (Snapshot.init as (actor: AnyActor, input?: unknown) => Snapshot<A>)(
+      actor,
+      startFrom ? startFrom() : undefined,
+    );
+  const read = (saved: SavedSnapshot): Snapshot<A> => {
     try {
-      return History.load(actor, saved);
+      return Snapshot.load(actor, saved);
     } catch (error) {
       console.warn(
         `[@kestack/kabuki] ${name} starts over: ${(error as Error).message}`,
@@ -199,70 +162,43 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
     }
   };
   const own = () => (options.saved ? read(options.saved) : fresh());
-  const adopt = () => {
+  const adopt = (): Snapshot<A> => {
     const left = registry.left(name);
     if (!left) return own();
-    if (left.actor === actor) return left.history;
-    return read(History.save(left.actor, left.history));
+    if (left.actor === actor) return left.snapshot as Snapshot<A>;
+    return read(Snapshot.save(left.actor, left.snapshot));
   };
+  const idle = (snapshot: Snapshot<A>): Runtime<A> =>
+    Runtime.make(actor, { snapshot, layer, running: false } as never);
 
-  let mine: Draw | undefined;
+  let mine: Runtime<A> | undefined;
   let runtime: Runtime<A> | null = null;
-  let history: History | undefined;
-  let keeping: number | null | undefined;
-  let seeking: Step<A> | null = null;
+  let seeking: Snapshot<A> | null = null;
+  let past: Runtime<A> | undefined;
   let failure: Failure | null = null;
 
   const listeners = new Set<() => void>();
-  let seen: Seen | undefined;
+  let seen: object | undefined;
   const changed = () => {
     seen = undefined;
     for (const listener of listeners) listener();
   };
-  const subscribe: DrawnApp['subscribe'] = (listener) => {
+  const subscribe = (listener: () => void) => {
     listeners.add(listener);
-    return () => listeners.delete(listener);
+    return () => void listeners.delete(listener);
   };
 
-  const makeDraw = (history: History, known?: Snapshot): Draw => {
-    const draw: Draw = {
-      history,
-      first: known && { snapshot: known, replaying: fulfilled(known) },
-      drawn: undefined!,
-    };
-    const now = () =>
-      draw === mine
-        ? (seeking?.snapshot ?? runtime?.snapshot ?? draw.first?.snapshot)
-        : draw.first?.snapshot;
-    draw.drawn = makeDrawn(
-      actor.definition,
-      now,
-      () => draw.first?.snapshot,
-      (address, message) => {
-        if (draw === mine && seeking === null)
-          runtime?.at(address)?.send(message as never, {
-            kind: 'view',
-            instance: address,
-          });
-      },
-      subscribe,
-      () => draw === mine && seeking === null,
-    );
-    return draw;
-  };
+  const mineOf = () => (mine ??= idle(adopt()));
 
-  const whose = () => mine;
-  const mineOf = () => (mine ??= makeDraw(adopt()));
-  const historyNow = () => history ?? mineOf().history;
-  const windowNow = () => (keeping === undefined ? keptWindow() : keeping);
-
-  const given = new WeakMap<SavedHistory, Draw>();
-  const givenOf = (saved: SavedHistory) => {
-    let draw = given.get(saved);
-    if (!draw) given.set(saved, (draw = makeDraw(read(saved))));
-    return draw;
+  const given = new WeakMap<SavedSnapshot, Runtime<A>>();
+  const givenOf = (saved: SavedSnapshot) => {
+    let made = given.get(saved);
+    if (!made) given.set(saved, (made = idle(read(saved))));
+    return made;
   };
-  const takesGiven = (saved: SavedHistory | undefined): saved is SavedHistory =>
+  const takesGiven = (
+    saved: SavedSnapshot | undefined,
+  ): saved is SavedSnapshot =>
     saved !== undefined && mounts === 0 && !registry.left(name);
 
   let mounting = 0;
@@ -279,23 +215,19 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
   const take = (next: Runtime<A> | null) => {
     unfollow();
     runtime = next;
-    unfollow = next
-      ? next.subscribe((entries) => {
-          if (history && entries.length > 0)
-            history = History.compact(
-              actor,
-              History.add(history, entries),
-              windowNow(),
-            );
-          changed();
-        })
-      : () => {};
+    if (next) mine = next;
+    unfollow = next ? next.subscribe(changed) : () => {};
     changed();
   };
 
   const fail = (what: string, error: unknown) => {
     console.error(`[@kestack/kabuki] ${name} could not ${what}:`, error);
     failure = { what, error };
+    changed();
+  };
+  const succeeded = () => {
+    if (failure === null) return;
+    failure = null;
     changed();
   };
   const control = (what: string, run: () => Promise<void> | undefined) => {
@@ -305,159 +237,118 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
     } catch (error) {
       return fail(what, error);
     }
-    void Promise.resolve(running).then(
-      () => {
-        if (failure === null) return;
-        failure = null;
-        changed();
-      },
-      (error: unknown) => fail(what, error),
+    void Promise.resolve(running).then(succeeded, (error: unknown) =>
+      fail(what, error),
     );
-  };
-
-  const firstDraw = (draw: Draw): FirstDraw => {
-    if (draw.first) return draw.first;
-    const { history } = draw;
-    const first: FirstDraw = { snapshot: undefined, replaying: undefined! };
-    first.replaying =
-      history.head === null || History.entries(history).length <= 1
-        ? fulfilled((first.snapshot = History.snapshot(actor, history)))
-        : tracked(
-            Effect.runPromise(History.replay(actor, history)).then(
-              (snapshot) => {
-                first.snapshot = snapshot;
-                changed();
-                return snapshot;
-              },
-            ),
-          );
-    return (draw.first = first);
-  };
-
-  const waitForFirstDraw = (draw: Draw) => {
-    use(firstDraw(draw).replaying);
   };
 
   let mounts = 0;
-  let close = () => {};
-  const mount = (saved: SavedHistory | undefined) => {
-    if (takesGiven(saved)) mine = givenOf(saved);
+  let closing = false;
+  let detach = () => {};
+  const mount = (saved: SavedSnapshot | undefined) => {
+    const takes = takesGiven(saved);
     if (mounts++ === 0) {
-      if (!registry.claim(name, app, actor, historyNow)) {
-        console.error(
-          `[@kestack/kabuki] two apps named ${name} are mounted at once; they cannot share a History`,
-        );
-        mine = makeDraw(own());
-        changed();
+      if (closing) {
+        closing = false;
+        closingNow.delete(anyApp);
+      } else {
+        if (takes) mine = givenOf(saved);
+        open();
       }
-      let open = true;
-      close = () => {
-        open = false;
-      };
-      const draw = mineOf();
-      firstDraw(draw).replaying.then(
-        () => {
-          if (open) close = run(draw);
-        },
-        (error: unknown) => {
-          console.error(
-            `[@kestack/kabuki] ${name} could not be drawn, so its Runtime was not made`,
-            error,
-          );
-        },
-      );
     }
     return () => {
-      if (--mounts === 0) {
-        registry.release(name, app);
-        close();
-      }
+      if (--mounts > 0) return;
+      closing = true;
+      closingNow.set(anyApp, closeNow);
+      queueMicrotask(closeNow);
     };
   };
+  const closeNow = () => {
+    closingNow.delete(anyApp);
+    if (!closing) return;
+    closing = false;
+    close();
+  };
 
-  const run = (draw: Draw): (() => void) => {
+  const open = () => {
     mounting++;
+    let made: Runtime<A>;
+    let shared = false;
     try {
-      keeping = keptWindow();
-      history = History.compact(actor, draw.history, keeping);
-      const made: Runtime<A> = Runtime.make(actor, {
-        snapshot: History.snapshot(actor, history),
-        layer,
-        running: false,
-      } as never);
-      take(made);
-      void made.start().catch((error: unknown) => fail('start', error));
+      const before = registry.app(name);
+      if (before && before !== anyApp) closingNow.get(before)?.();
+      made = mineOf();
+      const held = registry.app(name);
+      shared = held !== undefined && held !== anyApp;
+      if (shared) {
+        console.error(
+          `[@kestack/kabuki] two apps named ${name} are mounted at once; they cannot share a Snapshot`,
+        );
+        made = idle(own());
+      }
     } catch (error) {
-      history = undefined;
-      fail('start', error);
-      return () => {};
+      return fail('start', error);
     }
-    const detach = attach();
-    return () => {
-      mounting++;
-      detach();
-      const last = runtime;
-      mine = makeDraw(
-        historyNow(),
-        last ? last.snapshot : History.snapshot(actor, historyNow()),
-      );
-      toHead();
-      take(null);
-      history = undefined;
-      control('stop', () =>
-        (last ? last.dispose() : Promise.resolve()).then(release),
-      );
-    };
+    take(made);
+    if (!shared) registry.claim(name, anyApp, actor, () => mineOf().snapshot);
+    void made.start().catch((error: unknown) => fail('start', error));
+    detach = attach();
   };
 
-  let seeks: Fiber.Fiber<void> | undefined;
-  const seek = (entry: number | null) => {
-    seeks?.interruptUnsafe();
-    seeks = undefined;
-    const from = historyNow();
-    if (entry !== null && !History.entry(from, entry))
-      return fail(
-        `seek ${entry}`,
-        new RangeError(`[@kestack/kabuki] no History entry ${entry}`),
-      );
-    seeks = Effect.runFork(
-      History.replay(actor, from, entry).pipe(
-        Effect.map((snapshot) => {
-          seeking = { entry, at: snapshot.at, snapshot };
-          if (failure !== null) failure = null;
-          changed();
-        }),
-      ),
+  const close = () => {
+    mounting++;
+    detach();
+    detach = () => {};
+    const last = runtime;
+    registry.release(name, anyApp);
+    toHead();
+    mine = undefined;
+    take(null);
+    control('stop', () =>
+      (last ? last.dispose() : Promise.resolve()).then(release),
     );
   };
 
+  const seek = (snapshot: Snapshot<A>) => {
+    try {
+      if (!past)
+        past = Runtime.make(actor as AnyActor, {
+          snapshot: snapshot as Snapshot,
+          mode: 'snapshot',
+        }) as Runtime<A>;
+      else
+        void past.restore(snapshot).catch((error: unknown) => {
+          if (seeking !== snapshot) return;
+          seeking = null;
+          fail('seek', error);
+        });
+    } catch (error) {
+      return fail('seek', error);
+    }
+    seeking = snapshot;
+    failure = null;
+    changed();
+  };
+
   const toHead = () => {
-    seeks?.interruptUnsafe();
-    seeks = undefined;
     if (seeking === null) return;
     seeking = null;
     changed();
   };
 
-  const fork = (entry: number | null) =>
-    control(`fork from ${entry ?? 'the start'}`, () => {
-      if (!runtime || !history) return undefined;
-      const moved = History.move(history, entry);
+  const fork = (snapshot: Snapshot<A>) =>
+    control('fork', () => {
+      if (!runtime) return undefined;
       toHead();
-      history = History.compact(actor, moved, windowNow());
-      return runtime.follow(History.snapshot(actor, history), {
-        restart: true,
-      });
+      return runtime.restore(snapshot);
     });
   const startOver = () =>
     control('start over', () => {
-      if (!runtime || !history) return undefined;
+      if (!runtime) return undefined;
       toHead();
-      history = fresh();
-      return runtime.follow(History.snapshot(actor, history), {
-        restart: true,
-      });
+      return runtime.restore(fresh());
     });
+
   let reopens: Promise<unknown> = Promise.resolve();
   const reopen = (reopening: ReopenOptions = {}): Promise<Runtime<A>> => {
     const turn = reopens.then(() => reopenNow(reopening));
@@ -466,12 +357,7 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
   };
   const recover = () => {
     try {
-      history = fresh();
-      const made: Runtime<A> = Runtime.make(actor, {
-        snapshot: History.snapshot(actor, history),
-        layer,
-        running: false,
-      } as never);
+      const made = idle(fresh());
       take(made);
       void made.start().catch((error: unknown) => fail('start', error));
     } catch (error) {
@@ -493,7 +379,7 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
     };
     try {
       const last = runtime;
-      if (!last || !history)
+      if (!last)
         throw new Error(
           `[@kestack/kabuki] ${name} is not mounted, so it cannot reopen`,
         );
@@ -514,9 +400,8 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
         ? await Effect.runPromiseExit(reopening.before)
         : Exit.void;
       unmounted();
-      history = fresh();
       const made: Runtime<A> = Runtime.make(actor, {
-        snapshot: History.snapshot(actor, history),
+        snapshot: fresh(),
         layer: Layer.succeedContext(context),
         running: false,
       } as never);
@@ -526,10 +411,7 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
       if (reopening.running !== false) await made.start();
       unmounted();
       if (Exit.isFailure(ran)) throw Cause.squash(ran.cause);
-      if (failure !== null) {
-        failure = null;
-        changed();
-      }
+      succeeded();
       return made;
     } catch (error) {
       if (scope) await Effect.runPromise(Scope.close(scope, Exit.void));
@@ -541,20 +423,13 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
       throw error;
     }
   };
-  const keep = (next: number | null) => {
-    const kept = History.compact(actor, historyNow(), next);
-    keeping = next;
-    remember(next);
-    if (history) history = kept;
-    changed();
-  };
   const start = () => control('start', () => runtime?.start());
   const stop = () => control('stop', () => runtime?.stop());
 
   const attach = () => {
     const stops = (options.attach ?? []).flatMap((attachment) => {
       try {
-        return [attachment(live as AppRuntime)];
+        return [attachment(anyApp)];
       } catch (error) {
         console.error(
           `[@kestack/kabuki] ${name} could not start an Attachment`,
@@ -577,21 +452,11 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
     };
   };
 
-  const readNow = () =>
-    (seen ??= { runtime, seeking, failure, history: historyNow() });
-
   const live: AppRuntime<A> = {
     name,
     get runtime() {
       return runtime;
     },
-    get history() {
-      return historyNow();
-    },
-    get window() {
-      return windowNow();
-    },
-    keep,
     get seeking() {
       return seeking;
     },
@@ -608,28 +473,29 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
     subscribe,
   };
 
-  const Drawn = ({ draw }: { readonly draw: Draw }) => {
-    waitForFirstDraw(draw);
-    return (
-      <AppContext value={draw.drawn}>
-        <RootView instance={root} />
-      </AppContext>
-    );
-  };
+  const anyApp = live as unknown as AppRuntime;
+
+  const readNow = () => (seen ??= {});
+  const shown = () => (seeking !== null && past ? past : mine);
 
   const App = ({ fallback = null, saved, onLazyView }: AppProps) => {
     useEffect(() => mount(saved), []);
-    useSyncExternalStore(subscribe, whose, whose);
-    const draw = takesGiven(saved) ? givenOf(saved) : mineOf();
-    const drawn = (
+    const own = takesGiven(saved) ? givenOf(saved) : mineOf();
+    useSyncExternalStore(subscribe, shown, shown);
+    const drawn = seeking !== null && past ? past : own;
+    const drawing = (
       <Suspense fallback={fallback}>
-        <Drawn draw={draw} />
+        <Drawn
+          runtime={drawn}
+          live={drawn !== past}
+          view={view as ViewOf<any>}
+        />
       </Suspense>
     );
     return onLazyView ? (
-      <LazyContext value={onLazyView}>{drawn}</LazyContext>
+      <LazyContext value={onLazyView}>{drawing}</LazyContext>
     ) : (
-      drawn
+      drawing
     );
   };
 
@@ -640,57 +506,4 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
       return live;
     },
   });
-};
-
-export interface AppProps {
-  readonly fallback?: ReactNode;
-  readonly saved?: SavedHistory;
-  readonly onLazyView?: (view: LazyView<AnyActor>) => void;
-}
-
-interface Draw {
-  readonly history: History;
-  first: FirstDraw | undefined;
-  drawn: DrawnApp;
-}
-
-interface Seen {
-  readonly runtime: unknown;
-  readonly seeking: unknown;
-  readonly failure: Failure | null;
-  readonly history: History;
-}
-
-interface FirstDraw {
-  snapshot: Snapshot | undefined;
-  replaying: Thenable<Snapshot>;
-}
-
-type Thenable<T> = Promise<T>;
-
-const fulfilled = <T,>(value: T): Thenable<T> =>
-  Object.assign(Promise.resolve(value), { status: 'fulfilled', value });
-
-const tracked = <T,>(promise: Promise<T>): Thenable<T> => {
-  const thenable = Object.assign(promise, { status: 'pending' });
-  promise.then(
-    (value) => Object.assign(thenable, { status: 'fulfilled', value }),
-    (reason: unknown) =>
-      Object.assign(thenable, { status: 'rejected', reason }),
-  );
-  return thenable;
-};
-
-const readStored = (key: string) => {
-  try {
-    return globalThis.localStorage?.getItem(key) ?? undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-const writeStored = (key: string, value: string) => {
-  try {
-    globalThis.localStorage?.setItem(key, value);
-  } catch {}
 };

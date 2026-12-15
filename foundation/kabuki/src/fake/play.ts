@@ -60,7 +60,7 @@ export interface ReportFailure {
   /** The step that failed, by its place in the Story's steps; none when its `expect` never held, or the Story could not be played. */
   readonly step: number | null;
   readonly reason: string;
-  /** The Address of the Instance it failed at, or of the parent of a Child not there. */
+  /** The Path of the Instance it failed at, or of the parent of a Child not there. */
   readonly address: string | null;
 }
 
@@ -83,6 +83,11 @@ const segmentOf = ({ slot, key }: Place) =>
 
 type Locate = (place: ReadonlyArray<Place>) => Found;
 
+const ORIGIN = Symbol.for('@kestack/kabuki/origin');
+
+const originOf = (definition: ActorDefinition) =>
+  (definition as { readonly [ORIGIN]?: ActorDefinition })[ORIGIN] ?? definition;
+
 const openingIn = (runtime: Runtime<any>, opening: AnyActor): Found => {
   const root = runtime.snapshot.root;
   const want = opening.definition;
@@ -92,7 +97,7 @@ const openingIn = (runtime: Runtime<any>, opening: AnyActor): Found => {
   while (level.length > 0) {
     const next: typeof level = [];
     for (const { instance, definition } of level) {
-      if (definition === want) return { instance };
+      if (originOf(definition) === want) return { instance };
       const slots = definition.children[instance._tag] ?? {};
       for (const [slot, held] of Object.entries(instance.children)) {
         const below = Object.hasOwn(slots, slot)
@@ -211,8 +216,8 @@ const sendStep = (
         ];
   const found = locate(to);
   if ('reason' in found)
-    return { reason: found.reason, address: found.near.address };
-  const { address, actor } = found.instance;
+    return { reason: found.reason, address: found.near.path };
+  const { path: address, actor } = found.instance;
   const live = runtime.at(address) as unknown as Live | undefined;
   if (!live) return { reason: `${actor} is not running`, address };
   const tag = JSON.stringify(step.message._tag);
@@ -291,8 +296,7 @@ const held = (
       later(left()).pipe(Effect.map(() => 'late' as const)),
     );
     const found = outcome === 'late' ? locate(place) : last;
-    const address =
-      'reason' in found ? found.near.address : found.instance.address;
+    const address = 'reason' in found ? found.near.path : found.instance.path;
     if (threw)
       return { reason: `expect threw: ${messageOf(threw.error)}`, address };
     if (outcome === 'held') return undefined;
@@ -494,8 +498,8 @@ const stage = (app: Reopens, world: FakeWorld): Stage => ({
 });
 
 /**
- * An app as its View gives it: its root Actor, and, for a routed app, its
- * Input at a URL, as `Router.view` gives `startAt`.
+ * An app as `Router.mount` gives it: its root Actor, and, for a routed app, its
+ * Input at a URL, read with `startAt`.
  */
 export interface AppRoot<A> {
   readonly actor: A;
@@ -508,7 +512,7 @@ export interface HeadlessOptions<L = never> {
   readonly input?: unknown;
   /** Where a routed app starts, its Input read with `startAt`: at its root unless said. */
   readonly url?: string;
-  /** Services the app needs beside the world's, as its real start gives them, such as a Query cache. */
+  /** Services the app needs beside the world's, as its real start gives them. */
   readonly layer?: Layer.Layer<L, never, never>;
 }
 
@@ -517,7 +521,7 @@ export interface HeadlessOptions<L = never> {
  * Scope of its own, inside the one given, and makes a new Runtime of the app on
  * it; the next lets both go.
  *
- * The app is its root Actor, or what its View gives, so a routed app runs from
+ * The app is its root Actor, or what `Router.mount` gives, so a routed app runs from
  * its Router, as it starts in a browser, at `url`.
  */
 const headless = <A extends AnyActor, L = never>(
@@ -532,7 +536,7 @@ const headless = <A extends AnyActor, L = never>(
         : (app as AppRoot<A>);
     if (options.url !== undefined && !root.startAt)
       throw new Error(
-        `[@kestack/kabuki] Story.headless: ${root.actor.name} is not routed, so it has no url: give its View, as Router.view makes it`,
+        `[@kestack/kabuki] Story.headless: ${root.actor.name} is not routed, so it has no url: give what Router.mount makes`,
       );
     const input =
       options.url !== undefined ? root.startAt!(options.url) : options.input;

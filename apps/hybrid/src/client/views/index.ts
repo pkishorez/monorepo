@@ -1,1 +1,1 @@
-export { AppView } from './views.tsx';
+export { App } from './views.tsx';

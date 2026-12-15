@@ -21,6 +21,7 @@ export {
   lineOf,
   showStep,
   stepOf,
+  useRecorder,
 } from './timeline/index.ts';
 export {
   ARROW,

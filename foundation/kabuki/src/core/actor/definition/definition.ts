@@ -84,6 +84,8 @@ export interface SlotDefinition {
   readonly input: (held: AnyHeld, key: string) => unknown;
   /** The Props of the Instance with this key, worked out again after each of the parent's Updates. */
   readonly props: (held: AnyHeld, key: string) => unknown;
+  /** Whether it hands Props: without, a Child kept under the same keys needs nothing worked out again. */
+  readonly handsProps: boolean;
   /** By the tag of what the Child Emits, the parent's Message it becomes, given the Child's key. */
   readonly emits: Readonly<
     Record<string, ((event: Tagged, key: string) => Tagged) | undefined>
@@ -115,7 +117,7 @@ export interface DataDefinition {
   readonly read: Function;
   /** Throws unless a value set matches its Schema. */
   readonly check: Check;
-  /** Its value to its Schema's encoded side and back, for a saved Snapshot or History. */
+  /** Its value to its Schema's encoded side and back, for a saved Snapshot or a log. */
   readonly encoding: Encoding;
 }
 
@@ -123,6 +125,8 @@ export interface OperationDefinition {
   readonly run: Function;
   /** Whether it answers with a stream of values, not one. */
   readonly stream: boolean;
+  /** Whether omitted `args` default to `{}` because `args` is a struct Schema. */
+  readonly objectArgs: boolean;
   /** Throw unless the args, the answer or a value of its stream, or the failure, match what `define` declares. */
   readonly check: {
     readonly args: Check;
@@ -165,7 +169,7 @@ export interface ActorDefinition {
     /** Each data entry's, by name. */
     readonly data?: Readonly<Record<string, DataSchemas>>;
   };
-  /** The Schemas a saved History is written and read with: what it holds of an Instance, and its Messages. */
+  /** The Schemas a saved Snapshot or a log is written and read with: what it holds of an Instance, and its Messages. */
   readonly encoding: {
     readonly props: Encoding;
     readonly model: Encoding;

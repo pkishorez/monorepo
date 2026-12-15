@@ -1,16 +1,22 @@
+import { Schema } from 'effect';
+import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { THEME_ATTRIBUTE } from '@kestack/web-platform/ui/foundations';
 import { RotateCcwIcon } from 'lucide-react';
 import { useState } from 'react';
-import { ExampleLive, EXAMPLES } from '../../../../pages/index.ts';
+import { EXAMPLES, EXAMPLE_NAMES } from '../../../../content/index.ts';
 import { useShownTheme } from '../shared/index.ts';
 import { Inbox } from './inbox.tsx';
 import { Library } from './library.tsx';
 
-export const ExampleView = View.make(ExampleLive, ({ props }) => {
-  const { example } = props.params;
+const Example = Actor.define('Example', {
+  props: { example: Schema.Literals(EXAMPLE_NAMES) },
+}).build({});
+
+export const ExampleView = View.make(Example, ({ props }) => {
+  const { example } = props;
   const [round, reset] = useState(0);
   const theme = useShownTheme();
   return (

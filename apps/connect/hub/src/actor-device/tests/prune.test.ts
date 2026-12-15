@@ -1,25 +1,30 @@
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { QueryCache, type QueryStore } from '@kestack/kabuki/query';
+import { Replica, ReplicaStorage } from '@kestack/replica-toolkit';
+import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { ReplicaError, Store } from '@kestack/std-toolkit/replica';
 import { Phone } from '../../services/phone/contract/index.ts';
 import { pruned } from '../logic/commands.ts';
+import { AccountGroup } from '../logic/shared/index.ts';
+
+const Notes = Replica.collection('notes', {
+  group: AccountGroup,
+  schema: Schema.Struct({ id: Schema.String }),
+  id: 'id',
+});
 
 const pruning = (prune: Effect.Effect<ReadonlyArray<string>, ReplicaError>) => {
-  let cleared = 0;
-  const answers: QueryStore = {
-    load: Effect.succeed([]),
-    save: () => Effect.void,
-    clear: Effect.sync(() => void (cleared += 1)),
-  };
   const kept: Array<ReadonlyArray<string>> = [];
   return Effect.gen(function* () {
+    yield* Notes.effect.upsert({ account: 'ada' }, [{ id: 'a' }]);
+    yield* Notes.effect.upsert({ account: 'grace' }, [{ id: 'g' }]);
     yield* pruned(['ada']);
-    return { cleared, kept };
+    const storage = yield* ReplicaStorage;
+    return { tables: [...(yield* storage.list(''))].sort(), kept };
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
-        QueryCache.layer({ store: answers }),
+        Notes.layer.pipe(Layer.provideMerge(ReplicaMemory.layer())),
         Layer.succeed(Store, {
           prune: () => prune,
         } as unknown as Store['Service']),
@@ -29,26 +34,30 @@ const pruning = (prune: Effect.Effect<ReadonlyArray<string>, ReplicaError>) => {
         } as unknown as Phone['Service']),
       ),
     ),
+    Effect.scoped,
     Effect.runPromise,
   );
 };
 
 describe('pruning the accounts signed out here', () => {
-  it('drops the saved Query answers once an account’s data went, as a sign-out asked here does', async () => {
+  it('drops what Replica keeps for the others once an account’s data went, as a sign-out asked here does', async () => {
     expect(await pruning(Effect.succeed(['listing/grace']))).toEqual({
-      cleared: 1,
+      tables: ['account/ada/notes'],
       kept: [['ada']],
     });
   });
 
-  it('drops them when what is kept here could not be read', async () => {
+  it('drops it when what is kept here could not be read', async () => {
     const failed = await pruning(
       Effect.fail(new ReplicaError({ message: 'blocked', cause: null })),
     );
-    expect(failed.cleared).toBe(1);
+    expect(failed.tables).toEqual(['account/ada/notes']);
   });
 
-  it('keeps them when every account here is still signed in', async () => {
-    expect((await pruning(Effect.succeed([]))).cleared).toBe(0);
+  it('keeps it when every account here is still signed in', async () => {
+    expect((await pruning(Effect.succeed([]))).tables).toEqual([
+      'account/ada/notes',
+      'account/grace/notes',
+    ]);
   });
 });

@@ -1,11 +1,38 @@
-export { Router } from './router.tsx';
-export { useRouter } from './context.tsx';
+export { landing, readerOf, routerOf } from './actor.ts';
+export { Adapter, browser, keptKey, memory, memoryAdapter } from './adapter.ts';
 export {
-  useElementScrollRestoration,
-  useKeepScrollAnchor,
-} from './scroll/index.ts';
-export { serving } from './served.ts';
+  Navigation,
+  StaticData,
+  StaticDataError,
+  attempt,
+  commands,
+  fetched,
+  pageStaticData,
+  register,
+  saveScroll,
+  savedScroll,
+  scrolledElement,
+} from './navigation.ts';
 
-export type { RouterOptions } from './define.ts';
-export type { Preload } from './contract/index.ts';
-export type { Served } from './served.ts';
+export type {
+  Entry,
+  Loaded,
+  Move,
+  NodeData,
+  RouteNode,
+  RouterActor,
+  RouterInput,
+  RouterModel,
+  RouterParts,
+} from './actor.ts';
+export type { AdapterShape } from './adapter.ts';
+export type {
+  AnyRoute,
+  Blocker,
+  Destination,
+  MoveKind,
+  MoveOptions,
+  Positions,
+  Registered,
+  StaticDataShape,
+} from './navigation.ts';

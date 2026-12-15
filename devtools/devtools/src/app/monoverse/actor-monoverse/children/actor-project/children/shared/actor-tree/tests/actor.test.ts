@@ -1,7 +1,6 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Actor, Snapshot } from '@kestack/kabuki';
-import type { Address } from '@kestack/kabuki';
+import { Actor, Runtime } from '@kestack/kabuki';
 import type { Instance } from '@kestack/kabuki/types';
 import { Tree } from '../index.js';
 import type { TreeProps } from '../logic/index.js';
@@ -47,23 +46,20 @@ const Host = Actor.define('Host', {
   on: { Opened: () => ({}), Entered: () => ({}), Viewed: () => ({}) },
 });
 
-const treeOf = (snapshot: Snapshot<typeof Host>) =>
-  snapshot.root.children.tree as unknown as Instance;
-
 const play = (...messages: ReadonlyArray<never>) => {
-  let snapshot = Snapshot.init(Host);
+  const runtime = Runtime.make(Host, { mode: 'snapshot' });
+  const tree = () => runtime.snapshot.root.children.tree as unknown as Instance;
   const emitted: Array<unknown> = [];
   for (const message of messages) {
-    const next = Snapshot.next(Host, snapshot, {
-      to: treeOf(snapshot).address as Address,
+    const played = runtime.apply({
+      to: tree().path,
       message,
       from: { kind: 'outside' },
       at: 0,
     });
-    snapshot = next.snapshot;
-    emitted.push(...next.emitted.map((each) => each.message));
+    emitted.push(...played.emitted.map((each) => each.message));
   }
-  return { model: treeOf(snapshot).model, emitted };
+  return { model: tree().model, emitted };
 };
 
 describe('the tree', () => {

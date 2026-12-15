@@ -2,8 +2,8 @@
 
 How a running Kabuki app shows up in DevTools: it connects as a Kabuki
 Session and answers the ten calls, and DevTools, its CLI and a panel in
-the page ask it only through them. Kabuki's own words (Snapshot, History,
-History entry, Step, Branch, Head, Instance, Address, Runtime, Seek, Fork,
+the page ask it only through them. Kabuki's own words (Snapshot,
+History entry, Step, Head, Instance, Path, Runtime, Seek, Fork,
 Time Travel, Timeline, Source, Change, Chain, Work report,
 Settled, Fake, FakeWorld, Story) are defined in the
 [Kabuki context](../../foundation/kabuki/CONTEXT.md); DevTools' in the
@@ -20,15 +20,19 @@ Where a Kabuki Session runs, as DevTools groups them: the one `connect` is given
 _Avoid_: host, origin, stage
 
 **The ten calls**:
-Everything a panel asks of one Kabuki Session, behind the `KabukiSession` Service: `history`, `step`, `look`, `preview`, `fork`, `send`, `world`, `control`, `stories` and `play`. Answered in the page straight against the app and its FakeWorld, with nothing serialized, or through the DevTools Server, which passes each call to the tab over one RPC group; the two answer alike. The tab computes every answer, since only it has the Actors' code. An Instance is named by its Address; every value of the app's own is sent as its Actor's Schemas encode it, trimmed where it is long, and taken back the same way: a Message or a control's payload arrives as plain JSON and the tab decodes it. A value is shown, in the panel and to an agent alike, by one printer, as indented `key: value` lines.
+Everything a panel asks of one Kabuki Session, behind the `KabukiSession` Service: `history`, `step`, `look`, `preview`, `fork`, `send`, `world`, `control`, `stories` and `play`. Answered in the page straight against the app and its FakeWorld, with nothing serialized, or through the DevTools Server, which passes each call to the tab over one RPC group; the two answer alike. The tab computes every answer, since only it has the Actors' code. An Instance is named by its Path, sent as `address`; every value of the app's own is sent as its Actor's Schemas encode it, trimmed where it is long, and taken back the same way: a Message or a control's payload arrives as plain JSON and the tab decodes it. A value is shown, in the panel and to an agent alike, by one printer, as indented `key: value` lines.
 _Avoid_: Api, protocol, endpoint, methods
 
 **History**:
-The History as `history` streams it: each entry sent once, after a cursor the caller holds, an epoch and an id. An entry is light: who Sent what to whom, its outcome, and whether it changed anything; what it did is its Step. Each batch says where the app is now, its epoch, the entries after the cursor and the entries the History's start is followed by now; a caller keeps only the entries that grow from those, so a Compacted History needs no new epoch. The epoch changes when the History is no longer what was sent and more, as when it is started over or loaded; a batch in a new epoch holds every entry kept, and replaces what the caller held. Forking keeps the epoch: the old Branch is still in the History.
+The History as `history` streams it: each entry sent once, after a cursor the caller holds, an epoch and an id. An entry is light: who Sent what to whom, its outcome, and whether it changed anything; what it did is its Step. Each batch says where the app is now, its epoch, the entries after the cursor and the entries the History's start is followed by now; a caller keeps only the entries that grow from those, so a Compacted History needs no new epoch. The epoch changes when the History is no longer what was sent and more, as when it is started over, reopened or Forked; a batch in a new epoch holds every entry kept, and replaces what the caller held. The entries are one line: each entry's parent is the one before it.
 _Avoid_: feed, log, timeline (that is what the Inspector draws from it)
 
+**Recorder**:
+The History of one app, kept beside it in the page: the Snapshot it started from and each entry its Runtime played after, numbered, in one line. One per app, made as the app mounts. It follows a start over or a reopen with a new start, folds its oldest entries into its start past its window, Seeks and Forks by replaying entries on a Snapshot Runtime, and drops the entries after the one it Forks from. Kabuki keeps no History of its own.
+_Avoid_: log, history buffer, tape
+
 **Step**:
-One Step as `step` answers it: the tree of Instances after it, each with its Address, Actor, slot, key, State's tag, the Workers it wants and what it Provides; the Message it played, encoded, with the Commands it asked for, none at the History's start; and its Change, worked out in the tab by replay. At the Head, also the Work report, known only there.
+One Step as `step` answers it: the tree of Instances after it, each with its Path, Actor, slot, key, State's tag, the Workers it wants and what it Provides; the Message it played, encoded, with the Commands it asked for, none at the History's start; and its Change, worked out in the tab by replay. At the Head, also the Work report, known only there.
 _Avoid_: snapshot (that is Kabuki's whole value), frame
 
 **Look**:
@@ -48,7 +52,7 @@ A function Kabuki calls with each app it starts, which returns how to stop it; g
 _Avoid_: plugin, hook, extension
 
 **Inspector**:
-This package's panel, Kabuki's Inspector: a Kabuki app of its own that reads and moves one Kabuki Session only through the ten calls, so it reads the same in the page, beside the app, and in DevTools. One Board: the Instances at the Step shown, each a card showing what that Step changed, the Message as a chip above the card that took it, which opens how it got there, over the Timeline of the Branch in view, worked out from the entries' parents. Picking a Step reads it with `step` and leaves the app at its Head unless the preview setting is on; Fork carries on from the Step shown on a new Branch. Opening a card reads its Instance whole with `look`, with its Actions. Beside the Board, World, when the app has Fakes, and Stories as a second tab when it has Stories; on a screen too narrow for both, they slide over the Board. Presenting, only the Board, with nothing to press. It keeps no History of its own.
+This package's panel, Kabuki's Inspector: a Kabuki app of its own that reads and moves one Kabuki Session only through the ten calls, so it reads the same in the page, beside the app, and in DevTools. One Board: the Instances at the Step shown, each a card showing what that Step changed, the Message as a chip above the card that took it, which opens how it got there, over the Timeline of every Step kept. Picking a Step reads it with `step` and leaves the app at its Head unless the preview setting is on; Fork carries the app on from the Step shown and drops every Step after it. Opening a card reads its Instance whole with `look`, with its Actions. Beside the Board, World, when the app has Fakes, and Stories as a second tab when it has Stories; on a screen too narrow for both, they slide over the Board. Presenting, only the Board, with nothing to press. It keeps no History of its own.
 _Avoid_: devtools (that is the Dialog or the app), viewer, debugger
 
 **World**:

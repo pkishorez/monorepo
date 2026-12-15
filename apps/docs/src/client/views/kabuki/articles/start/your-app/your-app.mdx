@@ -1,31 +1,35 @@
-An app on Start is three files you write. Everything else, the server's
-entry, the browser's entry and the code that answers each request, the Vite
-plugin writes from them.
+An app on Start is a few files you write. Everything else, the browser's
+entry, the App Shell and every page, the Vite plugin makes from them.
 
 ```
 src/
-  pages/              your Pages and the router
-  app.tsx             the app: its Document, and what it needs in the browser
-  loaders.server.ts   the Loaders, and what they need on the server
+  routes.ts           your Routes
+  app.tsx             the app: the mounted Routes, its Document, what it needs
+  static.server.ts    the Static Data and the paths to draw: the build only
 vite.config.ts        the plugin
 ```
 
-There's no route table for the server, and no API to wire up. The router
-you already wrote is the only list of pages, and Start reads everything
-from it.
+There's no route table for a server, and no API to wire up. Your Routes
+are the only list of pages, and Start reads everything from them.
 
-## 1. The pages
+## 1. The Routes
 
-You wrote these in [Pages](/kabuki/pages): each Page's Shape and Build,
-its Loader's Schema and Render Mode, and the router made from the root page.
+You wrote these in [Routes](/kabuki/pages): every place, its params, its
+Metadata, and the Schema of its [Static Data](/kabuki/data).
 
 ```ts
-export const router = Router.define(App, { scrollRestoration: true });
+// src/routes.ts
+export const routes = Router.define({
+  Home: Route.at('/'),
+  Blog: Route.at('/blog', {
+    data: BlogIndex,
+    children: { Post: Route.at('/:slug', { data: Post }) },
+  }),
+});
 ```
 
-Both sides import this folder. The server needs the router to read URLs
-and to check your Loaders against it. The browser needs every page's
-Build to run the app.
+Everything imports this file: the app to mount it, the Actors to move, the
+build to know the pages. It imports no Actor, so it never makes a circle.
 
 ## 2. The app
 
@@ -33,26 +37,32 @@ Build to run the app.
 default-exports `Start.app`:
 
 ```tsx
-// src/app.tsx: drawn on the server and in the browser
+// src/app.tsx: drawn at the build and in the browser
 import { Start } from '@kestack/kabuki/start';
 
-export const AppView = View.make(AppLive, (self) => …); // the root page
+export const App = Router.mount(routes, {
+  view: ShellView,
+  routes: { Home: { view: HomeView }, Blog: { … } },
+});
 
 export default Start.app({
-  router,
-  view: AppView,
-  document: Document,
+  routed: App,
+  name: 'blog',
   layer: LiveUpdatesLive,
+  document: Document,
+  loading: <Splash />,
 });
 ```
 
-- `router` and `view`: your router, and the View of its root page.
+- `routed`: what `Router.mount` gave.
 - `layer`: what your Actors Require in the browser, checked against them.
-  Leave a Capability out, and it's a type error right here.
+  Leave a Capability out, and it's a type error right here. The Router's
+  own, Navigation and the browser's history, are given for you.
 - `document`: the HTML around the app. Leave it out, and you get a plain
   one.
+- `loading`: what the App Shell shows until the app has drawn.
 
-The server imports this file too, but it never builds the `layer`. It runs
+The build imports this file too, but it never builds the `layer`. It runs
 no Runtime, so it has no use for one. A Layer is just a value until it is
 built. Only a module that touches the browser the moment it is imported
 needs to stay out of this file.
@@ -63,16 +73,15 @@ The **Document** is the page's HTML around your app, written once. Start
 fills in the parts it owns:
 
 ```tsx
-// src/document.tsx: any file app.tsx imports
 import { Start } from '@kestack/kabuki/start';
-import type { DocumentProps } from '@kestack/kabuki/start/types';
+import type { DocumentProps } from '@kestack/kabuki/start';
 
-export default function Document({ children }: DocumentProps) {
+export function Document({ children }: DocumentProps) {
   return (
     <html lang="en">
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
-        <Start.Head />
+        <Start.Head viewport="width=device-width, initial-scale=1" />
       </head>
       <body>
         {children}
@@ -83,161 +92,117 @@ export default function Document({ children }: DocumentProps) {
 }
 ```
 
-`<Start.Head />` draws the title, the Metadata, and the styles and scripts
-the page needs. `<Start.Scripts />` draws the saved History, which holds the
-Snapshot, and the script that hydrates the page. Code that must run before the first paint, like
+`<Start.Head />` draws the Metadata, and the styles and scripts the page
+needs. `<Start.Scripts />` draws the page's saved Static Data and the
+script that hydrates it. Code that must run before the first paint, like
 setting a dark theme, is yours: write it inline in the head.
 
-The Document gets no data, so it's the same for every page and every Render
-Mode.
+The Document is drawn once for each page at the build, and never hydrated.
 
-## 3. The Loaders
+## 3. The Static Data
 
-`src/loaders.server.ts` runs on the server only. It holds one Loader per
-page with a `loader`:
+`src/static.server.ts` runs at the build only. It makes each Route's
+Static Data, and lists the paths of every Route with params:
 
 ```ts
-// src/loaders.server.ts: the server only
-import { Start } from '@kestack/kabuki/start/server';
+// src/static.server.ts: the build only
+import { Start } from '@kestack/kabuki/start/static';
 
-export const loaders = router.loaders({
-  Blog: () => Posts.list(),
-  'Blog.Post': {
-    paths: () => Posts.paths(), // every { slug } there is
-    load: ({ slug }) => Posts.get(slug),
+export default Start.static(routes, {
+  layer: PostsLive,
+  routes: {
+    Blog: { data: () => Posts.list() },
+    'Blog.Post': {
+      paths: () => Posts.slugs(), // every { slug } there is
+      data: ({ slug }) => Posts.get(slug),
+    },
+    Settings: { prerender: false },
   },
 });
-
-export default Start.server(loaders);
 ```
 
-`router.loaders` checks the list against your router. A page with a `loader`
-and no Loader, or a Loader for a page that has none, is a type error. So is a
-static page with a param in its path and no `paths`: the build draws every
-static page, and can only draw the ones it's told are there.
+`Start.static` checks the list against your Routes. A Route with `data`
+and no `data` here, or the wrong shape, is a type error. A Route with
+params and no `paths` stops the build: it can only draw the pages it's
+told are there. `prerender: false` leaves a Route to the App Shell.
 
-The `.server` in the name matters. If a module the browser loads imports a
-`*.server.*` file, the build fails. Your database code never reaches the
-browser by accident.
+The `.server` in the name matters: the browser never loads it, so your
+database code never reaches the browser by accident.
 
-### What the Loaders need
-
-Loaders usually Require something: a database, the signed-in user. You give
-it to them as two Layers:
-
-```ts
-export default Start.server({
-  layer: PostsLive, // made once: reads env.DB
-  visitor: CurrentUserLive, // made per request: reads the cookie
-}).loaders(loaders);
-```
-
-- `layer` is made once, at the build and at the server's first request. It
-  can read the platform's env. Database clients and config go here.
-- `visitor` is made for each request that needs it. It can read the
-  request, its headers, and what `layer` gives. Who is signed in goes
-  here.
-
-Read the platform's env with `yield* Start.env<WorkerEnv>()`, and the
-request with `yield* Start.Request`.
-
-Only dynamic and client Loaders get the visitor. A static page is drawn at
-the build, for everyone, so a static Loader that asks who is signed in is a
-type error. And on a page that is all static, the visitor is never made.
-
-A dynamic Loader, or the visitor, can add headers to the response with
-`Start.ResponseHeaders`, like a refreshed session's `set-cookie`.
+An app with nothing to draw ahead, like one behind a sign-in, has no
+`static.server.ts`. It is its App Shell.
 
 ## The Vite plugin
 
-Put `start` beside React's plugin, with the platform you serve from:
+Put `start` beside React's plugin:
 
 ```ts
 // vite.config.ts
 import react from '@vitejs/plugin-react';
-import { cloudflare, start } from '@kestack/kabuki/start/vite';
+import { start } from '@kestack/kabuki/start/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [react(), start({ platform: cloudflare() })],
+  plugins: [react(), start({ site: 'https://blog.example' })],
 });
 ```
 
-It finds your two files by name, `src/app` and `src/loaders.server`. Keep
-them elsewhere, and say where: `start({ platform, app: 'src/client/app' })`.
-From them it writes the code that answers each request, the server's entry,
-and the browser's entry. It also names every lazy View, so the server can
-tell the browser which ones to load.
+It finds your files by name, `src/app` and `src/static.server`. Keep them
+elsewhere, and say where: `start({ app: 'src/client/app' })`. `site` is
+where the site lives, for `sitemap.xml`. `pwa` makes the app a PWA. The
+plugin also names every lazy View, so a page can say which ones to load.
 
 <Callout title="On the Web Platform">
   `app()` from `@kestack/web-platform/app/vite` is `start()` with React,
-  Tailwind and a PWA added. Every app in this monorepo uses it.
+  Tailwind and a PWA added, and `document()` from
+  `@kestack/web-platform/app/document` is its Document. Every app in this
+  monorepo uses them.
 </Callout>
 
 ## Dev, build and deploy
 
-- `vite dev` serves your pages from Vite's own server, in Node, with no
-  platform env.
-- `alchemy dev` does the same, but runs the server in workerd,
-  Cloudflare's runtime, with your Worker's bindings.
-- `vite build` builds the browser's code, then the server's, into
-  `dist/client` and `dist/ssr`.
-- `alchemy deploy` builds, then deploys the Worker with `dist/client` as
-  its assets.
+- `vite dev` answers every page with the App Shell, and the browser draws
+  it. Static Data is made when it's asked for, from `static.server.ts`.
+- `vite build` builds the browser's code into `dist`, then draws the App
+  Shell and every page beside it, with their Static Data.
+- Deploying is copying `dist` to a host. [Hosting](/kabuki/platforms) says
+  where.
 
 In dev, an edit anywhere is a hot reload. The page draws again with the new
-code, and the app carries on from its History, replayed with that code.
+code, and the app carries on from its Snapshot, read with that code.
 You don't lose where you were.
-
-To deploy with Alchemy, declare the site in `alchemy.run.ts`:
-
-```ts
-// alchemy.run.ts
-export const Site = Cloudflare.Website.Vite('Site', {
-  compatibility: { date: '2025-07-04', flags: ['nodejs_compat'] },
-  bindings: { DB: Database },
-});
-export type WorkerEnv = Cloudflare.InferEnv<typeof Site>;
-```
-
-`WorkerEnv` is what `Start.env<WorkerEnv>()` reads, so your bindings are
-typed in your Loaders too.
 
 ## A whole app
 
-[apps/hybrid](https://github.com/pkishorez/monorepo/tree/main/apps/hybrid)
-is a whole Start app on the Web Platform. Its pages hold no data from a
-Loader, so it has no Loaders file.
-
-Here are its files, as they are. It keeps the pages in `src/pages`, since
-both sides import them, and its app in `src/client`. Its `vite.config.ts`
-says where.
+This docs site is a whole Start app on the Web Platform. Every page you
+read is drawn at the build, from these files, as they are:
 
 <Files>
 
-```ts file=../../../../../../../../hybrid/src/pages/overview.ts
+```ts file=../../../../../../../src/routes.ts
 
 ```
 
-```ts file=../../../../../../../../hybrid/src/pages/pages.ts
+```tsx file=../../../../../../../src/app.tsx
 
 ```
 
-```tsx file=../../../../../../../../hybrid/src/client/app.tsx
+```ts file=../../../../../../../src/static.server.ts
 
 ```
 
-```ts file=../../../../../../../../hybrid/vite.config.ts
+```ts file=../../../../../../../vite.config.ts
 
 ```
 
 </Files>
 
-This docs site is a Start app too, with no Loaders file either.
+Its words are in the bundle, so its pages need no Static Data: its
+`static.server.ts` only lists the paths.
 
 <Callout title="Remember">
-  Three files: the pages, the app, the Loaders. Each Layer is written beside
-  what Requires it. The plugin writes everything else.
+  Your Routes, the app, and the Static Data. The plugin draws the App Shell and
+  every page from them.
 </Callout>
 
-Next, where it runs: [Platforms](/kabuki/platforms).
+Next, where it goes: [Hosting](/kabuki/platforms).

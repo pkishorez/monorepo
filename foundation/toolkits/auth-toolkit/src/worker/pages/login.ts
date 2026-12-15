@@ -1,23 +1,22 @@
 import { Effect, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
+import { Navigation } from '@kestack/kabuki/routing';
+import { Replica } from '@kestack/replica-toolkit';
+import type { InstanceOf } from '@kestack/kabuki/types';
+import { Api, signedOAuthQuery, returnDestination } from './api/index.ts';
+import type { LoginData } from './api/index.ts';
 import {
-  Api,
-  LoginData,
-  returnDestination,
-  signedOAuthQuery,
-} from './api/index.ts';
-import { titled } from './metadata.ts';
-import { followPageAccounts, readyData } from './shown.ts';
-
-const query = {
-  search: Page.wholeQuery,
-  return_to: Schema.optionalKey(Schema.String),
-  add_account: Schema.optionalKey(Schema.String),
-  client_id: Schema.optionalKey(Schema.String),
-  error: Schema.optionalKey(Schema.String),
-  error_description: Schema.optionalKey(Schema.String),
-};
+  askedOf,
+  pageFields,
+  pageMessages,
+  pageRules,
+  pageWorkers,
+  readyOf,
+  unread,
+} from './page.ts';
+import { LoginRead } from './reads.ts';
+import { LoginQuery } from './routes.ts';
+import { Reloads } from './toasts.ts';
 
 const google = Command.make('google', {
   args: Schema.Struct({ returnTo: Schema.String }),
@@ -45,34 +44,36 @@ const google = Command.make('google', {
     ),
 });
 
-export const Login = Page.define({
-  path: '/login',
-  query,
-  render: 'dynamic',
-  staleTime: 0,
-  loader: LoginData,
-  metadata: (_, data) => titled('Sign in')(data),
-  requires: [Api],
-  model: Schema.Struct({
+export const Login = Actor.define('Login', {
+  requires: [Api, Reloads, Navigation, ...Replica.requires(LoginRead)],
+  props: { query: Schema.Struct(LoginQuery), search: Schema.String },
+  data: { page: LoginRead.data },
+  model: {
+    ...pageFields,
     leaving: Schema.Boolean,
     failure: Schema.NullOr(Schema.String),
-  }),
-  message: Schema.TaggedUnion({
+  },
+  message: {
+    ...pageMessages,
     GoogleChosen: {},
     GoogleFailed: { message: Schema.String },
-  }),
+  },
 });
 
+const fresh: InstanceOf<typeof Login>['model'] = {
+  ...unread,
+  leaving: false,
+  failure: null,
+};
+
 export const LoginLive = Login.build({
-  init: () => ({
-    model: { leaving: false, failure: null },
-  }),
-  workers: {
-    accounts: {
-      run: (self) => followPageAccounts(self),
-    },
+  init: () => ({ model: fresh }),
+  data: {
+    page: LoginRead.read(({ props }) => ({ asked: askedOf(props) })),
   },
+  workers: pageWorkers<LoginData>(),
   on: {
+    ...pageRules(LoginRead, { fresh }),
     GoogleChosen: (_, { model, props, data }) =>
       model.leaving
         ? {}
@@ -81,7 +82,7 @@ export const LoginLive = Login.build({
             command: google({
               returnTo: returnDestination(
                 props.query.return_to,
-                readyData(data.loader),
+                readyOf(data.page.value),
               ),
             }),
           },

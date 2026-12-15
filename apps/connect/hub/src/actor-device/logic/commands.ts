@@ -1,10 +1,9 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { QueryCache } from '@kestack/kabuki/query';
 import { Store } from '@kestack/std-toolkit/replica';
 import { Accounts } from '../../services/accounts/contract/index.ts';
 import { Phone } from '../../services/phone/contract/index.ts';
-import { Listing } from './shared/index.ts';
+import { AccountGroup, Listing, RootGroup } from './shared/index.ts';
 
 const ended =
   (action: 'google' | 'switch') =>
@@ -28,6 +27,16 @@ const shownAgain = Effect.callback<void>((resume) => {
   addEventListener('pageshow', restored);
   return Effect.sync(() => removeEventListener('pageshow', restored));
 });
+
+const forgotten = <E, R>(drop: Effect.Effect<void, E, R>) =>
+  drop.pipe(
+    Effect.catch((error) =>
+      Effect.logWarning(
+        'Could not delete what was kept for the accounts signed out here',
+        error,
+      ),
+    ),
+  );
 
 export const signInWithGoogle = Command.make('signInWithGoogle', {
   args: Schema.Struct({}),
@@ -55,7 +64,7 @@ export const signOut = Command.make('signOut', {
   run: ({ id }) =>
     Effect.flatMap(Accounts, (accounts) => accounts.signOut(id)).pipe(
       Effect.ignore,
-      Effect.andThen(QueryCache.clearEffect),
+      Effect.andThen(forgotten(AccountGroup.effect.clear({ account: id }))),
       Effect.as({ _tag: 'SignOutEnded' as const }),
     ),
 });
@@ -65,7 +74,7 @@ export const signOutAll = Command.make('signOutAll', {
   run: () =>
     Effect.flatMap(Accounts, (accounts) => accounts.signOutAll).pipe(
       Effect.ignore,
-      Effect.andThen(QueryCache.clearEffect),
+      Effect.andThen(forgotten(RootGroup.effect.clear())),
       Effect.as({ _tag: 'SignOutEnded' as const }),
     ),
 });
@@ -86,7 +95,8 @@ export const pruned = (keep: ReadonlyArray<string>) =>
           ),
         ),
       );
-    if (gone === null || gone.length > 0) yield* QueryCache.clearEffect;
+    if (gone === null || gone.length > 0)
+      yield* forgotten(AccountGroup.effect.keep(keep));
     yield* Effect.flatMap(Phone, (phone) => phone.keepAccounts(keep));
   });
 

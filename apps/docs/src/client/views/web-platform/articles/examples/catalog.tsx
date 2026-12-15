@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { IFrame } from '@kestack/web-platform/ui/components/iframe';
 import { ArrowUpRightIcon } from 'lucide-react';
-import { EXAMPLES } from '../../../../../pages/index.ts';
+import { EXAMPLES } from '../../../../../content/index.ts';
 import { Panel } from '../shared/panel/index.ts';
 
 export function Catalog({

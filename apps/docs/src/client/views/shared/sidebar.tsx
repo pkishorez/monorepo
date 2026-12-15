@@ -1,17 +1,18 @@
-import { Router, useRouter } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/routing';
 import {
   SidebarGroup,
   SidebarLink,
   SidebarSection,
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { ArrowUpRightIcon } from 'lucide-react';
-import { packageOf } from '../../../pages/index.ts';
-import type { Package, Route } from '../../../pages/index.ts';
+import { packageOf } from '../../../content/index.ts';
+import type { Package } from '../../../content/index.ts';
+import type { routes } from '../../../routes.ts';
 import { docRoute, slugAt } from './package-link.tsx';
 import { PackageSwitcher } from './package-switcher.tsx';
 
 export function Sidebar({ id }: { readonly id: Package['id'] }) {
-  const { route } = useRouter<Route>();
+  const { route } = Router.useRouter<typeof routes>();
   const current = slugAt(route);
   const pkg = packageOf(id);
   const fullScreen = pkg.contents.fullScreen;

@@ -94,11 +94,11 @@ Every read starts again whenever the work starts: a Runtime made from a
 Snapshot, one started after a stop, a Fork. A value already there stays
 `ready` meanwhile. Nothing reads on a server.
 
-## Kept in the History
+## Played as an entry
 
 What `set` gives isn't a Message. It's a **Data entry**: the entry's name,
-its `args` as a key, and the value. It goes in the History beside the
-Messages, so the timeline shows it. Playing it runs no Update. A value
+its `args` as a key, and the value. The Runtime plays it and hands it to
+`subscribe` beside the Messages, so the timeline shows it. Playing it runs no Update. A value
 equal to the one already there adds nothing.
 
 Replay and Seek run no read: the Data entries give every value. Going back
@@ -109,7 +109,6 @@ in time never fetches anything.
   how to read it in the Build, and draw its `status`.
 </Callout>
 
-That's all of core. kabuki has three things and one add-on: the
-Definition, the Snapshot, the Runtime, and the History beside them. Two
-things come back into a Snapshot: a Message, and a value a read set. None
+That's all of core. kabuki has three things: the Definition, the Runtime,
+and the Snapshot it gives. Two things change it: a Message, and a value a read set. None
 of it needed a screen. Next, how React draws it: [View](/kabuki/view).

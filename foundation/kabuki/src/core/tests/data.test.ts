@@ -9,13 +9,15 @@ import {
 } from 'effect';
 import { TestClock } from 'effect/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Actor, History, Runtime, Snapshot } from '../public.ts';
-import type { Address } from '../public.ts';
-import type { Entry, SavedHistory } from '../types.ts';
+import { Actor, Runtime, Snapshot } from '../public.ts';
+import type { Path } from '../public.ts';
+import type { Entry } from '../types.ts';
 import {
+  applied,
   fork,
-  historyOf,
   line,
+  logOf,
+  replayed,
   run,
   scoped,
   seek,
@@ -100,7 +102,7 @@ const PanelLive = Panel.build({
   },
 });
 
-const PANEL = 'Panel' as Address;
+const PANEL = 'Panel' as Path;
 
 describe('Data', () => {
   afterEach(() => {
@@ -124,7 +126,7 @@ describe('Data', () => {
 
     it('ready for the key it was set for, then changing, the previous value kept, once the args change', () => {
       const first = Snapshot.init(PanelLive);
-      const set = Snapshot.next(PanelLive, first, {
+      const set = applied(PanelLive, first, {
         to: PANEL,
         data: { name: 'task', key: '{"id":"a"}', value: taskOf('a') },
         from: { kind: 'data', instance: PANEL, name: 'task' },
@@ -143,7 +145,7 @@ describe('Data', () => {
         status: 'ready',
         value: taskOf('a'),
       });
-      const picked = Snapshot.next(PanelLive, set.snapshot, {
+      const picked = applied(PanelLive, set.snapshot, {
         to: PANEL,
         message: { _tag: 'Picked', id: 'b' } as { readonly _tag: string },
         from: { kind: 'outside' },
@@ -163,7 +165,7 @@ describe('Data', () => {
       ).toMatchObject([
         {
           _tag: 'Changed',
-          address: PANEL,
+          path: PANEL,
           data: {
             task: {
               before: { status: 'ready', value: taskOf('a') },
@@ -199,10 +201,10 @@ describe('Data', () => {
           },
         },
       });
-      const set = Snapshot.next(Keyed, Snapshot.init(Keyed), {
-        to: 'Keyed' as Address,
+      const set = applied(Keyed, Snapshot.init(Keyed), {
+        to: 'Keyed' as Path,
         data: { name: 'sum', key: '{"a":1,"b":2}', value: 3 },
-        from: { kind: 'data', instance: 'Keyed' as Address, name: 'sum' },
+        from: { kind: 'data', instance: 'Keyed' as Path, name: 'sum' },
         at: 0,
       });
       const app = Runtime.make(Keyed, {
@@ -404,7 +406,7 @@ describe('Data', () => {
           });
           const app = yield* scoped(List);
           yield* settle;
-          expect(app.work().instances['List/row#1']!.reads).toMatchObject([
+          expect(app.work().instances['List/row']!.reads).toMatchObject([
             { name: 'live', status: 'running' },
           ]);
           app.root.send({ _tag: 'Hid' });
@@ -443,8 +445,7 @@ describe('Data', () => {
           app.root.send({ _tag: 'Picked', id: 'b' });
           yield* TestClock.adjust('10 millis');
           expect(asked).toEqual(['a', 'b']);
-          const [, readA] = line(app);
-          yield* fork(app, readA!.id);
+          yield* fork(app, 1);
           expect(app.root.data.task).toEqual({
             status: 'ready',
             value: taskOf('a'),
@@ -461,7 +462,7 @@ describe('Data', () => {
       ));
   });
 
-  describe('is in the History', () => {
+  describe('is in the log', () => {
     it('so Replay and Seek give every value, and run no read', () =>
       timed(
         Effect.gen(function* () {
@@ -480,9 +481,9 @@ describe('Data', () => {
             'data online',
             'data task',
           ]);
-          const read = (id: number | null) =>
+          const read = (index: number | null) =>
             Runtime.make(PanelLive, {
-              snapshot: seek(app, id),
+              snapshot: seek(app, index),
               running: false,
               layer,
             }).root.data;
@@ -490,18 +491,16 @@ describe('Data', () => {
             online: { status: 'initial', value: true },
             task: { status: 'initial', value: null },
           });
-          expect(read(entries[1]!.id).task).toEqual({
+          expect(read(1).task).toEqual({
             status: 'ready',
             value: taskOf('a'),
           });
-          expect(read(entries[2]!.id).task.status).toBe('changing');
-          expect(read(entries[3]!.id).online).toEqual({
+          expect(read(2).task.status).toBe('changing');
+          expect(read(3).online).toEqual({
             status: 'ready',
             value: false,
           });
-          expect(History.snapshot(PanelLive, historyOf(app))).toEqual(
-            app.snapshot,
-          );
+          expect(replayed(app)).toEqual(app.snapshot);
           expect(asked).toHaveLength(count);
         }),
       ));
@@ -512,19 +511,17 @@ describe('Data', () => {
           const { layer } = yield* remote;
           const app = yield* scoped(PanelLive, { layer });
           yield* TestClock.adjust('10 millis');
-          const saved = JSON.parse(
-            JSON.stringify(History.save(PanelLive, historyOf(app))),
-          ) as SavedHistory;
-          const [, set] = saved.entries;
-          expect(set).toMatchObject({
-            data: {
-              name: 'task',
-              value: { id: 'a', due: new Date(97).toISOString() },
-            },
-          });
-          expect(saved.start.root).not.toHaveProperty('data');
-          const loaded = History.load(PanelLive, saved);
-          expect(History.snapshot(PanelLive, loaded)).toEqual(app.snapshot);
+          const start = JSON.parse(
+            JSON.stringify(Snapshot.save(PanelLive, logOf(app).start)),
+          );
+          expect(start.root).not.toHaveProperty('data');
+          expect(
+            Snapshot.replay(
+              PanelLive,
+              Snapshot.load(PanelLive, start),
+              line(app),
+            ),
+          ).toEqual(app.snapshot);
           const kept = JSON.parse(
             JSON.stringify(Snapshot.save(PanelLive, app.snapshot)),
           );
@@ -540,17 +537,12 @@ describe('Data', () => {
         }),
       ));
 
-    it('refuses a History or Snapshot saved before data', () => {
+    it('refuses a Snapshot saved before data', () => {
       const saved = JSON.parse(
-        JSON.stringify(
-          History.save(PanelLive, History.init(Snapshot.init(PanelLive))),
-        ),
+        JSON.stringify(Snapshot.save(PanelLive, Snapshot.init(PanelLive))),
       );
-      delete saved.start.version;
-      expect(() => History.load(PanelLive, saved)).toThrow(
-        /saved before Instances kept data/,
-      );
-      expect(() => Snapshot.load(PanelLive, saved.start)).toThrow(
+      delete saved.version;
+      expect(() => Snapshot.load(PanelLive, saved)).toThrow(
         /saved before Instances kept data/,
       );
     });
@@ -559,7 +551,7 @@ describe('Data', () => {
       const first = Snapshot.init(PanelLive);
       const from = { kind: 'data', instance: PANEL, name: 'task' } as const;
       expect(() =>
-        Snapshot.next(PanelLive, first, {
+        applied(PanelLive, first, {
           to: PANEL,
           data: { name: 'task', key: '', value: { id: 1 } },
           from,
@@ -567,7 +559,7 @@ describe('Data', () => {
         }),
       ).toThrow(/does not match its Schema/);
       expect(() =>
-        Snapshot.next(PanelLive, first, {
+        applied(PanelLive, first, {
           to: PANEL,
           data: { name: 'nope', key: '', value: 1 },
           from,
@@ -604,8 +596,8 @@ describe('Data', () => {
           { name: 'dies', status: 'failed' },
         ]);
         expect(app.work().failures).toMatchObject([
-          { address: 'Broken', kind: 'data', name: 'wrong' },
-          { address: 'Broken', kind: 'data', name: 'dies' },
+          { path: 'Broken', kind: 'data', name: 'wrong' },
+          { path: 'Broken', kind: 'data', name: 'dies' },
         ]);
         expect(app.work().failures[0]!.failure).toMatch(
           /does not match its Schema/,

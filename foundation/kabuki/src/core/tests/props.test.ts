@@ -2,10 +2,19 @@ import { Effect, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { TestClock } from 'effect/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Actor, History, Snapshot } from '../public.ts';
-import type { Address, Runtime } from '../public.ts';
+import { Actor, Snapshot } from '../public.ts';
+import type { Path, Runtime } from '../public.ts';
 import type { Entry, Instance } from '../types.ts';
-import { historyOf, line, scoped, send, tagOf } from './fixtures.ts';
+import {
+  applied,
+  line,
+  outcome,
+  replayed,
+  scoped,
+  send,
+  seek,
+  tagOf,
+} from './fixtures.ts';
 
 const Cell = Actor.define('Cell', {
   props: Schema.Struct({ lit: Schema.Boolean }),
@@ -72,11 +81,11 @@ const List = Actor.define('List', {
   },
 });
 
-const row = (key: string) => `List/rows[${key}]#1` as Address;
+const row = (key: string) => `List/rows[${key}]` as Path;
 
-const at = (app: Runtime<any>, address: string): Instance => {
-  const instance = Snapshot.at(app.snapshot, address as Address);
-  expect(instance, address).toBeDefined();
+const at = (app: Runtime<any>, path: string): Instance => {
+  const instance = Snapshot.at(app.snapshot, path as Path);
+  expect(instance, path).toBeDefined();
   return instance!;
 };
 
@@ -131,10 +140,10 @@ describe('Props', () => {
     run(
       Effect.gen(function* () {
         const app = yield* scoped(List);
-        expect(at(app, `${row('b')}/cell#1`).props).toEqual({ lit: false });
+        expect(at(app, `${row('b')}/cell`).props).toEqual({ lit: false });
         send(app, 'List', { _tag: 'Selected', id: 'b' });
-        expect(at(app, `${row('b')}/cell#1`).props).toEqual({ lit: true });
-        expect(at(app, `${row('a')}/cell#1`).props).toEqual({ lit: false });
+        expect(at(app, `${row('b')}/cell`).props).toEqual({ lit: true });
+        expect(at(app, `${row('a')}/cell`).props).toEqual({ lit: false });
       }),
     ));
 
@@ -159,18 +168,15 @@ describe('Props', () => {
       }),
     ));
 
-  it('are worked out again by Replay, never kept in the History', () =>
+  it('are worked out again by Replay, never kept in the log', () =>
     run(
       Effect.gen(function* () {
         const app = yield* scoped(List);
         send(app, 'List', { _tag: 'Selected', id: 'c' });
         send(app, row('c'), { _tag: 'Edited' });
         send(app, 'List', { _tag: 'Selected', id: 'a' });
-        const saved = History.save(List, historyOf(app));
-        expect(History.snapshot(List, History.load(List, saved))).toEqual(
-          app.snapshot,
-        );
-        expect(JSON.stringify(saved.entries)).not.toContain('selected"');
+        expect(replayed(app)).toEqual(app.snapshot);
+        expect(JSON.stringify(line(app))).not.toContain('selected"');
       }),
     ));
 
@@ -184,12 +190,12 @@ describe('Props', () => {
       },
     });
     expect(() => Snapshot.init(Bad)).toThrow(
-      /Row: the Props of Bad\/row#1 does not match its Schema/,
+      /Row: the Props of Bad\/row does not match its Schema/,
     );
   });
 });
 
-describe('the History', () => {
+describe('the log', () => {
   it('holds only the entry, from outside the tree unless a View says so', () =>
     run(
       Effect.gen(function* () {
@@ -203,16 +209,12 @@ describe('the History', () => {
         );
         expect(line(app)).toEqual([
           {
-            id: 0,
-            parent: null,
             to: 'List',
             message: { _tag: 'Retitled', title: 'x' },
             from: { kind: 'outside' },
             at: 0,
           },
           {
-            id: 1,
-            parent: 0,
             to: row('a'),
             message: { _tag: 'Edited' },
             from: { kind: 'view', instance: row('a') },
@@ -222,7 +224,7 @@ describe('the History', () => {
       }),
     ));
 
-  it('says what came of each entry, worked out, on a saved History too', () =>
+  it('says what came of each entry, worked out again from the log', () =>
     run(
       Effect.gen(function* () {
         const app = yield* scoped(List);
@@ -230,29 +232,19 @@ describe('the History', () => {
         send(app, row('b'), { _tag: 'Edited' });
         send(app, 'List', { _tag: 'Selected', id: 'b' });
         expect(send(app, row('zzz'), { _tag: 'Edited' })).toBe('refused');
-        const live = History.add(historyOf(app), {
-          to: row('zzz'),
-          message: { _tag: 'Edited' },
-          from: { kind: 'outside' },
-          at: 0,
-        });
-        const outcomes = (history: History) =>
-          History.entries(history).map(
-            (entry) =>
-              Snapshot.next(
-                List,
-                History.snapshot(List, history, entry.parent),
-                entry,
-              ).outcome,
-          );
-        expect(outcomes(live)).toEqual([
+        expect(line(app).map((_, n) => outcome(app, n))).toEqual([
           'handled',
           'handled',
           'handled',
-          'dropped',
         ]);
-        const saved = History.load(List, History.save(List, live));
-        expect(outcomes(saved)).toEqual(outcomes(live));
+        expect(
+          applied(List, seek(app, 2), {
+            to: row('zzz'),
+            message: { _tag: 'Edited' },
+            from: { kind: 'outside' },
+            at: 0,
+          }).outcome,
+        ).toBe('dropped');
       }),
     ));
 
@@ -272,15 +264,14 @@ describe('the History', () => {
         at: 0,
       },
     ];
-    const history = History.add(History.init(Snapshot.init(List)), entries);
-    const snapshot = History.snapshot(List, history);
-    History.snapshot(List, history, 0);
+    const snapshot = Snapshot.replay(List, Snapshot.init(List), entries);
+    Snapshot.replay(List, Snapshot.init(List), entries.slice(0, 1));
     expect(Snapshot.at(snapshot, row('a'))!.model).toMatchObject({
       edits: 1,
     });
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]![0]).toContain('diverged at entry 0');
-    expect(() => Snapshot.next(List, Snapshot.init(List), entries[0]!)).toThrow(
+    expect(() => applied(List, Snapshot.init(List), entries[0]!)).toThrow(
       /does not match its Schema/,
     );
   });

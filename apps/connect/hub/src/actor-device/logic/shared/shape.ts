@@ -1,13 +1,14 @@
 import { Effect, Schema, Stream } from 'effect';
-import { QueryCache } from '@kestack/kabuki/query';
+import { Actor } from '@kestack/kabuki';
 import { PluginStatus } from '@kestack/connect-plugin-contract/shared';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { Replica, Store, wholeList } from '@kestack/std-toolkit/replica';
+import { Replica as Kept } from '@kestack/replica-toolkit';
 import { Accounts } from '../../../services/accounts/contract/index.ts';
+import { Agents } from '../../../services/agents/contract/index.ts';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { Databases } from '../../../services/databases/contract/index.ts';
 import { Phone } from '../../../services/phone/contract/index.ts';
-import { Page, Router } from '@kestack/kabuki/routing';
 import { Network } from '../../../services/network/contract/index.ts';
 import { Pages } from '../../../services/pages/contract/index.ts';
 
@@ -116,6 +117,10 @@ const signedInAs = (account: string) =>
     }),
   );
 
+export const RootGroup = Kept.root();
+
+export const AccountGroup = RootGroup.child('account');
+
 export const Listing = Replica.make('listing', {
   key: Schema.String,
   gate: ({ key }) => signedInAs(key),
@@ -164,9 +169,7 @@ export const Failure = Schema.Struct({
 });
 export type Failure = typeof Failure.Type;
 
-export const DeviceShape = Page.define({
-  render: 'client',
-  metadata: { title: 'Connect' },
+export const DeviceShape = Actor.define('Device', {
   requires: [
     Accounts,
     Network,
@@ -175,7 +178,8 @@ export const DeviceShape = Page.define({
     Cloud,
     Store,
     Phone,
-    QueryCache,
+    Agents,
+    ...Kept.requires(RootGroup),
   ],
   data: {
     online: { schema: Schema.Boolean, initial: true },
@@ -219,8 +223,4 @@ export const DeviceShape = Page.define({
     SignInEnded: { failed: Schema.NullOr(Failure) },
     SignOutEnded: {},
   },
-});
-
-export const router = Router.define(DeviceShape, {
-  notFound: { title: 'Not found · Connect', robots: 'noindex' },
 });

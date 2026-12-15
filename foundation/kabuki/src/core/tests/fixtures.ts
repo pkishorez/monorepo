@@ -10,15 +10,8 @@ import {
 import type { Scope } from 'effect';
 import { TestClock } from 'effect/testing';
 import { expect } from 'vitest';
-import {
-  Actor,
-  Address,
-  Command,
-  History,
-  Runtime,
-  Snapshot,
-} from '../public.ts';
-import type { Entry, From, HistoryEntry, Instance, Sent } from '../types.ts';
+import { Actor, Command, Path, Runtime, Snapshot } from '../public.ts';
+import type { AnyActor, Entry, From, Instance, Sent } from '../types.ts';
 
 export class Server extends Context.Service<
   Server,
@@ -171,25 +164,30 @@ export const settle = Effect.gen(function* () {
   for (let i = 0; i < 10; i++) yield* Effect.yieldNow;
 });
 
-export const at = (app: Runtime<any>, address: string): Instance => {
-  const instance = Snapshot.at(app.snapshot, address as Address);
-  expect(instance, address).toBeDefined();
+export const at = (app: Runtime<any>, path: string): Instance => {
+  const instance = Snapshot.at(app.snapshot, path as Path);
+  expect(instance, path).toBeDefined();
   return instance!;
 };
 
-export const to = (app: Runtime<any>, text: string): Address => {
-  const address = Address.check(app.actor, text);
-  expect(address, text).toBeDefined();
-  return address!;
+export const to = (app: Runtime<any>, text: string): Path => {
+  const path = Path.check(app.actor, text);
+  expect(path, text).toBeDefined();
+  return path!;
 };
 
-const recorded = new WeakMap<Runtime<any>, { history: History }>();
+export interface Log {
+  start: Snapshot;
+  entries: Array<Entry>;
+}
+
+const recorded = new WeakMap<Runtime<any>, Log>();
 
 const record = <R extends Runtime<any>>(app: R, start: boolean): R => {
-  const kept = { history: History.init(app.snapshot) };
+  const kept: Log = { start: app.snapshot, entries: [] };
   recorded.set(app, kept);
   app.subscribe((entries) => {
-    kept.history = History.add(kept.history, entries);
+    kept.entries.push(...entries);
   });
   if (start) void app.start();
   return app;
@@ -206,14 +204,15 @@ export const make = ((actor: any, options?: any) =>
     options?.running !== false,
   )) as typeof Runtime.make;
 
-export const historyOf = (app: Runtime<any>): History => {
+export const logOf = (app: Runtime<any>): Log => {
   const kept = recorded.get(app);
   if (!kept) throw new Error('make the Runtime with the fixtures to read it');
-  return kept.history;
+  return kept;
 };
 
-export const line = (app: Runtime<any>): ReadonlyArray<HistoryEntry> =>
-  History.entries(historyOf(app));
+export const line = (app: Runtime<any>): ReadonlyArray<Entry> => [
+  ...logOf(app).entries,
+];
 
 export const tagOf = (entry: Entry): string =>
   'message' in entry ? entry.message._tag : `data ${entry.data.name}`;
@@ -224,13 +223,47 @@ export const messageOf = (entry: Entry): unknown =>
 export const tags = (app: Runtime<any>): ReadonlyArray<string> =>
   line(app).map(tagOf);
 
-export const seek = (app: Runtime<any>, entry: number | null): Snapshot =>
-  History.snapshot(app.actor, historyOf(app), entry);
-
-export const outcome = (app: Runtime<any>, id: number) => {
-  const entry = History.entry(historyOf(app), id)!;
-  return Snapshot.next(app.actor, seek(app, entry.parent), entry).outcome;
+export const seek = <A extends AnyActor>(
+  app: Runtime<A>,
+  index: number | null,
+): Snapshot<A> => {
+  const { start, entries } = logOf(app);
+  if (index !== null && !(index >= 0 && index < entries.length))
+    throw new RangeError(`no entry ${index}`);
+  return Snapshot.replay(
+    app.actor,
+    start as Snapshot<A>,
+    entries.slice(0, index === null ? 0 : index + 1),
+  );
 };
+
+export const applied = <A extends AnyActor>(
+  actor: A,
+  snapshot: Snapshot<A>,
+  entry: Entry,
+) => {
+  const runtime = Runtime.make(actor as AnyActor, {
+    snapshot: snapshot as Snapshot,
+    mode: 'snapshot',
+  });
+  const played = runtime.apply(entry);
+  return { ...played, snapshot: runtime.snapshot as Snapshot<A> };
+};
+
+export const replayed = <A extends AnyActor>(app: Runtime<A>): Snapshot<A> => {
+  const { start, entries } = logOf(app);
+  return Snapshot.replay(
+    app.actor,
+    Snapshot.load(app.actor, Snapshot.save(app.actor, start)),
+    entries,
+  );
+};
+
+export const outcome = (app: Runtime<any>, index: number) =>
+  Runtime.make(app.actor, {
+    snapshot: seek(app, index === 0 ? null : index - 1),
+    mode: 'snapshot',
+  }).apply(logOf(app).entries[index]!).outcome;
 
 export const send = (
   app: Runtime<any>,
@@ -243,13 +276,12 @@ export const stop = (app: Runtime<any>) => Effect.promise(() => app.stop());
 
 export const start = (app: Runtime<any>) => Effect.promise(() => app.start());
 
-export const fork = (app: Runtime<any>, entry: number | null) =>
+export const fork = (app: Runtime<any>, index: number | null) =>
   Effect.promise(() => {
-    const kept = recorded.get(app)!;
-    kept.history = History.move(kept.history, entry);
-    return app.follow(History.snapshot(app.actor, kept.history), {
-      restart: true,
-    });
+    const kept = logOf(app);
+    const snapshot = seek(app, index);
+    kept.entries.splice(index === null ? 0 : index + 1);
+    return app.restore(snapshot);
   });
 
 export const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) =>

@@ -12,6 +12,7 @@ import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connect } from '../../../../app.tsx';
 import { kabukiRoutes } from '../../../../devtools.ts';
+import { recorderOf } from '../../../../services/kabuki-session/real/index.ts';
 import {
   running,
   started,
@@ -393,7 +394,7 @@ describe('the Kabuki tools over MCP', () => {
           const forked = textOf(
             yield* call('kabuki_fork', { session: 'diary', from: 1 }),
           );
-          expect(diary.app.history.head).toBe(1);
+          expect(recorderOf(diary.app).head).toBe(1);
           expect(forked).toMatch(/^forked at 1; the app carries on from there/);
           expect(forked).toContain('  Counter  { count: 0 }');
 

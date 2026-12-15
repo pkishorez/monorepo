@@ -1,11 +1,11 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { signInToContinue } from '../consent.ts';
-import { router } from '../router.ts';
+import { routes } from '../routes.ts';
 import {
   harness,
   run,
-  sendRouter,
+  push,
   settle,
   shownData,
   twoAccounts,
@@ -25,12 +25,11 @@ describe('Sign in to continue', () => {
         yield* settle;
         const request = shownData(app, 'Consent')?.request;
         expect(request?._tag).toBe('Found');
-        const href = signInToContinue(request.query);
-        const { route } = router.read(href);
-        expect(new URLSearchParams(router.path(route).split('?')[1])).toEqual(
-          new URLSearchParams(SIGNED),
-        );
-        sendRouter(app, { _tag: 'Pushed', route });
+        expect(signInToContinue(request.query)).toBe(`/login?${SIGNED}`);
+        const read = routes.read(signInToContinue(request.query));
+        if (read._tag !== 'Found') throw new Error(`read ${read._tag}`);
+        expect(read.path).toBe(`/login?${SIGNED}`);
+        push(app, read.route);
         yield* settle;
         expect(shownData(app, 'Login')?.continuing).toBe('Notes');
       }),

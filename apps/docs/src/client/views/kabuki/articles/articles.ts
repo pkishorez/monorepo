@@ -1,4 +1,4 @@
-import type { KabukiSlug as Slug } from '../../../../pages/index.ts';
+import type { KabukiSlug as Slug } from '../../../../content/index.ts';
 import { page } from '../../shared/index.ts';
 import type { Page } from '../../shared/index.ts';
 import introduction, {
@@ -22,9 +22,9 @@ import capabilities, {
   headings as capabilitiesHeadings,
 } from './core/capabilities/capabilities.mdx';
 import view, { headings as viewHeadings } from './react/view/view.mdx';
-import history, {
-  headings as historyHeadings,
-} from './core/history/history.mdx';
+import snapshots, {
+  headings as snapshotsHeadings,
+} from './core/snapshots/snapshots.mdx';
 import outsideData, {
   headings as outsideDataHeadings,
 } from './core/outside-data/outside-data.mdx';
@@ -32,12 +32,6 @@ import operations, {
   headings as operationsHeadings,
 } from './core/operations/operations.mdx';
 import app, { headings as appHeadings } from './react/app/app.mdx';
-import queries, {
-  headings as queriesHeadings,
-} from './query/queries/queries.mdx';
-import mutations, {
-  headings as mutationsHeadings,
-} from './query/mutations/mutations.mdx';
 import pages, { headings as pagesHeadings } from './routing/pages/pages.mdx';
 import moving, {
   headings as movingHeadings,
@@ -85,13 +79,11 @@ export const KABUKI: Record<Slug, Page> = {
   children: page(children, childrenHeadings),
   props: page(props, propsHeadings),
   capabilities: page(capabilities, capabilitiesHeadings),
-  history: page(history, historyHeadings),
+  snapshots: page(snapshots, snapshotsHeadings),
   'outside-data': page(outsideData, outsideDataHeadings),
   operations: page(operations, operationsHeadings),
   view: page(view, viewHeadings),
   app: page(app, appHeadings),
-  queries: page(queries, queriesHeadings),
-  mutations: page(mutations, mutationsHeadings),
   pages: page(pages, pagesHeadings),
   moving: page(moving, movingHeadings),
   data: page(data, dataHeadings),

@@ -1,8 +1,8 @@
-import { pwaVersion } from '@kestack/web-platform/pwa';
-import start from 'virtual:kabuki-start/worker';
+import { pwaVersion } from '@kestack/kabuki/pwa';
 import hubFiles from 'virtual:connect/hub-files';
 import releases from 'virtual:connect/releases';
 import { serve } from '@kestack/connect-cloud/server';
+import { hubOver } from './hub.ts';
 
 interface Env {
   readonly AUTH_URL: string;
@@ -50,6 +50,6 @@ export default {
         commit: env.COMMIT ?? null,
         deployedAt: env.DEPLOYED_AT ?? null,
       });
-    return (served ??= make(env))(request, (hub) => start.fetch(hub, env));
+    return (served ??= make(env))(request, hubOver(env.ASSETS));
   },
 };

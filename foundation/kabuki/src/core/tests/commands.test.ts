@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { Actor, Command, Snapshot } from '../public.ts';
+import { Actor, Command, Runtime, Snapshot } from '../public.ts';
 import { Login, line, scoped, send, timed, Timer, tagOf } from './fixtures.ts';
 
 describe('Commands', () => {
@@ -58,10 +58,13 @@ describe('Commands', () => {
 
   it('what an Update asks for is data a test compares without running it', () => {
     const first = Snapshot.init(Login);
-    const asked = Snapshot.next(Login, first, {
-      to: first.root.address,
+    const asked = Runtime.make(Login, {
+      snapshot: first,
+      mode: 'snapshot',
+    }).apply({
+      to: first.root.path,
       message: { _tag: 'Submitted' },
-      from: { kind: 'view', instance: first.root.address },
+      from: { kind: 'view', instance: first.root.path },
       at: 0,
     }).commands;
     expect(asked).toEqual([{ name: 'signIn', args: { name: '' } }]);

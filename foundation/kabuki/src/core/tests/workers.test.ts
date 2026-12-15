@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Actor, History, Snapshot } from '../public.ts';
+import { Actor, Snapshot } from '../public.ts';
 import type { Runtime } from '../public.ts';
 import {
   fork,
@@ -18,7 +18,6 @@ import {
   Uploads,
   Once,
   Alarm,
-  historyOf,
   scoped,
   seek,
   send,
@@ -142,7 +141,6 @@ describe('Workers', () => {
           ['Set', 0],
           ['Rang', 1000],
         ]);
-        expect(History.children(historyOf(app), 0)).toHaveLength(2);
       }),
     ));
 
@@ -179,7 +177,7 @@ describe('Workers', () => {
     timed(
       Effect.gen(function* () {
         const wanted = (app: Runtime<any>) =>
-          Snapshot.workers(app.actor, app.snapshot, app.root.address);
+          Snapshot.workers(app.actor, app.snapshot, app.root.path);
 
         const metronome = yield* scoped(Metronome);
         send(metronome, 'Metronome', { _tag: 'Rest' });
@@ -188,7 +186,7 @@ describe('Workers', () => {
         expect(wanted(metronome)).toEqual([{ name: 'alive' }]);
 
         const uploads = yield* scoped(Uploads);
-        const root = uploads.root.address;
+        const root = uploads.root.path;
         expect(wanted(uploads)).toEqual([]);
         uploads.root.send({ _tag: 'Started', id: 'a' });
         uploads.root.send({ _tag: 'Started', id: 'b' });
@@ -198,13 +196,13 @@ describe('Workers', () => {
           uploads.root.workers.map(({ name, key }) => ({ name, key })),
         ).toEqual(wanted(uploads));
 
-        const before = seek(uploads, line(uploads)[1]!.id);
+        const before = seek(uploads, 1);
         expect(Snapshot.workers(Uploads, before, root)).toEqual([
           { name: 'upload', key: 'a' },
           { name: 'upload', key: 'b' },
         ]);
         expect(
-          Snapshot.workers(Uploads, before, 'Uploads/gone#1' as typeof root),
+          Snapshot.workers(Uploads, before, 'Uploads/gone' as typeof root),
         ).toEqual([]);
       }),
     ));

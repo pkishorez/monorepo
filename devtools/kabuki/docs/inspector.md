@@ -3,7 +3,7 @@
 The Inspector is the panel that shows it, a Kabuki app of its own that
 reads and moves the app only through `KabukiSession`. It is one Board: the
 app's Instances at the Step shown, each a card in a tree that runs left to
-right, over the Timeline of every Step on the Branch in view. A card shows
+right, over the Timeline of every Step kept. A card shows
 its Instance's name, Actor and key; then its State in a block of its own,
 with what changed it and the fields only that State carries; then its Model,
 Props, Workers by how they run and what it provides, one line per value. The
@@ -25,8 +25,8 @@ another Step animates only what changed. ⌘ or Ctrl and the wheel zooms at
 the cursor, a drag pans and the wheel alone does nothing, two fingers pinch and pan on touch,
 and buttons zoom in, out and to everything.
 Picking a Step reads it without moving the app; a setting previews it in
-the app, and another shows what the Step removed. Fork carries on from the
-Step shown on a new Branch. Opening a card shows the Instance whole and
+the app, and another shows what the Step removed. Fork carries the app on
+from the Step shown, dropping every Step after it. Opening a card shows the Instance whole and
 its Actions: every Message it takes in the State it is in, each a form
 built from the Message's Shape, Sent to the app with what came of it.
 Beside the Board, World shows the app's Fakes; when the app has Stories, a

@@ -9,7 +9,7 @@ const inBrowser = versionsLayer.pipe(
 );
 import { type Reported, reported } from '../real/report.tsx';
 
-vi.mock('@kestack/web-platform/pwa', () => ({ usePwa: () => undefined }));
+vi.mock('@kestack/kabuki/pwa', () => ({ usePwa: () => undefined }));
 
 const firstSeen = (now: Omit<Reported, 'lookForNewer'>, build?: string) => {
   const lookForNewer = vi.fn(() => Promise.resolve());

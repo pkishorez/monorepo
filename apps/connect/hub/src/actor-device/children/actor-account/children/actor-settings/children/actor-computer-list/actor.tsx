@@ -24,7 +24,7 @@ export const ComputerListView = View.make(ComputerList, (self) => (
   <Body
     {...self}
     computer={self.children.computer.map((page) => (
-      <ComputerPageView key={page.address} instance={page} />
+      <ComputerPageView key={page.key} instance={page} />
     ))}
   />
 ));

@@ -6,12 +6,16 @@
       "preset": "default",
       "doors": [
         {
-          "path": "src/query",
-          "reason": "A page's Loader is a Query, so routing is built on it, and an app may fetch with Queries and have no routes."
-        },
-        {
           "path": "src/react",
           "reason": "The Router draws itself as a View and Start draws the app, and an app may be drawn with neither."
+        },
+        {
+          "path": "src/routing/route",
+          "reason": "The Router reads, writes and loads the URL tree, and mount joins its Routes to Actors; the tree knows neither."
+        },
+        {
+          "path": "src/routing/router",
+          "reason": "Mount builds the Router Actor and draws it, and the Router runs with no React."
         }
       ]
     },
@@ -20,28 +24,46 @@
       "doors": [
         {
           "path": "src/core",
-          "reason": "Every other layer is built on Actors and the Snapshots, Runtimes and Histories they make, and core knows none of them."
+          "reason": "Every other layer is built on Actors, the Runtime that runs them and the Snapshots it gives, and core knows none of them."
         },
         {
           "path": "src/core/actor",
-          "reason": "A Snapshot is of Actors, the Runtime runs them and the History plays them again, so all three read what an Actor is."
+          "reason": "A Snapshot is of Actors and the Runtime runs them, so both read what an Actor is."
         },
         {
           "path": "src/core/snapshot",
-          "reason": "The Runtime keeps the Snapshot alive and the History goes back to an earlier one, and neither is part of the other."
+          "reason": "The Instance tree, its Paths and its entries are plain data: the Runtime's live Instances build on them, and they know nothing of what runs."
         }
       ]
     },
-    "src/routing": {
+    "src/pwa": {
       "preset": "default",
       "doors": [
         {
-          "path": "src/routing",
-          "reason": "Start serves the app by its routes, and an app may have routes and no server."
+          "path": "src/pwa/build",
+          "reason": "The Service Worker, the page and the Vite half all read the options, the build's version, the Pages manifest and the messages between page and worker, and these know none of them."
+        }
+      ]
+    },
+    "src/pwa/page": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/pwa/page/status",
+          "reason": "Every extra listens to the browser, starts after mount and asks the Service Worker the way the status does."
         },
         {
-          "path": "src/routing/page",
-          "reason": "The Router moves between pages and loads what they need, and a page is written without knowing the Router."
+          "path": "src/pwa/page/head",
+          "reason": "The status tells the version of the build this page came from, which the head tags carry."
+        }
+      ]
+    },
+    "src/pwa/worker": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/pwa/worker/precache",
+          "reason": "Requests are answered from the caches the precache fills and the pages kept, through the one global scope it reads."
         }
       ]
     },
@@ -50,11 +72,18 @@
       "doors": [
         {
           "path": "src/start/app",
-          "reason": "The server draws what Start.app made and the browser carries on from it, so both read the same app, Document and protocol."
+          "reason": "What Start.app made, its Document and the client assets it links are read by the renderer that draws pages and by the build that writes them."
         },
         {
-          "path": "src/start/platform",
-          "reason": "The Vite plugin builds for a platform and the server runs on it, so both read what a platform says."
+          "path": "src/start/render",
+          "reason": "The build and the dev server draw pages, Static Data and the Shell with the same renderer the CDN Worker runs."
+        }
+      ],
+      "exceptions": [
+        {
+          "from": "src/start/",
+          "to": "src/{routing,pwa}/**",
+          "reason": "Start draws the Routes it is given and owns the PWA. Routing has no index file beside public.ts and types.ts; and the Vite half must never load a .tsx file, so it reads pwa/vite.ts and pwa/build while the app reads pwa/public.ts."
         }
       ]
     }

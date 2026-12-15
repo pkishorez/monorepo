@@ -7,13 +7,13 @@ the best that device can do.
 ## The parts
 
 ```text
-pages                what each page does, its URL, and the router
+app.tsx              the app: its pages, its Document and the services it runs on
+pages                what each page does; routes.ts its URL, title and description
   self-test          checks every feature on a real device
   shared             what several pages use
     records          what the pages remember of a download, a job or a timer
-    metadata         the title and description of each page
 client               how each page looks
-  views              one per page
+  views              one per page, and each joined to its URL
     shared           the sidebar, the cards, the theme, the devtools
       docs           the help text of each feature
 api                  a small server to test against, and how a browser calls it
@@ -30,7 +30,7 @@ and `plugins/` holds the three features that only one of them has.
 ## How they work together
 
 A page asks for a service, such as `BackgroundDownload`, and never asks where it
-runs. `client/app.tsx` gives it the service, and the service picks the code that
+runs. `app.tsx` gives it the service, and the service picks the code that
 does the work: a browser's, or the app's own. The page watches what changes and
 its View draws it.
 
@@ -39,11 +39,17 @@ bytes every time, so a download can be checked. It refuses a sync as often as
 you ask, so a retry can be seen. `self-test` runs every feature against it and
 sends the result back to it.
 
-A page and its View are in two folders. A View links to other pages through the
-router, and the router is made from every page, so in one folder the two would
-import each other in a circle.
+A page's Actor and its View are in two folders. The Routes are written apart
+from both, in `pages/routes.ts`; `client/views/views.tsx` joins each View to its
+Route with `Router.mount`, and `app.tsx` starts what that gives.
 
-The app has no page that loads data on the server, so it has no `server` part.
+Every page is drawn at the build, from `static.server.ts`, so its HTML shows
+before any code loads. It shows only what is the same for every visitor: what
+depends on the account or the device draws as not known yet, and fills in once
+the page's Actors run in the browser. The site is its built files alone, with no
+Worker in front: a path with no page is answered with `404.html`. The Service
+Worker answers every visit after the first with the App Shell, which draws the
+sidebar, and the header and page as Skeletons, until the app starts.
 
 ## The doors and the exception
 
@@ -51,7 +57,7 @@ A part uses only the parts below it, and a `shared` folder beside it. Two parts
 are used from beside, so each is a door, named in
 [monoverse.json](../monoverse.json):
 
-- **pages**: `client` draws them.
+- **pages**: `client` draws their Actors and links to their Routes.
 - **api**: the pages call the server. The door has only the client; the server's
   entry, `worker.server.ts`, is never exported.
 
@@ -63,25 +69,25 @@ One import is let through, as an exception:
 
 ## Where a change goes
 
-| A change like this                    | goes here                                                                        |
-| ------------------------------------- | -------------------------------------------------------------------------------- |
-| A new page for a feature              | `pages`, its View in `client/views`, its icon and group in `client/views/shared` |
-| The help text of a feature            | `client/views/shared/docs`                                                       |
-| What works on which device            | the table in `client/views/shared/docs/docs.ts`                                  |
-| A page remembers more of a download   | `pages/shared/records`                                                           |
-| A new check on a real device          | `pages/self-test/suite.ts`                                                       |
-| A feature's service                   | the plugin, in `platform/shell/plugins/`                                         |
-| The app uses one more plugin          | `package.json` and `client/app.tsx`                                              |
-| The test server answers something new | `api`                                                                            |
-| An installed app must update          | `shell.config.ts`                                                                |
-| A new URL                             | `infra`                                                                          |
+| A change like this                    | goes here                                                                                                           |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| A new page for a feature              | `pages` and its Route in `pages/routes.ts`, its View in `client/views`, its icon and group in `client/views/shared` |
+| The help text of a feature            | `client/views/shared/docs`                                                                                          |
+| What works on which device            | the table in `client/views/shared/docs/docs.ts`                                                                     |
+| A page remembers more of a download   | `pages/shared/records`                                                                                              |
+| A new check on a real device          | `pages/self-test/suite.ts`                                                                                          |
+| A feature's service                   | the plugin, in `platform/shell/plugins/`                                                                            |
+| The app uses one more plugin          | `package.json` and `app.tsx`                                                                                        |
+| The test server answers something new | `api`                                                                                                               |
+| An installed app must update          | `shell.config.ts`                                                                                                   |
+| A new URL                             | `infra`                                                                                                             |
 
 ## What the code cannot say
 
 ### The app
 
-- **A build runs `client/app.tsx` too**, to draw the static pages, and there is
-  no browser then. The two background services are made only once the app runs.
+- **A build runs `app.tsx` too**, to draw the App Shell and every page, and
+  there is no browser then. The two background services are made only once the app runs.
 - **Google refuses to sign in inside an app's web view.** In a shell, sign-in
   goes through the system's own sheet and comes back on the shell's id.
 - **The theme is kept in a cookie on the site's whole domain**, so every app

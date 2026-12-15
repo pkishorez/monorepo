@@ -18,5 +18,30 @@
     "hash": "c02b946767885f96e59f3a8ebc8b7e99ff2b35c30cb225f150aa2f203e8055b8",
     "note": "The page wears the Hub's theme, and marks itself framed before it draws",
     "date": "2026-12-14"
+  },
+  {
+    "hash": "2f0f5c99d590af55d8107bad5d9d749c656a6279e8e38c59006c8edec3be8da5",
+    "note": "Rebuilt on updated @kestack/kabuki core",
+    "date": "2026-12-14"
+  },
+  {
+    "hash": "9f6d4e07a73da83b55f3f60695ee8dbdaf90195400869e40ffc34f2ca793ebae",
+    "note": "Rebuilt on @kestack/kabuki with live Instances",
+    "date": "2026-12-14"
+  },
+  {
+    "hash": "1d3d3022352c8ef0c8f85c4f2f7aec1136ed358c68b759f2a49bb27bc8324f18",
+    "note": "Rebuilt on @kestack/kabuki with quieter parent updates",
+    "date": "2026-12-14"
+  },
+  {
+    "hash": "7506a2be2f63b079d2e3c4eda7baa47e01713aa6c8ccfd8bb165c5dd6904defb",
+    "note": "Rebuilt on @kestack/kabuki with the new routing, Start and PWA",
+    "date": "2026-12-14"
+  },
+  {
+    "hash": "ecc8c1d942c16920cc687a3ca15be8c74852d05d0eaf1d495b687c95be670a7b",
+    "note": "Rebuilt with the Hub theme fix on the new kabuki routing, Start and PWA",
+    "date": "2026-12-15"
   }
 ]

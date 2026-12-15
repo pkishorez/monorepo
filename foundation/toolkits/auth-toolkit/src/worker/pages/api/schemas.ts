@@ -20,41 +20,6 @@ export const PagesData = Schema.Struct({
 });
 export type PagesData = typeof PagesData.Type;
 
-export interface PagesEnv {
-  readonly brand: {
-    readonly name: string;
-    readonly logo?: string | undefined;
-    readonly accent?: string | undefined;
-  };
-  readonly maxAccounts: number;
-  readonly cookieDomain: string;
-  readonly origin: string;
-  readonly oauth?:
-    | { readonly scopes: Readonly<Record<string, string>> }
-    | undefined;
-  readonly theme?: Theme | undefined;
-  readonly reads: {
-    readonly accounts: (request: Request) => Promise<AccountList>;
-    readonly signIns: (request: Request) => Promise<ReadonlyArray<SignIn>>;
-    readonly grants: (request: Request) => Promise<ReadonlyArray<Grant>>;
-    readonly deviceRequest: (userCode: string) => Promise<DeviceRequest>;
-    readonly consentRequest: (search: string) => Promise<ConsentRequest>;
-  };
-}
-
-export const pagesData = (env: PagesEnv): PagesData => ({
-  brand: {
-    name: env.brand.name,
-    logo: env.brand.logo ?? null,
-    accent: env.brand.accent ?? null,
-  },
-  maxAccounts: env.maxAccounts,
-  cookieDomain: env.cookieDomain,
-  origin: env.origin,
-  scopes: env.oauth ? { ...env.oauth.scopes } : null,
-  theme: env.theme ?? null,
-});
-
 export const Account = Schema.Struct({
   id: Schema.String,
   email: Schema.String,
@@ -105,11 +70,6 @@ export interface DeviceRequest {
   readonly userCode: string;
   readonly status: string;
   readonly app: string | null;
-}
-
-export interface ConsentRequest {
-  readonly client: Client;
-  readonly scopes: ReadonlyArray<Scope>;
 }
 
 export const Accounts = Schema.Struct({
@@ -168,3 +128,9 @@ export const ConsentData = Schema.Struct({
   request: ConsentLookup,
 });
 export type ConsentData = typeof ConsentData.Type;
+
+export const Answer = <D extends Schema.Top>(data: D) =>
+  Schema.TaggedUnion({
+    Ready: { data },
+    Redirect: { to: Schema.String },
+  });

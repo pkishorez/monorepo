@@ -78,21 +78,6 @@
       "types": "./dist/app/pwa/page/index.d.ts",
       "default": "./dist/app/pwa/page/index.js"
     },
-    "./pwa/splash": {
-      "@kestack/source": "./src/app/pwa/page/head/splash/index.ts",
-      "types": "./dist/app/pwa/page/head/splash/index.d.ts",
-      "default": "./dist/app/pwa/page/head/splash/index.js"
-    },
-    "./pwa/vite": {
-      "@kestack/source": "./src/app/pwa/vite/index.ts",
-      "types": "./dist/app/pwa/vite/index.d.ts",
-      "default": "./dist/app/pwa/vite/index.js"
-    },
-    "./pwa/worker": {
-      "@kestack/source": "./src/app/pwa/worker/index.ts",
-      "types": "./dist/app/pwa/worker/index.d.ts",
-      "default": "./dist/app/pwa/worker/index.js"
-    },
     "./pwa/fake": {
       "@kestack/source": "./src/app/pwa/page/status/fake/index.ts",
       "types": "./dist/app/pwa/page/status/fake/index.d.ts",

@@ -1,6 +1,7 @@
 export { peopleOf, switchingOf } from './selectors.ts';
 export {
   AcceptedRow,
+  AccountGroup,
   ComputerPlugin,
   ComputerRow,
   DeviceShape,
@@ -9,7 +10,7 @@ export {
   Listing,
   PluginKind,
   PluginRow,
-  router,
+  RootGroup,
   Runner,
   TabRow,
   Who,

@@ -118,15 +118,20 @@ Tool. Everything that only this feature uses lives in its folder:
 
 ```
 monoverse/
-├── page.tsx           its page, when the app routes to it: the URL around the root Actor
+├── page.tsx           its Route Actor, when the app routes to it: a plain Actor around the root Actor
 ├── actor-monoverse/   its root Actor, in the shape below
 ├── services/          Effect contracts its Actors use, in the shape of capabilities/
 └── server/            its server half, when it has one
 ```
 
 - The app mounts the root Actor through `actor-monoverse/index.ts`, or
-  through `page.tsx` when the feature has a page. The page only maps the
-  URL to the root Actor's Input and Props; it decides nothing else.
+  through `page.tsx` when the feature has a Route. Its Route is written in
+  the app's `routes.ts` (`Router.define`, `Route.at`), and the app's
+  `Router.mount` names `page.tsx`'s View with `props` from the Route's
+  params, query and Static Data. The page only maps those to the root
+  Actor's Input and Props, and moves the app with `Router.push(routes.…)`,
+  Requiring `Navigation`; it decides nothing else, and no Actor reads the
+  URL. See [routing.md](../../../foundation/kabuki/docs/routing.md).
 - The app's Layer builds the feature's services from `services/*/real/`.
 - The server's host imports `server/index.ts`.
 - The browser half reaches the server only through its RPC contracts.
@@ -345,8 +350,8 @@ review.
    it does and what its payload cannot say. One the app sends itself has
    none: DevTools' MCP tools show an agent only the described ones.
 6. **Three Children.** An Actor places at most three cohesive Children. A
-   fourth needs a written reason. Independent ones, like Pages, may be
-   more. A Child in `children/shared/` counts for each Actor that places
+   fourth needs a written reason. Independent ones, like the Route Actors
+   under one Route, may be more. A Child in `children/shared/` counts for each Actor that places
    it.
 7. **Implementations stay home.** A Capability's `real/` is imported only
    by its `actor.tsx`; a Service's only by the app's Layer, or a server
@@ -379,7 +384,7 @@ here; lint does not.
 3. **Handlers send, they never write.** RPC, MCP and HTTP handlers and CLI
    commands change state only through an Operation, which `send`s and
    then waits `until`, bounded with `Effect.timeout`. They read only
-   through `data`, a Query or `runtime.changes`.
+   through `data`, a Replica read or `runtime.changes`.
 4. **Workers report, Updates decide.** A Worker ends by sending one
    past-tense Message and never writes a status. Its body is wrapped so a
    defect becomes `…Failed`; no Instance stays `Running`. A Worker past
@@ -401,12 +406,16 @@ here; lint does not.
      behind it. See
      [the Replica README](../../../foundation/toolkits/std-toolkit/src/replica/README.md)
      and `apps/connect/plugins/todos/src/ui/actor-todos/logic/shared/shape.ts`.
-   - A plain request and answer, with no table, is a Kabuki `Query`
-     read through `data`, never a fetch per mount or per Worker start.
-     The Query cache shows an answer it holds and fetches a stale one
-     behind it; give the Query a `staleTime`, `tags` to reload by, and
-     `persist: true` when it should outlive a reload. See
-     [query.md](../../../foundation/kabuki/docs/query.md).
+   - A plain request and answer, with no table, is a Replica Single
+     (`Replica.single`, `@kestack/replica-toolkit`) read through `data`,
+     never a fetch per mount or per Worker start. It shows an answer it
+     holds and fetches a stale one behind it; give it a `group`, a
+     `staleTime`, and `persist: false` when it should not outlive a
+     reload. See
+     [the replica-toolkit usage](../../../foundation/toolkits/replica-toolkit/usage.md#4-singles--one-value-per-key).
+   - What every visitor sees the same until the next deploy is a Route's
+     Static Data, made by `static.server.ts` and handed to the Route's
+     Actor as Props: see [start.md](../../../foundation/kabuki/docs/start.md).
    - Loading shows only for `Pending`, the first load ever, as a
      `Skeleton` (`@kestack/web-platform/ui/components/skeleton`) shaped
      like the content.

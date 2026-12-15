@@ -1,25 +1,23 @@
-import { createContext, memo, use, useRef, useSyncExternalStore } from 'react';
+import { createContext, memo, useSyncExternalStore } from 'react';
 import type { CSSProperties, ReactNode, Ref } from 'react';
 import type {
   ActorOf,
   AnyActor,
   ChildAs,
   KidsIn,
+  LiveInstance,
   Only,
+  Path,
+  Runtime,
+  Tagged,
   Types,
-  Address,
 } from '../../core/index.ts';
 
 /**
- * One Instance in the tree, to draw: its Address and, for a keyed Child, its
- * key.
- *
- * Never changes.
+ * One Instance in the tree, to draw: the live Instance itself, as a parent
+ * View finds it in its `children`.
  */
-export interface Handle<A> {
-  readonly address: Address<A>;
-  readonly key?: string;
-}
+export type Handle<A> = LiveInstance<A>;
 
 /**
  * What a parent may hand the root element of a View: the `ref` and `style`
@@ -42,13 +40,14 @@ export interface Root {
 export type ViewProps<A> = {
   [T in Types<A>['state']['_tag']]: {
     readonly _tag: T;
-    readonly address: Address<A>;
+    readonly path: Path<A>;
     readonly model: Types<A>['model'];
     readonly state: Only<Types<A>['state'], T>;
     /** What its parent hands it now. */
     readonly props: Types<A>['props'];
     /** Each data entry, as its status and value. */
     readonly data: Types<A>['data'];
+    /** Its Children, as live Instances: hand each to its own View. */
     readonly children: {
       readonly [K in keyof KidsIn<A, T>]: ChildAs<
         KidsIn<A, T>[K],
@@ -63,17 +62,14 @@ export type ViewProps<A> = {
 
 export type Drawable = Omit<ViewProps<AnyActor>, 'root'>;
 
-export interface DrawnApp {
-  readonly subscribe: (listener: () => void) => () => void;
-  readonly subscribeAt: (
-    address: Address<any>,
-  ) => (listener: () => void) => () => void;
-  readonly instance: (address: Address<any>) => Drawable | undefined;
-  readonly served: (address: Address<any>) => Drawable | undefined;
-  readonly live: () => boolean;
+/** The app a View is drawn in: the Runtime, and whether it is drawn as it is now. */
+export interface Drawing {
+  readonly runtime: Runtime<any>;
+  /** Whether it is the app as it is now, not a past Snapshot. */
+  readonly live: boolean;
 }
 
-export const AppContext = createContext<DrawnApp | undefined>(undefined);
+export const AppContext = createContext<Drawing | undefined>(undefined);
 
 /**
  * A View: a React component drawing one Instance of its Actor.
@@ -96,6 +92,69 @@ export type ViewOf<A> = ((props: {
   readonly input?: () => unknown;
 };
 
+export interface Held {
+  readonly path: Path;
+  readonly model: unknown;
+  readonly state: Tagged;
+  readonly props: unknown;
+  readonly data: unknown;
+  readonly children: object;
+  readonly stopped: boolean;
+  readonly parent?: { readonly stopped: boolean } | undefined;
+  send(message: Tagged, from?: unknown): unknown;
+  subscribe(listener: () => void): () => void;
+}
+
+const drawn = new WeakMap<object, Drawable>();
+const sends = new WeakMap<object, (message: Tagged) => void>();
+
+const sendOf = (instance: Held) => {
+  let send = sends.get(instance);
+  if (!send)
+    sends.set(
+      instance,
+      (send = (message) =>
+        void instance.send(message, { kind: 'view', instance: instance.path })),
+    );
+  return send;
+};
+
+export const drawnOf = (instance: Held): Drawable => {
+  const was = drawn.get(instance);
+  if (was && instance.stopped) return was;
+  const { model, state, props, data, children } = instance;
+  if (
+    was &&
+    was.model === model &&
+    was.state === state &&
+    was.props === props &&
+    was.data === data &&
+    was.children === children
+  )
+    return was;
+  const next = {
+    _tag: state._tag,
+    path: instance.path,
+    model,
+    state,
+    props,
+    data,
+    children,
+    send: sendOf(instance),
+  } as Drawable;
+  drawn.set(instance, next);
+  return next;
+};
+
+const ids = new WeakMap<object, string>();
+let made = 0;
+
+export const keyOf = (instance: object): string => {
+  let id = ids.get(instance);
+  if (id === undefined) ids.set(instance, (id = `${made++}`));
+  return id;
+};
+
 /**
  * How one Actor is drawn: one function of its Instance.
  *
@@ -110,20 +169,9 @@ export const make = <A extends AnyActor>(
 ): ViewOf<A> => {
   type Given = Parameters<ViewOf<A>>[0];
   const Drawn = ({ instance, ref, style }: Given) => {
-    const drawn = use(AppContext);
-    if (!drawn)
-      throw new Error(
-        `[@kestack/kabuki] ${actor.name}View is drawn outside its app`,
-      );
-    const live = useSyncExternalStore(
-      drawn.subscribeAt(instance.address),
-      () => drawn.instance(instance.address),
-      () => drawn.served(instance.address),
-    );
-    const last = useRef(live);
-    if (live) last.current = live;
-    const self = live ?? last.current;
-    if (!self) return null;
+    const held = instance as unknown as Held;
+    const read = () => drawnOf(held);
+    const self = useSyncExternalStore(held.subscribe, read, read);
     return draw({
       ...self,
       root: { ref: ref as Ref<never>, style },
@@ -131,7 +179,7 @@ export const make = <A extends AnyActor>(
   };
   const View = memo(
     (given: Given & { readonly key?: never }) => (
-      <Drawn key={given.instance.address} {...given} />
+      <Drawn key={keyOf(given.instance)} {...given} />
     ),
     same,
   );

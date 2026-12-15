@@ -15,17 +15,17 @@ const STEPS: ReadonlyArray<{
   readonly label: string;
 }> = [
   {
-    message: { text: 'GET /blog/hello', to: 'to Start' },
-    label: 'the browser asks for a URL',
+    message: { text: 'vite build', to: 'to Start' },
+    label: 'the build comes to /blog/hello',
   },
-  { label: '1 · read: the URL as a Route' },
-  { label: '2 · load: both Loaders at once' },
-  { label: '3 · start: each page from its data' },
+  { label: '1 · read: the path as a Route' },
+  { label: '2 · load: both levels at once' },
+  { label: '3 · start: the Snapshot from that data' },
   {
-    message: { text: 'HTML + Snapshot', to: 'to the browser' },
-    label: '4 · draw: the HTML, the Snapshot beside it',
+    message: { text: 'blog/hello.html + data', to: 'to your host' },
+    label: '4 · draw: the HTML, the data beside it',
   },
-  { label: 'the browser shows the HTML' },
+  { label: 'a visitor opens it: the HTML shows' },
   { label: 'it hydrates, and its Runtime starts' },
 ];
 const DURATIONS = [1300, 1100, 1100, 1300, 1300, 1300, 2400];
@@ -64,7 +64,7 @@ export function RequestPicture() {
         <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-6">
           <div>
             <p className="mb-2 flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
-              Server
+              Build
               <Pill>no Runtime</Pill>
             </p>
             <div className="grid gap-2">
@@ -77,7 +77,7 @@ export function RequestPicture() {
                 flash={step >= READ ? round + 1 : 0}
               />
               <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-                Loaders
+                Static Data
               </p>
               {['Blog', 'Blog.Post'].map((place) => (
                 <Box
@@ -115,7 +115,7 @@ export function RequestPicture() {
                     <span className="mt-2 block h-1.5 w-full rounded-full bg-muted" />
                     <span className="mt-1.5 block h-1.5 w-4/5 rounded-full bg-muted" />
                     <span className="mt-3 inline-block">
-                      <Pill>Snapshot</Pill>
+                      <Pill>Static Data</Pill>
                     </span>
                   </motion.div>
                 )}

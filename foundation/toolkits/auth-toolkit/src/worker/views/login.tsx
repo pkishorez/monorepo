@@ -15,7 +15,13 @@ import {
 } from './shared/frame/heading.tsx';
 import { GoogleSignIn } from './shared/frame/google-sign-in.tsx';
 import { useRoot } from './shared/root.ts';
-import { Unready, useWaited } from './shared/frame/unready.tsx';
+import {
+  Stale,
+  Unready,
+  useShown,
+  useWaited,
+} from './shared/frame/unready.tsx';
+import type { UnreadyProps } from './shared/frame/unready.tsx';
 
 function LoginPlaceholder() {
   const last = useRoot().last.current;
@@ -36,17 +42,22 @@ function LoginPlaceholder() {
   );
 }
 
+export function LoginUnready({ result, retry }: UnreadyProps) {
+  return (
+    <Unready result={result} title="Sign in" retry={retry}>
+      <LoginPlaceholder />
+    </Unready>
+  );
+}
+
 export const LoginView = View.make(LoginLive, (self) => {
   const { props, model, send } = self;
-  const { loader } = self.data;
-  const waited = useWaited(loader);
-  if (loader.value._tag !== 'Success')
-    return (
-      <Unready result={loader.value}>
-        <LoginPlaceholder />
-      </Unready>
-    );
-  const data = loader.value.value;
+  const shown = useShown(self.data.page.value);
+  const waited = useWaited(shown);
+  const retry = () => self.send({ _tag: 'Retried' });
+  if (shown._tag !== 'Success')
+    return <LoginUnready result={shown} retry={retry} />;
+  const data = shown.value;
   const { brand, maxAccounts, continuing } = data;
   const { query } = props;
   const accounts = data.accounts.list.length;
@@ -71,7 +82,17 @@ export const LoginView = View.make(LoginLive, (self) => {
       : 'Use your Google account.';
 
   return (
-    <Frame data={data} waited={waited}>
+    <Frame
+      data={data}
+      title="Sign in"
+      waited={waited}
+      refreshing={shown.refreshing}
+    >
+      <Stale
+        trouble={shown.trouble}
+        retrying={shown.refreshing}
+        retry={retry}
+      />
       <div className="flex flex-col">
         <TaskHeading
           mark={

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { memory } from '../database/memory.js';
-import type { PagesContext } from '../pages.js';
 import { makeAuthWorker } from '../service.js';
 import { baseURL, config } from './fixture.js';
 
@@ -181,13 +180,11 @@ describe('Client Registration', () => {
 
 describe('the pages app', () => {
   const pages = {
-    fetch: (request: Request, context: PagesContext) =>
-      Promise.resolve(
-        new Response(
-          `${context.brand.name}:${new URL(request.url).pathname}:${Object.keys(context.oauth?.scopes ?? {}).join(',')}`,
-        ),
-      ),
     assets: {
+      '/_shell.html': {
+        type: 'text/html; charset=utf-8',
+        body: '<html>shell</html>',
+      },
       '/assets/app.css': { type: 'text/css', body: 'body{}' },
       '/assets/font.woff2': { type: 'font/woff2', base64: 'AAEC' },
     },
@@ -205,17 +202,24 @@ describe('the pages app', () => {
     pages,
   );
 
-  it('renders pages and server-function calls with the app name', async () => {
-    const login = await withPages.handler(new Request(`${baseURL}/login`));
-    expect(await login.text()).toBe(
-      'Example:/login:openid,profile,email,offline_access,notes:read',
+  it('answers every page with the App Shell, never framed, and an unknown one with a 404', async () => {
+    const login = await withPages.handler(
+      new Request(`${baseURL}/login?return_to=%2Fdevice`),
     );
-    const fn = await withPages.handler(
-      new Request(`${baseURL}/_serverFn/x`, { method: 'POST' }),
+    expect(login.status).toBe(200);
+    expect(await login.text()).toBe('<html>shell</html>');
+    expect(login.headers.get('content-type')).toContain('text/html');
+    expect(login.headers.get('cache-control')).toBe('no-cache');
+    expect(login.headers.get('content-security-policy')).toBe(
+      "frame-ancestors 'none'",
     );
-    expect(await fn.text()).toBe(
-      'Example:/_serverFn/x:openid,profile,email,offline_access,notes:read',
+    const lost = await withPages.handler(new Request(`${baseURL}/nowhere`));
+    expect(lost.status).toBe(404);
+    expect(await lost.text()).toBe('<html>shell</html>');
+    const post = await withPages.handler(
+      new Request(`${baseURL}/login`, { method: 'POST' }),
     );
+    expect(post.status).toBe(404);
   });
 
   it('serves embedded text and binary assets as immutable', async () => {
@@ -244,6 +248,12 @@ describe('the pages app', () => {
       new Request(`${baseURL}/api/auth/.well-known/oauth-authorization-server`),
     );
     expect(discovery.status).toBe(404);
+  });
+
+  it('without built pages, leaves page paths to the host', async () => {
+    const bare = createAuthWorker({ ...config, database: memory() });
+    const login = await bare.handler(new Request(`${baseURL}/login`));
+    expect(login.status).toBe(404);
   });
 });
 

@@ -1,9 +1,14 @@
+import { Schema } from 'effect';
+import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { DocLive } from '../../../pages/index.ts';
+import { KABUKI_CONTENTS } from '../../../content/index.ts';
 import { DocsPage } from '../shared/index.ts';
 import { KABUKI } from './articles/index.ts';
 
-export const DocView = View.make(DocLive, ({ props }) => {
-  const { slug } = props.params;
-  return <DocsPage id="kabuki" slug={slug} page={KABUKI[slug]} />;
-});
+const KabukiDoc = Actor.define('KabukiDoc', {
+  props: { slug: Schema.Literals(KABUKI_CONTENTS.slugs) },
+}).build({});
+
+export const DocView = View.make(KabukiDoc, ({ props }) => (
+  <DocsPage id="kabuki" slug={props.slug} page={KABUKI[props.slug]} />
+));

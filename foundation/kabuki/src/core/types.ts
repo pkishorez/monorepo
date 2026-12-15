@@ -6,8 +6,10 @@ import type {
   ModelInit,
   Only,
   Operations,
+  Read,
   Rules,
   Self,
+  ValueOf,
   Workers,
 } from './actor/index.ts';
 
@@ -29,7 +31,6 @@ export type {
   Worker,
 } from './actor/index.ts';
 export type {
-  Asked,
   BeforeAfter,
   Change,
   DataSetEntry,
@@ -39,7 +40,6 @@ export type {
   Kept,
   MessageEntry,
   SavedSnapshot,
-  Tried,
   WantedWorker,
   Whole,
 } from './snapshot/index.ts';
@@ -47,7 +47,9 @@ export type {
   CommandStatus,
   InstanceWork,
   LiveInstance,
+  Mode,
   Needs,
+  Played,
   ProvideStatus,
   ReadStatus,
   RuntimeOptions,
@@ -55,8 +57,10 @@ export type {
   Work,
   WorkerStatus,
   WorkFailure,
+  Asked,
+  Emitted,
+  Tried,
 } from './runtime/index.ts';
-export type { HistoryEntry, SavedHistory } from './history/index.ts';
 
 type Parts<S> =
   S extends Defined<
@@ -119,6 +123,17 @@ export type WorkersOf<
   Parts<S>['props'],
   Parts<S>['data']
 >;
+
+/** Its `data` reads by name, at the top of `build`. */
+export type DataOf<S> = {
+  readonly [K in keyof Parts<S>['data']]: Read<
+    Parts<S>['model'],
+    Parts<S>['state'],
+    Parts<S>['props'],
+    ValueOf<Parts<S>['data'][K]>,
+    Parts<S>['requires']
+  >;
+};
 
 /** Its answers to the Operations it declares, by name: only the top of `build` answers any. */
 export type OperationsOf<S> = Operations<

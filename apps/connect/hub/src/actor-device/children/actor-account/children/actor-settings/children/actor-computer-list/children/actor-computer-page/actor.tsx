@@ -13,15 +13,15 @@ export const ComputerPage = ComputerPageShape.build({
   init,
   on: updates,
   data: {
-    providers: AskedProviders.follow(({ model }) => ({
+    providers: AskedProviders.read(({ model }) => ({
       account: model.account,
       computer: model.computer,
     })),
-    models: AskedModels.follow(({ model }) => ({
+    models: AskedModels.read(({ model }) => ({
       account: model.account,
       computer: model.computer,
     })),
-    keys: AskedKeys.follow(({ model }) => ({
+    keys: AskedKeys.read(({ model }) => ({
       account: model.account,
       computer: model.computer,
     })),

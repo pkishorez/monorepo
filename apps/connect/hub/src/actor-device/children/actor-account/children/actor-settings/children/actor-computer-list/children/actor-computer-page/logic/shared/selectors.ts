@@ -1,4 +1,4 @@
-import type { QueryDefect, QueryResult } from '@kestack/kabuki/query';
+import type { ReplicaResult, ReplicaSyncError } from '@kestack/replica-toolkit';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type Effort,
@@ -13,7 +13,10 @@ import {
 import { keyTitleOf } from '../../../../../../../../logic/shared/index.ts';
 import type { ComputerPageShape, Slip, Unreached } from './shape.ts';
 
-type Asked<A> = QueryResult<A, Unreached>;
+type Asked<A> = ReplicaResult<
+  { readonly said: A },
+  Unreached | ReplicaSyncError
+>;
 
 interface Entry<A> {
   readonly value: Asked<A>;
@@ -28,7 +31,7 @@ type Self = Pick<InstanceOf<typeof ComputerPageShape>, 'model' | 'props'> & {
 };
 
 const valueOf = <A>(result: Asked<A>): A | null =>
-  result._tag === 'Pending' ? null : result.value;
+  result._tag === 'Pending' ? null : (result.value?.said ?? null);
 
 const isFetching = (result: Asked<unknown>) =>
   result._tag !== 'Pending' && result.fetching;
@@ -38,7 +41,7 @@ const unreachedOf = (result: Asked<unknown>): Unreached | null => {
   const { error } = result;
   return error._tag === 'Unreached'
     ? error
-    : { _tag: 'Unreached', why: (error as QueryDefect).message, tooOld: false };
+    : { _tag: 'Unreached', why: error.message, tooOld: false };
 };
 
 export const providersOf = ({ data }: Pick<Self, 'data'>) =>

@@ -5,18 +5,21 @@ import { connect as tlsConnect } from 'node:tls';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { start } from '@kestack/kabuki/start/vite';
+import type { StartOptions } from '@kestack/kabuki/start/types';
 import {
   defaultClientConditions,
   defaultServerConditions,
   type Plugin,
 } from 'vite';
 import { noFake } from '../no-fake/index.ts';
-import { noPwa, pwa } from '../../pwa/vite/index.ts';
+import { pluginHalves } from '../../../native/plugins/node/index.ts';
 
-type StartOptions = Parameters<typeof start>[0];
-type PwaOptions = Parameters<typeof pwa>[0];
+type PwaOptions = Exclude<StartOptions['pwa'], false | undefined>;
 
-export interface AppOptions extends StartOptions {
+export interface AppOptions extends Omit<
+  StartOptions,
+  'pwa' | 'workerPlugins'
+> {
   /** The app's name, as the manifest and the Install Prompt give it. */
   readonly name: string;
   /** The rest of the PWA's options, or `false` for no PWA. */
@@ -27,7 +30,7 @@ export interface AppOptions extends StartOptions {
   readonly devtools?: string | false;
 }
 
-const server: Plugin = {
+export const server: Plugin = {
   name: '@kestack/web-platform:app',
   config: () => ({
     ssr: { noExternal: ['@kestack/web-platform'] },
@@ -35,7 +38,7 @@ const server: Plugin = {
   }),
 };
 
-const source: Plugin = {
+export const source: Plugin = {
   name: '@kestack/web-platform:source',
   enforce: 'post',
   configEnvironment: (name, options, { command }) => {
@@ -107,7 +110,7 @@ const pipeUpgrade = (
   socket.on('close', close);
 };
 
-const devtools = (target: string): Plugin => ({
+export const devtools = (target: string): Plugin => ({
   name: '@kestack/web-platform:devtools',
   apply: (_config, { command, isPreview }) => command === 'serve' && !isPreview,
   configureServer: (viteServer) => {
@@ -128,9 +131,14 @@ const devtools = (target: string): Plugin => ({
   },
 });
 
-const noFakes: Plugin = { ...(noFake() as Plugin), apply: 'build' };
+export const noFakes: Plugin = { ...(noFake() as Plugin), apply: 'build' };
 
-/** Every Vite plugin a kestack app needs: `plugins: [app({ name, platform: cloudflare() })]`. */
+/**
+ * Every Vite plugin a kestack app needs: `plugins: [app({ name })]`.
+ *
+ * Tailwind, React and Start, whose PWA gets the worker halves of the
+ * app's Shell Plugins; `cdn: cloudflare()` draws pages on the CDN.
+ */
 export const app = ({
   name,
   pwa: pwaOptions = {},
@@ -139,8 +147,14 @@ export const app = ({
   ...startOptions
 }: AppOptions): Plugin[] => {
   const plugins: Array<unknown> = [];
-  plugins.push(tailwindcss(), react(reactOptions), start(startOptions));
-  plugins.push(pwaOptions === false ? noPwa() : pwa({ ...pwaOptions, name }));
+  plugins.push(tailwindcss(), react(reactOptions));
+  plugins.push(
+    start({
+      ...startOptions,
+      pwa: pwaOptions === false ? false : { ...pwaOptions, name },
+      workerPlugins: (root) => pluginHalves(root, 'worker'),
+    }),
+  );
   plugins.push(server, source, noFakes);
   if (devtoolsTarget !== false) plugins.push(devtools(devtoolsTarget));
   return plugins.flat() as Plugin[];

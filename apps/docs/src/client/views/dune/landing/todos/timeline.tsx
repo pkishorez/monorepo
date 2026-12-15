@@ -1,13 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, GitBranchIcon } from 'lucide-react';
-import { History } from '@kestack/kabuki';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
+import { carryOn, lineOf, showStep } from '../../../shared/index.ts';
 import { SEED } from './todos.ts';
 
 export type TimelineSource = {
   readonly runtime: AppRuntime;
-  readonly seeking: AppRuntime['seeking'];
-  readonly history: AppRuntime['history'];
+  readonly at: number;
+  readonly total: number;
+  readonly live: boolean;
 };
 
 export const TimelineContext = createContext<TimelineSource | null>(null);
@@ -31,33 +32,20 @@ export type Timeline = {
 
 export const useTimeline = (): Timeline | null => {
   const source = useContext(TimelineContext);
-  const history = source?.history;
-  const branch = useMemo(
-    () => (history ? History.entries(history) : null),
-    [history],
-  );
-  const names = useMemo(() => {
-    const names = new Map(SEED.map((item, i) => [`${i}`, item.text]));
-    let next = SEED.length;
-    for (const entry of branch ?? []) {
-      if (!('message' in entry)) continue;
-      const message = entry.message as Message;
-      if (message._tag === 'Added') names.set(`${next++}`, message.text ?? '');
-    }
-    return names;
-  }, [branch]);
-  if (!source || !branch) return null;
-  const { runtime, seeking } = source;
-  const at =
-    seeking === null
-      ? branch.length
-      : seeking.entry === null
-        ? 0
-        : branch.findIndex((entry) => entry.id === seeking.entry) + 1;
+  if (!source) return null;
+  const { runtime, at, total, live } = source;
+  const line = lineOf(runtime);
+  const names = new Map(SEED.map((item, i) => [`${i}`, item.text]));
+  let next = SEED.length;
+  for (const { entry } of line) {
+    if (!('message' in entry)) continue;
+    const message = entry.message as Message;
+    if (message._tag === 'Added') names.set(`${next++}`, message.text ?? '');
+  }
 
   const describe = (step: number): string => {
     if (step === 0) return 'The list as it started';
-    const entry = branch[step - 1];
+    const entry = line[step - 1]?.entry;
     const message =
       entry && 'message' in entry ? (entry.message as Message) : undefined;
     const name = (id?: string) => `“${names.get(id ?? '') ?? 'a to-do'}”`;
@@ -79,16 +67,13 @@ export const useTimeline = (): Timeline | null => {
 
   return {
     at,
-    total: branch.length,
-    live: seeking === null,
+    total,
+    live,
     describe,
-    showAt: (step) =>
-      step >= branch.length
-        ? runtime.toHead()
-        : runtime.seek(step <= 0 ? null : branch[step - 1]!.id),
-    goLive: () => runtime.toHead(),
+    showAt: (step) => showStep(runtime, step),
+    goLive: () => showStep(runtime, total),
     fork: () => {
-      if (seeking !== null) runtime.fork(seeking.entry);
+      if (!live) carryOn(runtime, at);
     },
   };
 };

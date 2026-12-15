@@ -8,31 +8,52 @@ import {
   TaskHeading,
   TaskHeadingPlaceholder,
 } from './shared/frame/heading.tsx';
-import { Unready, useWaited } from './shared/frame/unready.tsx';
+import {
+  Stale,
+  Unready,
+  useShown,
+  useWaited,
+} from './shared/frame/unready.tsx';
+import type { UnreadyProps } from './shared/frame/unready.tsx';
+
+export function ErrorUnready({ result, retry }: UnreadyProps) {
+  return (
+    <Unready result={result} title="Sign-in didn't finish" retry={retry}>
+      <div className="flex flex-col">
+        <TaskHeadingPlaceholder
+          title="Sign-in didn't finish"
+          lead="Google sign-in didn't finish. Try again."
+        />
+        <Skeleton className="mt-8 h-11 rounded-lg" />
+      </div>
+    </Unready>
+  );
+}
 
 export const ErrorView = View.make(ErrorPageLive, (self) => {
   const { props } = self;
-  const { loader } = self.data;
-  const waited = useWaited(loader);
-  if (loader.value._tag !== 'Success')
-    return (
-      <Unready result={loader.value}>
-        <div className="flex flex-col">
-          <TaskHeadingPlaceholder
-            title="Sign-in didn't finish"
-            lead="Google sign-in didn't finish. Try again."
-          />
-          <Skeleton className="mt-8 h-11 rounded-lg" />
-        </div>
-      </Unready>
-    );
-  const data = loader.value.value;
+  const shown = useShown(self.data.page.value);
+  const waited = useWaited(shown);
+  const retry = () => self.send({ _tag: 'Retried' });
+  if (shown._tag !== 'Success')
+    return <ErrorUnready result={shown} retry={retry} />;
+  const data = shown.value;
   const { error, error_description, return_to } = props.query;
   const reason =
     signInFailure(error, error_description, data.brand.name) ??
     "There's no failed sign-in to explain. Sign in again to carry on.";
   return (
-    <Frame data={data} waited={waited}>
+    <Frame
+      data={data}
+      title="Sign-in didn't finish"
+      waited={waited}
+      refreshing={shown.refreshing}
+    >
+      <Stale
+        trouble={shown.trouble}
+        retrying={shown.refreshing}
+        retry={retry}
+      />
       <div className="flex flex-col">
         <TaskHeading
           mark={<TriangleAlert aria-hidden="true" className="size-5" />}

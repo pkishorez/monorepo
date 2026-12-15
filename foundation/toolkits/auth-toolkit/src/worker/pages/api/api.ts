@@ -1,4 +1,6 @@
 import { Context, Data, Effect, Layer } from 'effect';
+import { PAGES_API_PATH } from '../../../shared/index.ts';
+import { PAGE_REQUEST, takeEarlyRead } from './early.ts';
 import type { AccountList } from './schemas.ts';
 
 const BASE = '/api/auth';
@@ -15,6 +17,8 @@ const OFFLINE = new ApiError({
   message: "Couldn't reach the server. Check your connection and try again.",
 });
 
+export type PageName = 'home' | 'login' | 'device' | 'consent' | 'error';
+
 export interface GoogleSignIn {
   readonly returnTo?: string | undefined;
   readonly errorTo: string;
@@ -25,6 +29,10 @@ export interface GoogleSignIn {
 export class Api extends Context.Service<
   Api,
   {
+    readonly page: (
+      name: PageName,
+      query: Readonly<Record<string, string | undefined>> | string,
+    ) => Effect.Effect<unknown, ApiError>;
     readonly accounts: Effect.Effect<AccountList, ApiError>;
     readonly switchTo: (
       userId: string,
@@ -65,18 +73,31 @@ export class Api extends Context.Service<
   }
 >()('@kestack/auth-toolkit/pages/Api') {}
 
-const request = <A>(path: string, init?: { body: unknown }) =>
+const send = (url: string, signal: AbortSignal, init?: { body: unknown }) =>
+  fetch(
+    url,
+    init
+      ? {
+          ...PAGE_REQUEST,
+          method: 'POST',
+          signal,
+          headers: {
+            ...PAGE_REQUEST.headers,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify(init.body),
+        }
+      : { ...PAGE_REQUEST, signal },
+  );
+
+const request = <A>(
+  url: string,
+  init?: { body: unknown },
+  early?: Promise<Response>,
+) =>
   Effect.tryPromise({
     try: async (signal) => {
-      const response = await fetch(`${BASE}${path}`, {
-        method: init ? 'POST' : 'GET',
-        credentials: 'same-origin',
-        signal,
-        headers: init
-          ? { 'content-type': 'application/json', accept: 'application/json' }
-          : { accept: 'application/json' },
-        ...(init ? { body: JSON.stringify(init.body) } : {}),
-      });
+      const response = await (early ?? send(url, signal, init));
       const body = (await response.json().catch(() => null)) as
         | (A & { error?: string; message?: string; code?: string })
         | null;
@@ -94,11 +115,28 @@ const request = <A>(path: string, init?: { body: unknown }) =>
     catch: (cause) => (cause instanceof ApiError ? cause : OFFLINE),
   });
 
-const get = <A>(path: string) => request<A>(path);
+const get = <A>(path: string) => request<A>(`${BASE}${path}`);
 const post = <A>(path: string, body: unknown = {}) =>
-  request<A>(path, { body });
+  request<A>(`${BASE}${path}`, { body });
+
+const withQuery = (
+  path: string,
+  query: Readonly<Record<string, string | undefined>> | string,
+) => {
+  const params = new URLSearchParams();
+  if (typeof query !== 'string')
+    for (const [key, value] of Object.entries(query))
+      if (value !== undefined) params.set(key, value);
+  const search = typeof query === 'string' ? query : params.toString();
+  return search ? `${path}?${search}` : path;
+};
 
 export const apiLive = Layer.succeed(Api, {
+  page: (name, query) =>
+    Effect.suspend(() => {
+      const url = withQuery(`${PAGES_API_PATH}/${name}`, query);
+      return request<unknown>(url, undefined, takeEarlyRead(url));
+    }),
   accounts: get<AccountList>('/accounts'),
   switchTo: (userId) => post('/accounts/switch', { userId }),
   signOut: (userId) => post('/accounts/sign-out', { userId }),

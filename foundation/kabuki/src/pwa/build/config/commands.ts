@@ -1,0 +1,90 @@
+import { Option, Schema } from 'effect';
+
+export const COMMAND_KEY = '__pwaToolkit';
+const Envelope = { [COMMAND_KEY]: Schema.Literal(1) } as const;
+
+const Paths = Schema.Array(Schema.String);
+
+export const Command = Schema.Union([
+  Schema.Struct({ ...Envelope, type: Schema.Literal('SKIP_WAITING') }),
+  Schema.Struct({
+    ...Envelope,
+    type: Schema.Literal('kabuki:pages:cache'),
+    paths: Paths,
+  }),
+  Schema.Struct({
+    ...Envelope,
+    type: Schema.Literal('kabuki:pages:drop'),
+    paths: Schema.Union([Paths, Schema.Literal('all')]),
+  }),
+  Schema.Struct({ ...Envelope, type: Schema.Literal('kabuki:pages:list') }),
+]);
+export type Command = typeof Command.Type;
+export type CommandType = Command['type'];
+
+export type CommandBody = Command extends infer C
+  ? C extends Command
+    ? Omit<C, typeof COMMAND_KEY>
+    : never
+  : never;
+
+export const CommandReply = Schema.Union([
+  Schema.Struct({ ...Envelope, type: Schema.Literal('DONE') }),
+  Schema.Struct({
+    ...Envelope,
+    type: Schema.Literal('FAILED'),
+    message: Schema.String,
+  }),
+  Schema.Struct({
+    ...Envelope,
+    type: Schema.Literal('kabuki:pages:cached'),
+    cached: Paths,
+    failed: Paths,
+  }),
+  Schema.Struct({
+    ...Envelope,
+    type: Schema.Literal('kabuki:pages:kept'),
+    paths: Paths,
+  }),
+]);
+export type CommandReply = typeof CommandReply.Type;
+
+export const makeCommand = (body: 'SKIP_WAITING' | CommandBody): Command =>
+  typeof body === 'string'
+    ? { [COMMAND_KEY]: 1, type: body }
+    : ({ [COMMAND_KEY]: 1, ...body } as Command);
+
+export const commandReply = {
+  done: (): CommandReply => ({ [COMMAND_KEY]: 1, type: 'DONE' }),
+  failed: (message: string): CommandReply => ({
+    [COMMAND_KEY]: 1,
+    type: 'FAILED',
+    message,
+  }),
+  cached: (
+    cached: ReadonlyArray<string>,
+    failed: ReadonlyArray<string>,
+  ): CommandReply => ({
+    [COMMAND_KEY]: 1,
+    type: 'kabuki:pages:cached',
+    cached,
+    failed,
+  }),
+  kept: (paths: ReadonlyArray<string>): CommandReply => ({
+    [COMMAND_KEY]: 1,
+    type: 'kabuki:pages:kept',
+    paths,
+  }),
+};
+
+export const isCommandEnvelope = (data: unknown): boolean =>
+  typeof data === 'object' && data !== null && COMMAND_KEY in data;
+
+const decodeCommand = Schema.decodeUnknownOption(Command);
+const decodeReply = Schema.decodeUnknownOption(CommandReply);
+
+export const matchCommand = (data: unknown): Option.Option<Command> =>
+  isCommandEnvelope(data) ? decodeCommand(data) : Option.none();
+
+export const matchCommandReply = (data: unknown): Option.Option<CommandReply> =>
+  isCommandEnvelope(data) ? decodeReply(data) : Option.none();

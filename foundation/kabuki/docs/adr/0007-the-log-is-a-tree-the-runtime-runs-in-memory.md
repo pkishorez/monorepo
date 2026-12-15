@@ -1,5 +1,7 @@
 # The Log is a tree, and the Runtime runs it in memory
 
+Superseded by [ADR 0057](0057-the-instance-is-the-truth-and-the-history-is-a-devtool.md): Kabuki keeps no History; DevTools' Recorder keeps one line of entries, and a Fork drops the entries after it.
+
 Partly superseded by [ADR 0025](0025-the-runtime-starts-from-a-history.md): the Log is the History, which the Runtime starts from and does not own; whether it runs and the entry shown are not part of it. The tree, the Head and Branches stand.
 
 The Log is a tree of entries, one per Message, each pointing to its parent. A Head says where the next Message goes. `stop()` interrupts all work at once; `start(from)` Replays the path to `from`, goes live from there, and grows a new Branch, with Time carrying on from `from`'s Time. The Log is one in-memory value owned by the Runtime: an append-only array of entries, the Head, whether it is running and the entry shown, in a plain `{ get, subscribe }` store. It is the only source of truth for the Runtime, Replay, `useRuntime()` and timelines. Details are in [the design](../history.md).

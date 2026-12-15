@@ -1,5 +1,7 @@
 # The Query cache, Queries and Mutations
 
+Superseded by [ADR 0058](0058-an-app-is-a-shell-and-static-pages-and-its-routes-are-written-apart-from-its-actors.md): the Query cache leaves Kabuki; outside data is read with `data` and Replica.
+
 **Status:** proposed
 
 Builds on [ADR 0053](0053-an-actor-reads-data-from-outside-as-declarative-workers.md). Most values an app reads from outside are one-off answers from a server: a task, a search, the weather. Read with `data` alone, each Instance asks again, nothing is shared, nothing is kept when a screen closes, and nothing knows a save made an answer old. TanStack Query solved this for React; Kabuki gains the same, built on `data`, in a fifth subpath, `@kestack/kabuki/query`, which uses core alone and which routing uses. Core knows nothing of it.

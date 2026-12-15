@@ -37,7 +37,7 @@ export const StopwatchLive = Stopwatch.build({
     },
     Running: {
       // Lives only in Running: it starts with the stopwatch, and stops the
-      // moment it leaves Running. One Tick a second keeps the History short.
+      // moment it leaves Running. One Tick a second keeps the Timeline short.
       workers: {
         tick: {
           run: (self) =>

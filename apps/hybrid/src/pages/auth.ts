@@ -1,9 +1,7 @@
 import { Effect, Schema, Stream } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
 import { CurrentAccount } from '@kestack/web-platform/ui/blocks/account-switcher';
 import { whoamiUrl } from '../api/index.ts';
-import { about } from './shared/metadata/index.ts';
 
 const Person = Schema.Struct({ name: Schema.String, email: Schema.String });
 
@@ -26,14 +24,8 @@ const signOut = Command.make('signOut', {
     ),
 });
 
-export const Auth = Page.define({
-  path: '/auth',
+export const Auth = Actor.define('Auth', {
   requires: [CurrentAccount],
-  metadata: about(
-    '/auth',
-    'Auth',
-    'Sign in once and every page on the domain is signed in, in a browser, the PWA and the native apps alike.',
-  ),
   model: {
     checking: Schema.Boolean,
     person: Schema.NullOr(Person),

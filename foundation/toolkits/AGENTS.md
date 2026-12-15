@@ -13,6 +13,10 @@ std-toolkit are the first principles the Web Platform builds on.
   on and Transports with a fixed protocol.
 - `auth-toolkit/`: the one sign-in service, the Guard both sides of an API
   import, and the Layers a web app or a device signs in with.
+- `replica-toolkit/`: a copy of backend data in the browser for Kabuki
+  apps, on TanStack DB, kept in OPFS, IndexedDB or memory. It replaces
+  std-toolkit's `replica` module. Read its
+  [AGENTS.md](replica-toolkit/AGENTS.md).
 - `ai-toolkit/`: coding agent harnesses (Claude Code, Codex, OpenCode and
   more) as Effect Services, each with a fake.
 
@@ -21,8 +25,11 @@ std-toolkit are the first principles the Web Platform builds on.
 - `std-toolkit` uses `kabuki`, only in its `replica` module, as an optional
   peer.
 - `rpc-toolkit` uses `std-toolkit`.
-- `auth-toolkit` uses `rpc-toolkit`, `std-toolkit` and `kabuki` (for the
-  Auth Worker's pages).
+- `auth-toolkit` uses `rpc-toolkit`, `std-toolkit`, and `kabuki` and
+  `replica-toolkit` for the Auth Worker's pages. `replica-toolkit` never
+  imports `auth-toolkit`.
+- `replica-toolkit` uses `kabuki`, and `std-toolkit` as an optional peer
+  (its OPFS SQLite pool and the `std-toolkit` door's ESchemas).
 - `ai-toolkit` uses nothing here.
 - A Toolkit never imports `@kestack/web-platform` or anything above it.
 
@@ -38,6 +45,6 @@ std-toolkit are the first principles the Web Platform builds on.
   [ADR 0005](../../docs/adr/0005-three-toolkits-three-doors.md).
 - A stored shape never changes in place. Evolve its ESchema with a new
   version, and keep the table's snapshot test passing.
-- The four Toolkits release in one version with `web-platform`.
+- The five Toolkits release in one version with `web-platform`.
 - Before changing a Toolkit, read its `CONTEXT.md` and `docs/adr/` where it
   has them. std-toolkit keeps a `CONTEXT.md` per module under `src/`.

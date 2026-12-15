@@ -1,9 +1,9 @@
 import { Effect } from 'effect';
-import { History } from '@kestack/kabuki';
 import type { Runtime } from '@kestack/kabuki';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
 import { StepNotFound } from '../../../server/rpc/session/contract/index.ts';
 import type { Step } from '../../../server/rpc/session/contract/index.ts';
+import type { Recorder } from './recorder/index.ts';
 
 export const runtimeOf = (app: AppRuntime): Effect.Effect<Runtime> =>
   Effect.suspend(() =>
@@ -19,31 +19,31 @@ export const runtimeOf = (app: AppRuntime): Effect.Effect<Runtime> =>
         }),
   );
 
-export const stepNotFound = (history: History, step: Step) => {
-  const line = History.entries(history);
+export const stepNotFound = (recorder: Recorder, step: Step) => {
+  const { entries } = recorder;
   return new StepNotFound({
     step,
-    oldest: line[0]?.id ?? null,
-    newest: line.at(-1)?.id ?? null,
+    oldest: entries[0]?.id ?? null,
+    newest: entries.at(-1)?.id ?? null,
   });
 };
 
 export const resolve = (
-  history: History,
+  recorder: Recorder,
   at: Step | undefined,
 ): Effect.Effect<
   { readonly id: number | null; readonly step: Step },
   StepNotFound
 > => {
   if (at === undefined) {
-    const { head } = history;
+    const { head } = recorder;
     return Effect.succeed({ id: head, step: head ?? 'start' });
   }
   if (at === 'start') return Effect.succeed({ id: null, step: at });
-  return History.entry(history, at)
+  return recorder.entry(at)
     ? Effect.succeed({ id: at, step: at })
-    : Effect.fail(stepNotFound(history, at));
+    : Effect.fail(stepNotFound(recorder, at));
 };
 
-export const replayed = <A>(history: History, step: Step, work: () => A) =>
-  Effect.try({ try: work, catch: () => stepNotFound(history, step) });
+export const replayed = <A>(recorder: Recorder, step: Step, work: () => A) =>
+  Effect.try({ try: work, catch: () => stepNotFound(recorder, step) });

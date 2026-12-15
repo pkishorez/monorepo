@@ -1,9 +1,12 @@
 export { Runtime, Stopped } from './runtime.ts';
+export { Snapshot } from './snapshot.ts';
 export type {
   CommandStatus,
   InstanceWork,
   LiveInstance,
+  Mode,
   Needs,
+  Played,
   ProvideStatus,
   ReadStatus,
   RuntimeOptions,
@@ -12,3 +15,4 @@ export type {
   WorkerStatus,
   WorkFailure,
 } from './runtime.ts';
+export type { Asked, Emitted, Tried } from './instance/index.ts';

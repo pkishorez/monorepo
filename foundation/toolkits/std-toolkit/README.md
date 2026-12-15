@@ -19,7 +19,7 @@ pnpm add @kestack/std-toolkit effect
 Node 24 or later. Peer dependencies:
 
 - `effect` (required): every subpath is built on Effect Services, Layers, and Schema.
-- `@kestack/kabuki` (optional): `@kestack/std-toolkit/replica` is read through Kabuki Actors' `data` as a Kabuki `QueryResult`.
+- `@kestack/kabuki` (optional): `@kestack/std-toolkit/replica` is read through Kabuki Actors' `data` as a `QueryResult`, exported beside it.
 - `@tanstack/db` (optional): `@kestack/std-toolkit/replica` shows each Instance in TanStack DB Collections and reads them with live queries, without React.
 - `@sqlite.org/sqlite-wasm` (optional): `@kestack/std-toolkit/db/sqlite/opfs` runs SQLite in a browser on OPFS, and `/replica/sqlite` keeps a Store there.
 - `alchemy`, `@alchemy.run/cloudflare` and `@alchemy.run/aws` (optional): only `@kestack/std-toolkit/alchemy` imports them, to deploy a table (D1 on Cloudflare, DynamoDB on AWS) and check its snapshot.

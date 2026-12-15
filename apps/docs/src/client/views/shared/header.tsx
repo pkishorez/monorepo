@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
-import { useRouter } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/routing';
 import { SidebarTrigger } from '@kestack/web-platform/ui/blocks/sidebar';
 import { MenuIcon } from 'lucide-react';
-import { MONOREPO, PACKAGES, packageOf } from '../../../pages/index.ts';
-import type { Route } from '../../../pages/index.ts';
+import { MONOREPO, PACKAGES, packageOf } from '../../../content/index.ts';
+import type { routes } from '../../../routes.ts';
 import { StackBrand } from './brand.tsx';
 import { GithubLink } from './github-link.tsx';
 import { PackageLink, packageAt } from './package-link.tsx';
@@ -12,7 +12,7 @@ import { column } from './styles.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
 
 export function Header() {
-  const { route } = useRouter<Route>();
+  const { route } = Router.useRouter<typeof routes>();
   const here = packageAt(route);
   const row = useRef<HTMLUListElement>(null);
 

@@ -1,14 +1,20 @@
 import { Effect, Layer } from 'effect';
 import type { Scope } from 'effect';
 import { Runtime } from '@kestack/kabuki';
-import { View } from '@kestack/kabuki/react';
-import { QueryCache, type QueryResult } from '@kestack/kabuki/query';
-import { Loading, Page, Router } from '@kestack/kabuki/routing';
 import type { Instance } from '@kestack/kabuki/types';
-import { Api, ApiError, pagesData, signedOAuthQuery } from '../api/index.ts';
-import type { Account, DeviceRequest, Grant, SignIn } from '../api/index.ts';
-import { AppLive } from '../app.ts';
-import { router } from '../router.ts';
+import { App } from '../../views/app.tsx';
+import { Api, ApiError, signedOAuthQuery } from '../api/index.ts';
+import type {
+  Account,
+  DeviceRequest,
+  Grant,
+  PageName,
+  SignIn,
+} from '../api/index.ts';
+import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
+import { pagesLayer, readyOf, shownOf } from '../index.ts';
+import type { Read, Shown } from '../index.ts';
+import { routes } from '../routes.ts';
 
 export const ada: Account = {
   id: 'ada',
@@ -52,15 +58,36 @@ export const twoAccounts = (): Server => ({
   devices: {},
 });
 
-export const harness = (server: Server) => {
-  const env = pagesData({
-    brand: { name: 'Acme' },
+type Query = Readonly<Record<string, string | undefined>> | string;
+
+const paramsOf = (query: Query) =>
+  new URLSearchParams(
+    typeof query === 'string'
+      ? query
+      : Object.entries(query).flatMap(([key, value]) =>
+          value === undefined ? [] : [[key, value]],
+        ),
+  );
+
+const NAMES: Record<PageName, string> = {
+  home: 'Home',
+  login: 'Login',
+  device: 'Device',
+  consent: 'Consent',
+  error: 'Error',
+};
+
+export const harness = (server: Server, storage = ReplicaMemory.layer()) => {
+  const env = {
+    brand: { name: 'Acme', logo: null, accent: null },
     maxAccounts: 5,
     cookieDomain: 'acme.localhost',
     origin: 'http://auth.acme.localhost',
-    reads: undefined as never,
-  });
+    scopes: null,
+    theme: null,
+  };
   const calls: Record<string, number> = {};
+  const failing: Record<string, ApiError> = {};
   const gates: Record<string, Promise<void>> = {};
   const listeners = new Set<() => void>();
   let location = { pathname: '/', search: '', origin: env.origin };
@@ -73,74 +100,65 @@ export const harness = (server: Server) => {
       : null,
     list: [...server.accounts],
   });
-  const loader = <A>(name: string, read: () => A) =>
+  const page = () => ({ ...env, accounts: accounts() });
+  const ready = (data: unknown) => ({ _tag: 'Ready', data });
+
+  const answers: Record<PageName, (query: URLSearchParams) => unknown> = {
+    home: () => {
+      const data = page();
+      const active = data.accounts.active;
+      return active
+        ? ready({
+            ...data,
+            signIns: [...(server.signIns[active] ?? [])],
+            grants: [...(server.grants[active] ?? [])],
+          })
+        : { _tag: 'Redirect', to: '/login?return_to=%2F' };
+    },
+    login: (query) =>
+      ready({
+        ...page(),
+        continuing: signedOAuthQuery(query.toString()) ? 'Notes' : null,
+      }),
+    device: (query) => {
+      const code = query.get('code') ?? query.get('user_code');
+      const found = code ? server.devices[code] : undefined;
+      return ready({
+        ...page(),
+        lookup: !code
+          ? null
+          : found
+            ? { _tag: 'Found', ...found }
+            : { _tag: 'Failed', code: 'invalid_code', message: 'No such code' },
+      });
+    },
+    consent: (query) => {
+      const signed = signedOAuthQuery(query.toString());
+      return ready({
+        ...page(),
+        request: signed
+          ? {
+              _tag: 'Found',
+              client: { id: 'notes', name: 'Notes', icon: null, uri: null },
+              scopes: [],
+              query: signed,
+            }
+          : { _tag: 'Invalid', message: 'Unsigned.' },
+      });
+    },
+    error: () => ready(page()),
+  };
+
+  const read = (name: PageName, query: Query) =>
     Effect.suspend(() => {
-      calls[name] = (calls[name] ?? 0) + 1;
-      const data = read();
-      return Effect.promise(() => gates[name] ?? Promise.resolve()).pipe(
-        Effect.as(data),
+      const named = NAMES[name];
+      calls[named] = (calls[named] ?? 0) + 1;
+      const answer = answers[name](paramsOf(query));
+      const failure = failing[named];
+      return Effect.promise(() => gates[named] ?? Promise.resolve()).pipe(
+        Effect.andThen(failure ? Effect.fail(failure) : Effect.succeed(answer)),
       );
     });
-  const page = () => ({ ...env, accounts: accounts() });
-
-  const loaders = router.loaders({
-    Home: () =>
-      Effect.flatMap(
-        loader('Home', () => {
-          const data = page();
-          const active = data.accounts.active;
-          return active
-            ? {
-                ...data,
-                signIns: [...(server.signIns[active] ?? [])],
-                grants: [...(server.grants[active] ?? [])],
-              }
-            : undefined;
-        }),
-        (data) =>
-          data
-            ? Effect.succeed(data)
-            : Effect.fail(Page.redirect(router.Login({ return_to: '/' }))),
-      ),
-    Login: (query) =>
-      loader('Login', () => ({
-        ...page(),
-        continuing: signedOAuthQuery(query.search ?? '') ? 'Notes' : null,
-      })),
-    Device: (query) =>
-      loader('Device', () => {
-        const code = query.code ?? query.user_code;
-        const found = code ? server.devices[code] : undefined;
-        return {
-          ...page(),
-          lookup: !code
-            ? null
-            : found
-              ? { _tag: 'Found' as const, ...found }
-              : {
-                  _tag: 'Failed' as const,
-                  code: 'invalid_code',
-                  message: 'No such code',
-                },
-        };
-      }),
-    Consent: (query) =>
-      loader('Consent', () => {
-        const signed = signedOAuthQuery(query.search ?? '');
-        return {
-          ...page(),
-          request: signed
-            ? {
-                _tag: 'Found' as const,
-                client: { id: 'notes', name: 'Notes', icon: null, uri: null },
-                scopes: [],
-                query: query.search ?? '',
-              }
-            : { _tag: 'Invalid' as const, message: 'Unsigned.' },
-        };
-      }),
-    Error: () => loader('Error', page),
-  });
 
   const changed = (userId: string) =>
     server.active === userId
@@ -156,6 +174,7 @@ export const harness = (server: Server) => {
     Effect.promise(() => held[name] ?? Promise.resolve());
 
   const api = Layer.succeed(Api, {
+    page: read,
     accounts: Effect.sync(() => {
       const { active, list } = accounts();
       return { active, accounts: list };
@@ -239,19 +258,10 @@ export const harness = (server: Server) => {
     },
   });
 
-  const Root = Router.view(
-    router,
-    View.make(AppLive, () => null),
-  );
-  const loading = Layer.mergeAll(
-    Loading.memory(router, loaders),
-    QueryCache.layer({ maxEntries: 0 }),
-  );
-
   const open = (path = '/') =>
-    Runtime.scoped(Root.actor, {
-      input: Root.startAt(path),
-      layer: Layer.mergeAll(loading, api),
+    Runtime.scoped(App.actor, {
+      input: App.startAt(path),
+      layer: pagesLayer(api, storage),
     });
 
   return {
@@ -276,6 +286,16 @@ export const harness = (server: Server) => {
       return () => {
         delete held[name];
         release();
+      };
+    },
+    fail: (name: string, offline = true) => {
+      failing[name] = new ApiError({
+        status: offline ? 0 : 500,
+        code: offline ? 'network' : 'failed',
+        message: offline ? 'Offline.' : 'The server broke.',
+      });
+      return () => {
+        delete failing[name];
       };
     },
     at: (next: typeof location) => {
@@ -304,21 +324,56 @@ export const shownData = <D = Record<string, any>>(
   app: Runtime,
   name: string,
 ) => {
-  const result = (
+  const read = (
     find(app, name)?.data as
-      | { readonly loader?: { readonly value: QueryResult<D, unknown> } }
+      | { readonly page?: { readonly value: Read<D> } }
       | undefined
-  )?.loader?.value;
-  return result?._tag === 'Success' ? result.value : undefined;
+  )?.page?.value;
+  return read ? readyOf(read) : undefined;
 };
+
+export function drawnData<D = Record<string, any>>(
+  app: Runtime,
+  name: string,
+): D | undefined;
+export function drawnData<D = Record<string, any>>(
+  app: Runtime,
+  name: string,
+  whole: true,
+): Shown<D> | undefined;
+export function drawnData(app: Runtime, name: string, whole = false) {
+  const read = (
+    find(app, name)?.data as
+      | { readonly page?: { readonly value: Read<{ accounts: any }> } }
+      | undefined
+  )?.page?.value;
+  const root = find(app, 'App')?.model as
+    | { readonly known: string | null }
+    | undefined;
+  const known = root?.known ?? null;
+  const shown = read ? shownOf(read, known) : undefined;
+  if (whole) return shown;
+  return shown?._tag === 'Success' ? shown.value : undefined;
+}
 
 export const sendTo = (
   app: Runtime,
   name: string,
   message: { readonly _tag: string; readonly [field: string]: unknown },
-) => app.at(find(app, name)!.address)?.send(message);
+) => app.at(find(app, name)!.path)?.send(message);
 
-export const sendRouter = (
-  app: Runtime,
-  message: { readonly _tag: string; readonly [field: string]: unknown },
-) => app.root.send(message);
+const router = (app: Runtime) =>
+  find(app, 'Router')!.model as {
+    readonly entries: ReadonlyArray<{ readonly route: unknown }>;
+    readonly at: number;
+  };
+
+export const push = (app: Runtime, route: Parameters<typeof routes.path>[0]) =>
+  app.root.send({ _tag: 'Pushed', url: routes.path(route), replace: false });
+
+export const back = (app: Runtime) => app.root.send({ _tag: 'Went', by: -1 });
+
+export const routeShown = (app: Runtime) => {
+  const { entries, at } = router(app);
+  return entries[at]?.route;
+};

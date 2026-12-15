@@ -1,5 +1,4 @@
 import { Effect, Schema } from 'effect';
-import type { Address } from '@kestack/kabuki';
 import type { From } from '@kestack/kabuki/types';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
 import {
@@ -10,6 +9,7 @@ import {
 import type { SendAsked } from '../../../server/rpc/session/contract/index.ts';
 import { blueprintAt, messagesOf } from './encode.ts';
 import { instancesOf } from './played.ts';
+import { recorderOf } from './recorder/index.ts';
 import { runtimeOf } from './running.ts';
 
 const FROM_DEVTOOLS: From = { kind: 'outside', name: 'devtools' };
@@ -23,16 +23,17 @@ const tagOf = (message: unknown): string | undefined => {
 export const sendTo = (app: AppRuntime, { to, message }: SendAsked) =>
   Effect.gen(function* () {
     const runtime = yield* runtimeOf(app);
+    const recorder = recorderOf(app);
     if (app.seeking)
-      return yield* new Previewing({ step: app.seeking.entry ?? 'start' });
+      return yield* new Previewing({ step: recorder.seeking ?? 'start' });
     const instances = instancesOf(runtime.snapshot);
-    const found = instances.find((one) => one.address === to);
-    const live = found && runtime.at(found.address as Address);
+    const found = instances.find((one) => one.path === to);
+    const live = found && runtime.at(found.path);
     if (!found || !live)
       return yield* new InstanceNotFound({
         instance: to,
-        at: app.history.head ?? 'start',
-        available: instances.map((one) => one.address),
+        at: recorder.head ?? 'start',
+        available: instances.map((one) => one.path),
       });
     const tag = tagOf(message) ?? '';
     const schemas = messagesOf(blueprintAt(runtime.actor.blueprint, to));

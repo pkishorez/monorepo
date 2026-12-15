@@ -1,6 +1,6 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
-import { Router, useRouter } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/routing';
 import {
   Header,
   HeaderActions,
@@ -18,17 +18,18 @@ import {
   SidebarTrigger,
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { ShellUpdate } from '@kestack/web-platform/shell';
 import { PanelLeftIcon } from 'lucide-react';
 import shell from '../../../../shell.config.ts';
-import { router, type Place } from '../../../pages/index.ts';
+import { routes, type Place } from '../../../pages/index.ts';
 import { ICONS } from './icons.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
 
 interface Item {
   readonly place: Place;
   readonly label: string;
-  readonly to: ComponentProps<typeof Router.Link>['to'];
+  readonly to: typeof routes.schema.Type;
   readonly hint?: string;
 }
 
@@ -46,12 +47,12 @@ export const GROUPS: ReadonlyArray<Group> = [
       {
         place: 'Overview',
         label: 'Overview',
-        to: router.Overview(),
+        to: routes.Overview(),
       },
       {
         place: 'SelfTest',
         label: 'Self-test',
-        to: router.SelfTest(),
+        to: routes.SelfTest(),
       },
     ],
   },
@@ -62,14 +63,14 @@ export const GROUPS: ReadonlyArray<Group> = [
       {
         place: 'Downloads',
         label: 'Downloads',
-        to: router.Downloads(),
+        to: routes.Downloads(),
       },
       {
         place: 'LiveStatus',
         label: 'Live Status',
-        to: router.LiveStatus(),
+        to: routes.LiveStatus(),
       },
-      { place: 'Sync', label: 'Sync', to: router.Sync() },
+      { place: 'Sync', label: 'Sync', to: routes.Sync() },
     ],
   },
   {
@@ -79,19 +80,19 @@ export const GROUPS: ReadonlyArray<Group> = [
       {
         place: 'Haptics',
         label: 'Haptics',
-        to: router.Haptics(),
+        to: routes.Haptics(),
       },
       {
         place: 'Location',
         label: 'Location',
-        to: router.Location(),
+        to: routes.Location(),
       },
       {
         place: 'Notifications',
         label: 'Notifications',
-        to: router.Notifications(),
+        to: routes.Notifications(),
       },
-      { place: 'Share', label: 'Share', to: router.Share() },
+      { place: 'Share', label: 'Share', to: routes.Share() },
     ],
   },
   {
@@ -102,19 +103,19 @@ export const GROUPS: ReadonlyArray<Group> = [
         place: 'DeskIsland',
         label: 'Desk Island',
         hint: 'Desktop',
-        to: router.DeskIsland(),
+        to: routes.DeskIsland(),
       },
       {
         place: 'LiveActivity',
         label: 'Live Activity',
         hint: 'iOS',
-        to: router.LiveActivity(),
+        to: routes.LiveActivity(),
       },
       {
         place: 'LiveUpdate',
         label: 'Live Update',
         hint: 'Android',
-        to: router.LiveUpdate(),
+        to: routes.LiveUpdate(),
       },
     ],
   },
@@ -125,7 +126,7 @@ export const GROUPS: ReadonlyArray<Group> = [
       {
         place: 'Auth',
         label: 'Sign-in',
-        to: router.Auth(),
+        to: routes.Auth(),
       },
     ],
   },
@@ -138,7 +139,64 @@ export function Shell({
   readonly account: ReactNode;
   readonly children: ReactNode;
 }) {
-  const { route } = useRouter<typeof router.route.Type>();
+  const { route } = Router.useRouter<typeof routes>();
+  return (
+    <Frame
+      current={route?._tag ?? null}
+      link={(item) => <Router.Link to={item.to} />}
+      account={account}
+    >
+      {children}
+    </Frame>
+  );
+}
+
+export function Loading() {
+  return (
+    <Frame
+      current={null}
+      link={(item) => <a href={routes.path(item.to)} />}
+      account={<div className="size-11" />}
+    >
+      <Page
+        header={
+          <Bar
+            title={
+              <div className="flex-1 pl-3 md:pl-1">
+                <Skeleton className="h-5 w-32" />
+              </div>
+            }
+            actions={<div className="size-control" />}
+          />
+        }
+      >
+        <div aria-busy="true" className="space-y-8 pt-2 pb-4 sm:pt-4">
+          <Skeleton className="h-5 w-full max-w-md" />
+          <div className="space-y-3">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+          <div className="space-y-3">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-40 w-full" />
+          </div>
+        </div>
+      </Page>
+    </Frame>
+  );
+}
+
+function Frame({
+  current,
+  link,
+  account,
+  children,
+}: {
+  readonly current: Place | null;
+  readonly link: (item: Item) => ReactElement;
+  readonly account: ReactNode;
+  readonly children: ReactNode;
+}) {
   return (
     <GestureProvider>
       <GestureZone className="h-dvh">
@@ -164,8 +222,8 @@ export function Shell({
                       {group.items.map((item) => (
                         <SidebarLink
                           key={item.place}
-                          current={route._tag === item.place}
-                          render={<Router.Link to={item.to} />}
+                          current={current === item.place}
+                          render={link(item)}
                           className="gap-2.5"
                         >
                           <ItemIcon place={item.place} />
@@ -190,6 +248,28 @@ export function Shell({
         </Sidebar>
       </GestureZone>
     </GestureProvider>
+  );
+}
+
+function Bar({
+  title,
+  actions,
+}: {
+  readonly title: ReactNode;
+  readonly actions: ReactNode;
+}) {
+  return (
+    <Header className="[&>div]:h-14 [&>div]:px-2 md:[&>div]:px-4">
+      <SidebarTrigger
+        aria-label="Open menu"
+        className="md:hidden"
+        render={<Button variant="ghost" size="icon" />}
+      >
+        <PanelLeftIcon aria-hidden />
+      </SidebarTrigger>
+      {title}
+      <HeaderActions>{actions}</HeaderActions>
+    </Header>
   );
 }
 
@@ -240,19 +320,10 @@ export function Screen({
     <Page
       scroll={!fill}
       header={
-        <Header className="[&>div]:h-14 [&>div]:px-2 md:[&>div]:px-4">
-          <SidebarTrigger
-            aria-label="Open menu"
-            className="md:hidden"
-            render={<Button variant="ghost" size="icon" />}
-          >
-            <PanelLeftIcon aria-hidden />
-          </SidebarTrigger>
-          <HeaderTitle className="md:pl-1">{title}</HeaderTitle>
-          <HeaderActions>
-            <ThemeToggle />
-          </HeaderActions>
-        </Header>
+        <Bar
+          title={<HeaderTitle className="md:pl-1">{title}</HeaderTitle>}
+          actions={<ThemeToggle />}
+        />
       }
     >
       <ShellUpdate shell={shell} />

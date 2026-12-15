@@ -1,0 +1,96 @@
+{
+  "name": "@kestack/replica-toolkit",
+  "version": "0.0.6",
+  "private": false,
+  "description": "A copy of backend data in the browser for Kabuki apps: collections and singles on TanStack DB, kept in OPFS, IndexedDB or memory, read as Kabuki data and changed by optimistic mutations",
+  "keywords": [
+    "effect",
+    "kabuki",
+    "tanstack",
+    "local-first",
+    "replica"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "foundation/toolkits/replica-toolkit"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "README.md",
+    "LICENSE",
+    "dist/"
+  ],
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./opfs": {
+      "@kestack/source": "./src/storage/opfs.ts",
+      "types": "./dist/storage/opfs.d.ts",
+      "default": "./dist/storage/opfs.js"
+    },
+    "./idb": {
+      "@kestack/source": "./src/storage/idb.ts",
+      "types": "./dist/storage/idb.d.ts",
+      "default": "./dist/storage/idb.js"
+    },
+    "./memory": {
+      "@kestack/source": "./src/storage/memory.ts",
+      "types": "./dist/storage/memory.d.ts",
+      "default": "./dist/storage/memory.js"
+    },
+    "./std-toolkit": {
+      "@kestack/source": "./src/std-toolkit/index.ts",
+      "types": "./dist/std-toolkit/index.d.ts",
+      "default": "./dist/std-toolkit/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && pnpm lint:tsc && pnpm lint:monoverse",
+    "lint:monoverse": "node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@sqlite.org/sqlite-wasm": "catalog:",
+    "@tanstack/db": "catalog:",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "fake-indexeddb": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
+    "@tanstack/db": "^1.0.0-rc.1.6",
+    "effect": "^4.1.5"
+  },
+  "peerDependenciesMeta": {
+    "@kestack/std-toolkit": {
+      "optional": true
+    },
+    "@sqlite.org/sqlite-wasm": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

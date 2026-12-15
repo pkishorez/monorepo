@@ -1,7 +1,8 @@
 import { Effect } from 'effect';
 import type { Scope } from 'effect';
 import { TestClock } from 'effect/testing';
-import { Address, History, Runtime, Snapshot } from '@kestack/kabuki';
+import { Path, Runtime, Snapshot } from '@kestack/kabuki';
+import type { Entry } from '@kestack/kabuki/types';
 import type { Runtime as Running } from '@kestack/kabuki';
 import { describe, expect, it } from 'vitest';
 import { AppLive, DURATION } from './index.ts';
@@ -11,31 +12,30 @@ const timed = <A>(effect: Effect.Effect<A, never, Scope.Scope>) =>
     Effect.scoped(effect).pipe(Effect.provide(TestClock.layer())),
   );
 
-const to = (text: string) => Address.check(AppLive, text)!;
+const to = (text: string) => Path.check(AppLive, text)!;
 
-const at = (app: Running, address: string) =>
-  Snapshot.at(app.snapshot, to(address));
+const at = (app: Running, path: string) => Snapshot.at(app.snapshot, to(path));
 
-const workers = (app: Running, address: string) =>
-  (app.at(to(address))?.workers ?? []).map((worker) => worker.name);
+const workers = (app: Running, path: string) =>
+  (app.at(to(path))?.workers ?? []).map((worker) => worker.name);
 
-const send = (app: Running, address: string, message: { _tag: string }) =>
-  app.at(to(address))?.send(message);
+const send = (app: Running, path: string, message: { _tag: string }) =>
+  app.at(to(path))?.send(message);
 
-const kept = new WeakMap<Running, { history: History }>();
+const logs = new WeakMap<Running, Array<Entry>>();
 
 const opened = Effect.gen(function* () {
   const app = yield* Runtime.scoped(AppLive, { running: false });
-  const beside = { history: History.init(app.snapshot) };
-  kept.set(app, beside);
+  const log: Array<Entry> = [];
+  logs.set(app, log);
   app.subscribe((entries) => {
-    beside.history = History.add(beside.history, entries);
+    log.push(...entries);
   });
   void app.start();
   return app;
 });
 
-const played = (app: Running) => History.entries(kept.get(app)!.history);
+const played = (app: Running) => logs.get(app)!;
 
 const tags = (app: Running) =>
   played(app).map((entry) =>
@@ -103,8 +103,8 @@ describe('Opening an app', () => {
           instance: 'App',
           name: 'sign in',
         });
-        expect(at(app, 'App/Inside:home#1')?.props).toEqual({ name: 'Ada' });
-        expect(workers(app, 'App/Inside:home#1')).toEqual(['heartbeat']);
+        expect(at(app, 'App/Inside:home')?.props).toEqual({ name: 'Ada' });
+        expect(workers(app, 'App/Inside:home')).toEqual(['heartbeat']);
       }),
     ));
 
@@ -112,15 +112,12 @@ describe('Opening an app', () => {
     timed(
       Effect.gen(function* () {
         const app = yield* signedIn;
-        send(app, 'App/Inside:home#1', { _tag: 'ToggleSync' });
-        expect(workers(app, 'App/Inside:home#1')).toEqual([
-          'heartbeat',
-          'sync',
-        ]);
+        send(app, 'App/Inside:home', { _tag: 'ToggleSync' });
+        expect(workers(app, 'App/Inside:home')).toEqual(['heartbeat', 'sync']);
         yield* TestClock.adjust('4 seconds');
-        send(app, 'App/Inside:home#1', { _tag: 'ToggleSync' });
-        expect(workers(app, 'App/Inside:home#1')).toEqual(['heartbeat']);
-        expect(at(app, 'App/Inside:home#1')?.model).toMatchObject({
+        send(app, 'App/Inside:home', { _tag: 'ToggleSync' });
+        expect(workers(app, 'App/Inside:home')).toEqual(['heartbeat']);
+        expect(at(app, 'App/Inside:home')?.model).toMatchObject({
           synced: 2,
         });
       }),
@@ -130,11 +127,11 @@ describe('Opening an app', () => {
     timed(
       Effect.gen(function* () {
         const app = yield* signedIn;
-        const downloads = 'App/Inside:downloads#1';
+        const downloads = 'App/Inside:downloads';
         send(app, downloads, { _tag: 'Add' });
         send(app, downloads, { _tag: 'Add' });
-        const first = `${downloads}/files[1]#1`;
-        const second = `${downloads}/files[2]#1`;
+        const first = `${downloads}/files[1]`;
+        const second = `${downloads}/files[2]`;
         expect(workers(app, first)).toEqual(['download']);
 
         yield* TestClock.adjust('2 seconds');
@@ -159,11 +156,11 @@ describe('Opening an app', () => {
     timed(
       Effect.gen(function* () {
         const app = yield* signedIn;
-        const downloads = 'App/Inside:downloads#1';
+        const downloads = 'App/Inside:downloads';
         send(app, downloads, { _tag: 'Add' });
         send(app, downloads, { _tag: 'Add' });
-        const first = `${downloads}/files[1]#1`;
-        const second = `${downloads}/files[2]#1`;
+        const first = `${downloads}/files[1]`;
+        const second = `${downloads}/files[2]`;
 
         send(app, downloads, { _tag: 'PauseAll' });
         expect(workers(app, first)).toEqual([]);
@@ -180,13 +177,13 @@ describe('Opening an app', () => {
     timed(
       Effect.gen(function* () {
         const app = yield* signedIn;
-        const downloads = 'App/Inside:downloads#1';
+        const downloads = 'App/Inside:downloads';
         send(app, downloads, { _tag: 'Add' });
         send(app, downloads, { _tag: 'Add' });
         send(app, downloads, { _tag: 'CancelAll' });
         expect(at(app, downloads)?.model).toMatchObject({ files: [] });
-        expect(at(app, `${downloads}/files[1]#1`)).toBeUndefined();
-        expect(at(app, `${downloads}/files[2]#1`)).toBeUndefined();
+        expect(at(app, `${downloads}/files[1]`)).toBeUndefined();
+        expect(at(app, `${downloads}/files[2]`)).toBeUndefined();
       }),
     ));
 
@@ -194,12 +191,12 @@ describe('Opening an app', () => {
     timed(
       Effect.gen(function* () {
         const app = yield* signedIn;
-        const downloads = 'App/Inside:downloads#1';
+        const downloads = 'App/Inside:downloads';
         send(app, downloads, { _tag: 'Add' });
-        send(app, `${downloads}/files[1]#1`, { _tag: 'Cancel' });
+        send(app, `${downloads}/files[1]`, { _tag: 'Cancel' });
         yield* Effect.yieldNow;
         expect(at(app, downloads)?.model).toMatchObject({ files: [] });
-        expect(at(app, `${downloads}/files[1]#1`)).toBeUndefined();
+        expect(at(app, `${downloads}/files[1]`)).toBeUndefined();
       }),
     ));
 
@@ -207,9 +204,9 @@ describe('Opening an app', () => {
     timed(
       Effect.gen(function* () {
         const app = yield* signedIn;
-        send(app, 'App/Inside:downloads#1', { _tag: 'Add' });
-        send(app, 'App/Inside:home#1', { _tag: 'SignOut' });
-        expect(at(app, 'App/Inside:home#1')?.model).toMatchObject({
+        send(app, 'App/Inside:downloads', { _tag: 'Add' });
+        send(app, 'App/Inside:home', { _tag: 'SignOut' });
+        expect(at(app, 'App/Inside:home')?.model).toMatchObject({
           signingOut: true,
         });
         yield* TestClock.adjust('2 seconds');
@@ -217,8 +214,8 @@ describe('Opening an app', () => {
           _tag: 'SignedOut',
           signingIn: false,
         });
-        expect(at(app, 'App/Inside:home#1')).toBeUndefined();
-        expect(workers(app, 'App/Inside:downloads#1/files[1]#1')).toEqual([]);
+        expect(at(app, 'App/Inside:home')).toBeUndefined();
+        expect(workers(app, 'App/Inside:downloads/files[1]')).toEqual([]);
       }),
     ));
 });

@@ -70,6 +70,28 @@ const NONE: Readonly<Record<string, DataEntry<unknown, unknown>>> =
 
 const helds = new WeakMap<ActorDefinition, WeakMap<Instance, AnyHeld>>();
 
+export const heldFrom = (
+  definition: ActorDefinition,
+  own: Own,
+  kept: Readonly<Record<string, Kept | undefined>> | undefined,
+): AnyHeld => {
+  const entries = Object.entries(definition.data);
+  return {
+    model: own.model,
+    state: own.state,
+    props: own.props,
+    data:
+      entries.length === 0
+        ? NONE
+        : Object.fromEntries(
+            entries.map(([name, entry]) => [
+              name,
+              entryFor(entry, kept?.[name], keyFor(entry, own, name)),
+            ]),
+          ),
+  };
+};
+
 export const heldOf = (
   definition: ActorDefinition,
   instance: Instance,
@@ -79,20 +101,7 @@ export const heldOf = (
   const found = known.get(instance);
   if (found) return found;
   const { model, state, props } = instance;
-  const own: Own = { model, state, props };
-  const entries = Object.entries(definition.data);
-  const held: AnyHeld = {
-    ...own,
-    data:
-      entries.length === 0
-        ? NONE
-        : Object.fromEntries(
-            entries.map(([name, entry]) => [
-              name,
-              entryFor(entry, instance.data?.[name], keyFor(entry, own, name)),
-            ]),
-          ),
-  };
+  const held = heldFrom(definition, { model, state, props }, instance.data);
   known.set(instance, held);
   return held;
 };

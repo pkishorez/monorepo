@@ -1,0 +1,268 @@
+import { SketchApp } from './components/sketch-app.tsx';
+import { program } from './run/sketch.ts';
+import { ForkPicture, TravelPicture } from './components/timeline-pictures.tsx';
+
+Every running app on this site has a Devtools button in its bar. Open it,
+and there's a timeline: drag it back, and the app goes back with it. This
+page is about how that works. The short answer: your app is plain data, and
+only Messages change it.
+
+<Picture caption="Each Painted Message adds a dot. The ring goes back to Step 2, and the sketch is drawn as it was there.">
+  <TravelPicture />
+</Picture>
+
+## The app is a Snapshot
+
+Everything an Actor holds is data: its Model, its State, its Props. Put
+every Instance together and you have the whole app as one plain value. That
+value is a **Snapshot**.
+
+```ts
+const snapshot = Snapshot.init(SketchLive);
+
+snapshot.root; // the root Instance, with every Instance under it
+snapshot.at; // the app's Time, in milliseconds: 0 right after init
+```
+
+`Snapshot.init` is the app right after `init`. It needs only your
+Definition, and the root's Input if it takes one. Nothing runs.
+
+`root` is the root Instance, with every Instance under it in its
+`children`. Each Instance has its `path`, `state`, `model` and `props`.
+It also has `_tag`, its State's tag, so one check tells you which State it
+is in.
+
+## A Path names an Instance
+
+Every Instance has a **Path**, from the root down:
+
+```ts
+'App/Inside:downloads/files[3]';
+```
+
+Read it left to right. The root is `App`. Under it is its `downloads`
+Child, written in the `Inside` State. Under that is the `files` Child with
+the key `3`.
+
+`Snapshot.at(snapshot, path)` picks one Instance out of a Snapshot.
+
+A Path is fixed when an Instance is made. A Child made again, say when its
+State holds again, has the same Path as the one before it. The old
+Instance is stopped, so a Message sent to it is dropped, never handed to
+the one that took its place.
+
+## The Runtime runs it
+
+A Snapshot does nothing on its own. A **Runtime** is the app running. Each
+of its Instances holds its own data, plays the Messages sent to it, and
+runs the work its data asks for: its Workers, its Commands and what it
+Provides.
+
+```ts
+const runtime = Runtime.make(SketchLive, {
+  snapshot, // the Snapshot to start from: right after init, unless you say
+  input, // the root's Input, for init: read only when there's no snapshot
+  layer, // what the tree Requires
+});
+```
+
+Each one can be left out, except a `layer` when the tree Requires
+something. The Runtime is **running** from the moment it's made, and
+`runtime.running` says whether it runs.
+
+You've used the rest on every page so far. `runtime.root` is the root
+Instance, live: it always reads the data as it is now, and it can `send`.
+`runtime.at(path)` is the live Instance at a Path, or `undefined` when it
+isn't in the tree now.
+
+```ts
+runtime.root.send({ _tag: 'Painted', cell: 0 }); // 'handled'
+runtime.at(path)?.send({ _tag: 'Painted', cell: 1 });
+```
+
+A Message touches only its own Instance: its Update runs, its Children are
+brought in line, and its View draws again. Nothing else in the tree is
+visited.
+
+`runtime.snapshot` reads the whole app as a Snapshot, only when you ask
+for one. Two Snapshots taken around a Message share every Instance it
+didn't change.
+
+`stop()` stops all the work, and Time stands still. A stopped Runtime
+takes no Messages: `send` says `'refused'`, and nothing changes. `start()`
+runs again from where it stopped: the Workers start from the data, and no
+past Command runs again.
+
+You can also hand a Runtime a Snapshot, and it becomes that one:
+
+```ts
+await runtime.restore(snapshot);
+```
+
+All work stops, every Instance takes the Snapshot's data, and the work
+starts again from it if the Runtime was running. No Command runs, Time
+carries on from the Snapshot's, and it's still the same Runtime: an
+Instance at the same Path is the same object.
+
+Let it go with `runtime.dispose()` when you're done. In Effect code,
+`Runtime.scoped` makes the same Runtime and lets it go when its Scope
+closes.
+
+## Every Message is an entry
+
+The Runtime holds what the app is now. It keeps no record of how it got
+there. If you want one, you keep it, from `subscribe`:
+
+```ts
+const runtime = Runtime.make(SketchLive, { running: false });
+const start = runtime.snapshot;
+const log: Array<Entry> = [];
+runtime.subscribe((entries) => {
+  log.push(...entries);
+});
+void runtime.start();
+```
+
+`subscribe` calls you with the entries the Runtime played since the last
+call, oldest first. An **entry** is one Message as it was played: the
+`message`, the Path of the Instance it went `to`, who it was `from`, and
+its Time, `at`. A value a read set is an entry too, with `data` in place
+of `message`.
+
+Why make the Runtime stopped? Work can send a Message as it starts. With
+`running: false` you keep the start and subscribe first, then start, so
+you miss no entry.
+
+## Going back is playing again
+
+Updates are pure. The same Model and the same Message always give the
+same answer. So the Snapshot you started from, and the entries after it,
+are enough to rebuild any moment. That's a **Replay**.
+
+```ts
+Snapshot.replay(SketchLive, start, log); // the app as it is now
+Snapshot.replay(SketchLive, start, log.slice(0, 2)); // right after the second entry
+```
+
+The app right after an entry is a **Step**. What you get back is a plain
+Snapshot, and only a look: the Runtime stays where it is, and nothing
+changes.
+
+A Replay runs your Instances in `mode: 'snapshot'`: the same code that
+plays a Message live, with no Layer, and no Worker or Command. So no
+request is sent twice and no timer fires twice. That's why Workers live
+outside Updates.
+
+The entries are plain lists, so you filter them like any other. Here is
+the story of one Instance:
+
+```ts
+log.filter((entry) => entry.to === path);
+```
+
+## Carrying on from the past
+
+You can also go back and carry on from there. That's a **Fork**: restore
+the Runtime to a past Snapshot, and drop the entries after it, since they
+no longer happened.
+
+```ts
+await runtime.restore(Snapshot.replay(SketchLive, start, log.slice(0, 2)));
+log.splice(2);
+```
+
+A Fork runs no Command again. A Command belongs to the Message that asked
+for it, and that Message has already happened. So work that must go on
+while a State lasts, like a timer or a socket, is a Worker: it starts
+again from the data at the Fork.
+
+<Picture caption="Back at Step 2, the app carries on. The Steps after it are gone, and new ones grow in their place.">
+  <ForkPicture />
+</Picture>
+
+## Time Travel is a DevTool
+
+Drawing the app at a past Step is **Time Travel**. Your app doesn't do it
+for itself: the Devtools do, with a **Recorder**, from
+`@kestack/devtools-kabuki/devtools`.
+
+```ts
+const recorder = recorderOf(SketchApp.useRuntime());
+
+recorder.entries; // every entry kept, each with an id
+recorder.seek(id); // draw the app right after that entry, read only
+recorder.toHead(); // draw the running app again
+recorder.fork(id); // carry on from there
+recorder.keep(100); // keep the last 100 entries
+```
+
+It is everything above, kept for you. It subscribes to the app's Runtime,
+keeps the start and the entries, and replays them to Seek. To Fork, it
+restores the Runtime and drops the entries after. Its **Window** is how
+many entries it keeps: when there are more, the start moves forward to
+the Snapshot before the oldest one kept.
+
+The [App](/kabuki/app) only draws what it's told: its Runtime, or a past
+Snapshot with `seek(snapshot)`. The past is read only: you can look, but
+nothing can be sent from there.
+
+## Run it
+
+Keep a log beside the sketch's Runtime, and send it a few Messages.
+Replay it, then look at the Snapshot right after the first entry, and Fork
+to it.
+
+<Run program={program} caption="Three Messages are kept, and replaying them gives the app as it is now. The Snapshot after the first is the app before the rose. The same Runtime becomes it and carries on: the new Painted takes the place of the old Picked, and the log holds two entries.">
+
+```ts file=./run/sketch.ts
+
+```
+
+</Run>
+
+## Saving is easy, too
+
+It's all plain data, so it all saves as plain JSON.
+
+- `Snapshot.save(SketchLive, snapshot)` is the app as it is now.
+- The entries are already JSON: keep them as they are.
+
+`Snapshot.load` reads a Snapshot back with your code as it is now. A
+Snapshot that no longer fits that code throws, and says why. In a Replay,
+an entry that no longer fits is warned of and skipped.
+
+Run a loaded Snapshot with `Runtime.make(SketchLive, { snapshot })`. Or
+hand a saved Snapshot to the App, `<SketchApp saved={saved} />`, and it is
+drawn before it runs.
+
+## Try it
+
+The Devtools are open here from the start. Paint a few cells and pick
+another colour. Drag the timeline back, press Fork, and paint something
+different.
+
+<Live app={SketchApp} devtools caption="Paint, then drag the timeline back to see the sketch as it was. Fork there, and the new Messages take the place of the ones after it.">
+
+```ts file=./components/sketch.ts
+
+```
+
+```tsx file=./components/sketch-app.tsx
+
+```
+
+</Live>
+
+<Callout title="Remember">
+  Your app is a Snapshot. Keep the Messages that changed it, and you can rebuild
+  any moment.
+</Callout>
+
+kabuki has three things. The **Definition** is your code: what can exist.
+The **Runtime** is what exists now, running. The **Snapshot** is the same,
+as plain data, whenever you ask for it.
+
+Everything flows one way. A Message changes an Instance, its data says
+what work runs, and what comes back is a Message. Next, the values an
+Actor reads from outside, with no Message at all:
+[Data](/kabuki/outside-data).

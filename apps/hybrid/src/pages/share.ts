@@ -1,8 +1,6 @@
 import { Effect, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
 import { Share, type ShareSupport } from '@kestack/plugin-share';
-import { about } from './shared/metadata/index.ts';
 import { SupportShown } from './shared/records/index.ts';
 
 export const Outcome = Schema.Literals(['Shared', 'Copied', 'Cancelled']);
@@ -35,14 +33,8 @@ const share = Command.make('share', {
     ),
 });
 
-export const SharePage = Page.define({
-  path: '/share',
+export const SharePage = Actor.define('Share', {
   requires: [Share],
-  metadata: about(
-    '/share',
-    'Share',
-    'Share what the person is looking at through the system’s share sheet, or copy it where there is none.',
-  ),
   model: {
     support: Schema.NullOr(SupportShown),
     text: Schema.String,

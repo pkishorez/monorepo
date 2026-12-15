@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { anchor } from '../src/pages/shared/content/contents.ts';
+import { anchor } from '../src/content/contents.ts';
 
 type Node = {
   type: string;

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
-  awayFromHead,
   boardOf,
   foldOf,
   jsonDiff,
@@ -85,7 +84,6 @@ const dataOf = (
       place: 'bottom',
       now: null,
       entries: [],
-      branch: null,
       shown: 7,
       stepped: {
         at: 7,
@@ -269,32 +267,29 @@ describe('nextOf', () => {
     outcome: 'handled',
     changed: true,
   });
-  const at = (branch: number | null): Data =>
+  const at = (shown: number): Data =>
     ({
       model: {
         ...dataOf(false).model,
         now: {
-          head: 2,
+          head: 3,
           previewing: null,
           running: true,
           failure: null,
           url: '',
           revision: 1,
         },
-        entries: [entry(1, null), entry(2, 1), entry(3, 1)],
-        shown: 1,
-        branch,
+        entries: [entry(1, null), entry(2, 1), entry(3, 2)],
+        shown,
       },
     }) as unknown as Data;
 
-  it('plays to the last Step of another Branch, and stops there', () => {
-    expect(nextOf(at(3))).toBe(3);
-    expect(awayFromHead(at(3))).toBe(true);
+  it('plays the next Step of the line', () => {
+    expect(nextOf(at(1))).toBe(2);
   });
 
-  it("goes back to the Head at the end of the Head's Branch", () => {
-    expect(nextOf(at(null))).toBeNull();
-    expect(awayFromHead(at(null))).toBe(false);
+  it('goes back to the Head at the end of the line', () => {
+    expect(nextOf(at(2))).toBeNull();
   });
 });
 

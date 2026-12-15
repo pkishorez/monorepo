@@ -29,7 +29,7 @@ import { document } from '@kestack/web-platform/app/document';
 
 export const Theme = createTheme({ defaultTheme: 'dark' });
 
-Start.app({ document: document({ theme: Theme }), … });
+Start.app({ routed: App, ...document({ theme: Theme }) });
 ```
 
 `document()` puts the theme's `Script` in the head. It reads the

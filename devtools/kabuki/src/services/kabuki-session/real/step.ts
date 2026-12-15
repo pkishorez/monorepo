@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import { Address, History, Snapshot } from '@kestack/kabuki';
+import { Path, Snapshot } from '@kestack/kabuki';
 import type { Blueprint } from '@kestack/kabuki';
 import type { AnyActor, Instance } from '@kestack/kabuki/types';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
@@ -20,6 +20,8 @@ import {
 import { askedOf, providesOf } from './levels.ts';
 import { childrenOf, playedOf } from './played.ts';
 import { replayed, resolve, runtimeOf } from './running.ts';
+import { recorderOf } from './recorder/index.ts';
+import type { Recorder } from './recorder/index.ts';
 import { workOf } from './work.ts';
 
 const withoutTag = (state: unknown): unknown => {
@@ -29,14 +31,14 @@ const withoutTag = (state: unknown): unknown => {
 };
 
 export const slotOf = (address: string): string | null =>
-  Address.parse(address as Address).path.at(-1)?.slot ?? null;
+  Path.parse(address as Path).path.at(-1)?.slot ?? null;
 
 const nodeOf = (
   actor: AnyActor,
   snapshot: Snapshot,
   instance: Instance,
 ): Node => {
-  const { address } = instance;
+  const { path: address } = instance;
   const print = blueprintAt(actor.blueprint, address);
   const tag = instance.state._tag;
   const key = keyOf(address);
@@ -53,7 +55,7 @@ const nodeOf = (
     workers: askedOf(
       print,
       tag,
-      Snapshot.workers(actor, snapshot, address as Address),
+      Snapshot.workers(actor, snapshot, instance.path),
     ),
     provides: providesOf(print, tag),
     children: childrenOf(instance).map((child) =>
@@ -65,27 +67,28 @@ const nodeOf = (
 const whole = (
   actor: AnyActor,
   root: Blueprint,
-  history: History,
+  recorder: Recorder,
   id: number | null,
 ) => {
-  const entry = id === null ? undefined : History.entry(history, id);
-  if (!entry) {
-    const snapshot = History.snapshot(actor, history, id);
+  const recorded = id === null ? undefined : recorder.entry(id);
+  if (!recorded) {
+    const snapshot = recorder.snapshotAt(null);
     return {
       tree: nodeOf(actor, snapshot, snapshot.root),
       message: null,
       changes: [],
     };
   }
+  const { entry } = recorded;
   const { after, outcome, changes, commands, emits } = playedOf(
     actor,
-    history,
-    entry,
+    recorder,
+    recorded,
   );
   return {
     tree: nodeOf(actor, after, after.root),
     message: {
-      id: entry.id,
+      id: recorded.id,
       to: entry.to,
       tag: tagOf(entry),
       message: encodedEntry(root, entry),
@@ -109,15 +112,15 @@ export const stepAt = (app: AppRuntime, { at }: StepAsked) =>
   Effect.gen(function* () {
     const runtime = yield* runtimeOf(app);
     const { actor } = runtime;
-    const { history } = app;
-    const { id, step } = yield* resolve(history, at);
-    const made = yield* replayed(history, step, () =>
-      whole(actor, actor.blueprint, history, id),
+    const recorder = recorderOf(app);
+    const { id, step } = yield* resolve(recorder, at);
+    const made = yield* replayed(recorder, step, () =>
+      whole(actor, actor.blueprint, recorder, id),
     );
     const stepped: Stepped = {
       at: step,
       ...made,
-      ...(id === history.head ? { work: workOf(runtime) } : {}),
+      ...(id === recorder.head ? { work: workOf(runtime) } : {}),
     };
     return stepped;
   });

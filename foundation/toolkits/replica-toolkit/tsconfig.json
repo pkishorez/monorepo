@@ -1,0 +1,11 @@
+{
+  "extends": ["@tsconfig/node22/tsconfig.json", "../../../tsconfig.base.json"],
+  "compilerOptions": {
+    "types": ["node"],
+    "target": "ESNext",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "rootDir": "."
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

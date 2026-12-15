@@ -164,7 +164,7 @@ const picker = (app: App) =>
 const send = (
   app: App,
   message: { readonly _tag: string; readonly [field: string]: unknown },
-) => app.at(picker(app).address)!.send(message as any);
+) => app.at(picker(app).path)!.send(message as any);
 const shown = (app: App) => shownOf(picker(app).model, 'k');
 const labels = (app: App) => shown(app).rows.map(({ label }) => label);
 const host = (app: App) => app.snapshot.root.model;

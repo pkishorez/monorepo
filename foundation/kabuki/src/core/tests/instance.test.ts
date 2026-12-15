@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import type { Runtime } from '../public.ts';
-import { Actor, Address, History, Snapshot } from '../public.ts';
+import { Actor, Path, Snapshot } from '../public.ts';
 import type { Types } from '../actor/index.ts';
 import type { Instance } from '../types.ts';
 import {
@@ -17,7 +17,9 @@ import {
   Counter,
   Board,
   heard,
-  historyOf,
+  applied,
+  replayed,
+  seek,
   scoped,
   send,
   tagOf,
@@ -32,52 +34,49 @@ describe('a tree of Actors', () => {
         expect(app.snapshot.root.state._tag).toBe('Anonymous');
         expect(Object.keys(app.snapshot.root.children)).toEqual(['login']);
 
-        send(app, 'Auth/Anonymous:login#1', {
+        send(app, 'Auth/Anonymous:login', {
           _tag: 'Typed',
           name: 'ada',
         });
-        send(app, 'Auth/Anonymous:login#1', { _tag: 'Submitted' });
+        send(app, 'Auth/Anonymous:login', { _tag: 'Submitted' });
         yield* settle;
         expect(app.snapshot.root.state).toEqual({
           _tag: 'Authenticated',
           user: 'ada',
         });
 
-        send(app, 'Auth/Authenticated:todos#1', {
+        send(app, 'Auth/Authenticated:todos', {
           _tag: 'Added',
           text: 'write tests',
         });
-        expect(at(app, 'Auth/Authenticated:todos#1').model).toEqual({
+        expect(at(app, 'Auth/Authenticated:todos').model).toEqual({
           items: ['write tests'],
         });
 
-        send(app, 'Auth/Authenticated:todos#1', { _tag: 'Quit' });
+        send(app, 'Auth/Authenticated:todos', { _tag: 'Quit' });
         yield* settle;
         expect(app.snapshot.root.state._tag).toBe('Anonymous');
         expect(
-          send(app, 'Auth/Authenticated:todos#1', {
+          send(app, 'Auth/Authenticated:todos', {
             _tag: 'Added',
             text: 'too late',
           }),
         ).toBe('refused');
 
-        const tagAt = (entry: number | null, address: string) =>
-          Snapshot.at(
-            History.snapshot(Auth, historyOf(app), entry),
-            address as never,
-          )?.state._tag ?? '';
+        const tagAt = (entry: number | null, path: string) =>
+          Snapshot.at(seek(app, entry), path as never)?.state._tag ?? '';
         expect(
           line(app).map(
-            (e) =>
-              `${e.to} ${tagOf(e)} ${outcome(app, e.id)} ${tagAt(e.parent, e.to)}→${tagAt(e.id, e.to)}`,
+            (e, n) =>
+              `${e.to} ${tagOf(e)} ${outcome(app, n)} ${tagAt(n === 0 ? null : n - 1, e.to)}→${tagAt(n, e.to)}`,
           ),
         ).toEqual([
           'Auth CheckedSession handled Checking→Anonymous',
-          'Auth/Anonymous:login#1 Typed handled Single→Single',
-          'Auth/Anonymous:login#1 Submitted handled Single→Single',
+          'Auth/Anonymous:login Typed handled Single→Single',
+          'Auth/Anonymous:login Submitted handled Single→Single',
           'Auth LoggedIn handled Anonymous→Authenticated',
-          'Auth/Authenticated:todos#1 Added handled Single→Single',
-          'Auth/Authenticated:todos#1 Quit handled Single→Single',
+          'Auth/Authenticated:todos Added handled Single→Single',
+          'Auth/Authenticated:todos Quit handled Single→Single',
           'Auth LoggedOut handled Authenticated→Anonymous',
         ]);
         expect(
@@ -90,18 +89,15 @@ describe('a tree of Actors', () => {
           'worker Auth check',
           'outside',
           'outside',
-          'command Auth/Anonymous:login#1 signIn',
+          'command Auth/Anonymous:login signIn',
           'outside',
           'outside',
-          'command Auth/Authenticated:todos#1 logOut',
+          'command Auth/Authenticated:todos logOut',
         ]);
-        const again = History.load(Auth, History.save(Auth, historyOf(app)));
-        expect(History.snapshot(Auth, again)).toEqual(app.snapshot);
-        expect(History.snapshot(Auth, again, null).root.state._tag).toBe(
-          'Checking',
-        );
+        expect(replayed(app)).toEqual(app.snapshot);
+        expect(seek(app, null).root.state._tag).toBe('Checking');
         expect(Object.values(app.snapshot.root.children)).toMatchObject([
-          { address: 'Auth/Anonymous:login#2' },
+          { path: 'Auth/Anonymous:login' },
         ]);
       }),
     ));
@@ -121,7 +117,7 @@ describe('a tree of Actors', () => {
         const app = yield* started;
         yield* settle;
         send(app, 'Auth', { _tag: 'LoggedOut' });
-        expect(outcome(app, line(app).at(-1)!.id)).toBe('ignored');
+        expect(outcome(app, line(app).length - 1)).toBe('ignored');
       }),
     ));
 
@@ -138,8 +134,8 @@ describe('a tree of Actors', () => {
         expect(send(app, 'Auth', { _tag: 'Nope' })).toBe('refused');
         expect(app.snapshot).toBe(before);
         const played = (message: { readonly _tag: string }) =>
-          Snapshot.next(Auth, before, {
-            to: before.root.address,
+          applied(Auth, before, {
+            to: before.root.path,
             message,
             from: { kind: 'outside' },
             at: 0,
@@ -187,10 +183,10 @@ describe('a tree of Actors', () => {
     });
     const first = Snapshot.init(Sheet);
     const sent = (message: Types<typeof Sheet>['message']) =>
-      Snapshot.next(Sheet, first, {
-        to: first.root.address,
+      applied(Sheet, first, {
+        to: first.root.path,
         message,
-        from: { kind: 'view', instance: first.root.address },
+        from: { kind: 'view', instance: first.root.path },
         at: 0,
       });
 
@@ -231,7 +227,7 @@ describe('a tree of Actors', () => {
       Effect.gen(function* () {
         const app = yield* scoped(Board);
         const before = app.snapshot.root;
-        send(app, 'Board/left#1', { _tag: 'Bumped' });
+        send(app, 'Board/left', { _tag: 'Bumped' });
         const after = app.snapshot.root;
         expect(after).not.toBe(before);
         expect(after.children['right']).toBe(before.children['right']);
@@ -292,16 +288,16 @@ describe('keyed Children', () => {
         const app = yield* scoped(List);
         send(app, 'List', { _tag: 'Added', text: '' });
         send(app, 'List', { _tag: 'Added', text: '' });
-        expect(rows(app).map((row) => [row.address, row.model])).toEqual([
-          ['List/rows[0]#1', { text: '#0', done: false }],
-          ['List/rows[1]#1', { text: '#1', done: false }],
+        expect(rows(app).map((row) => [row.path, row.model])).toEqual([
+          ['List/rows[0]', { text: '#0', done: false }],
+          ['List/rows[1]', { text: '#1', done: false }],
         ]);
 
-        send(app, 'List/rows[1]#1', { _tag: 'Toggled' });
+        send(app, 'List/rows[1]', { _tag: 'Toggled' });
         const toggled = rows(app)[1];
         send(app, 'List', { _tag: 'Reversed' });
         expect(
-          rows(app).map((row) => Address.parse(row.address).path[0]!.key),
+          rows(app).map((row) => Path.parse(row.path).path[0]!.key),
         ).toEqual(['1', '0']);
         expect(rows(app)[0]).toBe(toggled);
       }),
@@ -312,14 +308,14 @@ describe('keyed Children', () => {
       Effect.gen(function* () {
         const app = yield* scoped(List);
         send(app, 'List', { _tag: 'Added', text: '' });
-        send(app, 'List/rows[0]#1', { _tag: 'Toggled' });
+        const row = app.root.children.rows[0]!;
+        send(app, 'List/rows[0]', { _tag: 'Toggled' });
         send(app, 'List', { _tag: 'Removed', id: '0' });
         expect(rows(app)).toEqual([]);
-        const before = historyOf(app);
-        expect(send(app, 'List/rows[0]#1', { _tag: 'Toggled' })).toBe(
-          'refused',
-        );
-        expect(historyOf(app)).toBe(before);
+        const before = line(app).length;
+        expect(send(app, 'List/rows[0]', { _tag: 'Toggled' })).toBe('refused');
+        expect(row.send({ _tag: 'Toggled' })).toBe('refused');
+        expect(line(app)).toHaveLength(before);
       }),
     ));
 
@@ -369,8 +365,9 @@ describe('a Child written with `while`', () => {
           'counter',
           'light',
         ]);
-        send(app, 'Room/counter#1', { _tag: 'Bumped' });
-        expect(at(app, 'Room/counter#1').model).toEqual({ count: 1 });
+        send(app, 'Room/counter', { _tag: 'Bumped' });
+        expect(at(app, 'Room/counter').model).toEqual({ count: 1 });
+        const first = app.at(to(app, 'Room/counter'))!;
 
         send(app, 'Room', { _tag: 'Switched' });
         yield* settle;
@@ -378,26 +375,29 @@ describe('a Child written with `while`', () => {
         expect(heard).toEqual(['glow stopped']);
 
         send(app, 'Room', { _tag: 'Switched' });
-        expect(at(app, 'Room/counter#2').model).toEqual({ count: 0 });
-        const before = historyOf(app);
-        expect(send(app, 'Room/counter#1', { _tag: 'Bumped' })).toBe('refused');
-        expect(historyOf(app)).toBe(before);
+        expect(at(app, 'Room/counter').model).toEqual({ count: 0 });
+        expect(app.at(to(app, 'Room/counter'))).not.toBe(first);
+        const before = line(app).length;
+        expect(first.stopped).toBe(true);
+        expect(first.send({ _tag: 'Bumped' })).toBe('refused');
+        expect(line(app)).toHaveLength(before);
+        expect(at(app, 'Room/counter').model).toEqual({ count: 0 });
       }),
     ));
 
-  it('is followed, saved and loaded whether it is there or not', () =>
+  it('is restored, saved and loaded whether it is there or not', () =>
     run(
       Effect.gen(function* () {
         const live = yield* scoped(Room);
         const other = yield* scoped(Room);
         const carried = Effect.gen(function* () {
-          yield* Effect.promise(() => other.follow(live.snapshot));
+          yield* Effect.promise(() => other.restore(live.snapshot));
           expect(other.snapshot).toBe(live.snapshot);
           expect(
             Snapshot.load(Room, Snapshot.save(Room, live.snapshot)),
           ).toEqual(live.snapshot);
         });
-        const light = to(live, 'Room/light#1');
+        const light = to(live, 'Room/light');
 
         yield* carried;
         expect(other.at(light)).toBeUndefined();
@@ -410,12 +410,7 @@ describe('a Child written with `while`', () => {
         yield* carried;
         expect(other.at(light)).toBeUndefined();
 
-        const loaded = yield* scoped(Room, {
-          snapshot: History.snapshot(
-            Room,
-            History.load(Room, History.save(Room, historyOf(live))),
-          ),
-        });
+        const loaded = yield* scoped(Room, { snapshot: replayed(live) });
         expect(loaded.snapshot).toEqual(live.snapshot);
       }),
     ));
@@ -455,23 +450,25 @@ describe('a single Child written with a `key`', () => {
         expect(app.snapshot.root.children).toEqual({});
 
         send(app, 'Tab', { _tag: 'Opened', name: 'a' });
-        send(app, 'Tab/page[a]#1', { _tag: 'Bumped' });
-        expect(at(app, 'Tab/page[a]#1').model).toEqual({ count: 1 });
+        send(app, 'Tab/page[a]', { _tag: 'Bumped' });
+        expect(at(app, 'Tab/page[a]').model).toEqual({ count: 1 });
 
+        const a = app.at(to(app, 'Tab/page[a]'))!;
         send(app, 'Tab', { _tag: 'Opened', name: 'a' });
-        expect(at(app, 'Tab/page[a]#1').model).toEqual({ count: 1 });
+        expect(at(app, 'Tab/page[a]').model).toEqual({ count: 1 });
+        expect(app.at(to(app, 'Tab/page[a]'))).toBe(a);
 
         send(app, 'Tab', { _tag: 'Opened', name: 'b' });
         const held = app.snapshot.root.children['page'] as Instance;
-        expect(held.address).toBe('Tab/page[b]#1');
+        expect(held.path).toBe('Tab/page[b]');
         expect(held.model).toEqual({ count: 0 });
+        expect(a.stopped).toBe(true);
 
-        const loaded = yield* scoped(Tab, {
-          snapshot: History.snapshot(
-            Tab,
-            History.load(Tab, History.save(Tab, historyOf(app))),
-          ),
-        });
+        send(app, 'Tab', { _tag: 'Opened', name: 'a' });
+        expect(at(app, 'Tab/page[a]').model).toEqual({ count: 0 });
+        expect(app.at(to(app, 'Tab/page[a]'))).not.toBe(a);
+
+        const loaded = yield* scoped(Tab, { snapshot: replayed(app) });
         expect(loaded.snapshot).toEqual(app.snapshot);
       }),
     ));
@@ -548,20 +545,20 @@ describe('written at the top or in a State', () => {
           'ticker',
         ]);
 
-        send(app, 'Door/ticker#1', { _tag: 'Ticked' });
+        const ticker = app.at(to(app, 'Door/ticker'))!;
+        const guest = app.at(to(app, 'Door/Open:guest'))!;
+        send(app, 'Door/ticker', { _tag: 'Ticked' });
         send(app, 'Door', { _tag: 'Toggle' });
         send(app, 'Door', { _tag: 'Toggle' });
         yield* settle;
 
-        expect(at(app, 'Door/ticker#1').model).toEqual({ ticks: 1 });
-        expect(at(app, 'Door/Open:guest#2')).toBeDefined();
+        expect(at(app, 'Door/ticker').model).toEqual({ ticks: 1 });
+        expect(app.at(to(app, 'Door/ticker'))).toBe(ticker);
+        expect(at(app, 'Door/Open:guest')).toBeDefined();
+        expect(app.at(to(app, 'Door/Open:guest'))).not.toBe(guest);
+        expect(guest.stopped).toBe(true);
         expect(heard).toEqual(['tick', 'creak stopped']);
-        expect(
-          History.snapshot(
-            Door,
-            History.load(Door, History.save(Door, historyOf(app))),
-          ),
-        ).toEqual(app.snapshot);
+        expect(replayed(app)).toEqual(app.snapshot);
       }),
     ));
 

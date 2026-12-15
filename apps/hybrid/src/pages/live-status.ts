@@ -1,6 +1,5 @@
 import { Duration, Effect, Schema, Stream } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
+import { Actor, Command } from '@kestack/kabuki';
 import {
   formatBodySummary,
   LiveStatus,
@@ -14,7 +13,6 @@ import {
   scenarioById,
   type ScenarioId,
 } from './live-status-scenarios.ts';
-import { about } from './shared/metadata/index.ts';
 import { SupportShown } from './shared/records/index.ts';
 
 export const LIVE_STATUS_DELAYS = [2, 0] as const;
@@ -130,14 +128,8 @@ const clearAllStatuses = Command.make('clearAllStatuses', {
     ).pipe(Effect.as({ _tag: 'Settled' as const })),
 });
 
-export const LiveStatusPage = Page.define({
-  path: '/live-status',
+export const LiveStatusPage = Actor.define('LiveStatus', {
   requires: [LiveStatus],
-  metadata: about(
-    '/live-status',
-    'Live Status',
-    'One unified live status across Dynamic Island, Lock Screen, Android Live Updates, Desktop Desk Island, and Web.',
-  ),
   model: {
     support: Schema.NullOr(SupportShown),
     entries: Schema.Array(LiveStatusItem),

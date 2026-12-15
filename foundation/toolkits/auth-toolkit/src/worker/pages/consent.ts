@@ -1,9 +1,21 @@
 import { Effect, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
-import { Page } from '@kestack/kabuki/routing';
-import { Api, ConsentData } from './api/index.ts';
-import { titled } from './metadata.ts';
-import { followPageAccounts, readyData } from './shown.ts';
+import { Actor, Command } from '@kestack/kabuki';
+import { Navigation } from '@kestack/kabuki/routing';
+import { Replica } from '@kestack/replica-toolkit';
+import type { InstanceOf } from '@kestack/kabuki/types';
+import { Api } from './api/index.ts';
+import type { ConsentData } from './api/index.ts';
+import {
+  askedOf,
+  pageFields,
+  pageMessages,
+  pageRules,
+  pageWorkers,
+  readyOf,
+  unread,
+} from './page.ts';
+import { ConsentRead } from './reads.ts';
+import { Reloads } from './toasts.ts';
 
 export const signInToContinue = (query: string) => `/login?${query}`;
 
@@ -27,42 +39,44 @@ const answer = Command.make('answer', {
     ),
 });
 
-export const Consent = Page.define({
-  path: '/consent',
-  query: { search: Page.wholeQuery },
-  render: 'dynamic',
-  staleTime: 0,
-  loader: ConsentData,
-  metadata: (_, data) => titled('Allow access')(data),
-  requires: [Api],
-  state: Schema.TaggedUnion({
+export const Consent = Actor.define('Consent', {
+  requires: [Api, Reloads, Navigation, ...Replica.requires(ConsentRead)],
+  props: { search: Schema.String },
+  data: { page: ConsentRead.data },
+  state: {
     Asking: { failure: Schema.NullOr(Schema.String) },
     Answering: { accept: Schema.Boolean },
-  }),
-  model: Schema.Struct({ chosen: Schema.NullOr(Schema.String) }),
-  message: Schema.TaggedUnion({
+  },
+  model: { ...pageFields, chosen: Schema.NullOr(Schema.String) },
+  message: {
+    ...pageMessages,
     Chosen: { userId: Schema.String },
     Answered: { userId: Schema.String, accept: Schema.Boolean },
     AnswerFailed: { message: Schema.String },
-  }),
+  },
 });
 
+const fresh: InstanceOf<typeof Consent>['model'] = {
+  ...unread,
+  chosen: null,
+};
+const asking = { _tag: 'Asking', failure: null } as const;
+
 export const ConsentLive = Consent.build({
-  init: () => ({
-    state: { _tag: 'Asking', failure: null },
-    model: { chosen: null },
-  }),
-  workers: {
-    accounts: {
-      run: (self) => followPageAccounts(self),
-    },
+  init: () => ({ state: asking, model: fresh }),
+  data: {
+    page: ConsentRead.read(({ props }) => ({ asked: askedOf(props) })),
   },
+  workers: pageWorkers<ConsentData>(),
+  on: pageRules(ConsentRead, { fresh, freshState: asking }),
   states: {
     Asking: {
       on: {
-        Chosen: ({ userId }) => ({ model: { chosen: userId } }),
+        Chosen: ({ userId }, { model }) => ({
+          model: { ...model, chosen: userId },
+        }),
         Answered: ({ userId, accept }, { data }) => {
-          const request = readyData(data.loader)?.request;
+          const request = readyOf(data.page.value)?.request;
           return request?._tag === 'Found'
             ? {
                 state: { _tag: 'Answering', accept },

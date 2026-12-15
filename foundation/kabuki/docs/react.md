@@ -1,15 +1,15 @@
 # Inside react
 
 Why the react layer is written the way it is. What an app writes is in the
-[README](../README.md), and how the app's History is kept, Seeked and Forked
-is in [history.md](history.md). The layer draws; it decides nothing.
+[README](../README.md), and how a past Snapshot is replayed and drawn is in
+[replay.md](replay.md). The layer draws; it decides nothing.
 
 ## A View draws again only when its own Instance changes
 
-**What a View reads stays the same object** while its Instance's Model, State,
-Props, data and set of Children stay the same. Each new Snapshot is compared
-with the one before, skipping every part that is the same object in both, and
-only the Views at an Address that changed, came or went are told. The
+**A View subscribes to its own Instance alone.** A Message goes straight to
+its Instance, and only that Instance tells its subscribers, so only its View
+draws again. What a View reads stays the same object while its Instance's
+Model, State, Props, data and set of Children stay the same. The
 Children handed to a View stay the same object too, so a memoized component or
 a `useMemo` given them sees no change. `useChild` and `useChildren` keep what
 a selector picked per Child, so a Child that did not change is not picked from
@@ -26,32 +26,37 @@ last read as well. That last data is written to a ref during render, which
 React usually warns against. Here it is safe: it only ever holds what the store
 gave, so a render React throws away cannot leave it wrong.
 
-A new Instance in the same place, as a Child with a new key, is drawn afresh.
-No React state carries over from the one before.
+A View's React key is its Instance object. A Child made again under the same
+Path is a new Instance, so it is drawn afresh: no React state carries over
+from the one before.
+
+**A Snapshot is drawn through a Runtime in `mode: 'snapshot'`.** Its
+Instances never change and nothing can be Sent to them, so a View draws a
+live app and a past Snapshot with the same code.
 
 ## The app
 
-**One Runtime, however often React mounts.** The first mount makes the Runtime
-from the Snapshot at the History's Head; the last unmount lets it go and leaves
-the History behind. The Runtime is made stopped, followed, then started, so no
-entry is missed.
+**One Runtime, however often React mounts.** The app is drawn before it runs
+from a stopped Runtime; the first mount starts it, and the last unmount lets it
+go and leaves the Snapshot it was at behind. The app keeps no History:
+whoever wants one, as DevTools' Recorder does, subscribes to the Runtime.
 
-**A hot reload keeps the History.** It is kept on `globalThis` under the app's
-name, outside the module, so the next mount of an app with that name replays it
-with the new code. A History whose start no longer fits the new code is warned
-of and left behind. Nothing is ever written there on a server, where nothing
-mounts.
+**A hot reload keeps the Snapshot.** It is left in `registry`, kept on
+`globalThis` under the app's name, outside the module, so the next mount of an
+app with that name carries on from it. When the code changed, it is saved
+through the old Actor and loaded through the new; one that no longer fits
+starts the app over, with a warning. Nothing is ever written there on a
+server, where nothing mounts. `registry.watch` tells a devtool of every app
+mounted, now and later.
 
-**The first drawing suspends only for a long History.** The start, or one entry
-after it, is drawn at once. A longer one is replayed without blocking the page
-while React shows the fallback. React wants a drawing that suspended to call
-`use` again, so it is called on every draw, also once the replay is done. The
-promise carries the `status` and `value` React looks for, so a settled one
-does not suspend, on a server or in a browser.
+**A saved Snapshot given as a prop** is drawn on its own until the app has
+one, so a server can draw each request's without them mixing. The first mount
+takes it as the app's, and reads it once.
 
-**A saved History given as a prop** is drawn on its own until the app has one,
-so a server can draw each request's without them mixing. The first mount takes
-it as the app's, and reads it once.
+**Seeking draws another Runtime.** `seek(snapshot)` draws the Snapshot through
+a Runtime in `mode: 'snapshot'` while the app's Runtime runs on; `toHead()`
+draws the app's Runtime again. `fork(snapshot)` has the Runtime `restore` it,
+then draws the Runtime.
 
 **A Capability the Layer leaves out** is a type error on `View.app`: it then
 asks for one more argument, whose type names what is missing.
@@ -66,8 +71,8 @@ between plays. `startOver` keeps the services; `reopen` builds them anew.
    `reopen` builds it, not the new Runtime, so that `before` can run on it
    before the app starts.
 3. `before` runs.
-4. A new Runtime is made from init, with the root's Input read again and a new
-   History. It runs, unless `running` is `false`.
+4. A new Runtime is made from init, with the root's Input read again. It
+   runs, unless `running` is `false`.
 
 It gives the new Runtime, and subscribers are told: whoever holds the last one
 reads `runtime` again. If `before` fails, so does the reopen, but the app is
@@ -79,7 +84,7 @@ it built.
 
 ## Lazy Views
 
-Only the View is loaded late, never its Actor. Replaying a History and loading
+Only the View is loaded late, never its Actor. Replaying a log and loading
 a Snapshot need every Actor's Schemas and Updates, so they must always be
 there.
 

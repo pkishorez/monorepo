@@ -1,11 +1,13 @@
-import { Router, useRouter } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/routing';
 import {
   ThumbPicker,
   type Choice,
 } from '@kestack/web-platform/ui/blocks/thumb-picker';
 import { useEffect, useMemo, useState } from 'react';
-import { PACKAGES } from '../../../pages/index.ts';
-import type { Package, Route } from '../../../pages/index.ts';
+import { PACKAGES } from '../../../content/index.ts';
+import type { Package } from '../../../content/index.ts';
+import type { routes } from '../../../routes.ts';
+import type { SiteRoute } from '../../../routes.ts';
 import { PackageMark } from './brand.tsx';
 import { docRoute, packageAt, packageRoute, slugAt } from './package-link.tsx';
 
@@ -20,7 +22,7 @@ const MARKS = Object.fromEntries(
   ]),
 ) as Record<Package['id'], NonNullable<Choice['icon']>>;
 
-const treeOf = (go: (route: Route) => void): ReadonlyArray<Choice> =>
+const treeOf = (go: (route: SiteRoute) => void): ReadonlyArray<Choice> =>
   PACKAGES.map((pkg) => ({
     id: pkg.id,
     label: pkg.name,
@@ -39,7 +41,7 @@ const treeOf = (go: (route: Route) => void): ReadonlyArray<Choice> =>
     })),
   }));
 
-const startOf = (route: Route): ReadonlyArray<string> => {
+const startOf = (route: SiteRoute | null): ReadonlyArray<string> => {
   const id = packageAt(route);
   if (id === undefined) return [];
   const slug = slugAt(route);
@@ -54,8 +56,8 @@ const buzz = (feedback: string) => {
 };
 
 export function DocsThumbPicker() {
-  const { route } = useRouter<Route>();
-  const [to, setTo] = useState<Route>();
+  const { route } = Router.useRouter<typeof routes>();
+  const [to, setTo] = useState<SiteRoute>();
   const tree = useMemo(() => treeOf(setTo), []);
   useEffect(() => {
     if (to === undefined) return;

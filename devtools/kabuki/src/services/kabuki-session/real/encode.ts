@@ -1,9 +1,9 @@
 import { Schema } from 'effect';
-import { Address, Blueprint } from '@kestack/kabuki';
+import { Blueprint, Path } from '@kestack/kabuki';
 import type {
   BeforeAfter,
   Change,
-  HistoryEntry,
+  Entry,
   Instance,
   Whole,
 } from '@kestack/kabuki/types';
@@ -39,8 +39,7 @@ export const encoded = (schema: Schema.Top | undefined, value: unknown) => {
 export const blueprintAt = (
   root: Blueprint,
   address: string,
-): Blueprint | undefined =>
-  Blueprint.at(root, Address.place(address as Address));
+): Blueprint | undefined => Blueprint.at(root, Path.place(address as Path));
 
 export const encodedData = (
   instance: Instance,
@@ -54,7 +53,7 @@ export const encodedData = (
 });
 
 export const keyOf = (address: string): string | undefined =>
-  Address.parse(address as Address).path.at(-1)?.key;
+  Path.parse(address as Path).path.at(-1)?.key;
 
 export const messagesOf = (print: Blueprint | undefined) =>
   new Map(
@@ -74,17 +73,10 @@ export const encodedMessage = (
     encoded(messagesOf(blueprintAt(root, to)).get(message._tag), message),
   );
 
-export const tagOf = (entry: HistoryEntry): string =>
+export const tagOf = (entry: Entry): string =>
   'message' in entry ? entry.message._tag : `data ${entry.data.name}`;
 
-export const payloadOf = (entry: HistoryEntry | undefined): unknown =>
-  entry === undefined
-    ? undefined
-    : 'message' in entry
-      ? entry.message
-      : entry.data;
-
-export const encodedEntry = (root: Blueprint, entry: HistoryEntry) => {
+export const encodedEntry = (root: Blueprint, entry: Entry) => {
   if ('message' in entry) return encodedMessage(root, entry.to, entry.message);
   const { name, key, value } = entry.data;
   const schema = blueprintAt(root, entry.to)?.schemas.data?.[name]?.schema;
@@ -125,14 +117,14 @@ const stateOf = (
 ) => encoded(print?.state[state._tag]?.data, state);
 
 const placeOf = ({
-  address,
+  path,
   actor,
   key,
 }: {
-  readonly address: string;
+  readonly path: string;
   readonly actor: string;
   readonly key?: string;
-}) => ({ address, actor, ...(key === undefined ? {} : { key }) });
+}) => ({ address: path, actor, ...(key === undefined ? {} : { key }) });
 
 const wholeOf = (whole: Whole, print: Blueprint | undefined) => ({
   ...placeOf(whole),
@@ -145,7 +137,7 @@ const wholeOf = (whole: Whole, print: Blueprint | undefined) => ({
 });
 
 export const encodedChange = (root: Blueprint, change: Change): WireChange => {
-  const print = blueprintAt(root, change.address);
+  const print = blueprintAt(root, change.path);
   if (change._tag !== 'Changed')
     return { _tag: change._tag, ...wholeOf(change, print) };
   const { state } = change;

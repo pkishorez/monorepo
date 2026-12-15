@@ -1,14 +1,18 @@
 import { Start } from '@kestack/kabuki/start';
+import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { apiLive } from './pages/api/index.ts';
-import { router } from './pages/index.ts';
-import { AppView } from './views/app.tsx';
+import { pagesLayer } from './pages/index.ts';
+import { App } from './views/app.tsx';
 import Document from './views/document.tsx';
+import { Pwa } from './views/pwa.tsx';
+import { Shell } from './views/shell.tsx';
 import './views/styles.css';
 
 export default Start.app({
-  router,
-  view: AppView,
+  routed: App,
+  name: 'auth',
   document: Document,
-  layer: apiLive,
-  queryCache: { maxEntries: 0 },
+  layer: pagesLayer(apiLive, ReplicaIdb.layer({ prefix: 'auth-pages' })),
+  around: (app) => <Pwa>{app}</Pwa>,
+  loading: <Shell />,
 });

@@ -1,13 +1,6 @@
 export { Actor, Command } from './actor/index.ts';
-export {
-  Address,
-  Snapshot,
-  actorFor,
-  canonical,
-  heldOf,
-} from './snapshot/index.ts';
-export { Runtime } from './runtime/index.ts';
-export { History } from './history/index.ts';
+export { Path, actorFor, canonical, heldOf } from './snapshot/index.ts';
+export { Runtime, Snapshot, Stopped } from './runtime/index.ts';
 
 export type {
   ActorDefinition,
@@ -32,6 +25,7 @@ export type {
   OperationsAsked,
   OperationWritten,
   ProvidedOf,
+  ProvidesOf,
   Reads,
   Refused,
   Requires,
@@ -45,6 +39,5 @@ export type {
   Unprovided,
   Unread,
 } from './actor/index.ts';
-export type { Instance } from './snapshot/index.ts';
-export type { Needs } from './runtime/index.ts';
-export type { SavedHistory } from './history/index.ts';
+export type { Instance, SavedSnapshot } from './snapshot/index.ts';
+export type { LiveInstance, Needs } from './runtime/index.ts';

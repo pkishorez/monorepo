@@ -9,7 +9,11 @@ import { cn } from '@kestack/web-platform/ui/foundations';
 import { tab } from './server/index.ts';
 import type { TabOptions } from './server/index.ts';
 import type { Place, Shown } from './actor-inspector/index.ts';
-import { inPage } from './services/kabuki-session/real/index.ts';
+import { inPage, recordMounted } from './services/kabuki-session/real/index.ts';
+
+const INSPECTOR = '@kestack/devtools-kabuki/inspector:';
+
+recordMounted((name) => name.startsWith(INSPECTOR));
 
 type WorldGiven = FakeWorld | (() => Promise<FakeWorld>);
 
@@ -92,8 +96,7 @@ const panelOf = (
     return {
       default: View.app(InspectorView, {
         layer: inPage(runtime, given),
-        name: `@kestack/devtools-kabuki/inspector:${runtime.name}`,
-        window: 0,
+        name: `${INSPECTOR}${runtime.name}`,
         input: () => shown,
       }),
     };

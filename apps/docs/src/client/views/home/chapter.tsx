@@ -1,6 +1,6 @@
 import { Router } from '@kestack/kabuki/routing';
 import { ArrowRightIcon } from 'lucide-react';
-import { packageOf } from '../../../pages/index.ts';
+import { packageOf } from '../../../content/index.ts';
 import { PartLinks, button, packageRoute } from '../shared/index.ts';
 import { Stop } from '../field/index.ts';
 import type { Chapter as Story } from './chapters.ts';

@@ -1,10 +1,13 @@
 import { Effect, Exit, Layer, Schema, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
-import { Actor, History, Runtime, Snapshot } from '../public.ts';
+import { Actor, Runtime, Snapshot } from '../public.ts';
 import type { AnyActor, Entry } from '../types.ts';
 import {
+  applied,
   Auth,
+  logOf,
+  replayed,
   settle,
   at,
   fork,
@@ -20,7 +23,6 @@ import {
   heard,
   Timer,
   Metronome,
-  historyOf,
   scoped,
   seek,
   send,
@@ -34,8 +36,8 @@ const after = <A extends AnyActor>(
 ) =>
   messages.reduce(
     (snapshot, message) =>
-      Snapshot.next(actor, snapshot, {
-        to: snapshot.root.address,
+      applied(actor, snapshot, {
+        to: snapshot.root.path,
         message,
         from: { kind: 'outside' },
         at: time,
@@ -43,11 +45,8 @@ const after = <A extends AnyActor>(
     Snapshot.init(actor),
   );
 
-const follow = <A extends AnyActor>(
-  app: Runtime<A>,
-  snapshot: Snapshot<A>,
-  options?: { readonly restart?: boolean },
-) => Effect.promise(() => app.follow(snapshot, options));
+const restore = <A extends AnyActor>(app: Runtime<A>, snapshot: Snapshot<A>) =>
+  Effect.promise(() => app.restore(snapshot));
 
 const noted = (name: string) =>
   Effect.acquireRelease(
@@ -84,8 +83,8 @@ const House = Actor.define('House', {
 
 const night = () => {
   const day = Snapshot.init(House);
-  const played = Snapshot.next(House, day, {
-    to: day.root.address,
+  const played = applied(House, day, {
+    to: day.root.path,
     message: { _tag: 'Night' },
     from: { kind: 'outside' },
     at: 40,
@@ -99,8 +98,8 @@ const byDay = Effect.gen(function* () {
   const app = yield* scoped(House);
   yield* settle;
   expect([...heard].sort()).toEqual([
-    'House/guest#1 glow started',
-    'House/porch#1 glow started',
+    'House/guest glow started',
+    'House/porch glow started',
     'heating started',
     'power started',
   ]);
@@ -136,14 +135,14 @@ describe('Time', () => {
         const app = yield* started;
         yield* settle;
         yield* TestClock.adjust('250 millis');
-        send(app, 'Auth/Anonymous:login#1', {
+        send(app, 'Auth/Anonymous:login', {
           _tag: 'Typed',
           name: 'ada',
         });
 
         expect(app.now()).toBe(250);
         expect(line(app).map((e) => e.at)).toEqual([0, 250]);
-        expect(at(app, 'Auth/Anonymous:login#1').model).toMatchObject({
+        expect(at(app, 'Auth/Anonymous:login').model).toMatchObject({
           typedAt: 250,
         });
       }),
@@ -184,7 +183,7 @@ describe('Time', () => {
       }),
     ));
 
-  it('carries on from the Time of a Snapshot followed', () =>
+  it('carries on from the Time of a Snapshot restored', () =>
     timed(
       Effect.gen(function* () {
         const app = yield* scoped(Timer);
@@ -193,21 +192,22 @@ describe('Time', () => {
         yield* TestClock.adjust('500 millis');
         expect(app.now()).toBe(500);
 
-        yield* follow(app, early);
+        yield* restore(app, early);
         expect(app.now()).toBe(40);
+        expect(app.snapshot).toBe(early);
         yield* TestClock.adjust('100 millis');
         expect(app.now()).toBe(140);
         app.root.send({ _tag: 'Rang' });
         expect(line(app).at(-1)?.at).toBe(140);
         expect(app.snapshot.at).toBe(140);
 
-        yield* follow(app, early, { restart: true });
+        yield* restore(app, early);
         expect(app.now()).toBe(40);
         yield* TestClock.adjust('60 millis');
         expect(app.now()).toBe(100);
 
         yield* stop(app);
-        yield* follow(app, Snapshot.init(Timer));
+        yield* restore(app, Snapshot.init(Timer));
         expect(app.now()).toBe(0);
         yield* TestClock.adjust('500 millis');
         expect(app.now()).toBe(0);
@@ -287,7 +287,7 @@ describe('the mailbox', () => {
       }),
     ));
 
-  it('tells subscribers of every stop, start and Snapshot followed, and of being let go, with no entry', () =>
+  it('tells subscribers of every stop, start and Snapshot restored, and of being let go, with no entry', () =>
     run(
       Effect.gen(function* () {
         const app = yield* Runtime.scoped(Relay);
@@ -304,9 +304,11 @@ describe('the mailbox', () => {
         toldNothing();
         yield* start(app);
         toldNothing();
-        yield* follow(app, after(Relay, 10, { _tag: 'Off' }));
+        yield* restore(app, after(Relay, 10, { _tag: 'Off' }));
         toldNothing();
-        yield* follow(app, Snapshot.init(Relay), { restart: true });
+        yield* stop(app);
+        toldNothing();
+        yield* restore(app, Snapshot.init(Relay));
         toldNothing();
         yield* Effect.promise(() => app.dispose());
         toldNothing();
@@ -351,7 +353,8 @@ describe('the mailbox', () => {
         const app = yield* scoped(Timer);
         yield* Effect.promise(() => app.dispose());
         expect(app.root.send({ _tag: 'Rang' })).toBe('refused');
-        expect(History.all(historyOf(app))).toHaveLength(0);
+        expect(app.root.stopped).toBe(true);
+        expect(line(app)).toHaveLength(0);
       }),
     ));
 });
@@ -505,83 +508,76 @@ describe('made from a Snapshot', () => {
   });
 });
 
-describe('following a Snapshot', () => {
-  it('changes only what differs: work both Snapshots ask for is not touched, and no Command runs', () =>
+describe('restoring a Snapshot', () => {
+  it('stops every Worker and starts the ones the Snapshot asks for, and no Command runs', () =>
     timed(
       Effect.gen(function* () {
         const app = yield* byDay;
         const next = night();
 
-        yield* follow(app, next);
+        yield* restore(app, next);
         yield* settle;
         expect(app.snapshot).toBe(next);
         expect(app.running).toBe(true);
-        expect([...heard].sort()).toEqual([
-          'House/guest#1 glow stopped',
-          'alarm started',
+        expect(heard.slice(0, 4).sort()).toEqual([
+          'House/guest glow stopped',
+          'House/porch glow stopped',
           'heating stopped',
+          'power stopped',
+        ]);
+        expect(heard.slice(4).sort()).toEqual([
+          'House/porch glow started',
+          'alarm started',
+          'power started',
         ]);
         expect(app.root.workers).toMatchObject([
           { name: 'power', key: '', status: 'running' },
           { name: 'alarm', key: '', status: 'running' },
         ]);
-        expect(app.at(to(app, 'House/guest#1'))).toBeUndefined();
-        expect(app.at(to(app, 'House/porch#1'))?.workers).toMatchObject([
+        expect(app.at(to(app, 'House/guest'))).toBeUndefined();
+        expect(app.at(to(app, 'House/porch'))?.workers).toMatchObject([
           { name: 'glow', key: '', status: 'running' },
         ]);
-
         yield* TestClock.adjust('2 seconds');
         expect(tags(app)).toEqual([]);
         expect(app.snapshot).toBe(next);
 
         heard.length = 0;
-        yield* follow(app, Snapshot.init(House));
-        yield* settle;
-        expect([...heard].sort()).toEqual([
-          'House/guest#1 glow started',
-          'alarm stopped',
-          'heating started',
-        ]);
-      }),
-    ));
-
-  it('with `restart`, stops every Worker and starts the ones the Snapshot asks for, and no Command runs', () =>
-    timed(
-      Effect.gen(function* () {
-        const app = yield* byDay;
-        const next = night();
-
-        yield* follow(app, next, { restart: true });
-        yield* settle;
-        expect(app.snapshot).toBe(next);
-        expect(app.running).toBe(true);
-        expect(heard.slice(0, 4).sort()).toEqual([
-          'House/guest#1 glow stopped',
-          'House/porch#1 glow stopped',
-          'heating stopped',
-          'power stopped',
-        ]);
-        expect(heard.slice(4).sort()).toEqual([
-          'House/porch#1 glow started',
-          'alarm started',
-          'power started',
-        ]);
-        yield* TestClock.adjust('2 seconds');
-        expect(tags(app)).toEqual([]);
-
-        heard.length = 0;
-        yield* follow(app, next, { restart: true });
+        yield* restore(app, next);
         yield* settle;
         expect(heard.slice(0, 3).sort()).toEqual([
-          'House/porch#1 glow stopped',
+          'House/porch glow stopped',
           'alarm stopped',
           'power stopped',
         ]);
         expect(heard.slice(3).sort()).toEqual([
-          'House/porch#1 glow started',
+          'House/porch glow started',
           'alarm started',
           'power started',
         ]);
+
+        heard.length = 0;
+        yield* restore(app, Snapshot.init(House));
+        yield* settle;
+        expect(heard.slice(3).sort()).toEqual([
+          'House/guest glow started',
+          'House/porch glow started',
+          'heating started',
+          'power started',
+        ]);
+      }),
+    ));
+
+  it('keeps the Instance at every Path both Snapshots hold, and stops the rest', () =>
+    timed(
+      Effect.gen(function* () {
+        const app = yield* byDay;
+        const porch = app.at(to(app, 'House/porch'));
+        const guest = app.at(to(app, 'House/guest'));
+        yield* restore(app, night());
+        expect(app.at(to(app, 'House/porch'))).toBe(porch);
+        expect(guest?.stopped).toBe(true);
+        expect(guest?.send({ _tag: 'Anything' } as never)).toBe('refused');
       }),
     ));
 
@@ -593,25 +589,25 @@ describe('following a Snapshot', () => {
         heard.length = 0;
         const next = night();
 
-        yield* follow(app, next);
+        yield* restore(app, next);
         yield* settle;
         expect(app.snapshot).toBe(next);
         expect(app.running).toBe(false);
         expect(app.root.workers).toEqual([]);
 
         const day = Snapshot.init(House);
-        yield* follow(app, day, { restart: true });
+        yield* restore(app, day);
         yield* settle;
         expect(app.snapshot).toBe(day);
         expect(app.running).toBe(false);
         expect(heard).toEqual([]);
 
-        yield* follow(app, next);
+        yield* restore(app, next);
         yield* start(app);
         yield* settle;
         expect(app.running).toBe(true);
         expect([...heard].sort()).toEqual([
-          'House/porch#1 glow started',
+          'House/porch glow started',
           'alarm started',
           'power started',
         ]);
@@ -627,7 +623,7 @@ describe('following a Snapshot', () => {
         const before = app.snapshot;
         const failed = yield* Effect.promise(() =>
           // @ts-expect-error a Snapshot of Metronome is not one of House
-          app.follow(Snapshot.init(Metronome)).then(
+          app.restore(Snapshot.init(Metronome)).then(
             () => undefined,
             (error: unknown) => error,
           ),
@@ -643,28 +639,22 @@ describe('following a Snapshot', () => {
     ));
 });
 
-describe('the History as a tree', () => {
-  it('grows the Branch with each Message, after the Head', () =>
+describe('the log and Forks', () => {
+  it('logs each Message in the order it is played', () =>
     timed(
       Effect.gen(function* () {
         const app = yield* scoped(Timer);
         app.root.send({ _tag: 'Rang' });
         app.root.send({ _tag: 'Rang' });
-        expect(line(app).map((e) => [e.id, e.parent])).toEqual([
-          [0, null],
-          [1, 0],
-        ]);
-        expect(historyOf(app).head).toBe(1);
-        expect(History.children(historyOf(app), null).map((e) => e.id)).toEqual(
-          [0],
-        );
-        expect(History.children(historyOf(app), 0).map((e) => e.id)).toEqual([
-          1,
+        expect(tags(app)).toEqual(['Rang', 'Rang']);
+        expect(line(app).map((e) => e.to)).toEqual([
+          app.root.path,
+          app.root.path,
         ]);
       }),
     ));
 
-  it('a Fork while running starts the work again from that entry, and the next Message grows a Branch', () =>
+  it('a Fork while running starts the work again from that entry, and the next Message follows it', () =>
     timed(
       Effect.gen(function* () {
         const app = yield* scoped(Metronome);
@@ -675,17 +665,11 @@ describe('the History as a tree', () => {
         yield* fork(app, 1);
         expect(heard).toEqual(['rested', 'gone']);
         expect(app.running).toBe(true);
-        expect(historyOf(app).head).toBe(1);
         expect(app.now()).toBe(200);
         expect(app.snapshot.root.model).toEqual({ beats: 2 });
 
         yield* TestClock.adjust('100 millis');
-        expect(line(app).map((e) => e.id)).toEqual([0, 1, 3]);
-        expect(line(app)[2]).toMatchObject({ parent: 1, at: 300 });
-        expect(History.children(historyOf(app), 1).map((e) => e.id)).toEqual([
-          2, 3,
-        ]);
-        expect(History.tips(historyOf(app)).map((e) => e.id)).toEqual([2, 3]);
+        expect(line(app).map((e) => e.at)).toEqual([100, 200, 300]);
         expect(app.snapshot.root.model).toEqual({ beats: 3 });
       }),
     ));
@@ -702,33 +686,38 @@ describe('the History as a tree', () => {
         yield* TestClock.adjust('2 seconds');
         expect(tags(app)).toEqual(['Wait']);
         app.root.send({ _tag: 'Rang' });
-        expect(History.tips(historyOf(app)).map((e) => e.id)).toEqual([1, 2]);
+        expect(tags(app)).toEqual(['Wait', 'Rang']);
       }),
     ));
 
-  it('a Fork rebuilds the same Instances, at the same Addresses', () =>
+  it('a Fork rebuilds the same Instances, at the same Paths', () =>
     run(
       Effect.gen(function* () {
         const app = yield* started;
         yield* settle;
         app.root.send({ _tag: 'LoggedIn', user: 'ada' });
-        const todos = 'Auth/Authenticated:todos#1';
+        const todos = 'Auth/Authenticated:todos';
+        const old = app.at(to(app, todos));
         send(app, todos, { _tag: 'Added', text: 'one' });
         yield* fork(app, 0);
         expect(app.snapshot.root.state._tag).toBe('Anonymous');
-        const before = historyOf(app);
+        const before = line(app).length;
         expect(app.at(to(app, todos))).toBeUndefined();
         expect(send(app, todos, { _tag: 'Added', text: 'stale' })).toBe(
           'refused',
         );
-        expect(historyOf(app)).toBe(before);
+        expect(old?.send({ _tag: 'Added', text: 'stale' } as never)).toBe(
+          'refused',
+        );
+        expect(line(app)).toHaveLength(before);
         yield* settle;
         app.root.send({ _tag: 'LoggedIn', user: 'bob' });
         expect(at(app, todos).model).toEqual({ items: [] });
+        expect(app.at(to(app, todos))).not.toBe(old);
       }),
     ));
 
-  it('a Fork while stopped only moves the Head', () =>
+  it('a Fork while stopped only restores the Snapshot', () =>
     timed(
       Effect.gen(function* () {
         const app = yield* scoped(Metronome);
@@ -736,34 +725,30 @@ describe('the History as a tree', () => {
         yield* stop(app);
         yield* fork(app, null);
         expect(app.running).toBe(false);
-        expect(historyOf(app).head).toBe(null);
         expect(app.snapshot.root.model).toEqual({ beats: 0 });
         expect(app.now()).toBe(0);
         yield* TestClock.adjust('500 millis');
-        expect(History.all(historyOf(app))).toHaveLength(2);
+        expect(line(app)).toHaveLength(0);
         expect(app.root.workers).toEqual([]);
 
         yield* start(app);
         yield* TestClock.adjust('100 millis');
-        expect(line(app).map((e) => [e.id, e.parent, e.at])).toEqual([
-          [2, null, 100],
-        ]);
+        expect(line(app).map((e) => e.at)).toEqual([100]);
       }),
     ));
 
-  it('a Fork to an entry the History does not have fails and changes nothing', () =>
+  it('a Fork to an entry the log does not have fails and changes nothing', () =>
     run(
       Effect.gen(function* () {
         const app = yield* scoped(Timer);
         app.root.send({ _tag: 'Rang' });
-        const before = historyOf(app);
+        const before = line(app);
         const snapshot = app.snapshot;
         const failed = yield* Effect.exit(fork(app, 99));
         expect(Exit.isFailure(failed) && String(failed.cause)).toContain(
-          'no History entry 99',
+          'no entry 99',
         );
-        expect(() => History.move(before, 99)).toThrow(RangeError);
-        expect(historyOf(app)).toBe(before);
+        expect(line(app)).toEqual(before);
         expect(app.snapshot).toBe(snapshot);
         expect(app.running).toBe(true);
       }),
@@ -776,25 +761,25 @@ describe('Seek', () => {
       Effect.gen(function* () {
         const app = yield* scoped(Metronome);
         yield* TestClock.adjust('250 millis');
-        const history = historyOf(app);
+        const before = line(app);
         const first = seek(app, 0);
         expect(Object.keys(first).sort()).toEqual(['at', 'root']);
         expect(first.at).toBe(100);
         expect(first.root.model).toEqual({ beats: 1 });
         expect(seek(app, null).at).toBe(0);
         expect(seek(app, null).root.model).toEqual({ beats: 0 });
-        expect(historyOf(app)).toBe(history);
+        expect(line(app)).toEqual(before);
         expect(app.running).toBe(true);
 
         yield* TestClock.adjust('100 millis');
         expect(app.snapshot.root.model).toEqual({ beats: 3 });
-        expect(seek(app, historyOf(app).head)).toEqual(app.snapshot);
+        expect(seek(app, line(app).length - 1)).toEqual(app.snapshot);
         expect(first.root.model).toEqual({ beats: 1 });
         expect(() => seek(app, 99)).toThrow(RangeError);
       }),
     ));
 
-  it('reaches every Branch, while stopped too', () =>
+  it('reaches every entry after a Fork, while stopped too', () =>
     timed(
       Effect.gen(function* () {
         const app = yield* scoped(Metronome);
@@ -802,10 +787,10 @@ describe('Seek', () => {
         yield* fork(app, 0);
         yield* TestClock.adjust('100 millis');
         yield* stop(app);
-        expect(History.tips(historyOf(app)).map((e) => e.id)).toEqual([2, 3]);
-        expect(seek(app, 2).root.model).toEqual({ beats: 3 });
-        expect(seek(app, 3).root.model).toEqual({ beats: 2 });
-        expect(historyOf(app).head).toBe(3);
+        expect(line(app).map((e) => e.at)).toEqual([100, 200]);
+        expect(seek(app, 0).root.model).toEqual({ beats: 1 });
+        expect(seek(app, 1).root.model).toEqual({ beats: 2 });
+        expect(seek(app, 1)).toEqual(app.snapshot);
       }),
     ));
 
@@ -816,22 +801,23 @@ describe('Seek', () => {
         const later = TestClock.adjust('10 millis');
         yield* settle;
         yield* later;
-        const login = to(app, 'Auth/Anonymous:login#1');
+        const login = to(app, 'Auth/Anonymous:login');
         send(app, login, { _tag: 'Typed', name: 'ada' });
         yield* later;
         send(app, login, { _tag: 'Submitted' });
         yield* settle;
         yield* later;
-        const todos = to(app, 'Auth/Authenticated:todos#1');
+        const todos = to(app, 'Auth/Authenticated:todos');
         send(app, todos, { _tag: 'Added', text: 'one' });
         yield* later;
         send(app, todos, { _tag: 'Quit' });
         yield* settle;
         expect(line(app).length).toBe(7);
 
-        const history = History.load(Auth, History.save(Auth, historyOf(app)));
+        const { start: first, entries } = logOf(app);
+        const saved = Snapshot.load(Auth, Snapshot.save(Auth, first));
         const step = (n: number) =>
-          History.snapshot(Auth, history, n === 0 ? null : n - 1);
+          Snapshot.replay(Auth, saved, entries.slice(0, n));
         expect(step(0).root.state._tag).toBe('Checking');
         expect(Snapshot.at(step(2), login)?.model).toMatchObject({
           name: 'ada',
@@ -841,7 +827,7 @@ describe('Seek', () => {
         expect(step(7).root.state._tag).toBe('Anonymous');
         expect(Snapshot.at(step(4), todos)?.model).toEqual({ items: [] });
         expect(step(7)).toEqual(app.snapshot);
-        expect(yield* History.replay(Auth, history)).toEqual(app.snapshot);
+        expect(replayed(app)).toEqual(app.snapshot);
       }),
     ));
 });

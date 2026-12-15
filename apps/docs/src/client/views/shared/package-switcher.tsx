@@ -9,8 +9,9 @@ import {
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
 import { CheckIcon, ChevronsUpDownIcon, HouseIcon } from 'lucide-react';
-import { packageOf, router, shelved } from '../../../pages/index.ts';
-import type { Package } from '../../../pages/index.ts';
+import { packageOf, shelved } from '../../../content/index.ts';
+import type { Package } from '../../../content/index.ts';
+import { routes } from '../../../routes.ts';
 import { PackageMark } from './brand.tsx';
 import { packageRoute } from './package-link.tsx';
 
@@ -38,7 +39,7 @@ export function PackageSwitcher({ id }: { readonly id: Package['id'] }) {
       </MenuTrigger>
       <MenuContent className="w-(--anchor-width) min-w-64 p-1.5">
         <MenuItem
-          render={<Router.Link to={router.Home()} />}
+          render={<Router.Link to={routes.Home()} />}
           className="gap-2.5 py-2"
         >
           <HouseIcon className="size-4 text-muted-foreground" />

@@ -7,7 +7,7 @@ import { useRoot } from './shared/root.ts';
 export function NotFound({ path }: { path: string }) {
   const signedIn = Boolean(useRoot().last.current?.accounts.active);
   return (
-    <Frame data={null}>
+    <Frame data={null} title="Page not found">
       <div className="flex flex-col">
         <TaskHeading
           mark={<FileQuestion aria-hidden="true" className="size-5" />}

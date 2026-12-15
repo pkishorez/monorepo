@@ -3,6 +3,7 @@ import type { Account, PageData } from '../../pages/api/index.ts';
 
 export interface Root {
   readonly busy: string | null;
+  readonly known: string | null;
   readonly switching: {
     readonly userId: string;
     readonly shown: boolean;

@@ -1,5 +1,10 @@
 export { newToOld, oldToNew, wholeList } from './shared/strategy/index.js';
-export { OnOutdated, Replicas } from './engine/index.js';
+export {
+  OnOutdated,
+  QueryDefect,
+  QueryResult,
+  Replicas,
+} from './engine/index.js';
 export { Replica } from './replica.js';
 export { ReplicaError, ReplicaFailure } from './shared/define/index.js';
 export { Store } from './shared/store/index.js';

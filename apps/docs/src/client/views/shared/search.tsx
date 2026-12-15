@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Router, useRouter } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/routing';
 import {
   Command,
   CommandDialog,
@@ -12,8 +12,8 @@ import {
 } from '@kestack/web-platform/ui/components/command';
 import { Kbd } from '@kestack/web-platform/ui/components/kbd';
 import { SearchIcon } from 'lucide-react';
-import { PACKAGES } from '../../../pages/index.ts';
-import type { Route } from '../../../pages/index.ts';
+import { PACKAGES } from '../../../content/index.ts';
+import type { routes } from '../../../routes.ts';
 import { docRoute, packageAt } from './package-link.tsx';
 
 const linkId = (key: string) => `search:${key}`;
@@ -30,7 +30,7 @@ const score = (
 };
 
 export function Search() {
-  const { route } = useRouter<Route>();
+  const { route } = Router.useRouter<typeof routes>();
   const here = packageAt(route);
   const packages = [...PACKAGES].sort(
     (a, b) => Number(b.id === here) - Number(a.id === here),

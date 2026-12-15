@@ -1,14 +1,12 @@
 import { Effect, Fiber, Schema, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { Snapshot } from '../public.ts';
-import { Actor, History, Runtime } from '../public.ts';
-import type { AnyActor } from '../actor/index.ts';
-import type { SavedHistory } from '../types.ts';
+import { Actor, Runtime, Snapshot } from '../public.ts';
+import type { Entry } from '../types.ts';
 import {
   Counter,
-  fork,
-  historyOf,
+  line,
+  logOf,
   run,
   scoped,
   settle,
@@ -34,39 +32,18 @@ const Quiet = Actor.define('Counter', {
   on: { Reset: () => ({ model: { count: 0 } }) },
 });
 
-const bumped = (n: number, window: number | null = 0) =>
+const bumped = (n: number) =>
   run(
     Effect.gen(function* () {
       const app = yield* scoped(Counter);
       for (let i = 0; i < n; i++) app.root.send({ _tag: 'Bumped' });
-      return History.save(
-        Counter,
-        History.compact(Counter, historyOf(app), window),
-      );
+      return {
+        start: Snapshot.save(Counter, logOf(app).start),
+        saved: Snapshot.save(Counter, app.snapshot),
+        entries: line(app),
+      };
     }),
   );
-
-const keep = <A extends AnyActor>(
-  app: Runtime<A>,
-  from: History,
-  window: number | null,
-) => {
-  const kept = { history: from };
-  app.subscribe((entries) => {
-    kept.history = History.compact(
-      app.actor,
-      History.add(kept.history, entries),
-      window,
-    );
-  });
-  void app.start();
-  return kept;
-};
-
-const savedChanges = <A extends AnyActor>(
-  app: Runtime<A>,
-  kept: { readonly history: History },
-) => app.changes.pipe(Stream.map(() => History.save(app.actor, kept.history)));
 
 describe('runtime.changes', () => {
   it('gives the Snapshot now, then once the Mailbox is empty', () =>
@@ -87,13 +64,14 @@ describe('runtime.changes', () => {
       }),
     ));
 
-  it('saves the History as it changes, a slow reader getting only the latest', () =>
+  it('saves the Snapshot as it changes, a slow reader getting only the latest', () =>
     run(
       Effect.gen(function* () {
         const app = yield* Runtime.scoped(Counter, { running: false });
-        const kept = keep(app, History.init(app.snapshot), 0);
-        const seen: Array<SavedHistory> = [];
-        const reading = yield* savedChanges(app, kept).pipe(
+        void app.start();
+        const seen: Array<ReturnType<typeof Snapshot.save>> = [];
+        const reading = yield* app.changes.pipe(
+          Stream.map((snapshot) => Snapshot.save(Counter, snapshot)),
           Stream.runForEach((saved) => Effect.sync(() => seen.push(saved))),
           Effect.forkScoped,
         );
@@ -102,13 +80,9 @@ describe('runtime.changes', () => {
         yield* settle;
         yield* Fiber.interrupt(reading);
         expect(
-          seen.map((saved) =>
-            count(History.snapshot(Counter, History.load(Counter, saved))),
-          ),
+          seen.map((saved) => count(Snapshot.load(Counter, saved))),
         ).toEqual([0, 5]);
-        expect(seen.at(-1)).toBe(History.save(Counter, kept.history));
-        expect(seen.at(-1)).toMatchObject({ entries: [], head: null });
-        expect(kept.history.start).toEqual(app.snapshot);
+        expect(Snapshot.load(Counter, seen.at(-1)!)).toEqual(app.snapshot);
       }),
     ));
 });
@@ -144,26 +118,22 @@ describe('an app saved as it changes', () => {
       const loaded =
         disk === undefined
           ? undefined
-          : History.load(Ticking, JSON.parse(disk) as SavedHistory, {
-              onMismatch: 'fail',
-            });
+          : Snapshot.load(Ticking, JSON.parse(disk));
       const app = yield* Runtime.scoped(Ticking, {
-        ...(loaded ? { snapshot: History.snapshot(Ticking, loaded) } : {}),
+        ...(loaded ? { snapshot: loaded } : {}),
         running: false,
       });
-      const kept = keep(app, loaded ?? History.init(app.snapshot), 0);
-      const write = (saved: SavedHistory) =>
+      void app.start();
+      const write = (snapshot: Snapshot<typeof Ticking>) =>
         Effect.sync(() => {
-          disk = JSON.stringify(saved);
+          disk = JSON.stringify(Snapshot.save(Ticking, snapshot));
         });
-      yield* savedChanges(app, kept).pipe(
+      yield* app.changes.pipe(
         Stream.debounce('100 millis'),
         Stream.runForEach(write),
         Effect.forkScoped,
       );
-      yield* Effect.addFinalizer(() =>
-        write(History.save(Ticking, kept.history)),
-      );
+      yield* Effect.addFinalizer(() => write(app.snapshot));
       return app;
     });
 
@@ -176,9 +146,8 @@ describe('an app saved as it changes', () => {
       }),
     );
     expect(JSON.parse(disk!)).toMatchObject({
-      start: { root: { model: { ticks: 2, on: true } }, at: 2000 },
-      entries: [],
-      head: null,
+      root: { model: { ticks: 2, on: true } },
+      at: 2000,
     });
 
     await timed(
@@ -197,108 +166,37 @@ describe('an app saved as it changes', () => {
   });
 });
 
-describe('a saved History that no longer fits the code', () => {
-  it('throws when its start no longer fits, whatever `onMismatch` says', async () => {
-    const saved = await bumped(3);
-    expect(saved.entries).toEqual([]);
-    expect(saved.start.root.model).toEqual({ count: 3 });
+describe('a saved Snapshot or log that no longer fits the code', () => {
+  it('throws when the saved Snapshot no longer fits', async () => {
+    const { saved, start } = await bumped(3);
+    expect(saved.root.model).toEqual({ count: 3 });
     const fits = /the saved Snapshot no longer fits Counter/;
-    expect(() => History.load(Renamed, saved)).toThrow(fits);
-    expect(() => History.load(Renamed, saved, { onMismatch: 'warn' })).toThrow(
-      fits,
-    );
-    expect(() => History.load(Renamed, saved, { onMismatch: 'fail' })).toThrow(
-      fits,
-    );
-    const whole = await bumped(2, null);
-    expect(() => History.load(Renamed, whole)).toThrow(fits);
+    expect(() => Snapshot.load(Renamed, saved)).toThrow(fits);
+    expect(() => Snapshot.load(Renamed, start)).toThrow(fits);
   });
 
-  it('warns of a Message that no longer fits, once, and skips it, by default', async () => {
-    const saved = await bumped(2, null);
+  it('warns of a Message that no longer fits, once, and skips it', async () => {
+    const { start, entries } = await bumped(2);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const history = History.load(Quiet, saved);
+    const loaded = Snapshot.load(Quiet, start);
     expect(warn).not.toHaveBeenCalled();
-    expect(History.all(history)).toHaveLength(2);
-    expect(History.snapshot(Quiet, history).root.model).toEqual({ count: 0 });
+    expect(Snapshot.replay(Quiet, loaded, entries).root.model).toEqual({
+      count: 0,
+    });
     expect(warn).toHaveBeenCalledTimes(2);
     expect(warn.mock.calls[0]![0]).toContain(
       'Replay diverged at entry 0, Bumped for Counter',
     );
-    expect(History.snapshot(Quiet, history, 0).root.model).toEqual({
+    expect(
+      Snapshot.replay(Quiet, loaded, entries.slice(0, 1)).root.model,
+    ).toEqual({
       count: 0,
     });
     expect(warn).toHaveBeenCalledTimes(2);
-    expect(History.save(Quiet, history)).toEqual(saved);
     warn.mockRestore();
   });
 
-  it("fails at once with `onMismatch: 'fail'`, whether its start or a Message no longer fits", async () => {
-    const folded = await bumped(3);
-    const sent = await bumped(2, null);
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(() => History.load(Renamed, folded, { onMismatch: 'fail' })).toThrow(
-      /the saved Snapshot no longer fits Counter/,
-    );
-    expect(() => History.load(Quiet, sent, { onMismatch: 'fail' })).toThrow(
-      /no longer fits the code at entry 0, Bumped for Counter/,
-    );
-    expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
-  });
-
-  it('fails when a Message no longer decodes, though its decoded side would fit', async () => {
-    const setter = (n: typeof Schema.Number | typeof Schema.NumberFromString) =>
-      Actor.define('Setter', {
-        model: Schema.Struct({ n: Schema.Number }),
-        message: Schema.TaggedUnion({ Set: { n } }),
-      }).build({
-        init: () => ({ model: { n: 0 } }),
-        on: { Set: () => ({}) },
-      });
-    const saved = await run(
-      Effect.gen(function* () {
-        const Setter = setter(Schema.Number);
-        const app = yield* scoped(Setter);
-        app.root.send({ _tag: 'Set', n: 42 });
-        return History.save(Setter, historyOf(app));
-      }),
-    );
-    expect(() =>
-      History.load(setter(Schema.NumberFromString), saved, {
-        onMismatch: 'fail',
-      }),
-    ).toThrow(/at entry 0, Set for Setter: it no longer decodes/);
-  });
-
-  it("fails for a Branch other than the Head's too", async () => {
-    const Both = Actor.define('Counter', {
-      model: Schema.Struct({ count: Schema.Number }),
-      message: Schema.TaggedUnion({ Bumped: {}, Reset: {} }),
-    }).build({
-      init: () => ({ model: { count: 0 } }),
-      on: {
-        Bumped: (_, { model }) => ({ model: { count: model.count + 1 } }),
-        Reset: () => ({ model: { count: 0 } }),
-      },
-    });
-    const saved = await run(
-      Effect.gen(function* () {
-        const app = yield* scoped(Both);
-        app.root.send({ _tag: 'Reset' });
-        yield* fork(app, null);
-        app.root.send({ _tag: 'Bumped' });
-        return History.save(Both, historyOf(app));
-      }),
-    );
-    expect(saved.head).toBe(1);
-    expect(saved.entries.map((entry) => entry.parent)).toEqual([null, null]);
-    expect(() => History.load(Counter, saved, { onMismatch: 'fail' })).toThrow(
-      /at entry 0, Reset for Counter/,
-    );
-  });
-
-  it('fails for a Message to a slot the code no longer has, and loads one dropped live', async () => {
+  it('drops a Message to an Instance the code no longer makes, as a live Runtime does', async () => {
     const define = () =>
       Actor.define('Parent', {
         model: Schema.Struct({ open: Schema.Boolean }),
@@ -315,39 +213,45 @@ describe('a saved History that no longer fits the code', () => {
       init: () => ({ model: { open: false } }),
       on: { Opened: () => ({ model: { open: true } }) },
     });
-    const saved = await run(
+    const { start, entries, snapshot } = await run(
       Effect.gen(function* () {
         const app = yield* scoped(Parent);
         app.root.send({ _tag: 'Opened' });
         const child = app.root.children.child!;
-        expect(child.address).toBe('Parent/child#1');
+        expect(child.path).toBe('Parent/child');
         child.send({ _tag: 'Bumped' });
-        const history = History.add(historyOf(app), {
-          to: 'Parent/child#2' as never,
-          message: { _tag: 'Bumped' },
-          from: { kind: 'worker', instance: child.address, name: 'late' },
-          at: app.now(),
-        });
-        expect(History.snapshot(Parent, history).root).toEqual(
-          app.snapshot.root,
-        );
-        return History.save(Parent, history);
+        return {
+          start: Snapshot.save(Parent, logOf(app).start),
+          entries: line(app) as ReadonlyArray<Entry>,
+          snapshot: app.snapshot,
+        };
       }),
     );
-    expect(saved.entries.map((entry) => entry.to)).toEqual([
+    expect(entries.map((entry) => entry.to)).toEqual([
       'Parent',
-      'Parent/child#1',
-      'Parent/child#2',
+      'Parent/child',
     ]);
-    expect(History.load(Parent, saved, { onMismatch: 'fail' }).head).toBe(2);
-    expect(() =>
-      History.load(Childless, saved, { onMismatch: 'fail' }),
-    ).toThrow(
-      /at entry 1, Bumped for Parent\/child#1: the code no longer has a slot/,
-    );
+    expect(
+      Snapshot.replay(Parent, Snapshot.load(Parent, start), entries),
+    ).toEqual(snapshot);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const childless = Runtime.make(Childless, {
+      snapshot: Snapshot.load(Childless, start),
+      mode: 'snapshot',
+    });
+    expect(entries.map((entry) => childless.apply(entry).outcome)).toEqual([
+      'handled',
+      'dropped',
+    ]);
+    expect(childless.snapshot.root.model).toEqual({ open: true });
+    expect(
+      Snapshot.replay(Childless, Snapshot.load(Childless, start), entries),
+    ).toEqual(childless.snapshot);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
-  it("loads one whose root's name holds a `/`", async () => {
+  it("loads and replays one whose root's name holds a `/`", async () => {
     const Named = Actor.define('app/Counter', {
       model: Schema.Struct({ count: Schema.Number }),
       message: Schema.TaggedUnion({ Bumped: {} }),
@@ -357,27 +261,27 @@ describe('a saved History that no longer fits the code', () => {
         Bumped: (_, { model }) => ({ model: { count: model.count + 1 } }),
       },
     });
-    const saved = await run(
+    const { start, entries } = await run(
       Effect.gen(function* () {
         const app = yield* scoped(Named);
-        expect(app.snapshot.root.address).toBe('app/Counter');
+        expect(app.snapshot.root.path).toBe('app/Counter');
         app.root.send({ _tag: 'Bumped' });
-        return History.save(Named, historyOf(app));
+        return {
+          start: Snapshot.save(Named, logOf(app).start),
+          entries: line(app),
+        };
       }),
     );
-    const history = History.load(Named, saved, { onMismatch: 'fail' });
-    expect(count(History.snapshot(Named, history))).toBe(1);
+    expect(
+      count(Snapshot.replay(Named, Snapshot.load(Named, start), entries)),
+    ).toBe(1);
   });
 
-  it("loads one that still fits with `onMismatch: 'fail'`", async () => {
-    const history = History.load(Counter, await bumped(3), {
-      onMismatch: 'fail',
-    });
-    expect(count(History.snapshot(Counter, history))).toBe(3);
-    const whole = History.load(Counter, await bumped(3, null), {
-      onMismatch: 'fail',
-    });
-    expect(whole.head).toBe(2);
-    expect(count(History.snapshot(Counter, whole))).toBe(3);
+  it('loads and replays one that still fits', async () => {
+    const { start, saved, entries } = await bumped(3);
+    expect(count(Snapshot.load(Counter, saved))).toBe(3);
+    expect(
+      count(Snapshot.replay(Counter, Snapshot.load(Counter, start), entries)),
+    ).toBe(3);
   });
 });

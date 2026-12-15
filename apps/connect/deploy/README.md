@@ -7,8 +7,9 @@ Deploys Connect as one Cloudflare Worker: the Cloud's Worker with the Hub's buil
 Connect runs as one Worker. This package composes it:
 `src/worker.ts` hands each request to `serve` from
 [`@kestack/connect-cloud`](../cloud/README.md) and, for anything Cloud does
-not answer, to the Hub, [`@kestack/connect-hub`](../hub/README.md), as Kabuki
-Start built it. `vite.config.ts` builds the Hub from `../hub` and adds two
+not answer, to the Hub, [`@kestack/connect-hub`](../hub/README.md): its
+built files from `env.ASSETS`, and its App Shell for any other page.
+`vite.config.ts` builds the Hub from `../hub` and adds two
 virtual modules the Worker reads: the Hub's file list
 (`infra/hub-files.ts`) and the Release list (`infra/releases.ts`).
 `alchemy.run.ts` and `infra/` describe what is deployed. Words are in

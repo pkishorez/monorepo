@@ -1,9 +1,9 @@
 import type { ActorDefinition, Encoding } from '../actor/index.ts';
-import { counterOf, segmentToward } from './instance/address/index.ts';
+import { segmentToward } from './instance/path/index.ts';
 import { isMany, slotOf } from './instance/index.ts';
 import type { Instance, Snapshot } from './instance/index.ts';
 
-export const VERSION = 2;
+export const VERSION = 3;
 
 /** A Snapshot as plain JSON, to keep and load again: every Instance as its Actor's Schemas encode it. */
 export interface SavedSnapshot {
@@ -47,8 +47,8 @@ export const load = (root: ActorDefinition, saved: SavedSnapshot): Snapshot => {
     throw new TypeError(
       `[@kestack/kabuki] the saved Snapshot is corrupt: its Time is ${saved.at}`,
     );
-  if (saved.root.address !== root.name)
-    throw mismatch(root, `its root is ${saved.root.address}, not ${root.name}`);
+  if (saved.root.path !== root.name)
+    throw mismatch(root, `its root is ${saved.root.path}, not ${root.name}`);
   let decoded: Instance;
   let reason: string | undefined;
   try {
@@ -73,7 +73,7 @@ const convert = (
 ): Instance => {
   const { model, state, props } = definition.encoding;
   const child = (slot: string, held: Instance) => {
-    const segment = segmentToward(instance.address, held.address);
+    const segment = segmentToward(instance.path, held.path);
     const wanted = segment && slotOf(definition, segment);
     if (!wanted || segment.slot !== slot)
       throw new Error(`${definition.name} has no Child "${slot}"`);
@@ -84,7 +84,7 @@ const convert = (
       return run();
     } catch (error) {
       throw new Error(
-        `the ${what} of ${instance.address} does not match its Schema: ${(error as Error).message}`,
+        `the ${what} of ${instance.path} does not match its Schema: ${(error as Error).message}`,
       );
     }
   };
@@ -134,35 +134,35 @@ export const fits = (
   root: ActorDefinition,
   instance: Instance,
 ): string | undefined =>
-  instance?.address !== root.name
-    ? `its root is ${instance?.address}, not ${root.name}`
+  instance?.path !== root.name
+    ? `its root is ${instance?.path}, not ${root.name}`
     : check(root, instance);
 
 const check = (
   definition: ActorDefinition,
   instance: Instance,
 ): string | undefined => {
-  const { address } = instance;
+  const { path } = instance;
   if (instance.actor !== definition.name)
-    return `${address} is a ${instance.actor}, not a ${definition.name}`;
+    return `${path} is a ${instance.actor}, not a ${definition.name}`;
   const tag = instance.state?._tag;
   if (!definition.states.includes(tag))
-    return `${address} is in ${tag}, which ${definition.name} has no State for`;
+    return `${path} is in ${tag}, which ${definition.name} has no State for`;
   if (instance._tag !== tag)
-    return `${address} says it is in ${instance._tag}, but its State is ${tag}`;
+    return `${path} says it is in ${instance._tag}, but its State is ${tag}`;
   try {
-    definition.check.model(instance.model, `the Model of ${address}`);
-    definition.check.state(instance.state, `the State of ${address}`);
-    definition.check.props(instance.props, `the Props of ${address}`);
+    definition.check.model(instance.model, `the Model of ${path}`);
+    definition.check.state(instance.state, `the State of ${path}`);
+    definition.check.props(instance.props, `the Props of ${path}`);
     for (const [name, kept] of Object.entries(instance.data ?? {})) {
       const entry = Object.hasOwn(definition.data, name)
         ? definition.data[name]
         : undefined;
       if (!entry)
-        return `${address} keeps data "${name}", which ${definition.name} does not declare`;
+        return `${path} keeps data "${name}", which ${definition.name} does not declare`;
       if (typeof kept?.key !== 'string')
-        return `${address} keeps data "${name}" with no key`;
-      entry.check(kept.value, `the value of data "${name}" at ${address}`);
+        return `${path} keeps data "${name}" with no key`;
+      entry.check(kept.value, `the value of data "${name}" at ${path}`);
     }
   } catch (error) {
     return (error as Error).message;
@@ -170,29 +170,26 @@ const check = (
   const slots = definition.children[tag] ?? {};
   for (const [slot, { kind }] of Object.entries(slots))
     if (kind !== 'while' && !(slot in instance.children))
-      return `${address} is in ${tag}, which Invokes "${slot}", but holds no such Child`;
+      return `${path} is in ${tag}, which Invokes "${slot}", but holds no such Child`;
   for (const [slot, held] of Object.entries(instance.children)) {
     const wanted = slots[slot];
     if (!wanted)
-      return `${address} has a Child "${slot}" that ${tag} does not Invoke`;
+      return `${path} has a Child "${slot}" that ${tag} does not Invoke`;
     const many = wanted.kind === 'each';
     if (isMany(held) !== many)
-      return `${address}'s Child "${slot}" is ${many ? '' : 'not '}keyed`;
+      return `${path}'s Child "${slot}" is ${many ? '' : 'not '}keyed`;
     const state = definition.lasting.includes(slot) ? undefined : tag;
     for (const child of isMany(held) ? held : [held]) {
-      const segment = segmentToward(address, child.address);
+      const segment = segmentToward(path, child.path);
       const own =
         segment !== undefined &&
-        !child.address.slice(address.length + 1).includes('/');
+        !child.path.slice(path.length + 1).includes('/');
       if (!own || segment.slot !== slot || segment.state !== state)
-        return `${child.address} is not under ${address}'s "${slot}"`;
+        return `${child.path} is not under ${path}'s "${slot}"`;
       if ((segment.key !== undefined) !== (many || wanted.keyed))
-        return `${child.address} is ${many || wanted.keyed ? 'not ' : ''}held under a key`;
+        return `${child.path} is ${many || wanted.keyed ? 'not ' : ''}held under a key`;
       if (child.key !== segment.key)
-        return `${child.address} says its key is ${child.key}`;
-      const counted = instance.invoked?.[counterOf(slot, segment.key)] ?? 0;
-      if (!(segment.n <= counted))
-        return `${address} has Invoked "${slot}" ${counted} times, but holds ${child.address}`;
+        return `${child.path} says its key is ${child.key}`;
       const reason = check(wanted.definition, child);
       if (reason !== undefined) return reason;
     }

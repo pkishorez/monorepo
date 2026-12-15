@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { lighting } from '@kestack/dune';
 import { HtmlCanvas } from '@kestack/dune/react';
+import { lineOf, stepOf, useRecorder } from '../../shared/index.ts';
 import { STAGE_HEX } from './shared/theme/index.ts';
 import { TimelineContext, TodosApp } from './todos/index.ts';
 import { FOCUS } from './styles.ts';
@@ -77,10 +78,12 @@ export function Demo() {
 
 function Todos() {
   const runtime = TodosApp.useRuntime();
-  const { seeking, history } = runtime;
+  const live = useRecorder(runtime).seeking === null;
+  const at = stepOf(runtime);
+  const total = lineOf(runtime).length;
   const timeline = useMemo(
-    () => ({ runtime, seeking, history }),
-    [runtime, seeking, history],
+    () => ({ runtime, at, total, live }),
+    [runtime, at, total, live],
   );
   return (
     <TimelineContext.Provider value={timeline}>

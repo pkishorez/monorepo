@@ -1,14 +1,11 @@
-import type { ReactNode } from 'react';
+import { createContext, use, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Router } from '@kestack/kabuki/routing';
-import { View } from '@kestack/kabuki/react';
 import { createTheme } from '@kestack/web-platform/theme';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Toaster } from '@kestack/web-platform/ui/components/toast';
 import { ArrowRightIcon, MoonIcon, SunIcon } from 'lucide-react';
-import { DevToolsLive } from './actor.js';
-import { KabukiPageView } from './kabuki/page.js';
-import { LotelPageView } from './lotel/page.js';
-import { MonoversePageView, MonoverseReloadView } from './monoverse/page.js';
+import { routes } from './routes.js';
 
 type Tool = 'Lotel' | 'Monoverse' | 'Kabuki';
 
@@ -34,43 +31,21 @@ const TOOLS: ReadonlyArray<{
 
 const theme = createTheme({ defaultTheme: 'dark' });
 
-export const DevToolsView = View.make(DevToolsLive, ({ props, children }) => {
-  const at = props.route.page?._tag;
+const ToolbarContext = createContext<ReadonlyArray<HTMLElement>>([]);
+
+export function Toolbar({ children }: { readonly children: ReactNode }) {
+  return use(ToolbarContext).map((target, index) =>
+    createPortal(children, target, String(index)),
+  );
+}
+
+export function Shell({ children }: { readonly children: ReactNode }) {
+  const at = Router.useRouter<typeof routes>().route?._tag;
   const tool: Tool | null =
     at === 'Lotel' || at === 'Monoverse' || at === 'Kabuki' ? at : null;
-  return (
-    <Shell
-      tool={tool}
-      reload={
-        children.Monoverse ? (
-          <MonoverseReloadView instance={children.Monoverse} />
-        ) : null
-      }
-    >
-      {children.Lotel ? (
-        <LotelPageView instance={children.Lotel} />
-      ) : children.Monoverse ? (
-        <MonoversePageView instance={children.Monoverse} />
-      ) : children.Kabuki ? (
-        <KabukiPageView instance={children.Kabuki} />
-      ) : children.Home ? (
-        <Home />
-      ) : props.route.notFound !== null ? (
-        <NotFound />
-      ) : null}
-    </Shell>
-  );
-});
-
-function Shell({
-  tool,
-  reload,
-  children,
-}: {
-  tool: Tool | null;
-  reload: ReactNode;
-  children: ReactNode;
-}) {
+  const [wide, setWide] = useState<HTMLElement | null>(null);
+  const [narrow, setNarrow] = useState<HTMLElement | null>(null);
+  const targets = [wide, narrow].filter((one) => one !== null);
   const { scheme, setTheme } = theme.useTheme();
   const toggle = () => setTheme(scheme === 'dark' ? 'light' : 'dark');
 
@@ -79,7 +54,7 @@ function Shell({
       <header className="hidden h-11 shrink-0 grid-cols-[1fr_auto] items-center border-b border-border/50 px-4 md:grid">
         <div className="flex items-center">
           <Router.Link
-            to={{ _tag: 'Home' }}
+            to={routes.Home()}
             className="text-sm font-medium tracking-tight text-foreground/90 transition-colors hover:text-foreground"
           >
             DevTools
@@ -91,11 +66,13 @@ function Shell({
           </nav>
         </div>
         <div className="flex items-center gap-1">
-          {reload}
+          <div ref={setWide} className="contents" />
           <ThemeButton scheme={scheme} size="icon-sm" onToggle={toggle} />
         </div>
       </header>
-      <main className="min-h-0 flex-1 overflow-hidden">{children}</main>
+      <main className="min-h-0 flex-1 overflow-hidden">
+        <ToolbarContext value={targets}>{children}</ToolbarContext>
+      </main>
       <nav
         aria-label="Tools"
         className="grid shrink-0 grid-cols-[1fr_1fr_1fr_auto_auto] items-center gap-1 border-t border-border/60 bg-background px-2 pb-[max(env(safe-area-inset-bottom),0.25rem)] md:hidden"
@@ -103,7 +80,10 @@ function Shell({
         {TOOLS.map(({ tool: one }) => (
           <MobileToolLink key={one} tool={one} active={one === tool} />
         ))}
-        <div className="flex size-11 shrink-0 [&>button]:size-11">{reload}</div>
+        <div
+          ref={setNarrow}
+          className="flex size-11 shrink-0 [&>button]:size-11"
+        />
         <ThemeButton scheme={scheme} size="icon" onToggle={toggle} />
       </nav>
       <Toaster />
@@ -140,7 +120,7 @@ const current = (active: boolean) =>
 function ToolLink({ tool, active }: { tool: Tool; active: boolean }) {
   return (
     <Router.Link
-      to={{ _tag: tool }}
+      to={routes[tool]()}
       {...current(active)}
       className="relative flex h-11 items-center px-2 text-sm text-muted-foreground transition-colors hover:text-foreground after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-foreground after:opacity-0 after:transition-opacity data-[status=active]:font-medium data-[status=active]:text-foreground data-[status=active]:after:opacity-100"
     >
@@ -152,7 +132,7 @@ function ToolLink({ tool, active }: { tool: Tool; active: boolean }) {
 function MobileToolLink({ tool, active }: { tool: Tool; active: boolean }) {
   return (
     <Router.Link
-      to={{ _tag: tool }}
+      to={routes[tool]()}
       {...current(active)}
       className="my-1 flex min-h-11 items-center justify-center rounded-lg text-sm font-medium text-muted-foreground transition-colors active:bg-muted data-[status=active]:bg-muted data-[status=active]:text-foreground"
     >
@@ -161,7 +141,7 @@ function MobileToolLink({ tool, active }: { tool: Tool; active: boolean }) {
   );
 }
 
-function Home() {
+export function Home() {
   return (
     <div className="h-full overflow-auto">
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center px-5 py-10 sm:px-6 sm:py-16">
@@ -173,7 +153,7 @@ function Home() {
           {TOOLS.map(({ tool, description }) => (
             <Router.Link
               key={tool}
-              to={{ _tag: tool }}
+              to={routes[tool]()}
               className="group -mx-3 flex items-center justify-between gap-6 rounded-md px-3 py-5 transition-colors hover:bg-muted/40"
             >
               <span>
@@ -194,7 +174,7 @@ function Home() {
   );
 }
 
-function NotFound() {
+export function NotFound() {
   return (
     <div className="grid h-full place-items-center px-6">
       <div className="text-center">
@@ -203,7 +183,7 @@ function NotFound() {
           There is nothing at this address.
         </p>
         <Router.Link
-          to={{ _tag: 'Home' }}
+          to={routes.Home()}
           className="mt-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           Back to DevTools <ArrowRightIcon className="size-3.5" />

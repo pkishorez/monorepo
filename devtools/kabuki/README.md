@@ -4,17 +4,20 @@ Kabuki apps in DevTools: the Inspector, a panel that reads and moves a running a
 
 ## Big picture
 
-A [Kabuki](../../foundation/kabuki/README.md) app keeps everything it did in
-its History, but only the tab it runs in has the Actors' code to replay it.
-This package lets the tab answer for itself. Everything a DevTools panel
+A [Kabuki](../../foundation/kabuki/README.md) app keeps no History: its
+Runtime tells whoever subscribes each entry it plays. This package's
+Recorder keeps it, one per app from the moment the app mounts: the Snapshot
+it started from and each entry after, in one line, folding the oldest into
+its start past a window of 500. Only the tab the app runs in has the
+Actors' code to replay them, so the tab answers for itself. Everything a DevTools panel
 asks of a running app is ten calls behind one Service, `KabukiSession`:
 the History, each entry once and where the app is; one Step, its tree, its
 Message and what it changed; one Instance whole, with the Messages it
 takes; Previewing a Step, Forking, Sending a Message, a stream of the app's
 Fakes, running a control on one, the app's Stories, and playing one. The
 tab reads Kabuki only
-through its public surface: the Blueprint, the History and its Branches,
-the Snapshot after any entry, the Runtime's Workers and Addresses.
+through its public surface: the Blueprint, the Runtime's entries,
+Workers and Paths, and `Snapshot.replay` for the Snapshot after any entry.
 
 The calls are answered two ways. In the page, `KabukiSession` is built
 straight on the app and its FakeWorld, with nothing serialized and no
@@ -35,8 +38,8 @@ Attachment that dials DevTools, and the Inspector beside the app in its
 own page, bare, or full screen over the app in the Web Platform's Dialog. `./devtools` is for the
 DevTools app and Server: the Inspector to place as a Child, its canvas to
 draw beside it, the routes,
-`remote` for one live Kabuki Session, the live list, and the Schemas and
-errors of the calls. The Fakes are
+`remote` for one live Kabuki Session, `recorderOf` for an app's Recorder,
+the live list, and the Schemas and errors of the calls. The Fakes are
 [`@kestack/kabuki/fake`](../../foundation/kabuki/README.md)'s: a FakeWorld
 given to `connect` is shown and driven through `world` and `control`, and
 its [Stories](../../foundation/kabuki/docs/stories.md) listed and played
@@ -51,7 +54,7 @@ pnpm add @kestack/devtools-kabuki
 
 Peer dependencies:
 
-- `@kestack/kabuki`: the app whose History, Snapshots and FakeWorld are answered.
+- `@kestack/kabuki`: the app whose entries, Snapshots and FakeWorld are answered.
 - `effect` (`^4.1.5`): the calls are Effects and Streams, served as an
   Effect RPC group with Effect's socket protocol.
 - `@kestack/web-platform`, `react`, `react-dom`: what the Inspector is
@@ -96,7 +99,7 @@ too.
 | `grouped`               | Kabuki Sessions by app, A to Z, then Environment, this computer's first: how DevTools' page and CLI list them.                                                                                       |
 | `isLocalEnvironment`    | Whether an Environment is a host on this computer, as `localhost:5173`.                                                                                                                              |
 | `StepNotFound`          | The error for a Step no longer kept; says the oldest and newest kept.                                                                                                                                |
-| `InstanceNotFound`      | The error for an Address no Instance has; lists the Instances there are.                                                                                                                             |
+| `InstanceNotFound`      | The error for a Path no Instance has; lists the Instances there are.                                                                                                                                 |
 | `MessageRefused`        | The error for a Message its Instance's Actor does not take, or its Schema refuses; says why.                                                                                                         |
 | `Previewing`            | The error for a Message Sent while the app Previews a past Step: go back to now to send.                                                                                                             |
 | `ControlRefused`        | The error for a control the FakeWorld would not run: no FakeWorld, no such Fake or control, a payload refused, or its own reason.                                                                    |
@@ -146,6 +149,7 @@ is how code, this monorepo's app, places them while developing.
 import type { ReactNode } from 'react';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { Start } from '@kestack/kabuki/start';
+import { document } from '@kestack/web-platform/app/document';
 import { KabukiDevtools, connect } from '@kestack/devtools-kabuki/app';
 
 const world = FakeWorld.make([newBuild, computers]);
@@ -164,10 +168,9 @@ export function Devtools({ children }: { readonly children: ReactNode }) {
 }
 
 export default Start.app({
-  router: App.router,
-  view: App.view,
+  routed: App,
   name: 'shop',
-  document: document({ around: (app) => <Devtools>{app}</Devtools> }),
+  ...document({ theme: Theme, around: (app) => <Devtools>{app}</Devtools> }),
   layer: world.layer,
   attach: [connect({ world, environment: 'staging' })],
 });
@@ -255,15 +258,15 @@ How it works:
 - `history({ from })` streams, at once and after every change, `now` (the
   Head, the Step the app Previews or `null`, running or stopped, the last
   failure, the page's URL), an `epoch`, the entries the caller has not been
-  sent, on every Branch, and `roots`, the entries the History's start is
-  followed by. An entry is light: its id, parent, Address, tag, Source, Time,
+  sent, and `roots`, the entry the History's start is followed by. An entry
+  is light: its id, parent (the entry before it), Path, tag, Source, Time,
   outcome, and whether it changed anything. Without `from`, or in another
   epoch, the first batch is every entry kept; `from: { epoch, after }`
   carries on after an id. A batch in a new epoch replaces what the caller
   holds; once the History is Compacted, it keeps only what grows from
   `roots`.
 - `step({ at })` is one Step (absent: the Head; `'start'`: the History's
-  start): the tree of Instances, each with its Address, Actor, slot, key,
+  start): the tree of Instances, each with its Path, Actor, slot, key,
   State tag, the Workers it wants and what it Provides; the Message played,
   encoded and trimmed, with its Commands, `null` at the start; and its
   Change, per Instance, encoded and trimmed. At the Head it also gives the
@@ -273,10 +276,10 @@ How it works:
   and Model, Props, encoded and not trimmed, its Actor's description and
   States, the Workers it wants, live only at the Head, what it Provides, and
   the Messages it takes, each with a Shape of its payload, from its State or
-  always. An Address it does not have fails with `InstanceNotFound`.
+  always. A Path it does not have fails with `InstanceNotFound`.
 - `preview({ at })` shows the app as it was at a Step, Kabuki's Seek; `null`
-  goes back to the Head. `fork({ from })` moves the History's Head to a
-  Step, so the next Message grows a new Branch.
+  goes back to the Head. `fork({ from })` carries the app on from a Step:
+  the entries after it are dropped, in a new epoch.
 - `send({ to, message })` decodes the Message by its Actor's Schema and Sends
   it from `{ kind: 'outside', name: 'devtools' }`. It answers what Kabuki's
   send did (`handled`, `ignored`, `queued`, `refused`), or fails with

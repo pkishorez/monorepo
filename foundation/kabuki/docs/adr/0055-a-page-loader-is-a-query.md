@@ -1,5 +1,7 @@
 # A Page's Loader is a Query
 
+Superseded by [ADR 0058](0058-an-app-is-a-shell-and-static-pages-and-its-routes-are-written-apart-from-its-actors.md): there are no Loaders and no Query cache.
+
 **Status:** proposed
 
 Builds on [ADR 0053](0053-an-actor-reads-data-from-outside-as-declarative-workers.md) and [ADR 0054](0054-the-query-cache-queries-and-mutations.md). Today the Router holds every page's data in its own Model, loads it with its own Worker, keeps it in its own Data cache and hands it down as `props.status`. A page's data is the one value in the app the server can give, but in the browser it is a cached, shared, stale-timed read like any other. So a Page's Loader becomes a Query, and the Router keeps its moves, not its data.

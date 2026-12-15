@@ -3,13 +3,25 @@ import { createRoot } from 'react-dom/client';
 import type { Layer } from 'effect';
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/routing';
-import { Slides } from './actor.ts';
-import { SlidesView } from './view.tsx';
+import { ControlView } from './control/actor-control/index.ts';
+import { LibraryView } from './library/actor-library/index.ts';
+import { routes } from './routes.ts';
+import { StageView } from './stage/actor-stage/index.ts';
 import './styles.css';
 
-const router = Router.define(Slides);
-
-export const Routed = Router.view(router, SlidesView);
+export const Routed = Router.mount(routes, {
+  routes: {
+    Library: { view: LibraryView },
+    Control: {
+      view: ControlView,
+      input: ({ query }) => ({ deck: query.deck ?? null }),
+    },
+    Stage: {
+      view: StageView,
+      input: ({ query }) => ({ deck: query.deck ?? null }),
+    },
+  },
+});
 
 export const mount = (
   layer: Layer.Layer<never, never, never>,

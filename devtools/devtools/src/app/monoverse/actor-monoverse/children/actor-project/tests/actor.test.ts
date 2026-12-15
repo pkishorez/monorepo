@@ -293,7 +293,7 @@ const send = (
   app: App,
   actor: string,
   message: { readonly _tag: string; readonly [field: string]: unknown },
-) => app.at(find(app, actor)!.address)!.send(message as any);
+) => app.at(find(app, actor)!.path)!.send(message as any);
 const named = (asked: Asked, name: string) =>
   asked.filter(([each]) => each === name).map(([, input]) => input);
 
@@ -388,7 +388,7 @@ describe('Project', () => {
         const inner = trees.find(({ props }) => props.base === 'apps/web')!;
         expect(inner.props).toMatchObject({ leavable: true });
         expect(find(app, 'Tree')!.props).toMatchObject({ leavable: false });
-        app.at(inner.address)!.send({ _tag: 'Left' } as any);
+        app.at(inner.path)!.send({ _tag: 'Left' } as any);
         yield* settle;
         expect(find(app, 'Package')).toBeUndefined();
         expect(host(app).moved.map((one) => one.package)).toEqual([
@@ -422,7 +422,7 @@ describe('Project', () => {
         const asked: Asked = [];
         const app = yield* start({ package: 'apps/web' }, asked);
         yield* settle;
-        const tree = find(app, 'Tree')!.address;
+        const tree = find(app, 'Tree')!.path;
         send(app, 'Project', { _tag: 'BranchChosen', branch: 'next' });
         yield* settle;
         expect(host(app).where).toMatchObject({ branch: 'next' });
@@ -430,7 +430,7 @@ describe('Project', () => {
           { root: '/repo', branch: null },
           { root: '/repo', branch: 'next' },
         ]);
-        expect(find(app, 'Tree')!.address).toEqual(tree);
+        expect(find(app, 'Tree')!.path).toEqual(tree);
         expect(named(asked, 'readPackage')).toEqual([
           { root: '/repo', branch: null, path: 'apps/web' },
           { root: '/repo', branch: 'next', path: 'apps/web' },
@@ -589,7 +589,7 @@ describe('Project', () => {
         const inner = walk(app.snapshot.root)
           .filter((each) => each.actor === 'Tree')
           .at(-1)!;
-        app.at(inner.address)!.send({
+        app.at(inner.path)!.send({
           _tag: 'Viewed',
           path: 'apps/web/src',
           files: ['apps/web/src/index.ts', 'apps/web/src/app/actor.ts'],

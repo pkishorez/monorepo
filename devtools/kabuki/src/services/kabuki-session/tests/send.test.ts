@@ -1,11 +1,11 @@
 import { Effect, Exit, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Actor, History } from '@kestack/kabuki';
+import { Actor } from '@kestack/kabuki';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
 import { KabukiSession } from '../contract/index.ts';
 import type { Sent } from '../contract/index.ts';
-import { inPage } from '../real/index.ts';
+import { inPage, recorderOf } from '../real/index.ts';
 import { running, started } from './diary.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
@@ -69,19 +69,22 @@ describe('send', () => {
         expect(diary.runtime.snapshot.root.model.notes).toEqual([
           { at: new Date(5), text: 'first' },
         ]);
-        const [entry] = History.entries(diary.app.history);
-        expect(entry!.from).toEqual({ kind: 'outside', name: 'devtools' });
+        const [recorded] = recorderOf(diary.app).entries;
+        expect(recorded!.entry.from).toEqual({
+          kind: 'outside',
+          name: 'devtools',
+        });
       }),
     ));
 
-  it('to a Child, by its Address', () =>
+  it('to a Child, by its Path', () =>
     run(
       Effect.gen(function* () {
         const diary = yield* started;
         const session = yield* sessionOf(diary.app);
         expect(
           yield* session.send({
-            to: 'Diary/counter#1',
+            to: 'Diary/counter',
             message: { _tag: 'Bumped' },
           }),
         ).toBe('handled');
@@ -148,7 +151,7 @@ describe('send', () => {
             _tag: 'InstanceNotFound',
             instance: 'Diary/counter#9',
             at: 'start',
-            available: ['Diary', 'Diary/counter#1'],
+            available: ['Diary', 'Diary/counter'],
           },
         });
       }),
@@ -185,7 +188,7 @@ describe('send', () => {
         expect(
           (bad as { readonly error: { readonly reason: string } }).error.reason,
         ).toContain('at');
-        expect(History.entries(app.history)).toEqual([]);
+        expect(recorderOf(app).entries).toEqual([]);
       }),
     ));
 
@@ -196,12 +199,12 @@ describe('send', () => {
         diary.write('first', 5);
         yield* settle;
         const session = yield* sessionOf(diary.app);
-        diary.app.seek(null);
+        recorderOf(diary.app).seek(null);
         expect(
           failure(
             yield* Effect.exit(
               session.send({
-                to: 'Diary/counter#1',
+                to: 'Diary/counter',
                 message: { _tag: 'Bumped' },
               }),
             ),
@@ -210,7 +213,7 @@ describe('send', () => {
         diary.app.toHead();
         expect(
           yield* session.send({
-            to: 'Diary/counter#1',
+            to: 'Diary/counter',
             message: { _tag: 'Bumped' },
           }),
         ).toBe('handled');

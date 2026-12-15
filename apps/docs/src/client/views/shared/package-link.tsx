@@ -1,62 +1,62 @@
 import type { ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/routing';
-import { router } from '../../../pages/index.ts';
 import type {
   DuneSlug,
   KabukiSlug,
   Package,
-  Route,
   StdToolkitSlug,
   WebPlatformSlug,
-} from '../../../pages/index.ts';
+} from '../../../content/index.ts';
+import { routes } from '../../../routes.ts';
+import type { SiteRoute } from '../../../routes.ts';
 
-export const packageRoute = (id: Package['id']): Route => {
+export const packageRoute = (id: Package['id']): SiteRoute => {
   switch (id) {
     case 'kabuki':
-      return router.Kabuki();
+      return routes.Kabuki();
     case 'std-toolkit':
-      return router.StdToolkit();
+      return routes.StdToolkit();
     case 'web-platform':
-      return router.WebPlatform();
+      return routes.WebPlatform();
     case 'dune':
-      return router.Dune();
+      return routes.Dune();
   }
 };
 
-export const docRoute = (id: Package['id'], slug: string): Route => {
+export const docRoute = (id: Package['id'], slug: string): SiteRoute => {
   switch (id) {
     case 'kabuki':
-      return router.Kabuki.Doc({ slug: slug as KabukiSlug });
+      return routes.Kabuki.Doc({ slug: slug as KabukiSlug });
     case 'std-toolkit':
-      return router.StdToolkit.Doc({ slug: slug as StdToolkitSlug });
+      return routes.StdToolkit.Doc({ slug: slug as StdToolkitSlug });
     case 'web-platform':
-      return router.WebPlatform.Doc({ slug: slug as WebPlatformSlug });
+      return routes.WebPlatform.Doc({ slug: slug as WebPlatformSlug });
     case 'dune':
-      return router.Dune.Doc({ slug: slug as DuneSlug });
+      return routes.Dune.Doc({ slug: slug as DuneSlug });
   }
 };
 
-export const inPackage = (route: Route, id: Package['id']): boolean =>
-  route._tag === packageRoute(id)._tag;
+export const inPackage = (
+  route: SiteRoute | null,
+  id: Package['id'],
+): boolean => route?._tag === packageRoute(id)._tag;
 
-export const packageAt = (route: Route): Package['id'] | undefined =>
-  route._tag === 'Kabuki'
-    ? 'kabuki'
-    : route._tag === 'StdToolkit'
-      ? 'std-toolkit'
-      : route._tag === 'WebPlatform'
-        ? 'web-platform'
-        : route._tag === 'Dune'
-          ? 'dune'
-          : undefined;
+export const packageAt = (route: SiteRoute | null): Package['id'] | undefined =>
+  route === null
+    ? undefined
+    : route._tag === 'Kabuki'
+      ? 'kabuki'
+      : route._tag === 'StdToolkit'
+        ? 'std-toolkit'
+        : route._tag === 'WebPlatform'
+          ? 'web-platform'
+          : route._tag === 'Dune'
+            ? 'dune'
+            : undefined;
 
-export const slugAt = (route: Route): string | undefined =>
-  (route._tag === 'Kabuki' ||
-    route._tag === 'StdToolkit' ||
-    route._tag === 'WebPlatform' ||
-    route._tag === 'Dune') &&
-  route.page?._tag === 'Doc'
-    ? route.page.slug
+export const slugAt = (route: SiteRoute | null): string | undefined =>
+  route !== null && route._tag !== 'Home' && route.child?._tag === 'Doc'
+    ? route.child.params.slug
     : undefined;
 
 export function PackageLink({

@@ -7,7 +7,7 @@ import type {
   Types,
   ValueOf,
 } from '../../actor/index.ts';
-import type { Address } from './address/index.ts';
+import type { Path } from './path/index.ts';
 
 /**
  * One running Actor in the tree, as data, typed by its Actor and narrowed by
@@ -23,7 +23,8 @@ export type Instance<A = AnyActor> = Known<A> extends true ? Typed<A> : Untyped;
 interface Untyped {
   /** Its State's tag. */
   readonly _tag: string;
-  readonly address: Address;
+  /** Where it lives in the tree. */
+  readonly path: Path;
   /** Its key, if it is held under one. */
   readonly key?: string;
   /** Its Actor's name. */
@@ -39,14 +40,12 @@ interface Untyped {
   readonly data?: { readonly [name: string]: Kept | undefined };
   /** A fixed Child by its slot; the Children of an `each` by their slot, in the order of their keys. */
   readonly children: Readonly<Record<string, Untyped | ReadonlyArray<Untyped>>>;
-  /** How many times this Instance has Invoked each slot and key, for the next Address. */
-  readonly invoked: Readonly<Record<string, number>>;
 }
 
 type Typed<A> = {
   [T in Types<A>['state']['_tag']]: {
     readonly _tag: T;
-    readonly address: Address<A>;
+    readonly path: Path<A>;
     readonly key?: string;
     readonly actor: NameOf<A>;
     readonly state: Only<Types<A>['state'], T>;
@@ -54,7 +53,6 @@ type Typed<A> = {
     readonly props?: PropsOf<A>;
     readonly data?: KeptOf<A>;
     readonly children: ChildrenOf<KidsIn<A, T>>;
-    readonly invoked: Readonly<Record<string, number>>;
   };
 }[Types<A>['state']['_tag']];
 

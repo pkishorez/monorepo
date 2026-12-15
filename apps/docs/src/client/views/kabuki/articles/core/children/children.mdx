@@ -109,8 +109,8 @@ songs: Actor.child(SongLive, {
 }),
 ```
 
-That Message lands in the parent's History like any other, right after the
-Child's own, before anything else waiting. Something the
+That Message is played like any other, right after the Child's own,
+before anything else waiting. Something the
 parent doesn't turn is simply not heard, so a Song fits in any parent.
 
 ## Run it
@@ -140,8 +140,8 @@ if (root._tag === 'SignedIn') {
 The check narrows `state` and `children` together, so TypeScript knows the
 Playlist is there.
 
-Every Instance also has an `address`, and `app.at(address)` goes straight
-to it. It's the same Instance you'd reach from the root, or `undefined`
+Every Instance also has a `path`, such as `'App/SignedIn:playlist/songs[2]'`,
+and `app.at(path)` goes straight to it. It's the same Instance you'd reach from the root, or `undefined`
 when it has gone.
 
 <Callout title="Remember">

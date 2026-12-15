@@ -2,7 +2,7 @@ import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { Router } from '@kestack/kabuki/routing';
 import { ArrowRightIcon } from 'lucide-react';
 import { Lamp, useDuneSupport } from '@kestack/dune/react';
-import { router } from '../../../../pages/index.ts';
+import { routes } from '../../../../routes.ts';
 import { ACCENT_HEX } from './shared/theme/index.ts';
 import { CopyButton } from './code.tsx';
 import { Demo } from './demo.tsx';
@@ -94,7 +94,7 @@ function Words() {
       <div className="flex flex-wrap gap-3">
         <Lamp color={ACCENT_HEX} intensity={1.2} reach={200}>
           <Router.Link
-            to={router.Dune.Doc({ slug: 'quick-start' })}
+            to={routes.Dune.Doc({ slug: 'quick-start' })}
             className={BUTTON.solid}
           >
             Quick start

@@ -4,11 +4,9 @@ export { foldOf } from './fold.ts';
 export { draftOf, fieldDraft, inputOf, valueOf } from './form.ts';
 export {
   asideOf,
-  awayFromHead,
   boardOf,
   instanceOf,
   nextOf,
-  onBranch,
   openedOf,
   previewShown,
   stepAt,
@@ -37,7 +35,6 @@ export type {
   Job,
   Kind,
   Mark,
-  Next,
   Node,
   Place,
   Played,
