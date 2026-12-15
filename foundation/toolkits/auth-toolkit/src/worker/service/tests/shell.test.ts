@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { servePages } from '../pages/serve.js';
 
 const SHELL =
-  '<!doctype html><html><head><title>x</title></head><body><div id="root"></div></body></html>';
+  '<!doctype html><html><head><title>x</title><meta name="apple-mobile-web-app-title" content="Account"></head><body><div id="root"></div></body></html>';
+
+const MANIFEST = JSON.stringify({
+  name: 'Account',
+  short_name: 'Account',
+  start_url: '/',
+  icons: [{ src: '/icon-192.png', sizes: '192x192' }],
+});
 
 const serve = (name: string, logo?: string) =>
   servePages(
@@ -10,6 +17,10 @@ const serve = (name: string, logo?: string) =>
       assets: {
         '/_shell.html': { type: 'text/html; charset=utf-8', body: SHELL },
         '/assets/app.js': { type: 'text/javascript', body: 'run()' },
+        '/manifest.webmanifest': {
+          type: 'application/manifest+json',
+          body: MANIFEST,
+        },
       },
     },
     { name, logo },
@@ -57,5 +68,30 @@ describe('the App Shell the Auth Worker answers', () => {
       new Request('https://auth.acme.example/assets/app.js'),
     );
     expect(await response.text()).toBe('run()');
+  });
+
+  it('answers the App Shell itself, so the Service Worker can keep it', async () => {
+    const response = serve('Acme')(
+      new Request('https://auth.acme.example/_shell.html'),
+    );
+    expect(response.status).toBe(200);
+    expect(brandOf(await response.text())?.name).toBe('Acme');
+  });
+
+  it('names an installed page for the Brand', async () => {
+    const html = await serve('Acme & "Co"')(
+      new Request('https://auth.acme.example/'),
+    ).text();
+    expect(html).toContain(
+      '<meta name="apple-mobile-web-app-title" content="Acme &amp; &quot;Co&quot;">',
+    );
+    const manifest = await serve('Acme')(
+      new Request('https://auth.acme.example/manifest.webmanifest'),
+    ).json();
+    expect(manifest).toMatchObject({
+      name: 'Acme',
+      short_name: 'Acme',
+      start_url: '/',
+    });
   });
 });

@@ -22,7 +22,7 @@ const WHOLE_SEARCH: ReadonlyArray<PageName> = ['login', 'consent'];
 export const earlyReadScript = (
   fields: Partial<Record<PageName, ReadonlyArray<string>>>,
 ) =>
-  `(function(k,b,p,f,w,i){var n=p[location.pathname];if(!n)return;var a=new URLSearchParams(location.search),o=new URLSearchParams();(f[n]||[]).forEach(function(x){var v=a.get(x);if(v!==null)o.set(x,v)});var s=w.indexOf(n)>=0?location.search.slice(1):o.toString(),u=b+'/'+n+(s?'?'+s:'');window[k]={url:u,response:fetch(u,i)}})(${[
+  `(function(k,b,p,f,w,i){var n=p[location.pathname];if(!n)return;var a=new URLSearchParams(location.search),o=new URLSearchParams();(f[n]||[]).forEach(function(x){var v=a.get(x);if(v!==null)o.set(x,v)});var s=w.indexOf(n)>=0?location.search.slice(1):o.toString(),u=b+'/'+n+(s?'?'+s:''),r=fetch(u,i);r.catch(function(){});window[k]={url:u,response:r}})(${[
     EARLY,
     PAGES_API_PATH,
     pageAt,

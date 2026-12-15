@@ -34,6 +34,32 @@ const source: Plugin = {
 /** The paths `vite dev` leaves to the Auth Worker: Better Auth, the Pages API and discovery. */
 export const WORKER_PATHS = ['/api/auth', '/pages/api', '/.well-known'];
 
+/** The paths the Service Worker never answers or keeps: every one the Auth Worker answers itself. */
+export const NEVER_CACHED = [
+  '/api/',
+  '/pages/api/',
+  '/.well-known/',
+  '/oauth2/',
+];
+
+const PAGE_COLOR = '#f8f9fb';
+
+const pwa = {
+  name: 'Account',
+  neverCache: NEVER_CACHED,
+  update: { checkIntervalMinutes: 15 },
+  manifest: {
+    short_name: 'Account',
+    theme_color: PAGE_COLOR,
+    background_color: PAGE_COLOR,
+  },
+};
+
+const publicFiles: Plugin = {
+  name: '@kestack/auth-toolkit:public',
+  config: () => ({ publicDir: here('./public') }),
+};
+
 const isWorkerPath = (url = '/') => {
   const pathname = url.split(/[?#]/)[0]!;
   return WORKER_PATHS.some(
@@ -73,7 +99,7 @@ const workerFirst = <P extends { readonly configureServer?: unknown }>(
 
 /**
  * The pages' plugins: Tailwind, React and Kabuki Start, building the App
- * Shell the Auth Worker serves for every page.
+ * Shell the Auth Worker serves for every page, and the PWA around it.
  *
  * In `vite dev`, Start draws the Shell for a page and leaves the Worker's own
  * paths, `/api/auth`, `/pages/api` and `/.well-known`, to the Worker.
@@ -81,6 +107,9 @@ const workerFirst = <P extends { readonly configureServer?: unknown }>(
 export const pages = (): PluginOption[] => [
   tailwindcss(),
   react(),
-  ...(start({ app: here('./app') }).map(workerFirst) as unknown as Plugin[]),
+  ...(start({ app: here('./app'), pwa }).map(
+    workerFirst,
+  ) as unknown as Plugin[]),
+  publicFiles,
   source,
 ];

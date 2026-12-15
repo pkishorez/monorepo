@@ -10,6 +10,7 @@ const TEXT = new Map([
   ['.css', 'text/css; charset=utf-8'],
   ['.svg', 'image/svg+xml'],
   ['.json', 'application/json'],
+  ['.webmanifest', 'application/manifest+json'],
   ['.txt', 'text/plain; charset=utf-8'],
   ['.html', 'text/html; charset=utf-8'],
 ]);

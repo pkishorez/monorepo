@@ -37,6 +37,8 @@ export interface PagesApp {
 
 export const SHELL = '/_shell.html';
 
+export const MANIFEST = '/manifest.webmanifest';
+
 const PAGE_PATHS = new Set<string>(['/', ...Object.values(AUTH_PAGES)]);
 
 const decodeBase64 = (value: string) =>
@@ -68,20 +70,38 @@ const scriptJson = (value: unknown) =>
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');
 
+const attribute = (value: string) =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
 export const brandedShell = (shell: string, brand: Brand): string =>
-  shell.replace(
-    '</head>',
-    () =>
-      `<script type="application/json" id="${SHELL_BRAND_ID}">${scriptJson({
-        name: brand.name,
-        logo: brand.logo ?? null,
-        accent: brand.accent ?? null,
-      })}</script></head>`,
-  );
+  shell
+    .replace(
+      /(<meta name="apple-mobile-web-app-title" content=")[^"]*(")/,
+      (_, start: string, end: string) =>
+        `${start}${attribute(brand.name)}${end}`,
+    )
+    .replace(
+      '</head>',
+      () =>
+        `<script type="application/json" id="${SHELL_BRAND_ID}">${scriptJson({
+          name: brand.name,
+          logo: brand.logo ?? null,
+          accent: brand.accent ?? null,
+        })}</script></head>`,
+    );
+
+export const brandedManifest = (manifest: string, brand: Brand): string => {
+  const built = JSON.parse(manifest) as Record<string, unknown>;
+  return JSON.stringify({ ...built, name: brand.name, short_name: brand.name });
+};
 
 const shellResponse = (pathname: string, shell: string) =>
   new Response(shell, {
-    status: PAGE_PATHS.has(pathname) ? 200 : 404,
+    status: PAGE_PATHS.has(pathname) || pathname === SHELL ? 200 : 404,
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'no-cache',
@@ -94,13 +114,23 @@ const shellResponse = (pathname: string, shell: string) =>
 export const servePages = (pages: PagesApp, brand: Brand) => {
   const embedded = pages.assets[SHELL];
   const shell = embedded && brandedShell(textOf(embedded), brand);
+  const built = pages.assets[MANIFEST];
+  const manifest = built && {
+    type: built.type,
+    body: brandedManifest(textOf(built), brand),
+  };
   return (request: Request): Response => {
     const { pathname } = new URL(request.url);
-    const asset = pathname === SHELL ? undefined : pages.assets[pathname];
+    const asset =
+      pathname === SHELL
+        ? undefined
+        : pathname === MANIFEST
+          ? manifest
+          : pages.assets[pathname];
     if (asset) return assetResponse(pathname, asset);
     const page =
       (request.method === 'GET' || request.method === 'HEAD') &&
-      !/\.[^/]+$/.test(pathname);
+      (pathname === SHELL || !/\.[^/]+$/.test(pathname));
     return shell !== undefined && page
       ? shellResponse(pathname, shell)
       : new Response('Not found', { status: 404 });
