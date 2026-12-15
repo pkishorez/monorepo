@@ -32,7 +32,5 @@ export interface HereService {
   readonly chatAsked: Effect.Effect<ChatAsked | null>;
   readonly loaded: Stream.Stream<Loaded>;
   readonly usage: Effect.Effect<Usage>;
-  readonly persisted: Effect.Effect<boolean | null>;
-  readonly persist: Effect.Effect<boolean>;
   readonly clear: Effect.Effect<void>;
 }

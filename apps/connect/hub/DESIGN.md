@@ -243,8 +243,7 @@ a wider screen, with two tabs at one height:
   switches it to the exact date and time, and back. The note and the time
   show only while the page runs the newest release. What this device keeps,
   in all, per Computer of the account and
-  for other accounts. "The browser may clear it", with **Keep it**, while the
-  browser has not promised to. **Clear saved data…** asks once, in place,
+  for other accounts. **Clear saved data…** asks once, in place,
   with **Cancel** and a destructive **Clear**.
 
 With a saved copy, the content stays and is read-only; a text field says

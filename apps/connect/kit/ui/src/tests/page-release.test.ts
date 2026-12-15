@@ -53,9 +53,6 @@ const about = (
     model: {
       confirming: false,
       clearing: false,
-      persisted: null,
-      asking: false,
-      refused: false,
       now: given.now === undefined ? BUILT + 2 * HOUR : given.now,
       exact: given.exact ?? false,
     },

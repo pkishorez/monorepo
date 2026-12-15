@@ -59,9 +59,6 @@ export const AboutShape = Actor.define('About', {
   model: {
     confirming: Schema.Boolean,
     clearing: Schema.Boolean,
-    persisted: Schema.NullOr(Schema.Boolean),
-    asking: Schema.Boolean,
-    refused: Schema.Boolean,
     now: Schema.NullOr(Schema.Finite),
     exact: Schema.Boolean,
     reading: Schema.NullOr(Reading),
@@ -83,7 +80,6 @@ export const AboutShape = Actor.define('About', {
     ClearConfirmed: asked(
       'Clear every account’s copy of the app on this device, then reload; nothing on a Computer changes',
     ),
-    KeepAsked: asked('Ask the browser never to clear it by itself'),
     UpdateCheckAsked: asked(
       'Ask Connect whether the app’s door serves a newer page than this phone keeps',
     ),
@@ -99,7 +95,5 @@ export const AboutShape = Actor.define('About', {
     }),
     NotesClosed: asked('Go back from the Skill or the Learnings'),
     Ticked: { now: Schema.Finite },
-    PersistedKnown: { persisted: Schema.NullOr(Schema.Boolean) },
-    KeepAnswered: { granted: Schema.Boolean },
   },
 });

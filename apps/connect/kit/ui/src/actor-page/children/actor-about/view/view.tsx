@@ -51,31 +51,6 @@ function Row({
   );
 }
 
-function Persist({ self }: { readonly self: BodyProps }) {
-  const { asking, persisted, refused } = self.model;
-  if (persisted !== false) return null;
-  return (
-    <Row
-      title="The browser may clear it"
-      caption={
-        refused
-          ? 'The browser said no. Adding the app to the Home Screen often helps.'
-          : `When this ${self.props.device} runs low on space`
-      }
-      end={
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={asking}
-          onClick={() => self.send({ _tag: 'KeepAsked' })}
-        >
-          {asking ? 'Asking…' : refused ? 'Ask again' : 'Keep it'}
-        </Button>
-      }
-    />
-  );
-}
-
 const OPENS_ROW =
   'flex min-h-14 w-full items-center gap-3 py-2 text-left outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] transition-opacity duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-60 disabled:active:opacity-100';
 
@@ -309,7 +284,6 @@ export function Body(self: BodyProps) {
         {keptRowsOf(self).map((row) => (
           <Row key={row.id} title={row.name} end={row.size} />
         ))}
-        <Persist self={self} />
         {noteRowsOf(self).map((row) => (
           <NoteRowView
             key={row.reading}

@@ -31,19 +31,14 @@ const page = Plugin.ui(
   { shows: 'one', collections: [Books] },
 );
 
-const persist = vi.fn(async () => true);
-
 beforeEach(() => {
   freshPool();
   Object.defineProperty(navigator, 'storage', {
     configurable: true,
     value: {
       estimate: async () => ({ usage: 3 * 1024 * 1024, quota: 1e9 }),
-      persisted: async () => false,
-      persist,
     },
   });
-  persist.mockClear();
   document.documentElement.removeAttribute('data-connect-ui');
   document.documentElement.removeAttribute('data-connect-update');
   history.replaceState(null, '', '/');
@@ -134,12 +129,6 @@ describe('the page every app sits in', () => {
     await shows('Version 1.2.0Up to date');
     await shows('Saved on this device');
     await shows('Another account');
-    await shows('The browser may clear it');
-    await press('Keep it');
-    await vi.waitFor(() =>
-      expect(text()).not.toContain('The browser may clear it'),
-    );
-    expect(persist).toHaveBeenCalledOnce();
     unmount();
   });
 

@@ -11,8 +11,6 @@ export const fakeHere = (given: Partial<HereService> = {}): Layer.Layer<Here> =>
       Stream.never,
     ),
     usage: Effect.succeed({ accounts: [], deviceBytes: 0 }),
-    persisted: Effect.succeed(null),
-    persist: Effect.succeed(false),
     clear: Effect.void,
     ...given,
   });

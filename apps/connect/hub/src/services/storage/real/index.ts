@@ -1,5 +1,6 @@
 import { Effect, Layer, Schedule, Stream, SubscriptionRef } from 'effect';
 import { ReplicaStorage } from '@kestack/replica-toolkit';
+import { isHubOnPhone } from '@kestack/connect-plugin-contract/shared';
 import { accountsOf, RootGroup } from '../../../replica/index.ts';
 import { Databases } from '../../databases/contract/index.ts';
 import {
@@ -34,6 +35,7 @@ const estimate = Effect.promise(async () => {
 
 const persisted = Effect.promise(async (): Promise<Persistence> => {
   const found = storage();
+  if (isHubOnPhone(globalThis.location?.origin ?? '')) return 'unknown';
   if (typeof found?.persisted !== 'function') return 'unknown';
   return (await found.persisted.call(found).catch(() => null)) === true
     ? 'kept'

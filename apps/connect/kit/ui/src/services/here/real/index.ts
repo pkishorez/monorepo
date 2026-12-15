@@ -8,29 +8,6 @@ import { type Device, Here, type Loaded } from '../contract/index.js';
 
 const ABOUT_LINK = 'about';
 
-interface StorageManagerish {
-  readonly persisted?: () => Promise<boolean>;
-  readonly persist?: () => Promise<boolean>;
-}
-
-const storage = (): StorageManagerish | undefined =>
-  (globalThis.navigator as { readonly storage?: StorageManagerish } | undefined)
-    ?.storage;
-
-const asked = <A, B>(
-  run: (() => Promise<A>) | undefined,
-  otherwise: B,
-): Effect.Effect<A | B> =>
-  run === undefined
-    ? Effect.succeed(otherwise)
-    : Effect.tryPromise(run).pipe(Effect.orElseSucceed(() => otherwise));
-
-const bound = (name: 'persisted' | 'persist') => {
-  const found = storage();
-  const run = found?.[name];
-  return typeof run === 'function' ? () => run.call(found) : undefined;
-};
-
 const fragmentOf = (url: URL) => new URLSearchParams(url.hash.slice(1));
 
 const forget = (url: URL) => {
@@ -87,7 +64,5 @@ export const layer = (options: {
     chatAsked: Effect.sync(takeChatAsked),
     loaded: options.loaded,
     usage: options.usage,
-    persisted: Effect.suspend(() => asked(bound('persisted'), null)),
-    persist: Effect.suspend(() => asked(bound('persist'), false)),
     clear: Effect.sync(options.onClear),
   }));
