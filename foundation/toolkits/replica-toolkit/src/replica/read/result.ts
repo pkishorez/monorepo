@@ -1,15 +1,15 @@
 import { Schema } from 'effect';
 import type {
   ReplicaResult as Result,
+  ReplicaSyncError,
   SyncStatus,
 } from '../../contract/index.js';
 
 type Codec<T> = Schema.Codec<T, unknown, never, never>;
 
-export const ReplicaSyncError = Schema.TaggedStruct('ReplicaSyncError', {
+const SyncError = Schema.TaggedStruct('ReplicaSyncError', {
   message: Schema.String,
 });
-export type ReplicaSyncError = typeof ReplicaSyncError.Type;
 
 export type ReplicaResult<A, E = ReplicaSyncError> = Result<A, E>;
 
@@ -48,10 +48,7 @@ export const resultSchema = (
       at: Schema.Number,
     },
     Failure: {
-      error:
-        error === undefined
-          ? ReplicaSyncError
-          : Schema.Union([error, ReplicaSyncError]),
+      error: error === undefined ? SyncError : Schema.Union([error, SyncError]),
       value: Schema.NullOr(success),
       fetching: Schema.Boolean,
       failures: Schema.Number,

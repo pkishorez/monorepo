@@ -90,7 +90,7 @@ export const makeService = (spec: TableSpec, access: Access) =>
         fork: (effect) => run(effect),
         now: () => clock.currentTimeMillisUnsafe(),
         changed: directory.changed,
-        reshaped: directory.reshaped,
+        opened: directory.relisted,
         idle,
       };
     };

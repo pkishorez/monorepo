@@ -4,7 +4,8 @@ export type Request = 'refresh' | 'older';
 
 export type Message =
   | { readonly _tag: 'Ask'; readonly request: Request; readonly id: string }
-  | { readonly _tag: 'Done'; readonly id: string };
+  | { readonly _tag: 'Done'; readonly id: string }
+  | { readonly _tag: 'Joined' };
 
 interface Ticket {
   readonly id: string;
@@ -32,7 +33,7 @@ export const requestId = (): string => globalThis.crypto.randomUUID();
 export const isMessage = (value: unknown): value is Message =>
   typeof value === 'object' &&
   value !== null &&
-  ((value as Message)._tag === 'Ask' || (value as Message)._tag === 'Done');
+  ['Ask', 'Done', 'Joined'].includes((value as Message)._tag);
 
 export const makeRequests = (
   reply: (id: string) => Effect.Effect<void>,

@@ -2,7 +2,7 @@ export { makeCollection } from './collection.js';
 export { directoryOf, groupPathOf } from './directory.js';
 export { reads } from './reads.js';
 export { makeSingle } from './single.js';
-export { Partition, Sync, messageOf } from './table/index.js';
+export { Partition, RetryAfter, Sync, messageOf } from './table/index.js';
 export { writes } from './writes.js';
 export type {
   CollectionDef,

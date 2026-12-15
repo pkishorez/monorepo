@@ -17,7 +17,7 @@ import type { SavedSync } from './status.js';
 import type { RowCodec } from './strategies/index.js';
 
 export interface PartitionsOptions {
-  readonly path: string;
+  readonly name: string;
   readonly keys: Readonly<Record<string, string>>;
   readonly partitions: ReadonlyArray<PartitionDef<any, any, any>>;
   readonly rows: RowCodec<any>;
@@ -28,13 +28,13 @@ export interface PartitionsOptions {
     | null;
   readonly gcTime: number;
   readonly staleTime: number | null;
-  readonly fingerprint: string;
   readonly lock: Lock | null;
   readonly broadcast: Broadcast | null;
   readonly fork: Fork;
   readonly now: () => number;
   readonly changed: () => void;
   readonly evicted: () => void;
+  readonly held: (key: PartKey) => ReadonlyMap<string, object>;
   readonly read: (
     key: PartKey,
     current: () => boolean,
@@ -69,8 +69,8 @@ interface Run {
 
 export const makePartitions = (options: PartitionsOptions): Partitions => {
   const runs = new Map<string, Run>();
-  const metaKey = (pkey: string) => `sync:${options.fingerprint}:${pkey}`;
-  const topicOf = (pkey: string) => `replica/${options.path}#${pkey}`;
+  const metaKey = (pkey: string) => `sync:${pkey}`;
+  const topicOf = (pkey: string) => `replica/${options.name}#${pkey}`;
   const defOf = (key: PartKey) =>
     key.index < 0 ? undefined : options.partitions[key.index];
 
@@ -96,13 +96,15 @@ export const makePartitions = (options: PartitionsOptions): Partitions => {
     const run = runPartition({
       strategy: sync(given),
       rows: options.rows,
+      held: () => options.held(part.key),
       gate: options.gate === null ? null : options.gate(options.keys),
       staleTime: options.staleTime,
       lock: options.lock,
-      lockName: `${options.path}#${part.pkey}`,
+      lockName: `${options.name}#${part.pkey}`,
       broadcast: options.broadcast,
       topic: topicOf(part.pkey),
       publish: part.publish,
+      stale: () => isStale(part.status.get(), options.now()),
       requests,
       saved: saved(part.pkey).pipe(Effect.orElseSucceed(() => undefined)),
       save: (put, remove, state: SavedSync, gone) =>
@@ -144,9 +146,9 @@ export const makePartitions = (options: PartitionsOptions): Partitions => {
   const markStale = (pkey: string) =>
     Effect.gen(function* () {
       const kept = yield* saved(pkey);
-      if (kept === undefined || kept.checkedAt === null) return;
+      if (kept === undefined || kept.stale) return;
       yield* options.save([], [], {
-        [metaKey(pkey)]: { ...kept, checkedAt: null },
+        [metaKey(pkey)]: { ...kept, stale: true },
       });
     });
 

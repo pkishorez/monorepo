@@ -54,6 +54,13 @@ describe('the boundaries between owners', () => {
             (q) =>
               q.from({ task: tasks.at().cachedOnly() }),
         });
+        const All = Replica.query('all', {
+          requires: { tasks: Tasks },
+          query:
+            (_args, { tasks }) =>
+            (q) =>
+              q.from({ task: tasks.at() }),
+        });
         const context = yield* Layer.build(
           Tasks.layer.pipe(Layer.provideMerge(memory())),
         );
@@ -67,8 +74,19 @@ describe('the boundaries between owners', () => {
         const snapshot = yield* within(Cached.effect.snapshot({})).pipe(
           Effect.provideContext(context),
         );
-        expect(snapshot).toMatchObject({ _tag: 'Success', value: [] });
+        expect(snapshot).toMatchObject({ _tag: 'Success', value: [], at: 0 });
         expect(fetches).toBe(0);
+        yield* within(All.effect.snapshot({})).pipe(
+          Effect.provideContext(context),
+        );
+        const fetched = yield* within(Cached.effect.snapshot({})).pipe(
+          Effect.provideContext(context),
+        );
+        expect(fetched).toMatchObject({ _tag: 'Success', value: [] });
+        expect(
+          fetched !== 'timed out' && 'at' in fetched && fetched.at,
+        ).toBeGreaterThan(0);
+        expect(fetches).toBe(1);
       }),
     ));
 
@@ -228,13 +246,11 @@ describe('the boundaries between owners', () => {
                   ),
                 ),
                 Effect.tap(() => Effect.sync(() => void (opened += 1))),
-                Effect.map((table) => ({
-                  ...table,
-                  meta: () =>
-                    Effect.fail(
-                      new ReplicaStorageError({ message: 'shape unread' }),
-                    ),
-                })),
+                Effect.andThen(
+                  Effect.fail(
+                    new ReplicaStorageError({ message: 'not opened' }),
+                  ),
+                ),
               ),
           })),
         ).pipe(Layer.provide(memory()));

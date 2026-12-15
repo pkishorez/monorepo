@@ -1,4 +1,4 @@
-import { newestOf, oldestOf, ordering } from './strategy.js';
+import { newestOf, oldestOf, ordering, savedOr } from './strategy.js';
 import type { RowCodec } from './strategy.js';
 
 export interface Stretch<Row> {
@@ -24,13 +24,16 @@ export const decode = <Row>(
   saved: unknown,
 ): Stretches<Row> => {
   const given = saved as Saved | undefined;
-  return {
-    list: (given?.stretches ?? []).map(({ low, high }) => ({
-      low: rows.decode(low),
-      high: rows.decode(high),
-    })),
-    reachedOldest: given?.reachedOldest ?? false,
-  };
+  return savedOr(
+    () => ({
+      list: (given?.stretches ?? []).map(({ low, high }) => ({
+        low: rows.decode(low),
+        high: rows.decode(high),
+      })),
+      reachedOldest: given?.reachedOldest ?? false,
+    }),
+    { list: [], reachedOldest: false },
+  );
 };
 
 export const encode = <Row>(rows: RowCodec<Row>, state: Stretches<Row>) => ({
@@ -46,24 +49,6 @@ export const hasOlder = <Row>(state: Stretches<Row>) =>
 
 export const canStep = <Row>(state: Stretches<Row>) =>
   state.list.length > 1 || (state.list.length === 1 && !state.reachedOldest);
-
-export const settledOf = <Row>(
-  rows: RowCodec<Row>,
-  batch: ReadonlyArray<Row>,
-  windowMillis: number,
-): Row | null => {
-  const newest = newestOf(rows, batch);
-  if (newest === null || windowMillis <= 0) return newest;
-  const top = rows.version(newest);
-  if (typeof top !== 'number') return newest;
-  return newestOf(
-    rows,
-    batch.filter((row) => {
-      const version = rows.version(row);
-      return typeof version === 'number' && version <= top - windowMillis;
-    }),
-  );
-};
 
 const cover = <Row>(
   rows: RowCodec<Row>,
@@ -87,14 +72,11 @@ export const afterNewest = <Row>(
   rows: RowCodec<Row>,
   state: Stretches<Row>,
   page: ReadonlyArray<Row>,
-  settled: Row | null,
 ): Stretches<Row> => {
   const low = oldestOf(rows, page);
-  if (low !== null)
-    return {
-      ...state,
-      list: cover(rows, state.list, { low, high: settled ?? low }),
-    };
+  const high = newestOf(rows, page);
+  if (low !== null && high !== null)
+    return { ...state, list: cover(rows, state.list, { low, high }) };
   return state.list.length === 0 ? { ...state, reachedOldest: true } : state;
 };
 
@@ -102,22 +84,15 @@ export const afterNewer = <Row>(
   rows: RowCodec<Row>,
   state: Stretches<Row>,
   page: ReadonlyArray<Row>,
-  settled: Row | null,
 ): Stretches<Row> => {
-  if (settled === null) return state;
   const top = state.list.at(-1);
   if (top === undefined)
-    return {
-      ...state,
-      list: cover(rows, state.list, {
-        low: oldestOf(rows, page) ?? settled,
-        high: settled,
-      }),
-    };
-  if (ordering(rows)(settled, top.high) <= 0) return state;
+    return page.length === 0 ? state : afterNewest(rows, state, page);
+  const high = newestOf(rows, page);
+  if (high === null || ordering(rows)(high, top.high) <= 0) return state;
   return {
     ...state,
-    list: [...state.list.slice(0, -1), { low: top.low, high: settled }],
+    list: [...state.list.slice(0, -1), { low: top.low, high }],
   };
 };
 

@@ -138,6 +138,7 @@ const decorateWith =
   });
 
 const lastWriteWins: Versions = {
+  versioned: false,
   newer: () => false,
   kept: (rows) => Effect.succeed(rows),
 };
@@ -147,6 +148,7 @@ const byVersion = (codec: RowCodec<any>): Versions => {
     current !== undefined &&
     compareVersions(codec.version(current), codec.version(row)) > 0;
   return {
+    versioned: true,
     newer,
     kept: (rows, known) =>
       Effect.filter(rows, (row) =>

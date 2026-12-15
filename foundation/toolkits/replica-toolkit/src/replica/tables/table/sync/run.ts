@@ -1,9 +1,10 @@
 import { Cause, Clock, Effect, Exit, Stream } from 'effect';
 import type { Broadcast, Lock } from '../../../../contract/index.js';
-import { isMessage } from './requests.js';
-import type { Requests } from './requests.js';
+import { isMessage, requestId } from './requests.js';
+import type { Message, Requests } from './requests.js';
 import { freshFor, messageOf } from './status.js';
 import type { SavedSync, StatusEvent } from './status.js';
+import { waitToRetry } from './strategies/index.js';
 import type {
   Pulled,
   RowCodec,
@@ -14,6 +15,7 @@ import type {
 export interface RunOptions<Row, R> {
   readonly strategy: Strategy<Row, R>;
   readonly rows: RowCodec<Row>;
+  readonly held: () => ReadonlyMap<string, Row>;
   readonly gate: Stream.Stream<boolean, never, R> | null;
   readonly staleTime: number | null;
   readonly lock: Lock | null;
@@ -21,6 +23,7 @@ export interface RunOptions<Row, R> {
   readonly broadcast: Broadcast | null;
   readonly topic: string;
   readonly publish: (event: StatusEvent) => void;
+  readonly stale: () => boolean;
   readonly requests: Requests;
   readonly saved: Effect.Effect<SavedSync | undefined>;
   readonly save: (
@@ -30,12 +33,6 @@ export interface RunOptions<Row, R> {
     missing: ReadonlyArray<string>,
   ) => Effect.Effect<void, unknown>;
 }
-
-const FIRST_RETRY = 1000;
-const LAST_RETRY = 30_000;
-
-export const backoffOf = (failures: number): number =>
-  Math.min(FIRST_RETRY * 2 ** Math.max(0, failures - 1), LAST_RETRY);
 
 const STEADY: ReadonlyArray<RunPhase> = ['idle', 'polling', 'live'];
 
@@ -52,6 +49,7 @@ const keptWith = (
 ): SavedSync => ({
   state: kept?.state ?? null,
   checkedAt: kept?.checkedAt ?? null,
+  stale: kept?.stale ?? false,
   failures,
   error,
   hasOlder: kept?.hasOlder ?? false,
@@ -86,6 +84,7 @@ const leaderOf = <Row, R>(options: RunOptions<Row, R>) => {
         {
           state: pulled.state,
           checkedAt,
+          stale: false,
           failures: health.failures,
           error: health.lastError,
           hasOlder: pulled.hasOlder,
@@ -120,16 +119,18 @@ const leaderOf = <Row, R>(options: RunOptions<Row, R>) => {
 
   const runner = (saved: SavedSync | undefined) => ({
     rows: options.rows,
+    held: options.held,
     saved: saved?.state ?? undefined,
     emit,
     phase,
+    recovered,
     older,
   });
 
   const waitWhileFresh = (saved: SavedSync | undefined) =>
     Effect.gen(function* () {
       if (requests.waiting() || options.staleTime === null) return;
-      if (saved === undefined || saved.failures > 0) return;
+      if (saved === undefined || saved.stale || saved.failures > 0) return;
       const now = yield* Clock.currentTimeMillis;
       const wait = freshFor(saved.checkedAt, options.staleTime, now, now);
       if (wait <= 0) return;
@@ -146,7 +147,7 @@ const leaderOf = <Row, R>(options: RunOptions<Row, R>) => {
       yield* publish({ _tag: 'Failed', failures: health.failures, error });
       yield* requests.settle;
       yield* Effect.raceFirst(
-        Effect.sleep(backoffOf(health.failures)),
+        waitToRetry(health.failures),
         requests.nextRefresh,
       );
     });
@@ -155,6 +156,7 @@ const leaderOf = <Row, R>(options: RunOptions<Row, R>) => {
     yield* recovered;
     yield* requests.settle;
     if (options.staleTime !== null && options.staleTime > 0) return;
+    health.phase = 'idle';
     yield* publish({ _tag: 'Phase', phase: 'idle' });
     yield* requests.nextRefresh;
   });
@@ -178,18 +180,38 @@ const leaderOf = <Row, R>(options: RunOptions<Row, R>) => {
     yield* failed(exit.cause);
   });
 
+  const joined = Effect.gen(function* () {
+    if (health.phase === 'idle' || health.phase === 'polling')
+      return yield* Effect.asVoid(requests.refresh(requestId(), false));
+    if (health.phase !== 'live') return;
+    const kept = yield* options.saved;
+    if (kept === undefined) return;
+    const checkedAt = yield* Clock.currentTimeMillis;
+    yield* Effect.ignore(
+      options.save([], [], { ...kept, checkedAt, stale: false }, []),
+    );
+  });
+
+  const heard = (message: Message) => {
+    switch (message._tag) {
+      case 'Ask':
+        return message.request === 'older'
+          ? requests.older
+          : Effect.asVoid(requests.refresh(message.id, true));
+      case 'Joined':
+        return joined;
+      case 'Done':
+        return Effect.void;
+    }
+  };
+
   const asks =
     options.broadcast === null
       ? Effect.void
       : Effect.forkScoped(
           Stream.runForEach(
             options.broadcast.listen(options.topic),
-            (message) =>
-              !isMessage(message) || message._tag !== 'Ask'
-                ? Effect.void
-                : message.request === 'older'
-                  ? requests.older
-                  : Effect.asVoid(requests.refresh(message.id, true)),
+            (message) => (isMessage(message) ? heard(message) : Effect.void),
           ),
           { startImmediately: true },
         );
@@ -222,10 +244,18 @@ export const runPartition = <Row, R>(
   const publish = (event: StatusEvent) =>
     Effect.sync(() => options.publish(event));
   const leader = leaderOf(options);
+  const following = Effect.andThen(
+    publish({ _tag: 'Following' }),
+    Effect.suspend(() =>
+      options.broadcast !== null && options.stale()
+        ? options.broadcast.send(options.topic, { _tag: 'Joined' })
+        : Effect.void,
+    ),
+  );
   const guarded = (
     options.lock === null
       ? leader
-      : options.lock(options.lockName, leader, publish({ _tag: 'Following' }))
+      : options.lock(options.lockName, leader, following)
   ).pipe(Effect.ensuring(options.requests.settleAll));
   const gated =
     options.gate === null

@@ -6,10 +6,9 @@ export interface HandleOptions {
   readonly open: Effect.Effect<Table, ReplicaStorageError, Scope.Scope>;
   readonly scope: Scope.Scope;
   readonly path: string;
-  readonly fingerprint: string;
   readonly heard: (change: TableChange) => Effect.Effect<void>;
   readonly removed: () => void;
-  readonly reshaped: () => void;
+  readonly opened: () => void;
 }
 
 export interface Handle {
@@ -29,22 +28,8 @@ export const makeHandle = (options: HandleOptions): Handle => {
   const { path } = options;
   let current: Attempt | null = null;
 
-  const reshape = (opened: Table) =>
-    Effect.gen(function* () {
-      const shape = yield* opened.meta('shape');
-      if (shape === options.fingerprint) return;
-      const stale = shape === undefined ? [] : yield* opened.read();
-      yield* opened.write({
-        put: [],
-        remove: stale.map(({ id }) => id),
-        meta: { shape: options.fingerprint },
-      });
-      options.reshaped();
-    });
-
   const init = Effect.gen(function* () {
     const opened = yield* options.open;
-    yield* reshape(opened);
     yield* Effect.forkScoped(Stream.runForEach(opened.changes, options.heard), {
       startImmediately: true,
     });
@@ -52,6 +37,7 @@ export const makeHandle = (options: HandleOptions): Handle => {
       Effect.andThen(opened.removed, Effect.sync(options.removed)),
       { startImmediately: true },
     );
+    options.opened();
     return opened;
   });
 

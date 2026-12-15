@@ -1,36 +1,75 @@
-import { Effect, Hash, Stream } from 'effect';
+import { Effect, Stream } from 'effect';
 import type { Duration } from 'effect';
+import { waitToRetry } from './retry.js';
 import { keepFresh } from './strategy.js';
 import type { RowCodec, Runner, Strategy } from './strategy.js';
 
-export interface SnapshotOptions<Row, R> {
-  readonly fetch: () => Effect.Effect<ReadonlyArray<Row>, unknown, R>;
-  readonly subscribe?: () => Stream.Stream<ReadonlyArray<Row>, unknown, R>;
-  readonly pollEvery?: Duration.Input;
-}
+type Fetch<Row, R> = () => Effect.Effect<ReadonlyArray<Row>, unknown, R>;
 
-type Seen = Readonly<Record<string, string>>;
+type Subscribe<Row, R> = () => Stream.Stream<ReadonlyArray<Row>, unknown, R>;
+
+/** What `Sync.snapshot` reads the whole list with: `fetch`, `subscribe`, or both. */
+export type SnapshotOptions<Row, R> =
+  | {
+      readonly fetch: Fetch<Row, R>;
+      readonly subscribe?: Subscribe<Row, R>;
+      readonly pollEvery?: Duration.Input;
+    }
+  | {
+      readonly fetch?: undefined;
+      readonly subscribe: Subscribe<Row, R>;
+      readonly pollEvery?: undefined;
+    };
+
+type Held<Row> = ReadonlyMap<string, Row>;
 
 const signatureOf = <Row>(rows: RowCodec<Row>, row: Row) =>
-  String(Hash.string(JSON.stringify(rows.encode(row)) ?? ''));
+  JSON.stringify(rows.encode(row));
 
 const diff = <Row>(
   rows: RowCodec<Row>,
-  seen: Seen,
+  held: Held<Row>,
   list: ReadonlyArray<Row>,
 ) => {
-  const next: Record<string, string> = {};
-  const put: Array<Row> = [];
-  for (const row of list) {
-    if (rows.deleted(row)) continue;
-    const id = rows.id(row);
-    const signature = signatureOf(rows, row);
-    next[id] = signature;
-    if (seen[id] !== signature) put.push(row);
-  }
-  const missing = Object.keys(seen).filter((id) => !(id in next));
-  return { next, put, missing };
+  const kept = list.filter((row) => !rows.deleted(row));
+  const ids = new Set(kept.map(rows.id));
+  return {
+    put: kept.filter((row) => {
+      const before = held.get(rows.id(row));
+      return (
+        before === undefined ||
+        signatureOf(rows, before) !== signatureOf(rows, row)
+      );
+    }),
+    missing: [...held.keys()].filter((id) => !ids.has(id)),
+  };
 };
+
+const keepOpen = <Row, R>(
+  runner: Runner<Row>,
+  subscribe: Subscribe<Row, R>,
+  take: (list: ReadonlyArray<Row>) => Effect.Effect<void, unknown>,
+) =>
+  Effect.forever(
+    Effect.gen(function* () {
+      let caughtUp = false;
+      yield* runner.phase('catching-up');
+      yield* Stream.runForEach(subscribe(), (list) =>
+        Effect.gen(function* () {
+          yield* take(list);
+          if (caughtUp) return;
+          caughtUp = true;
+          yield* runner.recovered;
+          yield* runner.phase('live');
+        }),
+      );
+      if (!caughtUp)
+        return yield* Effect.fail(
+          new Error('the subscription ended before its first list'),
+        );
+      yield* waitToRetry(1);
+    }),
+  );
 
 export const snapshot = <Row, R = never>(
   options: SnapshotOptions<Row, R>,
@@ -38,32 +77,29 @@ export const snapshot = <Row, R = never>(
   kind: 'snapshot',
   run: (runner) =>
     Effect.suspend(() => {
-      const { rows } = runner;
-      const saved = runner.saved as { readonly seen?: Seen } | undefined;
-      let seen: Seen = saved?.seen ?? {};
-      const take = (list: ReadonlyArray<Row>) =>
-        Effect.suspend(() => {
-          const { next, put, missing } = diff(rows, seen, list);
-          seen = next;
-          return runner.emit({
-            put,
-            remove: [],
-            missing,
-            state: { seen },
-            hasOlder: false,
-          });
+      const take = (
+        list: ReadonlyArray<Row>,
+        held: Held<Row> = runner.held(),
+      ) =>
+        runner.emit({
+          ...diff(runner.rows, held, list),
+          remove: [],
+          state: null,
+          hasOlder: false,
         });
+      const { fetch, subscribe } = options;
+      if (fetch === undefined) return keepOpen(runner, subscribe, take);
       const catchUp = Effect.gen(function* () {
         yield* runner.phase('catching-up');
-        yield* take(yield* options.fetch());
+        const before = runner.held();
+        yield* take(yield* fetch(), before);
       });
-      const { subscribe } = options;
       return keepFresh(
         runner as Runner<unknown>,
         catchUp,
         subscribe === undefined
           ? null
-          : () => Stream.runForEach(subscribe(), take),
+          : () => Stream.runForEach(subscribe(), (list) => take(list)),
         options.pollEvery,
       );
     }),

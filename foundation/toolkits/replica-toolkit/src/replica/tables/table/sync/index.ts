@@ -9,7 +9,12 @@ export {
 } from './partition.js';
 export { makePartitions } from './partitions.js';
 export { combine, isStale, messageOf, signal } from './status.js';
-export { Sync, compareVersions, fetchOne } from './strategies/index.js';
+export {
+  RetryAfter,
+  Sync,
+  compareVersions,
+  fetchOne,
+} from './strategies/index.js';
 export type { Fork, Lease, Part, Watch } from './lease.js';
 export type { Clause, PartitionDef, PartKey, Plan } from './partition.js';
 export type { Partitions, PartitionsOptions } from './partitions.js';

@@ -75,11 +75,12 @@ const committed = <A>(
   writes: Writes,
   commit: (result: A, handles: Handles) => void,
   shapes: Shapes,
+  touched: Map<string, Target>,
   result: A,
 ) =>
   Effect.suspend(() => {
     const work: Array<Effect.Effect<void, ReplicaStorageError>> = [];
-    commit(result, commitHandles(writes, shapes, work));
+    commit(result, commitHandles(writes, shapes, touched, work));
     return Effect.all(work, { discard: true });
   });
 
@@ -91,7 +92,7 @@ const reconciled = <A, E, R>(
 ) =>
   (plan.commit === undefined
     ? refreshAll(touched)
-    : committed(writes, plan.commit, plan.shapes, result)
+    : committed(writes, plan.commit, plan.shapes, touched, result)
   ).pipe(
     Effect.catchCause((cause) =>
       Cause.hasInterruptsOnly(cause)

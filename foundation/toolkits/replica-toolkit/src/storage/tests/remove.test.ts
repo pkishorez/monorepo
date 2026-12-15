@@ -88,12 +88,14 @@ const seed = (storage: ReplicaStorageShape, paths: ReadonlyArray<string>) =>
     Effect.forEach(
       paths,
       (path) =>
-        Effect.flatMap(storage.open({ path, indexes: [] }), (table) =>
-          table.write({
-            put: [{ id: 'x', value: path }],
-            remove: [],
-            meta: {},
-          }),
+        Effect.flatMap(
+          storage.open({ path, shape: 'v1', indexes: [] }),
+          (table) =>
+            table.write({
+              put: [{ id: 'x', value: path }],
+              remove: [],
+              meta: {},
+            }),
         ),
       { discard: true },
     ),
@@ -107,7 +109,7 @@ const mount = (
 ) =>
   Effect.scoped(
     Effect.gen(function* () {
-      const table = yield* storage.open({ path, indexes: [] });
+      const table = yield* storage.open({ path, shape: 'v1', indexes: [] });
       log.push(`${name} opened ${path}`);
       yield* table.removed;
       log.push(`${name} told ${path}`);
@@ -142,7 +144,11 @@ describe.each(kinds)('remove, %s', (_, make) => {
       yield* Effect.forkScoped(
         Effect.scoped(
           Effect.gen(function* () {
-            const table = yield* b.open({ path: 'tasks', indexes: [] });
+            const table = yield* b.open({
+              path: 'tasks',
+              shape: 'v1',
+              indexes: [],
+            });
             yield* table.removed;
             yield* Deferred.succeed(heard, undefined);
           }),
@@ -159,7 +165,7 @@ describe.each(kinds)('remove, %s', (_, make) => {
     Effect.gen(function* () {
       const { tabs, a, b } = yield* two;
       const log: Array<string> = [];
-      const pause = tabs.pause('open', 'x/a');
+      const pause = tabs.pause('open', 'x/a/@v1');
       const mounted = yield* Effect.forkScoped(mount(b, 'x/a', log, 'b'));
       yield* Deferred.await(pause.reached);
       const removing = yield* Effect.forkScoped(
@@ -185,7 +191,7 @@ describe.each(kinds)('remove, %s', (_, make) => {
       const { tabs, a, b } = yield* two;
       yield* seed(a, ['x/a']);
       const log: Array<string> = [];
-      const pause = tabs.pause('drop', 'x/a');
+      const pause = tabs.pause('drop', 'x/a/@v1');
       const removing = yield* Effect.forkScoped(
         Effect.tap(a.remove('x'), () => Effect.sync(() => log.push('removed'))),
       );
@@ -193,7 +199,11 @@ describe.each(kinds)('remove, %s', (_, make) => {
       const opening = yield* Effect.forkScoped(
         Effect.scoped(
           Effect.gen(function* () {
-            const table = yield* b.open({ path: 'x/b', indexes: [] });
+            const table = yield* b.open({
+              path: 'x/b',
+              shape: 'v1',
+              indexes: [],
+            });
             log.push('b opened x/b');
             return yield* table.read();
           }),
@@ -254,7 +264,7 @@ describe.each(kinds)('remove, %s', (_, make) => {
         ),
       );
       yield* Effect.sleep('10 millis');
-      const pause = tabs.pause('drop', 'x/a');
+      const pause = tabs.pause('drop', 'x/a/@v1');
       const removes = yield* Effect.forkScoped(
         Effect.all([a.remove('x'), b.remove('x/a'), b.remove('x')], {
           concurrency: 'unbounded',

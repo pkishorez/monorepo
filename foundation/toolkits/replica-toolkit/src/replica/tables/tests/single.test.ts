@@ -1,10 +1,18 @@
 import { Actor, Runtime } from '@kestack/kabuki';
-import { Effect, Layer, Schema, Stream } from 'effect';
+import {
+  Context,
+  Effect,
+  Layer,
+  Schema,
+  Stream,
+  SubscriptionRef,
+} from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
 import { ReplicaStorage } from '../../../contract/index.js';
 import { ReplicaMemory } from '../../../storage/memory.js';
 import { Replica } from '../../../index.js';
+import type { ReplicaResult } from '../../../index.js';
 import { Sync } from '../index.js';
 import {
   AccountGroup,
@@ -216,10 +224,14 @@ describe('several tabs', () => {
         yield* eventually(() =>
           expect(one.mounted.current().synced).toBe(true),
         );
+        yield* Effect.sleep('3 millis');
         const two = yield* open(second);
         yield* eventually(() => expect(two.tasks.at().size).toBe(1));
-        expect(fetches).toBe(1);
         expect(two.mounted.parts[0]!.status.get().following).toBe(true);
+        yield* eventually(() =>
+          expect(two.mounted.current().fetching).toBe(false),
+        );
+        expect(fetches).toBe(2);
         yield* Tasks.effect
           .upsert([
             {
@@ -233,7 +245,7 @@ describe('several tabs', () => {
           .pipe(Effect.provideContext(first));
         yield* eventually(() => expect(two.tasks.at().size).toBe(2));
         yield* two.mounted.refresh;
-        yield* eventually(() => expect(fetches).toBe(2));
+        yield* eventually(() => expect(fetches).toBe(3));
       }),
     ));
 
@@ -326,6 +338,74 @@ describe('several tabs', () => {
           yield* Flag.effect.refresh({});
           yield* eventually(() => expect(view.toArray).toHaveLength(0));
         }).pipe(Effect.provideContext(context));
+      }),
+    ));
+
+  it('lets another tab sync while its own gate is closed, and shows what that tab saved', () =>
+    run(
+      Effect.gen(function* () {
+        class Verified extends Context.Service<
+          Verified,
+          SubscriptionRef.SubscriptionRef<boolean>
+        >()('test/Verified') {}
+        let opens = 0;
+        const Listing = Replica.single('listing', {
+          group: AccountGroup,
+          schema: Profile,
+          gate: () =>
+            Stream.unwrap(Effect.map(Verified, SubscriptionRef.changes)),
+          sync: ({ account }) =>
+            Sync.snapshot<typeof Profile.Type>({
+              subscribe: () => {
+                opens += 1;
+                return Stream.concat(
+                  Stream.make([{ name: `${account} #${opens}`, plan: 'free' }]),
+                  Stream.never,
+                );
+              },
+            }),
+        });
+        const shared = ReplicaMemory.shared();
+        const tab = (verified: boolean) =>
+          Effect.gen(function* () {
+            const gate = yield* SubscriptionRef.make(verified);
+            const context = yield* Layer.build(
+              Listing.layer.pipe(
+                Layer.provideMerge(shared.layer()),
+                Layer.provide(Layer.succeed(Verified, gate)),
+              ),
+            );
+            const seen: Array<ReplicaResult<typeof Profile.Type>> = [];
+            yield* Listing.effect.stream({ account: 'a' }).pipe(
+              Stream.runForEach((result) =>
+                Effect.sync(() => void seen.push(result)),
+              ),
+              Effect.provideContext(context),
+              Effect.forkScoped,
+            );
+            return { gate, last: () => seen.at(-1) };
+          });
+        const closed = yield* tab(false);
+        yield* eventually(() => expect(closed.last()?._tag).toBe('Pending'));
+        const open = yield* tab(true);
+        yield* eventually(() => {
+          expect(open.last()).toMatchObject({ value: { name: 'a #1' } });
+          expect(closed.last()).toMatchObject({
+            value: { name: 'a #1' },
+            paused: true,
+            fetching: false,
+          });
+        });
+        yield* SubscriptionRef.set(open.gate, false);
+        yield* SubscriptionRef.set(closed.gate, true);
+        yield* eventually(() => {
+          expect(open.last()).toMatchObject({
+            value: { name: 'a #2' },
+            paused: true,
+          });
+          expect(closed.last()).toMatchObject({ value: { name: 'a #2' } });
+        });
+        expect(opens).toBe(2);
       }),
     ));
 });

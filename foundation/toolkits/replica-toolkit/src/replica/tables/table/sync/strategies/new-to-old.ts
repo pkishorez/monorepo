@@ -1,4 +1,6 @@
-import { Duration, Effect, Semaphore, Stream } from 'effect';
+import { Effect, Semaphore, Stream } from 'effect';
+import type { Duration } from 'effect';
+import { waitToRetry } from './retry.js';
 import {
   afterNewer,
   afterNewest,
@@ -7,7 +9,6 @@ import {
   decode,
   encode,
   hasOlder,
-  settledOf,
 } from './stretches.js';
 import type { Stretches } from './stretches.js';
 import { keepFresh, markOf, split } from './strategy.js';
@@ -25,13 +26,20 @@ export interface NewToOldOptions<Row, R> {
   }) => Stream.Stream<ReadonlyArray<Row>, unknown, R>;
   readonly pollEvery?: Duration.Input;
   readonly initialPages?: number;
-  readonly settleWindow?: Duration.Input;
 }
 
 type Step<Row> = (state: Stretches<Row>) => Stretches<Row>;
 
-const millisOf = (input: Duration.Input | undefined) =>
-  input === undefined ? 0 : Duration.toMillis(Duration.fromInputUnsafe(input));
+const untilRead = <R>(
+  page: Effect.Effect<void, unknown, R>,
+  failures = 1,
+): Effect.Effect<void, unknown, R> =>
+  Effect.catch(page, (error) =>
+    Effect.logWarning('an older page failed, and is tried again', error).pipe(
+      Effect.andThen(waitToRetry(failures)),
+      Effect.andThen(Effect.suspend(() => untilRead(page, failures + 1))),
+    ),
+  );
 
 export const newToOld = <Row, R = never>(
   options: NewToOldOptions<Row, R>,
@@ -40,8 +48,8 @@ export const newToOld = <Row, R = never>(
   run: (runner) =>
     Effect.suspend(() => {
       const { rows } = runner;
-      const windowMillis = millisOf(options.settleWindow);
       const applying = Semaphore.makeUnsafe(1);
+      const stepping = Semaphore.makeUnsafe(1);
       let state = decode(rows, runner.saved);
       const top = () => state.list.at(-1)?.high ?? null;
 
@@ -59,30 +67,31 @@ export const newToOld = <Row, R = never>(
         );
 
       const newer = (page: ReadonlyArray<Row>) =>
-        apply(page, (current) =>
-          afterNewer(rows, current, page, settledOf(rows, page, windowMillis)),
-        );
+        apply(page, (current) => afterNewer(rows, current, page));
 
       const newest = Effect.flatMap(
         options.fetchOlder({ before: null }),
-        (page) =>
-          apply(page, (current) =>
-            afterNewest(
-              rows,
-              current,
-              page,
-              settledOf(rows, page, windowMillis),
-            ),
-          ),
+        (page) => apply(page, (current) => afterNewest(rows, current, page)),
       );
 
-      const stepOlder = Effect.suspend(() => {
-        const upper = state.list.at(-1);
-        if (upper === undefined || !canStep(state)) return Effect.void;
-        return Effect.flatMap(
-          options.fetchOlder({ before: upper.low }),
-          (page) => apply(page, (current) => afterOlder(rows, current, page)),
-        );
+      const stepOlder = Semaphore.withPermit(
+        stepping,
+        Effect.suspend(() => {
+          const upper = state.list.at(-1);
+          if (upper === undefined || !canStep(state)) return Effect.void;
+          return Effect.flatMap(
+            options.fetchOlder({ before: upper.low }),
+            (page) => apply(page, (current) => afterOlder(rows, current, page)),
+          );
+        }),
+      );
+
+      const fill = Effect.gen(function* () {
+        for (let pages = 1; pages < (options.initialPages ?? 1); pages++) {
+          if (!canStep(state)) break;
+          yield* untilRead(stepOlder);
+        }
+        while (state.list.length > 1) yield* untilRead(stepOlder);
       });
 
       const catchUpNewer = Effect.gen(function* () {
@@ -107,12 +116,7 @@ export const newToOld = <Row, R = never>(
       return Effect.gen(function* () {
         yield* runner.phase('catching-up');
         yield* newest;
-        for (let pages = 1; pages < (options.initialPages ?? 1); pages++) {
-          if (!canStep(state)) break;
-          yield* stepOlder;
-        }
-        while (state.list.length > 1) yield* stepOlder;
-        yield* Effect.all([forward, runner.older(stepOlder)], {
+        yield* Effect.all([forward, runner.older(stepOlder), fill], {
           concurrency: 'unbounded',
           discard: true,
         });

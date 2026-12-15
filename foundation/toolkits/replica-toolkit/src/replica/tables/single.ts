@@ -157,7 +157,7 @@ export type SingleDef<Name extends string, A, E, K, Args, R> = Context.Service<
     };
   };
 
-export interface SingleOptions<G extends AnyGroup, Args, A, E, R> {
+export interface SingleOptions<G extends AnyGroup, Args, A, E, R, Gate> {
   readonly group?: G;
   readonly args?: Schema.Codec<Args, any, never, never>;
   readonly schema: Codec<A>;
@@ -166,6 +166,7 @@ export interface SingleOptions<G extends AnyGroup, Args, A, E, R> {
   readonly sync?: (args: KeysOf<G> & Args) => Strategy<NoInfer<A>, R>;
   readonly version?: (value: NoInfer<A>) => Version;
   readonly deleted?: (value: NoInfer<A>) => boolean;
+  readonly gate?: (keys: KeysOf<G>) => Stream.Stream<boolean, never, Gate>;
   readonly staleTime?: Duration.Input;
   readonly gcTime?: Duration.Input;
   readonly refetchOnFocus?: boolean;
@@ -193,7 +194,12 @@ const keyed = <A, R>(
     strategy.run({
       rows: inner,
       saved: runner.saved,
+      held: () =>
+        new Map(
+          Array.from(runner.held(), ([id, row]) => [id, withoutKey(row) as A]),
+        ),
       phase: runner.phase,
+      recovered: runner.recovered,
       older: runner.older,
       emit: (pulled) => {
         const last = pulled.put.at(-1);
@@ -241,6 +247,7 @@ const refreshOf = (info: Info) =>
 const targetOf = (info: Info) => {
   const key = info.single as string;
   const table = info.service.tableOf(info.keys);
+  const began = table.begin();
   const refreshing = refreshOf(info);
   return {
     key: info.id,
@@ -251,8 +258,8 @@ const targetOf = (info: Info) => {
     },
     confirms: {
       upsert: (value: object) =>
-        table.write([{ ...strip(value), $key: key }], []),
-      remove: () => table.write([], [key]),
+        table.confirm(began, [{ ...strip(value), $key: key }], []),
+      remove: () => table.confirm(began, [], [key]),
       refresh: () => Effect.asVoid(refreshing),
     },
     refreshed: waited(refreshing),
@@ -275,10 +282,11 @@ export const makeSingle =
     R = never,
     Args = {},
     G extends AnyGroup = NoGroup,
+    Gate = never,
   >(
     name: Name,
-    options: SingleOptions<G, Args, A, E, R>,
-  ): SingleDef<Name, A, E, KeysOf<G>, Args, R> => {
+    options: SingleOptions<G, Args, A, E, R, Gate>,
+  ): SingleDef<Name, A, E, KeysOf<G>, Args, R | Gate> => {
     type K = KeysOf<G>;
     type Shape = SingleShape<Name, A, K, Args>;
     const names = options.group?.names ?? [];
@@ -349,7 +357,7 @@ export const makeSingle =
         names,
         rows: rows as RowCodec<any>,
         partitions: [{ fields: [ID_FIELD], sync: syncs ? adapt : null }],
-        gate: null,
+        gate: (options.gate ?? null) as never,
         gcTime: gcTimeOf(options.gcTime),
         staleTime:
           options.staleTime === undefined
@@ -430,5 +438,5 @@ export const makeSingle =
       refresh: needs.command(`${name}.refresh`, refresh),
       prefetch: needs.command(`${name}.prefetch`, prefetch),
       effect: { stream, snapshot, refresh, prefetch },
-    }) as unknown as SingleDef<Name, A, E, K, Args, R>;
+    }) as unknown as SingleDef<Name, A, E, K, Args, R | Gate>;
   };

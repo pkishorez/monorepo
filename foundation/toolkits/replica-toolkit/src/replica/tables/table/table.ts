@@ -23,6 +23,7 @@ import type {
 export type Keys = Readonly<Record<string, string>>;
 
 export interface Versions {
+  readonly versioned: boolean;
   readonly newer: (current: object | undefined, row: object) => boolean;
   readonly kept: <E>(
     rows: ReadonlyArray<object>,
@@ -34,6 +35,7 @@ export interface Kept {
   readonly persist: boolean;
   readonly open: (spec: {
     readonly path: string;
+    readonly shape: string;
     readonly indexes: ReadonlyArray<ReadonlyArray<string>>;
   }) => Effect.Effect<Table, ReplicaStorageError, Scope.Scope>;
   readonly list: (
@@ -63,7 +65,7 @@ export interface TableHost {
   readonly fork: Fork;
   readonly now: () => number;
   readonly changed: () => void;
-  readonly reshaped: () => void;
+  readonly opened: () => void;
   readonly idle: () => void;
 }
 
@@ -96,6 +98,15 @@ export interface LiveTable {
     put: ReadonlyArray<object>,
     remove: ReadonlyArray<string>,
   ) => Effect.Effect<void, ReplicaStorageError>;
+  readonly begin: () => number;
+  readonly confirm: (
+    began: number,
+    put: ReadonlyArray<object>,
+    remove: ReadonlyArray<string>,
+  ) => Effect.Effect<void, ReplicaStorageError>;
+  readonly insert: (
+    put: ReadonlyArray<object>,
+  ) => Effect.Effect<void, ReplicaStorageError>;
   readonly update: (
     id: string,
     change: (row: object) => object,
@@ -123,13 +134,16 @@ export const makeTable = (
   const layout = layoutOf(config.rows, config.partitions);
 
   const handle = makeHandle({
-    open: kept.open({ path, indexes: config.indexes }),
+    open: kept.open({
+      path,
+      shape: config.fingerprint,
+      indexes: config.indexes,
+    }),
     scope: host.scope,
     path,
-    fingerprint: config.fingerprint,
     heard: (change) => rows.heard(change),
     removed: () => void host.fork(Effect.andThen(suspend, resume)),
-    reshaped: host.reshaped,
+    opened: host.opened,
   });
 
   const readOf = (key: PartKey) =>
@@ -142,20 +156,25 @@ export const makeTable = (
     });
 
   const partitions = makePartitions({
-    path,
+    name: `${path}@${config.fingerprint}`,
     keys,
     partitions: config.partitions,
     rows: config.rows,
     gate: config.gate,
     gcTime: config.gcTime,
     staleTime: config.staleTime,
-    fingerprint: config.fingerprint,
     lock: kept.lock,
     broadcast: kept.broadcast,
     fork: host.fork,
     now: host.now,
     changed: host.changed,
     evicted: () => void host.fork(evicted),
+    held: (key) =>
+      new Map(
+        Array.from(rows.all()).filter(([id, row]) =>
+          covers(config.partitions, key, id, row),
+        ),
+      ),
     read: (key, current) => rows.load(readOf(key), current),
     meta: (key) => Effect.flatMap(handle.table, (opened) => opened.meta(key)),
     save: (put, remove, meta, missing) =>
@@ -230,6 +249,9 @@ export const makeTable = (
       Effect.map(opened.read(), (stored) => stored.map(({ id }) => id)),
     ),
     write: (put, remove) => rows.write(put, remove),
+    begin: rows.begin,
+    confirm: rows.confirm,
+    insert: rows.insert,
     update: rows.update,
     watch: rows.watch,
     refresh: (wanted) => Effect.forEach(wanted, partitions.refresh),

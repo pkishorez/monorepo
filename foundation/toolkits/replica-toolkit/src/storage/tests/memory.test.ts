@@ -17,7 +17,11 @@ describe('ReplicaMemory.layer()', () => {
         const b = yield* storageOf(layer);
         expect(a.engine).toBe('memory');
         expect(a.prefix).toBe('memory');
-        const table = yield* a.open({ path: 'tasks', indexes: [] });
+        const table = yield* a.open({
+          path: 'tasks',
+          shape: 'v1',
+          indexes: [],
+        });
         yield* table.write({
           put: [{ id: '1', value: 1 }],
           remove: [],

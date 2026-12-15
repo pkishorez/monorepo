@@ -15,13 +15,13 @@ import type {
   ReplicaPlanError,
   ReplicaStorageError,
   Requiring,
+  ReplicaSyncError,
 } from '../../contract/index.js';
 import { openLive } from './live.js';
 import { observe, settled } from './observe.js';
 import { planOf } from './plan.js';
 import type { Reads } from './plan.js';
 import { ReplicaResult } from './result.js';
-import type { ReplicaSyncError } from './result.js';
 
 type Codec<T> = Schema.Codec<T, unknown, never, never>;
 

@@ -49,12 +49,26 @@ prefix holding `/` or `-` never reaches into another prefix.
 
 | What               | Name                             |
 | ------------------ | -------------------------------- |
-| IndexedDB database | `<scope>/<path>`, one per table  |
+| IndexedDB database | `<scope>/<table>`, one per table |
 | OPFS SQLite file   | `<scope>`, one per prefix        |
 | BroadcastChannel   | `<scope>`                        |
 | `lock(name)`       | `<scope>/lock/<name>`, exclusive |
-| a table held open  | `<scope>/table/<path>`, shared   |
+| a table held open  | `<scope>/table/<table>`, shared  |
 | a subtree's gate   | `<scope>/tree/<path>`            |
+
+`<table>` is the table's path and its shape: `<path>/@<shape>`.
+
+## Shapes
+
+`open({ path, shape, indexes })` opens the table that `path` has in that
+shape, so the rows and meta of one shape are never read in another. `list`
+gives a path once, whatever its shapes, and `remove` drops them all. A path
+segment is URI-encoded, so none but a shape's starts with `@`.
+
+Once a table is open, storage deletes the path's other shapes, in the
+background. It takes each one's lock only if it is free: a shape some tab
+still has open stays, and goes the next time the table is opened. Until then
+both are on disk.
 
 ## Writes and changes
 
@@ -65,7 +79,7 @@ deletes the key. An empty change writes nothing and tells no one.
 After the write, the change goes out on the channel. The write and its
 notice are one uninterruptible step (`tables/handles.ts`): a write that
 lands is always told, even when its caller is interrupted. Every other runtime
-gives it to each of its open handles of that path, on their `changes`
+gives it to each of its open handles of that table, on their `changes`
 stream. The writing runtime does not: its other handles of the same path
 hear nothing. `changes` only carries what arrives while it is being read,
 and it ends when its handle's scope closes.
@@ -74,7 +88,7 @@ and it ends when its handle's scope closes.
 
 Two kinds of lock guard a table. Each path and each of its ancestors has a
 gate, `<scope>/tree/<path>`; `x/a/b` has the gates `''`, `x`, `x/a` and
-`x/a/b`. Each table also has its own lock, `<scope>/table/<path>`.
+`x/a/b`. Each table also has its own lock, `<scope>/table/<table>`.
 
 `open(spec)`:
 
@@ -82,7 +96,8 @@ gate, `<scope>/tree/<path>`; `x/a/b` has the gates `''`, `x`, `x/a` and
    completes its `removed`, even while it is still opening;
 2. takes every gate of its path in shared mode, root first;
 3. takes its table's lock in shared mode, held until the handle closes;
-4. opens or creates the table, then lets the gates go.
+4. opens or creates the table, then lets the gates go;
+5. deletes the path's other shapes that no tab has open.
 
 `remove(under)`:
 
@@ -131,7 +146,9 @@ matches `1` and `'1'` never matches `1`, and an object never matches.
   write after a `versionchange` waits for that one. It runs in the table's
   scope, not the caller's, so an interrupted caller does not stop it; a
   connection that succeeds after the table closed, or after its open was
-  interrupted, is closed at once, and so is one whose check fails.
+  interrupted, is closed at once, and so is one whose check fails. An open
+  that was interrupted aborts its upgrade, so it never makes a database that
+  a `remove` after it did not see.
 - OPFS keeps rows as JSON text and makes one SQLite index per entry, on
   `json_extract(value, '$."<field>"')`. Each value is matched with its JSON
   type too (`json_type`): a boolean by `'true'` or `'false'`, a string as
@@ -147,7 +164,7 @@ type from that package; the app makes the pool with
 
 | Table            | Holds                                            |
 | ---------------- | ------------------------------------------------ |
-| `replica_tables` | `id`, `path`: each table the prefix keeps        |
+| `replica_tables` | `id`, `path` (`<table>`): each table it keeps    |
 | `replica_meta`   | `tid`, `key`, `value` (JSON): meta of each table |
 | `r<id>`          | `id`, `value` (JSON): the rows of table `id`     |
 

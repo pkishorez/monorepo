@@ -67,7 +67,7 @@ export interface Directory {
   readonly tick: Signal<number>;
   readonly layout: () => number;
   readonly changed: () => void;
-  readonly reshaped: () => void;
+  readonly relisted: () => void;
   readonly open: (
     owner: Owner,
     path: string,
@@ -102,7 +102,7 @@ const makeDirectory = (storage: ReplicaStorageShape): Directory => {
   let layout = 0;
   let listening: Fiber.Fiber<void> | null = null;
   const changed = () => tick.update((count) => count + 1);
-  const reshaped = () => {
+  const relisted = () => {
     layout += 1;
     changed();
   };
@@ -136,7 +136,7 @@ const makeDirectory = (storage: ReplicaStorageShape): Directory => {
       home,
       owners: new Set([owner]),
     });
-    reshaped();
+    relisted();
     owner.added(table);
     return table;
   };
@@ -156,7 +156,7 @@ const makeDirectory = (storage: ReplicaStorageShape): Directory => {
           }),
         ),
       );
-      reshaped();
+      relisted();
     });
 
   const clear = (path: string) =>
@@ -230,7 +230,7 @@ const makeDirectory = (storage: ReplicaStorageShape): Directory => {
     tick,
     layout: () => layout,
     changed,
-    reshaped,
+    relisted,
     open,
     owned,
     under,

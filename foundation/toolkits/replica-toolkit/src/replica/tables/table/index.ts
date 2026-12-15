@@ -2,6 +2,7 @@ export { indexesOf } from './stored.js';
 export {
   ID_FIELD,
   Partition,
+  RetryAfter,
   Sync,
   Where,
   combine,

@@ -17,6 +17,7 @@ export type Listener = (changes: ReadonlyArray<Change>) => void;
 export interface RowsOptions {
   readonly codec: RowCodec<any>;
   readonly versions: {
+    readonly versioned: boolean;
     readonly newer: (current: object | undefined, row: object) => boolean;
     readonly kept: <E>(
       rows: ReadonlyArray<object>,
@@ -38,12 +39,22 @@ export interface Missing {
 
 export interface Rows {
   readonly size: () => number;
+  readonly all: () => Iterable<readonly [id: string, row: object]>;
+  readonly begin: () => number;
   readonly watch: (listener: Listener) => () => void;
   readonly write: (
     put: ReadonlyArray<object>,
     remove: ReadonlyArray<string>,
     meta?: Readonly<Record<string, unknown>>,
     missing?: Missing,
+  ) => Effect.Effect<void, ReplicaStorageError>;
+  readonly confirm: (
+    began: number,
+    put: ReadonlyArray<object>,
+    remove: ReadonlyArray<string>,
+  ) => Effect.Effect<void, ReplicaStorageError>;
+  readonly insert: (
+    put: ReadonlyArray<object>,
   ) => Effect.Effect<void, ReplicaStorageError>;
   readonly update: (
     id: string,
@@ -72,7 +83,9 @@ export const makeRows = (options: RowsOptions): Rows => {
   const rows = new Map<string, object>();
   const listeners = new Set<Listener>();
   const touched = new Map<string, number>();
+  const changedAt = new Map<string, number>();
   const serial = Semaphore.makeUnsafe(1);
+  let order = 0;
   let revision = 0;
   let reading = 0;
   let generation = 0;
@@ -87,6 +100,12 @@ export const makeRows = (options: RowsOptions): Rows => {
     });
 
   const isNewer = options.versions.newer;
+
+  const begin = () => (order += 1);
+
+  const mark = (ids: ReadonlyArray<string>, at: number) => {
+    for (const id of ids) changedAt.set(id, at);
+  };
 
   const show = (changes: ReadonlyArray<Change>) => {
     if (changes.length === 0) return;
@@ -135,6 +154,7 @@ export const makeRows = (options: RowsOptions): Rows => {
     remove: ReadonlyArray<string>,
     meta: Readonly<Record<string, unknown>>,
     missing: Missing | undefined,
+    began?: number,
   ) =>
     Effect.gen(function* () {
       const kept = yield* options.versions.kept(put, (row) =>
@@ -155,6 +175,7 @@ export const makeRows = (options: RowsOptions): Rows => {
           }),
           Effect.sync(() => {
             options.meta(meta);
+            mark([...kept.map(codec.id), ...removed], began ?? begin());
             publish(
               kept.map((row) => ({ id: codec.id(row), row })),
               removed,
@@ -172,6 +193,30 @@ export const makeRows = (options: RowsOptions): Rows => {
       ),
     );
 
+  const confirm: Rows['confirm'] = (began, put, remove) =>
+    exclusive(
+      Effect.flatMap(options.table, (table) => {
+        const current = put.filter(
+          (row) =>
+            options.versions.versioned ||
+            (changedAt.get(codec.id(row)) ?? 0) < began,
+        );
+        return commit(table, current, remove, {}, undefined, began);
+      }),
+    );
+
+  const insert: Rows['insert'] = (put) =>
+    exclusive(
+      Effect.gen(function* () {
+        const table = yield* options.table;
+        const missing: Array<object> = [];
+        for (const row of put)
+          if ((yield* known(table, codec.id(row))) === undefined)
+            missing.push(row);
+        yield* commit(table, missing, [], {}, undefined);
+      }),
+    );
+
   const update: Rows['update'] = (id, change) =>
     exclusive(
       Effect.gen(function* () {
@@ -186,6 +231,7 @@ export const makeRows = (options: RowsOptions): Rows => {
     exclusive(
       Effect.sync(() => {
         options.meta(change.meta);
+        mark([...change.put.map(({ id }) => id), ...change.remove], begin());
         publish(decoded(change.put), change.remove);
         options.changed();
       }),
@@ -264,6 +310,8 @@ export const makeRows = (options: RowsOptions): Rows => {
 
   return {
     size: () => rows.size,
+    all: () => rows.entries(),
+    begin,
     watch: (listener) => {
       listeners.add(listener);
       listener(
@@ -272,6 +320,8 @@ export const makeRows = (options: RowsOptions): Rows => {
       return () => void listeners.delete(listener);
     },
     write,
+    confirm,
+    insert,
     update,
     heard,
     load,

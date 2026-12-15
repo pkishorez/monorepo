@@ -53,8 +53,9 @@ const seed = (storage: ReplicaStorageShape, paths: ReadonlyArray<string>) =>
     Effect.forEach(
       paths,
       (path) =>
-        Effect.flatMap(storage.open({ path, indexes: [] }), (table) =>
-          table.write(change([{ id: 'x', value: { path } }])),
+        Effect.flatMap(
+          storage.open({ path, shape: 'v1', indexes: [] }),
+          (table) => table.write(change([{ id: 'x', value: { path } }])),
         ),
       { discard: true },
     ),
@@ -70,14 +71,96 @@ const changesOf = (table: { readonly changes: Stream.Stream<TableChange> }) =>
     return queue;
   });
 
+export const idle = (turns: number) =>
+  Effect.promise(async () => {
+    for (let at = 0; at < turns; at++)
+      await new Promise((resolve) => setImmediate(resolve));
+  });
+
 export const storageSuite = (name: string, make: () => Tabs) =>
   describe(name, () => {
+    live(
+      'an open interrupted at any moment leaves nothing after a remove',
+      () =>
+        Effect.gen(function* () {
+          const tabs = make();
+          const prefix = fresh('interrupted');
+          const user = yield* storageOf(tabs.tab(prefix));
+          const other = yield* storageOf(tabs.tab(prefix));
+          for (const remover of [user, other])
+            for (let turns = 0; turns < 20; turns++) {
+              const opening = yield* Effect.forkChild(
+                Effect.scoped(
+                  Effect.andThen(
+                    user.open({
+                      path: `t${turns}`,
+                      shape: 'v1',
+                      indexes: [['projectId']],
+                    }),
+                    Effect.never,
+                  ),
+                ),
+                { startImmediately: true },
+              );
+              yield* idle(turns);
+              yield* Fiber.interrupt(opening);
+              yield* remover.remove('').pipe(Effect.timeout('1 second'));
+              yield* idle(20);
+              expect([turns, yield* user.list('')]).toEqual([turns, []]);
+            }
+        }),
+    );
+
+    live(
+      'keeps each shape of a table apart, until no tab has the old one open',
+      () =>
+        Effect.gen(function* () {
+          const tabs = make();
+          const prefix = fresh('shapes');
+          const storage = yield* storageOf(tabs.tab(prefix));
+          const other = yield* storageOf(tabs.tab(prefix));
+          const read = (shape: string) =>
+            Effect.scoped(
+              Effect.flatMap(
+                storage.open({ path: 'tasks', shape, indexes: [] }),
+                (table) =>
+                  Effect.all({
+                    rows: table.read(),
+                    cursor: table.meta('cursor'),
+                  }),
+              ),
+            );
+          const row = { id: 'x', value: 1 };
+          yield* Effect.scoped(
+            Effect.gen(function* () {
+              const old = yield* other.open({
+                path: 'tasks',
+                shape: 'v1',
+                indexes: [],
+              });
+              yield* old.write(change([row], [], { cursor: 1 }));
+              expect(yield* read('v2')).toEqual({
+                rows: [],
+                cursor: undefined,
+              });
+              yield* Effect.sleep('20 millis');
+              expect(yield* old.read()).toEqual([row]);
+              expect(yield* storage.list('')).toEqual(['tasks']);
+            }),
+          );
+          yield* storage.open({ path: 'tasks', shape: 'v2', indexes: [] });
+          yield* Effect.sleep('50 millis');
+          expect(yield* read('v1')).toEqual({ rows: [], cursor: undefined });
+        }),
+    );
+
     live('reads, filters by an index, gets, removes and keeps meta', () =>
       Effect.scoped(
         Effect.gen(function* () {
           const storage = yield* storageOf(make().tab(fresh('rows')));
           const table = yield* storage.open({
             path: 'account/a1/tasks',
+            shape: 'v1',
             indexes: [['projectId'], ['projectId', 'status']],
           });
           yield* table.write(
@@ -147,6 +230,7 @@ export const storageSuite = (name: string, make: () => Tabs) =>
             const storage = yield* storageOf(tabs.tab(prefix));
             const table = yield* storage.open({
               path: 'a',
+              shape: 'v1',
               indexes: [['path']],
             });
             expect(yield* table.read()).toEqual([
@@ -165,6 +249,7 @@ export const storageSuite = (name: string, make: () => Tabs) =>
         const storage = yield* storageOf(make().tab(fresh('kinds')));
         const table = yield* storage.open({
           path: 'kinds',
+          shape: 'v1',
           indexes: [['done'], ['owner'], ['rank']],
         });
         yield* table.write(
@@ -195,14 +280,17 @@ export const storageSuite = (name: string, make: () => Tabs) =>
         const prefix = fresh('upgrade');
         const storage = yield* storageOf(tabs.tab(prefix));
         yield* Effect.scoped(
-          Effect.flatMap(storage.open({ path: 'tasks', indexes: [] }), (t) =>
-            t.write(
-              change([task('t1', 'p1', 'open'), task('t2', 'p2', 'open')]),
-            ),
+          Effect.flatMap(
+            storage.open({ path: 'tasks', shape: 'v1', indexes: [] }),
+            (t) =>
+              t.write(
+                change([task('t1', 'p1', 'open'), task('t2', 'p2', 'open')]),
+              ),
           ),
         );
         const table = yield* storage.open({
           path: 'tasks',
+          shape: 'v1',
           indexes: [['projectId'], ['status', 'projectId']],
         });
         const found = yield* table.read({
@@ -248,6 +336,7 @@ export const storageSuite = (name: string, make: () => Tabs) =>
             Effect.gen(function* () {
               const again = yield* storage.open({
                 path: 'account/a1/computers',
+                shape: 'v1',
                 indexes: [],
               });
               expect(yield* again.read()).toEqual([]);
@@ -274,7 +363,11 @@ export const storageSuite = (name: string, make: () => Tabs) =>
           yield* b.remove('');
           yield* c.remove('');
           expect([...(yield* a.list(''))].sort()).toEqual(['tasks', 'x/y']);
-          const table = yield* a.open({ path: 'tasks', indexes: [] });
+          const table = yield* a.open({
+            path: 'tasks',
+            shape: 'v1',
+            indexes: [],
+          });
           expect(yield* table.read()).toHaveLength(1);
         }),
       ),
@@ -287,9 +380,21 @@ export const storageSuite = (name: string, make: () => Tabs) =>
           const prefix = fresh('changes');
           const a = yield* storageOf(tabs.tab(prefix));
           const b = yield* storageOf(tabs.tab(prefix));
-          const inA = yield* a.open({ path: 'tasks', indexes: [] });
-          const inB = yield* b.open({ path: 'tasks', indexes: [] });
-          const other = yield* b.open({ path: 'other', indexes: [] });
+          const inA = yield* a.open({
+            path: 'tasks',
+            shape: 'v1',
+            indexes: [],
+          });
+          const inB = yield* b.open({
+            path: 'tasks',
+            shape: 'v1',
+            indexes: [],
+          });
+          const other = yield* b.open({
+            path: 'other',
+            shape: 'v1',
+            indexes: [],
+          });
           const heardA = yield* changesOf(inA);
           const heardB = yield* changesOf(inB);
           const heardOther = yield* changesOf(other);
@@ -360,10 +465,12 @@ export const storageSuite = (name: string, make: () => Tabs) =>
               Effect.gen(function* () {
                 const kept = yield* b.open({
                   path: 'account/a2/tasks',
+                  shape: 'v1',
                   indexes: [],
                 });
                 const table = yield* b.open({
                   path: 'account/a1/tasks',
+                  shape: 'v1',
                   indexes: [],
                 });
                 yield* Deferred.succeed(opened, undefined);
@@ -392,7 +499,11 @@ export const storageSuite = (name: string, make: () => Tabs) =>
           const prefix = fresh('stuck');
           const a = yield* storageOf(tabs.tab(prefix));
           const b = yield* storageOf(tabs.tab(prefix));
-          const held = yield* b.open({ path: 'tasks', indexes: [] });
+          const held = yield* b.open({
+            path: 'tasks',
+            shape: 'v1',
+            indexes: [],
+          });
           yield* held.write(change([task('t1', 'p1', 'open')]));
           const removing = yield* Effect.forkScoped(a.remove(''));
           yield* Effect.sleep('50 millis');

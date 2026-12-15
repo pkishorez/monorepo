@@ -1,4 +1,6 @@
-import { Duration, Effect } from 'effect';
+import { Effect } from 'effect';
+import type { Duration } from 'effect';
+import { waitToRetry } from './retry.js';
 
 export type Version = string | number;
 
@@ -23,8 +25,10 @@ export type RunPhase = 'catching-up' | 'polling' | 'live' | 'idle';
 export interface Runner<Row> {
   readonly rows: RowCodec<Row>;
   readonly saved: unknown;
+  readonly held: () => ReadonlyMap<string, Row>;
   readonly emit: (pulled: Pulled<Row>) => Effect.Effect<void, unknown>;
   readonly phase: (phase: RunPhase) => Effect.Effect<void>;
+  readonly recovered: Effect.Effect<void>;
   readonly older: <E, R>(
     page: Effect.Effect<void, E, R>,
   ) => Effect.Effect<void, E, R>;
@@ -34,8 +38,6 @@ export interface Strategy<Row, R = never> {
   readonly kind: 'oldToNew' | 'newToOld' | 'snapshot' | 'fetch';
   readonly run: (runner: Runner<Row>) => Effect.Effect<void, unknown, R>;
 }
-
-const REOPEN = Duration.seconds(1);
 
 export const compareVersions = (left: Version, right: Version): number => {
   if (typeof left === 'number' && typeof right === 'number')
@@ -76,6 +78,14 @@ export const oldestOf = <Row>(
 export const markOf = <Row>(rows: RowCodec<Row>, row: Row | null) =>
   row === null ? null : `${rows.id(row)}@${String(rows.version(row))}`;
 
+export const savedOr = <A>(read: () => A, start: A): A => {
+  try {
+    return read();
+  } catch {
+    return start;
+  }
+};
+
 export const split = <Row>(rows: RowCodec<Row>, batch: ReadonlyArray<Row>) => ({
   put: batch.filter((row) => !rows.deleted(row)),
   remove: batch.filter((row) => rows.deleted(row)).map((row) => rows.id(row)),
@@ -92,7 +102,7 @@ export const keepFresh = <R>(
       catchUp.pipe(
         Effect.andThen(runner.phase('live')),
         Effect.andThen(Effect.suspend(live)),
-        Effect.andThen(Effect.sleep(REOPEN)),
+        Effect.andThen(waitToRetry(1)),
       ),
     );
   if (pollEvery !== undefined)

@@ -15,15 +15,15 @@ Every read is a ready Kabuki `data` entry, every action a Kabuki `Command`,
 and every mutation's `args` a Kabuki Message case: the main door already
 speaks [`@kestack/kabuki`](../../kabuki). Storage is chosen once at boot
 (OPFS, IndexedDB or memory), so real, fake and test modes run the same
-definitions. The local copy is a disposable cache: a shape change wipes it
-and syncs again. Any backend works; `@kestack/std-toolkit` entities plug in
-through the `std-toolkit` door, and this package replaces std-toolkit's
-`replica` module.
+definitions. The local copy is a disposable cache: a changed Schema starts an
+empty copy and syncs again. Any backend works; `@kestack/std-toolkit` entities plug in
+through the `std-toolkit` door.
 
 The words are in [CONTEXT.md](CONTEXT.md). The whole design, with every
 option, is in [usage.md](usage.md). How tables, sync and sources work is in
 [docs/tables.md](docs/tables.md), and how storage keeps tables and shares
-them between tabs in [docs/storage.md](docs/storage.md).
+them between tabs in [docs/storage.md](docs/storage.md). Decisions are in
+[docs/adr/](docs/adr/).
 
 ## Install
 
@@ -53,7 +53,8 @@ pnpm add @kestack/replica-toolkit
 | `Replica.requires`     | Lists, once each, the Services the given definitions need, for an Actor's `requires`.           |
 | `Sync.oldToNew`        | Syncs a partition from its oldest row forward, then polls or subscribes.                        |
 | `Sync.newToOld`        | Syncs the newest page first, keeps the top fresh, and pages back on `loadOlder`.                |
-| `Sync.snapshot`        | Fetches the whole list each time and writes only what changed.                                  |
+| `Sync.snapshot`        | Reads the whole list, by `fetch`, `subscribe` or both, and writes only what changed.            |
+| `RetryAfter`           | How long a sync waits before its first retry, 1 second unless the app's Layer says.             |
 | `Partition.by`         | Declares a slice of a Collection by fields, with its own sync and a native index.               |
 | `Partition.all`        | Declares the sync used when a query pins no partition's fields.                                 |
 | `ReplicaStorage`       | The storage Service every definition reads, given by an `opfs`, `idb` or `memory` Layer.        |
@@ -125,7 +126,8 @@ const layer = Tasks.layer.pipe(Layer.provideMerge(ReplicaMemory.layer()));
   over it mounts the partition and syncs it while the query lives.
 - The cursor (the last row) is saved, so the next visit fetches only what
   is newer.
-- A failed fetch keeps the cached rows and retries with backoff.
+- A failed fetch keeps the cached rows and retries with backoff: after
+  `RetryAfter`, then twice as long each time, up to 30 seconds.
 
 ### Keep std-toolkit entities
 
@@ -159,6 +161,10 @@ const Wallets = Replica.collection('wallets', {
 - Rows are ordered by `_u`; a row with `_d: true` is removed.
 - On disk a row is the std-toolkit envelope, written by the ESchema, so an
   older version reads forward through its migrations.
+- `stdRow` takes a decoded envelope, as an RPC that returns `Wallet.entity`
+  gives it. An answer holding a version newer than the app knows fails there,
+  whole: the saved rows stay, the read is a `Failure`, and it retries with
+  backoff. `versionedClient` of `@kestack/rpc-toolkit` runs `OnOutdated` then.
 
 ### Choose storage at boot
 

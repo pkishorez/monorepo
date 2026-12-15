@@ -1,6 +1,13 @@
 import { Effect, Stream } from 'effect';
 import type { Duration } from 'effect';
-import { keepFresh, markOf, newestOf, ordering, split } from './strategy.js';
+import {
+  keepFresh,
+  markOf,
+  newestOf,
+  ordering,
+  savedOr,
+  split,
+} from './strategy.js';
 import type { Runner, Strategy } from './strategy.js';
 
 export interface OldToNewOptions<Row, R> {
@@ -17,7 +24,7 @@ const cursorOf = <Row>(runner: Runner<Row>): Row | null => {
   const saved = runner.saved as { readonly cursor?: unknown } | undefined;
   return saved?.cursor === undefined || saved.cursor === null
     ? null
-    : runner.rows.decode(saved.cursor);
+    : savedOr(() => runner.rows.decode(saved.cursor), null);
 };
 
 export const oldToNew = <Row, R = never>(

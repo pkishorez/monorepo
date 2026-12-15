@@ -17,6 +17,7 @@ export interface PartStatus {
   readonly paused: boolean;
   readonly mountedAt: number;
   readonly checkedAt: number | null;
+  readonly stale: boolean;
   readonly staleTime: number | null;
   readonly failures: number;
   readonly error: unknown;
@@ -33,6 +34,7 @@ export interface Reading extends PartStatus {
 export interface SavedSync {
   readonly state: unknown;
   readonly checkedAt: number | null;
+  readonly stale: boolean;
   readonly failures: number;
   readonly error: string | null;
   readonly hasOlder: boolean;
@@ -127,6 +129,7 @@ export const savedOf = (value: unknown): SavedSync | undefined => {
   return {
     state: saved.state ?? null,
     checkedAt: typeof saved.checkedAt === 'number' ? saved.checkedAt : null,
+    stale: saved.stale === true,
     failures: typeof saved.failures === 'number' ? saved.failures : 0,
     error: typeof saved.error === 'string' ? saved.error : null,
     hasOlder: saved.hasOlder === true,
@@ -145,6 +148,7 @@ export const freshFor = (
 };
 
 export const isStale = (part: PartStatus, now: number): boolean =>
+  part.stale ||
   freshFor(part.checkedAt, part.staleTime, part.mountedAt, now) === 0;
 
 export const initialStatus = (
@@ -157,6 +161,7 @@ export const initialStatus = (
   paused: false,
   mountedAt,
   checkedAt: null,
+  stale: false,
   staleTime,
   failures: 0,
   error: null,
@@ -175,6 +180,7 @@ const withSaved = (
     : {
         ...status,
         checkedAt: saved.checkedAt,
+        stale: saved.stale,
         failures: saved.failures,
         error: saved.failures > 0 ? (saved.error ?? 'sync failed') : null,
         hasOlder: saved.hasOlder,
@@ -245,6 +251,7 @@ const onRun = (status: PartStatus, event: StatusEvent): PartStatus => {
       return {
         ...status,
         checkedAt: event.checkedAt,
+        stale: false,
         hasOlder: event.hasOlder,
         state: event.state,
         diskError: null,
@@ -299,7 +306,7 @@ export const combine = (
   const failing = syncing.filter(
     ({ failures, error }) => failures > 0 && error !== null,
   );
-  const times = parts.map(({ checkedAt, mountedAt }) => checkedAt ?? mountedAt);
+  const times = parts.flatMap(({ checkedAt }) => checkedAt ?? []);
   return {
     loaded: parts.every(({ loaded }) => loaded),
     syncs: syncing.length > 0,
@@ -309,7 +316,7 @@ export const combine = (
     paused: syncing.some(({ paused }) => paused),
     hasOlder: syncing.some(({ hasOlder }) => hasOlder),
     loadingOlder: syncing.some(({ loadingOlder }) => loadingOlder),
-    at: times.length === 0 ? now : Math.min(...times),
+    at: times.length === 0 ? 0 : Math.min(...times),
     failures: Math.max(
       unreadable.length > 0 ? 1 : 0,
       ...failing.map(({ failures }) => failures),

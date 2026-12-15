@@ -11,7 +11,7 @@ export {
   Partition,
   ReplicaMutationError,
   ReplicaResult,
-  ReplicaSyncError,
+  RetryAfter,
   Sync,
 } from './replica/index.js';
 
@@ -19,7 +19,9 @@ export {
 export const Replica = makeReplica({ memoryTable: mapTable });
 
 export type {
+  ReadData,
   ReplicaStorageShape,
+  ReplicaSyncError,
   StorageEngine,
   TableSpec,
 } from './contract/index.js';
@@ -28,6 +30,7 @@ export type {
   CommitHandles,
   CollectionDef,
   CollectionOptions,
+  CollectionShape,
   Group,
   Inspect,
   KeysOf,
@@ -44,6 +47,7 @@ export type {
   RowSync,
   SingleDef,
   SingleOptions,
+  SingleShape,
   SnapshotOptions,
   Source,
   Strategy,

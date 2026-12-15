@@ -1,4 +1,4 @@
-import { Effect, Layer, SubscriptionRef } from 'effect';
+import { Deferred, Effect, Layer, SubscriptionRef } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
 import { Replica } from '../../../index.js';
@@ -130,6 +130,53 @@ describe('sync strategies', () => {
       }),
     ));
 
+  it('newToOld follows new rows while it still reads its older first pages', () =>
+    run(
+      Effect.gen(function* () {
+        const server = backend(
+          [1, 2, 3, 4, 5, 6, 7, 8].map((at) => task(`t${at}`, at)),
+        );
+        const gate = yield* Deferred.make<void>();
+        const Activity = Replica.collection('activity', {
+          schema: Task,
+          id: 'id',
+          version: (row) => row.updatedAt,
+          sync: () =>
+            Sync.newToOld<Task>({
+              fetchOlder: ({ before }) =>
+                Effect.andThen(
+                  before === null ? Effect.void : Deferred.await(gate),
+                  Effect.delay(server.older(before), '2 millis'),
+                ),
+              fetchNewer: ({ after }) => server.newer(after),
+              initialPages: Infinity,
+              pollEvery: '5 millis',
+            }),
+        });
+        const context = yield* Layer.build(
+          Activity.layer.pipe(Layer.provideMerge(memory())),
+        );
+        yield* Effect.gen(function* () {
+          const activity = yield* Activity;
+          const mounted = yield* mount(activity.at());
+          const view = yield* live<Task>(activity.at());
+          const shows = (ids: ReadonlyArray<string>) =>
+            eventually(() =>
+              expect(view.toArray.map(({ id }) => id).sort()).toEqual(ids),
+            );
+          yield* shows(['t7', 't8']);
+          server.rows.push(task('t9', 9));
+          yield* shows(['t7', 't8', 't9']);
+          yield* mounted.loadOlder;
+          yield* eventually(() =>
+            expect(mounted.current().loadingOlder).toBe(true),
+          );
+          yield* Deferred.succeed(gate, undefined);
+          yield* shows(server.rows.map(({ id }) => id));
+        }).pipe(Effect.provideContext(context));
+      }),
+    ));
+
   it('snapshot writes only what changed and removes rows gone from the list', () =>
     run(
       Effect.gen(function* () {
@@ -148,10 +195,6 @@ describe('sync strategies', () => {
           const mounted = yield* mount(projects.at());
           const view = yield* live<Task>(projects.at());
           yield* eventually(() => expect(view.toArray).toHaveLength(2));
-          const seen = (
-            mounted.parts[0]!.status.get().state as { seen: object }
-          ).seen;
-          expect(Object.keys(seen).sort()).toEqual(['a', 'b']);
           list = [{ ...task('a', 1), title: 'renamed' }];
           yield* mounted.refresh;
           yield* eventually(() =>

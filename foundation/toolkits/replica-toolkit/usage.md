@@ -16,8 +16,10 @@
   summary for a month, any plain API call). Both are TanStack DB collections
   underneath, so they share storage, groups, queries, joins, mutations,
   multi-tab sync and cleanup.
-- **Disposable local cache.** Any `Effect.Schema` works. A shape change wipes
-  that collection's local copy and syncs again.
+- **Disposable local cache.** Any `Effect.Schema` works. A changed Schema
+  starts an empty copy of that collection and syncs again. The old copy is
+  deleted once no tab has it open, so a tab still on the old build keeps
+  working.
 - **Any backend.** HTTP, WebSocket, RPC or Connect. `std-toolkit` entities
   plug in through an optional adapter.
 
@@ -128,6 +130,18 @@ every tab:
 yield * AccountGroup.effect.keep(signedInIds);
 ```
 
+Nothing goes by itself, so say what does:
+
+| The data belongs to…                     | Do this                                                |
+| ---------------------------------------- | ------------------------------------------------------ |
+| nobody: it is public                     | keep it under `RootGroup`                              |
+| one person                               | a Group keyed by their id; `clear` it when they leave  |
+| several accounts, each available offline | a Group keyed by account; `keep` the signed-in ids     |
+| a shared device                          | pick `ReplicaMemory` at boot: nothing reaches the disk |
+
+Keep the id in the Group even when signing out clears it: if that never runs,
+the next person still cannot see the last one's rows.
+
 A plugin package takes a group as an argument instead of importing the app's:
 
 ```ts
@@ -183,7 +197,7 @@ export const Activity = Replica.collection('activity', {
       fetchNewer: ({ after }) =>
         Effect.flatMap(AppApi, (api) => api.activityNewer({ account, after })),
       pollEvery: '15 seconds',
-      initialPages: 2,
+      initialPages: 2, // read without being asked; Infinity reads everything
     }),
 });
 ```
@@ -192,7 +206,51 @@ export const Activity = Replica.collection('activity', {
 | --------------- | ------------------------------ | ------------------------------------------------------------- |
 | `Sync.oldToNew` | `{ cursor }`                   | catches up, then polls (or `subscribe`)                       |
 | `Sync.newToOld` | `{ stretches, reachedOldest }` | newest page first, keeps the top fresh, waits for `loadOlder` |
-| `Sync.snapshot` | `{ seen }`                     | fetches the whole list, writes only what changed              |
+| `Sync.snapshot` | nothing but the rows           | reads the whole list, writes only what changed                |
+
+`after` and `before` name the last row already read. Answer only what is
+strictly beyond it: filter with `>` and `<`, never `>=` and `<=`. A backend
+that includes it still works, since paging stops once the cursor stops moving,
+but it sends its last page twice. Both are `null` the first time.
+
+A backend must give versions in the order its writes become readable. A
+write that shows up later with an older version is behind the cursor, and is
+never read.
+
+A backend that pushes the whole list needs no `fetch`:
+
+```ts
+sync: ({ account }) =>
+  Sync.snapshot({
+    subscribe: () =>
+      Stream.unwrap(Effect.map(AppApi, (api) => api.computers(account))),
+  }),
+```
+
+The stream is opened once. Its first list is the catch-up: until then the
+read is `Pending`, or shows what was saved, `fetching`. A stream that fails,
+or ends before its first list, is a failure and backs off; one that ends
+later is opened again after `RetryAfter`. `refresh` opens it again.
+
+A list says everything its partition holds: a row kept here that is not in
+the next list leaves, also one a mutation's `commit` or `upsert` put there.
+
+With `Sync.newToOld`, an older page of `initialPages` that fails is logged
+and tried again by itself, so new rows keep coming. One asked for with
+`loadOlder` makes the read a `Failure`.
+
+A second tab reads the rows the first tab keeps fresh. When what is saved is
+stale to it, the tab that syncs fetches again, or, on a live `subscribe`,
+says the rows are as fresh as they get.
+
+`RetryAfter` is how long the first retry waits, 1 second unless the app's
+Layer says; each failure after doubles it, up to 30 seconds:
+
+```ts
+const layer = Computers.layer.pipe(
+  Layer.provide(Layer.succeed(RetryAfter, Duration.millis(10))),
+);
+```
 
 ### Partitions — slices of a large collection
 
@@ -230,6 +288,9 @@ export const Tasks = Replica.collection('tasks', {
 gate: ({ account, computer }) => Stream.unwrap(Effect.map(AppApi, (api) => api.isComputerOnline(account, computer))),
 ```
 
+A Single takes a `gate` too. While it is closed the tab lets the partition's
+lock go, so another tab whose gate is open syncs instead.
+
 When `sync` uses no keys (`sync: () => …`), the strategy's row type is not
 inferred from the schema: write `Sync.oldToNew<Row>(…)`.
 
@@ -255,6 +316,18 @@ sends envelopes (`{ value, meta }`); `stdRow` turns each into a row. On disk
 a row is kept as its envelope, written by the ESchema, so a row saved at an
 older version reads forward through the ESchema's migrations instead of
 being wiped.
+
+Decode what the backend sends before `stdRow`, as an RPC that returns
+`WalletESchema.entity` does. A row the app is too old to read is never shown:
+
+- In an answer, it fails the whole answer. The saved rows stay, the read is a
+  `Failure` with them as its `value`, and the sync backs off until it can be
+  read. What then asks for the newest build is the client that decoded it:
+  `versionedClient` runs std-toolkit's `OnOutdated`.
+- On disk, or written by a newer tab, it alone is left out. The place a newer
+  app had read to is not used: the sync starts from the beginning.
+- The older tab keeps the partition's lock while it backs off, so a newer
+  tab waits behind it until the older one reloads or closes.
 
 ---
 
@@ -312,6 +385,7 @@ export const Settings = Replica.single('settings', {
 | `refetchOnFocus` | fetch again when the tab comes back, if stale                       |
 | `persist`        | `false` keeps it in memory only                                     |
 | `pollEvery`      | fetch again on this interval while something reads it               |
+| `gate`           | pause while its source is offline, as a Collection's does           |
 | `error`          | optional Schema for the error, so it can be saved in a Snapshot     |
 
 A Single's value must be an object: its row is the value's fields.
@@ -438,7 +512,7 @@ type ReplicaResult<A, E = ReplicaSyncError> =
       paused: boolean; // a gate is closed
       hasOlder: boolean;
       loadingOlder: boolean;
-      at: number; // oldest checkedAt of its sources
+      at: number; // oldest checkedAt of its sources, 0 when none was ever fetched
     }
   | {
       _tag: 'Failure';
@@ -525,15 +599,23 @@ export const Transfer = Replica.mutation('Transfer', {
 });
 ```
 
-| Required     | In `optimistic`                                                   | In `commit`                                                                              |
-| ------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| a Collection | `.at(keys)`: `insert(row)`, `update(id, d => …)`, `delete(id)`    | `.at(keys)`: `upsert(rows)`, `remove(ids)`, `refresh()`; `.group(sel)`: `refresh()`      |
-| a Single     | `.at(keys & args)`: `insert(value)`, `update(d => …)`, `delete()` | `.at(keys & args)`: `upsert(value)`, `remove()`, `refresh()`; `.group(sel)`: `refresh()` |
+| Required     | In `optimistic`                                                   | In `commit`                                                                                         |
+| ------------ | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| a Collection | `.at(keys)`: `insert(row)`, `update(id, d => …)`, `delete(id)`    | `.at(keys)`: `insert(rows)`, `upsert(rows)`, `remove(ids)`, `refresh()`; `.group(sel)`: `refresh()` |
+| a Single     | `.at(keys & args)`: `insert(value)`, `update(d => …)`, `delete()` | `.at(keys & args)`: `upsert(value)`, `remove()`, `refresh()`; `.group(sel)`: `refresh()`            |
 
 A Single's handle is already at one value, so its writes take no id. `update`
 and `delete` do nothing to a row that is not loaded.
 
-Leave out `commit` and the touched partitions refresh.
+Put what the backend answered in `commit`: `upsert` a changed row, `remove` a
+deleted one. The change then stays, even when the list cannot be read. Leave
+`commit` out and the touched partitions refresh; if that fails, the saved
+rows show again, as they were before the change.
+
+An `upsert` never undoes something newer. With a `version`, the newer version
+stays. Without one, an answer is left out when its row changed after the
+write began: a live list brought it, or a later write to it answered first.
+`insert` adds a row only when there is none yet.
 
 An optimistic write shows only in the source it was made on: a write on
 `.at(...)` does not show in a `.group(...)` source of the same rows until it
@@ -656,21 +738,23 @@ given definitions read or write.
 
 ### Where definitions live in an app
 
+Behind one door, `replica/index.ts`, at the app's root or at the root of the
+feature that owns the data:
+
 ```text
 apps/<app>/src/
+├── real.ts  fake.ts              # each picks a storage and builds replicaLayer over it
 ├── replica/
-│   └── groups.ts                 # RootGroup, AccountGroup, ComputerGroup
-└── actor-device/
-    ├── replica/                  # collections.ts, queries.ts, mutations.ts
-    └── children/actor-account/
-        ├── replica/              # Computers, Tasks, CurrentProfile, Transfer…
-        └── children/actor-computer/
-            └── replica/          # Todos
+│   ├── index.ts                  # the door: what Actors import, and replicaLayer
+│   ├── groups.ts                 # RootGroup, AccountGroup, ComputerGroup
+│   └── …                         # Collections, Singles, shared Queries and Mutations
+└── actor-device/                 # reads them through data, writes them by Command
 ```
 
-A definition lives beside the highest Actor that uses it.
-
----
+- Every Actor below that root may import it. It may read
+  `services/*/contract`, and never React, an Actor or a storage door.
+- A Query only one Actor reads stays in that Actor's `logic/shared/shape.ts`.
+- Monoverse's `kabuki` preset checks this.
 
 ## 10. Inspection
 
@@ -742,9 +826,8 @@ list and what `inspect` shows, lives in `ReplicaStorage.local`, never in a
 module variable, so `ReplicaMemory.shared()` can run several runtimes in one
 process.
 
-Tests sit in a `tests/` folder beside the code they test. The sync
-strategies, stores, Web Locks and channel start from
-`std-toolkit/src/replica`, which this package replaces.
+Tests sit in a `tests/` folder beside the code they test. Why the package is
+the way it is: [docs/adr/](docs/adr/).
 
 ---
 

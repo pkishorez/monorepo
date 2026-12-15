@@ -272,21 +272,13 @@ describe('Replica.query', () => {
           (some as { value: Array<{ id: string }> }).value
             .map(({ id }) => id)
             .sort(),
-        ).toEqual(['pc-local', 't3']);
+        ).toEqual(['t3']);
         const every = yield* EveryTodo.effect.snapshot({});
         expect(
           (every as { value: Array<{ id: string }> }).value
             .map(({ id }) => id)
             .sort(),
-        ).toEqual([
-          'mac-local',
-          'mini-local',
-          'pc-local',
-          't1',
-          't2',
-          't3',
-          't4',
-        ]);
+        ).toEqual(['t1', 't2', 't3', 't4']);
       }),
     ));
 

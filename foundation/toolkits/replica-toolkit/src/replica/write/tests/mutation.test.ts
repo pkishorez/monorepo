@@ -225,6 +225,47 @@ describe('a mutation', () => {
       }),
     ));
 
+  it('inserts an answer in place of its optimistic row, and leaves a newer row the list brought', () =>
+    inApp(
+      Effect.gen(function* () {
+        const hold = gate();
+        const AddTodo = mutation('AddTodo', {
+          requires: { todos: Todos },
+          args: Schema.Struct({ id: Schema.String }),
+          optimistic: (a, { todos }) =>
+            todos
+              .at({ account: 'a1' })
+              .insert({ id: `new-${a.id}`, title: 'New' }),
+          run: (a) => Effect.as(hold.wait, { id: a.id, title: 'Answered' }),
+          commit: (todo, _, { todos }) =>
+            todos.at({ account: 'a1' }).insert([todo]),
+        });
+        const todos = yield* Todos;
+        const view = yield* live<typeof Todo.Type>(todos.at({ account: 'a1' }));
+        const adding = yield* Effect.forkChild(
+          Effect.all(
+            [
+              AddTodo.effect.run({ id: 't1' }),
+              AddTodo.effect.run({ id: 't2' }),
+            ],
+            { concurrency: 'unbounded' },
+          ),
+        );
+        yield* eventually(() => expect(view.toArray).toHaveLength(2));
+        yield* Todos.effect.upsert({ account: 'a1' }, [
+          { id: 't1', title: 'Newer' },
+        ]);
+        hold.open();
+        yield* Fiber.join(adding);
+        expect(view.toArray.map(({ id, title }) => [id, title]).sort()).toEqual(
+          [
+            ['t1', 'Newer'],
+            ['t2', 'Answered'],
+          ],
+        );
+      }),
+    ));
+
   it('refreshes the touched partitions when commit is left out', () =>
     run(
       Effect.gen(function* () {

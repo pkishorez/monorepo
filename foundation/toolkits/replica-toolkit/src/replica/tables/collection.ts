@@ -48,6 +48,7 @@ export interface RowWrites<Row> {
 }
 
 export interface RowConfirms<Row> {
+  readonly insert: (rows: ReadonlyArray<Row>) => void;
   readonly upsert: (rows: ReadonlyArray<Row>) => void;
   readonly remove: (ids: ReadonlyArray<string>) => void;
   readonly refresh: () => void;
@@ -120,7 +121,7 @@ export type CollectionDef<Name extends string, Row, K, R> = Context.Service<
     };
   };
 
-export interface CollectionOptions<G extends AnyGroup, Row, R> {
+export interface CollectionOptions<G extends AnyGroup, Row, R, Gate> {
   readonly group?: G;
   readonly schema: Codec<Row>;
   readonly id: keyof NoInfer<Row> & string;
@@ -128,7 +129,7 @@ export interface CollectionOptions<G extends AnyGroup, Row, R> {
   readonly deleted?: (row: NoInfer<Row>) => boolean;
   readonly sync?: (keys: KeysOf<G>) => Strategy<NoInfer<Row>, R>;
   readonly partitions?: ReadonlyArray<PartitionDef<KeysOf<G>, NoInfer<Row>, R>>;
-  readonly gate?: (keys: KeysOf<G>) => Stream.Stream<boolean, never, R>;
+  readonly gate?: (keys: KeysOf<G>) => Stream.Stream<boolean, never, Gate>;
   readonly gcTime?: Duration.Input;
 }
 
@@ -142,6 +143,7 @@ const refreshHeld = (info: Info) =>
 
 const targetOf = (info: Info) => {
   const table = info.service.tableOf(info.keys);
+  const began = table.begin();
   const refreshing = refreshHeld(info);
   return {
     key: info.id,
@@ -152,8 +154,10 @@ const targetOf = (info: Info) => {
       delete: (id: string) => deleteRow(info, id),
     },
     confirms: {
-      upsert: (rows: ReadonlyArray<object>) => table.write(rows.map(strip), []),
-      remove: (ids: ReadonlyArray<string>) => table.write([], ids),
+      insert: (rows: ReadonlyArray<object>) => table.insert(rows.map(strip)),
+      upsert: (rows: ReadonlyArray<object>) =>
+        table.confirm(began, rows.map(strip), []),
+      remove: (ids: ReadonlyArray<string>) => table.confirm(began, [], ids),
       refresh: () => Effect.asVoid(refreshing),
     },
     refreshed: waited(refreshing),
@@ -182,10 +186,16 @@ const split = (args: ReadonlyArray<unknown>, arity: number) =>
 
 export const makeCollection =
   (needs: Commands) =>
-  <const Name extends string, Row, R = never, G extends AnyGroup = NoGroup>(
+  <
+    const Name extends string,
+    Row,
+    R = never,
+    G extends AnyGroup = NoGroup,
+    Gate = never,
+  >(
     name: Name,
-    options: CollectionOptions<G, Row, R>,
-  ): CollectionDef<Name, Row, KeysOf<G>, R> => {
+    options: CollectionOptions<G, Row, R, Gate>,
+  ): CollectionDef<Name, Row, KeysOf<G>, R | Gate> => {
     type K = KeysOf<G>;
     type Shape = CollectionShape<Name, Row, K>;
     const names = options.group?.names ?? [];
@@ -277,5 +287,5 @@ export const makeCollection =
       update: command('update', update),
       remove: command('remove', remove),
       effect: { upsert, update, remove },
-    }) as unknown as CollectionDef<Name, Row, K, R>;
+    }) as unknown as CollectionDef<Name, Row, K, R | Gate>;
   };

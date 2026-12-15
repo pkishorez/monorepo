@@ -67,16 +67,19 @@ export const optimisticHandles = (
 export const commitHandles = (
   writes: Writes,
   shapes: Shapes,
+  touched: Touched,
   work: Array<Effect.Effect<void, ReplicaStorageError>>,
 ): Readonly<Record<string, unknown>> =>
   each(shapes, (shape) => ({
-    at: (keys?: unknown) =>
-      each(
-        writes.at(shape.at(keys)).confirms,
+    at: (keys?: unknown) => {
+      const target = writes.at(shape.at(keys));
+      return each(
+        (touched.get(target.key) ?? target).confirms,
         (confirm) =>
           (...args: Array<unknown>) =>
             void work.push(confirm(...args)),
-      ),
+      );
+    },
     group: (selection?: unknown) => ({
       refresh: () =>
         void work.push(writes.group(shape.group(selection ?? {})).refresh),

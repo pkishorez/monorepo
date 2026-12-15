@@ -35,6 +35,7 @@ const answers = (storage: ReplicaStorageShape) =>
   Effect.gen(function* () {
     const table = yield* storage.open({
       path: 'parity',
+      shape: 'v1',
       indexes: [['flag']],
     });
     yield* table.write({ put: rows, remove: [], meta: {} });

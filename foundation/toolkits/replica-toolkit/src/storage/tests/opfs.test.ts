@@ -20,6 +20,7 @@ describe('ReplicaOpfs indexes', () => {
       );
       yield* storage.open({
         path: 'account/a1/tasks',
+        shape: 'v1',
         indexes: [['projectId'], ['projectId', 'status']],
       });
       const sql = page.pool.driver('replica/indexed');

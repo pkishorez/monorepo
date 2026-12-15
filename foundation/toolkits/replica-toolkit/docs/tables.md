@@ -63,14 +63,14 @@ it gets callbacks.
 ### A table handle
 
 `handle.ts` opens the storage table once per attempt, in its own scope
-forked from the layer's. The attempt reads the meta `shape`, wipes the table
-when it differs, and starts listening to `changes` and `removed`. Only then
+forked from the layer's. The attempt opens the table in the definition's
+shape and starts listening to `changes` and `removed`. Only then
 is the `Table` handed out. A failed or interrupted attempt closes its scope,
 so nothing it opened stays open, and the next caller opens again. `close`
 waits for an attempt in flight and closes it. The handle only gets an `open`
 Effect: a table with `persist: false` opens a fresh map table (the memory
 driver's, passed down from `src/index.ts`) through the same path, so it is
-reshaped and closed like any other and dropped on `close`.
+closed like any other and dropped on `close`.
 
 ### Row publication
 
@@ -78,6 +78,8 @@ reshaped and closed like any other and dropped on `close`.
 goes through it, under one lock, one at a time:
 
 - `write`: a local or synced write, storage first, then memory;
+- `confirm`: a mutation's answer, the same way, but without `version` only
+  the rows that did not change since that write began;
 - `update`: reads the row from disk and writes the changed row;
 - `heard`: a change another tab wrote;
 - `load` and `reload`: a partition's disk read, and a focus reload;
@@ -138,7 +140,14 @@ until a later load succeeds or a fetch (`Fetched`) writes the rows again.
 One freshness rule decides whether a value is stale: `staleTime` from
 `checkedAt`, or, without `staleTime`, checked before it was mounted. The
 mount, a focus refetch and a follower's `fetching` use it: a fresh Single
-read in a second tab is neither fetching nor stale.
+read in a second tab is neither fetching nor stale. A partition marked
+`stale` is stale whatever its `checkedAt`.
+
+A follower whose copy is stale cannot fetch, so it broadcasts `Joined`. A
+leader that is `idle` or `polling` fetches again; one that is `live` saves
+`checkedAt` as now, since its rows are current, and opens nothing; one that
+is catching up or backing off does nothing more. The save ends the
+follower's wait.
 
 ## Paths
 
@@ -162,11 +171,16 @@ built from the same definition over one storage runtime shares it: each is
 an owner, and the table is suspended and its fibers stopped only when the
 last owner leaves, so its fibers run in a scope of their own, not in the
 service that made it. A second definition that opens the same path is a
-mistake and throws `two definitions open the table <path>`. Its meta `shape` is a hash of the Schema and the stored
-layout; when it differs, every row of that table is removed (a `write` with
-every id, so other tabs see it) and the meta `shape` is set. Sync meta is
-kept under `sync:<shape>:<partition>`, so the old shape's cursors are never
-read again. Only that table is touched: see [Paths](#paths).
+mistake and throws `two definitions open the table <path>`.
+
+A table's shape is a hash of the Schema and the stored layout. Storage keeps
+each shape of a table apart, its rows with the sync meta that describes them
+(`sync:<partition>`), so a cursor is never read beside rows it does not
+describe. A changed Schema starts empty and syncs again, and so does one that
+changes back. The partition's lock and topic are named by path and shape too:
+a tab still on the old Schema syncs its own copy, and neither tab waits for
+the other, or hears it. Storage deletes the old copy once no tab has it open:
+see [Shapes](storage.md#shapes).
 
 ### What a stored row holds
 
@@ -192,7 +206,12 @@ version of it: a write (a sync page, a local write, a confirmed mutation)
 compares each row with the one in memory, or on disk, and keeps the newer;
 a change heard from another tab or read back by `reload` does the same in
 memory. Equal versions are written, so a local edit that keeps the version
-lands. Without `version` the last write wins. The check and the write run
+lands. Without `version` the last write wins, with one exception: a
+mutation's answer. `rows.ts` numbers every change to a row; a write takes a
+number when it begins (`begin`), and its answer (`confirm`) is left out for a
+row with a later one. So an answer never covers what a live list brought
+meanwhile, and of two quick writes the later one stays, whichever answers
+first. The check and the write run
 one at a time per table in a runtime; two tabs writing the same row at once
 can still race on disk, and each tab keeps the newer in memory.
 
@@ -241,10 +260,11 @@ leaving a mounted reader with nothing.
    `refresh` and `loadOlder` from a follower are broadcast on
    `replica/<path>#<partition>` to the tab that syncs, with a request id.
 3. Holding the lock, it reads the saved meta `sync:<partition>`
-   (`{ state, checkedAt, failures, error, hasOlder }`), skips the fetch while
+   (`{ state, checkedAt, stale, failures, error, hasOlder }`), skips the fetch while
    `staleTime` has not passed, and runs the strategy.
-4. A failure is saved in the meta, and it retries after 1s, 2s, 4s … up to
-   30s (`backing-off`). Cached rows stay. The failure count drops back to 0
+4. A failure is saved in the meta, and it retries after `RetryAfter`, 1
+   second by default, then twice as long each time, up to 30s
+   (`backing-off`). Cached rows stay. The failure count drops back to 0
    only when the run reaches a steady phase: `idle` or `polling`, the first
    rows heard while `live`, or the strategy ending. A page that lands while
    catching up keeps the failure, so a catch-up that works followed by a
@@ -252,8 +272,8 @@ leaving a mounted reader with nothing.
    stays a `Failure` with its value.
 
 A strategy gets a `Runner`: the row codec, its saved state, `emit` (write
-rows and state in one storage write), `phase`, and `older` (run a page each
-time `loadOlder` is asked). `refresh` restarts the strategy.
+rows and state in one storage write), `held` (the rows the partition has now), `phase`, `recovered` (the failure is
+over), and `older` (run a page each time `loadOlder` is asked). `refresh` restarts the strategy.
 
 ### A refresh and its completion
 
@@ -266,27 +286,46 @@ A save that lands before then, such as a page of the same catch-up, does
 not complete it.
 
 A refresh of a partition with no run in this tab (no syncing reader, or a
-`.cachedOnly()` one) clears the saved `checkedAt` on disk and is broadcast
-too, then completes at once. The next reader of that partition, in any tab,
+`.cachedOnly()` one) saves `stale: true` and is broadcast too, keeping
+`checkedAt`, so it still says the partition was fetched once, then completes at once. The next reader of that partition, in any tab,
 finds it stale and fetches, even after its lease was collected.
 
 `newToOld` keeps its stretches as a value: `stretches.ts` gives the next
 value for each page (the newest page, a newer page, an older page), and the
-fetch loop applies page results one at a time, while the forward and older
-fetches run at once.
+fetch loop applies page results one at a time. Once the newest page is in,
+the forward fetches run beside the older ones: `initialPages`, those that
+close a gap between stretches, and `loadOlder`. Older fetches take turns, so
+each starts below the last. A failed page of `initialPages` or of a gap is
+logged and tried again by itself, waiting as `RetryAfter` says: the forward
+fetches go on, and the failure is not in the partition's status. A failed
+`loadOlder` page fails the run.
 
 | Strategy | State saved                    | Pages                                                                  |
 | -------- | ------------------------------ | ---------------------------------------------------------------------- |
 | oldToNew | `{ cursor }` (an encoded row)  | `fetch({ after })` ascending, until no progress                        |
 | newToOld | `{ stretches, reachedOldest }` | `fetchOlder({ before })` descending, `fetchNewer({ after })` ascending |
-| snapshot | `{ seen: { id: hash } }`       | `fetch()`, the whole list, diffed                                      |
+| snapshot | nothing                        | `fetch()` or each list of `subscribe()`, the whole list, diffed        |
+
+A snapshot with `subscribe` and no `fetch` opens the stream once and is
+`catching-up` until its first list. That list is emitted, then `recovered`,
+then the phase is `live`, in that order: the rows and `checkedAt` are saved
+before a waiting refresh is completed, and the list itself proves the stream
+works. With a `fetch` too, only a list heard while `live` proves that. A
+stream that ends before its first list fails; one that ends later is opened
+again after `RetryAfter`.
+
+A saved cursor or stretch the Schema cannot decode, such as one a newer app
+saved, is not used: the strategy starts from the beginning.
 
 Rows are ordered by `version(row)`, or by id when no `version` is given.
 `deleted(row)` rows are removed (tombstones), on every strategy and on a
 Single's `fetch`. A Single's strategy is wrapped so that its one value is
 stored under its args key.
 
-A snapshot's diff gives the ids gone from its list as `missing`, not
+A snapshot is compared with the rows the partition holds (`held`), not with
+the list before it, so a row a mutation or an `upsert` put there leaves too
+once a list does not carry it. With `fetch` they are the rows held when the
+fetch began: one written while it ran is not judged by it. The diff gives the ids gone from its list as `missing`, not
 `remove`: one is removed only when the row stored for it is still in this
 partition (its partition fields still match). A task that moved from
 project `p1` to `p2`, stored by another partition, is not deleted by
@@ -347,7 +386,7 @@ TanStack DB collection with its details under `SOURCE`. `replica.ts` hands
 | `reads.refresh(reads)`         | refresh the planned partitions; one this tab does not hold is marked stale and asked for |
 | `reads.loadOlder(reads)`       | load older rows of the planned partitions that have them                                 |
 | `writes.at(source).writes`     | optimistic `insert` / `update` / `delete` (a Single's work on its one row)               |
-| `writes.at(source).confirms`   | `upsert`, `remove`, `refresh`, written to storage                                        |
+| `writes.at(source).confirms`   | `insert`, `upsert`, `remove`, `refresh`, written to storage                              |
 | `writes.at(source).refreshed`  | refresh, then wait until each request completes, at most 30s                             |
 | `writes.group(source).refresh` | refresh every partition of the group, the same way                                       |
 
@@ -386,7 +425,7 @@ failed.
 ## Inspect
 
 `inspect.effect.stream` sends a value only when it differs from the last
-one. It lists storage again only when this runtime made, cleared or reshaped
+one. It lists storage again only when this runtime opened or cleared
 a table; a table another tab made shows once something here changes the
 layout. `inspect.effect.snapshot` always lists storage.
 

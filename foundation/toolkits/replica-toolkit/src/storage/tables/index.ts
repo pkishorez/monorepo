@@ -7,7 +7,7 @@ import type {
   TableSpec,
 } from '../../contract/index.js';
 import { isUnder, makeHandles } from './handles.js';
-import { exclusive, held } from './locks.js';
+import { exclusive, held, holding } from './locks.js';
 import type { Locks } from './locks.js';
 
 type Message =
@@ -25,6 +25,10 @@ type Message =
 
 export const scopeOf = (prefix: string): string =>
   `replica/${encodeURIComponent(prefix)}`;
+
+const shaped = (path: string, shape: string): string => `${path}/@${shape}`;
+
+const unshaped = (path: string): string => path.replace(/\/@[^/]*$/, '');
 
 const ancestorsOf = (path: string): ReadonlyArray<string> => {
   const parts = path === '' ? [] : path.split('/');
@@ -92,31 +96,49 @@ export const makeStorage = (
     );
     const send = (message: Message) => bus.send(message);
 
+    const sweep = (spec: TableSpec, own: string) =>
+      Effect.gen(function* () {
+        for (const path of yield* driver.list)
+          if (path !== own && unshaped(path) === spec.path)
+            yield* Effect.uninterruptible(
+              holding(tabs.locks, tableLock(path), 'exclusive', false, (free) =>
+                free ? driver.drop(path) : Effect.void,
+              ),
+            );
+      }).pipe(Effect.ignore);
+
     const open = (spec: TableSpec) =>
       Effect.gen(function* () {
-        const tableOf = yield* handles.register(spec.path);
+        const path = shaped(spec.path, spec.shape);
+        const tableOf = yield* handles.register(path);
         const kept = yield* Effect.scope;
         const stored = yield* Effect.scoped(
           Effect.andThen(
             entering(spec.path),
             Scope.provide(
               Effect.andThen(
-                held(tabs.locks, tableLock(spec.path), 'shared'),
-                driver.open(spec),
+                held(tabs.locks, tableLock(path), 'shared'),
+                driver.open({ path, indexes: spec.indexes }),
               ),
               kept,
             ),
           ),
         );
+        yield* Effect.forkIn(sweep(spec, path), kept);
         return tableOf(stored, (change) =>
-          send({ _tag: 'Change', path: spec.path, change }),
+          send({ _tag: 'Change', path, change }),
         );
       });
 
-    const list = (under: string) =>
+    const tablesUnder = (under: string) =>
       Effect.map(driver.list, (paths) =>
         paths.filter((path) => isUnder(path, under)).sort(),
       );
+
+    const list = (under: string) =>
+      Effect.map(tablesUnder(under), (paths) => [
+        ...new Set(paths.map(unshaped)),
+      ]);
 
     const remove = (under: string) =>
       Effect.scoped(
@@ -124,7 +146,7 @@ export const makeStorage = (
           yield* held(tabs.locks, treeLock(under), 'exclusive');
           send({ _tag: 'Removed', under });
           handles.removed(under);
-          const paths = yield* list(under);
+          const paths = yield* tablesUnder(under);
           for (const path of paths)
             yield* held(tabs.locks, tableLock(path), 'exclusive');
           for (const path of paths) yield* driver.drop(path);

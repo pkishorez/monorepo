@@ -30,9 +30,13 @@ export interface StoredRow {
 
 export type IndexFields = ReadonlyArray<string>;
 
-export interface TableSpec {
+export interface DriverSpec {
   readonly path: string;
   readonly indexes: ReadonlyArray<IndexFields>;
+}
+
+export interface TableSpec extends DriverSpec {
+  readonly shape: string;
 }
 
 export interface RowFilter {
@@ -71,7 +75,7 @@ export interface StorageDriver {
   readonly engine: StorageEngine;
   readonly prefix: string;
   readonly open: (
-    spec: TableSpec,
+    spec: DriverSpec,
   ) => Effect.Effect<StoredTable, ReplicaStorageError, Scope.Scope>;
   readonly list: Effect.Effect<ReadonlyArray<string>, ReplicaStorageError>;
   readonly drop: (path: string) => Effect.Effect<void, ReplicaStorageError>;
@@ -117,6 +121,7 @@ export interface SyncStatus {
   readonly error: unknown;
 }
 
+/** What a read holds when its sync failed. */
 export interface ReplicaSyncError {
   readonly _tag: 'ReplicaSyncError';
   readonly message: string;
