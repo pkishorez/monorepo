@@ -48,5 +48,10 @@
     "hash": "31d49236353f754a14582f550426ed657b2b13da04f09938bc9f4a78591e74e0",
     "note": "Kabuki checks only what an Update changed",
     "date": "2026-12-15"
+  },
+  {
+    "hash": "71aa55de87f9ca783b6de2fd3fcdbb191ce7a4e2491605d2560fd5f07b92834e",
+    "note": "A deleted database on a device stays deleted",
+    "date": "2026-12-15"
   }
 ]
