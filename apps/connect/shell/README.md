@@ -61,7 +61,7 @@ The extension was added once with
 
 ```sh
 pnpm -F @kestack/connect-shell mobile          # installs the Hub from connect.kishore.app
-SHELL_URL=https://pr165-connect.kishore.app pnpm -F @kestack/connect-shell mobile
+SHELL_URL=https://pr165-connect.kestack.dev pnpm -F @kestack/connect-shell mobile
 pnpm -F @kestack/connect-shell ios:device      # signed with the team in the Xcode project
 xcrun devicectl device install app --device <udid> \
   apps/connect/shell/ios/build-device/Build/Products/Debug-iphoneos/App.app

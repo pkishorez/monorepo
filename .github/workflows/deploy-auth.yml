@@ -1,14 +1,19 @@
 name: 🚀 deploy:auth
 
-# The one Auth Worker, at auth.kishore.app, moved from pkishorez/mine with
-# its Alchemy names. Every run shows the plan, to read for a replaced or
-# deleted `authv2` or `AuthSecret`, which would sign every User out; only
-# main deploys it, once the checks passed. The `auth-production` environment
-# holds the deploy for approval only if required reviewers are set on it in
-# the repository's settings, and none are.
+# Auth's two Workers: production at auth.kishore.app, which holds the Alchemy
+# names it was moved with, and staging at auth.kestack.dev, which staging and
+# every preview sign in through, with its own database and secret. A pull
+# request only plans production, to read for a replaced or deleted `authv2`
+# or `AuthSecret`, which would sign every User out. The `auth-production`
+# environment then holds the deploy until its reviewer has read the plan.
 
 on:
   workflow_call:
+    inputs:
+      stage:
+        description: staging or prod
+        required: true
+        type: string
     secrets:
       BETTER_AUTH_API_KEY:
         required: true
@@ -20,7 +25,7 @@ on:
         required: true
 
 concurrency:
-  group: auth-production
+  group: auth-${{ inputs.stage }}
   cancel-in-progress: false
 
 permissions:
@@ -29,8 +34,7 @@ permissions:
 env:
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-  AUTH_DOMAIN: auth.kishore.app
-  COOKIE_DOMAIN: .kishore.app
+  STAGE: ${{ inputs.stage }}
   GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
   GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
   BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
@@ -60,14 +64,14 @@ jobs:
       - name: Bootstrap Alchemy state store
         run: pnpm -C apps/auth exec alchemy state bootstrap --backend cloudflare
 
-      - name: Plan production auth
+      - name: Plan auth
         shell: bash
         env:
           CI: 'true'
         run: |
-          pnpm -C apps/auth exec alchemy plan --stage prod --no-input | tee plan.txt
+          pnpm -C apps/auth exec alchemy plan --stage "$STAGE" --no-input | tee plan.txt
           {
-            echo '## 🚀 deploy:auth — plan for `prod`'
+            echo "## 🚀 deploy:auth: plan for \`$STAGE\`"
             echo ''
             echo 'A replaced or deleted `authv2` or `AuthSecret` signs every User out.'
             echo ''
@@ -78,11 +82,10 @@ jobs:
 
   deploy:
     needs: plan
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && (inputs.stage == 'staging' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     environment:
-      name: auth-production
-      url: https://auth.kishore.app
+      name: ${{ inputs.stage == 'prod' && 'auth-production' || 'auth-staging' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -98,10 +101,13 @@ jobs:
       - name: Bootstrap Alchemy state store
         run: pnpm -C apps/auth exec alchemy state bootstrap --backend cloudflare
 
-      - name: Deploy production auth
+      - name: Deploy auth
         env:
           CI: 'true'
-        run: pnpm -C apps/auth exec alchemy deploy --stage prod --yes
+        run: pnpm -C apps/auth exec alchemy deploy --stage "$STAGE" --yes
 
       - name: Check auth answers
-        run: curl --fail --silent --show-error https://auth.kishore.app/api/auth/ok
+        run: |
+          url=$(.github/scripts/app-url.sh auth)
+          curl --fail --silent --show-error --retry 20 --retry-delay 10 --retry-all-errors "$url/api/auth/ok"
+          echo "### $url" >> "$GITHUB_STEP_SUMMARY"

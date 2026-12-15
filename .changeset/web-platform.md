@@ -45,6 +45,8 @@ The app and its PWA
 - `prompts` chooses what the PWA asks. `update: 'reload'` moves to a new version without asking.
 - `pwaVersion()` gives the build a page runs, and `pwa/fake` puts out a newer one for a Story.
 
+- `Site` and `where` take a `testZone`, the domain of every deployed Stage but `prod`, so previews never share production's cookies. `staging` is a deployed Stage.
+
 **Patch**
 
 - A page drawn by an older deploy is no longer kept, so the home page never loads without its styles after a deploy.

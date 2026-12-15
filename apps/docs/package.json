@@ -9,8 +9,7 @@
     "build": "vp build",
     "lint": "vp check && pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
     "lint:tsc": "tsc --noEmit",
-    "test": "vitest run",
-    "deploy:prod": "ALLOW_DEPLOY=true alchemy deploy --stage prod"
+    "test": "vitest run"
   },
   "dependencies": {
     "@kestack/brand": "workspace:*",

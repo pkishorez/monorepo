@@ -6,6 +6,9 @@ case "$STAGE" in
   prod)
     [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request ]]
     exit ;;
+  staging)
+    [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+    exit ;;
   demo)
     [[ "$app" != connect && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
     exit ;;

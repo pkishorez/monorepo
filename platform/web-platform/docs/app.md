@@ -96,10 +96,14 @@ Connect's `/fake` and `/browser`, and devtools-kabuki's `/fake`.
 
 ## Deploying with alchemy
 
-- **Stages.** A deploy's Stage is `prod`, `demo`, a pull request's `prN`,
-  or anyone's own on their machine. Only the first three reach the world,
-  and only when the deploy says so on purpose, as CI and a `deploy:prod`
-  script do with `ALLOW_DEPLOY=true`.
+- **Stages.** A deploy's Stage is `prod`, `staging`, `demo`, a pull
+  request's `prN`, or anyone's own on their machine. Only the first four
+  reach the world, and only when the deploy says so on purpose, as CI does
+  with `ALLOW_DEPLOY=true`.
+- **A domain for testing.** With `zone: 'example.com'` and
+  `testZone: 'example.dev'`, `prod` is `code.example.com`, `staging` is
+  `code.example.dev` and a pull request is `pr12-code.example.dev`. A cookie
+  set for all of `example.com` then never reaches a preview.
 - **The site.** `Site` is a Kabuki Start app as a Cloudflare Website: one
   Worker in front of the built assets, whose entry Start's Vite plugin
   gives. It serves on its own domain on a deployed Stage, and on Portless's

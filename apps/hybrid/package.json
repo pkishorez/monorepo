@@ -11,7 +11,6 @@
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run",
     "deploy": "alchemy deploy",
-    "deploy:prod": "ALLOW_DEPLOY=true alchemy deploy --stage prod",
     "android:apk": "cd android && ./gradlew assembleDebug",
     "ios:sim": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
     "mobile": "kestack-mobile sync",

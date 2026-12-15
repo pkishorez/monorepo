@@ -87,7 +87,7 @@ if ((git('status', '--porcelain') ?? '') !== '')
     'this branch has changes not committed: ke-connect runs with them, the preview runs without.',
   );
 
-const cloud = `https://pr${pr.number}-connect.kishore.app`;
+const cloud = `https://pr${pr.number}-connect.kestack.dev`;
 
 const previewCommit = async (): Promise<string | null> => {
   try {

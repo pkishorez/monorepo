@@ -63,18 +63,24 @@ test('metadata-only PRs skip CI work', () => {
   const jobs = plan({ ...pr, files: ['.changeset/a.md'] });
   assert.ok(!jobs.needed && !jobs.preview && !jobs.docs);
 });
-test('production checks all four groups and respects the Connect switch', () => {
-  const push = {
+test('a push to main runs every check and deploys staging, never production', () => {
+  const push = plan({
     event: 'push',
     ref: 'refs/heads/main',
     payload: {},
     files: ['pnpm-lock.yaml'],
     reached: [],
-  };
-  assert.deepEqual(plan(push).shards, [1, 2, 3, 4]);
-  assert.equal(plan(push).connect, false);
-  assert.equal(plan({ ...push, connectProd: 'on' }).connect, true);
-  assert.equal(plan(push).preview, false);
+  });
+  assert.deepEqual(push, {
+    needed: true,
+    stage: 'staging',
+    preview: false,
+    shards: [1, 2, 3, 4],
+    docs: true,
+    hybrid: true,
+    connect: true,
+    auth: true,
+  });
 });
 test('dispatch defaults to checks and limits deployments to the requested target', () => {
   const manual = (target, stage, ref = 'refs/heads/topic') =>
@@ -91,10 +97,32 @@ test('dispatch defaults to checks and limits deployments to the requested target
   assert.throws(() => manual('docs', 'prod'));
   assert.throws(() => manual('connect', 'demo'));
   assert.throws(() => manual('docs', 'pr1\nprod'));
+  assert.throws(() => manual('everything', 'pr168'));
+  assert.equal(manual('auth', 'staging').auth, true);
+});
+test('shipping takes main as its own run checked it', () => {
+  const ship = (target) =>
+    plan({
+      ...pr,
+      event: 'workflow_dispatch',
+      ref: 'refs/heads/main',
+      payload: { inputs: { target, stage: 'prod' } },
+    });
+  const everything = ship('everything');
+  assert.equal(everything.needed, false);
+  assert.equal(everything.stage, 'prod');
+  assert.ok(
+    everything.docs &&
+      everything.hybrid &&
+      everything.connect &&
+      everything.auth,
+  );
+  const docs = ship('docs');
+  assert.ok(docs.docs && !docs.hybrid && !docs.connect && !docs.auth);
 });
 
 test('only a current open preview can deploy, with no production from a PR', () => {
-  function allowed(state, head, stage = 'pr168') {
+  function allowed(state, head, stage = 'pr168', event = 'pull_request') {
     const { status } = spawnSync(
       'bash',
       [
@@ -110,7 +138,7 @@ test('only a current open preview can deploy, with no production from a PR', () 
       {
         env: {
           PATH: process.env.PATH,
-          GITHUB_EVENT_NAME: 'pull_request',
+          GITHUB_EVENT_NAME: event,
           GITHUB_REF: 'refs/pull/168/merge',
           GITHUB_REPOSITORY: 'org/repo',
           STAGE: stage,
@@ -125,4 +153,7 @@ test('only a current open preview can deploy, with no production from a PR', () 
   assert.ok(!allowed('closed', 'current'));
   assert.ok(!allowed('open', 'newer'));
   assert.ok(!allowed('open', 'current', 'prod'));
+  assert.ok(!allowed('open', 'current', 'staging'));
+  assert.ok(allowed('open', 'current', 'staging', 'workflow_dispatch'));
+  assert.ok(!allowed('open', 'current', 'prod', 'workflow_dispatch'));
 });

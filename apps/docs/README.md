@@ -91,30 +91,26 @@ pnpm --filter docs build   # build -> apps/docs/dist
 ### Deploy
 
 Deploys go through Alchemy (`alchemy.run.ts`). Deployed stages (`prod`,
-`demo`, `pr<N>`) refuse to reconcile unless `ALLOW_DEPLOY=true`, so a stray
+`staging`, `demo`, `pr<N>`) refuse to reconcile unless `ALLOW_DEPLOY=true`, so a stray
 local `alchemy deploy` cannot touch them.
 
 The `.github/workflows/release.yml` workflow calls `deploy-docs.yml`. Pushes to `main` deploy
-`prod` at `docs.kishore.app`. Pull requests deploy `pr<N>` previews at
-`pr<N>-docs.kishore.app` and destroy them when the PR closes. The workflow can
-also be dispatched by hand with target `docs` and a stage of `prod`, `demo` or `pr<N>`.
-
-Manual path, for a one-off prod deploy from your machine:
-
-```bash
-pnpm --filter docs deploy:prod   # ALLOW_DEPLOY=true alchemy deploy --stage prod
-```
+`staging` at `docs.kestack.dev`. Pull requests deploy `pr<N>` previews at
+`pr<N>-docs.kestack.dev` and destroy them when the PR closes. Production, at
+`docs.kishore.app`, ships by hand: see
+[docs/ci.md](../../docs/ci.md#staging-and-the-ship-button).
 
 First-time setup, once per Cloudflare account:
 
 1. Have Cloudflare credentials in the environment (`CLOUDFLARE_API_TOKEN`,
-   `CLOUDFLARE_ACCOUNT_ID`) for the account that owns the `kishore.app` zone.
+   `CLOUDFLARE_ACCOUNT_ID`) for the account that owns the `kishore.app` and
+   `kestack.dev` zones.
    The deploy also needs AWS credentials; see `deploy-docs.yml` for the
    full list.
 2. Run the first deploy. It creates the Worker and the state store, and uploads the assets.
 3. The custom domain is declared by the Web Platform's `Site`
    (`@kestack/web-platform/app/alchemy`) in `src/infra/website.ts`, so the
    deploy binds it. Cloudflare provisions the DNS record and TLS cert because
-   the `kishore.app` zone already exists in the account. No dashboard steps.
+   both zones already exist in the account. No dashboard steps.
 4. Verify in a browser once DNS and TLS propagate (usually under a minute):
    - `https://docs.kishore.app/` (landing page)

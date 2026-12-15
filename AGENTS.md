@@ -98,6 +98,19 @@ package and every app has the same high bar.
   on `main` as it is. Push `main` before branching from it, so a PR carries
   only its own commits.
 
+## Shipping
+
+Merging to `main` updates staging only; production ships by hand. How is in
+[docs/ci.md](docs/ci.md#staging-and-the-ship-button).
+
+- Never ship, or approve a production deploy, unless the user asks for it.
+- Add first, remove later. What is live, old apps and open pages included,
+  must keep working with the new code; remove the old way in a later ship.
+- Fix forward. Never deploy an older commit over newer data.
+- Every bug found in production gets a test that fails without its fix.
+- Testing uses test accounts and the `kestack.dev` domain, never anyone's
+  real data. An address comes from the Stage, never typed into app code.
+
 ## Before you finish
 
 - For every package you touched, `pnpm -F <package> lint` and

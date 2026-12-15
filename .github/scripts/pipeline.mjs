@@ -47,7 +47,35 @@ function lastGreen() {
   }
 }
 
-export function plan({ event, ref, payload, files, reached, connectProd }) {
+function assertGreenOnMain(sha) {
+  const runs = run(
+    'gh',
+    'run',
+    'list',
+    '--workflow',
+    'release.yml',
+    '--branch',
+    'main',
+    '--event',
+    'push',
+    '--commit',
+    sha,
+    '--status',
+    'success',
+    '--json',
+    'databaseId',
+    '--jq',
+    'length',
+  );
+  if (runs === '0')
+    throw new Error(
+      'Only a commit whose run on main passed ships: ' +
+        sha +
+        ' has none. Wait for it, or fix what failed.',
+    );
+}
+
+export function plan({ event, ref, payload, files, reached }) {
   const pr = event === 'pull_request';
   const manual = event === 'workflow_dispatch';
   const target = payload.inputs?.target ?? 'checks';
@@ -55,8 +83,9 @@ export function plan({ event, ref, payload, files, reached, connectProd }) {
     ? 'pr' + payload.number
     : manual
       ? payload.inputs?.stage
-      : 'prod';
-  const needed = !pr || needsChecks(files);
+      : 'staging';
+  const ship = manual && target !== 'checks' && stage === 'prod';
+  const needed = pr ? needsChecks(files) : !ship;
   const eligible =
     !pr ||
     (needed &&
@@ -71,18 +100,15 @@ export function plan({ event, ref, payload, files, reached, connectProd }) {
   };
   if (manual && target !== 'checks') {
     if (
-      !Object.hasOwn(apps, target) ||
-      !/^(prod|demo|pr[1-9]\d*)$/.test(stage) ||
-      (target === 'auth' && stage !== 'prod') ||
+      !(target === 'everything' || Object.hasOwn(apps, target)) ||
+      !/^(prod|staging|demo|pr[1-9]\d*)$/.test(stage) ||
+      (['everything', 'auth'].includes(target) &&
+        !['prod', 'staging'].includes(stage)) ||
       (target === 'connect' && stage === 'demo')
     )
       throw new Error('Choose a valid app and stage.');
   }
-  if (
-    stage === 'prod' &&
-    ref !== 'refs/heads/main' &&
-    !(manual && target === 'checks')
-  )
+  if (ship && ref !== 'refs/heads/main')
     throw new Error('Production requires main.');
   const all = files.some((file) =>
     [
@@ -102,8 +128,7 @@ export function plan({ event, ref, payload, files, reached, connectProd }) {
       reached.some((path) => dirs.some((dir) => reaches(path, dir)));
     result[name] =
       eligible &&
-      (manual ? target === name : changed) &&
-      (name !== 'connect' || stage !== 'prod' || connectProd === 'on');
+      (manual ? target === name || target === 'everything' : changed);
   }
   return result;
 }
@@ -141,8 +166,9 @@ if (import.meta.main) {
     payload,
     files,
     reached,
-    connectProd: env.CONNECT_PROD_DEPLOYS,
   });
+  if (event === 'workflow_dispatch' && jobs.stage === 'prod')
+    assertGreenOnMain(env.GITHUB_SHA);
   console.log(jobs);
   for (const [name, value] of Object.entries(jobs))
     appendFileSync(

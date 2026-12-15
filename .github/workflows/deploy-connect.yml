@@ -1,16 +1,15 @@
 name: 🚀 deploy:connect
 
 # Connect as one Worker, from apps/connect/deploy: the Hub, its API and every
-# Plugin's calls and Bundle under /p/<plugin>/ on connect.<zone> (on a PR,
-# pr<N>-connect.<zone>), and its database. Connect's own Plugins ship with
-# this deploy, in the release list its Cloud serves, and no Computer gets one
-# until its User adds it there.
+# Plugin's calls and Bundle under /p/<plugin>/, and its database. Connect's
+# own Plugins ship with this deploy, in the release list its Cloud serves,
+# and no Computer gets one until its User adds it there.
 #
-# A pull request gets its own, at pr<N>-connect.kishore.app, signed in
-# through the production Auth Worker; `pnpm dev:pr` runs that branch's
-# ke-connect against it. main deploys production, but only while the
-# repository variable CONNECT_PROD_DEPLOYS is `on`, and only once the
-# ke-connect it expects is on npm as latest, installs and runs.
+# A pull request gets its own, at pr<N>-connect.kestack.dev, and main's is at
+# connect.kestack.dev, both signed in through the staging Auth Worker;
+# `pnpm dev:pr` runs a branch's ke-connect against its preview. Production,
+# at connect.kishore.app, ships by hand, and only once the ke-connect it
+# expects is on npm as latest, installs and runs.
 
 on:
   workflow_call:
@@ -76,10 +75,11 @@ jobs:
 
       # Connect's own apps ship with the deploy: each is built, named by the
       # hash of what it built to, and listed in the release list this Cloud
-      # serves. A preview keeps the archives itself, as static files under
-      # /releases; production publishes them as GitHub Releases, and refuses
-      # to deploy an app whose releases.json does not end at what it builds to.
-      - name: Release Connect's apps for a preview
+      # serves. A preview and staging keep the archives themselves, as static
+      # files under /releases; production publishes them as GitHub Releases,
+      # and refuses to deploy an app whose releases.json does not end at what
+      # it builds to.
+      - name: Release Connect's apps for a preview or staging
         if: env.STAGE != 'prod'
         run: |
           node apps/connect/cli/bin/ke-connect.mjs releases apps/connect/plugins \
@@ -105,12 +105,9 @@ jobs:
 
       - name: Check it answers with this commit
         run: |
-          if [ "$STAGE" = prod ]; then
-            url=https://connect.kishore.app
-          else
-            url="https://$STAGE-connect.kishore.app"
-          fi
+          url=$(.github/scripts/app-url.sh connect)
           echo "URL=$url" >> "$GITHUB_ENV"
+          echo "### $url" >> "$GITHUB_STEP_SUMMARY"
           for _ in $(seq 1 30); do
             commit=$(curl --silent --max-time 5 "$url/rpc/version" | node -pe 'JSON.parse(require("fs").readFileSync(0)).commit' 2>/dev/null || true)
             [ "$commit" = "$CONNECT_COMMIT" ] && { echo "$url runs $commit"; exit 0; }
@@ -135,7 +132,7 @@ jobs:
           | --- | --- |
           | App | $URL |
           | Commit | \`${CONNECT_COMMIT:0:7}\` |
-          | Auth | production, \`auth.kishore.app\` |
+          | Auth | staging, \`auth.kestack.dev\` |
 
           Connect this machine to it, from this branch at that commit:
 
@@ -152,12 +149,6 @@ jobs:
           else
             gh api -X POST "repos/$REPO/issues/$pr/comments" -f body="$body" --silent
           fi
-
-      - name: Preview or production URL
-        run: |
-          prefix="$STAGE-"
-          if [ "$STAGE" = prod ]; then prefix=''; fi
-          echo "### https://${prefix}connect.kishore.app" >> "$GITHUB_STEP_SUMMARY"
 
       - name: State tree
         if: always()

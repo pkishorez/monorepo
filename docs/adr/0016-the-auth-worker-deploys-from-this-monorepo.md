@@ -1,5 +1,8 @@
 # The Auth Worker deploys from this monorepo, under the names Alchemy already knows
 
+Status: accepted. [ADR 0024](0024-main-deploys-staging-and-production-ships-by-hand.md)
+adds a second Auth Worker, for staging and previews.
+
 `auth.kishore.app` was deployed from `pkishorez/mine`'s `packages/auth`,
 which checked this monorepo out to build auth-toolkit. It now deploys from
 `apps/auth`, and `mine`'s package is deleted. Alchemy's state in Cloudflare

@@ -28,8 +28,10 @@ keeps its local state in `.alchemy/`, git-ignored.
 
 ### Deploy it
 
-`pnpm deploy` runs `alchemy.run.ts`: the Worker at `connect.kishore.app`
-and its D1 database `connect-cloud-<stage>`. The Worker serves that one
+`pnpm deploy` runs `alchemy.run.ts`: the Worker at `connect.kishore.app`, or
+`connect.kestack.dev` for staging, and its D1 database
+`connect-cloud-<stage>`. CI runs it: see
+[docs/ci.md](../../../docs/ci.md#staging-and-the-ship-button). The Worker serves that one
 origin only: a Plugin's calls, Bundle and file links live under
 `/p/<plugin>/` on it, so there are no Plugin subdomains, routes or wildcard
 DNS records

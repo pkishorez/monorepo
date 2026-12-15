@@ -74,7 +74,7 @@ Gotchas:
 
 A `local-<name>` folder runs as a real plug-in on one Computer, with no release.
 
-1. Start a Computer on a preview: `pnpm dev:pr` from the repo (this branch must be its PR's head, deployed). It runs as `pr<N>` against `https://pr<N>-connect.kishore.app`, with data in `apps/connect/dev/.dev/pr<N>/`. Use `pnpm dev` in `apps/connect/dev` for the local Hub instead.
+1. Start a Computer on a preview: `pnpm dev:pr` from the repo (this branch must be its PR's head, deployed). It runs as `pr<N>` against `https://pr<N>-connect.kestack.dev`, with data in `apps/connect/dev/.dev/pr<N>/`. Use `pnpm dev` in `apps/connect/dev` for the local Hub instead.
 2. Add the folder once, after that Computer has run once. Run it with the same env `dev:pr` gives:
    `KE_CONNECT_DEV_HOME=<repo>/apps/connect/dev/.dev/pr<N> TSX_TSCONFIG_PATH=<repo>/tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' pnpm -F @kestack/connect exec tsx src/dev-real.ts add <abs path to local-<name>> --name pr<N>`
 3. The Computer bundles it with `ke-connect build` into `dist/package` (plugin.json, server.mjs, ui.mjs, ui.css, index.html, assets/) and runs it as Version `local-<hash>`. The Hub lists it for that Computer only and frames its page from that build.

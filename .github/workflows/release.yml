@@ -8,19 +8,19 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: Run checks only or redeploy one app
+        description: Run checks only, or what to deploy
         type: choice
-        options: [checks, docs, hybrid, connect, auth]
+        options: [checks, everything, docs, hybrid, connect, auth]
         default: checks
       stage:
-        description: prod on main, pr<N>, or demo for Docs and Hybrid
+        description: prod ships main. Or staging, pr<N>, or demo for Docs and Hybrid
         type: string
-        default: demo
+        default: staging
 
 permissions:
   contents: read
 
-# Superseded PRs stop. Keep the active production run and the newest pending push.
+# Superseded PRs stop. Keep the active run on main and the newest pending push.
 concurrency:
   group: ship-${{ github.event_name == 'pull_request' && github.ref || github.event_name == 'push' && 'main' || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -52,7 +52,6 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          CONNECT_PROD_DEPLOYS: ${{ vars.CONNECT_PROD_DEPLOYS }}
         run: node .github/scripts/pipeline.mjs
 
   connect-preview:
@@ -104,6 +103,22 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/deploy-auth.yml
+    with:
+      stage: prod
+    secrets:
+      BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+
+  auth-staging:
+    needs: scope
+    if: needs.scope.outputs.auth == 'true' && needs.scope.outputs.stage == 'staging'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-auth.yml
+    with:
+      stage: staging
     secrets:
       BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -201,7 +216,14 @@ jobs:
   # Runs whatever happened before it: a skipped job would count as passed.
   checks:
     name: Checks
-    needs: [scope, lint, test, connect-preview, docs-preview, hybrid-preview]
+    needs:
+      - scope
+      - lint
+      - test
+      - connect-preview
+      - docs-preview
+      - hybrid-preview
+      - auth-staging
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -215,28 +237,30 @@ jobs:
           echo "scope: $SCOPE, needed: $NEEDED, lint: $LINT, test: $TEST"
           case "$SCOPE/$NEEDED/$LINT/$TEST" in
             success/true/success/success) ;;
-            success/false/skipped/skipped) echo "Only changesets and changelogs changed." ;;
+            success/false/skipped/skipped) echo "Nothing to check: only changesets changed, or main ships as its own run checked it." ;;
             *) echo "::error::Lint or a test shard did not pass." >&2; exit 1 ;;
           esac
 
-      # A preview is skipped when its app is not affected, on a fork and on main.
-      - name: No preview deploy failed
+      # A deploy is skipped when its app is not affected, on a fork, and when
+      # production ships.
+      - name: No preview or staging deploy failed
         env:
           CONNECT: ${{ needs.connect-preview.result }}
           DOCS: ${{ needs.docs-preview.result }}
           HYBRID: ${{ needs.hybrid-preview.result }}
+          AUTH: ${{ needs.auth-staging.result }}
         run: |
-          echo "connect: $CONNECT, docs: $DOCS, hybrid: $HYBRID"
-          for result in "$CONNECT" "$DOCS" "$HYBRID"; do
+          echo "connect: $CONNECT, docs: $DOCS, hybrid: $HYBRID, auth: $AUTH"
+          for result in "$CONNECT" "$DOCS" "$HYBRID" "$AUTH"; do
             case "$result" in
               success|skipped) ;;
-              *) echo "::error::A preview deploy did not pass." >&2; exit 1 ;;
+              *) echo "::error::A preview or staging deploy did not pass." >&2; exit 1 ;;
             esac
           done
 
   # Each job below asks for `checks` by its result: without a status function in
   # its `if`, GitHub also skips a job when a job before `checks` was skipped, as
-  # the previews are on main.
+  # a deploy of an unchanged app is.
   release:
     needs: checks
     if: ${{ !cancelled() && needs.checks.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -306,6 +330,8 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/deploy-auth.yml
+    with:
+      stage: prod
     secrets:
       BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

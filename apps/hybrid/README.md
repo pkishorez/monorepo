@@ -35,7 +35,7 @@ the page opens, so a script can drive an emulator or a simulator and read
 the report back from `GET /reports`.
 
 Beside the site is one API Worker, at `api-hybrid.kishore.app`
-(`pr<N>-api-hybrid.kishore.app` on a PR's stage), open to any origin, with
+(`pr<N>-api-hybrid.kestack.dev` on a PR's stage), open to any origin, with
 a D1 database for what it received:
 
 | Endpoint                            | What it does                                                                                                            |
@@ -111,7 +111,7 @@ the browser's sign-in comes back to it; it loads
 as a PR's preview:
 
 ```bash
-SHELL_URL=https://pr12-hybrid.kishore.app pnpm --filter hybrid desktop:package
+SHELL_URL=https://pr12-hybrid.kestack.dev pnpm --filter hybrid desktop:package
 ```
 
 If Electron says it failed to install, run `pnpm rebuild electron` once.
@@ -124,7 +124,7 @@ unless `SHELL_URL` names another, such as a PR's preview; its pages call
 the API Worker and Auth Worker that site was deployed with:
 
 ```bash
-SHELL_URL=https://pr12-hybrid.kishore.app pnpm --filter hybrid mobile
+SHELL_URL=https://pr12-hybrid.kestack.dev pnpm --filter hybrid mobile
 ```
 
 `pnpm dev:mobile` points them at the dev server instead, at its Portless
@@ -185,9 +185,10 @@ self-test is driven on emulators and simulators without a tap is in
 
 ```bash
 pnpm --filter hybrid deploy        # your own stage, at its workers.dev URLs
-pnpm --filter hybrid deploy:prod   # hybrid.kishore.app; CI does this from main
 ```
 
-`.github/workflows/release.yml` calls `deploy-hybrid.yml` to deploy `prod` from `main` and a
-`pr<N>` stage for each pull request, at `https://pr<N>-hybrid.kishore.app`;
-`cleanup-hybrid.yml` destroys it once the pull request closes.
+`.github/workflows/release.yml` calls `deploy-hybrid.yml` to deploy `staging` from `main`, at
+`https://hybrid.kestack.dev`, and a `pr<N>` stage for each pull request, at
+`https://pr<N>-hybrid.kestack.dev`; `cleanup-hybrid.yml` destroys it once the
+pull request closes. Production, at `https://hybrid.kishore.app`, ships by
+hand: see [docs/ci.md](../../docs/ci.md#staging-and-the-ship-button).

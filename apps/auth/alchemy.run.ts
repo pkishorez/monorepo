@@ -10,17 +10,24 @@ import { makeRandom, RandomProvider } from 'alchemy/Random';
 import { Config, Effect, Layer } from 'effect';
 import { d1Database } from '@kestack/auth-toolkit/worker/alchemy';
 
+const ZONES: Record<string, string> = {
+  local: 'kishore.computer',
+  staging: 'kestack.dev',
+  prod: 'kishore.app',
+};
+
 const settings = Effect.gen(function* () {
   const stage = yield* Stage;
   const isLocal = stage === 'local';
-  if (!isLocal && stage !== 'prod') {
+  const zone = ZONES[stage];
+  if (zone === undefined) {
     return yield* Effect.die(
-      new Error('Auth supports only local and prod stages'),
+      new Error('Auth supports only the local, staging and prod stages'),
     );
   }
   if (!isLocal && process.env['CI'] !== 'true') {
     return yield* Effect.die(
-      new Error('Production auth must be deployed through CI'),
+      new Error('Staging and production auth must be deployed through CI'),
     );
   }
 
@@ -38,9 +45,7 @@ const settings = Effect.gen(function* () {
 
   const authSecret = yield* makeRandom('AuthSecret');
 
-  const domain = isLocal
-    ? 'auth.kishore.computer'
-    : yield* Config.String('AUTH_DOMAIN');
+  const domain = `auth.${zone}`;
 
   return {
     ...(isLocal ? { dev: { port: authPort } } : { domain }),
@@ -49,12 +54,9 @@ const settings = Effect.gen(function* () {
     env: {
       DB: db,
       AUTH_URL: `https://${domain}`,
-      COOKIE_DOMAIN: isLocal
-        ? '.kishore.computer'
-        : yield* Config.String('COOKIE_DOMAIN'),
-      BETTER_AUTH_API_KEY: isLocal
-        ? ''
-        : yield* Config.Redacted('BETTER_AUTH_API_KEY'),
+      COOKIE_DOMAIN: `.${zone}`,
+      BETTER_AUTH_API_KEY:
+        stage === 'prod' ? yield* Config.Redacted('BETTER_AUTH_API_KEY') : '',
       AUTH_SECRET: authSecret,
       GOOGLE_CLIENT_ID: yield* Config.String('GOOGLE_CLIENT_ID'),
       GOOGLE_CLIENT_SECRET: yield* Config.Redacted('GOOGLE_CLIENT_SECRET'),

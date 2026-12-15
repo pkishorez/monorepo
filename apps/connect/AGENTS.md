@@ -189,7 +189,18 @@ Four rings, each catching a break where it happens:
 
 A bug goes into the lowest ring that can show it.
 
-## 6. Before you finish
+## 6. Shipping
+
+The rules for every app are in the [root AGENTS.md](../../AGENTS.md#shipping).
+Connect adds:
+
+- **The CLI ships before Cloud.** npm gets a new CLI when the release PR
+  merges, and Cloud ships after it. So a new CLI must work with the Cloud
+  that is live.
+- **Test with a Computer of its own.** `pnpm dev:pr` runs one with its own
+  data folder. Never point a User's own Computer at staging or a preview.
+
+## 7. Before you finish
 
 - For every package you touched, `pnpm -F <package> lint` and
   `pnpm -F <package> test` pass, and `pnpm -F connect-dev test` when you

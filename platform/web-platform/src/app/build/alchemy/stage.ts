@@ -3,16 +3,19 @@ import { Effect } from 'effect';
 
 const isProdStage = (stage: string): boolean => stage === 'prod';
 
-/** Whether a Stage reaches the world: `prod`, `demo` or `prN`. */
+/** Whether a Stage reaches the world: `prod`, `staging`, `demo` or `prN`. */
 export const isDeployedStage = (stage: string): boolean =>
-  isProdStage(stage) || stage === 'demo' || /^pr\d+$/.test(stage);
+  isProdStage(stage) ||
+  stage === 'staging' ||
+  stage === 'demo' ||
+  /^pr\d+$/.test(stage);
 
 /** Refuses a deployed Stage unless the deploy says so with ALLOW_DEPLOY=true. */
 export const assertStageIsSafe = (stage: string): void => {
   if (isDeployedStage(stage) && process.env['ALLOW_DEPLOY'] !== 'true') {
     throw new Error(
       `Refusing to target deployed stage "${stage}" without ALLOW_DEPLOY=true. ` +
-        'Deploy with `pnpm deploy:prod` or the app’s deploy workflow.',
+        'Deploy with the app’s deploy workflow.',
     );
   }
 };
@@ -32,6 +35,8 @@ export const portlessPort = (): number => {
 export interface Address {
   readonly host: string;
   readonly zone: string;
+  /** The zone of every deployed Stage but `prod`, so none shares its cookies; `zone` by default. */
+  readonly testZone?: string;
 }
 
 /** Where the Stage being run serves things. */
@@ -52,8 +57,16 @@ export interface Where {
   readonly url: (api?: string) => string | undefined;
 }
 
-const deployedHost = (stage: string, address: Address, api?: string) =>
-  `${[isProdStage(stage) ? undefined : stage, api, address.host].filter(Boolean).join('-')}.${address.zone}`;
+const deployedHost = (
+  stage: string,
+  { host, zone, testZone }: Address,
+  api?: string,
+) => {
+  const prod = isProdStage(stage);
+  const plain = prod || (stage === 'staging' && testZone !== undefined);
+  const name = [plain ? undefined : stage, api, host].filter(Boolean).join('-');
+  return `${name}.${prod ? zone : (testZone ?? zone)}`;
+};
 
 const portlessUrl = (): string => {
   const url = process.env['PORTLESS_URL'];

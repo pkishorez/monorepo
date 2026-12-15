@@ -116,7 +116,8 @@ _Avoid_: Minimum Connect, required version
 
 ### One Worker, one origin
 
-`connect.<zone>/*` (`pr<N>-connect.<zone>` on a PR stage) serves the Hub,
+`connect.kishore.app/*` (`connect.kestack.dev` on staging,
+`pr<N>-connect.kestack.dev` on a PR stage) serves the Hub,
 the Hub's API, the Heartbeat, every Plugin route and `/mcp`. There are no
 Plugin subdomains (ADR 0067).
 

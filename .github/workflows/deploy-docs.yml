@@ -64,11 +64,8 @@ jobs:
       - name: Deploy docs
         run: pnpm -C apps/docs exec alchemy deploy --stage "$STAGE" --yes
 
-      - name: Preview or production URL
-        run: |
-          prefix="$STAGE-"
-          if [ "$STAGE" = prod ]; then prefix=''; fi
-          echo "### https://${prefix}docs.kishore.app" >> "$GITHUB_STEP_SUMMARY"
+      - name: URL
+        run: echo "### $(.github/scripts/app-url.sh docs)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: State tree
         if: always()
