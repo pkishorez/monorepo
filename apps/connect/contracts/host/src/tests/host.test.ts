@@ -229,7 +229,9 @@ describe('what the Hub and a framed page send each other, as JSON', () => {
   });
 
   it('knows a page the phone serves from its own files', () => {
-    expect(isLocalPage('kestack-page://todos/index.html')).toBe(true);
+    expect(
+      isLocalPage('kestack-page://todos.kestack-page.invalid/index.html'),
+    ).toBe(true);
     expect(isLocalPage('https://todos.kestack-page.invalid/')).toBe(true);
     expect(isLocalPage('https://connect.k.app/')).toBe(false);
     expect(isLocalPage('http://todos.kestack-page.invalid/')).toBe(false);

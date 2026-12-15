@@ -5,6 +5,6 @@
 The one Auth Worker every kestack app signs in through now deploys from this monorepo, to auth.kishore.app. Its database and secret carry over.
 
 - The `ADMIT` secret sets who may sign in.
-- The Hybrid and Connect phone apps sign in through the system's sheet, and an app that serves its own pages signs in as a Device.
+- The Hybrid and Connect phone apps sign in through the system's sheet, and an app that serves its own pages signs in as a Device, from `kestack-page.invalid`.
 - The sign-in pages are a static app that opens offline.
 - `pnpm -F auth-worker dev` runs one local Auth Worker for every worktree.

@@ -2,6 +2,8 @@ import type { ShellConfig } from '@kestack/web-platform/shell/config';
 
 export const WEB_DIR = '.shell/mobile';
 
+export const OWN_HOSTNAME = 'kestack-page.invalid';
+
 export const ownPages = (shell: ShellConfig): boolean =>
   shell.mobile?.pages !== undefined;
 
@@ -18,7 +20,7 @@ export const capacitorConfig = (shell: ShellConfig, url: string) =>
         appId: shell.id,
         appName: shell.name,
         webDir: WEB_DIR,
-        server: allowNavigation(shell, url),
+        server: { hostname: OWN_HOSTNAME, ...allowNavigation(shell, url) },
       }
     : {
         appId: shell.id,

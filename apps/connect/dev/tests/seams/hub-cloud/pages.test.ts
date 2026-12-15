@@ -105,17 +105,18 @@ const shellOf = () => {
         name,
         version,
         installedAt: 1,
-        url: `kestack-page://${name}/`,
+        url: `kestack-page://${name}.kestack-page.invalid/`,
       })),
     ),
     remove: () => Effect.void,
-    urlFor: (name) => Effect.succeed(`kestack-page://${name}/`),
+    urlFor: (name) =>
+      Effect.succeed(`kestack-page://${name}.kestack-page.invalid/`),
     useHub: () => Effect.void,
     resetHub: Effect.void,
     shown: Effect.void,
   };
   const served = (url: URL) => {
-    const page = pages.get(url.host);
+    const page = pages.get(url.host.replace('.kestack-page.invalid', ''));
     const path = url.pathname === '/' ? page?.entry : url.pathname.slice(1);
     return path === undefined ? undefined : page?.files.get(path);
   };

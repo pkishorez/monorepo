@@ -18,7 +18,7 @@ import { Page } from '../index.ts';
 const AT = { plugin: 'todos', account: 'ada' };
 
 const keptAt = (version: string): Kept => ({
-  url: `kestack-page://todos/?connect-version=${version}`,
+  url: `kestack-page://todos.kestack-page.invalid/?connect-version=${version}`,
   version,
   installedAt: 1,
 });

@@ -413,7 +413,7 @@ _Avoid_: bridge (for this), native API
 
 **Local page**:
 A Plugin UI the Shell serves from files it installed, at
-`kestack-page://<plugin>/` on iOS or `https://<plugin>.kestack-page.invalid/`
+`kestack-page://<plugin>.kestack-page.invalid/` on iOS or `https://<plugin>.kestack-page.invalid/`
 on Android, framed by the Hub the Shell also serves. Like every Frame it
 speaks only Host RPC (ADRs 0061, 0067).
 _Avoid_: offline page, native page (that is the file it starts from)
@@ -439,8 +439,8 @@ origin; the Hub then updates itself from it (ADR 0061).
 _Avoid_: Hub build, Hub release
 
 **Phone origin**:
-Where the Shell serves the Hub: `capacitor://localhost` on iOS,
-`https://localhost` on Android (`HUB_ORIGINS_ON_PHONE`). Cloud answers the Hub
+Where the Shell serves the Hub: `capacitor://kestack-page.invalid` on iOS,
+`https://kestack-page.invalid` on Android (`HUB_ORIGINS_ON_PHONE`). Cloud answers the Hub
 API, the Live line and the Plugin routes from these with CORS and a Device's
 token, never a cookie (ADR 0061).
 _Avoid_: app origin, native origin

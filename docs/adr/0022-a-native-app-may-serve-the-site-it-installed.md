@@ -1,6 +1,7 @@
 # A native app may serve the site it installed
 
-Status: accepted. Narrows [ADR 0019](0019-a-native-app-loads-the-live-site.md)
+Status: accepted; its addresses are replaced by
+[ADR 0023](0023-an-app-and-the-pages-it-serves-are-one-site.md). Narrows [ADR 0019](0019-a-native-app-loads-the-live-site.md)
 for a native app whose site frames pages on other origins and must open
 offline, such as Connect.
 

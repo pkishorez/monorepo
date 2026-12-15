@@ -24,7 +24,9 @@ iOS frames a custom scheme only from a page on one, and its App-Bound
 Domains stop custom schemes altogether. Such an app names a folder of its
 own pages in `mobile.pages`. The mobile shells then start from its
 `index.html`, with no `server.url` and no App-Bound Domains, and the site's
-URL is in `shell.json` beside it for the page to fetch the app from. Without
+URL is in `shell.json` beside it for the page to fetch the app from. Their
+origin is `capacitor://kestack-page.invalid` on iOS and
+`https://kestack-page.invalid` on Android. Without
 App-Bound Domains iOS runs no service worker, so the page must keep itself
 offline. `mobile.allowNavigation` lists the other hosts the page may go to
 inside the shell; anywhere else opens outside the app.

@@ -24,7 +24,7 @@ import java.util.concurrent.Executors;
  * The LocalPages Capacitor plugin on Android: downloads bundles of web pages,
  * keeps them on disk, serves each at {@code https://<name>.kestack-page.invalid/}
  * through {@link LocalPagesWebViewClient}, and can serve one as the app's own
- * pages at {@code https://localhost}, as the Hub.
+ * pages at {@code https://kestack-page.invalid}, as the Hub.
  */
 @CapacitorPlugin(name = "LocalPages")
 public class LocalPagesPlugin extends Plugin {

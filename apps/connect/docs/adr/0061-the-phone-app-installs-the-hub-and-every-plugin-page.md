@@ -1,5 +1,7 @@
 # The phone app installs the Hub and every Plugin page
 
+> **Status:** its addresses are replaced by the repo's [ADR 0023](../../../../docs/adr/0023-an-app-and-the-pages-it-serves-are-one-site.md).
+
 > Replaces [ADR 0053](./0053-the-ios-app-keeps-app-pages-in-its-http-cache.md)
 > and [ADR 0055](./0055-an-app-keeps-its-own-code-and-the-hub-has-it-kept-before-it-is-opened.md)
 > in Connect's phone apps. ADR 0055 stands for the Browser. Builds on

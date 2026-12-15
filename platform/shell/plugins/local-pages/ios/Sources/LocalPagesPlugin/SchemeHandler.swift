@@ -4,8 +4,8 @@ import UIKit
 import UniformTypeIdentifiers
 import WebKit
 
-/// Serves `kestack-page://<name>/<path>` from the current version of the page
-/// `<name>`: each name is a host, so each page is an origin of its own. `/` is the
+/// Serves `kestack-page://<name>.kestack-page.invalid/<path>` from the current version
+/// of the page `<name>`: each name is a host, so each page is an origin of its own. `/` is the
 /// manifest's entry. Anything else that is not a file of that version, or that could
 /// leave its folder, is a 404. The query string never changes which file is served.
 final class SchemeHandler: NSObject, WKURLSchemeHandler {
@@ -44,7 +44,9 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
     }
 
     private func resolve(_ url: URL) -> URL? {
-        guard let name = url.host?.lowercased() else { return nil }
+        let suffix = "." + LocalPages.host
+        guard let host = url.host?.lowercased(), host.hasSuffix(suffix) else { return nil }
+        let name = String(host.dropLast(suffix.count))
         // An encoded slash or backslash is a path part pretending to be two.
         let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? ""
         let lowered = raw.lowercased()
@@ -110,6 +112,11 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
 /// `webViewConfiguration(for:)`.
 public enum LocalPages {
     public static let scheme = "kestack-page"
+
+    /// The parent of every page's host, and the app's own hostname in Capacitor's
+    /// config. iOS deletes the storage of a site nobody tapped, and counts a tap in a
+    /// frame for the app's own page, so both must be one site: ADR 0036.
+    public static let host = "kestack-page.invalid"
 
     public static func register(on configuration: WKWebViewConfiguration) {
         guard configuration.urlSchemeHandler(forURLScheme: scheme) == nil else { return }

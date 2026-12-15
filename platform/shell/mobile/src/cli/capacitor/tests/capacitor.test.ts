@@ -33,6 +33,7 @@ describe('capacitorConfig', () => {
       appName: 'Notes <beta>',
       webDir: '.shell/mobile',
       server: {
+        hostname: 'kestack-page.invalid',
         allowNavigation: ['pr1-notes.example.app', 'auth.example.app'],
       },
     });

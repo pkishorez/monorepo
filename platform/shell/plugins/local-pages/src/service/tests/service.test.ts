@@ -13,7 +13,7 @@ const page = {
   name: 'todos',
   version: 'v1',
   installedAt: 1,
-  url: 'kestack-page://todos/',
+  url: 'kestack-page://todos.kestack-page.invalid/',
 };
 
 const fakePlugin = (
@@ -31,7 +31,9 @@ const fakePlugin = (
     remove: async (options) => {
       calls.push(['remove', options]);
     },
-    urlFor: async ({ name }) => ({ url: `kestack-page://${name}/` }),
+    urlFor: async ({ name }) => ({
+      url: `kestack-page://${name}.kestack-page.invalid/`,
+    }),
     useHub: async (options) => {
       calls.push(['useHub', options]);
     },
@@ -99,7 +101,7 @@ describe('LocalPages', () => {
     expect(answers).toEqual({
       installed: { name: 'todos', version: 'v1', installedAt: 1, fresh: true },
       list: [page],
-      url: 'kestack-page://todos/',
+      url: 'kestack-page://todos.kestack-page.invalid/',
       removed: undefined,
       hub: undefined,
       reset: undefined,

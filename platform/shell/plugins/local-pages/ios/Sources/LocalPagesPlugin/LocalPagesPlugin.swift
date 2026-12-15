@@ -3,8 +3,9 @@ import Foundation
 import WebKit
 
 /// The `LocalPages` plugin on iOS: downloads bundles of web pages, keeps them on
-/// disk, serves each at `kestack-page://<name>/` through `SchemeHandler`, and can
-/// serve one as the app's own pages at `capacitor://localhost`, as the Hub.
+/// disk, serves each at `kestack-page://<name>.kestack-page.invalid/` through
+/// `SchemeHandler`, and can serve one as the app's own pages at
+/// `capacitor://kestack-page.invalid`, as the Hub.
 @objc(LocalPagesPlugin)
 public class LocalPagesPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "LocalPagesPlugin"
@@ -157,7 +158,7 @@ public class LocalPagesPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     static func url(for name: String) -> String {
-        "\(LocalPages.scheme)://\(name)/"
+        "\(LocalPages.scheme)://\(name).\(LocalPages.host)/"
     }
 
     private func reject(_ call: CAPPluginCall, _ error: PageError) {

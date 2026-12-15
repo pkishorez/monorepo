@@ -39,7 +39,11 @@ describe('a link the page asks the Hub to open', () => {
 
   it('never opens a link that is not http or https', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    for (const url of ['javascript:alert(1)', 'blob:x', 'kestack-page://a/'])
+    for (const url of [
+      'javascript:alert(1)',
+      'blob:x',
+      'kestack-page://a.kestack-page.invalid/',
+    ])
       expect(
         Exit.isFailure(await Effect.runPromiseExit(openOutside(url, CONNECT))),
       ).toBe(true);
@@ -52,7 +56,7 @@ describe('a link the page asks the Hub to open', () => {
       `${CONNECT}/p/todos/c/c1/files/page.html`,
       `${CONNECT}/p/todos/file/token`,
       `${location.origin}/anything`,
-      'https://localhost/',
+      'https://kestack-page.invalid/',
       'https://CONNECT.kishore.test:443/p/todos/file/token',
     ])
       expect([

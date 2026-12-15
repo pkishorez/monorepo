@@ -38,7 +38,7 @@ So every route of a Plugin lives under `/p/<plugin>/` on that one origin:
 | any           | anything else                            | anyone                        | The Hub.                                                                                               |
 
 "The Hub" is a request from the Worker's own origin or from the Hub inside
-Connect's apps (`capacitor://localhost`, `https://localhost`), which gets
+Connect's apps (`capacitor://kestack-page.invalid`, `https://kestack-page.invalid`), which gets
 CORS and is signed in only by its bearer, never a cookie. A read with no
 Origin is taken too, unless the browser says it came from another site.
 Cloud keeps no Plugin files and imports no Plugin's code.

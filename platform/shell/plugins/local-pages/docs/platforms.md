@@ -24,7 +24,7 @@ what each cannot do.
   stays current, and nothing of the new one is kept.
 - The same `version` as the current one downloads nothing: `fresh` is
   false. The manifest's `name` is not checked: the app picks the name.
-- A page's name is its host: `^[a-z0-9][a-z0-9-]{0,62}$`.
+- A page's name is the first part of its host: `^[a-z0-9][a-z0-9-]{0,62}$`.
 
 ## On disk
 
@@ -50,7 +50,8 @@ left behind go at the next launch too.
 ## iOS
 
 - **Version.** Ours, in Swift. `support` is `Local` via
-  `WKURLSchemeHandler`. Pages are at `kestack-page://<name>/`.
+  `WKURLSchemeHandler`. Pages are at
+  `kestack-page://<name>.kestack-page.invalid/`.
 - **Setup.** The web view's configuration is made before any plugin loads,
   so the scheme handler is added by the view controller that makes it. In
   `ios/App/App/CapacitorView.swift`, return `LocalPagesViewController()` (or
@@ -63,11 +64,16 @@ left behind go at the next launch too.
   `WKAppBoundDomains` in `Info.plist`, stops WebKit loading custom schemes
   at all: `support` is `Unavailable`, `AppBoundDomains`. Remove both.
 - **Origins.** Each host is a secure origin of its own. The Hub at
-  `capacitor://localhost` can frame them. A Hub served over `https` cannot
+  `capacitor://kestack-page.invalid` can frame them. A Hub served over `https` cannot
   frame a custom scheme.
+- **Hostname.** Capacitor's `server.hostname` must be `kestack-page.invalid`,
+  the parent of every page's host; `kestack-mobile sync` writes it. iOS
+  deletes the storage of a site nobody has tapped, at most once an hour, and
+  counts a tap in a frame for the app's own site only. With another hostname
+  each page is a site of its own, and loses its storage after an hour.
 - **Storage.** In a framed page, OPFS, with sync access handles in a
-  Worker, survives a relaunch. localStorage and IndexedDB are wiped at
-  every launch. There are no cookies, no Cache API and no service worker.
+  Worker, and the Cache API survive a relaunch. localStorage and IndexedDB
+  are wiped at every launch. There are no cookies and no service worker.
 - **The native bridge.** WebKit gives Capacitor's `bridge` message handler
   to every frame. The plugin puts a guard in front of it when it loads, so
   only the app's main frame can call native plugins; a framed page that
@@ -83,7 +89,7 @@ left behind go at the next launch too.
   Pages are at `https://<name>.kestack-page.invalid/`: custom schemes are
   not origins Android's WebView can use. `.invalid` never resolves, so no
   request for it leaves the device.
-- **Setup.** None. When the plugin loads it puts its client in place of
+- **Setup.** None but the hostname iOS needs. When the plugin loads it puts its client in place of
   Capacitor's own: it extends `BridgeWebViewClient`, answers the page hosts,
   and leaves every other request to Capacitor. Another plugin that also
   replaces the client would undo this.

@@ -131,7 +131,8 @@ pnpm kestack-mobile sync                # validate everything, stamp build, and 
 An app that serves its own pages (with `@kestack/plugin-local-pages`) sets
 `mobile: { pages: 'web' }` in `shell.config.ts`: the shells then start from
 `web/index.html` (with `web/shell.json` naming the site), with no
-`server.url` and no App-Bound Domains. Run `kestack-mobile patch` once to
+`server.url` and no App-Bound Domains, at the hostname `kestack-page.invalid`,
+which the Auth Worker's `deviceOrigins` and the app's backend must list. Run `kestack-mobile patch` once to
 take `WKAppBoundDomains` out of `Info.plist`. `mobile.allowNavigation` lists
 other hosts the page may navigate to; anything else opens outside the app.
 

@@ -1,6 +1,6 @@
 export const HUB_ORIGINS_ON_PHONE = [
-  'capacitor://localhost',
-  'https://localhost',
+  'capacitor://kestack-page.invalid',
+  'https://kestack-page.invalid',
 ] as const;
 
 export const isHubOnPhone = (origin: string) =>

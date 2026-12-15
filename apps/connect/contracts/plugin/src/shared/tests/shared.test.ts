@@ -32,7 +32,10 @@ describe('the names every part of Connect shares', () => {
   it('knows the Hub inside Connect’s apps by its origins, and where its Bundle is', () => {
     for (const origin of HUB_ORIGINS_ON_PHONE)
       expect(isHubOnPhone(origin)).toBe(true);
-    for (const origin of ['https://connect.kishore.app', 'http://localhost'])
+    for (const origin of [
+      'https://connect.kishore.app',
+      'capacitor://localhost',
+    ])
       expect(isHubOnPhone(origin)).toBe(false);
     expect(HUB_BUNDLE_PATH).toBe('/connect/hub-bundle.json');
   });

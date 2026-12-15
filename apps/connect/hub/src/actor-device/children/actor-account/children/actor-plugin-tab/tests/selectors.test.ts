@@ -55,8 +55,13 @@ describe('a plugin tab', () => {
     expect(shown('blob:https://connect.test/1', 'ada-macbook:c1')).toBe(
       'blob:https://connect.test/1#chat=ada-macbook%3Ac1',
     );
-    expect(shown('kestack-page://notes/?v=1#top', 'ada-macbook:c1')).toBe(
-      'kestack-page://notes/?v=1#chat=ada-macbook%3Ac1',
+    expect(
+      shown(
+        'kestack-page://notes.kestack-page.invalid/?v=1#top',
+        'ada-macbook:c1',
+      ),
+    ).toBe(
+      'kestack-page://notes.kestack-page.invalid/?v=1#chat=ada-macbook%3Ac1',
     );
   });
 

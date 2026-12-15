@@ -12,8 +12,8 @@ its storage and the service workers run out, so the apps do not load the
 live Hub. They start from [`web/`](web/index.html), a page of their own:
 it installs the Hub's bundle from `<url>/connect/hub-bundle.json` with
 [`@kestack/plugin-local-pages`](../../../platform/shell/plugins/local-pages/README.md)
-and serves it as the app's pages (`capacitor://localhost` on iOS,
-`https://localhost` on Android). From then on the app starts in that Hub,
+and serves it as the app's pages (`capacitor://kestack-page.invalid` on iOS,
+`https://kestack-page.invalid` on Android). From then on the app starts in that Hub,
 with no network, and the Hub installs each app's pages the same way and
 updates itself. The bootstrap says "Setting up Connect" while it
 downloads, and why it failed with Retry when it cannot.

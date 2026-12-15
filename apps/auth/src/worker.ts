@@ -14,7 +14,10 @@ export default {
       cookieDomain: env.COOKIE_DOMAIN,
       dashApiKey: env.BETTER_AUTH_API_KEY,
       nativeSchemes: ['app.kishore.hybrid', 'app.kishore.connect'],
-      deviceOrigins: ['capacitor://localhost', 'https://localhost'],
+      deviceOrigins: [
+        'capacitor://kestack-page.invalid',
+        'https://kestack-page.invalid',
+      ],
       brand: {
         name: 'kishore-app',
         logo: 'https://kishore.app/web-app-manifest-192x192.png',

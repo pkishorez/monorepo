@@ -26,7 +26,7 @@ import java.util.Map;
  */
 class LocalPagesWebViewClient extends BridgeWebViewClient {
 
-    /** The parent of every page's host. {@code .invalid} never resolves, so no request leaves the device. */
+    /** The parent of every page's host, and the app's own hostname in Capacitor's config. {@code .invalid} never resolves, so no request leaves the device. */
     static final String HOST = "kestack-page.invalid";
 
     private static final Map<String, String> TYPES = new HashMap<>();

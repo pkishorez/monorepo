@@ -14,16 +14,20 @@ version is installed, and the page works with no network at all.
 This package is one Effect service, `LocalPages`. Its `support` is `Local`
 in the iOS and Android apps, `via` a `WKURLSchemeHandler` or the
 `WebViewClient`. Each installed page is served at an origin of its own
-(`kestack-page://<name>/` on iOS, `https://<name>.kestack-page.invalid/` on
-Android), so one page cannot read another's storage, and its OPFS survives
+(`kestack-page://<name>.kestack-page.invalid/` on iOS,
+`https://<name>.kestack-page.invalid/` on Android), so one page cannot read another's storage, and its OPFS survives
 a relaunch. `useHub` serves one bundle as the app's own pages, at
-`capacitor://localhost` or `https://localhost`, with the native bridge.
+`capacitor://kestack-page.invalid` or `https://kestack-page.invalid`, with the
+native bridge.
 Everywhere else `support` is `Unavailable`: `Browser`, `DesktopApp`,
 `AppLacksPlugin`, or, in an iOS app set up without it, `AppLacksSchemeHandler`
 or `AppBoundDomains`.
 
 An iOS app makes its web view with `LocalPagesViewController`, one line in
-its `CapacitorView.swift`; Android needs nothing. What each platform does,
+its `CapacitorView.swift`; Android needs nothing. The app's hostname in
+Capacitor's config must be `kestack-page.invalid`, which `kestack-mobile sync`
+writes: on iOS any other one loses the pages' storage
+([ADR 0036](../../../../docs/adr/0036-an-app-and-the-pages-it-serves-are-one-site.md)). What each platform does,
 what it guarantees and where it stops is in
 [docs/platforms.md](./docs/platforms.md). Connect's Hub uses this to keep
 every Plugin page on the phone.
@@ -87,7 +91,7 @@ const frameUrl = (name: string, door: string, token: string) =>
 - `install` fetches the manifest, then every file it names, six at a time,
   and checks each file's size and SHA-256 before the new version replaces
   the old one. Any failure leaves the installed version as it was.
-- `urlFor` gives `kestack-page://<name>/` on iOS and
+- `urlFor` gives `kestack-page://<name>.kestack-page.invalid/` on iOS and
   `https://<name>.kestack-page.invalid/` on Android; `/` is the manifest's
   `entry`.
 
