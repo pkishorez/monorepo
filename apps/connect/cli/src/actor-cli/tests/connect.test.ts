@@ -491,6 +491,7 @@ describe('the Tunnel', () => {
         yield* eventually(() =>
           expect(host.events).toContain('open https://t1.trycloudflare.com'),
         );
+        yield* eventually(() => expect(host.state.checks).toBeGreaterThan(1));
         host.state.reachable = false;
         yield* eventually(() =>
           expect(host.events).toContain('close https://t1.trycloudflare.com'),

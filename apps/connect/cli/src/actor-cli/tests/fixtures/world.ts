@@ -142,6 +142,7 @@ export const world = (options: WorldOptions = {}) => {
       options.answer ??
       ((): ReportAnswer => ({ _tag: 'Answered', plugins: [] })),
     reachable: true,
+    checks: 0,
     startFails: options.startFails ?? (() => false),
     missing: { ...options.missing } as Record<string, ReadonlyArray<string>>,
     published: { ...options.published } as Record<string, Published>,
@@ -247,7 +248,11 @@ export const world = (options: WorldOptions = {}) => {
           () => Effect.sync(() => void events.push(`close ${url}`)),
         );
       }),
-    reachable: () => Effect.sync(() => state.reachable),
+    reachable: () =>
+      Effect.sync(() => {
+        state.checks += 1;
+        return state.reachable;
+      }),
   });
 
   const runnerOf = (kind: Kind) => ({

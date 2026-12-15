@@ -16,5 +16,6 @@
 - `build`, `check`, `release` and `releases` build, check and release a Plugin.
 - Each Plugin runs as a process or in Docker. One that crashes starts again after 1, 5 and 30 seconds, and one whose Computer lacks something says what to do about it.
 - An update that could not read the data a Plugin keeps is held, and you are told why. `update <plugin> --force` takes it and sets that data aside. Only `remove --delete-data` deletes a Plugin's data.
+- A new tunnel gets twenty minutes to answer, as Cloudflare can be slow to publish its address.
 - Every downloaded file is checked against its release's hash, and the tunnel answers only calls Cloud signed.
 - `/testing` starts a real Computer in a test.

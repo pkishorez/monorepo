@@ -1,9 +1,5 @@
 import type { InstanceOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import {
-  type TunnelShape,
-  UNREACHABLE_BEFORE_RESTART,
-  urlOf,
-} from './shared/index.js';
+import { patienceOf, type TunnelShape, urlOf } from './shared/index.js';
 
 type Data = InstanceOf<typeof TunnelShape>;
 
@@ -44,11 +40,14 @@ export const updates: UpdatesOf<typeof TunnelShape> = {
   TunnelUnreachable: (_, data) => {
     if (data.state._tag !== 'Active') return {};
     const unreachable = data.model.unreachable + 1;
-    return unreachable >= UNREACHABLE_BEFORE_RESTART
+    return unreachable >= patienceOf(data)
       ? restarted(data)
       : {
           model: { unreachable },
-          state: { ...data.state, reachable: false },
+          state: {
+            ...data.state,
+            reachable: data.state.reachable === null ? null : false,
+          },
         };
   },
   KeyRotated: ({ key }, data) => ({

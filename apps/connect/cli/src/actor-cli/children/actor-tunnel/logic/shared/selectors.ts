@@ -5,7 +5,14 @@ import type { TunnelShape } from './shape.js';
 
 type Data = InstanceOf<typeof TunnelShape>;
 
-export const UNREACHABLE_BEFORE_RESTART = 3;
+const UNREACHABLE_BEFORE_RESTART = 3;
+
+const NEVER_REACHED_BEFORE_RESTART = 20;
+
+export const patienceOf = ({ state }: Pick<Data, 'state'>) =>
+  state._tag === 'Active' && state.reachable === null
+    ? NEVER_REACHED_BEFORE_RESTART
+    : UNREACHABLE_BEFORE_RESTART;
 
 export const urlOf = ({ state }: Pick<Data, 'state'>) =>
   state._tag === 'Active' ? state.url : null;

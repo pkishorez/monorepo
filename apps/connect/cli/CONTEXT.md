@@ -77,7 +77,7 @@ Tunnel
 └── Active { url, reachable }
     └── worker reachability                      calls its own /health through Cloudflare every minute
         ├── sends TunnelReachable                reachable = true
-        └── sends TunnelUnreachable              reachable = false; the third in a row → SettingUp
+        └── sends TunnelUnreachable              reachable = false; the third in a row → SettingUp. Never reached yet: stays null, and the twentieth → SettingUp
 
 Plugin
 ├── Preparing, Starting { line }, Ready
@@ -211,7 +211,7 @@ _Avoid_: token, password
 _Avoid_: Plugin key, page key, token
 
 **Reachable**:
-Whether the CLI could call its own URL from outside, through Cloudflare. A tunnel up but unreachable three times in a row is opened again.
+Whether the CLI could call its own URL from outside, through Cloudflare. A tunnel that stops answering three times in a row is opened again. A new one gets twenty, since Cloudflare can take ten minutes to publish its address.
 _Avoid_: health, online
 
 **Heartbeat**:
