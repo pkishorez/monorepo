@@ -64,6 +64,22 @@ Never add a `CLAUDE.md`. Claude Code reads `AGENTS.md`. Never repeat
 
 Decisions for the whole repo are in [docs/adr/](docs/adr/).
 
+## Simple over complex
+
+The owner prefers a simple solution to a complex one, even when the simple one
+does less or runs a little slower. This holds everywhere in the monorepo: every
+package and every app has the same high bar.
+
+- Push back at once when a request needs a complex implementation. Before
+  writing code, say that the complexity is not worth it, say why, and offer
+  the simplest thing that would do, "do nothing" included. Build the complex
+  version only if the owner still asks for it.
+- No hacks, however small or contained: no side channel such as a value
+  handed over on `window`, and no second copy of what other code already
+  says. Build the proper abstraction, or leave the feature out.
+- An abstraction needs a real use in this repo today. A use that may come
+  later is not a reason.
+
 ## Rules
 
 - Before designing, building or reviewing a screen, use the
