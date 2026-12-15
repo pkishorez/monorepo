@@ -8,7 +8,7 @@ import { addProject, listProjects, removeProject } from './project-registry.js';
 export const projectsRpcLayer = (home: string = homedir()) =>
   ProjectsRpc.toLayer({
     ListProjects: () => listProjects(),
-    AddProject: ({ path }) => addProject(path),
+    AddProject: ({ path, was }) => addProject(path, was),
     RemoveProject: ({ id }) => removeProject(id),
     ListFolders: (input) => listFolders(resolve(home), input),
   });

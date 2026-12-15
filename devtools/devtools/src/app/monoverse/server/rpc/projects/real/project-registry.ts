@@ -6,7 +6,7 @@ import {
   ProjectStore,
   ProjectStoreError,
 } from '../../../services/project-store/contract/index.js';
-import { ProjectRegistryError } from '../contract/index.js';
+import { ProjectRegistryError, type ProjectEntry } from '../contract/index.js';
 
 const toRpcError = (cause: unknown) =>
   new ProjectRegistryError({
@@ -53,11 +53,14 @@ export function listProjects() {
   );
 }
 
-export function addProject(path: string) {
+export function addProject(
+  path: string,
+  was?: Pick<ProjectEntry, 'id' | 'addedAt'>,
+) {
   return Effect.gen(function* () {
     const store = yield* ProjectStore;
     const folder = yield* projectFolder(path);
-    return yield* store.add(folder).pipe(Effect.mapError(toRpcError));
+    return yield* store.add(folder, was).pipe(Effect.mapError(toRpcError));
   });
 }
 

@@ -1,0 +1,82 @@
+:where(:root) {
+  --outline-selected: color-mix(
+    in oklch,
+    var(--color-foreground) 10%,
+    transparent
+  );
+  --outline-uses: oklch(0.56 0.14 240);
+  --outline-used-by: oklch(0.6 0.15 58);
+  --outline-broken: oklch(0.56 0.21 27);
+}
+
+:where(
+  [data-ui-theme='dark'],
+  [data-ui-theme='midnight'],
+  [data-ui-theme='forest']
+) {
+  --outline-selected: color-mix(
+    in oklch,
+    var(--color-foreground) 13%,
+    transparent
+  );
+  --outline-uses: oklch(0.76 0.12 232);
+  --outline-used-by: oklch(0.8 0.14 68);
+  --outline-broken: oklch(0.7 0.18 24);
+}
+
+@keyframes tree-arrive {
+  from {
+    opacity: 0;
+    translate: var(--tree-from, 0) 0;
+  }
+}
+
+.tree-arrives {
+  animation: tree-arrive 200ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+
+.tree-appears {
+  animation: tree-appear 180ms ease-out backwards;
+}
+
+@keyframes tree-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes tree-line-drawn {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes tree-line-ended {
+  from {
+    opacity: 0;
+  }
+}
+
+.tree-line {
+  stroke-dasharray: 1;
+  animation: tree-line-drawn 280ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+
+.tree-line-end {
+  animation: tree-line-ended 150ms ease-out 80ms backwards;
+}
+
+[role='tree']:has(:focus-visible) :is(.tree-line, .tree-line-end) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-line,
+  .tree-line-end {
+    animation: none;
+  }
+
+  .tree-arrives {
+    --tree-from: 0;
+  }
+}

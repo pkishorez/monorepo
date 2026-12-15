@@ -15,7 +15,9 @@ DevTools is now one app of three Tools: Lotel for traces and logs, Monoverse for
 
 - Add the MCP server with `claude mcp add --transport http devtools http://127.0.0.1:14400/mcp`. Its `lotel_*` tools read traces and logs, and its `kabuki_*` tools read and drive a running app.
 - Kabuki shows the Inspector for any connected app: its Instances, its Timeline, its Fakes and its Stories.
-- Monoverse shows a repository as one folder tree, on any branch, with the problems `monoverse lint` finds marked on it. Compare with another branch, and read each change as a diff.
+- Monoverse shows a repository as one folder tree, on any branch, with the problems `monoverse lint` finds marked on it. Files, Changes and Explore are three tabs of that tree: read a file, compare with another branch as a diff, or see a picture of what a folder or package uses and what uses it. Lines beside the tree join the selected row to the same connections.
+- On a phone, swipe between Monoverse's tree and what is selected in it, and hold a row to choose from its menu without lifting.
+- Monoverse shows the pictures of a Kabuki app's Stories, and takes them again from the page.
 - `devtools kabuki <url> --shots` saves a picture of every Story of an app, on a phone and a desktop.
 
 **Patch**

@@ -36,6 +36,9 @@ its own job belongs in `platform/` or `foundation/`.
 
 - DevTools is a Kabuki app. Before changing it, use the
   `kabuki-guidelines` skill.
+- `pnpm -F @kestack/devtools dev:fake` serves Monoverse on its fakes at
+  `http://127.0.0.1:14700/fake.html`, where `devtools kabuki --shots` takes
+  its pictures.
 - A change to the rules in `monoverse/` changes every package's lint. Run
   `pnpm lint` at the root, not only Monoverse's own tests.
 - `devtools` and `effect-tracer` release in one version.

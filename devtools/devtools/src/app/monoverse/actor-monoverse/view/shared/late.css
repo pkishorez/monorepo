@@ -1,0 +1,9 @@
+@keyframes monoverse-late {
+  from {
+    opacity: 0;
+  }
+}
+
+.monoverse-late {
+  animation: monoverse-late 150ms ease-out 300ms backwards;
+}

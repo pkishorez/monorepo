@@ -1,5 +1,4 @@
-import { createContext, use, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import type { ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/routing';
 import { createTheme } from '@kestack/web-platform/theme';
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -31,23 +30,20 @@ const TOOLS: ReadonlyArray<{
 
 const theme = createTheme({ defaultTheme: 'dark' });
 
-const ToolbarContext = createContext<ReadonlyArray<HTMLElement>>([]);
-
-export function Toolbar({ children }: { readonly children: ReactNode }) {
-  return use(ToolbarContext).map((target, index) =>
-    createPortal(children, target, String(index)),
-  );
-}
-
 export function Shell({ children }: { readonly children: ReactNode }) {
   const at = Router.useRouter<typeof routes>().route?._tag;
   const tool: Tool | null =
     at === 'Lotel' || at === 'Monoverse' || at === 'Kabuki' ? at : null;
-  const [wide, setWide] = useState<HTMLElement | null>(null);
-  const [narrow, setNarrow] = useState<HTMLElement | null>(null);
-  const targets = [wide, narrow].filter((one) => one !== null);
   const { scheme, setTheme } = theme.useTheme();
   const toggle = () => setTheme(scheme === 'dark' ? 'light' : 'dark');
+
+  if (tool === 'Monoverse')
+    return (
+      <div className="h-dvh overflow-hidden bg-background text-foreground">
+        {children}
+        <Toaster />
+      </div>
+    );
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
@@ -65,25 +61,16 @@ export function Shell({ children }: { readonly children: ReactNode }) {
             ))}
           </nav>
         </div>
-        <div className="flex items-center gap-1">
-          <div ref={setWide} className="contents" />
-          <ThemeButton scheme={scheme} size="icon-sm" onToggle={toggle} />
-        </div>
+        <ThemeButton scheme={scheme} size="icon-sm" onToggle={toggle} />
       </header>
-      <main className="min-h-0 flex-1 overflow-hidden">
-        <ToolbarContext value={targets}>{children}</ToolbarContext>
-      </main>
+      <main className="min-h-0 flex-1 overflow-hidden">{children}</main>
       <nav
         aria-label="Tools"
-        className="grid shrink-0 grid-cols-[1fr_1fr_1fr_auto_auto] items-center gap-1 border-t border-border/60 bg-background px-2 pb-[max(env(safe-area-inset-bottom),0.25rem)] md:hidden"
+        className="grid shrink-0 grid-cols-[1fr_1fr_1fr_auto] items-center gap-1 border-t border-border/60 bg-background px-2 pb-[max(env(safe-area-inset-bottom),0.25rem)] md:hidden"
       >
         {TOOLS.map(({ tool: one }) => (
           <MobileToolLink key={one} tool={one} active={one === tool} />
         ))}
-        <div
-          ref={setNarrow}
-          className="flex size-11 shrink-0 [&>button]:size-11"
-        />
         <ThemeButton scheme={scheme} size="icon" onToggle={toggle} />
       </nav>
       <Toaster />

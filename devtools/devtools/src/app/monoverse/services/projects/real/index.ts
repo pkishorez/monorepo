@@ -1,4 +1,4 @@
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Stream } from 'effect';
 
 import {
   rootRelative,
@@ -84,6 +84,8 @@ export function problemOf(error: unknown): ProjectsProblem {
               ? 'That branch is not in this repository.'
               : 'Git could not answer.',
           );
+    case 'ShotsError':
+      return failed(message);
     case 'FolderError':
       return failed(message === '' ? `Could not read ${path}.` : message);
     case 'ProjectRegistryError':
@@ -103,7 +105,7 @@ const plainly = <A, E>(effect: Effect.Effect<A, E>) =>
 export const projectsOn = (client: Client): ProjectsService =>
   Projects.of({
     projects: () => plainly(client.ListProjects()),
-    addProject: ({ path }) => plainly(client.AddProject({ path })),
+    addProject: (folder) => plainly(client.AddProject(folder)),
     removeProject: ({ id }) => plainly(client.RemoveProject({ id })),
     listFolders: ({ path, query, hidden }) =>
       plainly(client.ListFolders({ path, query, hidden })),
@@ -124,6 +126,12 @@ export const projectsOn = (client: Client): ProjectsService =>
       plainly(client.ReadFile({ root, branch, path })),
     fileDiff: ({ root, branch, base, path }) =>
       plainly(client.GetFileDiff({ root, branch, base, path })),
+    lookAtShots: ({ root, branch, path }) =>
+      plainly(client.LookAtShots({ root, branch, path })),
+    takeShots: ({ root, branch, path, url, story }) =>
+      client
+        .TakeShots({ root, branch, path, url, story })
+        .pipe(Stream.mapError(problemOf)),
   });
 
 export const projectsLayer = (origin: string) =>

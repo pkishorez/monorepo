@@ -3,11 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 import { withFixture } from '../../../tests/git-fixture.js';
-import {
-  listBranches,
-  listWorktrees,
-  parseWorktreeList,
-} from '../real/repository.js';
+import { listBranches, parseWorktreeList } from '../real/repository.js';
 
 describe('parseWorktreeList', () => {
   test('reads branch, detached, and bare checkouts', () => {
@@ -25,12 +21,12 @@ describe('parseWorktreeList', () => {
       '',
     ].join('\n');
     expect(parseWorktreeList(output)).toEqual([
-      { root: '/repo', head: 'aaa', branch: 'main', primary: true },
-      { root: '/repo-wt', head: 'bbb', branch: null, primary: false },
+      { root: '/repo', branch: 'main' },
+      { root: '/repo-wt', branch: null },
     ]);
   });
 
-  test('has no primary checkout when the repository is bare', () => {
+  test('leaves out a bare repository', () => {
     const output = [
       'worktree /repo.git',
       'bare',
@@ -41,7 +37,7 @@ describe('parseWorktreeList', () => {
       '',
     ].join('\n');
     expect(parseWorktreeList(output)).toEqual([
-      { root: '/main', head: 'aaa', branch: 'main', primary: false },
+      { root: '/main', branch: 'main' },
     ]);
   });
 });
@@ -93,30 +89,5 @@ describe('the branches of a Project', () => {
         'main',
         'wip',
       ]);
-    }));
-});
-
-describe('the Worktrees of a Project', () => {
-  test('are every checkout, the primary first, each by the folder the Project is in there', () =>
-    withFixture(async ({ repo, worktree, git }) => {
-      const root = join(worktree, 'packages/core');
-      const head = git(worktree, 'rev-parse', 'HEAD').trim();
-      expect(await listWorktrees(root)).toEqual([
-        {
-          folder: join(repo, 'packages/core'),
-          branch: 'main',
-          head: expect.any(String),
-          primary: true,
-          current: false,
-        },
-        { folder: root, branch: 'wip', head, primary: false, current: true },
-      ]);
-    }));
-
-  test('name no branch for a detached checkout', () =>
-    withFixture(async ({ repo, worktree, git }) => {
-      git(worktree, 'checkout', '-q', '--detach');
-      const [, detached] = await listWorktrees(repo);
-      expect(detached).toMatchObject({ folder: worktree, branch: null });
     }));
 });

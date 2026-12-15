@@ -1,9 +1,11 @@
-import { Effect, Layer, Schema } from 'effect';
+import { Effect, Layer, Schema, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Actor, Runtime } from '@kestack/kabuki';
+import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import type { Instance } from '@kestack/kabuki/types';
 
+import { readsLayer } from '../../replica/index.js';
 import type { Branches } from '../../server/rpc/git/contract/index.js';
 import type { ProjectEntry } from '../../server/rpc/projects/contract/index.js';
 import type {
@@ -21,21 +23,19 @@ const HostShape = Actor.define('Host', {
   model: Schema.Struct({
     place: PlaceSchema,
     moved: Schema.Array(PlaceSchema),
-    reloads: Schema.Number,
   }),
   message: {
     Moved: { place: PlaceSchema },
     Go: { place: PlaceSchema },
-    Reloaded: {},
   },
 });
 
 const Host = HostShape.build({
-  init: (place) => ({ model: { place, moved: [], reloads: 0 } }),
+  init: (place) => ({ model: { place, moved: [] } }),
   children: {
     monoverse: Actor.child(Monoverse, {
       input: ({ model }) => model.place,
-      props: ({ model }) => ({ ...model.place, reloads: model.reloads }),
+      props: ({ model }) => model.place,
       emits: { Moved: ({ _tag, ...place }) => ({ _tag: 'Moved', place }) },
     }),
   },
@@ -44,7 +44,6 @@ const Host = HostShape.build({
       model: { place, moved: [...model.moved, place] },
     }),
     Go: ({ place }) => ({ model: { place } }),
-    Reloaded: (_, { model }) => ({ model: { reloads: model.reloads + 1 } }),
   },
 });
 
@@ -53,7 +52,9 @@ const place = (fields: Partial<Place> = {}): Place => ({
   package: null,
   branch: null,
   base: null,
-  changes: false,
+  mode: 'files',
+  file: null,
+  shots: false,
   ...fields,
 });
 
@@ -187,6 +188,9 @@ const service = (asked: Asked): ProjectsService => {
       path,
       content: 'text',
     })),
+    lookAtShots: () => Effect.never,
+    takeShots: () => Stream.never,
+    stopShots: () => Effect.void,
     fileDiff: answer('fileDiff', ({ path }: { path: string }) => ({
       path,
       hunks: [],
@@ -194,7 +198,15 @@ const service = (asked: Asked): ProjectsService => {
   };
 };
 
-const layer = (asked: Asked) => Layer.succeed(Projects)(service(asked));
+const layer = (asked: Asked) =>
+  readsLayer.pipe(
+    Layer.provideMerge(
+      Layer.merge(
+        Layer.succeed(Projects)(service(asked)),
+        ReplicaMemory.layer(),
+      ),
+    ),
+  );
 
 const settle = Effect.promise(
   () => new Promise((done) => setTimeout(done, 20)),
@@ -212,7 +224,6 @@ type App = Runtime<typeof Host>;
 
 const find = (app: App, actor: string) =>
   walk(app.snapshot.root).find((each) => each.actor === actor);
-const tool = (app: App) => find(app, 'Monoverse')!;
 const host = (app: App) =>
   app.snapshot.root.model as { place: Place; moved: ReadonlyArray<Place> };
 const send = (
@@ -230,37 +241,20 @@ const start = (at: Partial<Place>, asked: Asked = []) =>
   });
 
 describe('Monoverse', () => {
-  it('opens the project its Input names as a Project, at the Place', () =>
+  it('opens the project its Input names, at the Place', () =>
     run(
       Effect.gen(function* () {
         const asked: Asked = [];
         const app = yield* start({ project: 'm', base: 'next' }, asked);
         yield* settle;
-        expect(tool(app).state).toEqual({
-          _tag: 'Showing',
-          project: 'm',
-          root: '/repo',
-        });
         expect(find(app, 'Project')!.props).toEqual({
           name: 'repo',
           package: null,
           branch: null,
           base: 'next',
-          changes: false,
-          deleted: true,
-          unchanged: 'dim',
-          ignored: true,
-          shown: {
-            violations: true,
-            exceptions: true,
-            allowed: true,
-            dev: true,
-          },
-          outside: true,
-          reloads: 0,
-        });
-        expect(find(app, 'Project')!.state).toMatchObject({
-          _tag: 'Monorepo',
+          mode: 'files',
+          file: null,
+          shots: false,
         });
         expect(named(asked, 'analyse')).toEqual([
           { root: '/repo', branch: null },
@@ -269,12 +263,12 @@ describe('Monoverse', () => {
       }),
     ));
 
-  it('moves the Place as a Package is entered in the Project, and left', () =>
+  it('moves the Place as a Package is entered, and left', () =>
     run(
       Effect.gen(function* () {
         const app = yield* start({ project: 'm' });
         yield* settle;
-        send(app, 'Tree', { _tag: 'Entered', path: 'apps/web' });
+        send(app, 'Project', { _tag: 'ShownAlone', path: 'apps/web' });
         yield* settle;
         expect(host(app).place).toEqual(
           place({ project: 'm', package: 'apps/web' }),
@@ -282,12 +276,7 @@ describe('Monoverse', () => {
         expect(find(app, 'Project')!.props).toMatchObject({
           package: 'apps/web',
         });
-        expect(find(app, 'Package')!.model).toMatchObject({
-          path: 'apps/web',
-        });
         send(app, 'Project', { _tag: 'Left' });
-        yield* settle;
-        expect(find(app, 'Package')).toBeUndefined();
         expect(host(app).moved.map((one) => one.package)).toEqual([
           'apps/web',
           null,
@@ -295,147 +284,62 @@ describe('Monoverse', () => {
       }),
     ));
 
-  it('shows the picker for a project not saved, says so, and opens one picked', () =>
+  it('shows the list for a project not saved, and opens one picked', () =>
     run(
       Effect.gen(function* () {
         const app = yield* start({ project: 'gone', branch: 'x' });
         yield* settle;
-        expect(tool(app).state).toEqual({ _tag: 'Picking' });
-        expect(find(app, 'ProjectPicker')).toBeDefined();
-        expect(host(app).moved).toEqual([place({ branch: 'x' })]);
+        expect(find(app, 'Project')).toBeUndefined();
+        expect(find(app, 'ProjectList')).toBeDefined();
         send(app, 'Monoverse', {
           _tag: 'Picked',
           project: entry('n', '/repo'),
         });
         yield* settle;
-        expect(tool(app).state).toMatchObject({
-          _tag: 'Showing',
-          project: 'n',
-        });
-        expect(find(app, 'Project')!.state).toMatchObject({
-          _tag: 'Monorepo',
-        });
-        expect(find(app, 'ProjectPicker')).toBeUndefined();
+        expect(find(app, 'Project')).toBeDefined();
         expect(host(app).place).toEqual(place({ project: 'n' }));
       }),
     ));
 
-  it("opens the picker over an open project from the Project's crumb, and closes it", () =>
+  it('goes back to the list from the project, and forgets where it was in it', () =>
     run(
       Effect.gen(function* () {
-        const app = yield* start({ project: 'm' });
+        const app = yield* start({ project: 'm', branch: 'next' });
         yield* settle;
-        const project = find(app, 'Project')!.path;
-        send(app, 'Project', { _tag: 'SwitchAsked' });
-        expect(find(app, 'ProjectPicker')!.props).toEqual({ current: 'm' });
-        send(app, 'Monoverse', { _tag: 'Dismissed' });
-        expect(find(app, 'ProjectPicker')).toBeUndefined();
-        expect(find(app, 'Project')!.path).toBe(project);
+        send(app, 'Project', { _tag: 'Left' });
+        expect(find(app, 'Project')).toBeUndefined();
+        expect(host(app).place).toEqual(place());
       }),
     ));
 
-  it('keeps the same Project as another branch is chosen in it, the views on screen', () =>
+  it('keeps the same Project as another branch is chosen in it', () =>
     run(
       Effect.gen(function* () {
-        const asked: Asked = [];
-        const app = yield* start({ project: 'm', package: 'apps/web' }, asked);
+        const app = yield* start({ project: 'm', package: 'apps/web' });
         yield* settle;
         const project = find(app, 'Project')!.path;
         send(app, 'Project', { _tag: 'BranchChosen', branch: 'next' });
         yield* settle;
         expect(host(app).place).toMatchObject({ branch: 'next' });
-        expect(tool(app).model).toMatchObject({ branch: 'next' });
         expect(find(app, 'Project')!.path).toBe(project);
-        expect(named(asked, 'analyse')).toEqual([
-          { root: '/repo', branch: null },
-          { root: '/repo', branch: 'next' },
-        ]);
-        expect(named(asked, 'readPackage')).toEqual([
-          { root: '/repo', branch: null, path: 'apps/web' },
-          { root: '/repo', branch: 'next', path: 'apps/web' },
-        ]);
-        send(app, 'Project', { _tag: 'BranchChosen', branch: 'feature' });
-        expect(host(app).place).toMatchObject({ branch: null });
       }),
     ));
 
-  it('keeps how the trees are drawn as another project opens', () =>
-    run(
-      Effect.gen(function* () {
-        const app = yield* start({ project: 'm' });
-        yield* settle;
-        send(app, 'Project', { _tag: 'DeletedToggled' });
-        send(app, 'Project', { _tag: 'UnchangedChosen', unchanged: 'hide' });
-        send(app, 'Project', { _tag: 'IgnoredToggled' });
-        send(app, 'Project', { _tag: 'ShownToggled', kind: 'allowed' });
-        send(app, 'Project', { _tag: 'OutsideToggled' });
-        app.root.send({ _tag: 'Go', place: place({ project: 's' }) });
-        yield* settle;
-        expect(find(app, 'Project')!.props).toMatchObject({
-          deleted: false,
-          unchanged: 'hide',
-          ignored: false,
-          shown: { violations: true, exceptions: true, allowed: false },
-          outside: false,
-        });
-        expect(find(app, 'Tree')!.props).toMatchObject({
-          unchanged: 'hide',
-          ignored: false,
-          shown: { violations: true, exceptions: true, allowed: false },
-          outside: false,
-        });
-      }),
-    ));
-
-  it('turns Changes on as a Package is viewed for its changes, and says so', () =>
-    run(
-      Effect.gen(function* () {
-        const app = yield* start({ project: 'm' });
-        yield* settle;
-        send(app, 'Tree', { _tag: 'Viewed', path: 'apps/web', files: [] });
-        expect(host(app).place).toEqual(place({ project: 'm', changes: true }));
-        expect(find(app, 'Project')!.props).toMatchObject({ changes: true });
-      }),
-    ));
-
-  it('moves the same Monoverse to the Place its Props name, and says nothing', () =>
+  it('follows the Place its Props name, and says nothing', () =>
     run(
       Effect.gen(function* () {
         const asked: Asked = [];
         const app = yield* start({ project: 'm' }, asked);
         yield* settle;
-        const before = tool(app).path;
         const first = find(app, 'Project')!.path;
-
         app.root.send({ _tag: 'Go', place: place({ project: 's' }) });
         yield* settle;
-        expect(tool(app).path).toBe(before);
-        expect(tool(app).state).toEqual({
-          _tag: 'Showing',
-          project: 's',
-          root: '/solo',
-        });
         expect(find(app, 'Project')!.path).not.toBe(first);
-        expect(find(app, 'Project')!.state).toMatchObject({ _tag: 'Package' });
-
-        app.root.send({
-          _tag: 'Go',
-          place: place({ project: 'm', package: 'packages/core' }),
-        });
-        yield* settle;
-        expect(find(app, 'Project')!.state).toMatchObject({
-          _tag: 'Monorepo',
-        });
-        expect(find(app, 'Package')!.model).toMatchObject({
-          path: 'packages/core',
-        });
-
+        expect(find(app, 'Project')!.props).toMatchObject({ name: 'solo' });
         app.root.send({ _tag: 'Go', place: place() });
         yield* settle;
-        expect(tool(app).state).toEqual({ _tag: 'Picking' });
         expect(find(app, 'Project')).toBeUndefined();
-
-        expect(named(asked, 'projects')).toHaveLength(2);
+        expect(named(asked, 'projects')).toHaveLength(1);
         expect(host(app).moved).toEqual([]);
       }),
     ));
@@ -443,36 +347,15 @@ describe('Monoverse', () => {
   it('changes nothing when its own move comes back as Props', () =>
     run(
       Effect.gen(function* () {
-        const asked: Asked = [];
-        const app = yield* start({ project: 'm' }, asked);
+        const app = yield* start({ project: 'm' });
         yield* settle;
         send(app, 'Project', { _tag: 'BranchChosen', branch: 'next' });
-        send(app, 'Project', { _tag: 'ChangesToggled' });
+        send(app, 'Project', { _tag: 'ModeChosen', mode: 'changes' });
         yield* settle;
-        expect(tool(app).props).toEqual({
-          ...place({ project: 'm', branch: 'next', changes: true }),
-          reloads: 0,
-        });
+        expect(find(app, 'Monoverse')!.props).toEqual(
+          place({ project: 'm', branch: 'next', mode: 'changes' }),
+        );
         expect(host(app).moved).toHaveLength(2);
-        expect(named(asked, 'analyse')).toHaveLength(2);
-      }),
-    ));
-
-  it('lists the projects and analyses the open one again on a reload, at the same Place', () =>
-    run(
-      Effect.gen(function* () {
-        const asked: Asked = [];
-        const app = yield* start({ project: 'm', branch: 'next' }, asked);
-        yield* settle;
-        app.root.send({ _tag: 'Reloaded' });
-        yield* settle;
-        expect(named(asked, 'projects')).toHaveLength(2);
-        expect(named(asked, 'analyse')).toHaveLength(2);
-        expect(tool(app).state).toMatchObject({
-          _tag: 'Showing',
-          project: 'm',
-        });
-        expect(host(app).moved).toEqual([]);
       }),
     ));
 
@@ -485,12 +368,7 @@ describe('Monoverse', () => {
         });
         yield* settle;
         expect(app.snapshot.root.props).toBeUndefined();
-        expect(app.snapshot.root.state).toMatchObject({
-          _tag: 'Showing',
-          project: 'm',
-        });
-        const project = (app.snapshot.root.children as any).project as Instance;
-        expect(project.state).toMatchObject({ _tag: 'Monorepo' });
+        expect((app.snapshot.root.children as any).project).toBeDefined();
       }),
     ));
 });

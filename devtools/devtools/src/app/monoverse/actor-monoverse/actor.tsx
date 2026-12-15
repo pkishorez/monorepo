@@ -1,17 +1,23 @@
 import { Actor } from '@kestack/kabuki';
-import { View } from '@kestack/kabuki/react';
+import { View, useChild } from '@kestack/kabuki/react';
 
-import { Project, ProjectView } from './children/actor-project/index.js';
+import { ReadProjects } from '../replica/index.js';
 import {
-  ProjectPicker,
-  ProjectPickerView,
-} from './children/actor-project-picker/index.js';
+  Project,
+  ProjectView,
+  isOutermost,
+} from './children/actor-project/index.js';
+import {
+  ProjectList,
+  ProjectListView,
+} from './children/actor-project-list/index.js';
 import {
   MonoverseShape,
   init,
-  isPicking,
-  pickerKey,
-  projectOf,
+  isShowing,
+  listProps,
+  projectInput,
+  projectKey,
   projectProps,
   updates,
   workers,
@@ -22,61 +28,37 @@ export const Monoverse = MonoverseShape.build({
   init,
   on: updates,
   workers,
+  data: { projects: ReadProjects.read(() => ({})) },
   children: {
-    picker: Actor.child(ProjectPicker, {
-      while: isPicking,
-      key: pickerKey,
-      input: ({ state }) => ({ current: projectOf(state) }),
-      props: ({ state }) => ({ current: projectOf(state) }),
+    list: Actor.child(ProjectList, {
+      props: listProps,
       emits: {
         Picked: ({ project }) => ({ _tag: 'Picked', project }),
-        Dismissed: () => ({ _tag: 'Dismissed' }),
+        Changed: () => ({ _tag: 'ListAsked' }),
       },
     }),
-  },
-  states: {
-    Showing: {
-      children: {
-        project: Actor.child(Project, {
-          key: ({ state }) => state.project,
-          input: ({ state }) => ({ root: state.root }),
-          props: projectProps,
-          emits: {
-            Moved: ({ package: path, branch, base, changes }) => ({
-              _tag: 'Moved',
-              package: path,
-              branch,
-              base,
-              changes,
-            }),
-            DeletedToggled: () => ({ _tag: 'DeletedToggled' }),
-            UnchangedChosen: ({ unchanged }) => ({
-              _tag: 'UnchangedChosen',
-              unchanged,
-            }),
-            IgnoredToggled: () => ({ _tag: 'IgnoredToggled' }),
-            ShownToggled: ({ kind }) => ({ _tag: 'ShownToggled', kind }),
-            OutsideToggled: () => ({ _tag: 'OutsideToggled' }),
-            SwitchAsked: () => ({ _tag: 'SwitchAsked' }),
-          },
-        }),
+    project: Actor.child(Project, {
+      while: isShowing,
+      key: projectKey,
+      input: projectInput,
+      props: projectProps,
+      emits: {
+        Moved: ({ _tag, ...where }) => ({ _tag: 'Moved', ...where }),
+        Left: () => ({ _tag: 'ProjectLeft' }),
       },
-    },
+    }),
   },
 });
 
 export const MonoverseView = View.make(Monoverse, (self) => (
   <Body
     {...self}
-    picker={
-      self.children.picker === undefined ? null : (
-        <ProjectPickerView instance={self.children.picker} />
-      )
-    }
+    outermost={useChild(self.children.project, isOutermost) ?? true}
+    list={<ProjectListView instance={self.children.list} />}
     project={
-      self._tag === 'Showing' ? (
+      self.children.project === undefined ? null : (
         <ProjectView instance={self.children.project} />
-      ) : null
+      )
     }
   />
 ));

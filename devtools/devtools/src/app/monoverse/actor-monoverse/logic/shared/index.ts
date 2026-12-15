@@ -1,15 +1,4 @@
-export {
-  ConnectionKindSchema,
-  MonoverseShape,
-  PlaceSchema,
-  ShownSchema,
-  UnchangedSchema,
-} from './shape.js';
-export type {
-  ConnectionKind,
-  Model,
-  Place,
-  Shown,
-  State,
-  Unchanged,
-} from './shape.js';
+export { MonoverseShape, PlaceSchema, WhereSchema } from './shape.js';
+export { isFinding, projectOf } from './selectors.js';
+
+export type { Mode, Place, Where } from './shape.js';

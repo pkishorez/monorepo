@@ -28,6 +28,7 @@ export interface Tools<E, R> {
 
 export interface ToolPlace {
   readonly db: string;
+  readonly url: string;
   readonly origins: ReadonlyArray<string>;
 }
 
@@ -43,10 +44,8 @@ type Options<E, R> = {
 
 export function makeDevtoolsServer<E, R>(options: Options<E, R>) {
   const uiRoot = options.uiRoot ?? UI_ROOT_BESIDE_BUNDLED_CLI;
-  const ownOrigins = [
-    `http://${HOST}:${options.port}`,
-    `http://localhost:${options.port}`,
-  ];
+  const url = `http://${HOST}:${options.port}`;
+  const ownOrigins = [url, `http://localhost:${options.port}`];
 
   return Layer.unwrap(
     Effect.gen(function* () {
@@ -56,7 +55,11 @@ export function makeDevtoolsServer<E, R>(options: Options<E, R>) {
 
       return HttpRouter.serve(
         Layer.mergeAll(
-          options.tools.server({ db: options.db, origins: ownOrigins }),
+          options.tools.server({
+            db: options.db,
+            url,
+            origins: ownOrigins,
+          }),
           makeBrowserApplicationLive({
             uiRoot,
             version: options.version,

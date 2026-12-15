@@ -14,6 +14,9 @@ export class ProjectStore extends Context.Service<
 
 export interface ProjectStoreShape {
   list(): Effect.Effect<ProjectEntry[], ProjectStoreError>;
-  add(path: string): Effect.Effect<ProjectEntry, ProjectStoreError>;
+  add(
+    path: string,
+    was?: Pick<ProjectEntry, 'id' | 'addedAt'>,
+  ): Effect.Effect<ProjectEntry, ProjectStoreError>;
   remove(id: string): Effect.Effect<boolean, ProjectStoreError>;
 }

@@ -46,13 +46,12 @@ sharing a name with a Package is what makes a dependency internal.
 _Avoid_: workspace dependency, internal link
 
 **Dev dependency**:
-A Package dependency named only in `devDependencies`. Drawn dotted in the
-Repo view, and hidden with the Dev dependencies setting.
+A Package dependency named only in `devDependencies`. Drawn like any other.
 _Avoid_: dev edge, test dependency
 
 **Package cycle**:
 Two or more Packages that depend on each other in a loop. A finding wherever
-it appears, drawn red in the Repo view.
+it appears, drawn red.
 _Avoid_: circular dependency
 
 **Folder tree**:
@@ -62,23 +61,12 @@ everything else is drawn on it.
 _Avoid_: file list, outline, graph
 
 **Repo view**:
-The Folder tree of a whole Monorepo with each Package closed into one node of
-its own colour. Selecting a Package lights up the Packages it depends on and
-those that depend on it, drawn dotted where it is a Dev dependency only,
-and lists both by name; picking one from a list selects it.
+The Folder tree of a whole Monorepo, each Package closed into one row.
 _Avoid_: monorepo graph, package cards
 
 **Package view**:
-The Folder tree of one Package, every folder open to its files, entered by
-double-clicking a Package in the Repo view, or by choosing it from the
-Package menu.
+The Folder tree of one Package, shown alone from the Repo view.
 _Avoid_: drill-down
-
-**Package menu**:
-Top left beside the project's own menu in a Monorepo: the Package shown,
-or All packages for the Repo view, listing both to go straight to another.
-A Single Package has none.
-_Avoid_: package switcher, package picker
 
 **monoverse.json**:
 The file beside a Package's `package.json` that turns its rules on, the
@@ -96,68 +84,40 @@ Area, with no rules.
 _Avoid_: Source root, zone
 
 **Ignored file**:
-A file of a Package in none of its Areas: shown dimmed unless the
-settings leave the ignored files out, and never checked. Its imports are
-still drawn.
+A file of a Package in none of its Areas: drawn like any other, and never
+checked.
 _Avoid_: excluded file, git-ignored file (never shown at all)
 
 **Connection**:
-Some file inside one folder importing some file inside another, drawn
-between the two as the Folder tree is open. Selecting a folder shows only
-the Connections that cross its border: to its siblings and to folders beside
-its ancestors, never what happens inside it. A Connection to something inside
-a closed folder lights that folder up with a count.
+Some file inside one folder importing some file inside another, drawn as a
+line between the two as the Folder tree is open. Selecting a folder shows only
+the Connections that cross its border, never what happens inside it. A
+Connection to something inside a closed folder ends at that folder.
 _Avoid_: edge, dependency (that is a Package dependency), link
 
 **Exception**:
 One import a Package's monoverse.json lets through although it is beside or
-above the importing file, so it bends the rule that a folder imports only
-what is below it: through a door such as `logic/shared/` or a
+above the importing file: through a door such as `logic/shared/` or a
 `contract/`, through a door the monoverse.json names, or through one of its
-`exceptions`, each with the reason it gives. Drawn violet. Never
-counted up the tree: the folders it leaves show it as Reach instead.
+`exceptions`, each with the reason it gives. Drawn like any import allowed.
 _Avoid_: allowed import, waiver
 
 **Door**:
 A folder, or one source file, open to everything inside the folder that
 holds it: one a preset opens by name, such as `logic/shared/` or a
 `contract/`, or one the monoverse.json names with its reason, as
-@kestack/monoverse lists them. Marked with how many folders come in through it; dimmed when
-none does, so a door nothing needs is easy to drop.
+@kestack/monoverse lists them.
 _Avoid_: public folder
 
-**Reach**:
-The folders outside a folder that its files import, beside or above it,
-counted on that folder alone and never added up its parents. Grey when
-they come in through doors or its own module, violet when an exception
-lets one through. A folder with no Reach is a Leaf folder.
-_Avoid_: outgoing count
-
-**Shown connections**:
-The setting that chooses which Connections are drawn: Violations,
-Exceptions, and Allowed (every other import), and in the Repo view Dev
-dependencies. All of them are on at first.
-_Avoid_: connection filter
-
-**Leaf folder**:
-A folder of a Package that holds code and imports nothing outside itself.
-Under the rules' default, imports only go down, so every folder is one;
-the more there are, the easier the Package is to reason about. Imports
-from other Packages or from `node_modules` do not count. Shown as a green
-leaf in place of its folder icon, and counted in the leaf score above the
-tree; never a rule.
-_Avoid_: isolated module
-
-**Folder shown alone**:
-One folder of a tree, entered by double-clicking it or from its selection, with a trail above the
-tree from the Package or repo down to it. The folders and files outside it
-that it imports or that import it are drawn dimmed, unless the Outside
-folders setting hides them.
-_Avoid_: zoom, drill-down
+**Shown alone**:
+One folder or Package being all the Folder tree shows, its files no longer
+far to the right. The names above the tree say where it is, and each leads
+back out to itself.
+_Avoid_: zoom, drill-down, focus
 
 **Uses / Used by**:
-The two directions of a Connection from the selected folder: what it imports,
-and what imports it. Drawn in two colours.
+The two directions of a Connection from what is selected: what it imports, in
+blue, and what imports it, in orange.
 
 **Check**:
 What a Package's monoverse.json makes of its imports at a branch, worked
@@ -171,7 +131,7 @@ _Avoid_: lint run, analysis
 One import, from a file its monoverse.json checks, that its rules or a
 restriction forbid, or a contract that breaks them, with `monoverse
 lint`'s own sentence saying why and what to do, at its line and column:
-drawn red, and counted on the file, every folder above it, and the
+drawn red, and marked by a dot on the file, every folder above it, and the
 Package. An exception that lets nothing through, or a restriction that
 covers no file, is one on the monoverse.json itself, as is a door no import
 needs. Modules of one Package that import each other in a cycle are one too,
@@ -183,14 +143,18 @@ _Avoid_: error, lint failure
 What `monoverse lint` says of a Package without failing it: so far, that an
 area of its monoverse.json names more than three doors and exceptions, told
 for each such area. Listed with the
-selection that holds the monoverse.json, never counted up the tree.
+selection that holds the monoverse.json, never marked up the tree.
 _Avoid_: soft violation
 
-**Project picker**:
-Where a Project is chosen: the Projects already added, newest first, and
-"Open a folder…", which walks folders from the home folder down and adds the
-one chosen. It only picks; which branch is read is chosen in the view.
-_Avoid_: project switcher, open dialog
+**Project list**:
+The first page: the Projects already added, newest first, each opened by a
+tap or taken off the list, with Undo in its place.
+_Avoid_: project picker, project switcher
+
+**Folder picker**:
+Where a folder is found to add as a Project: it walks folders from the home
+folder down, searches the one shown, and goes to a path typed or pasted.
+_Avoid_: open dialog
 
 **Branch**:
 The branch whose files Monoverse shows. A branch some Worktree has checked
@@ -202,35 +166,52 @@ _Avoid_: ref, checkout
 **Compare to**:
 The branch changes are measured against: from where the Branch left it (their
 merge-base) to the Branch. It starts at `main`, else `master`, else
-`develop`. Uncommitted, the first choice, measures against the Branch's own
+`develop`, and on that branch itself at the last commit. The last commit, the
+first choice, measures against the Branch's own
 last commit, so only the work not yet committed shows; a Branch no Worktree
 has checked out has none.
 _Avoid_: Base ref, target branch
 
 **Changes**:
-The switch that marks each file by its Change status against Compare to, and
-each folder by what changed inside it. Opening a changed file shows its diff.
+The tree of only the files that differ from Compare to, each marked by its
+Change status and each folder by what changed inside it. A file opens as its
+diff.
 _Avoid_: Git mode, Lens
 
 **Change status**:
 One file's standing against Compare to: added (green), modified (yellow) or
 deleted (red). A deleted file is shown where it stood.
 
-**Unchanged files**:
-While Changes is on, how the files and folders the Branch left untouched are
-drawn, in the tree and in a Folder view alike: shown as they are, dimmed
-(the default) or hidden, leaving only what changed.
-_Avoid_: noise filter
+**Selection**:
+The one row of the tree picked out. It decides what is beside the tree: a
+file's contents, or the Connection picture of a folder or Package. Its Connections
+are drawn in the tree.
+_Avoid_: focus, active row
 
-**Deleted files**:
-While Changes is on, whether the files the Branch deleted are drawn where
-they stood and listed when a folder is looked into. One choice for both.
-_Avoid_: tombstones
+**Explore**:
+The tree with the rows the Selection connects to tinted, beside the
+Connection picture.
+_Avoid_: graph view, canvas
 
-**Folder view**:
-A folder, the root included, looked into: its files as a tree of their
-folders, drawn by the same settings as the tree, beside one file's diff,
-or with Changes off its text. Opened from the selection bar, View changes
-or Browse files; a Package in the Repo view is looked into for what changed
-in it only.
-_Avoid_: changes panel, file list
+**Connection picture**:
+The Selection in the middle, a box for each thing that uses it on one side
+and for each it uses on the other, the most connected first. Choosing a box
+moves the Selection there.
+_Avoid_: graph, diagram
+
+**Kabuki app**:
+A Package that holds an `actor-*/stories/index.ts`. Its Package view leads to
+its Pictures.
+_Avoid_: Kabuki package
+
+**Pictures**:
+What each Story of a Kabuki app shows, on a phone and on a desktop, as
+`devtools kabuki --shots` saves them in the Package's `.shots` folder. Taking
+them again replaces each in place. A Branch no Worktree has checked out has
+none.
+_Avoid_: shots (in the UI), screenshots, gallery
+
+**Run**:
+What playing one Story said as its Picture was taken: every step, whether it
+worked, and why the Story failed, if it did.
+_Avoid_: log, output

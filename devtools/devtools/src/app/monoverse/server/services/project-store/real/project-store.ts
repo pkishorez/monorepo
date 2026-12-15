@@ -99,7 +99,7 @@ export const makeSqliteProjectStore = (options: {
         provideSqlite(listAll()).pipe(
           Effect.mapError((cause) => storeError('list', cause)),
         ),
-      add: (path) =>
+      add: (path, was) =>
         provideSqlite(
           Effect.gen(function* () {
             const known = (yield* listAll()).find(
@@ -107,11 +107,11 @@ export const makeSqliteProjectStore = (options: {
             );
             if (known !== undefined) return known;
             const item = yield* projectTable.entities.entries.insert({
-              id: randomUUID(),
+              id: was?.id ?? randomUUID(),
               tool,
               path,
               label: null,
-              addedAt: Date.now(),
+              addedAt: was?.addedAt ?? Date.now(),
             });
             return entryOf(item.value);
           }),

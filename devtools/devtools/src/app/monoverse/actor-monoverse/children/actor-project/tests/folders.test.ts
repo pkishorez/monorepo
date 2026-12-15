@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { foldersHolding, isIgnored } from '../logic/shared/index.js';
+import { foldersAbove, foldersHolding } from '../logic/shared/index.js';
 
 describe('folders', () => {
   test('the folders holding some paths, so opening them shows those', () => {
@@ -14,12 +14,10 @@ describe('folders', () => {
     ]);
   });
 
-  test('a path outside every Area is ignored; the folders holding one are not', () => {
-    const areas = ['pkg/src/app'];
-    expect(isIgnored('pkg/src/app/x.ts', areas)).toBe(false);
-    expect(isIgnored('pkg/src', areas)).toBe(false);
-    expect(isIgnored('pkg/src/other.ts', areas)).toBe(true);
-    expect(isIgnored('pkg/README.md', areas)).toBe(true);
-    expect(isIgnored('pkg/README.md', null)).toBe(false);
+  test('the folders above a path stop at the base', () => {
+    expect(foldersAbove('pkg', 'pkg/src/a/x.ts')).toEqual([
+      'pkg/src/a',
+      'pkg/src',
+    ]);
   });
 });

@@ -7,7 +7,6 @@ export {
   ChangeStatusSchema,
   FileDiffSchema,
   uncommittedBase,
-  WorktreeSchema,
 } from './changes.js';
 export {
   FileContentSchema,
@@ -25,6 +24,5 @@ export type {
   DiffHunk,
   DiffLine,
   FileDiff,
-  Worktree,
 } from './changes.js';
 export type { FileContent } from './files.js';

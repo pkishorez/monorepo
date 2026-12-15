@@ -1,48 +1,37 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 
-import type { Model, MonoverseShape, Place, State } from './shared/index.js';
+import { answerOf } from '../../replica/index.js';
+import { projectOf, type MonoverseShape } from './shared/index.js';
 
-export const projectOf = (state: State): string | null =>
-  'project' in state ? state.project : null;
+type Data = InstanceOf<typeof MonoverseShape>;
 
-export const placeOf = (model: Model, state: State): Place => ({
-  project: projectOf(state),
-  package: model.package,
-  branch: model.branch,
-  base: model.base,
-  changes: model.changes,
+export const listProps = ({ data }: Pick<Data, 'data'>) => {
+  const { value, problem } = answerOf(data.projects);
+  return {
+    projects: value?.projects ?? null,
+    problem: problem?.message ?? null,
+  };
+};
+
+export const isShowing = (held: Data) => projectOf(held) !== null;
+
+export const projectKey = ({ model }: Data) => model.place.project ?? '';
+
+export const projectInput = (held: Data) => ({
+  root: projectOf(held)?.path ?? '',
+  file: held.model.place.file,
+  shots: held.model.place.shots,
 });
 
-export const samePlace = (a: Place, b: Place) =>
-  a.project === b.project &&
-  a.package === b.package &&
-  a.branch === b.branch &&
-  a.base === b.base &&
-  a.changes === b.changes;
-
-export const isPicking = ({
-  model,
-  state,
-}: InstanceOf<typeof MonoverseShape>) =>
-  state._tag === 'Picking' || model.switching;
-
-export const pickerKey = ({ state }: InstanceOf<typeof MonoverseShape>) =>
-  state._tag === 'Picking' ? 'page' : 'dialog';
-
-export const projectProps = ({
-  model,
-  props,
-  state,
-}: InstanceOf<typeof MonoverseShape, 'Showing'>) => ({
-  name: model.projects?.find((one) => one.id === state.project)?.name ?? null,
-  package: model.package,
-  branch: model.branch,
-  base: model.base,
-  changes: model.changes,
-  deleted: model.deleted,
-  unchanged: model.unchanged,
-  ignored: model.ignored,
-  shown: model.shown,
-  outside: model.outside,
-  reloads: props?.reloads ?? 0,
-});
+export const projectProps = (held: Data) => {
+  const { package: pkg, branch, base, mode, file, shots } = held.model.place;
+  return {
+    name: projectOf(held)?.name ?? null,
+    package: pkg,
+    branch,
+    base,
+    mode,
+    file,
+    shots,
+  };
+};

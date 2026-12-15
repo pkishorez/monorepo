@@ -57,7 +57,7 @@ The Monorepos and Single Packages a developer has added to Monoverse, kept by
 the DevTools server and shared by every browser on the machine. Each entry
 names one folder, called by its `package.json` name; the branch being read is
 not part of the entry.
-_Avoid_: Saved projects, recent projects, project list.
+_Avoid_: Saved projects, recent projects.
 
 **Monoverse**:
 The DevTools Tool and domain for understanding one Monorepo or Single Package

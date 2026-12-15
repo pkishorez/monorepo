@@ -49,8 +49,7 @@ WebSocket. No Tool imports another.
 - **Monoverse** keeps a list of Projects, folders the user added. For one at a
   branch it reads the workspace, its packages and their imports from disk or
   from git, and checks them with [@kestack/monoverse](../../monoverse/README.md),
-  the same checks `monoverse lint` runs. Projects saved by the Laymos Tool,
-  which Monoverse replaced, are still read. Its words are in
+  the same checks `monoverse lint` runs. Its words are in
   [monoverse.md](./monoverse.md).
 - **Kabuki** is a thin page over
   [@kestack/devtools-kabuki](../../kabuki/README.md): its server keeps

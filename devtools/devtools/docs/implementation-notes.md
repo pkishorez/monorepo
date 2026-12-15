@@ -108,18 +108,10 @@ the store: every entry is written as `monoverse` and only those are listed.
 Rows from the retired Laymos Tool stay in the table unread, so `'laymos'` must
 stay in the `tool` literals.
 
-### The pinned "All packages" row is a `CommandGroup`
-
-When a search filters a package list, cmdk re-sorts the DOM and moves any item
-outside a group to the end. The sticky "All packages" row in
-`package-menu.tsx` is its own `CommandGroup` for that reason; a plain wrapper
-would fall below the matches.
-
 ### Virtual rows re-read heights only when `keyOf` changes
 
 `useVirtualRows` hands `sizeOf` to TanStack Virtual as `estimateSize` and
 `keyOf` as `getItemKey`. TanStack recomputes row positions only when
 `getItemKey` changes, not `estimateSize`, so a caller hands in a new `keyOf`
-whenever its rows or their heights change, and puts the height in the key, as
-`file-list.tsx` does. A `keyOf` memoized without the height leaves stale row
+whenever its rows or their heights change and puts the height in the key. A `keyOf` memoized without the height leaves stale row
 heights on screen.

@@ -1,9 +1,70 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  placesAmongSiblings,
-  rowsToDraw,
-} from '../view/shared/virtual-rows.js';
+import type { Neighbour } from '../logic/shared/index.js';
+import { drawnOf, nodeHeight } from '../view/explore/layout.js';
+import { placesAmongSiblings, rowsToDraw } from '../view/tree/virtual-rows.js';
+
+const neighbours = (count: number, of: string): ReadonlyArray<Neighbour> =>
+  Array.from({ length: count }, (_, index) => ({
+    path: `${of}/${index}.ts`,
+    name: `${index}.ts`,
+    kind: 'file',
+    count: 1,
+    broken: false,
+  }));
+
+const phone = { width: 390, height: 600 };
+const desktop = { width: 1000, height: 700 };
+
+describe.each([
+  ['a phone', phone],
+  ['a desktop', desktop],
+])('the picture on %s', (_, room) => {
+  const picture = {
+    uses: neighbours(3, 'uses'),
+    usedBy: neighbours(30, 'usedBy'),
+  };
+  const boxes = (widened: 'uses' | 'usedBy' | null) => {
+    const drawn = drawnOf(picture, widened, room);
+    return { drawn, all: [drawn.centre, ...drawn.nodes, ...drawn.mores] };
+  };
+
+  it('keeps every box inside it, and none over another', () => {
+    for (const widened of [null, 'usedBy'] as const) {
+      const { drawn, all } = boxes(widened);
+      for (const { x, y } of all) {
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x + drawn.nodeWidth).toBeLessThanOrEqual(drawn.width);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y + nodeHeight).toBeLessThanOrEqual(drawn.height);
+      }
+      for (const one of all)
+        for (const other of all)
+          if (one !== other)
+            expect(
+              Math.abs(one.x - other.x) >= drawn.nodeWidth ||
+                Math.abs(one.y - other.y) >= nodeHeight,
+            ).toBe(true);
+    }
+  });
+
+  it('counts the ones left out in one box, and draws them all once widened', () => {
+    const few = boxes(null).drawn;
+    const shown = few.nodes.filter(({ towards }) => towards === 'usedBy');
+    expect(few.mores).toMatchObject([
+      { towards: 'usedBy', more: 30 - shown.length },
+    ]);
+    const { nodes, mores } = boxes('usedBy').drawn;
+    expect(nodes).toHaveLength(33);
+    expect(mores).toEqual([]);
+  });
+
+  it('fits with nothing on either side', () => {
+    const drawn = drawnOf({ uses: [], usedBy: [] }, null, room);
+    expect(drawn.height).toBe(room.height);
+    expect(drawn.nodes).toEqual([]);
+  });
+});
 
 const range = (startIndex: number, endIndex: number, count = 100) => ({
   startIndex,

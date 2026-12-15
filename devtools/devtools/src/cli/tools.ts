@@ -8,10 +8,10 @@ import {
 import type { ToolPlace } from './serve/index.js';
 
 export const tools = {
-  server: ({ db, origins }: ToolPlace) =>
+  server: ({ db, url, origins }: ToolPlace) =>
     Layer.mergeAll(
       lotelServer({ db }),
-      monoverseServer({ db }),
+      monoverseServer({ db, devtools: url }),
       kabukiServer({ origins }),
     ),
   endpoints: {

@@ -2,11 +2,11 @@
 import { exec } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { Config, Effect, Option, References } from 'effect';
+import { Config, Effect, Option, References, Stream } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { defaultDbPath, makeDevtoolsServer } from './serve/index.js';
-import { SIZES, tabsOf, takeShots } from './shots/index.js';
+import { Shots, shotsLayer, sizes } from '../app/monoverse/server/index.js';
 import { tools } from './tools.js';
 
 const HOST = '127.0.0.1';
@@ -56,7 +56,7 @@ const story = Flag.String('story').pipe(
   Flag.optional,
 );
 
-const size = Flag.Literals('size', SIZES).pipe(
+const size = Flag.Literals('size', sizes).pipe(
   Flag.withDescription('Only this size; both when absent'),
   Flag.optional,
 );
@@ -92,30 +92,38 @@ const kabuki = Command.make(
   Effect.fn(
     function* ({ app, shots, story, size, scale, atOnce, port }) {
       const started = Date.now();
-      const tabs = yield* tabsOf({
-        devtools: `http://${HOST}:${port}`,
-        app,
-        scale: Option.getOrUndefined(scale),
-      });
-      const { pictures, missed } = yield* takeShots({
-        tabs,
-        atOnce,
-        folder: path.resolve(shots),
-        sizes: Option.match(size, {
-          onNone: () => SIZES,
-          onSome: (one) => [one],
-        }),
-        story: Option.getOrUndefined(story),
-      });
-      const seconds = ((Date.now() - started) / 1000).toFixed(1);
-      console.log(
-        `${pictures} pictures in ${path.resolve(shots)}, ${seconds}s`,
+      const folder = path.resolve(shots);
+      let pictures = 0;
+      let missed = 0;
+      yield* Effect.flatMap(Shots, ({ take }) =>
+        take({
+          url: app,
+          folder,
+          atOnce,
+          sizes: Option.match(size, {
+            onNone: () => sizes,
+            onSome: (one) => [one],
+          }),
+          story: Option.getOrUndefined(story),
+          scale: Option.getOrUndefined(scale),
+        }).pipe(
+          Stream.runForEach((happened) =>
+            Effect.sync(() => {
+              if (happened._tag === 'Taken') pictures++;
+              if (happened._tag !== 'Missed') return;
+              missed++;
+              const { size, story, run } = happened;
+              console.error(`✗ ${size} ${story}\n  ${run.failure ?? ''}`);
+            }),
+          ),
+        ),
+      ).pipe(
+        Effect.provide(shotsLayer({ devtools: `http://${HOST}:${port}` })),
       );
-      for (const { size, story, why } of missed)
-        console.error(`✗ ${size} ${story}\n  ${why}`);
-      if (missed.length > 0) process.exitCode = 1;
+      const seconds = ((Date.now() - started) / 1000).toFixed(1);
+      console.log(`${pictures} pictures in ${folder}, ${seconds}s`);
+      if (missed > 0) process.exitCode = 1;
     },
-    Effect.scoped,
     Effect.catchTag('ShotsRefused', ({ message }) =>
       Effect.sync(() => {
         console.error(message);

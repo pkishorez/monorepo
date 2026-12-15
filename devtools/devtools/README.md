@@ -108,73 +108,40 @@ How it works:
 ### Explore a repository's folder tree
 
 Open `/monoverse`, pick a Project or open a folder under home, and Monoverse
-shows it as its folder tree. Its place is the address:
-`?project=<entry id>&package=<folder>&branch=<name>&base=<name>&changes=1`.
+shows it as its folder tree, full screen. Its place is the address:
+`?project=<entry id>&package=<folder>&branch=<name>&base=<name>&view=changes|explore&file=<path>`.
 
-```text
-repo view     the real folders; each Package a row of two lines, its
-              folder's name over its own name and version. Select a
-              Package: arcs show what it uses and what uses it, the rest
-              dims; a Package cycle is red. A Package with a
-              monoverse.json shows its Violation count, or a quiet shield
-              when it has none. Double-click it to go in.
-package view  the Package's git-known files; those in no area of its
-              monoverse.json dimmed, or left out.
-              Select a folder: its links to its siblings and to folders
-              beside its ancestors. With a monoverse.json, an import its
-              rules forbid is a Violation, in red, counted on each file
-              and folder that holds one; the selection's count opens what
-              `monoverse lint` says of each, at its line and column. An
-              import a door or an exception lets through is an
-              Exception, drawn violet, never counted up the tree. Marks
-              sit in fixed columns: problems, then structure, then the
-              row's actions, on hover or, on a touch screen, once the
-              row is selected. A folder that imports nothing outside
-              itself is a leaf: a green leaf in place of its folder
-              icon, with a leaf score above the tree. One that does shows
-              ⤴ and how many outside folders it reaches, violet when an
-              exception lets one through. A door shows how many folders
-              come in through it, dimmed when none does. The settings
-              choose which Connections are drawn: Violations,
-              Exceptions, Allowed, all on at first.
-              Double-click a folder, or press Show alone on its selection, to show it alone, with the folders
-              outside it that it connects to dimmed, or hidden by the
-              Outside folders setting; a trail above the tree goes back up.
-top left      two menus on one line: the project, to open another, and in
-              a Monorepo the Package shown or All packages, to go straight
-              to another Package or back to the repo view.
-top of tree   one toggle, held there as the tree scrolls: every folder
-              opened, or closed down to the top level; beside it, the tree
-              reset to its default view (in a Monorepo, open down to its
-              Packages), in the right panel on a wide screen. Beside a folder holding folders, one button
-              opens or closes everything inside it; so does a right click
-              on any folder. The tree scrolls like a page, centred, and
-              sideways only when it is wider than the screen.
-row, hover    one button at the end of every row, at any depth: with
-              Changes on it opens what changed in it (a file's diff, a
-              folder's or Package's changed files); with Changes off, the
-              file or a folder's files, and a Package's changes. No need
-              to select it first.
-bottom bar    the selection, or the whole tree, and what to do with it:
-              Open file, View changes or Browse files; a Package in the
-              repo view has View changes beside Open package, which turns
-              Changes on if it is off.
-top right     Branch: whose files you see, read from its worktree, or from
-              git when none has it checked out. Compare to: what changes
-              are measured against, another branch or Uncommitted for only
-              the work not committed yet. Changes: added green, modified
-              yellow, deleted red, rolled up to folders. The sliders beside it:
-              whether a Package's ignored files are drawn, and while
-              Changes is on, whether the unchanged are shown, dimmed or
-              hidden and whether the deleted are drawn. On a phone all of
-              it is one settings sheet.
-wide screen   from 1200px, no bar: the tree in the middle, a panel either
-              side of it. Left: the project, the selection and what to do
-              with it, and every Package under All packages, one click
-              back to the repo view. Right: Branch, Compare to, Changes,
-              what the tree draws, and Reset to default view. Nothing in them moves as the tree loads or
-              changes.
-```
+The tree is always on the left. What is selected decides what is beside it: a
+file shows its contents, a folder or a Package shows its picture. On a phone
+the two are the two sides of one screen: swipe left for what is selected,
+right for the tree.
+
+| To                            | With a finger               | With a mouse or keys          |
+| ----------------------------- | --------------------------- | ----------------------------- |
+| Select a row, opening it      | Tap it                      | Click it                      |
+| Fold or open one folder       | Tap its chevron             | Click its chevron, or ← and → |
+| Fold or open everything in it | Hold it, slide, let go      | Right click it                |
+| See what else a row can do    | Hold it                     | ⋯ on the row                  |
+| Show only one folder          | Tap the arrow at its right  | Click that arrow, or Enter    |
+| Come back out                 | ‹, or a name above the tree | ‹, or a name above the tree   |
+
+- **Files.** In a Monorepo each Package is one row. Lines beside the tree join
+  the selected row to what it uses, in blue, and what uses it, in orange. An
+  import the rules forbid and a Package cycle are red, and a red dot marks
+  every folder that holds one; ⋯ lists them all.
+- **Changes.** Only what changed, added green, modified yellow, deleted red,
+  compared with the last commit or the branch chosen under it. A file opens
+  as its diff, with the next and previous change under it.
+- **Explore.** The same lines, the rows they reach tinted, and beside them the
+  picture: what is selected in the middle, what uses it on one side and what
+  it uses on the other. Choosing a neighbour moves to it.
+- **Branch.** The name under the title opens the list of branches and
+  worktrees to look at.
+- **Pictures.** A Package with an `actor-*/stories/index.ts` is a Kabuki app,
+  and shows the pictures `devtools kabuki --shots` saved in its `.shots`
+  folder. "Take them all again" takes them without leaving the page, each one
+  changing in place as it comes; a Story's name opens what playing it said,
+  and plays it alone. It asks once where the app runs.
 
 How it works:
 
@@ -182,7 +149,8 @@ How it works:
   Package's import graph over every source file, tests included, each
   import resolved as its check resolves it, tsconfig `paths` and
   package.json `imports` too. The browser builds the tree and rolls up
-  connections, so a selection never waits on the server.
+  connections, so a selection never waits on the server. What was read once
+  shows at once and is read again behind it, kept in memory only.
 - A Package with a `monoverse.json` beside its `package.json` is checked
   on the server by [@kestack/monoverse](../monoverse/README.md), the engine
   `monoverse lint` runs, in a worker thread so the server keeps answering,
@@ -192,23 +160,13 @@ How it works:
   restriction is counted on the `monoverse.json`. Modules that import each
   other in a cycle are a Violation where the cycle closes. A Warning is
   listed with the selection and counts nowhere. Without a `monoverse.json`,
-  or with one that cannot be read, nothing is checked and no file is dimmed.
+  or with one that cannot be read, nothing is checked.
 - Every branch is checked the same way, on disk: from the worktree that
   has it, or from a copy of its whole commit, symbolic links included,
   written once under the OS temp folder
   (`kestack-devtools/monoverse/<commit>`), with the checkout's
   `node_modules` linked in, and kept for later opens while whole; only
   the last few stay.
-- View changes opens a folder, the root included, as a tree of its files
-  beside one file's diff, drawn by the tree's settings, behind the same
-  sliders; Browse files does the same with Changes off. One button folds
-  every folder to the top level or opens them all, and one beside a folder
-  opens or folds everything inside it. ← and →, the bar
-  under the file, or a swipe on it step from changed file to changed file;
-  on a phone the list and the file are a screen each, a swipe apart, and a
-  back arrow top left leaves the file, then the folder. Three buttons in a
-  diff's header expand it, wrap it and lay it side by side; the browser
-  keeps them.
 
 ### Take a picture of every Story
 
@@ -239,6 +197,8 @@ How it works:
   of its own. A tab plays a Story over the same call the Inspector and
   `kabuki_play` use, then is pictured once it has painted. More tabs
   were hardly faster.
+- `.shots/report.json` beside the pictures says what playing each Story
+  said, for Monoverse to show.
 - A Story that fails has no picture: it is listed with its reason, and the
   command exits with 1. One not done in 10 seconds fails too, and the rest
   go on in a new tab.

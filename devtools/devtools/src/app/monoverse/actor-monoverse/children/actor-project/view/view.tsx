@@ -1,194 +1,75 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@kestack/web-platform/ui/components/dialog';
 
-import { Opening } from '../../../view/shared/index.js';
+import { answerOf } from '../../../../replica/index.js';
 import {
-  baseOf,
   branchOf,
-  changesOf,
-  changeTallies,
-  isRereading,
-  nameOf,
-  shownChangesOf,
-  statusOf,
-  type Change,
+  comparedOf,
+  findingsIn,
+  graphOf,
+  sideOf,
   type ProjectShape,
 } from '../logic/shared/index.js';
-import { Breadcrumb } from './breadcrumb.js';
-import { CannotOpen } from './cannot-open.js';
-import { GitControls, type GitControlsProps } from './git-controls.js';
-import { ViewPanel, WherePanel, type WherePanelProps } from './panels.js';
-import { PanelSlotsContext, Rereading, useWide } from './shared/index.js';
+import { BranchPicker } from './branches.js';
+import { Explore } from './explore/explore.js';
+import { useWide } from '../../../view/shared/index.js';
+import { Problems } from './over/problems.js';
+import { Sides } from './sides.js';
+import { TreePage } from './tree/tree-page.js';
 
-const changesByPackage = (
-  packages: ReadonlyArray<{ readonly path: string }>,
-  changes: ReadonlyArray<Change>,
-) => {
-  const tallies = changeTallies(changes);
-  const byPackage = new Map<
-    string,
-    { count: number; status: ReturnType<typeof statusOf> }
-  >();
-  for (const { path } of packages) {
-    const tally = tallies.get(path);
-    if (tally === undefined) continue;
-    byPackage.set(path, {
-      count: tally.added + tally.modified + tally.deleted,
-      status: statusOf(tally),
-    });
-  }
-  return byPackage;
-};
-
-type BodyProps = ViewPropsOf<typeof ProjectShape> & {
-  readonly tree: ReactNode;
-  readonly package: ReactNode;
-  readonly viewer: ReactNode;
-};
-
-export function Body(self: BodyProps) {
-  const {
-    root,
-    model,
-    props,
-    state,
-    send,
-    tree,
-    package: shownPackage,
-    viewer,
-  } = self;
+export function Body(
+  self: ViewPropsOf<typeof ProjectShape> & {
+    readonly file: ReactNode;
+    readonly shots: ReactNode;
+  },
+) {
+  const { root, model, props, data, send, file, shots } = self;
   const wide = useWide();
-  const [selection, setSelection] = useState<HTMLDivElement | null>(null);
-  const [folders, setFolders] = useState<HTMLDivElement | null>(null);
-
-  const project = props.name ?? nameOf(model.root);
-  const rereading =
-    state._tag === 'Monorepo' && props.package === null && isRereading(self);
-  const changes = changesOf(self);
-  const shown = shownChangesOf(self);
-  const packageChanges =
-    state._tag !== 'Monorepo' || shown === null
-      ? null
-      : changesByPackage(state.workspace.packages, shown);
-
-  const packages: WherePanelProps['packages'] =
-    state._tag === 'Monorepo'
-      ? {
-          all: state.workspace.packages,
-          current: props.package,
-          changes:
-            packageChanges === null
-              ? null
-              : { of: packageChanges, unchanged: props.unchanged },
-          onChoose: (path) =>
-            send(
-              path === null
-                ? { _tag: 'Left' }
-                : { _tag: 'Entered', package: path },
-            ),
-        }
-      : null;
-  const git: GitControlsProps = {
-    branches: model.branches,
-    problem: model.gitProblem,
-    branch: branchOf(self),
-    base: baseOf(self),
-    changes: props.changes,
-    reading: props.changes && changes === null,
-    changesProblem: model.changesProblem,
-    onBranch: (branch) => send({ _tag: 'BranchChosen', branch }),
-    onBase: (base) => send({ _tag: 'BaseChosen', base }),
-    onChanges: () => send({ _tag: 'ChangesToggled' }),
-    deleted: props.deleted,
-    onDeleted: () => send({ _tag: 'DeletedToggled' }),
-    unchanged: props.unchanged,
-    onUnchanged: (unchanged) => send({ _tag: 'UnchangedChosen', unchanged }),
-    ignored: props.ignored,
-    onIgnored: () => send({ _tag: 'IgnoredToggled' }),
-    connections: {
-      packages: state._tag === 'Monorepo' && props.package === null,
-      shown: props.shown,
-      outside: props.outside,
-      onShown: (kind) => send({ _tag: 'ShownToggled', kind }),
-      onOutside: () => send({ _tag: 'OutsideToggled' }),
-    },
-  };
-
+  const branches = answerOf(data.branches).value;
+  const compared = comparedOf(self).value;
+  const graph = model.over === 'Problems' ? graphOf(self) : null;
+  const pick = (of: 'branch' | 'base' | null) =>
+    send({ _tag: 'PickingChosen', of });
   return (
-    <div {...root} className="flex h-full min-h-0 flex-col">
-      {wide ? null : (
-        <header className="flex min-h-11 shrink-0 items-center gap-3 border-b border-border/60 py-1 pr-2 pl-2 max-sm:pl-1.5">
-          <Breadcrumb
-            project={project}
-            path={model.root}
-            packages={packages}
-            onSwitch={() => send({ _tag: 'SwitchAsked' })}
-          />
-          <div className="ml-auto shrink-0">
-            <GitControls {...git} />
-          </div>
-        </header>
+    <div {...root} className="h-full min-h-0">
+      <Sides
+        side={sideOf(self)}
+        tree={<TreePage self={self} />}
+        contents={
+          shots ??
+          file ?? (
+            <Explore
+              self={self}
+              onBack={
+                wide ? null : () => send({ _tag: 'SideChosen', side: 'tree' })
+              }
+            />
+          )
+        }
+        onSide={(side) => send({ _tag: 'SideChosen', side })}
+        onRowSwiped={(path) => send({ _tag: 'Selected', path })}
+      />
+      {graph === null ? null : (
+        <Problems
+          {...findingsIn(graph, '')}
+          onPick={(path) => send({ _tag: 'Picked', path })}
+          onClose={() => send({ _tag: 'OverChosen', over: null })}
+        />
       )}
-      <div className="flex min-h-0 flex-1">
-        <main className="relative min-h-0 min-w-0 flex-1">
-          {wide ? (
-            <>
-              <WherePanel
-                project={project}
-                path={model.root}
-                onSwitch={() => send({ _tag: 'SwitchAsked' })}
-                packages={packages}
-                selectionSlot={setSelection}
-              />
-              <ViewPanel {...git} foldersSlot={setFolders} />
-            </>
-          ) : null}
-          <PanelSlotsContext.Provider
-            value={{ docked: wide, selection, folders }}
-          >
-            {state._tag === 'Opening' ? (
-              <Opening name={project} root={model.root} />
-            ) : state._tag === 'Failure' ? (
-              <CannotOpen
-                root={model.root}
-                problem={state.problem}
-                missing={state.missing}
-                onRetry={() => send({ _tag: 'Retried' })}
-                onPickAnother={() => send({ _tag: 'SwitchAsked' })}
-              />
-            ) : state._tag === 'Monorepo' ? (
-              <div className="h-full min-h-0">{shownPackage ?? tree}</div>
-            ) : (
-              shownPackage
-            )}
-          </PanelSlotsContext.Provider>
-          {rereading ? <Rereading>Reading…</Rereading> : null}
-        </main>
-      </div>
-      <Dialog
-        open={viewer !== null}
-        onOpenChange={(open) => {
-          if (!open) send({ _tag: 'ViewClosed' });
-        }}
-      >
-        <DialogContent className="h-[calc(100dvh-2.5rem)] max-h-none w-[calc(100vw-2.5rem)] max-w-[120rem] gap-0 overflow-hidden p-0 max-sm:h-dvh max-sm:w-full max-sm:rounded-none max-sm:border-0">
-          <DialogTitle className="sr-only">
-            {model.open?._tag === 'Folder' ? 'Folder' : 'File'}
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            {model.open?._tag === 'Folder'
-              ? 'The files in the folder, or what changed in it, and one of them.'
-              : 'The file, or what changed in it.'}
-          </DialogDescription>
-          {viewer}
-        </DialogContent>
-      </Dialog>
+      {model.picking === null || branches === null ? null : (
+        <BranchPicker
+          picking={model.picking}
+          branches={branches}
+          branch={branchOf(self)}
+          base={props.base ?? compared?.base ?? null}
+          blocked={compared?.blocked ?? null}
+          onOf={pick}
+          onSearch={(query) => send({ _tag: 'BranchSearched', query })}
+          onBranch={(branch) => send({ _tag: 'BranchChosen', branch })}
+          onBase={(base) => send({ _tag: 'BaseChosen', base })}
+          onClose={() => pick(null)}
+        />
+      )}
     </div>
   );
 }

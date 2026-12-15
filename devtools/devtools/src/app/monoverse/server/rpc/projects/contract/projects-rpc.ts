@@ -24,7 +24,12 @@ export const ProjectsRpc = RpcGroup.make(
     error: ProjectRegistryError,
   }),
   Rpc.make('AddProject', {
-    payload: { path: Schema.String },
+    payload: {
+      path: Schema.String,
+      was: Schema.optional(
+        Schema.Struct({ id: Schema.String, addedAt: Schema.Number }),
+      ),
+    },
     success: ProjectEntrySchema,
     error: ProjectRegistryError,
   }),

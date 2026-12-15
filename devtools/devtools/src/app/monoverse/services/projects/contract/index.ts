@@ -1,5 +1,5 @@
 import { Context, Data } from 'effect';
-import type { Effect } from 'effect';
+import type { Effect, Stream } from 'effect';
 
 import type {
   Branches,
@@ -15,6 +15,10 @@ import type {
   FolderListing,
   ProjectEntry,
 } from '../../../server/rpc/projects/contract/index.js';
+import type {
+  Looked,
+  ShotEvent,
+} from '../../../server/rpc/shots/contract/index.js';
 
 export class ProjectsProblem extends Data.TaggedError('ProjectsProblem')<{
   readonly message: string;
@@ -42,6 +46,7 @@ export interface ProjectsService {
   >;
   readonly addProject: (folder: {
     readonly path: string;
+    readonly was?: Pick<ProjectEntry, 'id' | 'addedAt'> | undefined;
   }) => Effect.Effect<ProjectEntry, ProjectsProblem>;
   readonly removeProject: (project: {
     readonly id: string;
@@ -67,4 +72,14 @@ export interface ProjectsService {
   readonly fileDiff: (
     at: At & { readonly base: string; readonly path: string },
   ) => Effect.Effect<FileDiff, ProjectsProblem>;
+  readonly lookAtShots: (
+    at: At & { readonly path: string },
+  ) => Effect.Effect<Looked, ProjectsProblem>;
+  readonly takeShots: (
+    at: At & {
+      readonly path: string;
+      readonly url: string;
+      readonly story: string | null;
+    },
+  ) => Stream.Stream<ShotEvent, ProjectsProblem>;
 }
