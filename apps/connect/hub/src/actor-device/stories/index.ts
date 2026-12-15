@@ -63,7 +63,9 @@ const signedIn =
       verified = true,
       busy = null,
       failed = null,
+      account = 'Listed',
     }: {
+      readonly account?: 'Loading' | 'Listed';
       readonly verified?: boolean;
       readonly busy?: string | null;
       readonly failed?: Failure | null;
@@ -76,23 +78,14 @@ const signedIn =
     device.state.verified === verified &&
     device.state.busy === busy &&
     device.state.failed?.action === failed?.action &&
-    device.state.failed?.reason === failed?.reason;
+    device.state.failed?.reason === failed?.reason &&
+    accountIs(account)(device.children.account);
 
 const online =
   (value: boolean, expect: (device: Seen) => boolean) => (device: Seen) =>
     expect(device) && device.data?.online?.value === value;
 
 const checking = (device: Seen) => device._tag === 'Checking';
-
-const onAccount =
-  (
-    tag: 'Loading' | 'Listed' | 'Unreachable',
-    expect: (device: Seen) => boolean,
-  ) =>
-  (device: Seen) =>
-    expect(device) &&
-    device._tag === 'SignedIn' &&
-    accountIs(tag)(device.children.account);
 
 const Stored = Schema.Struct({ stored: Schema.Array(Schema.String) });
 
@@ -367,7 +360,7 @@ export const stories = [
       }),
       story('another tab signs Ada in', {
         steps: [inAnotherTab(ada)],
-        expect: onAccount('Listed', signedIn(ada)),
+        expect: signedIn(ada),
         next: signedInFromAnotherTab,
       }),
       story('the sign-in service goes down', {
@@ -433,7 +426,7 @@ export const stories = [
             "1.3.0 not taken: it can't read the data todos keeps here (todo: field done removed); run ke-connect update todos --force to take it and set that data aside",
         }),
       ],
-      expect: onAccount('Listed', signedIn(ada)),
+      expect: signedIn(ada),
       next: [story.child('account', furnishedStories)],
     },
   ),
@@ -467,7 +460,7 @@ export const stories = [
         ...addApps(ada),
         connectComputer(ada, 'Ada-MacBook'),
       ],
-      expect: onAccount('Listed', signedIn(ada)),
+      expect: signedIn(ada),
       next: [story.child('account', checkingVersionStories)],
     },
   ),
@@ -480,7 +473,7 @@ export const stories = [
         connectComputer(ada, 'Ada-MacBook'),
         Story.control('pages', 'SetCloudPages', { host: 'slow' }),
       ],
-      expect: onAccount('Listed', signedIn(ada)),
+      expect: signedIn(ada),
       next: [story.child('account', slowPageStories)],
     },
   ),
@@ -492,12 +485,12 @@ export const stories = [
       ...addApps(ada),
       connectComputer(ada, 'Ada-MacBook'),
     ],
-    expect: onAccount('Listed', signedIn(ada)),
+    expect: signedIn(ada),
     next: [story.child('account', phoneStories)],
   }),
   story('Opens Connect already signed in while Cloud is slow', {
     steps: [inAnotherTab(ada), cloud('slow')],
-    expect: onAccount('Loading', signedIn(ada)),
+    expect: signedIn(ada, [], { account: 'Loading' }),
     next: [story.child('account', accountStories)],
   }),
   story('Opens Connect while the sign-in service is slow', {
@@ -530,7 +523,7 @@ export const stories = [
       }),
       story('another tab signs Grace in', {
         steps: [inAnotherTab(grace)],
-        expect: keeping([ada], signedIn(grace, [ada])),
+        expect: keeping([ada, grace], signedIn(grace, [ada])),
         next: [
           story('signs out of every account', {
             steps: [story.send({ _tag: 'SignOutAllChosen' })],
@@ -554,7 +547,10 @@ export const stories = [
     'Opens Connect already signed in while the sign-in service is slow, with data Grace left here',
     {
       steps: [inAnotherTab(ada), leaveData(grace), authWorker('slow')],
-      expect: keeping([ada, grace], signedIn(ada, [], { verified: false })),
+      expect: keeping(
+        [ada, grace],
+        signedIn(ada, [], { verified: false, account: 'Loading' }),
+      ),
       next: [
         story('the sign-in service answers', {
           steps: [authWorker('answering')],

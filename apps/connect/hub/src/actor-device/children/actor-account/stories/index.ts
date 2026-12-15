@@ -275,7 +275,7 @@ export const stories = [
                   badge('plugin:todos', null),
                 ),
               }),
-              story('opens Todos, which misses a tool it needs', {
+              story('Todos misses a tool it needs', {
                 steps: [
                   Story.control('cloud', 'SetMissing', {
                     email: ADA,
@@ -283,13 +283,15 @@ export const stories = [
                     plugin: 'todos',
                     missing: 'git is not installed. Run: brew install git',
                   }),
-                  tab('plugin:todos'),
                 ],
-                expect: listed(
-                  showing('plugin:todos'),
-                  standing('plugin:todos', 'failed'),
-                ),
-                next: [story.child('tabs', 'plugin:todos', tabBroken)],
+                expect: listed(standing('plugin:todos', 'failed')),
+                next: [
+                  story('opens Todos', {
+                    steps: [tab('plugin:todos')],
+                    expect: listed(showing('plugin:todos')),
+                    next: [story.child('tabs', 'plugin:todos', tabBroken)],
+                  }),
+                ],
               }),
               story('Todos fails', {
                 steps: [report('todos', 'Failed', 'Port 4100 is taken.')],
@@ -389,6 +391,5 @@ export const checkingVersionStories = [
   }),
 ];
 
-export const accountIs =
-  (tag: 'Loading' | 'Listed' | 'Unreachable') => (account: Seen) =>
-    listingOf(account)._tag === tag;
+export const accountIs = (tag: 'Loading' | 'Listed') => (account: Seen) =>
+  listingOf(account)._tag === tag;
