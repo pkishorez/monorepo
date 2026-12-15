@@ -137,6 +137,63 @@ describe('ContextMenu', () => {
     expect(dragged()).toBe(false);
   });
 
+  describe('when the finger that opened it slides', () => {
+    const over = (element: Element | null) => {
+      document.elementFromPoint = () => element;
+    };
+    const item = () => document.querySelector('[data-slot="menu-item"]');
+    const hold = async () => {
+      draw();
+      touch('pointerdown');
+      await wait(600);
+    };
+
+    it('marks the action under it, and runs it as the finger lifts', async () => {
+      await hold();
+      over(item());
+      touch('pointermove', 60);
+      expect(item()?.hasAttribute('data-under-finger')).toBe(true);
+      expect(ran).not.toHaveBeenCalled();
+      touch('pointerup', 60);
+      expect(ran.mock.calls[0]?.[0]).toBe('rename');
+      await wait(1000);
+      expect(menu()).toBeNull();
+    });
+
+    it('closes, and runs nothing, as it lifts anywhere else', async () => {
+      await hold();
+      over(item());
+      touch('pointermove', 60);
+      over(document.body);
+      touch('pointermove', 300);
+      expect(item()?.hasAttribute('data-under-finger')).toBe(false);
+      touch('pointerup', 300);
+      await wait(1000);
+      expect(menu()).toBeNull();
+      expect(ran).not.toHaveBeenCalled();
+    });
+
+    it('keeps the page still though the thing it was focused on lost it', async () => {
+      draw();
+      act(() => area().setAttribute('tabindex', '0'));
+      act(() => area().focus());
+      touch('pointerdown');
+      await wait(600);
+      act(() => area().dispatchEvent(new FocusEvent('blur')));
+      expect(dragged()).toBe(true);
+      touch('pointerup');
+      expect(dragged()).toBe(false);
+    });
+
+    it('stays open when the finger never slid', async () => {
+      await hold();
+      over(document.body);
+      touch('pointerup');
+      await wait(1000);
+      expect(menu()).not.toBeNull();
+    });
+  });
+
   it('keeps a row that had begun to move from being swiped once it opens', async () => {
     const onSwipe = vi.fn();
     act(() =>

@@ -37,7 +37,7 @@ The app and its PWA
 **Minor**
 
 - `ui/foundations`: five themes (`light`, `dark`, `paper`, `midnight` and `forest`), text roles, motion, layers, corners by role such as `rounded-card`, and sizes that follow the pointer.
-- 29 components, among them `context-menu`, `iframe`, `launcher`, `resizable` and `avatar`. A Dialog with a field opens at the top of a phone with `phone="top"`, clear of the keyboard. Tabs swipe with the finger, and `fill` makes them a whole screen.
+- 29 components, among them `context-menu`, `iframe`, `launcher`, `resizable` and `avatar`. The finger that holds a `context-menu` open can slide to an action and lift to run it. A Dialog with a field opens at the top of a phone with `phone="top"`, clear of the keyboard. Tabs swipe with the finger, and `fill` makes them a whole screen.
 - Blocks, whole interactions in `ui/blocks`: `sidebar`, `header`, `page`, `tab-bar`, `list`, `chat`, `prompt-editor`, `code`, `markdown`, `gallery`, `immersive-view`, `watch`, `theme-picker`, `page-message`, `status-dot`, `stale-banner` and `freshness`.
 - `theme/script` gives the theme to a page without React. One pick is followed by every tab, every frame and every app on the site.
 - `plugins` and `shell` run one web app inside iOS, Android and desktop. `platform()` says where the page runs, `plugin()` picks the native, desktop or web version, and `defineShell` describes the shells once. `ShellUpdate` asks for an update of an app that is too old.

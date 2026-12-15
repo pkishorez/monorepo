@@ -3,13 +3,16 @@ import { ITEM, POPUP } from '../shared/index.ts';
 
 export const CONTENT_CLASS = POPUP;
 
+const UNDER_FINGER = 'data-under-finger:bg-foreground/8';
+
 export const ITEM_CLASS = cn(
   ITEM,
-  'data-destructive:text-destructive data-destructive:data-highlighted:bg-destructive/10 data-destructive:data-highlighted:text-destructive',
+  UNDER_FINGER,
+  'data-destructive:text-destructive data-destructive:data-highlighted:bg-destructive/10 data-destructive:data-highlighted:text-destructive data-destructive:data-under-finger:bg-destructive/10',
   '[&_[data-slot=menu-shortcut]]:ms-auto [&_[data-slot=menu-shortcut]]:hidden [&_[data-slot=menu-shortcut]]:ps-4 [&_[data-slot=menu-shortcut]]:text-caption [&_[data-slot=menu-shortcut]]:text-muted-foreground pointer-fine:[&_[data-slot=menu-shortcut]]:inline',
 );
 
-export const CHECK_ITEM_CLASS = ITEM;
+export const CHECK_ITEM_CLASS = cn(ITEM, UNDER_FINGER);
 
 export const INDICATOR_CLASS =
   'ms-auto flex size-4 items-center justify-center';
