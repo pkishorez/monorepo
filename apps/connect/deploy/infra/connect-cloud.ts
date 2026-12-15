@@ -18,12 +18,7 @@ export const ConnectCloudDatabase = Cloudflare.D1.Database(
   }),
 ).pipe(RemovalPolicy.protect(inProduction));
 
-const connectCommand = (stage: string, url: string | undefined) =>
-  stage === 'staging'
-    ? {
-        VITE_CONNECT_COMMAND: `npx https://pkg.pr.new/@kestack/connect@${process.env['CONNECT_COMMIT']?.slice(0, 7)} --name staging --cloud ${url}`,
-      }
-    : {};
+const connectCommand = process.env['CONNECT_COMMAND'];
 
 export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
   Effect.gen(function* () {
@@ -40,7 +35,9 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
       env: {
         VITE_AUTH_URL: at.authUrl,
         ...(at.url() === undefined ? {} : { VITE_CONNECT_URL: at.url()! }),
-        ...connectCommand(at.stage, at.url()),
+        ...(connectCommand === undefined
+          ? {}
+          : { VITE_CONNECT_COMMAND: connectCommand }),
         AUTH_URL: at.authUrl,
         ...(deployed ? { AUTH: yield* authWorkerOf(at.stage) } : {}),
         MIN_CLI: yield* minCli,

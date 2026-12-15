@@ -100,11 +100,11 @@ package and every app has the same high bar.
 
 ## Shipping
 
-Merging to `main` updates staging. Merging the release pull request
-publishes the packages and ships every app to production. How is in
+Merging to `main` updates staging. Merging the pull request
+**Deploy to production** publishes the packages and ships every app to production. How is in
 [docs/ci.md](docs/ci.md#staging-and-production).
 
-- Never merge the release pull request unless the user asks for it.
+- Never merge **Deploy to production** unless the user asks for it.
 - Add first, remove later. What is live, old apps and open pages included,
   must keep working with the new code; remove the old way in a later release.
 - Fix forward. Never deploy an older commit over newer data.

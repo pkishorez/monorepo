@@ -7,7 +7,7 @@ name: 🚀 deploy:connect
 #
 # A pull request gets its own, at pr<N>-connect.kestack.dev, and main's is at
 # connect.kestack.dev, both signed in through the staging Auth Worker;
-# `pnpm dev:pr` runs a branch's ke-connect against its preview. Production,
+# each shows the command that runs the ke-connect built with it. Production,
 # at connect.kishore.app, ships with a release, and only once the ke-connect it
 # expects is on npm as latest, installs and runs.
 
@@ -37,7 +37,7 @@ jobs:
       ALLOW_DEPLOY: 'true'
       STAGE: ${{ inputs.stage }}
       # The branch's own commit, not the merge commit GitHub tests a pull
-      # request on, so `pnpm dev:pr` can tell the preview runs what it runs.
+      # request on: pkg.pr.new names the ke-connect built with it by this one.
       CONNECT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     permissions:
       # Production publishes each app as a GitHub Release.
@@ -97,6 +97,15 @@ jobs:
           .github/scripts/connect-app-releases.sh "$out"
           echo "CONNECT_RELEASES=$out/releases.json" >> "$GITHUB_ENV"
 
+      # The Hub shows it in place of npm's. A name of its own keeps the
+      # Computer's data apart from every other Stage's on the same machine.
+      - name: The command that runs its ke-connect
+        if: env.STAGE != 'prod'
+        run: |
+          package="https://pkg.pr.new/@kestack/connect@${CONNECT_COMMIT:0:7}"
+          cloud=$(.github/scripts/app-url.sh connect)
+          echo "CONNECT_COMMAND=npx $package --name $STAGE --cloud $cloud" >> "$GITHUB_ENV"
+
       - name: Bootstrap Alchemy state store
         run: pnpm -C apps/connect/deploy exec alchemy state bootstrap --backend cloudflare
 
@@ -134,10 +143,10 @@ jobs:
           | Commit | \`${CONNECT_COMMIT:0:7}\` |
           | Auth | staging, \`auth.kestack.dev\` |
 
-          Connect this machine to it, from this branch at that commit:
+          Run a Computer for it, named \`$STAGE\`, beside any other you have:
 
           \`\`\`sh
-          pnpm dev:pr
+          $CONNECT_COMMAND
           \`\`\`
 
           Then open $URL on any device. It is removed when this pull request closes.

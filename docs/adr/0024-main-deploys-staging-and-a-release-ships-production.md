@@ -5,7 +5,7 @@ Status: accepted. Adds a second Auth Worker to
 its approval of each deploy; the rest of it stands.
 
 A push to main deploys every changed app to staging, with test builds of the
-packages. Merging the release pull request, which Changesets keeps open,
+packages. Merging **Deploy to production**, the pull request Changesets keeps open,
 publishes the packages to npm and then deploys every app to production.
 Nothing else changes production.
 

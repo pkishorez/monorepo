@@ -45,32 +45,30 @@ pnpm -F connect-dev dev:real second  # another Computer, dev-second, beside the 
   the folders a Computer of the User's own uses.
 - Ctrl-C stops both; either one stopping stops the other.
 
-### Run Connect against a pull request's preview
+### Run Connect against a preview or staging
+
+Each shows the command that runs the CLI built with it, in its Hub and, for a
+preview, in a comment on the pull request:
 
 ```sh
-pnpm dev:pr         # from anywhere in the repository
-pnpm dev:pr --wait  # waits for the preview to reach this commit
-pnpm dev:pr second  # another Computer, pr<N>-second, beside the first
+npx https://pkg.pr.new/@kestack/connect@<commit> --name pr<N> --cloud https://pr<N>-connect.kestack.dev
 ```
 
 - Every pull request that touches Connect gets its own Connect at
-  `pr<N>-connect.kestack.dev`, with its own database and its own
-  Versions, signed in through the staging Auth Worker, `auth.kestack.dev`,, and removed when
-  the pull request closes (`release.yml` calls `deploy-connect.yml`, then `cleanup-connect.yml` handles closure).
-- `dev:pr` finds this branch's pull request and stops, saying why, unless
-  the branch, the pull request and its preview are all on one commit; the
-  preview tells its commit at `/rpc/version`.
-- It then runs this branch's CLI as the Computer `pr<N>` against
-  that preview, keeping its data in `apps/connect/dev/.dev/pr<N>/`.
-- Add an app from the preview's Hub: open the Computer, then Add. The
-  preview lists the archives it serves itself at `/releases/`, built from
-  the pull request's commit, and the CLI downloads one and checks its hash,
-  as a User's Computer does, never building from source.
-- For an app of your own, in a folder named `local-<name>`, run
-  `ke-connect add ./local-<name> --name pr<N>`: it runs on this Computer
-  only, built from that folder.
-- Open the preview's URL on any device, a phone too, to reach it. The
-  folder of a closed pull request's preview is removed on the next run.
+  `pr<N>-connect.kestack.dev`, with its own database and its own Versions,
+  signed in through the staging Auth Worker, `auth.kestack.dev`, and removed
+  when the pull request closes. Staging is at `connect.kestack.dev`.
+- The Computer is named for its Stage, and each name has a folder of its own
+  in `~/.local/share/kestack/connect/`: `main` is production's, and `staging`,
+  `pr1` and `pr2` are beside it. All of them can run at once. A folder stays
+  until `ke-connect forget --name pr<N>` and deleting it.
+- After a push, stop it and run the new command: same name, same data.
+- Add an app from the Hub: open the Computer, then Add. The CLI downloads it
+  from `/releases/` there and checks its hash, as a User's Computer does.
+- For an app of your own, in a folder named `local-<name>`, add
+  `add ./local-<name> --name pr<N>` to the command's `npx` part: it runs on
+  this Computer only, built from that folder.
+- Open the Hub's URL on any device, a phone too, to reach the Computer.
 
 ### Look at a Plugin's frame in real browsers
 

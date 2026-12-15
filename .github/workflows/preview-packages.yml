@@ -12,31 +12,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          # A pull request checks out a merge commit; its first parent is the
-          # base, to find what the pull request changed.
-          fetch-depth: 2
 
       - uses: ./.github/actions/setup
 
       - name: Plan
         id: plan
-        env:
-          PREVIEW_BASE: ${{ github.event.pull_request.base.sha }}
         run: node .github/scripts/preview-plan.mjs
 
       - name: Install dependencies
-        if: steps.plan.outputs.count != '0'
         run: pnpm install --frozen-lockfile
 
       - name: Build
-        if: steps.plan.outputs.count != '0'
         env:
           FILTERS: ${{ steps.plan.outputs.filters }}
         run: pnpm exec vp run $FILTERS build
 
       - name: Check the preview is still needed
-        if: steps.plan.outputs.count != '0'
         env:
           GH_TOKEN: ${{ github.token }}
           STAGE: ${{ github.event.number && format('pr{0}', github.event.number) || 'staging' }}
@@ -45,7 +36,6 @@ jobs:
 
       # --pnpm packs workspace and catalog dependencies with real versions.
       - name: Publish
-        if: steps.plan.outputs.count != '0'
         env:
           PATHS: ${{ steps.plan.outputs.paths }}
         run: pnpm exec pkg-pr-new publish --pnpm --packageManager=pnpm $PATHS

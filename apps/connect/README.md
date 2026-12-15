@@ -71,7 +71,6 @@ Only `@kestack/connect` and `@kestack/connect-plugin` are published.
 pnpm -F @kestack/connect-hub dev      # the Hub alone, on its Fakes
 pnpm -F @kestack/connect dev          # the CLI alone, on its Fakes, in DevTools
 pnpm -F connect-dev dev:real          # Cloud and a real Computer on this machine
-pnpm dev:pr                           # this branch's CLI against its PR preview
 pnpm -F connect-dev test              # every seam and the end-to-end suite
 node apps/connect/cli/bin/ke-connect.mjs check apps/connect/plugins/todos
 ```

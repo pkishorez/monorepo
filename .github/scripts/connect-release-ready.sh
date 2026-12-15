@@ -33,7 +33,7 @@ pending=$(node -e '
   if (own) console.log(own.newVersion);
 ' "$status" "$PACKAGE")
 if [ -n "$pending" ]; then
-  fail "a release of $PACKAGE, $pending, is still pending. Merge the 'chore: release packages' pull request first; Connect deploys once it is on npm."
+  fail "a release of $PACKAGE, $pending, is still pending. Merge the 'Deploy to production' pull request; Connect deploys once it is on npm."
 fi
 
 version=$(node -p "require('./$MANIFEST').version")

@@ -197,8 +197,9 @@ Connect adds:
 - **The CLI ships before Cloud.** A release publishes the CLI to npm, then
   deploys Cloud. So a new CLI must work with the Cloud
   that is live.
-- **Test with a Computer of its own.** `pnpm dev:pr` runs one with its own
-  data folder. Never point a User's own Computer at staging or a preview.
+- **Test with a Computer of its own.** Staging and each preview show the
+  command that runs theirs, named for its Stage, such as `pr12`, with its own
+  folder. Never point `main`, a User's own Computer, at either.
 
 ## 7. Before you finish
 

@@ -302,7 +302,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           version-script: pnpm run version
           publish-script: pnpm run ci:publish
-          pr-title: 'chore: release packages'
+          pr-title: 'Deploy to production'
           commit-message: 'chore: release packages'
         env:
           NPM_CONFIG_REGISTRY: https://registry.npmjs.org

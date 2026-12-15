@@ -49,7 +49,7 @@ pnpm -F connect-dev dev:real
 
 - `dev` runs the Cli on a fake world of every Service: no network, no sign-in. Pick `ke-connect-fakes` in DevTools; the `heartbeat` Fake turns Plugins on and off, the `releases` Fake publishes new Releases, breaking ones too, the `store` Fake forces an update, and the `runner` Fake crashes Plugins or stops Docker.
 - `pnpm -F connect-dev dev:real` runs this branch's Cloud and, once it answers, the Computer `dev` with every real Service against it. `pnpm -F @kestack/connect dev:real` runs only the Computer, against a Cloud already running.
-- `dev:real` keeps the Computer's folder, and the cache, in `apps/connect/dev/.dev/`, or in `KE_CONNECT_DEV_HOME` when set, as `pnpm dev:pr` sets it to `.dev/pr<N>/`; never in the folders a Computer of the User's own uses.
+- `dev:real` keeps the Computer's folder, and the cache, in `apps/connect/dev/.dev/`, never in the folders a Computer of the User's own uses.
 - Both attach to the DevTools at `KE_DEVTOOLS`, `http://127.0.0.1:14400` unless set.
 
 To run it as it ships:

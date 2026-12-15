@@ -5,7 +5,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev:pr": "node scripts/dev-pr.ts",
     "dev:real": "node scripts/dev-real.ts",
     "frame:look": "node --conditions=@kestack/source scripts/frame-look/look.ts",
     "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",

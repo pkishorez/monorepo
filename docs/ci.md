@@ -18,19 +18,20 @@ staging deploy fails `Checks` too. Package releases require passing checks.
 
 ## Staging and production
 
-| You merge                                   | What gets it                                       |
-| ------------------------------------------- | -------------------------------------------------- |
-| Your pull request                           | Staging: the changed apps, and package test builds |
-| The release PR, **chore: release packages** | Production: packages to npm, then every app        |
+| You merge                             | What gets it                                       |
+| ------------------------------------- | -------------------------------------------------- |
+| Your pull request                     | Staging: the changed apps, and package test builds |
+| The PR named **Deploy to production** | Production: packages to npm, then every app        |
 
 **Staging** is at `<app>.kestack.dev`, the domain previews are on as
 `pr<N>-<app>.kestack.dev`. Both sign in through `auth.kestack.dev`, whose
 accounts and cookies are apart from production's. Every package is on
-pkg.pr.new at main's commit, and Connect's staging shows the command that runs
-its own `ke-connect` from there, as a Computer named `staging`.
+pkg.pr.new at the commit deployed. Connect on staging, and on a preview, shows
+the command that runs its own `ke-connect` from there.
 
-**Production** ships when the release PR merges. Changesets keeps that PR
-open and lists in it everything waiting. A run on main ships when it finds
+**Production** ships when **Deploy to production**, the release PR, merges.
+Changesets keeps that PR open and lists in it everything merged since the
+last one, however many pull requests that is. A run on main ships when it finds
 changesets removed since the last run that passed, and none left. If a deploy
 fails, choose **Re-run failed jobs** on that run, or fix it and release again.
 Never re-run an older run: it would deploy older code over newer data.
@@ -77,11 +78,10 @@ packages and never reaches production.
 - **`preview.sh`** registers app previews for cleanup and checks that
   the PR is still open and the triggering commit is current.
 - **`app-url.sh`** gives the address a Stage serves an app at.
-- **`preview-plan.mjs`** picks the published workspaces a pull request
-  previews on pkg.pr.new: the ones it changes, and every one depending on
-  them, so a preview depends on its siblings' previews. `PREVIEW_BASE` is the
-  pull request's base commit. It gives pkg-pr-new the paths, and the build
-  the filters that build them and what they depend on.
+- **`preview-plan.mjs`** lists every published workspace, which a pull request
+  and main put on pkg.pr.new, so a package there depends on its siblings
+  there. It gives pkg-pr-new the paths, and the build the filters that build
+  them and what they depend on.
 - **`test-plan.mjs`** splits the workspaces with tests into shards of near
   equal time, slowest first, each to the shard with the least time so far.
   The seconds it weighs them by were measured in CI in October 2026; they

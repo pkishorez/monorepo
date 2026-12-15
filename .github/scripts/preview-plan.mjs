@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { relative } from 'node:path';
-import { affected } from './test-plan.mjs';
 
 export function published(root, list) {
   return list
@@ -11,15 +10,14 @@ export function published(root, list) {
     .sort();
 }
 
-export function plan(root, env = process.env) {
+export function plan(root) {
   const list = JSON.parse(
     execFileSync('pnpm', ['list', '-r', '--depth', '-1', '--json'], {
       cwd: root,
       encoding: 'utf8',
     }),
   );
-  const names = published(root, list);
-  return env.PREVIEW_BASE ? affected(root, names, env.PREVIEW_BASE) : names;
+  return published(root, list);
 }
 
 if (import.meta.main) {
