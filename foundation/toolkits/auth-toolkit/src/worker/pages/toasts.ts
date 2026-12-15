@@ -13,5 +13,6 @@ export class Reloads extends Context.Service<
   {
     readonly asked: Stream.Stream<number>;
     readonly landed: (asked: number) => Effect.Effect<void>;
+    readonly seen: (accounts: string) => Effect.Effect<void>;
   }
 >()('@kestack/auth-toolkit/pages/Reloads') {}

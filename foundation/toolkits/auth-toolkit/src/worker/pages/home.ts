@@ -1,18 +1,21 @@
 import { Effect, Schema } from 'effect';
 import { Actor, Command } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
+import { Replica } from '@kestack/replica-toolkit';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { Api, HomeData } from './api/index.ts';
+import { Api } from './api/index.ts';
+import type { HomeData } from './api/index.ts';
 import {
-  loadFields,
-  loadMessages,
-  loadRules,
+  askedOf,
+  pageFields,
+  pageMessages,
+  pageRules,
   pageWorkers,
   readyOf,
-  reloaded,
-  unloaded,
-  type Loading,
-} from './load.ts';
+  unread,
+} from './page.ts';
+import { HomeRead, PagesGroup } from './reads.ts';
+import type { Read } from './reads.ts';
 import { Reloads, Toasts } from './toasts.ts';
 
 const failedAs =
@@ -84,16 +87,23 @@ const revokeGrant = Command.make('revokeGrant', {
 });
 
 export const Home = Actor.define('Home', {
-  requires: [Api, Toasts, Reloads, Navigation],
+  requires: [
+    Api,
+    Toasts,
+    Reloads,
+    Navigation,
+    ...Replica.requires(HomeRead, PagesGroup),
+  ],
   props: { query: Schema.Struct({}) },
+  data: { page: HomeRead.data },
   model: {
-    ...loadFields(HomeData),
+    ...pageFields,
     pending: Schema.Array(Schema.String),
     removed: Schema.Array(Schema.String),
     confirming: Schema.Boolean,
   },
   message: {
-    ...loadMessages(HomeData),
+    ...pageMessages,
     SignInRevokeChosen: { id: Schema.String },
     SignInRevoked: {
       id: Schema.String,
@@ -120,11 +130,15 @@ export const Home = Actor.define('Home', {
 const without = (list: ReadonlyArray<string>, id: string) =>
   list.filter((each) => each !== id);
 
-const showing = (model: Loading<HomeData>, userId: string) =>
-  readyOf(model)?.accounts.active === userId;
+const showing = (page: Read<HomeData>, userId: string) =>
+  readyOf(page)?.accounts.active === userId;
+
+const again = (props: {
+  readonly query: Readonly<Record<string, string | undefined>>;
+}) => HomeRead.refresh({ asked: askedOf(props) });
 
 const fresh: InstanceOf<typeof Home>['model'] = {
-  ...unloaded,
+  ...unread,
   pending: [],
   removed: [],
   confirming: false,
@@ -132,11 +146,14 @@ const fresh: InstanceOf<typeof Home>['model'] = {
 
 export const HomeLive = Home.build({
   init: () => ({ model: fresh }),
-  workers: pageWorkers('home', HomeData),
+  data: {
+    page: HomeRead.read(({ props }) => ({ asked: askedOf(props) })),
+  },
+  workers: pageWorkers<HomeData>(),
   on: {
-    ...loadRules(fresh),
-    SignInRevokeChosen: ({ id }, { model }) => {
-      const data = readyOf(model);
+    ...pageRules(HomeRead, { fresh, forgetOnRedirect: true }),
+    SignInRevokeChosen: ({ id }, { model, data: read }) => {
+      const data = readyOf(read.page.value);
       const signIn = data?.signIns.find((each) => each.id === id);
       const userId = data?.accounts.active;
       if (!signIn || !userId || model.pending.includes(id)) return {};
@@ -150,18 +167,19 @@ export const HomeLive = Home.build({
         }),
       };
     },
-    SignInRevoked: ({ id, userId, current }, { model }) =>
-      showing(model, userId)
+    SignInRevoked: ({ id, userId, current }, { model, data, props }) =>
+      showing(data.page.value, userId)
         ? {
             model: {
-              ...reloaded(model, current),
+              ...model,
               pending: without(model.pending, id),
               removed: [...model.removed, id],
             },
+            command: current ? PagesGroup.clear() : again(props),
           }
         : { model: { ...model, pending: without(model.pending, id) } },
-    GrantRevokeChosen: ({ id }, { model }) => {
-      const data = readyOf(model);
+    GrantRevokeChosen: ({ id }, { model, data: read }) => {
+      const data = readyOf(read.page.value);
       const grant = data?.grants.find((each) => each.id === id);
       const userId = data?.accounts.active;
       if (!grant || !userId || model.pending.includes(id)) return {};
@@ -170,35 +188,39 @@ export const HomeLive = Home.build({
         command: revokeGrant({ id, userId, app: grant.client.name }),
       };
     },
-    GrantRevoked: ({ id, userId }, { model }) =>
-      showing(model, userId)
+    GrantRevoked: ({ id, userId }, { model, data, props }) =>
+      showing(data.page.value, userId)
         ? {
             model: {
-              ...reloaded(model, false),
+              ...model,
               pending: without(model.pending, id),
               removed: [...model.removed, id],
             },
+            command: again(props),
           }
         : { model: { ...model, pending: without(model.pending, id) } },
-    ActionFailed: ({ id, userId, changed }, { model }) =>
-      showing(model, userId)
+    ActionFailed: ({ id, userId, changed }, { model, data, props }) =>
+      showing(data.page.value, userId)
         ? {
             model: {
-              ...(changed ? reloaded(model, true) : model),
+              ...model,
               confirming: false,
               pending: without(model.pending, id),
             },
+            command: changed ? [again(props)] : [],
           }
         : { model: { ...model, pending: without(model.pending, id) } },
     ConfirmOpened: (_, { model }) => ({
       model: { ...model, confirming: true },
     }),
-    ConfirmClosed: (_, { model }) =>
-      model.pending.includes(othersOf(readyOf(model)?.accounts.active))
+    ConfirmClosed: (_, { model, data }) =>
+      model.pending.includes(
+        othersOf(readyOf(data.page.value)?.accounts.active),
+      )
         ? {}
         : { model: { ...model, confirming: false } },
-    OthersRevokeConfirmed: (_, { model }) => {
-      const data = readyOf(model);
+    OthersRevokeConfirmed: (_, { model, data: read }) => {
+      const data = readyOf(read.page.value);
       const userId = data?.accounts.active;
       return !userId || model.pending.includes(othersOf(userId))
         ? {}
@@ -212,15 +234,16 @@ export const HomeLive = Home.build({
             }),
           };
     },
-    OthersRevoked: ({ userId, ids }, { model }) =>
-      showing(model, userId)
+    OthersRevoked: ({ userId, ids }, { model, data, props }) =>
+      showing(data.page.value, userId)
         ? {
             model: {
-              ...reloaded(model, false),
+              ...model,
               confirming: false,
               pending: without(model.pending, othersOf(userId)),
               removed: [...model.removed, ...ids],
             },
+            command: again(props),
           }
         : {
             model: {

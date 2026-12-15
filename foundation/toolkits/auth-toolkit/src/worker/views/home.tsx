@@ -2,7 +2,7 @@ import { CircleHelp, Monitor, SquareTerminal } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
 import type { Grant, SignIn } from '../pages/api/index.ts';
-import { HomeLive, othersOf, shownOf } from '../pages/index.ts';
+import { HomeLive, othersOf } from '../pages/index.ts';
 import {
   Avatar,
   Button,
@@ -15,7 +15,12 @@ import { ClientMark } from './shared/frame/client-mark.tsx';
 import { Frame } from './shared/frame/frame.tsx';
 import { useRoot } from './shared/root.ts';
 import { ago, onDay } from './time.ts';
-import { Unready, useWaited } from './shared/frame/unready.tsx';
+import {
+  Stale,
+  Unready,
+  useShown,
+  useWaited,
+} from './shared/frame/unready.tsx';
 import type { UnreadyProps } from './shared/frame/unready.tsx';
 
 const KIND = {
@@ -230,12 +235,11 @@ export function HomeUnready({ result, retry }: UnreadyProps) {
 
 export const HomeView = View.make(HomeLive, (self) => {
   const { model, send } = self;
-  const read = shownOf(self.model, self.props);
+  const read = useShown(self.data.page.value);
   const waited = useWaited(read);
+  const retry = () => self.send({ _tag: 'Retried' });
   if (read._tag !== 'Success')
-    return (
-      <HomeUnready result={read} retry={() => self.send({ _tag: 'Retried' })} />
-    );
+    return <HomeUnready result={read} retry={retry} />;
   const data = read.value;
   const { brand, scopes } = data;
   const active = data.accounts.list.find(
@@ -291,7 +295,14 @@ export const HomeView = View.make(HomeLive, (self) => {
   );
 
   return (
-    <Frame data={data} title="Your account" layout="account" waited={waited}>
+    <Frame
+      data={data}
+      title="Your account"
+      layout="account"
+      waited={waited}
+      refreshing={read.refreshing}
+    >
+      <Stale trouble={read.trouble} retrying={read.refreshing} retry={retry} />
       <div className="flex flex-col gap-10">
         {active ? (
           <div className="flex items-center gap-4">

@@ -1,6 +1,8 @@
 import { Effect, Layer, Schema, Stream } from 'effect';
 import { Actor, Command } from '@kestack/kabuki';
+import { Replica } from '@kestack/replica-toolkit';
 import { Api } from './api/index.ts';
+import { PagesGroup } from './reads.ts';
 import { Reloads, Toasts } from './toasts.ts';
 
 const Toast = Schema.Struct({ id: Schema.Number, text: Schema.String });
@@ -22,6 +24,7 @@ const signOut = Command.make('signOut', {
   run: ({ userId, email }) =>
     Effect.gen(function* () {
       yield* (yield* Api).signOut(userId);
+      yield* forget;
       return { _tag: 'SignedOutOne' as const, email };
     }).pipe(failedAs),
 });
@@ -31,9 +34,12 @@ const signOutAll = Command.make('signOutAll', {
   run: () =>
     Effect.gen(function* () {
       yield* (yield* Api).signOutAll;
+      yield* forget;
       return { _tag: 'SignedOutAll' as const };
     }).pipe(failedAs),
 });
+
+const forget = Effect.ignore(PagesGroup.effect.clear());
 
 function failedAs<A, R>(effect: Effect.Effect<A, { message: string }, R>) {
   return effect.pipe(
@@ -49,6 +55,7 @@ const toastMillis = (text: string) =>
 const AppModel = Schema.Struct({
   busy: Schema.NullOr(Schema.String),
   reload: Schema.Number,
+  known: Schema.NullOr(Schema.String),
   switching: Schema.NullOr(
     Schema.Struct({
       userId: Schema.String,
@@ -63,10 +70,11 @@ const AppModel = Schema.Struct({
 });
 
 export const App = Actor.define('App', {
-  requires: [Api],
+  requires: [Api, ...Replica.requires(PagesGroup)],
   model: AppModel,
   message: Schema.TaggedUnion({
     PageLanded: { epoch: Schema.Number },
+    AccountsSeen: { accounts: Schema.String },
     SwitchChosen: { userId: Schema.String, email: Schema.String },
     SwitchShown: {},
     SwitchConfirmed: {},
@@ -101,7 +109,14 @@ const switched = (model: Model): Model =>
 
 export const AppLive = App.build({
   init: () => ({
-    model: { busy: null, reload: 0, switching: null, toasts: [], nextToast: 0 },
+    model: {
+      busy: null,
+      reload: 0,
+      known: null,
+      switching: null,
+      toasts: [],
+      nextToast: 0,
+    },
   }),
   provides: {
     capabilities: [Toasts, Reloads],
@@ -116,6 +131,7 @@ export const AppLive = App.build({
             Stream.changes,
           ),
           landed: (epoch) => self.send({ _tag: 'PageLanded', epoch }),
+          seen: (accounts) => self.send({ _tag: 'AccountsSeen', accounts }),
         }),
       ),
   },
@@ -212,8 +228,11 @@ export const AppLive = App.build({
             model: { ...model, busy: userId },
             command: signOut({ userId, email }),
           },
+    AccountsSeen: ({ accounts }, { model }) => ({
+      model: { ...model, known: accounts },
+    }),
     SignedOutOne: ({ email }, { model }) => ({
-      model: toasted(anew({ ...model, busy: null }), `Signed out of ${email}`),
+      model: toasted({ ...model, busy: null }, `Signed out of ${email}`),
     }),
     SignOutAllChosen: (_, { model }) =>
       model.busy !== null
@@ -221,7 +240,7 @@ export const AppLive = App.build({
         : { model: { ...model, busy: 'all' }, command: signOutAll({}) },
     SignedOutAll: (_, { model }) => ({
       model: toasted(
-        anew({ ...model, busy: null }),
+        { ...model, busy: null },
         'Signed out of every account on this browser',
       ),
     }),

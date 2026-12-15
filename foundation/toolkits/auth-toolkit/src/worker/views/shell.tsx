@@ -13,6 +13,7 @@ const still = () => {};
 
 const shellRoot: Root = {
   busy: null,
+  known: null,
   switching: null,
   last: { current: null },
   switchTo: still,

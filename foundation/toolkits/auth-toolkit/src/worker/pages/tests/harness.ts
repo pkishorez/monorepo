@@ -11,7 +11,9 @@ import type {
   PageName,
   SignIn,
 } from '../api/index.ts';
-import type { Loading } from '../load.ts';
+import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
+import { pagesLayer, readyOf, shownOf } from '../index.ts';
+import type { Read, Shown } from '../index.ts';
 import { routes } from '../routes.ts';
 
 export const ada: Account = {
@@ -75,7 +77,7 @@ const NAMES: Record<PageName, string> = {
   error: 'Error',
 };
 
-export const harness = (server: Server) => {
+export const harness = (server: Server, storage = ReplicaMemory.layer()) => {
   const env = {
     brand: { name: 'Acme', logo: null, accent: null },
     maxAccounts: 5,
@@ -85,6 +87,7 @@ export const harness = (server: Server) => {
     theme: null,
   };
   const calls: Record<string, number> = {};
+  const failing: Record<string, ApiError> = {};
   const gates: Record<string, Promise<void>> = {};
   const listeners = new Set<() => void>();
   let location = { pathname: '/', search: '', origin: env.origin };
@@ -151,8 +154,9 @@ export const harness = (server: Server) => {
       const named = NAMES[name];
       calls[named] = (calls[named] ?? 0) + 1;
       const answer = answers[name](paramsOf(query));
+      const failure = failing[named];
       return Effect.promise(() => gates[named] ?? Promise.resolve()).pipe(
-        Effect.as(answer),
+        Effect.andThen(failure ? Effect.fail(failure) : Effect.succeed(answer)),
       );
     });
 
@@ -257,7 +261,7 @@ export const harness = (server: Server) => {
   const open = (path = '/') =>
     Runtime.scoped(App.actor, {
       input: App.startAt(path),
-      layer: api,
+      layer: pagesLayer(api, storage),
     });
 
   return {
@@ -282,6 +286,16 @@ export const harness = (server: Server) => {
       return () => {
         delete held[name];
         release();
+      };
+    },
+    fail: (name: string, offline = true) => {
+      failing[name] = new ApiError({
+        status: offline ? 0 : 500,
+        code: offline ? 'network' : 'failed',
+        message: offline ? 'Offline.' : 'The server broke.',
+      });
+      return () => {
+        delete failing[name];
       };
     },
     at: (next: typeof location) => {
@@ -310,9 +324,37 @@ export const shownData = <D = Record<string, any>>(
   app: Runtime,
   name: string,
 ) => {
-  const load = (find(app, name)?.model as Loading<D> | undefined)?.load;
-  return load?._tag === 'Success' ? load.value : undefined;
+  const read = (
+    find(app, name)?.data as
+      | { readonly page?: { readonly value: Read<D> } }
+      | undefined
+  )?.page?.value;
+  return read ? readyOf(read) : undefined;
 };
+
+export function drawnData<D = Record<string, any>>(
+  app: Runtime,
+  name: string,
+): D | undefined;
+export function drawnData<D = Record<string, any>>(
+  app: Runtime,
+  name: string,
+  whole: true,
+): Shown<D> | undefined;
+export function drawnData(app: Runtime, name: string, whole = false) {
+  const read = (
+    find(app, name)?.data as
+      | { readonly page?: { readonly value: Read<{ accounts: any }> } }
+      | undefined
+  )?.page?.value;
+  const root = find(app, 'App')?.model as
+    | { readonly known: string | null }
+    | undefined;
+  const known = root?.known ?? null;
+  const shown = read ? shownOf(read, known) : undefined;
+  if (whole) return shown;
+  return shown?._tag === 'Success' ? shown.value : undefined;
+}
 
 export const sendTo = (
   app: Runtime,

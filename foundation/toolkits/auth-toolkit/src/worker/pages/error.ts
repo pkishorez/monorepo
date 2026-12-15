@@ -1,29 +1,37 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
+import { Replica } from '@kestack/replica-toolkit';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { Api, PageData } from './api/index.ts';
+import { Api } from './api/index.ts';
+import type { PageData } from './api/index.ts';
 import {
-  loadFields,
-  loadMessages,
-  loadRules,
+  askedOf,
+  pageFields,
+  pageMessages,
+  pageRules,
   pageWorkers,
-  unloaded,
-} from './load.ts';
+  unread,
+} from './page.ts';
+import { ErrorRead } from './reads.ts';
 import { ErrorQuery } from './routes.ts';
 import { Reloads } from './toasts.ts';
 
 export const ErrorPage = Actor.define('Error', {
-  requires: [Api, Reloads, Navigation],
+  requires: [Api, Reloads, Navigation, ...Replica.requires(ErrorRead)],
   props: { query: Schema.Struct(ErrorQuery) },
-  model: loadFields(PageData),
-  message: loadMessages(PageData),
+  data: { page: ErrorRead.data },
+  model: pageFields,
+  message: pageMessages,
 });
 
-const fresh: InstanceOf<typeof ErrorPage>['model'] = unloaded;
+const fresh: InstanceOf<typeof ErrorPage>['model'] = unread;
 
 export const ErrorPageLive = ErrorPage.build({
   init: () => ({ model: fresh }),
-  workers: pageWorkers('error', PageData),
-  on: loadRules(fresh),
+  data: {
+    page: ErrorRead.read(({ props }) => ({ asked: askedOf(props) })),
+  },
+  workers: pageWorkers<PageData>(),
+  on: pageRules(ErrorRead, { fresh }),
 });

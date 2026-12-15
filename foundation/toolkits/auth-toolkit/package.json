@@ -100,8 +100,10 @@
   "peerDependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.87",
     "@kestack/kabuki": "workspace:*",
+    "@kestack/replica-toolkit": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
+    "@tanstack/db": "^1.0.0-rc.1.6",
     "alchemy": "2.0.0-beta.87",
     "better-sqlite3": "13.0.3",
     "effect": "^4.1.5",
@@ -114,10 +116,16 @@
     "@kestack/kabuki": {
       "optional": true
     },
+    "@kestack/replica-toolkit": {
+      "optional": true
+    },
     "@kestack/rpc-toolkit": {
       "optional": true
     },
     "@kestack/std-toolkit": {
+      "optional": true
+    },
+    "@tanstack/db": {
       "optional": true
     },
     "alchemy": {
@@ -140,9 +148,11 @@
     "@effect/platform-node": "catalog:",
     "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
+    "@kestack/replica-toolkit": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@tailwindcss/vite": "catalog:",
+    "@tanstack/db": "catalog:",
     "@tsconfig/node22": "catalog:",
     "@types/better-sqlite3": "catalog:",
     "@types/node": "catalog:",

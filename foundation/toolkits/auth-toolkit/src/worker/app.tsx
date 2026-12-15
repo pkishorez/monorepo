@@ -1,5 +1,7 @@
 import { Start } from '@kestack/kabuki/start';
+import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { apiLive } from './pages/api/index.ts';
+import { pagesLayer } from './pages/index.ts';
 import { App } from './views/app.tsx';
 import Document from './views/document.tsx';
 import { Shell } from './views/shell.tsx';
@@ -9,6 +11,6 @@ export default Start.app({
   routed: App,
   name: 'auth',
   document: Document,
-  layer: apiLive,
+  layer: pagesLayer(apiLive, ReplicaIdb.layer({ prefix: 'auth-pages' })),
   loading: <Shell />,
 });

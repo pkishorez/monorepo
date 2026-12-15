@@ -31,6 +31,23 @@ function BrandMark({ brand }: { brand: Brand }) {
   );
 }
 
+function RefreshBar({ on }: { on: boolean }) {
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        data-on={on || undefined}
+        className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden opacity-0 transition-opacity duration-150 ease-out data-on:opacity-100 data-on:delay-300 data-on:duration-200 motion-reduce:transition-none"
+      >
+        <div className="h-full w-1/3 bg-accent motion-safe:animate-refresh motion-reduce:w-full motion-reduce:opacity-40" />
+      </div>
+      <span role="status" className="sr-only">
+        {on ? 'Updating this page' : ''}
+      </span>
+    </>
+  );
+}
+
 const bar = 'mx-auto w-full max-w-[688px] px-4 sm:px-6';
 
 const UNNAMED: Brand = { name: '', logo: null, accent: null };
@@ -40,12 +57,14 @@ export function Frame({
   title,
   layout = 'task',
   waited = false,
+  refreshing = false,
   children,
 }: {
   data: PageData | null;
   title: string;
   layout?: 'account' | 'task';
   waited?: boolean;
+  refreshing?: boolean;
   children: ReactNode;
 }) {
   const root = useRoot();
@@ -64,6 +83,7 @@ export function Frame({
       {brand?.accent ? (
         <style>{`:root{--brand-accent:${safeColor(brand.accent)}}`}</style>
       ) : null}
+      <RefreshBar on={refreshing} />
       <header
         className={cx(bar, 'flex h-16 items-center justify-between gap-4')}
       >

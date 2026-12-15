@@ -1,21 +1,20 @@
 import { Effect, Schema } from 'effect';
 import { Actor, Command } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
+import { Replica } from '@kestack/replica-toolkit';
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { Api, signedOAuthQuery, returnDestination } from './api/index.ts';
+import type { LoginData } from './api/index.ts';
 import {
-  Api,
-  LoginData,
-  signedOAuthQuery,
-  returnDestination,
-} from './api/index.ts';
-import {
-  loadFields,
-  loadMessages,
-  loadRules,
+  askedOf,
+  pageFields,
+  pageMessages,
+  pageRules,
   pageWorkers,
   readyOf,
-  unloaded,
-} from './load.ts';
+  unread,
+} from './page.ts';
+import { LoginRead } from './reads.ts';
 import { LoginQuery } from './routes.ts';
 import { Reloads } from './toasts.ts';
 
@@ -46,32 +45,36 @@ const google = Command.make('google', {
 });
 
 export const Login = Actor.define('Login', {
-  requires: [Api, Reloads, Navigation],
+  requires: [Api, Reloads, Navigation, ...Replica.requires(LoginRead)],
   props: { query: Schema.Struct(LoginQuery), search: Schema.String },
+  data: { page: LoginRead.data },
   model: {
-    ...loadFields(LoginData),
+    ...pageFields,
     leaving: Schema.Boolean,
     failure: Schema.NullOr(Schema.String),
   },
   message: {
-    ...loadMessages(LoginData),
+    ...pageMessages,
     GoogleChosen: {},
     GoogleFailed: { message: Schema.String },
   },
 });
 
 const fresh: InstanceOf<typeof Login>['model'] = {
-  ...unloaded,
+  ...unread,
   leaving: false,
   failure: null,
 };
 
 export const LoginLive = Login.build({
   init: () => ({ model: fresh }),
-  workers: pageWorkers('login', LoginData),
+  data: {
+    page: LoginRead.read(({ props }) => ({ asked: askedOf(props) })),
+  },
+  workers: pageWorkers<LoginData>(),
   on: {
-    ...loadRules(fresh),
-    GoogleChosen: (_, { model, props }) =>
+    ...pageRules(LoginRead, { fresh }),
+    GoogleChosen: (_, { model, props, data }) =>
       model.leaving
         ? {}
         : {
@@ -79,7 +82,7 @@ export const LoginLive = Login.build({
             command: google({
               returnTo: returnDestination(
                 props.query.return_to,
-                readyOf(model),
+                readyOf(data.page.value),
               ),
             }),
           },

@@ -18,6 +18,7 @@ export const AppView = View.make(AppLive, ({ model, send }) => {
   const root = useMemo(
     (): Root => ({
       busy: model.busy,
+      known: model.known,
       switching: switchingTo === null ? null : { userId: switchingTo, shown },
       last,
       switchTo: ({ id, email }) =>
@@ -26,7 +27,7 @@ export const AppView = View.make(AppLive, ({ model, send }) => {
         send({ _tag: 'SignOutChosen', userId: id, email }),
       signOutAll: () => send({ _tag: 'SignOutAllChosen' }),
     }),
-    [model.busy, switchingTo, shown, send],
+    [model.busy, model.known, switchingTo, shown, send],
   );
   return (
     <RootContext.Provider value={root}>

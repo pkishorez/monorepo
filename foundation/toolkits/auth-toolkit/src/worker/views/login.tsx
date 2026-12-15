@@ -1,7 +1,7 @@
 import { LogIn, UserPlus } from 'lucide-react';
 import { View } from '@kestack/kabuki/react';
 import { returnDestination, signInFailure } from '../pages/api/index.ts';
-import { LoginLive, shownOf } from '../pages/index.ts';
+import { LoginLive } from '../pages/index.ts';
 import {
   LinkButton,
   Notice,
@@ -15,7 +15,12 @@ import {
 } from './shared/frame/heading.tsx';
 import { GoogleSignIn } from './shared/frame/google-sign-in.tsx';
 import { useRoot } from './shared/root.ts';
-import { Unready, useWaited } from './shared/frame/unready.tsx';
+import {
+  Stale,
+  Unready,
+  useShown,
+  useWaited,
+} from './shared/frame/unready.tsx';
 import type { UnreadyProps } from './shared/frame/unready.tsx';
 
 function LoginPlaceholder() {
@@ -47,15 +52,11 @@ export function LoginUnready({ result, retry }: UnreadyProps) {
 
 export const LoginView = View.make(LoginLive, (self) => {
   const { props, model, send } = self;
-  const shown = shownOf(self.model, self.props);
+  const shown = useShown(self.data.page.value);
   const waited = useWaited(shown);
+  const retry = () => self.send({ _tag: 'Retried' });
   if (shown._tag !== 'Success')
-    return (
-      <LoginUnready
-        result={shown}
-        retry={() => self.send({ _tag: 'Retried' })}
-      />
-    );
+    return <LoginUnready result={shown} retry={retry} />;
   const data = shown.value;
   const { brand, maxAccounts, continuing } = data;
   const { query } = props;
@@ -81,7 +82,17 @@ export const LoginView = View.make(LoginLive, (self) => {
       : 'Use your Google account.';
 
   return (
-    <Frame data={data} title="Sign in" waited={waited}>
+    <Frame
+      data={data}
+      title="Sign in"
+      waited={waited}
+      refreshing={shown.refreshing}
+    >
+      <Stale
+        trouble={shown.trouble}
+        retrying={shown.refreshing}
+        retry={retry}
+      />
       <div className="flex flex-col">
         <TaskHeading
           mark={

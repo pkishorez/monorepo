@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { View } from '@kestack/kabuki/react';
 import { deviceCodeFailure } from '../../pages/api/index.ts';
 import { approving } from './approving.ts';
-import { DeviceLive, pendingRequest, shownOf } from '../../pages/index.ts';
+import { DeviceLive, pendingRequest } from '../../pages/index.ts';
 import { Button, Notice, Skeleton } from '../shared/ui/index.ts';
 import { AccountPicker, PickerPlaceholder } from './account-picker.tsx';
 import { Frame } from '../shared/frame/frame.tsx';
@@ -13,7 +13,13 @@ import {
   TaskHeadingPlaceholder,
 } from '../shared/frame/heading.tsx';
 import { useRoot } from '../shared/root.ts';
-import { Unready, useWaited } from '../shared/frame/unready.tsx';
+import {
+  Stale,
+  Unready,
+  useOnline,
+  useShown,
+  useWaited,
+} from '../shared/frame/unready.tsx';
 import type { UnreadyProps } from '../shared/frame/unready.tsx';
 
 const spaced = (code: string) =>
@@ -111,16 +117,14 @@ export function DeviceUnready({ result, retry }: UnreadyProps) {
 
 export const DeviceView = View.make(DeviceLive, (self) => {
   const { props, model, send } = self;
-  const shown = shownOf(self.model, self.props);
+  const shown = useShown(self.data.page.value);
   const waited = useWaited(shown);
+  const online = useOnline();
+  const retry = () => self.send({ _tag: 'Retried' });
   if (shown._tag !== 'Success')
-    return (
-      <DeviceUnready
-        result={shown}
-        retry={() => self.send({ _tag: 'Retried' })}
-      />
-    );
-  const { value: data, fetching } = shown;
+    return <DeviceUnready result={shown} retry={retry} />;
+  const { value: data, refreshing } = shown;
+  const offline = !online || shown.trouble?.offline === true;
   const { brand, lookup } = data;
   const hint = props.query.account;
   const device = <MonitorSmartphone aria-hidden="true" className="size-5" />;
@@ -135,7 +139,7 @@ export const DeviceView = View.make(DeviceLive, (self) => {
         ''
       }
       failure={failure}
-      checking={fetching}
+      checking={refreshing}
       onCode={(code: string) => send({ _tag: 'CodeEntered', code })}
     />
   );
@@ -205,6 +209,11 @@ export const DeviceView = View.make(DeviceLive, (self) => {
             </div>
             <div className="mt-6 flex flex-col gap-3">
               {failure ? <Notice>{failure}</Notice> : null}
+              {offline && !none && !missing ? (
+                <Notice tone="warning">
+                  You're offline. Connect to the internet to answer.
+                </Notice>
+              ) : null}
               {none ? (
                 <>
                   <p className="text-muted-fg text-pretty">
@@ -272,7 +281,7 @@ export const DeviceView = View.make(DeviceLive, (self) => {
                     <Button
                       tone="primary"
                       size="lg"
-                      disabled={!chosen || answering === false}
+                      disabled={!chosen || offline || answering === false}
                       busy={answering === true && 'Approving…'}
                       onClick={() =>
                         chosen && send({ _tag: 'Approved', userId: chosen.id })
@@ -283,7 +292,7 @@ export const DeviceView = View.make(DeviceLive, (self) => {
                     <Button
                       tone="secondary"
                       size="lg"
-                      disabled={!chosen || answering === true}
+                      disabled={!chosen || offline || answering === true}
                       busy={answering === false && 'Cancelling…'}
                       onClick={() =>
                         chosen && send({ _tag: 'Denied', userId: chosen.id })
@@ -302,7 +311,17 @@ export const DeviceView = View.make(DeviceLive, (self) => {
   })();
 
   return (
-    <Frame data={data} title="Approve a sign-in" waited={waited}>
+    <Frame
+      data={data}
+      title="Approve a sign-in"
+      waited={waited}
+      refreshing={shown.refreshing}
+    >
+      <Stale
+        trouble={shown.trouble}
+        retrying={shown.refreshing}
+        retry={retry}
+      />
       {body}
     </Frame>
   );

@@ -25,8 +25,9 @@ std-toolkit are the first principles the Web Platform builds on.
 - `std-toolkit` uses `kabuki`, only in its `replica` module, as an optional
   peer.
 - `rpc-toolkit` uses `std-toolkit`.
-- `auth-toolkit` uses `rpc-toolkit`, `std-toolkit` and `kabuki` (for the
-  Auth Worker's pages).
+- `auth-toolkit` uses `rpc-toolkit`, `std-toolkit`, and `kabuki` and
+  `replica-toolkit` for the Auth Worker's pages. `replica-toolkit` never
+  imports `auth-toolkit`.
 - `replica-toolkit` uses `kabuki`, and `std-toolkit` as an optional peer
   (its OPFS SQLite pool and the `std-toolkit` door's ESchemas).
 - `ai-toolkit` uses nothing here.

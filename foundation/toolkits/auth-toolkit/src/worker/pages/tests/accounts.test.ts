@@ -8,13 +8,16 @@ import {
   back,
   push,
   settle,
-  shownData,
+  drawnData,
   twoAccounts,
   wait,
 } from './harness.ts';
 
-const activeShown = (app: Parameters<typeof shownData>[0], name: string) =>
-  shownData(app, name)?.accounts.active;
+const drawn = (app: Parameters<typeof drawnData>[0], name: string) =>
+  drawnData(app, name, true);
+
+const activeShown = (app: Parameters<typeof drawnData>[0], name: string) =>
+  drawnData(app, name)?.accounts.active;
 
 describe('an Account Switch in another tab', () => {
   it('while the page is still loading: checked once its data arrives, and loaded anew', () =>
@@ -25,14 +28,14 @@ describe('an Account Switch in another tab', () => {
         const app = yield* tab.open('/');
         yield* wait(200);
         expect(find(app, 'Home')).toBeDefined();
-        expect(shownData(app, 'Home')).toBeUndefined();
+        expect(drawnData(app, 'Home')).toBeUndefined();
         tab.server.active = 'grace';
         tab.shown();
         yield* wait(10);
         open();
         yield* settle;
         expect(activeShown(app, 'Home')).toBe('grace');
-        expect(shownData(app, 'Home')?.signIns[0]?.id).toBe('grace-here');
+        expect(drawnData(app, 'Home')?.signIns[0]?.id).toBe('grace-here');
       }),
     ));
 
@@ -59,7 +62,7 @@ describe('an Account Switch in another tab', () => {
       }),
     ));
 
-  it('with this tab in view: the page before is never shown with the Account before', () =>
+  it('with this tab in view: the page before shows its copy only while it is checked again', () =>
     run(
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
@@ -71,9 +74,15 @@ describe('an Account Switch in another tab', () => {
         const open = tab.hold('Home');
         back(app);
         yield* wait(10);
-        expect(activeShown(app, 'Home')).not.toBe('ada');
+        expect(drawn(app, 'Home')).toMatchObject({
+          _tag: 'Success',
+          refreshing: true,
+        });
         yield* wait(200);
-        expect(activeShown(app, 'Home')).not.toBe('ada');
+        expect(drawn(app, 'Home')).toMatchObject({
+          _tag: 'Success',
+          refreshing: true,
+        });
         open();
         yield* settle;
         expect(activeShown(app, 'Home')).toBe('grace');
