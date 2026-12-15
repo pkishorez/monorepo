@@ -11,18 +11,17 @@ export const ProjectEntryEntitySchema = EntityESchema.make(
     label: Schema.NullOr(Schema.String),
     addedAt: Schema.Finite,
   },
-).build();
-
-const table = StdTable.define('project-registry')
-  .primary('pk', 'sk')
-  .gsi('tool', 'toolPk', 'toolSk')
+)
+  .evolve('v2', { tool: null, label: null }, ({ id, path, addedAt }) => ({
+    id,
+    path,
+    addedAt,
+  }))
   .build();
 
-const entries = table
-  .entity(ProjectEntryEntitySchema)
-  .primary()
-  .index('tool', 'byTool', { pk: ['tool'] })
-  .build();
+const table = StdTable.define('project-registry').primary('pk', 'sk').build();
+
+const entries = table.entity(ProjectEntryEntitySchema).primary().build();
 
 export const projectTable = StdTable.make(table, { entries });
 

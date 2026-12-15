@@ -18,6 +18,7 @@ DevTools is now one app of three Tools: Lotel for traces and logs, Monoverse for
 - Monoverse shows a repository as one folder tree, on any branch, with the problems `monoverse lint` finds marked on it. Files, Changes and Explore are three tabs of that tree: read a file, compare with another branch as a diff, or see a picture of what a folder or package uses and what uses it. Lines beside the tree join the selected row to the same connections.
 - On a phone, swipe between Monoverse's tree and what is selected in it, and hold a row to choose from its menu without lifting.
 - Monoverse shows the pictures of a Kabuki app's Stories, and takes them again from the page.
+- The projects you had in the Laymos Tool are now in Monoverse's list.
 - `devtools kabuki <url> --shots` saves a picture of every Story of an app, on a phone and a desktop.
 
 **Patch**

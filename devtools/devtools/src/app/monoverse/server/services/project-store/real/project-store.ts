@@ -19,8 +19,6 @@ import {
 
 type StoredEntry = Entity<typeof ProjectEntryEntitySchema.Type>;
 
-const tool = 'monoverse';
-
 const nameOf = (path: string): string => {
   try {
     const { name } = JSON.parse(
@@ -41,6 +39,12 @@ const entryOf = ({
   name: nameOf(path),
   addedAt,
 });
+
+const onePerPath = (newestFirst: ReadonlyArray<StoredEntry['value']>) =>
+  newestFirst.filter(
+    ({ path }, index) =>
+      newestFirst.findIndex((row) => row.path === path) === index,
+  );
 
 const storeError = (operation: string, cause: unknown) =>
   new ProjectStoreError({ operation, cause: String(cause) });
@@ -76,23 +80,26 @@ export const makeSqliteProjectStore = (options: {
       Effect.mapError((cause) => storeError('setup', cause)),
     );
 
-    const listAll = () =>
+    const readRows = () =>
       Effect.gen(function* () {
-        const items: ProjectEntry[] = [];
+        const rows: Array<StoredEntry['value']> = [];
         let after: StoredEntry | undefined;
         for (;;) {
           const page = yield* projectTable.entities.entries.query(
-            'byTool',
-            { pk: { tool }, '>': null },
+            'primary',
+            { pk: {}, '>': null },
             after === undefined ? undefined : { after },
           );
-          items.push(...page.items.map((item) => entryOf(item.value)));
+          rows.push(...page.items.map((item) => item.value));
           const last = page.items.at(-1);
           if (!page.hasMore || last === undefined) break;
           after = last;
         }
-        return items.sort((a, b) => b.addedAt - a.addedAt);
+        return rows.sort((a, b) => b.addedAt - a.addedAt);
       });
+
+    const listAll = () =>
+      readRows().pipe(Effect.map((rows) => onePerPath(rows).map(entryOf)));
 
     const shape: ProjectStoreShape = {
       list: () =>
@@ -108,9 +115,7 @@ export const makeSqliteProjectStore = (options: {
             if (known !== undefined) return known;
             const item = yield* projectTable.entities.entries.insert({
               id: was?.id ?? randomUUID(),
-              tool,
               path,
-              label: null,
               addedAt: was?.addedAt ?? Date.now(),
             });
             return entryOf(item.value);
@@ -121,9 +126,14 @@ export const makeSqliteProjectStore = (options: {
           Effect.gen(function* () {
             const existing = yield* projectTable.entities.entries.get({ id });
             if (existing === null) return false;
-            yield* projectTable.entities.entries.danger.hardDelete(
-              { id },
-              'I KNOW WHAT I AM DOING',
+            const rows = yield* readRows();
+            yield* Effect.forEach(
+              rows.filter(({ path }) => path === existing.value.path),
+              (row) =>
+                projectTable.entities.entries.danger.hardDelete(
+                  { id: row.id },
+                  'I KNOW WHAT I AM DOING',
+                ),
             );
             return true;
           }),

@@ -102,11 +102,10 @@ way in both.
 
 ### Old rows in the Project store
 
-`label` stays in the stored entry's schema only so rows written when Projects
-had labels still decode; it is written null and never read. `tool` divides
-the store: every entry is written as `monoverse` and only those are listed.
-Rows from the retired Laymos Tool stay in the table unread, so `'laymos'` must
-stay in the `tool` literals.
+Version 1 of a stored Project held its Tool, Monoverse or the retired Laymos,
+so `'laymos'` stays in that version for good. Version 2 drops it, and each row
+is upgraded when it is read. A folder added in both Tools has two rows: the
+list shows the newest, and removing it removes both.
 
 ### Virtual rows re-read heights only when `keyOf` changes
 
