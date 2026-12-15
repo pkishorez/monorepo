@@ -3,7 +3,6 @@ export { workers } from './workers.ts';
 export {
   computerKeysOf,
   itemAt,
-  LibraryReplica,
   LibraryShape,
   openedKeysOf,
   playingKeysOf,

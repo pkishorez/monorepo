@@ -1,58 +1,55 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Replica } from '@kestack/std-toolkit/replica';
-import { Plugin, Transport, Files, KeptFile } from '@kestack/connect-plugin/ui';
-import { positions, journal, catalog, setup } from '../../../../actions.ts';
-import { ExplainerPlugin } from '../../../../plugin.ts';
-
-export const ExplainerReplica = Plugin.replica(ExplainerPlugin, {
-  positions: { from: positions },
-  journal: { from: journal },
-  catalog: { from: catalog },
-  setup: { from: setup },
-});
+import {
+  Files,
+  KeptFile,
+  Plugin,
+  Replica,
+  Transport,
+} from '@kestack/connect-plugin/ui';
+import { Catalog, Journal, Positions, Setup } from '../../../replica/index.ts';
 
 const On = Schema.Struct({ computer: Schema.String });
 
-export const ExplainerOn = Replica.read('ExplainerOn', {
-  uses: [ExplainerReplica],
+export const ExplainerOn = Replica.query('ExplainerOn', {
+  requires: { catalog: Catalog },
   args: On,
   query:
-    ({ computer }) =>
+    ({ computer }, { catalog }) =>
     (q) =>
       q
-        .from({ job: ExplainerReplica.at(computer).catalog })
+        .from({ job: catalog.at({ computer }) })
         .orderBy(({ job }) => job.createdAt, 'desc'),
 });
 
-export const SetupOn = Replica.read('SetupOn', {
-  uses: [ExplainerReplica],
+export const SetupOn = Replica.query('SetupOn', {
+  requires: { setup: Setup },
   args: On,
   query:
-    ({ computer }) =>
+    ({ computer }, { setup }) =>
     (q) =>
-      q.from({ setup: ExplainerReplica.at(computer).setup }),
+      q.from({ setup: setup.at({ computer }) }),
 });
 
-export const JournalOn = Replica.read('JournalOn', {
-  uses: [ExplainerReplica],
+export const JournalOn = Replica.query('JournalOn', {
+  requires: { journal: Journal },
   args: On,
   query:
-    ({ computer }) =>
+    ({ computer }, { journal }) =>
     (q) =>
       q
-        .from({ event: ExplainerReplica.at(computer).journal })
+        .from({ event: journal.at({ computer }) })
         .orderBy(({ event }) => event.at, 'asc'),
 });
 
-export const PositionsOn = Replica.read('PositionsOn', {
-  uses: [ExplainerReplica],
+export const PositionsOn = Replica.query('PositionsOn', {
+  requires: { positions: Positions },
   args: On,
   query:
-    ({ computer }) =>
+    ({ computer }, { positions }) =>
     (q) =>
       q
-        .from({ event: ExplainerReplica.at(computer).positions })
+        .from({ event: positions.at({ computer }) })
         .orderBy(({ event }) => event.at, 'asc'),
 });
 
@@ -81,7 +78,11 @@ const asked = <F extends Schema.Struct.Fields>(
 export const ExplainerShape = Actor.define('Explainer', {
   description:
     'Narrated lesson series made on one Computer. Home shows the lesson to continue and every series with its progress; a series opens as a page of its lessons; a lesson plays in the Watch, which shrinks to a mini player while you browse. Settings, setup and how a series was made sit behind their own pages. A new series is asked for in the chat with the app’s agent.',
-  requires: [ExplainerReplica, Transport, Files],
+  requires: [
+    ...Replica.requires(ExplainerOn, SetupOn, JournalOn, PositionsOn),
+    Transport,
+    Files,
+  ],
   props: Plugin.One,
   model: {
     kept: Schema.Array(KeptFile),
@@ -94,10 +95,10 @@ export const ExplainerShape = Actor.define('Explainer', {
     watching: Schema.NullOr(Watching),
   },
   data: {
-    positions: PositionsOn.result,
-    journal: JournalOn.result,
-    series: ExplainerOn.result,
-    setup: SetupOn.result,
+    positions: PositionsOn.data,
+    journal: JournalOn.data,
+    series: ExplainerOn.data,
+    setup: SetupOn.data,
   },
   message: {
     FilesChanged: { files: Schema.Array(KeptFile) },

@@ -20,7 +20,7 @@ import type { Tool } from './server/services/setup/contract/index.ts';
 import { fakeSetup } from './server/services/setup/fake/index.ts';
 import { fakeWorkshop } from './server/services/workshop/fake/index.ts';
 import { libraryTable } from './tables.ts';
-import { LibraryReplica } from './ui/actor-library/index.ts';
+import { Items } from './ui/replica/index.ts';
 import { stories } from './ui/actor-library/stories/index.ts';
 import { fakeAddress } from './ui/services/address/fake/index.ts';
 import { emptyDevice, fakeOffline } from './ui/services/offline/fake/index.ts';
@@ -411,7 +411,7 @@ const connect = Fake.make({
             ({ protocol }) => protocol,
           ),
         );
-        return Plugin.layer({ replicas: [LibraryReplica], ...given });
+        return Plugin.layer({ collections: [Items], ...given });
       }),
     ),
 });

@@ -1,18 +1,14 @@
 export { Card } from './shared/index.js';
 import { client } from './client.js';
 import { ui } from './mount.js';
+import { collection } from './store/collection.js';
 import { layer } from './store/kit.js';
 import { All, One } from './actor-page/index.js';
-import { Connect } from './shared/index.js';
-import { mutation } from './store/replica/mutation.js';
-import { replica } from './store/replica/replica.js';
 
 export const Plugin = {
   ui,
   client,
-  replica,
-  mutation,
-  Connect,
+  collection,
   One,
   All,
   layer,
@@ -33,6 +29,8 @@ export {
   Transports,
 } from './shared/index.js';
 export { Account } from './shared/index.js';
+export { Replica } from '@kestack/replica-toolkit';
+export { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 export {
   FileImage,
   HostContext,
@@ -51,12 +49,8 @@ export type { FileMade, ImmersiveProps, LinkProps } from './shared/index.js';
 export type { Client } from './client.js';
 export type { AnyCard, CardAt, CardInput, CardProps } from './shared/index.js';
 export type { PluginUi, MountOptions } from './mount.js';
-export type {
-  Answered,
-  MutationOptions,
-  PluginMutation,
-} from './store/replica/mutation.js';
-export type { Listed, PluginReplica } from './store/replica/replica.js';
+export type { ListsOf, RowOf } from './store/collection.js';
+export type { PluginCollection } from './shared/index.js';
 export type { FilesAt, FilesService } from './store/tree/files.js';
 export type { ToKeep } from './store/tree/kept/index.js';
 export type { FakeHost, FakeHostOptions } from './services/host/fake/index.js';

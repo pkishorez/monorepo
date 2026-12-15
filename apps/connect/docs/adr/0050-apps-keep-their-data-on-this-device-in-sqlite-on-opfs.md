@@ -1,6 +1,6 @@
 # Apps keep their data on this device in SQLite on OPFS
 
-> **Status:** partly replaced by [ADR 0067](./0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md). Only a Plugin page in the native Shell keeps SQLite on OPFS; on the web its sandboxed frame keeps its Replicas in memory.
+> **Status:** partly replaced by [ADR 0067](./0067-plugins-run-only-in-hub-frames-and-connect-splits-into-packages.md). Only a Plugin page in the native Shell keeps SQLite on OPFS; on the web its sandboxed frame keeps its Replicas in memory. Partly replaced by [ADR 0068](./0068-a-plugin-page-keeps-one-file-per-account.md): an account's rows are one file.
 
 A Plugin page keeps its Offline copy (ADR 0047) in SQLite files in the
 origin's OPFS, not in IndexedDB. The kit opens one pool of files per

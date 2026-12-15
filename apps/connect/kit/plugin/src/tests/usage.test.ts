@@ -1,9 +1,8 @@
 import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { Actor, Runtime } from '@kestack/kabuki';
-import { Replica } from '@kestack/std-toolkit/replica';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Plugin as Server } from '../server.ts';
-import { type Computer, Plugin, Transports } from '../ui.ts';
+import { type Computer, Plugin, Replica, Transports } from '../ui.ts';
 import {
   fakeHere,
   accountBytes,
@@ -11,30 +10,32 @@ import {
   usageBytes,
   kitLayer,
   poolDevice,
-  placeOf,
   fakeHost,
 } from '@kestack/connect-plugin-ui/testing';
 import { BooksPlugin, booksServer, watchBooks } from './books.ts';
-import { files as names, freshPool, pool } from './pool.ts';
+import { files as names, freshPool, keepRows, pool } from './pool.ts';
 
-const Books = Plugin.replica(BooksPlugin, { books: { from: watchBooks } });
+const Books = Plugin.collection('books', {
+  plugin: BooksPlugin,
+  from: watchBooks,
+});
 
-const BooksOn = Replica.read('UsageBooksOn', {
-  uses: [Books],
+const BooksOn = Replica.query('UsageBooksOn', {
+  requires: { books: Books },
   args: Schema.Struct({ computer: Schema.String }),
   query:
-    ({ computer }) =>
+    ({ computer }, { books }) =>
     (q) =>
-      q.from({ book: Books.at(computer).books }),
+      q.from({ book: books.at({ computer }) }),
 });
 
 const Shelves = Actor.define('UsageShelves', {
-  requires: [Books, Plugin.Connect],
-  data: { nas: BooksOn.result, computers: Computers.result },
+  requires: Replica.requires(BooksOn, Computers),
+  data: { nas: BooksOn.data, computers: Computers.data },
 }).build({
   data: {
-    nas: BooksOn.follow(() => ({ computer: 'nas' })),
-    computers: Computers.follow(() => ({})),
+    nas: BooksOn.read(() => ({ computer: 'nas' })),
+    computers: Computers.read(() => ({})),
   },
 });
 
@@ -116,7 +117,7 @@ const synced = (account: string) =>
     const context = yield* Layer.build(
       kitLayer({
         account,
-        replicas: [Books],
+        collections: [Books],
         device,
         here: fakeHere(),
         host: fakeHost().layer,
@@ -146,22 +147,6 @@ const synced = (account: string) =>
   });
 
 describe('the size of what an app keeps on this device', () => {
-  it('places each database of the tree under its account and Computer', () => {
-    const root = 'connect-plugin';
-    expect(placeOf(root, 'connect-plugin:device')).toEqual({ _tag: 'Device' });
-    expect(placeOf(root, 'connect-plugin:account:a:replica/connect')).toEqual({
-      _tag: 'Account',
-      account: 'a',
-    });
-    expect(placeOf(root, 'connect-plugin:account:a:replica/books·c1')).toEqual({
-      _tag: 'Rows',
-      account: 'a',
-      computer: 'c1',
-    });
-    expect(placeOf(root, 'connect-plugin')).toBeNull();
-    expect(placeOf(root, 'video-offline')).toBeNull();
-  });
-
   it('counts each Computer’s rows and Files, apart from the account’s own', async () => {
     const usage = await Effect.runPromise(
       Effect.scoped(
@@ -191,28 +176,19 @@ describe('the size of what an app keeps on this device', () => {
   });
 
   it('keeps every account apart, and finds nothing once every account is cleared', async () => {
-    const books = pool().driver('connect-plugin:account:bob:replica/books·pi');
-    await Effect.runPromise(
-      books.transaction([
-        { sql: 'CREATE TABLE books (pk TEXT, _e TEXT, _d INTEGER)' },
-        { sql: "INSERT INTO books VALUES ('1', 'Book', 0)" },
-        { sql: "INSERT INTO books VALUES ('2', 'Book', 1)" },
-        { sql: "INSERT INTO books VALUES ('3', 'ReplicaCursor', 0)" },
-        { sql: "INSERT INTO books VALUES ('4', '__snapshot', 0)" },
-      ]),
-    );
+    await keepRows('bob', 'pi', ['dune', 'emma']);
     const device = poolDevice(pool());
     const before = await Effect.runPromise(device.usage);
     expect(before.accounts.map(({ account }) => account)).toEqual(['bob']);
     expect(before.accounts[0]?.computers[0]).toMatchObject({
       computer: 'pi',
-      rows: 1,
+      rows: 2,
     });
     await Effect.runPromise(device.keepAccounts([]));
     const after = await Effect.runPromise(device.usage);
     expect(after.accounts).toEqual([]);
     expect(
-      (await names()).filter((name) => name.includes(':account:')),
+      (await names()).filter((name) => name.startsWith('replica/')),
     ).toEqual([]);
   });
 });

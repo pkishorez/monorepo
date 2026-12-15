@@ -1,41 +1,25 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Replica } from '@kestack/std-toolkit/replica';
-import { Plugin, Transport } from '@kestack/connect-plugin/ui';
-import { watch } from '../../../../actions.ts';
-import { TodosPlugin } from '../../../../plugin.ts';
+import { Plugin, Replica, Transport } from '@kestack/connect-plugin/ui';
+import { Changes, TodoRows } from '../../../replica/index.ts';
 
-export const TodosReplica = Plugin.replica(TodosPlugin, {
-  todos: { from: watch },
-});
-
-export const TodosOn = Replica.read('TodosOn', {
-  uses: [TodosReplica],
+export const TodosOn = Replica.query('TodosOn', {
+  requires: { todos: TodoRows },
   args: Schema.Struct({ computer: Schema.String }),
   query:
-    ({ computer }) =>
+    ({ computer }, { todos }) =>
     (q) =>
       q
-        .from({ todo: TodosReplica.at(computer).todos })
+        .from({ todo: todos.at({ computer }) })
         .orderBy(({ todo }) => todo.createdAt, 'desc'),
 });
 
-export const Change = Schema.TaggedUnion({
-  Mark: { id: Schema.String, done: Schema.Boolean },
-  Remove: { id: Schema.String },
+const Change = Schema.Struct({
+  computer: Schema.String,
+  id: Schema.String,
+  done: Schema.NullOr(Schema.Boolean),
 });
 export type Change = typeof Change.Type;
-
-const Asked = Schema.Struct({
-  computer: Schema.String,
-  change: Change,
-});
-
-export const Unsaved = Schema.Struct({
-  computer: Schema.String,
-  change: Change,
-});
-export type Unsaved = typeof Unsaved.Type;
 
 const asked = <F extends Schema.Struct.Fields>(
   fields: F,
@@ -45,13 +29,10 @@ const asked = <F extends Schema.Struct.Fields>(
 export const TodosShape = Actor.define('Todos', {
   description:
     'The to-dos of one Computer, kept on this device: writable while it is online, each change shown at once, and the last this device saw, read-only, while it is away.',
-  requires: [TodosReplica, Transport],
+  requires: [...Replica.requires(TodosOn, Changes), Transport],
   props: Plugin.One,
-  model: {
-    latest: Schema.Array(Asked),
-    unsaved: Schema.Array(Unsaved),
-  },
-  data: { todos: TodosOn.result },
+  model: { latest: Schema.Array(Change) },
+  data: { todos: TodosOn.data, changes: Changes.data },
   message: {
     Marked: asked(
       { id: Schema.String, done: Schema.Boolean },
@@ -62,13 +43,12 @@ export const TodosShape = Actor.define('Todos', {
       'Remove one to-do of the Computer shown, by its id, for good; refused while that Computer is away',
     ),
     RetryAsked: asked(
-      { change: Change },
-      'Try a change again that its Computer did not save',
+      { id: Schema.String },
+      'Try again the change to one to-do, by its id, that its Computer did not save',
     ),
     Dropped: asked(
-      { change: Change },
-      'Give up on a change that its Computer did not save',
+      { id: Schema.String },
+      'Give up on the change to one to-do, by its id, that its Computer did not save',
     ),
-    Failed: Unsaved.fields,
   },
 });

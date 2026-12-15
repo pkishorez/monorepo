@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { Account, Plugin, type Session, Transports } from '../ui.ts';
 import { fakeHost, deviceHere } from '@kestack/connect-plugin-ui/testing';
 import { BooksPlugin } from './books.ts';
-import { countOf, files as names, freshPool } from './pool.ts';
+import { files as names, freshPool, keptIn } from './pool.ts';
 import './media.ts';
 
 vi.mock('../../../ui/src/store/tree/pool.ts', async () => ({
@@ -63,7 +63,12 @@ const seen = (root: HTMLElement, text: string) =>
     timeout: 5_000,
   });
 
-it('mounts the account a fresh Session answers, and another account on a Store of its own', async () => {
+const remembered = (account: string) =>
+  vi.waitFor(async () =>
+    expect(await Effect.runPromise(deviceHere().lastAccount)).toBe(account),
+  );
+
+it('mounts the account a fresh Session answers, and another account in a file of its own', async () => {
   const session = Effect.runSync(
     SubscriptionRef.make<Session>({
       account: 'ada',
@@ -79,12 +84,9 @@ it('mounts the account a fresh Session answers, and another account on a Store o
     }),
   );
   await seen(root, 'bob: NAS online');
-  expect(await Effect.runPromise(deviceHere().lastAccount)).toBe('bob');
-  const stores = (await names()).filter((name) => name.endsWith('/connect'));
-  expect(stores.sort()).toEqual([
-    'connect-plugin:account:ada:replica/connect',
-    'connect-plugin:account:bob:replica/connect',
-  ]);
+  await remembered('bob');
+  const stores = (await names()).filter((name) => name.startsWith('replica/'));
+  expect(stores.sort()).toEqual(['replica/ada', 'replica/bob']);
   unmount();
 });
 
@@ -104,15 +106,10 @@ it('lists the Computers it kept, offline, when it is opened offline', async () =
   await seen(first.root, 'ada: Mac online, NAS away');
   await vi.waitFor(
     async () =>
-      expect(
-        await countOf(
-          'connect-plugin:account:ada:replica/connect',
-          'connect',
-          'Computer',
-        ),
-      ).toBe(2),
+      expect((await keptIn('ada', 'computers')).join()).toContain('NAS'),
     { timeout: 5_000 },
   );
+  await remembered('ada');
   first.unmount();
   const offline = mounted(Stream.never);
   await seen(offline.root, '2 Computers');
@@ -135,13 +132,7 @@ it('mounts at once from the Host’s account when framed, without waiting for Se
   await seen(first.root, 'ada: Mac online, NAS away');
   await vi.waitFor(
     async () =>
-      expect(
-        await countOf(
-          'connect-plugin:account:ada:replica/connect',
-          'connect',
-          'Computer',
-        ),
-      ).toBe(2),
+      expect((await keptIn('ada', 'computers')).join()).toContain('NAS'),
     { timeout: 5_000 },
   );
   first.unmount();

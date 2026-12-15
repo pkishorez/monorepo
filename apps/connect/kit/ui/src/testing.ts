@@ -12,15 +12,14 @@ export {
   Picked,
   pickedOf,
   rowsOf,
+  Saved,
   usageBytes,
 } from './shared/index.js';
 export { kitLayer } from './store/kit.js';
-export { keepComputers } from './store/tree/tidy.js';
 export {
   deviceFor,
   deviceHere,
   memoryDevice,
   poolDevice,
 } from './store/tree/tree.js';
-export { placeOf } from './store/tree/usage.js';
 export type { Device } from './store/tree/tree.js';

@@ -1,66 +1,47 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
-import { save } from './commands.ts';
+import { Changes, RemoveTodo, SetDone } from '../../replica/index.ts';
 import {
-  type Change,
+  failedOf,
   rowOf,
   type TodosShape,
-  type Unsaved,
+  unsavedOf,
+  withLatest,
 } from './shared/index.ts';
 
 type Data = InstanceOf<typeof TodosShape>;
 
-type Model = Data['model'];
-
-const without = <A extends Unsaved>(
-  unsaved: ReadonlyArray<A>,
-  computer: string,
-  change: Change,
-) =>
-  unsaved.filter(
-    (each) => each.computer !== computer || each.change.id !== change.id,
-  );
-
-const startedOf = (model: Model, computer: string, change: Change) => ({
-  latest: [{ computer, change }, ...without(model.latest, computer, change)],
-  unsaved: without(model.unsaved, computer, change),
-});
-
-const isLatestOf = ({ latest }: Model, computer: string, change: Change) =>
-  latest.some(
-    (each) =>
-      each.computer === computer &&
-      JSON.stringify(each.change) === JSON.stringify(change),
-  );
-
 export const init: InitOf<typeof TodosShape> = () => ({
-  model: { latest: [], unsaved: [] },
+  model: { latest: [] },
 });
 
-const saving = ({ model, props }: Data, change: Change) => ({
-  model: startedOf(model, props.computer.id, change),
-  command: save({ computer: props.computer.id, change }),
-});
+const isWritable = (data: Data, id: string) =>
+  rowOf(data, id)?.writable === true;
 
-const changing = (data: Data, change: Change) =>
-  rowOf(data, change.id)?.writable === true ? saving(data, change) : {};
+const dropped = (data: Data, id: string, except: string | null = null) =>
+  failedOf(data, id)
+    .filter((change) => change.id !== except)
+    .map((change) => Changes.dismiss(change.id));
+
+const changing = (data: Data, id: string, done: boolean | null) => {
+  if (!isWritable(data, id)) return {};
+  const todo = { computer: data.props.computer.id, id };
+  return {
+    model: { latest: withLatest(data.model.latest, { ...todo, done }) },
+    command: [
+      ...dropped(data, id),
+      done === null ? RemoveTodo.run(todo) : SetDone.run({ ...todo, done }),
+    ],
+  };
+};
 
 export const updates: UpdatesOf<typeof TodosShape> = {
-  Marked: ({ id, done }, data) => changing(data, { _tag: 'Mark', id, done }),
-  Removed: ({ id }, data) => changing(data, { _tag: 'Remove', id }),
-  RetryAsked: ({ change }, data) =>
-    data.props.computer.reachable ? saving(data, change) : {},
-  Dropped: ({ change }, { model, props }) => ({
-    model: { unsaved: without(model.unsaved, props.computer.id, change) },
-  }),
-  Failed: ({ computer, change }, { model }) =>
-    !isLatestOf(model, computer, change)
-      ? {}
-      : {
-          model: {
-            unsaved: [
-              { computer, change },
-              ...without(model.unsaved, computer, change),
-            ],
-          },
-        },
+  Marked: ({ id, done }, data) => changing(data, id, done),
+  Removed: ({ id }, data) => changing(data, id, null),
+  RetryAsked: ({ id }, data) => {
+    const unsaved = unsavedOf(data, id);
+    return unsaved !== null && isWritable(data, id)
+      ? { command: [...dropped(data, id, unsaved), Changes.retry(unsaved)] }
+      : {};
+  },
+  Dropped: ({ id }, data) => ({ command: dropped(data, id) }),
 };

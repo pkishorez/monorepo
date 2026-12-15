@@ -21,6 +21,7 @@ import {
   type Change,
   copyKeysOf,
   holdersOf,
+  idsInFolder,
   isLatestOf,
   isReachable,
   isTrimming,
@@ -134,7 +135,16 @@ const changing = (data: Data, computer: string, change: Change) => {
   if (change._tag === 'Save')
     return { model, command: [save({ computer, change })] };
   if (change._tag === 'Rename')
-    return { model, command: [rename({ computer, change })] };
+    return {
+      model,
+      command: [
+        rename({
+          computer,
+          change,
+          ids: idsInFolder(data, change.from, computer),
+        }),
+      ],
+    };
   const where = { computer, id: change.id };
   if (change._tag === 'Remove')
     return {
@@ -455,7 +465,9 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
         renaming: null,
         place: data.model.place === from ? name : data.model.place,
       },
-      command: places.map(({ id }) => rename({ computer: id, change })),
+      command: places.map(({ id }) =>
+        rename({ computer: id, change, ids: idsInFolder(data, from, id) }),
+      ),
     };
   },
   RemoveAsked: (where, data) => removing(data, where),

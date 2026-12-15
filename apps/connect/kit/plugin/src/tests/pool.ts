@@ -1,6 +1,8 @@
-import { Effect } from 'effect';
+import { Effect, Layer, Schema } from 'effect';
 import { testOrigin } from '@kestack/std-toolkit/db/sqlite/opfs/testing';
 import type { SQLitePool } from '@kestack/std-toolkit/db/sqlite/opfs';
+import { Replica } from '@kestack/replica-toolkit';
+import { ReplicaOpfs } from '@kestack/replica-toolkit/opfs';
 
 let current: SQLitePool = testOrigin().open().pool;
 
@@ -17,25 +19,45 @@ export const files = async () =>
 export const make = (file: string) =>
   Effect.runPromise(current.driver(file).run('CREATE TABLE kept (x)'));
 
+const Kept = Replica.collection('books', {
+  group: Replica.root().child('computer'),
+  schema: Schema.Struct({ id: Schema.String }),
+  id: 'id',
+});
+
 export const keepRows = (
-  file: string,
-  rows: ReadonlyArray<{ readonly _e: string; readonly _d: boolean }>,
+  account: string,
+  computer: string,
+  ids: ReadonlyArray<string>,
 ) =>
   Effect.runPromise(
-    current.driver(file).transaction([
-      { sql: 'CREATE TABLE kept (_e TEXT, _d INTEGER)' },
-      ...rows.map((row) => ({
-        sql: 'INSERT INTO kept VALUES (?, ?)',
-        parameters: [row._e, row._d ? 1 : 0],
-      })),
-    ]),
+    Kept.effect
+      .upsert(
+        { computer },
+        ids.map((id) => ({ id })),
+      )
+      .pipe(
+        Effect.provide(
+          Kept.layer.pipe(
+            Layer.provide(
+              ReplicaOpfs.layer({ prefix: account, pool: current }),
+            ),
+          ),
+        ),
+      ),
   );
 
-export const countOf = async (file: string, table: string, entity: string) => {
-  const [row] = await Effect.runPromise(
-    current
-      .driver(file)
-      .all(`SELECT count(*) AS n FROM "${table}" WHERE _e = ?`, [entity]),
+export const keptIn = async (account: string, path: string) => {
+  const driver = current.driver(`replica/${account}`);
+  const tables = await Effect.runPromise(
+    driver
+      .all('SELECT id FROM replica_tables WHERE path LIKE ?', [`${path}/@%`])
+      .pipe(Effect.orElseSucceed(() => [])),
   );
-  return Number(row?.n ?? 0);
+  const rows = await Promise.all(
+    tables.map(({ id }) =>
+      Effect.runPromise(driver.all(`SELECT value FROM "r${Number(id)}"`)),
+    ),
+  );
+  return rows.flat().map(({ value }) => String(value));
 };

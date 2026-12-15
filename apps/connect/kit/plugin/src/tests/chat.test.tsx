@@ -19,7 +19,10 @@ vi.mock('../../../ui/src/store/tree/pool.ts', async () => ({
   poolHere: (await import('./pool.ts')).pool,
 }));
 
-const Books = Plugin.replica(BooksPlugin, { books: { from: watchBooks } });
+const Books = Plugin.collection('books', {
+  plugin: BooksPlugin,
+  from: watchBooks,
+});
 
 const Shelf = Actor.define('ChatShelf', {}).build({});
 
@@ -53,6 +56,8 @@ const say = async (words: string) => {
       'textarea[name=text]',
     );
     if (found === null) throw new Error('No composer');
+    if (found.form!.querySelector('[type=submit]:enabled') === null)
+      throw new Error('Send is disabled');
     return found;
   });
   field.value = words;
@@ -75,7 +80,7 @@ const mounted = (cards: ReadonlyArray<AnyCard>, ran: Array<unknown>) => {
   const page = Plugin.ui(
     BooksPlugin,
     View.make(Shelf, () => <PageShell>A shelf</PageShell>),
-    { shows: 'one', replicas: [Books], cards },
+    { shows: 'one', collections: [Books], cards },
   );
   const root = document.createElement('div');
   document.body.append(root);

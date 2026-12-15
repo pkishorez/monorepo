@@ -1,6 +1,5 @@
 import { Context, Effect, Layer, Schema, Stream } from 'effect';
 import { Actor, Runtime } from '@kestack/kabuki';
-import { Replica } from '@kestack/std-toolkit/replica';
 import type { SQLitePool } from '@kestack/std-toolkit/db/sqlite/opfs';
 import { testOrigin } from '@kestack/std-toolkit/db/sqlite/opfs/testing';
 import {
@@ -9,7 +8,7 @@ import {
   noPhone,
   zeroInsets,
 } from '@kestack/connect-host-contract';
-import { Plugin, Host, Transports } from '@kestack/connect-plugin/ui';
+import { Plugin, Host, Replica, Transports } from '@kestack/connect-plugin/ui';
 import {
   fakeHere,
   hostOver,
@@ -29,41 +28,33 @@ import {
   serveHost,
   SignIns,
 } from '@kestack/connect-hub/testing';
-import { addTodo, watch } from '../../plugins/todos/src/actions.ts';
 import { TodosPlugin } from '../../plugins/todos/src/plugin.ts';
-
-export const TodosReplica = Plugin.replica(TodosPlugin, {
-  todos: { from: watch },
-});
-
-export const AddTodo = Plugin.mutation(TodosReplica, addTodo, {
-  into: 'todos',
-  optimistic: ({ computer, input, pending }) =>
-    TodosReplica.at(computer).todos.insert({
-      id: pending,
-      title: input.title,
-      done: false,
-      createdAt: Date.now(),
-    }),
-});
+import { TodosOn } from '../../plugins/todos/src/ui/actor-todos/logic/index.ts';
+import { TodoRows } from '../../plugins/todos/src/ui/replica/index.ts';
 
 export const todos = Plugin.client(TodosPlugin);
 
-const TodosOn = Replica.read('DevTodosOn', {
-  uses: [TodosReplica],
-  args: Schema.Struct({ computer: Schema.String }),
-  query:
-    ({ computer }) =>
-    (q) =>
-      q.from({ todo: TodosReplica.at(computer).todos }),
+export const AddTodo = Replica.mutation('DevAddTodo', {
+  requires: { todos: TodoRows },
+  args: Schema.Struct({ computer: Schema.String, title: Schema.String }),
+  optimistic: ({ computer, title }, handles) =>
+    handles.todos.at({ computer }).insert({
+      id: crypto.randomUUID(),
+      title,
+      done: false,
+      createdAt: Date.now(),
+    }),
+  run: ({ computer, title }) => todos.on(computer).add_todo({ title }),
+  commit: (todo, { computer }, handles) =>
+    handles.todos.at({ computer }).insert([todo]),
 });
 
 export const followTodos = (computer: string) =>
   Actor.define('DevTodos', {
-    requires: [TodosReplica],
-    data: { todos: TodosOn.result },
+    requires: Replica.requires(TodosOn),
+    data: { todos: TodosOn.data },
   }).build({
-    data: { todos: TodosOn.follow(() => ({ computer })) },
+    data: { todos: TodosOn.read(() => ({ computer })) },
   });
 
 const inBrowserAt = (connect: string) =>
@@ -187,7 +178,7 @@ export const openFrame = (options: FrameOptions) =>
     const kit = yield* Layer.build(
       kitLayer({
         account: options.account,
-        replicas: [TodosReplica],
+        collections: [TodoRows],
         device,
         here: fakeHere(),
         host: hostLayer,

@@ -4,7 +4,6 @@ export {
   SetupOn,
   PositionsOn,
   JournalOn,
-  ExplainerReplica,
 } from './shape.ts';
 export {
   seriesOf,

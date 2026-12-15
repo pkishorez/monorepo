@@ -1,16 +1,19 @@
 import 'fake-indexeddb/auto';
 import { Effect } from 'effect';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Plugin } from '../ui.ts';
-import { keepComputers, deviceHere } from '@kestack/connect-plugin-ui/testing';
-import { BooksPlugin, watchBooks } from './books.ts';
-import { files as names, freshPool, make } from './pool.ts';
+import { deviceHere } from '@kestack/connect-plugin-ui/testing';
+import {
+  files as names,
+  freshPool,
+  keepRows,
+  keptIn,
+  make,
+  pool,
+} from './pool.ts';
 
 vi.mock('../../../ui/src/store/tree/pool.ts', async () => ({
   poolHere: (await import('./pool.ts')).pool,
 }));
-
-const Books = Plugin.replica(BooksPlugin, { books: { from: watchBooks } });
 
 const indexedDBNames = async () =>
   (await indexedDB.databases()).flatMap(({ name }) =>
@@ -27,65 +30,62 @@ const makeIndexedDB = (name: string) =>
     request.onerror = () => reject(request.error);
   });
 
-const account = (id: string) => [
-  `connect-plugin:account:${id}:replica/connect`,
-  `connect-plugin:account:${id}:replica/books·c1`,
-  `connect-plugin:account:${id}:replica/books·c2`,
-];
+const keepOlder = (account: string, picked: string) =>
+  Effect.runPromise(
+    pool()
+      .driver(`connect-plugin:account:${account}:replica/connect`)
+      .transaction([
+        {
+          sql: 'CREATE TABLE "connect" (pk TEXT, sk TEXT, _e TEXT, _v TEXT, _u TEXT, _d INTEGER, data TEXT)',
+        },
+        {
+          sql: `INSERT INTO "connect" VALUES ('Computer', 'mac', 'Computer', 'v1', '01A', 0, '{"id":"mac","_v":"v1"}')`,
+        },
+        {
+          sql: `INSERT INTO "connect" VALUES ('Picked', 'picked', 'Picked', 'v1', '01A', 0, ?)`,
+          parameters: [
+            JSON.stringify({ computer: picked, id: 'picked', _v: 'v1' }),
+          ],
+        },
+      ]),
+  );
 
-beforeEach(async () => {
+beforeEach(() => {
   freshPool();
-  for (const name of [...account('a'), ...account('b')]) await make(name);
 });
 
 describe('tidy', () => {
-  it('keeps the accounts asked, and forgets the last one when it goes', async () => {
+  it('deletes the files of every account but those asked, and forgets the last one when it goes', async () => {
+    await keepRows('a', 'mac', ['dune']);
+    await keepRows('b', 'mac', ['dune']);
     await Effect.runPromise(deviceHere().remember('b'));
     await Effect.runPromise(deviceHere().keepAccounts(['a']));
-    expect(
-      (await names()).filter((name) => name.includes(':account:')),
-    ).toEqual(account('a').sort());
+    expect(await names()).toEqual(['connect-plugin:device', 'replica/a']);
     expect(await Effect.runPromise(deviceHere().lastAccount)).toBeNull();
   });
 
-  it('keeps the Computers asked, with the kit’s own Instance', async () => {
-    const device = deviceHere();
-    await Effect.runPromise(
-      keepComputers(device, [Books], 'a', ['c1'], true).pipe(
-        Effect.provide(device.store('a')),
-      ),
-    );
-    expect(
-      (await names()).filter((name) => name.includes(':account:a:')),
-    ).toEqual([
-      'connect-plugin:account:a:replica/books·c1',
-      'connect-plugin:account:a:replica/connect',
-    ]);
-    expect(
-      (await names()).filter((name) => name.includes(':account:b:')),
-    ).toEqual(account('b').sort());
-  });
-
-  it('empties an account that keeps no Computer', async () => {
-    const device = deviceHere();
-    await Effect.runPromise(
-      keepComputers(device, [Books], 'a', [], false).pipe(
-        Effect.provide(device.store('a')),
-      ),
-    );
-    expect(await names()).not.toContain(account('a')[0]);
-    expect(
-      (await names()).filter((name) => name.includes(':account:a:')),
-    ).toEqual([]);
-  });
-
-  it('deletes what the kit kept before the tree, IndexedDB too', async () => {
+  it('deletes what an older kit kept, and keeps the Computer picked for each account', async () => {
+    await keepOlder('a', 'studio');
+    await keepOlder('b', 'mac');
+    await make('connect-plugin:account:a:replica/books·mac');
     await make('connect-plugin');
     await makeIndexedDB('connect-plugin:device');
     await makeIndexedDB('connect-plugin:account:a:replica/connect');
     await makeIndexedDB('video-offline');
     await Effect.runPromise(deviceHere().lastAccount);
-    expect(await names()).not.toContain('connect-plugin');
+    expect(
+      (await names()).filter((name) => name !== 'connect-plugin:device'),
+    ).toEqual(['replica/a', 'replica/b']);
+    expect((await keptIn('a', 'picked')).join()).toContain('studio');
+    expect((await keptIn('b', 'picked')).join()).toContain('mac');
     expect(await indexedDBNames()).toEqual(['video-offline']);
+  });
+
+  it('deletes an older kit’s file that holds no pick', async () => {
+    await make('connect-plugin:account:a:replica/connect');
+    await Effect.runPromise(deviceHere().lastAccount);
+    expect((await names()).filter((name) => name.includes('a'))).not.toContain(
+      'connect-plugin:account:a:replica/connect',
+    );
   });
 });

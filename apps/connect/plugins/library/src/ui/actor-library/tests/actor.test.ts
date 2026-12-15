@@ -12,11 +12,11 @@ import {
   fakeHost,
   Host,
   Plugin,
+  ReplicaMemory,
   Transports,
 } from '@kestack/connect-plugin/ui';
 import { Runtime } from '@kestack/kabuki';
 import type { InstanceOf, LiveInstance } from '@kestack/kabuki/types';
-import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { fakeAddress } from '../../services/address/fake/index.ts';
 import {
   emptyDevice,
@@ -24,7 +24,8 @@ import {
   fakeOffline,
 } from '../../services/offline/fake/index.ts';
 import page from '../../index.tsx';
-import { type Library, LibraryReplica } from '../index.ts';
+import { Items } from '../../replica/index.ts';
+import type { Library } from '../index.ts';
 import {
   allOf,
   hereOf,
@@ -46,7 +47,7 @@ const openedWith = (
   options: {
     readonly asked?: string;
     readonly answer?: () => Answer;
-    readonly store?: ReturnType<typeof MemoryStore.make>;
+    readonly storage?: ReturnType<typeof ReplicaMemory.layer>;
     readonly offline?: boolean;
   } = {},
 ) =>
@@ -72,7 +73,7 @@ const openedWith = (
     const app = yield* Runtime.scoped(page.Page.actor, {
       layer: Layer.mergeAll(
         Plugin.layer({
-          replicas: [LibraryReplica],
+          collections: [Items],
           host: Layer.effect(
             Host,
             Effect.map(Host, (base) => ({
@@ -95,7 +96,9 @@ const openedWith = (
           transport: options.offline
             ? Transports.fake({ session: Stream.never, protocol })
             : Transports.fake({ computers, protocol }),
-          ...(options.store === undefined ? {} : { store: options.store }),
+          ...(options.storage === undefined
+            ? {}
+            : { storage: options.storage }),
         }),
         fakeOffline(device, 'blob:fake/video'),
         fakeAddress(address),
@@ -509,14 +512,14 @@ describe('Library', () => {
   it('shows what it kept when opened again offline', () =>
     live(
       Effect.gen(function* () {
-        const store = MemoryStore.make();
+        const storage = ReplicaMemory.shared().layer();
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const { app } = yield* openedWith({ store });
+            const { app } = yield* openedWith({ storage });
             yield* four(app);
           }),
         );
-        const { app } = yield* openedWith({ store, offline: true });
+        const { app } = yield* openedWith({ storage, offline: true });
         yield* four(app);
         yield* until(app, () => itemsIn(app).every(({ online }) => !online));
       }),

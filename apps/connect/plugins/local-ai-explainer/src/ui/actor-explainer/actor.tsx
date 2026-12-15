@@ -16,12 +16,12 @@ export const Explainer = ExplainerShape.build({
   workers,
   on: updates,
   data: {
-    positions: PositionsOn.follow(({ props }) => ({
+    positions: PositionsOn.read(({ props }) => ({
       computer: props.computer.id,
     })),
-    journal: JournalOn.follow(({ props }) => ({ computer: props.computer.id })),
-    setup: SetupOn.follow(({ props }) => ({ computer: props.computer.id })),
-    series: ExplainerOn.follow(({ props }) => ({
+    journal: JournalOn.read(({ props }) => ({ computer: props.computer.id })),
+    setup: SetupOn.read(({ props }) => ({ computer: props.computer.id })),
+    series: ExplainerOn.read(({ props }) => ({
       computer: props.computer.id,
     })),
   },

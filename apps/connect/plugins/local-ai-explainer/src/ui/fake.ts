@@ -20,8 +20,8 @@ import {
   type Setup,
 } from '../actions.ts';
 import { ExplainerPlugin } from '../plugin.ts';
-import { ExplainerReplica } from './actor-explainer/index.ts';
 import { stories } from './actor-explainer/stories/index.ts';
+import { collections } from './replica/index.ts';
 
 const playable = (href: string) => {
   const [head, data] = href.split(',', 2);
@@ -627,7 +627,7 @@ export const connect = Fake.make({
         fakeConnect.serving(state, (computer) =>
           serving(state, computer === 'ada'),
         ),
-        (given) => Plugin.layer({ replicas: [ExplainerReplica], ...given }),
+        (given) => Plugin.layer({ collections, ...given }),
       ),
     ),
 });

@@ -1,9 +1,19 @@
-import { Cause, Effect, Stream } from 'effect';
+import { Cause, Effect, type Exit, Stream } from 'effect';
 import { Files, Plugin } from '@kestack/connect-plugin/ui';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { ExplainerPlugin } from '../../../plugin.ts';
 import type { ExplainerShape } from './shared/index.ts';
-import { save } from './commands.ts';
+import { EditItem } from '../../replica/index.ts';
+
+const dropFailed = Effect.flatMap(
+  EditItem.transactions.effect.snapshot,
+  Effect.forEach(
+    ({ id, status }) =>
+      status === 'failed' ? EditItem.effect.dismiss(id) : Effect.void,
+    { discard: true },
+  ),
+);
+
 export const workers: WorkersOf<typeof ExplainerShape> = {
   files: {
     run: (self) =>
@@ -30,20 +40,20 @@ export const workers: WorkersOf<typeof ExplainerShape> = {
           if (!item) return;
           const { id, lesson, seconds, done } = item,
             computer = props.computer.id;
-          const sent = yield* Effect.exit(
-            seconds !== null
-              ? Effect.asVoid(
-                  Plugin.client(ExplainerPlugin)
-                    .on(computer)
-                    .playback_position({ id, lesson, seconds }),
-                )
-              : Effect.asVoid(
-                  save({
+          const sent: Exit.Exit<unknown, unknown> = yield* seconds !== null
+            ? Effect.exit(
+                Plugin.client(ExplainerPlugin)
+                  .on(computer)
+                  .playback_position({ id, lesson, seconds }),
+              )
+            : Effect.exit(
+                EditItem.effect
+                  .run({
                     computer,
-                    input: { edit: { _tag: 'Mark', id, lesson, done: !!done } },
-                  }),
-                ),
-          );
+                    edit: { _tag: 'Mark', id, lesson, done: !!done },
+                  })
+                  .pipe(Effect.tapError(() => dropFailed)),
+              );
           if (sent._tag === 'Failure') {
             const reason = Cause.squash(sent.cause);
             if (

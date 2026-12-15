@@ -1,14 +1,20 @@
-import { Effect, Layer, type Scope, Stream } from 'effect';
+import { Deferred, Effect, Layer, type Scope, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
-import { type Computer, Plugin, Transports } from '@kestack/connect-plugin/ui';
+import {
+  type Computer,
+  Plugin,
+  ReplicaMemory,
+  Transports,
+} from '@kestack/connect-plugin/ui';
 import { Runtime } from '@kestack/kabuki';
 import type { LiveInstance } from '@kestack/kabuki/types';
-import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { TodosPlugin } from '../../../plugin.ts';
 import server from '../../../server/index.ts';
 import page from '../../index.tsx';
-import { type Todos, TodosReplica } from '../index.ts';
+import { TodoRows } from '../../replica/index.ts';
+import type { Todos } from '../index.ts';
+import { openOf } from '../logic/shared/index.ts';
 
 const ADA: ReadonlyArray<Computer> = [
   { id: 'ada', name: 'Ada-MacBook', online: true },
@@ -18,8 +24,9 @@ type Answer = 'answers' | 'waits' | 'fails';
 
 const opened = (options: {
   readonly answer?: () => Answer;
-  readonly store?: ReturnType<typeof MemoryStore.make>;
+  readonly storage?: ReturnType<typeof ReplicaMemory.layer>;
   readonly offline?: boolean;
+  readonly refuse?: Deferred.Deferred<never, string>;
 }) =>
   Effect.gen(function* () {
     const ada = yield* ServerPlugin.test(TodosPlugin, server, {
@@ -30,7 +37,11 @@ const opened = (options: {
       return answer === 'answers'
         ? ada.protocol
         : answer === 'waits'
-          ? Layer.effectContext(Effect.never)
+          ? (Layer.effectContext(
+              options.refuse === undefined
+                ? Effect.never
+                : Deferred.await(options.refuse),
+            ) as never)
           : (Layer.effectContext(
               Effect.fail('ada stopped answering'),
             ) as never);
@@ -41,8 +52,8 @@ const opened = (options: {
     const app = yield* Runtime.scoped(page.Page.actor, {
       layer: Plugin.layer({
         transport,
-        replicas: [TodosReplica],
-        ...(options.store === undefined ? {} : { store: options.store }),
+        collections: [TodoRows],
+        ...(options.storage === undefined ? {} : { storage: options.storage }),
       }),
     });
     return { app, ada };
@@ -83,6 +94,9 @@ const ready = (app: App) =>
       now.data?.todos?.value._tag === 'Success',
   );
 
+const unsaved = (now: LiveInstance<typeof Todos>) =>
+  now.data?.changes?.value.filter(({ status }) => status === 'failed').length;
+
 const titles = (app: App) => rowsOf(app).map(({ title }) => title);
 
 const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
@@ -97,7 +111,8 @@ describe('Todos', () => {
         yield* ada.client.add_todo({ title: 'Buy milk' });
         yield* until(app, () =>
           rowsOf(app).some(
-            ({ title, _meta }) => title === 'Buy milk' && _meta !== undefined,
+            ({ title, $sync }) =>
+              title === 'Buy milk' && $sync.status === 'synced',
           ),
         );
         expect(titles(app)).toEqual(['Buy milk']);
@@ -113,15 +128,15 @@ describe('Todos', () => {
         yield* until(app, () => titles(app).includes('Buy milk'));
         answer = 'fails';
         seen(app)?.send({ _tag: 'Removed', id: milk.id });
-        yield* until(app, (now) => now.model.unsaved.length === 1);
+        yield* until(app, (now) => unsaved(now) === 1);
         answer = 'answers';
         seen(app)?.send({
           _tag: 'RetryAsked',
-          change: { _tag: 'Remove', id: milk.id },
+          id: milk.id,
         });
         yield* until(
           app,
-          (now) => now.model.unsaved.length === 0 && titles(app).length === 0,
+          (now) => unsaved(now) === 0 && titles(app).length === 0,
         );
         expect((yield* ada.client.list_todos()).todos).toEqual([]);
       }),
@@ -139,23 +154,72 @@ describe('Todos', () => {
         yield* until(app, () => rowsOf(app)[0]?.done === true);
         answer = 'fails';
         seen(app)?.send({ _tag: 'Removed', id: milk.id });
-        yield* until(app, (now) => now.model.unsaved.length === 1);
+        yield* until(app, (now) => unsaved(now) === 1);
         expect(titles(app)).toEqual(['Buy milk']);
+      }),
+    ));
+
+  it('tries again only the last of several changes its Computer did not save', () =>
+    live(
+      Effect.gen(function* () {
+        let answer: Answer = 'answers';
+        const { app, ada } = yield* opened({ answer: () => answer });
+        const milk = yield* ada.client.add_todo({ title: 'Buy milk' });
+        yield* until(app, () => titles(app).includes('Buy milk'));
+        answer = 'fails';
+        seen(app)?.send({ _tag: 'Marked', id: milk.id, done: true });
+        seen(app)?.send({ _tag: 'Removed', id: milk.id });
+        yield* until(app, (now) => unsaved(now) === 2);
+        answer = 'answers';
+        seen(app)?.send({ _tag: 'RetryAsked', id: milk.id });
+        yield* until(
+          app,
+          (now) => unsaved(now) === 0 && titles(app).length === 0,
+        );
+        expect((yield* ada.client.list_todos()).todos).toEqual([]);
+      }),
+    ));
+
+  it('never says a change was not saved once a newer one to the same to-do was', () =>
+    live(
+      Effect.gen(function* () {
+        const refuse = yield* Deferred.make<never, string>();
+        let answer: Answer = 'answers';
+        const { app, ada } = yield* opened({ answer: () => answer, refuse });
+        const milk = yield* ada.client.add_todo({ title: 'Buy milk' });
+        yield* until(app, () => titles(app).includes('Buy milk'));
+        answer = 'waits';
+        seen(app)?.send({ _tag: 'Marked', id: milk.id, done: true });
+        yield* until(app, () => rowsOf(app)[0]?.done === true);
+        answer = 'answers';
+        seen(app)?.send({ _tag: 'Marked', id: milk.id, done: false });
+        yield* until(app, (now) => now.data?.changes?.value.length === 1);
+        yield* Deferred.fail(refuse, 'ada stopped answering');
+        yield* until(app, (now) => unsaved(now) === 1);
+        const now = seen(app)!;
+        expect(openOf(now as never)).toMatchObject([
+          { id: milk.id, unsaved: false },
+        ]);
+        now.send({ _tag: 'RetryAsked', id: milk.id });
+        yield* Effect.sleep('50 millis');
+        expect((yield* ada.client.list_todos()).todos).toMatchObject([
+          { done: false },
+        ]);
       }),
     ));
 
   it('shows the to-dos it kept when opened again offline', () =>
     live(
       Effect.gen(function* () {
-        const store = MemoryStore.make();
+        const storage = ReplicaMemory.shared().layer();
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const { app, ada } = yield* opened({ store });
+            const { app, ada } = yield* opened({ storage });
             yield* ada.client.add_todo({ title: 'Buy milk' });
             yield* until(app, () => titles(app).includes('Buy milk'));
           }),
         );
-        const { app } = yield* opened({ store, offline: true });
+        const { app } = yield* opened({ storage, offline: true });
         yield* until(
           app,
           (now) =>

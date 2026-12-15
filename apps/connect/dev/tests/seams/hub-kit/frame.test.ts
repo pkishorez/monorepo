@@ -195,10 +195,9 @@ describe('a todos page in a Hub frame', () => {
         yield* eventually(() =>
           expect(titlesIn(shelf.root.data.todos.value)).toEqual([]),
         );
-        const added = yield* AddTodo({
-          computer: 'mac',
-          input: { title: 'Buy bread' },
-        }).pipe(Effect.provideContext(frame.kit));
+        const added = yield* AddTodo.effect
+          .run({ computer: 'mac', title: 'Buy bread' })
+          .pipe(Effect.provideContext(frame.kit));
         yield* eventually(() =>
           expect(titlesIn(shelf.root.data.todos.value)).toEqual(['Buy bread']),
         );
@@ -277,16 +276,16 @@ describe('a todos page in a Hub frame', () => {
     ));
 });
 
-describe('where a page keeps its Replicas', () => {
+describe('where a page keeps its Collections', () => {
   it('keeps nothing on the web, where the Hub says ephemeral', () =>
     live(
       Effect.gen(function* () {
         const { frame } = yield* framed({ local: false });
         expect(frame.storage).toBe('ephemeral');
         const shelf = yield* frame.follow('mac');
-        yield* AddTodo({ computer: 'mac', input: { title: 'Web' } }).pipe(
-          Effect.provideContext(frame.kit),
-        );
+        yield* AddTodo.effect
+          .run({ computer: 'mac', title: 'Web' })
+          .pipe(Effect.provideContext(frame.kit));
         yield* eventually(() =>
           expect(titlesIn(shelf.root.data.todos.value)).toEqual(['Web']),
         );
@@ -300,16 +299,16 @@ describe('where a page keeps its Replicas', () => {
         const { frame } = yield* framed({ local: true });
         expect(frame.storage).toBe('persistent');
         const shelf = yield* frame.follow('mac');
-        yield* AddTodo({ computer: 'mac', input: { title: 'Phone' } }).pipe(
-          Effect.provideContext(frame.kit),
-        );
+        yield* AddTodo.effect
+          .run({ computer: 'mac', title: 'Phone' })
+          .pipe(Effect.provideContext(frame.kit));
         yield* eventually(() =>
           expect(titlesIn(shelf.root.data.todos.value)).toEqual(['Phone']),
         );
         yield* eventually(async () =>
           expect(
-            (await Effect.runPromise(frame.kept())).some((name) =>
-              name.includes(':account:ada:'),
+            (await Effect.runPromise(frame.kept())).some(
+              (name) => name === 'replica/ada',
             ),
           ).toBe(true),
         );
@@ -379,7 +378,7 @@ describe('a page’s life in its frame', () => {
         const pool = testOrigin().open().pool;
         const graceKept = () =>
           Effect.map(pool.files, (files) =>
-            [...files].filter((name) => name.includes(':account:grace:')),
+            [...files].filter((name) => name === 'replica/grace'),
           );
         yield* Effect.scoped(
           Effect.gen(function* () {
@@ -389,9 +388,9 @@ describe('a page’s life in its frame', () => {
               pool,
             });
             const shelf = yield* grace.frame.follow('mac');
-            yield* AddTodo({ computer: 'mac', input: { title: 'Hers' } }).pipe(
-              Effect.provideContext(grace.frame.kit),
-            );
+            yield* AddTodo.effect
+              .run({ computer: 'mac', title: 'Hers' })
+              .pipe(Effect.provideContext(grace.frame.kit));
             yield* eventually(() =>
               expect(titlesIn(shelf.root.data.todos.value)).toEqual(['Hers']),
             );

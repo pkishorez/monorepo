@@ -11,21 +11,24 @@ import {
 } from '../ui.ts';
 import { fakeHost, deviceHere } from '@kestack/connect-plugin-ui/testing';
 import { BooksPlugin, watchBooks } from './books.ts';
-import { files as names, freshPool, keepRows as make } from './pool.ts';
+import { files as names, freshPool, keepRows } from './pool.ts';
 import './media.ts';
 
 vi.mock('../../../ui/src/store/tree/pool.ts', async () => ({
   poolHere: (await import('./pool.ts')).pool,
 }));
 
-const Books = Plugin.replica(BooksPlugin, { books: { from: watchBooks } });
+const Books = Plugin.collection('books', {
+  plugin: BooksPlugin,
+  from: watchBooks,
+});
 
 const Page = Actor.define('AboutPage', {}).build({});
 
 const page = Plugin.ui(
   BooksPlugin,
   View.make(Page, () => <PageShell>A shelf</PageShell>),
-  { shows: 'one', replicas: [Books] },
+  { shows: 'one', collections: [Books] },
 );
 
 const persist = vi.fn(async () => true);
@@ -123,12 +126,8 @@ describe('the page every app sits in', () => {
   });
 
   it('says the version and what this device keeps, under About', async () => {
-    await make('connect-plugin:account:ada:replica/books·mac', [
-      { _e: 'books', _d: false },
-    ]);
-    await make('connect-plugin:account:bob:replica/books·pi', [
-      { _e: 'books', _d: false },
-    ]);
+    await keepRows('ada', 'mac', ['dune']);
+    await keepRows('bob', 'pi', ['dune']);
     const { unmount } = mounted(Stream.make(ADA));
     await shows('A shelf');
     await about();
@@ -241,9 +240,7 @@ describe('the page every app sits in', () => {
   });
 
   it('clears every account’s copy after a confirm, keeps the device record, and reloads', async () => {
-    await make('connect-plugin:account:bob:replica/books·pi', [
-      { _e: 'books', _d: false },
-    ]);
+    await keepRows('bob', 'pi', ['dune']);
     history.replaceState(null, '', '/?about');
     const { reload, unmount } = mounted(Stream.make(ADA));
     await shows('A shelf');
@@ -261,7 +258,7 @@ describe('the page every app sits in', () => {
       timeout: 5_000,
     });
     expect(
-      (await names()).filter((name) => name.includes(':account:')),
+      (await names()).filter((name) => name.startsWith('replica/')),
     ).toEqual([]);
     expect(await names()).toContain('connect-plugin:device');
     expect(await Effect.runPromise(deviceHere().lastAccount)).toBeNull();

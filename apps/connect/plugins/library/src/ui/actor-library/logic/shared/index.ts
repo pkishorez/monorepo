@@ -1,7 +1,6 @@
 export {
   Ask,
   Change,
-  LibraryReplica,
   LibraryShape,
   Link,
   Notice,
@@ -26,6 +25,7 @@ export {
   heardOf,
   hereOf,
   holdersOf,
+  idsInFolder,
   removingOf,
   savedAlreadyOf,
   insideOf,

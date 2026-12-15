@@ -9,14 +9,11 @@ import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
 import { type Computer, Plugin, Transports } from '@kestack/connect-plugin/ui';
 import { Runtime } from '@kestack/kabuki';
 import type { LiveInstance } from '@kestack/kabuki/types';
-import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { ExplainerPlugin } from '../plugin.ts';
 import server from '../server/index.ts';
 import page from '../ui/index.tsx';
-import {
-  type Explainer,
-  ExplainerReplica,
-} from '../ui/actor-explainer/index.ts';
+import type { Explainer } from '../ui/actor-explainer/index.ts';
+import { collections } from '../ui/replica/index.ts';
 
 const ADA: ReadonlyArray<Computer> = [
   { id: 'ada', name: 'Ada-MacBook', online: true },
@@ -79,8 +76,7 @@ const opened = () =>
     const app = yield* Runtime.scoped(page.Page.actor, {
       layer: Plugin.layer({
         transport,
-        replicas: [ExplainerReplica],
-        store: MemoryStore.make(),
+        collections,
       }),
     });
     return {

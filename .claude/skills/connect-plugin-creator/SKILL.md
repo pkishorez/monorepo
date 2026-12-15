@@ -30,9 +30,9 @@ Each folder keeps its tests beside the code they check (`tests/`), and every Act
 ## The page runs in a frame and fetches nothing
 
 - The UI runs only inside a Hub frame. On the web it is a sandboxed `blob:` page the Hub builds from the Bundle, with no origin, cookie, storage that lasts, or network: `connect-src 'none'`. In the phone app it is an installed Local page. It is never opened on its own.
-- It talks only to its Host, over the `MessagePort` the kit hands the Hub. Call the Computer with `Plugin.client(def).on(computer)`, `Plugin.replica` and `Plugin.mutation`; read Files through the kit's `Files`; show an image, video or audio only by the file link the Host gives. Never `fetch`, open a WebSocket, name a URL or zone, or read a cookie. Open an outside page with the kit's `Link`, and hand a file the page made to the person with `useSaveFile`.
+- It talks only to its Host, over the `MessagePort` the kit hands the Hub. Call the Computer with `Plugin.client(def).on(computer)` and the Collections and Mutations in `ui/replica/`; read Files through the kit's `Files`; show an image, video or audio only by the file link the Host gives. Never `fetch`, open a WebSocket, name a URL or zone, or read a cookie. Open an outside page with the kit's `Link`, and hand a file the page made to the person with `useSaveFile`.
 - `ke-connect build` makes `ui.mjs` one self-starting module with every import and asset inlined, plus `ui.css`; `ke-connect check` refuses a UI a frame cannot run.
-- On the web the Host says `ephemeral`: Replicas live in memory for the frame's life. In the phone app it says `persistent`: they live in SQLite on OPFS. Design for both; never promise offline on the web.
+- On the web the Host says `ephemeral`: Collections live in memory for the frame's life. In the phone app it says `persistent`: they live in SQLite on OPFS. Design for both; never promise offline on the web.
 
 ## Build
 
@@ -42,12 +42,14 @@ Each folder keeps its tests beside the code they check (`tests/`), and every Act
 - Handlers never write state: each sends to the server's root Actor through an Operation and waits, bounded, for its answer.
 - Make the agent real with `@kestack/ai-toolkit` (`makeClaude` and `makeAgent`): one fresh run per reply with the whole talk in the prompt, an answer in a fixed JSON schema (a question, or a plan), only the tools the job needs, and a timeout, a missing sign-in or an unreadable answer each a clear failure on the talk. Nothing is made until the person says so. Pick the model from `Plugin.models`.
 - Check every program the server runs with `Plugin.hasProgram` (Claude Code, ffmpeg, npm), after widening `PATH` with `~/.local/bin` and Homebrew's folders. A native module cannot be bundled: install it once with npm into the plug-in's data folder, in the background at start, and retry on the next use.
-- Persist versioned entities with StdTable, open them with `Plugin.table`, and migrate safely. Follow `Plugin.replica` with `Replica.read` per Computer. Use `Plugin.mutation` for immediate feedback, reconciliation and rollback. Keep media with `Files.at(computer)`. Verify replay of pending writes on reconnect.
+- Persist versioned entities with StdTable, open them with `Plugin.table`, and migrate safely. Keep media with `Files.at(computer)`.
+- Keep the page's data in `src/ui/replica/index.ts`, as todos does, with `Replica` from `@kestack/connect-plugin/ui`: it is the kit's own `@kestack/replica-toolkit`, so never install a second one. `Plugin.collection(name, { plugin, from: watch })` keeps each Computer's rows from a stream that answers the whole list; give every one to `Plugin.ui`'s `collections`: the rows of one not listed are deleted. Read it with `Replica.query`, whose handle is `rows.at({ computer })`.
+- Write with `Replica.mutation`: `optimistic` shows the change at once, `run` calls the Computer, a failure takes it back. `commit` what the Computer answered, `upsert` the row or `remove` its id, or a saved change shows as undone when the list cannot be read right after; it never covers a newer row from the list. Read what failed with `Replica.transactions([…])`. Nothing is queued while a Computer is away: disable writing while it is not `reachable`.
 
 ## Test
 
 - The server: `Plugin.test(def, server, { layer, computer? })` runs it in memory over the fake services you give in `layer`, and gives the typed `client`, its tools, its MCP, its `checks`, the status `lines` and the Files it wrote.
-- The UI: `Plugin.layer({ replicas, … })` gives an Actor or View the kit in memory over a fake Host, for its tests and Stories; pair it with a `Plugin.test` server, as todos' `src/ui/actor-todos/tests/world.ts` does.
+- The UI: `Plugin.layer({ collections, … })` gives an Actor or View the kit in memory over a fake Host, for its tests and Stories; pair it with a `Plugin.test` server, as todos' `src/ui/actor-todos/tests/world.ts` does.
 - The tables: a `src/tests/` test with `expectTableShippable` against a committed snapshot, and `expectUpgradable` per ESchema.
 - Before you finish: `pnpm -F <package> lint && pnpm -F <package> test`, then `node apps/connect/cli/bin/ke-connect.mjs check apps/connect/plugins/<name>` (types, tests, a build, and its tables against the last Release). An official plug-in that changed needs `ke-connect release -m "<what changed>"` in its folder, or its lint fails.
 

@@ -60,9 +60,7 @@ function Content({ self }: { readonly self: BodyProps }) {
     onMark: (id: string, isDone: boolean) =>
       send({ _tag: 'Marked', id, done: isDone }),
     onRemove: ({ id }: Shown) => send({ _tag: 'Removed', id }),
-    onRetry: ({ unsaved }: Shown) => {
-      if (unsaved !== null) send({ _tag: 'RetryAsked', change: unsaved });
-    },
+    onRetry: ({ id }: Shown) => send({ _tag: 'RetryAsked', id }),
   };
   return (
     <MotionConfig reducedMotion="user">

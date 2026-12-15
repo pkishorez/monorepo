@@ -4,15 +4,17 @@ import {
   Exit,
   Fiber,
   Layer,
+  Option,
   Schema,
   type Scope,
+  Stream,
   SubscriptionRef,
 } from 'effect';
 import { Actor, Runtime } from '@kestack/kabuki';
-import { Replica, Store } from '@kestack/std-toolkit/replica';
+import { ReplicaStorage } from '@kestack/replica-toolkit';
 import { describe, expect, it, vi } from 'vitest';
 import { Plugin as Server } from '../server.ts';
-import { type Computer, Plugin, Transports } from '../ui.ts';
+import { type Computer, Plugin, Replica, Transports } from '../ui.ts';
 import {
   fakeHere,
   kitLayer,
@@ -22,14 +24,14 @@ import {
   Picked,
   pickedOf,
   memoryDevice,
+  Saved,
   fakeHost,
 } from '@kestack/connect-plugin-ui/testing';
 import {
-  addBook,
+  Book,
   BooksPlugin,
   booksServer,
-  markRead,
-  removeBook,
+  NoSuchBook,
   watchBooks,
 } from './books.ts';
 
@@ -39,61 +41,77 @@ const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
 const eventually = (assertion: () => void) =>
   Effect.promise(() => vi.waitFor(assertion, { timeout: 3000, interval: 5 }));
 
-const Books = Plugin.replica(BooksPlugin, { books: { from: watchBooks } });
+const Books = Plugin.collection('books', {
+  plugin: BooksPlugin,
+  from: watchBooks,
+});
 
-const BooksOn = Replica.read('BooksOn', {
-  uses: [Books],
+const BooksOn = Replica.query('BooksOn', {
+  requires: { books: Books },
   args: Schema.Struct({ computer: Schema.String }),
   query:
-    ({ computer }) =>
+    ({ computer }, { books }) =>
     (q) =>
-      q.from({ book: Books.at(computer).books }),
+      q.from({ book: books.at({ computer }) }),
 });
 
-const AddBook = Plugin.mutation(Books, addBook, {
-  into: 'books',
-  optimistic: ({ computer, input, pending }) =>
-    Books.at(computer).books.insert({
-      id: pending,
-      title: input.title,
-      read: false,
-    }),
+const shelf = Plugin.client(BooksPlugin);
+
+const AddBook = Replica.mutation('AddBook', {
+  requires: { books: Books },
+  args: Schema.Struct({ computer: Schema.String, title: Schema.String }),
+  optimistic: ({ computer, title }, { books }) =>
+    books
+      .at({ computer })
+      .insert({ id: crypto.randomUUID(), title, read: false }),
+  run: ({ computer, title }) => shelf.on(computer).add_book({ title }),
+  commit: (book, { computer }, { books }) =>
+    books.at({ computer }).upsert([book]),
 });
 
-const RemoveBook = Plugin.mutation(Books, removeBook, {
-  into: 'books',
-  optimistic: ({ computer, input }) =>
-    Books.at(computer).books.delete(input.id),
-  answer: ({ input }) => ({ removed: [input.id] }),
+const BookOn = Schema.Struct({ computer: Schema.String, id: Schema.String });
+
+const RemoveBook = Replica.mutation('RemoveBook', {
+  requires: { books: Books },
+  args: BookOn,
+  error: NoSuchBook,
+  optimistic: ({ computer, id }, { books }) =>
+    books.at({ computer }).delete(id),
+  run: ({ computer, id }) => shelf.on(computer).remove_book({ id }),
+  commit: (_, { computer, id }, { books }) =>
+    books.at({ computer }).remove([id]),
 });
 
-const AddBookUnkept = Plugin.mutation(Books, addBook, {
-  into: 'books',
-  answer: () => {
+const AddBookUnkept = Replica.mutation('AddBookUnkept', {
+  requires: { books: Books },
+  args: AddBook.args,
+  optimistic: () => undefined,
+  run: ({ computer, title }) => shelf.on(computer).add_book({ title }),
+  commit: () => {
     throw new Error('this device is full');
   },
 });
 
-const MarkReadAnsweredEarly = Plugin.mutation(Books, markRead, {
-  into: 'books',
-  answer: ({ output }) => ({ put: [{ ...output, read: false }] }),
+const MarkRead = Replica.mutation('MarkRead', {
+  requires: { books: Books },
+  args: BookOn,
+  error: NoSuchBook,
+  optimistic: () => undefined,
+  run: ({ computer, id }) => shelf.on(computer).mark_read({ id }),
 });
 
-// @ts-expect-error its output is not a row: it says what it removes in `answer`
-Plugin.mutation(Books, removeBook, { into: 'books' });
-
 const Shelves = Actor.define('Shelves', {
-  requires: [Books, Plugin.Connect],
+  requires: Replica.requires(BooksOn, Computers),
   data: {
-    mac: BooksOn.result,
-    nas: BooksOn.result,
-    computers: Computers.result,
+    mac: BooksOn.data,
+    nas: BooksOn.data,
+    computers: Computers.data,
   },
 }).build({
   data: {
-    mac: BooksOn.follow(() => ({ computer: 'mac' })),
-    nas: BooksOn.follow(() => ({ computer: 'nas' })),
-    computers: Computers.follow(() => ({})),
+    mac: BooksOn.read(() => ({ computer: 'mac' })),
+    nas: BooksOn.read(() => ({ computer: 'nas' })),
+    computers: Computers.read(() => ({})),
   },
 });
 
@@ -122,12 +140,11 @@ const worldWith = (answering?: Deferred.Deferred<void>) =>
             ? nas.protocol
             : Layer.effectContext(Effect.die(`no Computer ${computer}`)),
     });
-    const device = memoryDevice();
     const context = yield* Layer.build(
       kitLayer({
         account: 'test',
-        replicas: [Books],
-        device,
+        collections: [Books],
+        device: memoryDevice(),
         here: fakeHere(),
         host: fakeHost().layer,
       }).pipe(Layer.provideMerge(transport)),
@@ -149,13 +166,13 @@ const worldWith = (answering?: Deferred.Deferred<void>) =>
         ? null
         : (value.value ?? []).find((book) => book.id === id)?.read;
     };
-    return { computers, context, device, runtime, rows, readOn };
+    return { computers, context, runtime, rows, readOn };
   });
 
 const world = worldWith();
 
-describe('Plugin.replica', () => {
-  it('keeps each Computer’s whole list in its own Instance', () =>
+describe('Plugin.collection', () => {
+  it('keeps each Computer’s whole list apart', () =>
     live(
       Effect.gen(function* () {
         const { rows, runtime } = yield* world;
@@ -177,9 +194,9 @@ describe('Plugin.replica', () => {
         const { context, rows } = yield* world;
         yield* eventually(() => expect(rows('mac')).toEqual([]));
         const exit = yield* Effect.exit(
-          AddBookUnkept({ computer: 'mac', input: { title: 'Emma' } }).pipe(
-            Effect.provideContext(context),
-          ),
+          AddBookUnkept.effect
+            .run({ computer: 'mac', title: 'Emma' })
+            .pipe(Effect.provideContext(context)),
         );
         expect(Exit.isSuccess(exit)).toBe(true);
         yield* eventually(() =>
@@ -188,37 +205,111 @@ describe('Plugin.replica', () => {
       }),
     ));
 
+  it('says at once which Computers have a list saved here, an empty one too', () =>
+    live(
+      Effect.gen(function* () {
+        const { context, rows } = yield* world;
+        yield* eventually(() => {
+          expect(rows('mac')).toEqual([]);
+          expect(rows('nas')).toHaveLength(1);
+        });
+        const saved = yield* Saved.pipe(
+          Effect.flatMap(({ among }) =>
+            Stream.runHead(among(['mac', 'never-read', 'nas'])),
+          ),
+          Effect.provide(context),
+        );
+        expect(saved).toEqual(Option.some(['mac', 'nas']));
+      }),
+    ));
+
   it('prunes a Computer gone from a fresh Session', () =>
     live(
       Effect.gen(function* () {
-        const { computers, device, rows } = yield* world;
+        const { computers, context, rows } = yield* world;
         yield* eventually(() => expect(rows('nas')).not.toBeNull());
-        const listed = Effect.map(
-          Effect.flatMap(Store, (store) => store.list),
-          (instances) =>
-            instances.map(({ replica, key }) => `${replica}·${key}`),
-        ).pipe(Effect.provide(device.store('test')));
-        expect(yield* listed).toContain('books·nas');
+        const listed = Effect.flatMap(ReplicaStorage, (storage) =>
+          storage.list('computer'),
+        ).pipe(Effect.provide(context));
+        expect(yield* listed).toContain('computer/nas/books');
         yield* SubscriptionRef.set(computers, both.slice(0, 1));
-        yield* eventually(() => {
-          const names = Effect.runSync(listed);
-          expect(names).not.toContain('books·nas');
-          expect(names).toContain('connect·');
+        yield* Effect.promise(() =>
+          vi.waitFor(async () =>
+            expect(await Effect.runPromise(listed)).toEqual([
+              'computer/mac/books',
+            ]),
+          ),
+        );
+      }),
+    ));
+
+  it('deletes the rows of a Collection the Plugin no longer lists, and nothing else', () =>
+    live(
+      Effect.gen(function* () {
+        const { computers, context, rows } = yield* world;
+        yield* eventually(() => expect(rows('nas')).not.toBeNull());
+        const Films = Plugin.collection('films', {
+          plugin: BooksPlugin,
+          from: watchBooks,
         });
+        const Drafts = Replica.collection('drafts', { schema: Book, id: 'id' });
+        const book = { id: 'b1', title: 'Emma', read: false };
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            yield* Films.effect.upsert({ computer: 'nas' }, [book]);
+            yield* Drafts.effect.upsert([book]);
+            yield* pick('nas');
+          }).pipe(
+            Effect.provide(Layer.mergeAll(Films.layer, Drafts.layer)),
+            Effect.provide(context),
+          ) as Effect.Effect<void, unknown>,
+        );
+        const listed = Effect.flatMap(ReplicaStorage, (storage) =>
+          storage.list(''),
+        ).pipe(Effect.provide(context));
+        expect(yield* listed).toContain('computer/nas/films');
+        yield* SubscriptionRef.set(computers, [...both]);
+        yield* Effect.promise(() =>
+          vi.waitFor(async () =>
+            expect((await Effect.runPromise(listed)).toSorted()).toEqual([
+              'computer/mac/books',
+              'computer/nas/books',
+              'computers',
+              'drafts',
+              'picked',
+            ]),
+          ),
+        );
+      }),
+    ));
+
+  it('still says a list is saved here after it was asked for again with nobody reading it', () =>
+    live(
+      Effect.gen(function* () {
+        const { context, rows, runtime } = yield* world;
+        yield* eventually(() => expect(rows('nas')).not.toBeNull());
+        yield* Effect.promise(() => runtime.dispose());
+        yield* BooksOn.effect
+          .refresh({ computer: 'nas' })
+          .pipe(Effect.provide(context));
+        const saved = yield* Saved.pipe(
+          Effect.flatMap(({ among }) => Stream.runHead(among(['nas']))),
+          Effect.provide(context),
+        );
+        expect(saved).toEqual(Option.some(['nas']));
       }),
     ));
 });
 
-describe('Plugin.mutation', () => {
+describe('a mutation over a Plugin’s Collection', () => {
   it('keeps what an action answers, and a removed row goes', () =>
     live(
       Effect.gen(function* () {
         const { context, rows } = yield* world;
         yield* eventually(() => expect(rows('nas')).not.toBeNull());
-        const added = yield* AddBook({
-          computer: 'nas',
-          input: { title: 'Emma' },
-        }).pipe(Effect.provide(context));
+        const added = yield* AddBook.effect
+          .run({ computer: 'nas', title: 'Emma' })
+          .pipe(Effect.provide(context));
         expect(added.title).toBe('Emma');
         yield* eventually(() =>
           expect(rows('nas')).toEqual([
@@ -231,9 +322,9 @@ describe('Plugin.mutation', () => {
             { id: added.id, title: 'Emma' },
           ]),
         );
-        yield* RemoveBook({ computer: 'nas', input: { id: 'n1' } }).pipe(
-          Effect.provide(context),
-        );
+        yield* RemoveBook.effect
+          .run({ computer: 'nas', id: 'n1' })
+          .pipe(Effect.provide(context));
         yield* eventually(() =>
           expect(rows('nas')).toEqual([{ id: added.id, title: 'Emma' }]),
         );
@@ -247,9 +338,9 @@ describe('Plugin.mutation', () => {
         const { context, readOn } = yield* worldWith(answering);
         yield* eventually(() => expect(readOn('nas', 'n1')).toBe(false));
         const marking = yield* Effect.forkScoped(
-          MarkReadAnsweredEarly({ computer: 'nas', input: { id: 'n1' } }).pipe(
-            Effect.provide(context),
-          ),
+          MarkRead.effect
+            .run({ computer: 'nas', id: 'n1' })
+            .pipe(Effect.provide(context)),
         );
         yield* eventually(() => expect(readOn('nas', 'n1')).toBe(true));
         yield* Deferred.succeed(answering, undefined);
@@ -265,11 +356,11 @@ describe('Plugin.mutation', () => {
         const { context, rows } = yield* world;
         yield* eventually(() => expect(rows('nas')).not.toBeNull());
         const failed = yield* Effect.exit(
-          RemoveBook({ computer: 'nas', input: { id: 'n2' } }).pipe(
-            Effect.provide(context),
-          ),
+          RemoveBook.effect
+            .run({ computer: 'nas', id: 'n2' })
+            .pipe(Effect.provide(context)),
         );
-        expect(Exit.isFailure(failed)).toBe(true);
+        expect(failed).toEqual(Exit.fail(new NoSuchBook({ id: 'n2' })));
         yield* eventually(() =>
           expect(rows('nas')).toEqual([{ id: 'n1', title: 'Dune' }]),
         );
@@ -290,15 +381,15 @@ describe('Plugin.layer', () => {
           }),
         );
         const Pick = Actor.define('Pick', {
-          requires: [Plugin.Connect],
+          requires: Replica.requires(Computers, Picked),
           data: {
-            computers: Computers.result,
-            picked: Picked.result,
+            computers: Computers.data,
+            picked: Picked.data,
           },
         }).build({
           data: {
-            computers: Computers.follow(() => ({})),
-            picked: Picked.follow(() => ({})),
+            computers: Computers.read(() => ({})),
+            picked: Picked.read(() => ({})),
           },
         });
         const runtime = yield* Runtime.scoped(Pick, {

@@ -1,28 +1,19 @@
-import { ExplainerReplica, pathOf } from './shared/index.ts';
 import { Effect, Exit, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Plugin, Files } from '@kestack/connect-plugin/ui';
-import { editCatalog, queued, patchFor } from '../../../actions.ts';
 import { ExplainerPlugin } from '../../../plugin.ts';
+import { EditItem } from '../../replica/index.ts';
+import { pathOf } from './shared/index.ts';
+
 const client = Plugin.client(ExplainerPlugin);
-export const save = Plugin.mutation(ExplainerReplica, editCatalog, {
-  into: 'catalog',
-  optimistic: ({ computer, input: { edit } }) => {
-    const rows = ExplainerReplica.at(computer).catalog;
-    if (edit._tag === 'Create') {
-      if (!rows.has(edit.id)) rows.insert(queued(edit.id, edit.request));
-    } else if (rows.has(edit.id))
-      rows.update(edit.id, (row) => {
-        const patch = patchFor(row, edit);
-        if (patch) Object.assign(row, patch);
-      });
-  },
-});
+
 export const retry = Command.make('retry', {
   args: Schema.Struct({ computer: Schema.String, id: Schema.String }),
   run: ({ computer, id }) =>
     Effect.map(
-      Effect.exit(save({ computer, input: { edit: { _tag: 'Retry', id } } })),
+      Effect.exit(
+        EditItem.effect.run({ computer, edit: { _tag: 'Retry', id } }),
+      ),
       (exit) =>
         Exit.isSuccess(exit)
           ? undefined
@@ -63,7 +54,10 @@ export const mark = Command.make('mark', {
   run: ({ computer, url, id, lesson, done }) =>
     Effect.map(
       Effect.exit(
-        save({ computer, input: { edit: { _tag: 'Mark', id, lesson, done } } }),
+        EditItem.effect.run({
+          computer,
+          edit: { _tag: 'Mark', id, lesson, done },
+        }),
       ),
       (exit) =>
         Exit.isSuccess(exit)

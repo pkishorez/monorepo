@@ -667,8 +667,8 @@ Plugin onto them case by case:
 1. **Device → Account Scoped Store Tree:** reusable Kabuki tree for
    multi-account switching, `Open First`, ephemeral vs OPFS persistent Store,
    and automatic pruning.
-2. **Synced Entity List & Mutation Blocks** (over `@kestack/std-toolkit/replica`):
-   one standard abstraction for `oldToNew` / `newToOld` / `wholeList` synced
+2. **Synced Entity List & Mutation Blocks** (over `@kestack/replica-toolkit`):
+   one standard abstraction for `oldToNew` / `newToOld` / `snapshot` synced
    views + optimistic mutations + `Pending`/`Success`/`Failure` UI states.
 3. **Cached One-Off Request Pattern** (over Replica's Singles, now that
    `@kestack/kabuki/query` is gone): clear recipe for non-table

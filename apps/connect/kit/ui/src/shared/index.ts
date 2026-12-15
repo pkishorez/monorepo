@@ -1,13 +1,12 @@
 export { Card, cardsOf } from './card.js';
 export {
   Account,
-  ComputerRow,
+  ComputerGroup,
   Computers,
-  Connect,
   lastSeenOf,
   pick,
   Picked,
-  PickedRow,
+  PickedRows,
   pickedOf,
   sessionHere,
 } from './connect.js';
@@ -30,6 +29,7 @@ export {
 } from './transport.js';
 export { accountBytes, usageBytes } from './usage.js';
 export type { AnyCard, CardAt, CardInput, CardProps } from './card.js';
+export type { AnyCollection, PluginCollection } from './connect.js';
 export type { FileImageProps } from './file-image.js';
 export type { ImmersiveProps } from './immersive.js';
 export type { FileMade, LinkProps } from './outside.js';

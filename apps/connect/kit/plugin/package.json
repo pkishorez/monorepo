@@ -36,6 +36,7 @@
   "dependencies": {
     "@effect/platform-node": "catalog:",
     "@kestack/kabuki": "workspace:*",
+    "@kestack/replica-toolkit": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",

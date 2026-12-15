@@ -11,26 +11,36 @@ import { expect, it } from 'vitest';
 import { Actor, Runtime } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import type { LiveInstance } from '@kestack/kabuki/types';
-import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { Plugin as Server } from '../server.ts';
-import { type Computer, Plugin, type Session, Transports } from '../ui.ts';
+import {
+  type Computer,
+  Plugin,
+  Replica,
+  ReplicaMemory,
+  type Session,
+  Transports,
+} from '../ui.ts';
 import { BooksPlugin } from './books.ts';
-import { Books } from './books-page.ts';
+import { Books, BooksOn } from './books-page.ts';
 
 const Draft = Actor.define('Draft', {
-  requires: [Books],
+  requires: Replica.requires(BooksOn),
   props: Plugin.One,
   model: { text: Schema.String },
+  data: { books: BooksOn.data },
   message: { Typed: { text: Schema.String } },
 }).build({
   init: () => ({ model: { text: '' } }),
   on: { Typed: ({ text }) => ({ model: { text } }) },
+  data: {
+    books: BooksOn.read(({ props }) => ({ computer: props.computer.id })),
+  },
 });
 
 const page = Plugin.ui(
   BooksPlugin,
   View.make(Draft, () => null),
-  { shows: 'one', replicas: [Books] },
+  { shows: 'one', collections: [Books] },
 );
 
 const ADA: Computer = { id: 'ada', name: 'Ada-MacBook', online: true };
@@ -50,7 +60,7 @@ const emptyShelf = (breaks: Effect.Effect<never, string>) =>
 
 const opened = (
   session: Stream.Stream<Session>,
-  store: ReturnType<typeof MemoryStore.make>,
+  storage = ReplicaMemory.shared().layer(),
   breaks: Effect.Effect<never, string> = Effect.never,
 ) =>
   Effect.gen(function* () {
@@ -63,8 +73,8 @@ const opened = (
           session: Stream.concat(session, Stream.never),
           protocol: () => protocol as Layer.Layer<never> as never,
         }),
-        replicas: [Books],
-        store,
+        collections: [Books],
+        storage,
       }),
     });
   });
@@ -97,11 +107,11 @@ const answer = (...computers: ReadonlyArray<Computer>): Session => ({
 it('opens on the Computer picked last time, however fast Connect answers', () =>
   live(
     Effect.gen(function* () {
-      const store = MemoryStore.make();
+      const storage = ReplicaMemory.shared().layer();
       const session = Stream.make(answer(ADA, STUDIO));
       yield* Effect.scoped(
         Effect.gen(function* () {
-          const app = yield* opened(session, store);
+          const app = yield* opened(session, storage);
           yield* until(app, () => draftIn(app) !== null);
           app.root.send({ _tag: 'Picked', computer: 'studio' });
           yield* until(
@@ -111,7 +121,7 @@ it('opens on the Computer picked last time, however fast Connect answers', () =>
           yield* Effect.sleep('100 millis');
         }),
       );
-      const again = yield* opened(session, store);
+      const again = yield* opened(session, storage);
       yield* until(again, () => draftIn(again) !== null);
       yield* Effect.sleep('200 millis');
       expect(draftIn(again)?.props?.computer.id).toBe('studio');
@@ -121,7 +131,7 @@ it('opens on the Computer picked last time, however fast Connect answers', () =>
 it('shows an app for the first time without waiting on a pick nobody made', () =>
   live(
     Effect.gen(function* () {
-      const app = yield* opened(Stream.make(answer(ADA)), MemoryStore.make());
+      const app = yield* opened(Stream.make(answer(ADA)));
       const from = Date.now();
       yield* until(app, () => draftIn(app) !== null);
       expect(Date.now() - from).toBeLessThan(1_000);
@@ -135,7 +145,7 @@ it('keeps what was typed when the only Computer goes away with nothing saved on 
       const broken = yield* Deferred.make<never, string>();
       const app = yield* opened(
         SubscriptionRef.changes(sessions),
-        MemoryStore.make(),
+        undefined,
         Deferred.await(broken),
       );
       yield* until(app, () => draftIn(app)?.props?.computer.reachable === true);

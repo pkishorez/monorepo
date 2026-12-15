@@ -1,22 +1,17 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Host, Plugin, Transport } from '@kestack/connect-plugin/ui';
+import { Host, Plugin, Replica, Transport } from '@kestack/connect-plugin/ui';
 import {
   FOLDER_MAX,
   Item,
   TrimChoice,
   Version,
   WantChoice,
-  watch,
 } from '../../../../actions.ts';
-import { LibraryPlugin } from '../../../../plugin.ts';
 import { Kind } from '../../../../tables.ts';
+import { Items } from '../../../replica/index.ts';
 import { Address } from '../../../services/address/contract/index.ts';
 import { Offline } from '../../../services/offline/contract/index.ts';
-
-export const LibraryReplica = Plugin.replica(LibraryPlugin, {
-  items: { from: watch },
-});
 
 export const UNSORTED = ':unsorted';
 
@@ -145,7 +140,7 @@ const one = (description: string) => asked(Where.fields, description);
 export const LibraryShape = Actor.define('Library', {
   description:
     'The videos and bookmarks of every Computer in one place. Up next holds what to watch or read now; the Vault holds the rest, in folders that are one across Computers by their name. A video plays at the top of the screen with its summary, transcript and cuts under it, and shrinks into a mini player that plays on while the library is browsed; a bookmark opens as its page, with its summary. Done with, an item goes to the Vault, where it can be moved to a folder. A video’s file plays from its Computer, or from this device once kept here.',
-  requires: [LibraryReplica, Transport, Offline, Address, Host],
+  requires: [...Replica.requires(Items), Transport, Offline, Address, Host],
   props: Plugin.All,
   model: {
     view: View,

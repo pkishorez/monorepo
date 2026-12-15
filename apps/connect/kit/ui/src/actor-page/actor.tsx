@@ -65,8 +65,8 @@ export const makePage = (options: PageOptions) => {
     on: updates,
     workers,
     data: {
-      computers: Computers.follow(() => ({})),
-      picked: Picked.follow(() => ({})),
+      computers: Computers.read(() => ({})),
+      picked: Picked.read(() => ({})),
       saved: {
         args: savedArgsOf,
         read: ({ args, set }) =>

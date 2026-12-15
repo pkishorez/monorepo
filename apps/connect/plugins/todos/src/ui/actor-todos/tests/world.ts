@@ -4,7 +4,7 @@ import { fakeConnect, Plugin } from '@kestack/connect-plugin/ui';
 import { Fake } from '@kestack/kabuki/fake';
 import { TodosPlugin } from '../../../plugin.ts';
 import server from '../../../server/index.ts';
-import { TodosReplica } from '../index.ts';
+import { TodoRows } from '../../replica/index.ts';
 
 const World = Schema.Struct(fakeConnect.fields);
 
@@ -22,7 +22,7 @@ export const connect = Fake.make({
   layer: (state) =>
     Layer.unwrap(
       Effect.map(fakeConnect.serving(state, serve), (given) =>
-        Plugin.layer({ replicas: [TodosReplica], ...given }),
+        Plugin.layer({ collections: [TodoRows], ...given }),
       ),
     ),
 });

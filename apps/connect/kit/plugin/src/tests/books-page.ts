@@ -1,31 +1,31 @@
 import { Effect, Layer, Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Fake, FakeWorld, type Story } from '@kestack/kabuki/fake';
-import { Replica } from '@kestack/std-toolkit/replica';
 import { Plugin as Server } from '../server.ts';
-import { fakeConnect, Plugin } from '../ui.ts';
+import { fakeConnect, Plugin, Replica } from '../ui.ts';
 import { BooksPlugin, booksServer, watchBooks } from './books.ts';
 
-export const Books = Plugin.replica(BooksPlugin, {
-  books: { from: watchBooks },
+export const Books = Plugin.collection('books', {
+  plugin: BooksPlugin,
+  from: watchBooks,
 });
 
-export const BooksOn = Replica.read('BooksPageOn', {
-  uses: [Books],
+export const BooksOn = Replica.query('BooksPageOn', {
+  requires: { books: Books },
   args: Schema.Struct({ computer: Schema.String }),
   query:
-    ({ computer }) =>
+    ({ computer }, { books }) =>
     (q) =>
-      q.from({ book: Books.at(computer).books }),
+      q.from({ book: books.at({ computer }) }),
 });
 
 export const Shelf = Actor.define('Shelf', {
-  requires: [Books],
+  requires: Replica.requires(BooksOn),
   props: Plugin.One,
-  data: { books: BooksOn.result },
+  data: { books: BooksOn.data },
 }).build({
   data: {
-    books: BooksOn.follow(({ props }) => ({ computer: props.computer.id })),
+    books: BooksOn.read(({ props }) => ({ computer: props.computer.id })),
   },
 });
 
@@ -53,7 +53,7 @@ export const connect = Fake.make({
             ({ protocol }) => protocol,
           ),
         ),
-        (given) => Plugin.layer({ replicas: [Books], ...given }),
+        (given) => Plugin.layer({ collections: [Books], ...given }),
       ),
     ),
 });

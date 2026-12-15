@@ -10,13 +10,13 @@ import { Books, Library, Shelf, worldOf } from './books-page.ts';
 const one = Plugin.ui(
   BooksPlugin,
   View.make(Shelf, () => null),
-  { shows: 'one', replicas: [Books] },
+  { shows: 'one', collections: [Books] },
 ).Page.actor;
 
 const all = Plugin.ui(
   BooksPlugin,
   View.make(Library, () => null),
-  { shows: 'all', replicas: [Books] },
+  { shows: 'all', collections: [Books] },
 ).Page.actor;
 
 describe.each([

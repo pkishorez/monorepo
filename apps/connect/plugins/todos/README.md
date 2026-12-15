@@ -45,11 +45,11 @@ kit, which asks the Hub; it fetches nothing and keeps nothing itself. It has
 no add field: the kit's "+" opens a Chat whose agent adds to-dos with
 `add_todo`, and removing one through the Chat shows a Card
 (`ui/actor-todos/view/cards.tsx`) with the to-do it would remove.
-`TodosReplica` (`Plugin.replica` over `watch`) keeps each Computer's to-dos
-on this device, one Instance per Computer, so a reload offline still shows
-them, read-only. Marking and removing are `Plugin.mutation`s: the change
-shows at once. One the Computer did not take says so on its own row, with
-Try again.
+`TodoRows` (`Plugin.collection` over `watch`, in `ui/replica/`) keeps each
+Computer's to-dos on this device, so a reload offline still shows them,
+read-only. Marking and removing are the Mutations `SetDone` and
+`RemoveTodo`: the change shows at once. One the Computer did not take says so
+on its own row, with Try again.
 
 ## Usage
 
@@ -74,7 +74,7 @@ pnpm -F @kestack/connect-plugin-todos test
 - `ui/actor-todos/tests/actor.test.ts` checks that a to-do added on the
   Computer shows, a mark shows at once, a failed removal goes back with Try
   again, and a page opened again offline shows the to-dos it kept
-  (`Plugin.layer` over one `MemoryStore`).
+  (`Plugin.layer` over one `ReplicaMemory`).
 - `ui/actor-todos/tests/cards.test.tsx` loads and draws the Cards for
   `remove_todo` and `clear_done`, and `view.test.tsx` draws the page.
 

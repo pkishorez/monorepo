@@ -153,7 +153,7 @@ export function Row({
             />
             <Title title={todo.title} done={shown} />
           </label>
-          {todo.unsaved !== null && (
+          {todo.unsaved && (
             <Retry title={todo.title} disabled={!online} onRetry={onRetry} />
           )}
         </div>

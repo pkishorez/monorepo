@@ -1,45 +1,37 @@
 import { Effect, Stream } from 'effect';
-import { Store } from '@kestack/std-toolkit/replica';
-import type { ReplicaOf } from '@kestack/std-toolkit/replica';
-import { Account, Connect, sessionHere } from '../../shared/index.js';
+import { ReplicaStorage } from '@kestack/replica-toolkit';
+import {
+  Account,
+  type AnyCollection,
+  ComputerGroup,
+  sessionHere,
+} from '../../shared/index.js';
 import type { Device } from './tree.js';
 
-type AnyReplica = ReplicaOf<string, any, any, any>;
-
-const keptOf = (
-  replicas: ReadonlyArray<AnyReplica>,
-  keep: ReadonlyArray<string>,
-  connect: boolean,
-) =>
-  (connect
-    ? [[Connect], ...replicas.map((replica) => [replica, keep])]
-    : []) as never;
-
-export const keepComputers = (
-  device: Device,
-  replicas: ReadonlyArray<AnyReplica>,
-  account: string,
-  keep: ReadonlyArray<string>,
-  connect: boolean,
-) =>
+const dropUnlisted = (collections: ReadonlyArray<AnyCollection>) =>
   Effect.gen(function* () {
-    const store = yield* Store;
-    yield* store.prune(keptOf(replicas, keep, connect));
-    yield* device.keepComputers(account, keep);
+    const listed = new Set<string>();
+    for (const collection of collections)
+      listed.add(encodeURIComponent((yield* collection).name));
+    const storage = yield* ReplicaStorage;
+    for (const path of yield* storage.list('computer'))
+      if (!listed.has(path.slice(path.lastIndexOf('/') + 1)))
+        yield* storage.remove(path);
   });
 
 export const selfPrune = (
   device: Device,
-  replicas: ReadonlyArray<AnyReplica>,
+  collections: ReadonlyArray<AnyCollection>,
 ) =>
   Effect.flatMap(Account, (account) =>
-    Stream.runForEach(sessionHere, ({ computers }) =>
-      keepComputers(
-        device,
-        replicas,
-        account,
-        computers.map(({ id }) => id),
-        true,
-      ).pipe(Effect.ignore),
-    ),
+    Stream.runForEach(sessionHere, ({ computers }) => {
+      const keep = computers.map(({ id }) => id);
+      return ComputerGroup.effect
+        .keep(keep)
+        .pipe(
+          Effect.andThen(dropUnlisted(collections)),
+          Effect.andThen(device.keepComputers(account, keep)),
+          Effect.ignore,
+        );
+    }),
   );

@@ -75,7 +75,9 @@ const page = (
         status: 'ready',
         value: {
           _tag: 'Success',
-          value: [{ id: 'mac', name: 'mac', online: true, kind: null }],
+          value: {
+            computers: [{ id: 'mac', name: 'mac', online: true, kind: null }],
+          },
           stale: true,
         },
       },

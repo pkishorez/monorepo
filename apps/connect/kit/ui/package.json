@@ -2,7 +2,7 @@
   "name": "@kestack/connect-plugin-ui",
   "version": "0.0.0",
   "private": true,
-  "description": "The browser half of the Plugin kit: a Plugin's page inside a Hub frame, its Replicas on the device, and the one line to the world, the Host",
+  "description": "The browser half of the Plugin kit: a Plugin's page inside a Hub frame, its rows on the device, and the one line to the world, the Host",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -26,6 +26,7 @@
     "@kestack/connect-plugin-contract": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/opfs-files": "workspace:*",
+    "@kestack/replica-toolkit": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",

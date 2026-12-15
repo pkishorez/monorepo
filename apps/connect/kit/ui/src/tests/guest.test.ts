@@ -11,7 +11,6 @@ import {
 import { RpcClientError } from 'effect/rpc/RpcClientError';
 import { describe, expect, it, vi } from 'vitest';
 import { Actor, Runtime } from '@kestack/kabuki';
-import { Replica } from '@kestack/std-toolkit/replica';
 import type { Storage } from '@kestack/connect-host-contract';
 import { Action, Plugin as Define } from '@kestack/connect-plugin-contract';
 import { Host } from '../services/host/contract/index.ts';
@@ -19,7 +18,7 @@ import { fakeHere } from '../services/here/fake/index.ts';
 import { Transport, Transports } from '../shared/index.ts';
 import { kitLayer } from '../store/kit.ts';
 import { deviceFor } from '../store/tree/tree.ts';
-import { Plugin } from '../index.ts';
+import { Plugin, Replica } from '../index.ts';
 import { guestOf, stubHub } from './hub.ts';
 import { files, freshPool } from './pool.ts';
 
@@ -70,32 +69,38 @@ const BooksPlugin = Define.define({
   actions: [addBook, markRead, countTo, watchBooks],
 });
 
-const Books = Plugin.replica(BooksPlugin, { books: { from: watchBooks } });
-
-const BooksOn = Replica.read('GuestBooksOn', {
-  uses: [Books],
-  args: Schema.Struct({ computer: Schema.String }),
-  query:
-    ({ computer }) =>
-    (q) =>
-      q.from({ book: Books.at(computer).books }),
+const Books = Plugin.collection('books', {
+  plugin: BooksPlugin,
+  from: watchBooks,
 });
 
-const AddBook = Plugin.mutation(Books, addBook, {
-  into: 'books',
-  optimistic: ({ computer, input, pending }) =>
-    Books.at(computer).books.insert({
-      id: pending,
-      title: input.title,
-      read: false,
-    }),
+const BooksOn = Replica.query('GuestBooksOn', {
+  requires: { books: Books },
+  args: Schema.Struct({ computer: Schema.String }),
+  query:
+    ({ computer }, { books }) =>
+    (q) =>
+      q.from({ book: books.at({ computer }) }),
+});
+
+const AddBook = Replica.mutation('AddBook', {
+  requires: { books: Books },
+  args: Schema.Struct({ computer: Schema.String, title: Schema.String }),
+  optimistic: ({ computer, title }, { books }) =>
+    books
+      .at({ computer })
+      .insert({ id: crypto.randomUUID(), title, read: false }),
+  run: ({ computer, title }) =>
+    Plugin.client(BooksPlugin).on(computer).add_book({ title }),
+  commit: (book, { computer }, { books }) =>
+    books.at({ computer }).insert([book]),
 });
 
 const Shelf = Actor.define('GuestShelf', {
-  requires: [Books],
-  data: { mac: BooksOn.result },
+  requires: Replica.requires(BooksOn),
+  data: { mac: BooksOn.data },
 }).build({
-  data: { mac: BooksOn.follow(() => ({ computer: 'mac' })) },
+  data: { mac: BooksOn.read(() => ({ computer: 'mac' })) },
 });
 
 const books = Plugin.client(BooksPlugin);
@@ -176,7 +181,7 @@ const framed = (storage: Storage) =>
     const context = yield* Layer.build(
       kitLayer({
         account: 'ada',
-        replicas: [Books],
+        collections: [Books],
         device,
         here: fakeHere(),
         host: hostLayer,
@@ -265,7 +270,7 @@ describe.each(['ephemeral', 'persistent'] as const)(
         }),
       ));
 
-    it('syncs a Replica and keeps what a mutation answers, in the store the Host’s storage asks for', () =>
+    it('syncs a Collection and keeps what a mutation answers, in the storage the Host’s storage asks for', () =>
       live(
         Effect.gen(function* () {
           const { context } = yield* framed(storage);
@@ -279,14 +284,13 @@ describe.each(['ephemeral', 'persistent'] as const)(
               : (value.value ?? []).map(({ title }) => title).sort();
           };
           yield* eventually(() => expect(titles()).toEqual(['Dune']));
-          const added = yield* AddBook({
-            computer: 'mac',
-            input: { title: 'Emma' },
-          }).pipe(Effect.provideContext(context));
+          const added = yield* AddBook.effect
+            .run({ computer: 'mac', title: 'Emma' })
+            .pipe(Effect.provideContext(context));
           expect(added.title).toBe('Emma');
           yield* eventually(() => expect(titles()).toEqual(['Dune', 'Emma']));
-          const kept = (yield* Effect.promise(files)).filter((name) =>
-            name.includes(':account:ada:'),
+          const kept = (yield* Effect.promise(files)).filter(
+            (name) => name === 'replica/ada',
           );
           if (storage === 'persistent') expect(kept).not.toEqual([]);
           else expect(kept).toEqual([]);

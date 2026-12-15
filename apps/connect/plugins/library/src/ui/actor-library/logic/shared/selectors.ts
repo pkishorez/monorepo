@@ -320,10 +320,22 @@ export const unsavedRenamesOf = ({
         'A Computer',
     }));
 
-export const holdersOf = (data: Data, place: string) => {
-  const holds = allOf(data).filter(
+const inFolder = (data: Data, place: string) =>
+  allOf(data).filter(
     ({ folder }) => folder !== null && sameName(folder, place),
   );
+
+export const idsInFolder = (
+  data: Data,
+  place: string,
+  on: string,
+): ReadonlyArray<string> =>
+  inFolder(data, place).flatMap(({ computer, id }) =>
+    computer === on ? [id] : [],
+  );
+
+export const holdersOf = (data: Data, place: string) => {
+  const holds = inFolder(data, place);
   return data.props.computers.filter(({ id }) =>
     holds.some(({ computer }) => computer === id),
   );

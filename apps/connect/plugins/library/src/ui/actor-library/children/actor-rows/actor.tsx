@@ -7,7 +7,7 @@ export const Rows = RowsShape.build({
   on: updates,
   workers,
   data: {
-    items: ItemsOn.follow(({ model }) => ({ computer: model.computer })),
+    items: ItemsOn.read(({ model }) => ({ computer: model.computer })),
     copies: {
       args: ({ model }) => ({ computer: model.computer }),
       read: ({ args, set }) =>

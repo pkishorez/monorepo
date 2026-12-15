@@ -109,7 +109,7 @@ describe('todos, from the Hub to a Computer and back', () => {
     ));
 
   it(
-    'connects the todos frame; a todo added through the kit lands in the Computer’s table and comes back through the Replica',
+    'connects the todos frame; a todo added through the kit lands in the Computer’s table and comes back through its Collection',
     () =>
       live(
         Effect.gen(function* () {
@@ -123,10 +123,9 @@ describe('todos, from the Hub to a Computer and back', () => {
           yield* eventually(() =>
             expect(titlesIn(shelf.root.data.todos.value)).toEqual([]),
           );
-          const added = yield* AddTodo({
-            computer: id,
-            input: { title: 'Buy milk' },
-          }).pipe(Effect.provideContext(frame.kit));
+          const added = yield* AddTodo.effect
+            .run({ computer: id, title: 'Buy milk' })
+            .pipe(Effect.provideContext(frame.kit));
           expect(added).toMatchObject({ title: 'Buy milk', done: false });
           yield* eventually(() =>
             expect(titlesIn(shelf.root.data.todos.value)).toEqual(['Buy milk']),

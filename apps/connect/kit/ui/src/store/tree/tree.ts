@@ -7,10 +7,10 @@ import {
   type SQLitePool,
 } from '@kestack/std-toolkit/db/sqlite/opfs';
 import { ESchema } from '@kestack/std-toolkit/eschema';
-import type { Store } from '@kestack/std-toolkit/replica';
+import type { ReplicaStorage } from '@kestack/replica-toolkit';
+import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
+import { ReplicaOpfs } from '@kestack/replica-toolkit/opfs';
 import type { Storage } from '@kestack/connect-host-contract';
-import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
-import { SqliteStore } from '@kestack/std-toolkit/replica/sqlite';
 import {
   type FilesAt,
   type FilesService,
@@ -26,12 +26,11 @@ import {
   unkeptKeeper,
   writerHere,
 } from './kept/index.js';
+import { movePicked } from './older.js';
 import { poolHere } from './pool.js';
-import { measureTree } from './usage.js';
+import { accountOf, measureTree } from './usage.js';
 
-const list = OpfsSQLite.databases(['device'], {
-  account: OpfsSQLite.each(['replica']),
-});
+const list = OpfsSQLite.databases(['device']);
 
 export class Tree extends Context.Service<
   Tree,
@@ -40,7 +39,9 @@ export class Tree extends Context.Service<
   static readonly list = list;
 }
 
-export const ROOT = 'connect-plugin';
+const ROOT = 'connect-plugin';
+
+const DEVICE = `${ROOT}:device`;
 
 const table = StdTable.define('device').primary('pk', 'sk').build();
 
@@ -58,7 +59,7 @@ export interface Device {
   readonly lastAccount: Effect.Effect<string | null>;
   readonly tidy: Effect.Effect<void>;
   readonly remember: (account: string | null) => Effect.Effect<void>;
-  readonly store: (account: string) => Layer.Layer<Store>;
+  readonly storage: (account: string) => Layer.Layer<ReplicaStorage>;
   readonly files: (
     account: string,
     host: HostService,
@@ -73,15 +74,6 @@ export interface Device {
   ) => Effect.Effect<void, unknown>;
   readonly usage: Effect.Effect<Usage>;
 }
-
-const once = <A>(make: (account: string) => A) => {
-  const made = new Map<string, A>();
-  return (account: string) => {
-    let found = made.get(account);
-    if (found === undefined) made.set(account, (found = make(account)));
-    return found;
-  };
-};
 
 const folderOf = (account: string, computer?: string) =>
   computer === undefined
@@ -178,10 +170,14 @@ export const poolDevice = (pool: SQLitePool): Device => {
   );
   const tidied = Effect.runSync(
     Effect.cached(
-      Layer.build(OpfsSQLite.under(Tree, ROOT, { pool, tidy: true })).pipe(
-        Effect.scoped,
+      movePicked(pool).pipe(
+        Effect.andThen(
+          Effect.scoped(
+            Layer.build(OpfsSQLite.under(Tree, ROOT, { pool, tidy: true })),
+          ),
+        ),
         Effect.andThen(forgetIndexedDB),
-        Effect.asVoid,
+        Effect.ignore,
       ),
     ),
   );
@@ -205,45 +201,44 @@ export const poolDevice = (pool: SQLitePool): Device => {
     lastAccount,
     tidy: tidied,
     remember,
-    store: once((account) =>
-      SqliteStore.make({
-        pool,
-        name: tree.account.at(account).nameOf('replica'),
-      }),
-    ),
+    storage: (account) =>
+      Layer.unwrap(
+        Effect.as(tidied, ReplicaOpfs.layer({ prefix: account, pool })),
+      ),
     files: (account, host, reachable) => opfsFiles(account, host, reachable),
     keepAccounts: (keep) =>
       Effect.gen(function* () {
-        yield* tree.account.keep(keep);
+        for (const file of yield* pool.files) {
+          const account = accountOf(file);
+          if (account !== null && !keep.includes(account))
+            yield* pool.remove(file);
+        }
         yield* keepIn([ROOT_FOLDER, 'account'], keep);
         if (forget(keep, yield* lastAccount)) yield* remember(null);
       }),
     keepComputers: (account, keep) =>
       keepIn([...folderOf(account), 'computer'], keep),
-    usage: measureTree(ROOT, pool),
+    usage: measureTree(DEVICE, pool),
   };
 };
 
 export const memoryDevice = (
-  given?: Layer.Layer<Store>,
+  given?: Layer.Layer<ReplicaStorage>,
   keeps: 'here' | 'fake' | 'none' = 'here',
 ): Device => {
   let last: string | null = null;
-  const stores = new Map<string, Layer.Layer<Store>>();
-  const storeOf = (account: string) => {
-    let found = stores.get(account);
+  const storages = new Map<string, Layer.Layer<ReplicaStorage>>();
+  const storageOf = (account: string) => {
+    let found = storages.get(account);
     if (found === undefined)
-      stores.set(
-        account,
-        (found = given ?? MemoryStore.make({ name: account })),
-      );
+      storages.set(account, (found = given ?? ReplicaMemory.shared().layer()));
     return found;
   };
   return {
     lastAccount: Effect.sync(() => last),
     tidy: Effect.void,
     remember: (account) => Effect.sync(() => void (last = account)),
-    store: storeOf,
+    storage: storageOf,
     files: (account, host, reachable) =>
       keeps === 'fake'
         ? memoryFiles()
@@ -252,18 +247,18 @@ export const memoryDevice = (
           : opfsFiles(account, host, reachable),
     keepAccounts: (keep) =>
       Effect.gen(function* () {
-        for (const account of stores.keys())
-          if (!keep.includes(account)) stores.delete(account);
+        for (const account of storages.keys())
+          if (!keep.includes(account)) storages.delete(account);
         yield* keepIn([ROOT_FOLDER, 'account'], keep);
         if (forget(keep, last)) last = null;
       }),
     keepComputers: (account, keep) =>
       keepIn([...folderOf(account), 'computer'], keep),
-    usage: Effect.map(measureTree(ROOT, null), (measured) => ({
+    usage: Effect.map(measureTree(DEVICE, null), (measured) => ({
       ...measured,
       accounts: [
         ...measured.accounts,
-        ...[...stores.keys()]
+        ...[...storages.keys()]
           .filter((account) =>
             measured.accounts.every((each) => each.account !== account),
           )

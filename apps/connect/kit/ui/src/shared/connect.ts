@@ -1,32 +1,27 @@
 import { Context, Effect, Schema, Stream } from 'effect';
 import { ComputerKind } from '@kestack/connect-plugin-contract/shared';
-import { nextUlid } from '@kestack/std-toolkit/core';
-import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import {
+  type CollectionDef,
   Replica,
-  type ReadResult,
-  type Row,
-  type Wire,
-  wholeList,
-} from '@kestack/std-toolkit/replica';
+  type ReplicaResult,
+  Sync,
+} from '@kestack/replica-toolkit';
 import { type Computer, Transport, usable } from './transport.js';
 
 export class Account extends Context.Service<Account, string>()(
   '@kestack/connect-plugin/Account',
 ) {}
 
-export const ComputerRow = EntityESchema.make('Computer', 'id', {
-  name: Schema.String,
-  online: Schema.Boolean,
-  kind: Schema.NullOr(ComputerKind),
-  order: Schema.Finite,
-}).build();
+export const ComputerGroup = Replica.root().child('computer');
 
-export const PickedRow = EntityESchema.make('Picked', 'id', {
-  computer: Schema.String,
-}).build();
+export type PluginCollection<Name extends string, Row> = CollectionDef<
+  Name,
+  Row,
+  { readonly computer: string },
+  Transport | Account
+>;
 
-const PICKED = 'picked';
+export type AnyCollection = PluginCollection<any, any>;
 
 export const sessionHere = Stream.unwrap(
   Effect.gen(function* () {
@@ -38,85 +33,65 @@ export const sessionHere = Stream.unwrap(
   }),
 );
 
-export const Connect = Replica.make('connect', {
+const LastSeen = Schema.Struct({
+  computers: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+      online: Schema.Boolean,
+      kind: Schema.NullOr(ComputerKind),
+    }),
+  ),
+});
+
+export const Computers = Replica.single('computers', {
+  schema: LastSeen,
   gcTime: '30 seconds',
-  collections: {
-    computers: {
-      schema: ComputerRow,
-      sync: wholeList({
-        schema: ComputerRow,
-        read: () =>
-          sessionHere.pipe(
-            Stream.map(({ computers }) =>
-              computers.map((computer, order) => ({
+  sync: () =>
+    Sync.snapshot({
+      subscribe: () =>
+        sessionHere.pipe(
+          Stream.map(({ computers }): ReadonlyArray<typeof LastSeen.Type> => [
+            {
+              computers: computers.map((computer) => ({
                 id: computer.id,
                 name: computer.name,
                 online: usable(computer),
                 kind: computer.kind ?? null,
-                order,
               })),
-            ),
-          ),
-      }),
-    },
-    picked: { schema: PickedRow },
-  },
+            },
+          ]),
+        ),
+    }),
 });
 
-export const Computers = Replica.read('Connect.Computers', {
-  uses: [Connect],
-  args: Schema.Struct({}),
-  query: () => (q) =>
-    q
-      .from({ computer: Connect.at().computers })
-      .orderBy(({ computer }) => computer.order),
+const PickedRow = Schema.Struct({
+  id: Schema.Literal('picked'),
+  computer: Schema.String,
 });
 
-export const Picked = Replica.read('Connect.Picked', {
-  uses: [Connect],
-  args: Schema.Struct({}),
-  query: () => (q) => q.from({ picked: Connect.at().picked }),
+export const PickedRows = Replica.collection('picked', {
+  schema: PickedRow,
+  id: 'id',
 });
 
-const encodePicked = Schema.encodeEffect(PickedRow.entity);
-
-const picking = Replica.mutation('Connect.pick', {
-  uses: [Connect],
-  into: () => [Connect.at()],
-  run: ({ computer }: { readonly computer: string }) =>
-    Effect.flatMap(nextUlid, (_u) =>
-      encodePicked({
-        value: { id: PICKED, computer },
-        meta: {
-          _e: PickedRow.name,
-          _v: PickedRow.latestVersion,
-          _u,
-          _d: false,
-        },
-      }),
-    ).pipe(
-      Effect.map((wire) => [wire as Wire]),
-      Effect.orDie,
-    ),
+export const Picked = Replica.query('Connect.Picked', {
+  requires: { picked: PickedRows },
+  query:
+    (_args, { picked }) =>
+    (q) =>
+      q.from({ picked: picked.at() }),
 });
 
-export const pick = (computer: string) => Effect.asVoid(picking({ computer }));
-
-type ComputerOf = Row<typeof ComputerRow>;
+export const pick = (computer: string) =>
+  PickedRows.effect.upsert([{ id: 'picked', computer }]);
 
 export const lastSeenOf = (
-  result: ReadResult<ComputerOf>,
+  result: ReplicaResult<typeof LastSeen.Type, unknown>,
 ): ReadonlyArray<Computer> =>
-  result._tag === 'Pending'
-    ? []
-    : (result.value ?? []).map(({ id, name, online, kind }) => ({
-        id,
-        name,
-        online,
-        kind,
-      }));
+  result._tag === 'Pending' ? [] : (result.value?.computers ?? []);
 
 export const pickedOf = (
-  result: ReadResult<Row<typeof PickedRow>>,
+  result: ReplicaResult<ReadonlyArray<{ readonly computer: string }>, unknown>,
 ): string | null =>
   result._tag === 'Pending' ? null : (result.value?.[0]?.computer ?? null);

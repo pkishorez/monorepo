@@ -36,8 +36,8 @@ Its UI shows every Computer together (`shows: 'all'`), or one that is picked.
 kit's chat: `save_item` and the other asking actions show Cards from
 `view/cards.tsx`, and a link shared to the app on a phone, or one in `?add=`,
 is saved straight to Up next. It
-places a `Rows` for each Computer, which holds that Computer's items in a
-Replica, so they show offline too, and an `Opened` for each item on screen:
+places a `Rows` for each Computer, which reads that Computer's items from
+the Collection in `ui/replica/`, so they show offline too, and an `Opened` for each item on screen:
 `opened`, the bookmark in the stack, and `playing`, the video in the Watch.
 The items of a Computer that is away are dimmed, except what is kept on this
 device: a video, short or full, with its summary and transcript, or a

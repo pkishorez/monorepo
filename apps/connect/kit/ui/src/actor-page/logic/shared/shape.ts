@@ -1,7 +1,8 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { Replica } from '@kestack/replica-toolkit';
 import { Here } from '../../../services/here/contract/index.js';
-import { Account, Computers, Connect, Picked } from '../../../shared/index.js';
+import { Account, Computers, Picked } from '../../../shared/index.js';
 import { Saved } from '../../../shared/index.js';
 import { Host } from '../../../services/host/contract/index.js';
 import { Reach, Session, Transport } from '../../../shared/index.js';
@@ -47,7 +48,14 @@ const asked = <F extends Schema.Struct.Fields>(
 export const PageShape = Actor.define('Page', {
   description:
     'One app’s page: its name with the Computer it shows, or what is wrong there, under it; a drawer with every Computer and what this device keeps; and the app itself, or one message while there is nothing to show',
-  requires: [Connect, Account, Transport, Saved, Here, Host],
+  requires: [
+    ...Replica.requires(Computers, Picked),
+    Account,
+    Transport,
+    Saved,
+    Here,
+    Host,
+  ],
   model: {
     title: Schema.String,
     shows: Shows,
@@ -63,8 +71,8 @@ export const PageShape = Actor.define('Page', {
   },
   state: { Opening: {}, Shown: {}, Blank: {} },
   data: {
-    computers: Computers.result,
-    picked: Picked.result,
+    computers: Computers.data,
+    picked: Picked.data,
     saved: { schema: Schema.Array(Schema.String), initial: [] },
   },
   message: {

@@ -29,11 +29,12 @@ import {
 import { fakeHost } from './services/host/fake/index.js';
 import { openingLayer } from './services/opening/real/index.js';
 import { fakeConnect } from './fake-connect.js';
-import { type AnyReplica, type KitGives, kitLayer } from './store/kit.js';
+import { type KitGives, kitLayer } from './store/kit.js';
 import { type Device, deviceFor } from './store/tree/tree.js';
 import type { Transport } from './shared/index.js';
 import {
   type AnyCard,
+  type AnyCollection,
   applyPage,
   cardsOf,
   type FakeMode,
@@ -119,14 +120,14 @@ function Opened({
   Page,
   title,
   built,
-  replicas,
+  collections,
   own,
   reload,
 }: {
   readonly Page: PageView;
   readonly title: string;
   readonly built: Built;
-  readonly replicas: ReadonlyArray<AnyReplica>;
+  readonly collections: ReadonlyArray<AnyCollection>;
   readonly own: Layer.Layer<any>;
   readonly reload: () => void;
 }) {
@@ -171,7 +172,7 @@ function Opened({
             Layer.provideMerge(
               kitLayer({
                 account,
-                replicas,
+                collections,
                 device,
                 here,
                 host: Layer.succeed(Host, built.host),
@@ -196,7 +197,7 @@ function Opened({
         />
       ),
     });
-  }, [runtime, device, own, replicas, built, title, Page, pages]);
+  }, [runtime, device, own, collections, built, title, Page, pages]);
   return runtime === null ? (
     <Still title={title} />
   ) : (
@@ -209,7 +210,7 @@ function Hosted({
   title,
   transport,
   host,
-  replicas,
+  collections,
   own,
   reload,
 }: {
@@ -217,7 +218,7 @@ function Hosted({
   readonly title: string;
   readonly transport: (host: HostService) => Layer.Layer<Transport>;
   readonly host: Layer.Layer<Host>;
-  readonly replicas: ReadonlyArray<AnyReplica>;
+  readonly collections: ReadonlyArray<AnyCollection>;
   readonly own: Layer.Layer<any>;
   readonly reload: () => void;
 }) {
@@ -251,7 +252,7 @@ function Hosted({
           Page={Page}
           title={title}
           built={built}
-          replicas={replicas}
+          collections={collections}
           own={own}
           reload={reload}
         />
@@ -444,19 +445,19 @@ const hostOf = (given: MountOptions): Layer.Layer<Host> | string => {
     : fakeHost({ storage: 'persistent' }).layer;
 };
 
-type Own<A extends AnyActor, Rs extends ReadonlyArray<AnyReplica>> = Exclude<
+type Own<A extends AnyActor, Cs extends ReadonlyArray<AnyCollection>> = Exclude<
   Needs<A>,
-  Transport | KitGives<Rs>
+  Transport | KitGives<Cs>
 >;
 
 type OwnLayer<
   A extends AnyActor,
-  Rs extends ReadonlyArray<AnyReplica>,
-> = Layer.Layer<Own<A, Rs>, never, Transport | KitGives<Rs>>;
+  Cs extends ReadonlyArray<AnyCollection>,
+> = Layer.Layer<Own<A, Cs>, never, Transport | KitGives<Cs>>;
 
-interface Options<S, Rs, L> {
+interface Options<S, Cs, L> {
   readonly shows: S;
-  readonly replicas?: Rs;
+  readonly collections?: Cs;
   readonly layer?: L;
   readonly fake?: FakeOption;
   readonly cards?: ReadonlyArray<AnyCard>;
@@ -465,22 +466,23 @@ interface Options<S, Rs, L> {
 type UiOptions<
   A extends AnyActor,
   S extends Shows,
-  Rs extends ReadonlyArray<AnyReplica>,
-> = [Own<A, Rs>] extends [never]
-  ? Options<S, Rs, Layer.Layer<never>>
-  : Options<S, Rs, OwnLayer<A, Rs>> & { readonly layer: OwnLayer<A, Rs> };
+  Cs extends ReadonlyArray<AnyCollection>,
+> = [Own<A, Cs>] extends [never]
+  ? Options<S, Cs, Layer.Layer<never>>
+  : Options<S, Cs, OwnLayer<A, Cs>> & { readonly layer: OwnLayer<A, Cs> };
 
 export const ui = <
   D extends AnyDefinition,
   A extends AnyActor,
   const S extends Shows,
-  const Rs extends ReadonlyArray<AnyReplica> = readonly [],
+  const Cs extends ReadonlyArray<AnyCollection> = readonly [],
 >(
   definition: D,
   App: ViewOf<A> & AppOf<A, S>,
-  options: UiOptions<A, S, Rs>,
+  options: UiOptions<A, S, Cs>,
 ): PluginUi<D, A> => {
-  const replicas = (options.replicas ?? []) as ReadonlyArray<AnyReplica>;
+  const collections = (options.collections ??
+    []) as ReadonlyArray<AnyCollection>;
   const own = (options.layer ?? Layer.empty) as Layer.Layer<any>;
   const cards = cardsOf(definition, options.cards ?? []);
   const Page = pageOf({
@@ -531,7 +533,7 @@ export const ui = <
             title={definition.title}
             transport={transportOf(given.transport)}
             host={host}
-            replicas={replicas}
+            collections={collections}
             own={own}
             reload={given.reload ?? reloadHere}
           />

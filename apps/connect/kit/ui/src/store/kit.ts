@@ -1,54 +1,64 @@
 import { Effect, Layer, Stream } from 'effect';
 import type { Context } from 'effect';
-import {
-  Replicas,
-  type ReplicaOf,
-  type Store,
-} from '@kestack/std-toolkit/replica';
+import type { ReplicaStorage } from '@kestack/replica-toolkit';
 import type { Here } from '../services/here/contract/index.js';
 import { fakeHere } from '../services/here/fake/index.js';
 import { Host } from '../services/host/contract/index.js';
 import { fakeHost } from '../services/host/fake/index.js';
-import { Account, Connect, Transport, usable } from '../shared/index.js';
-import { type Saved, savedLayer } from '../shared/index.js';
+import {
+  Account,
+  type AnyCollection,
+  Computers,
+  PickedRows,
+  type Saved,
+  savedLayer,
+  Transport,
+  usable,
+} from '../shared/index.js';
 import { Files } from './tree/files.js';
 import { selfPrune } from './tree/tidy.js';
 import { type Device, memoryDevice } from './tree/tree.js';
 
-export type AnyReplica = ReplicaOf<string, any, any, any>;
-
-export type IdsOf<Rs extends ReadonlyArray<AnyReplica>> =
-  Rs[number] extends infer X
+type IdsOf<Cs extends ReadonlyArray<Context.Key<any, any>>> =
+  Cs[number] extends infer X
     ? X extends Context.Key<infer I, any>
       ? I
       : never
     : never;
 
-export type KitGives<Rs extends ReadonlyArray<AnyReplica>> =
+export type KitGives<Cs extends ReadonlyArray<AnyCollection>> =
   | Account
   | Files
   | Host
   | Saved
   | Here
-  | IdsOf<readonly [typeof Connect]>
-  | IdsOf<Rs>;
+  | ReplicaStorage
+  | IdsOf<readonly [typeof Computers, typeof PickedRows]>
+  | IdsOf<Cs>;
 
-export const kitLayer = <const Rs extends ReadonlyArray<AnyReplica>>(options: {
+export const kitLayer = <
+  const Cs extends ReadonlyArray<AnyCollection>,
+>(options: {
   readonly account: string;
-  readonly replicas: Rs;
+  readonly collections: Cs;
   readonly device: Device;
   readonly here: Layer.Layer<Here>;
   readonly host: Layer.Layer<Host>;
-}): Layer.Layer<KitGives<Rs>, never, Transport> => {
-  const { account, replicas, device, here, host } = options;
-  const store = device.store(account);
-  const replicasLayer = Replicas.layer(
-    [Connect, ...replicas] as ReadonlyArray<AnyReplica>,
-    store,
-  ) as unknown as Layer.Layer<KitGives<Rs>, never, Transport | Account>;
-  const pruning = Layer.effectDiscard(
-    Effect.forkScoped(selfPrune(device, replicas)),
-  ).pipe(Layer.provide(store));
+}): Layer.Layer<KitGives<Cs>, never, Transport> => {
+  const { account, collections, device, here, host } = options;
+  const replica = Layer.mergeAll(
+    savedLayer(collections),
+    Layer.effectDiscard(Effect.forkScoped(selfPrune(device, collections))),
+  ).pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        Computers.layer,
+        PickedRows.layer,
+        ...collections.map(({ layer }) => layer),
+      ),
+    ),
+    Layer.provideMerge(device.storage(account)),
+  ) as Layer.Layer<KitGives<Cs>, never, Transport | Account>;
   const files = Layer.effect(
     Files,
     Effect.gen(function* () {
@@ -68,29 +78,26 @@ export const kitLayer = <const Rs extends ReadonlyArray<AnyReplica>>(options: {
     }),
   );
   return Layer.mergeAll(
-    (savedLayer(replicas) as Layer.Layer<Saved, never, IdsOf<Rs>>).pipe(
-      Layer.provideMerge(replicasLayer),
-    ),
-    pruning,
+    replica,
     files.pipe(Layer.provideMerge(host)),
     here,
   ).pipe(Layer.provideMerge(Layer.succeed(Account, account)));
 };
 
 export const layer = <
-  const Rs extends ReadonlyArray<AnyReplica> = readonly [],
+  const Cs extends ReadonlyArray<AnyCollection> = readonly [],
 >(options: {
   readonly transport: Layer.Layer<Transport>;
-  readonly replicas?: Rs;
+  readonly collections?: Cs;
   readonly account?: string;
-  readonly store?: Layer.Layer<Store>;
+  readonly storage?: Layer.Layer<ReplicaStorage>;
   readonly host?: Layer.Layer<Host>;
   readonly here?: Layer.Layer<Here>;
-}): Layer.Layer<KitGives<Rs> | Transport> =>
+}): Layer.Layer<KitGives<Cs> | Transport> =>
   kitLayer({
     account: options.account ?? 'test',
-    replicas: options.replicas ?? ([] as unknown as Rs),
-    device: memoryDevice(options.store, 'fake'),
+    collections: options.collections ?? ([] as unknown as Cs),
+    device: memoryDevice(options.storage, 'fake'),
     here: options.here ?? fakeHere(),
     host: options.host ?? fakeHost().layer,
   }).pipe(Layer.provideMerge(options.transport));

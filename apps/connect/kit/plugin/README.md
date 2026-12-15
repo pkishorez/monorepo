@@ -52,7 +52,9 @@ In the Shell, what a page keeps on this device lives in SQLite files in
 OPFS, in one pool named `connect-plugin`, because iOS wipes a frame's
 IndexedDB at every launch and keeps OPFS
 ([ADR 0050](../../docs/adr/0050-apps-keep-their-data-on-this-device-in-sqlite-on-opfs.md));
-on the web the kit keeps the same Replicas in memory for the Frame's life.
+each account's rows are one file there, `replica/<account>`
+([ADR 0068](../../docs/adr/0068-a-plugin-page-keeps-one-file-per-account.md)). On
+the web the kit keeps the same rows in memory for the Frame's life.
 SQLite and its worker are inlined into each Plugin's `ui.mjs`.
 
 `PageShell` keeps clear of the notch and the home indicator with
@@ -71,13 +73,14 @@ kit's side of it in `kit/ui`'s `services/host/`.
 ## Install
 
 ```sh
-pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/db
+pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit
 ```
 
 - `effect`: actions are Effect Schemas, and handlers are Effects and Streams.
 - `react`: a Plugin's UI is a Kabuki tree drawn with React.
-- `@kestack/std-toolkit` and `@tanstack/db`: a UI reads the Replicas it
-  keeps on the device with `Replica.read`, a TanStack DB query.
+- `@kestack/std-toolkit`: the tables a Plugin declares.
+- `Replica`, which a UI keeps its rows with, comes from `./ui`. A query that
+  uses TanStack DB's own functions, such as `eq`, also needs `@tanstack/db`.
 
 `./ui`'s layout pieces draw with `@kestack/web-platform`, `@kestack/use-gesture` and `lucide-react`, which the kit brings.
 
@@ -120,42 +123,42 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 
 ### `./ui`
 
-| Export            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Plugin.ui`       | Makes the Plugin's UI from its root Kabuki View, what it `shows` and its Replicas: the kit's Page around the App, mounted once per account on that account's Store, and answers the Host's Tidy. Its `start` mounts it in the Frame; the build's page calls it.                                                                                                                                                                                                                         |
-| `Card.for`        | Draws the body of the Card the Chat shows before a `warning` or `danger` mutation runs: `render({ input, data })`, with an optional `load(input, { computer })` run first with the `Transport`, so it may call the Plugin's own `Plugin.client`. `Plugin.ui` takes them in `cards`. With no Card, or when `load` fails, the Chat lists the input's fields by their schema `title`.                                                                                                      |
-| `Plugin.One`      | The Props of an App that shows one Computer: the `computer` picked, and all `computers`.                                                                                                                                                                                                                                                                                                                                                                                                |
-| `Plugin.All`      | The Props of an App that shows every Computer together: `computers`.                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `Place`           | The Schema of one Computer in those Props: its name, whether it is `reachable`, whether Connect has `confirmed` that since this page opened, and what is wrong there.                                                                                                                                                                                                                                                                                                                   |
-| `Plugin.replica`  | Declares the Plugin's Replica from its whole-list streams: one Instance per Computer, its rows' ESchema derived from each stream's output.                                                                                                                                                                                                                                                                                                                                              |
-| `Plugin.mutation` | Turns one action into an optimistic write on one Computer's Instance: its answer kept as rows put or removed, rolled back if it fails.                                                                                                                                                                                                                                                                                                                                                  |
-| `Plugin.Connect`  | The kit's own Replica, `connect`: the Computers the last fresh Session listed, and the Computer last picked.                                                                                                                                                                                                                                                                                                                                                                            |
-| `Plugin.layer`    | The Layer `Plugin.ui` gives an App, in memory, over a given Transport, and a given Store to open it again: for tests and Stories.                                                                                                                                                                                                                                                                                                                                                       |
-| `Plugin.client`   | Calls the Plugin on one Computer with `.on(computer)`, with each action's own error.                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `Transport`       | The Service the UI reaches its Computers through: each fresh Session, the Reach, calls and streams to one Computer, and `reload`, which restarts the Plugin there.                                                                                                                                                                                                                                                                                                                      |
-| `Transports.host` | Asks the Host for the account's Computers and calls each through it over `HostRpc`: the Hub passes the Plugin's encoded payloads on, unread. `Plugin.ui` uses it.                                                                                                                                                                                                                                                                                                                       |
-| `Transports.fake` | Runs over the protocols a test or Story gives, and its Computers for one account, or the Sessions it gives.                                                                                                                                                                                                                                                                                                                                                                             |
-| `Host`            | The Service for what the Hub around the page gives, over the `MessagePort` the page hands it with `FrameConnect`: the Computers and the Storage mode, calls and streams, file reads and links, the phone (`feel` a tap, `notify`, the `links` shared to this app and `takeLink` for each, downloads), chat, the page's insets, version and Tidy, and `openLink` and `saveFile` outside the page. On the web the phone calls do nothing, save `feel` on Android.                         |
-| `fakeHost`        | A `Host` for tests and Stories, with what it was asked and what it felt and notified; it calls no Computer and has no agent unless a test gives one, keeps `ephemeral` storage unless given `storage`, and links a file as `fake-files://<computer>/<path>`.                                                                                                                                                                                                                            |
-| `HostContext`     | The React context holding the page's `Host`, which `Plugin.ui` fills.                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `useHost`         | Gives the page's `Host` from `HostContext` in a React component, or `null` outside one.                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `useImmersive`    | `useImmersive(wanted)` asks the Hub to slide its tab bar away while `wanted` is true.                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `Account`         | The Service holding the account the App is mounted for.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `Files`           | The Service where the App keeps a Computer's Files on this device: its private folder in OPFS, which only the Shell keeps across a reload. `at(computer)` keeps a file by key (`keep`, `kept`, `get`, `drop`), which the phone downloads inside Connect's apps.                                                                                                                                                                                                                         |
-| `KeptFile`        | The Schema of one kept file: `Keeping` with its progress, `Kept` with its size, or `Failed` with why.                                                                                                                                                                                                                                                                                                                                                                                   |
-| `KeepFailed`      | The error when a file could not be kept on this device, with `why`.                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `Computer`        | The Schema of one Computer.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `Session`         | The Schema of what the Host says of the account: the Active Account, its Computers running the Plugin, and the Version they serve.                                                                                                                                                                                                                                                                                                                                                      |
-| `Reach`           | The Schema of whether this page reaches Connect: it answers, this device is offline, or it is silent and why.                                                                                                                                                                                                                                                                                                                                                                           |
-| `PageShell`       | The layout of an App inside its Page: buttons at the top right (`end`), a page opened from another (`inner`, with its own title, line and way back), a dock at the foot, and the gutter. With `fill` it is as wide as it can be and never scrolls: what it holds does.                                                                                                                                                                                                                  |
-| `PageStack`       | An App’s pages, each over the one before it and moving as one with its title. On a phone a page slides over and a swipe to the right goes back; from 768px it is a large page in the middle, which Escape or a press outside closes. The page below keeps its place. Each is a `PageShell`, with `inner` from the second on. `over` holds the App’s dialogs, drawers and toasts: beside `PageStack` they would be out of reach while a page is open.                                    |
-| `Immersive`       | A view over the page with the whole screen, such as a player: on a phone the Hub slides its tab bar away while it shows (`shown`), and what is inside keeps to the screen's own edges. `PageShell`'s `immersive` does the same for a whole page, and `useImmersive(wanted)` only asks the Hub. Outside the Hub there is no tab bar to move.                                                                                                                                             |
-| `Watch`           | Web Platform's Watch in the Hub: a video's own page that a swipe down, its chevron or Escape shrinks into a mini player, the same video playing on. While it is a page the Hub slides its tab bar away and it keeps to the screen's own edges; minimized, the tab bar comes back and the mini player sits above it. The App keeps `minimized` and is told `onMinimizedChange` and `onClose`. It is drawn over the App's stacked pages wherever it is put, such as `PageStack`'s `over`. |
-| `NotSaved`        | One red line for a change a Computer did not take, with Try again.                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `Link`            | The way to link outside the page: an `<a>` that asks the Hub to open its `href`, http or https only, in a new tab on the web or the system browser in the phone app. A framed page has no popups, so a plain `target="_blank"` does nothing. Use it as Base UI's `render`, too.                                                                                                                                                                                                         |
-| `useSaveFile`     | Gives `save({ name, data, type? })`, which hands a file the page made, text or bytes up to 8 MiB, to the Hub: a download on the web, the share sheet in the phone app where it shares files. A framed page cannot download.                                                                                                                                                                                                                                                             |
-| `FileImage`       | An `<img>` of one of the Plugin's Files on a Computer, given the `file` address the server made with `files.url`: it asks the Hub for a link, the only kind of picture a framed page may load, and shows `fallback` while there is none. A page never loads a picture from another site.                                                                                                                                                                                                |
-| `fakeConnect`     | Computers, their Status and this phone's network as a Fake's state and Controls, for an App's Stories. `withAgent(definition, world)` gives the world the fake agent that every Plugin's fake mode has: a short reply, then one of the Plugin's `warning` or `danger` mutations to approve, run on the fake Computer.                                                                                                                                                                   |
+| Export              | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Plugin.ui`         | Makes the Plugin's UI from its root Kabuki View, what it `shows` and its Collections: the kit's Page around the App, mounted once per account on that account's file, and answers the Host's Tidy. Its `start` mounts it in the Frame; the build's page calls it.                                                                                                                                                                                                                       |
+| `Card.for`          | Draws the body of the Card the Chat shows before a `warning` or `danger` mutation runs: `render({ input, data })`, with an optional `load(input, { computer })` run first with the `Transport`, so it may call the Plugin's own `Plugin.client`. `Plugin.ui` takes them in `cards`. With no Card, or when `load` fails, the Chat lists the input's fields by their schema `title`.                                                                                                      |
+| `Plugin.One`        | The Props of an App that shows one Computer: the `computer` picked, and all `computers`.                                                                                                                                                                                                                                                                                                                                                                                                |
+| `Plugin.All`        | The Props of an App that shows every Computer together: `computers`.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `Place`             | The Schema of one Computer in those Props: its name, whether it is `reachable`, whether Connect has `confirmed` that since this page opened, and what is wrong there.                                                                                                                                                                                                                                                                                                                   |
+| `Plugin.collection` | Keeps the rows of one whole-list stream on this device, for each Computer: a replica-toolkit Collection in the kit's Group `{ computer }`, its rows typed by the stream's output.                                                                                                                                                                                                                                                                                                       |
+| `Replica`           | [`@kestack/replica-toolkit`](../../../../foundation/toolkits/replica-toolkit/README.md)'s own `Replica`, for the Plugin's queries, Mutations, Transactions and Singles. Take it from here, so the page has one copy of it.                                                                                                                                                                                                                                                              |
+| `ReplicaMemory`     | Its Storage in memory: `ReplicaMemory.shared()` opened twice is a page opened again, in a test.                                                                                                                                                                                                                                                                                                                                                                                         |
+| `Plugin.layer`      | The Layer `Plugin.ui` gives an App, in memory, over a given Transport, and a given `storage` to open it again: for tests and Stories.                                                                                                                                                                                                                                                                                                                                                   |
+| `Plugin.client`     | Calls the Plugin on one Computer with `.on(computer)`, with each action's own error.                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `Transport`         | The Service the UI reaches its Computers through: each fresh Session, the Reach, calls and streams to one Computer, and `reload`, which restarts the Plugin there.                                                                                                                                                                                                                                                                                                                      |
+| `Transports.host`   | Asks the Host for the account's Computers and calls each through it over `HostRpc`: the Hub passes the Plugin's encoded payloads on, unread. `Plugin.ui` uses it.                                                                                                                                                                                                                                                                                                                       |
+| `Transports.fake`   | Runs over the protocols a test or Story gives, and its Computers for one account, or the Sessions it gives.                                                                                                                                                                                                                                                                                                                                                                             |
+| `Host`              | The Service for what the Hub around the page gives, over the `MessagePort` the page hands it with `FrameConnect`: the Computers and the Storage mode, calls and streams, file reads and links, the phone (`feel` a tap, `notify`, the `links` shared to this app and `takeLink` for each, downloads), chat, the page's insets, version and Tidy, and `openLink` and `saveFile` outside the page. On the web the phone calls do nothing, save `feel` on Android.                         |
+| `fakeHost`          | A `Host` for tests and Stories, with what it was asked and what it felt and notified; it calls no Computer and has no agent unless a test gives one, keeps `ephemeral` storage unless given `storage`, and links a file as `fake-files://<computer>/<path>`.                                                                                                                                                                                                                            |
+| `HostContext`       | The React context holding the page's `Host`, which `Plugin.ui` fills.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `useHost`           | Gives the page's `Host` from `HostContext` in a React component, or `null` outside one.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `useImmersive`      | `useImmersive(wanted)` asks the Hub to slide its tab bar away while `wanted` is true.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `Account`           | The Service holding the account the App is mounted for.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `Files`             | The Service where the App keeps a Computer's Files on this device: its private folder in OPFS, which only the Shell keeps across a reload. `at(computer)` keeps a file by key (`keep`, `kept`, `get`, `drop`), which the phone downloads inside Connect's apps.                                                                                                                                                                                                                         |
+| `KeptFile`          | The Schema of one kept file: `Keeping` with its progress, `Kept` with its size, or `Failed` with why.                                                                                                                                                                                                                                                                                                                                                                                   |
+| `KeepFailed`        | The error when a file could not be kept on this device, with `why`.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `Computer`          | The Schema of one Computer.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `Session`           | The Schema of what the Host says of the account: the Active Account, its Computers running the Plugin, and the Version they serve.                                                                                                                                                                                                                                                                                                                                                      |
+| `Reach`             | The Schema of whether this page reaches Connect: it answers, this device is offline, or it is silent and why.                                                                                                                                                                                                                                                                                                                                                                           |
+| `PageShell`         | The layout of an App inside its Page: buttons at the top right (`end`), a page opened from another (`inner`, with its own title, line and way back), a dock at the foot, and the gutter. With `fill` it is as wide as it can be and never scrolls: what it holds does.                                                                                                                                                                                                                  |
+| `PageStack`         | An App’s pages, each over the one before it and moving as one with its title. On a phone a page slides over and a swipe to the right goes back; from 768px it is a large page in the middle, which Escape or a press outside closes. The page below keeps its place. Each is a `PageShell`, with `inner` from the second on. `over` holds the App’s dialogs, drawers and toasts: beside `PageStack` they would be out of reach while a page is open.                                    |
+| `Immersive`         | A view over the page with the whole screen, such as a player: on a phone the Hub slides its tab bar away while it shows (`shown`), and what is inside keeps to the screen's own edges. `PageShell`'s `immersive` does the same for a whole page, and `useImmersive(wanted)` only asks the Hub. Outside the Hub there is no tab bar to move.                                                                                                                                             |
+| `Watch`             | Web Platform's Watch in the Hub: a video's own page that a swipe down, its chevron or Escape shrinks into a mini player, the same video playing on. While it is a page the Hub slides its tab bar away and it keeps to the screen's own edges; minimized, the tab bar comes back and the mini player sits above it. The App keeps `minimized` and is told `onMinimizedChange` and `onClose`. It is drawn over the App's stacked pages wherever it is put, such as `PageStack`'s `over`. |
+| `NotSaved`          | One red line for a change a Computer did not take, with Try again.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `Link`              | The way to link outside the page: an `<a>` that asks the Hub to open its `href`, http or https only, in a new tab on the web or the system browser in the phone app. A framed page has no popups, so a plain `target="_blank"` does nothing. Use it as Base UI's `render`, too.                                                                                                                                                                                                         |
+| `useSaveFile`       | Gives `save({ name, data, type? })`, which hands a file the page made, text or bytes up to 8 MiB, to the Hub: a download on the web, the share sheet in the phone app where it shares files. A framed page cannot download.                                                                                                                                                                                                                                                             |
+| `FileImage`         | An `<img>` of one of the Plugin's Files on a Computer, given the `file` address the server made with `files.url`: it asks the Hub for a link, the only kind of picture a framed page may load, and shows `fallback` while there is none. A page never loads a picture from another site.                                                                                                                                                                                                |
+| `fakeConnect`       | Computers, their Status and this phone's network as a Fake's state and Controls, for an App's Stories. `withAgent(definition, world)` gives the world the fake agent that every Plugin's fake mode has: a short reply, then one of the Plugin's `warning` or `danger` mutations to approve, run on the fake Computer.                                                                                                                                                                   |
 
 ## Usage
 
@@ -294,64 +297,92 @@ ke-connect check
 
 ### Keep a Computer's rows on this device
 
-A Plugin's UI reads its rows from a Replica, so a page opened offline in the
-Shell shows what this device last saw, and writes through Mutations, so a change shows
-at once. Lifted from [the tests](src/tests/replica.test.ts).
+A Plugin's UI keeps its rows in a Collection, so a page opened offline in the
+Shell shows what this device last saw, and writes through Mutations, so a
+change shows at once. Put them in `src/ui/replica/index.ts`. Lifted from
+[the tests](src/tests/replica.test.ts).
 
 ```ts
-const Books = Plugin.replica(BooksPlugin, { books: { from: watchBooks } });
+import { Plugin, Replica } from '@kestack/connect-plugin/ui';
 
-const BooksOn = Replica.read('BooksOn', {
-  uses: [Books],
+const Books = Plugin.collection('books', {
+  plugin: BooksPlugin,
+  from: watchBooks,
+});
+
+const BooksOn = Replica.query('BooksOn', {
+  requires: { books: Books },
   args: Schema.Struct({ computer: Schema.String }),
   query:
-    ({ computer }) =>
+    ({ computer }, { books }) =>
     (q) =>
-      q.from({ book: Books.at(computer).books }),
+      q.from({ book: books.at({ computer }) }),
 });
 
-const AddBook = Plugin.mutation(Books, addBook, {
-  into: 'books',
-  optimistic: ({ computer, input, pending }) =>
-    Books.at(computer).books.insert({
-      id: pending,
-      title: input.title,
-      read: false,
-    }),
+const shelf = Plugin.client(BooksPlugin);
+
+const AddBook = Replica.mutation('AddBook', {
+  requires: { books: Books },
+  args: Schema.Struct({ computer: Schema.String, title: Schema.String }),
+  optimistic: ({ computer, title }, { books }) =>
+    books
+      .at({ computer })
+      .insert({ id: crypto.randomUUID(), title, read: false }),
+  run: ({ computer, title }) => shelf.on(computer).add_book({ title }),
+  commit: (book, { computer }, { books }) =>
+    books.at({ computer }).upsert([book]),
 });
 
-const RemoveBook = Plugin.mutation(Books, removeBook, {
-  into: 'books',
-  optimistic: ({ computer, input }) =>
-    Books.at(computer).books.delete(input.id),
-  answer: ({ input }) => ({ removed: [input.id] }),
+const RemoveBook = Replica.mutation('RemoveBook', {
+  requires: { books: Books },
+  args: Schema.Struct({ computer: Schema.String, id: Schema.String }),
+  error: NoSuchBook,
+  optimistic: ({ computer, id }, { books }) =>
+    books.at({ computer }).delete(id),
+  run: ({ computer, id }) => shelf.on(computer).remove_book({ id }),
+  commit: (_, { computer, id }, { books }) =>
+    books.at({ computer }).remove([id]),
 });
 
 export default Plugin.ui(BooksPlugin, BooksView, {
   shows: 'one',
-  replicas: [Books],
+  collections: [Books],
 });
 ```
 
 - A Collection follows a stream with no input whose every answer is the
-  whole list of rows with an `id`. Its Instance is `books·<computer>`, in
-  the Store `connect-plugin:account:<account>:replica`, and it fetches only
-  while that Computer is online in a fresh Session.
-- The root Actor has `props: Plugin.One`, requires `[Books]` and reads
-  `BooksOn` through its `data`, at `props.computer.id`. Disable writing while
+  whole list of rows with an `id`. It fetches only while that Computer is
+  online in a fresh Session and something on the page reads it.
+- In the Shell each account has one file, `replica/<account>`, with every
+  Computer's rows. What an older kit kept is deleted once, at the first open,
+  and its rows are fetched again; the Computer picked is carried over.
+- Everything else `Replica` does is in
+  [its usage](../../../../foundation/toolkits/replica-toolkit/usage.md).
+- The root Actor has `props: Plugin.One`, requires
+  `Replica.requires(BooksOn, AddBook)` and reads `BooksOn` through its `data`,
+  at `props.computer.id`. Disable writing while
   `props.computer.reachable` is false; the Page already says why.
-  `yield* AddBook({ computer, input })` runs from a Command.
+  `yield* AddBook.effect.run({ computer, title })` runs from a Command.
 - An App picks a Computer itself by emitting `ComputerPicked { computer }`.
-- `answer` may be left out only when the action's output is a row. Writes
-  need the Computer online; nothing is queued while it is away.
-- Each fresh Session prunes the Instances and Files of Computers it no
-  longer lists. A new account remounts the App on its own Store.
-- Tests give an App `Plugin.layer({ transport: Transports.fake(…), replicas:
-  [Books] })`: the same kit in memory. Give it `store: MemoryStore.make()`
-  twice, the second time over `Transports.fake({ session: Stream.never, … })`,
+- Give every Mutation a `commit` with what the Computer answered: `upsert` the
+  row, or `remove` its id. It never covers a newer row from the list. Without
+  one, a change the Computer saved shows as undone when its list cannot be
+  read right after.
+- List every `Plugin.collection` in `collections`. The rows of one that is no
+  longer listed, as after a rename, are deleted from the device when the page
+  opens with its Session.
+- A Mutation that fails takes its change back and stays in
+  `Replica.transactions([AddBook, RemoveBook])`, where `NotSaved` can offer
+  Try again. Writes need the Computer online; nothing is queued while it is
+  away.
+- Each fresh Session prunes the rows and Files of Computers it no
+  longer lists. A new account remounts the App on its own file.
+- Tests give an App `Plugin.layer({ transport: Transports.fake(…),
+  collections: [Books] })`: the same kit in memory. Give it the `layer()` of
+  one `ReplicaMemory.shared()` as `storage` twice, the second time over `Transports.fake({ session: Stream.never, … })`,
   to see what a page opened offline shows.
 - A Plugin's own `layer` may use what the kit gives (`Files`, `Account`,
-  `Transport`, `Host` and the Replicas), as Library's offline copies use `Files`.
+  `Transport`, `Host` and the Collections), as Library's offline copies use `Files`.
 - `Files.at(computer).keep({ key, title, path })` keeps one of the Plugin's
   Files on this device. On the web it streams it through the Host, and the
   sandboxed Frame keeps nothing past a reload. Inside

@@ -4,7 +4,6 @@ export {
   SetupOn,
   PositionsOn,
   JournalOn,
-  ExplainerReplica,
   ExplainerShape,
 } from './shared/index.ts';
 

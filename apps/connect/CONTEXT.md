@@ -360,13 +360,13 @@ the typed client.
 _Avoid_: ConnectServerHost, Host API (for a Plugin's author)
 
 **UI door**:
-`@kestack/connect-plugin/ui`. `Plugin.ui(def, App, { shows, replicas,
+`@kestack/connect-plugin/ui`. `Plugin.ui(def, App, { shows, collections,
 layer? })` mounts the App in its Page once per account, on that account's
-own Store, and answers Tidy. The App gets its Computers
-as Props, `Plugin.One` or `Plugin.All`. `Plugin.replica(def, { rows: { from:
-watch } })` keeps each Computer's rows on the device, one Instance per
-Computer; `Plugin.mutation(replica, action, { into, optimistic, answer? })`
-writes through one action, optimistically. `Plugin.client(def).on(computer).<action>(…)` calls one
+own file, and answers Tidy. The App gets its Computers
+as Props, `Plugin.One` or `Plugin.All`. `Plugin.collection(name, { plugin,
+from: watch })` keeps each Computer's rows on the device; `Replica`, from the
+same door, reads them with `Replica.query` and writes with
+`Replica.mutation`, optimistically. `Plugin.client(def).on(computer).<action>(…)` calls one
 Computer through the Host. `Plugin.layer` gives
 an App the same kit in memory, for tests and Stories. `Card.for(action, {
 load?, render })` draws a Mutation's Card; `Plugin.ui` takes them in
@@ -514,8 +514,8 @@ MCP.
 _Avoid_: read action, getter
 
 **Mutation**:
-An action that changes something, with a Risk. `Plugin.mutation` in the UI
-door is an optimistic write through one, not this.
+An action that changes something, with a Risk. `Replica.mutation` in the
+UI door is an optimistic write through one, not this.
 _Avoid_: command, write action, changes: true
 
 **Skill**:
