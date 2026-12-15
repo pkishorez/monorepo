@@ -98,5 +98,10 @@
     "hash": "53ecd38d5444e0ba87f20521a6d7587f061b6380d24b71e01b21463db05bd520",
     "note": "A deleted database on a device stays deleted",
     "date": "2026-12-15"
+  },
+  {
+    "hash": "fbd29596c68953b6138c4e5d82dd41992f6c10897cd504b2705d9d2ff5aabccb",
+    "note": "Keeps its data on this device with the one Replica, and a failed change no longer brings an old choice back",
+    "date": "2026-12-15"
   }
 ]
