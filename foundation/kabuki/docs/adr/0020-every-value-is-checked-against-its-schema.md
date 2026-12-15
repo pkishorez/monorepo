@@ -1,5 +1,7 @@
 # Every value is checked against its Schema, in production too
 
+Partly superseded by [ADR 0059](0059-only-what-changed-is-checked.md): a new Model or Props is checked where it differs from the one it replaces, and a Message is checked again when Replay plays it.
+
 Every value an Actor's Schemas describe is checked as it is made, in every build:
 
 - each Message as it is Sent, from a View, a Command, a Worker or a Request, before it reaches the mailbox;

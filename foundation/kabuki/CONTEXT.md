@@ -63,7 +63,7 @@ What an Instance holds at one moment, as its own code reads it: its Model, its S
 _Avoid_: data (that is the field of reads), scope, snapshot (that is the whole app), context
 
 **Model**:
-The data an Actor keeps in every State. Always a struct and serializable, described with Schema. An Update gives only the fields that change. Every new Model, from init or an Update, is checked against its Schema, as is every State and Input; one that does not match changes nothing.
+The data an Actor keeps in every State. Always a struct and serializable, described with Schema. An Update gives only the fields that change. Every new Model, from init or an Update, is checked against its Schema, an Update's only where it differs from the last, as is every State and Input; one that does not match changes nothing.
 _Avoid_: shared, store, context, props
 
 **Props**:

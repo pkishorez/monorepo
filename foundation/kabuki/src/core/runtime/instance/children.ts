@@ -71,7 +71,11 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
       used.add(kept);
       const props = child.props(held, key);
       if (Equal.equals(kept.props, props)) return { kept };
-      child.definition.check.props(props, `the Props of ${kept.path}`);
+      child.definition.check.props(
+        props,
+        `the Props of ${kept.path}`,
+        kept.props,
+      );
       return {
         plan: plan(
           kept,

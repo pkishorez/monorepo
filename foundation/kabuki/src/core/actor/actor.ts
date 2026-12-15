@@ -15,7 +15,6 @@ import type {
 import type {
   ActorDefinition,
   AnyHeld,
-  Check,
   DataDefinition,
   DataEntry,
   DataSchemas,
@@ -31,6 +30,7 @@ import type {
 } from './definition/index.ts';
 import { blueprintOf } from './blueprint.ts';
 import type { Blueprint } from './blueprint.ts';
+import { checkerOf } from './check.ts';
 import { Effect, Schema, SchemaAST } from 'effect';
 import { structOf, taggedOf } from './schemas.ts';
 import type {
@@ -758,22 +758,6 @@ const statesOf = (
   const cases = (schema as { readonly cases?: Record<string, unknown> }).cases;
   return Object.keys(cases ?? blocks);
 };
-
-const checkerOf =
-  (name: string) =>
-  (schema: Schema.Top | undefined): Check => {
-    if (!schema) return () => {};
-    const decode = Schema.decodeUnknownSync(Schema.toType(schema));
-    return (value, what) => {
-      try {
-        decode(value);
-      } catch (error) {
-        throw new TypeError(
-          `[@kestack/kabuki] ${name}: ${what} does not match its Schema\n${(error as Error).message}`,
-        );
-      }
-    };
-  };
 
 const AS_IS: Encoding = { encode: (value) => value, decode: (value) => value };
 

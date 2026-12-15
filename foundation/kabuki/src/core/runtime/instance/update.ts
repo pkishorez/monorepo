@@ -77,19 +77,12 @@ const ruleOf = (live: Live, tag: string) =>
     | ((message: unknown, scope: unknown) => Next)
     | undefined;
 
-const checkMessage = (live: Live, message: Tagged) =>
-  live.definition.check.message(
-    message,
-    `Message ${JSON.stringify(message._tag)}`,
-  );
-
 const prepare = (
   live: Live,
   message: Tagged,
   at: number,
 ): Prepared | 'ignored' => {
   const { definition } = live;
-  checkMessage(live, message);
   const rule = ruleOf(live, message._tag);
   if (!rule) return 'ignored';
   const from = live.state._tag;
@@ -97,7 +90,8 @@ const prepare = (
 
   const by = `the Update for ${JSON.stringify(message._tag)} in ${from} gave ${live.path}`;
   const model = merged(live.model, given.model);
-  if (model !== live.model) definition.check.model(model, `the Model ${by}`);
+  if (model !== live.model)
+    definition.check.model(model, `the Model ${by}`, live.model);
   if (given.state !== undefined && given.state !== live.state)
     definition.check.state(given.state, `the State ${by}`);
   const emits = given.emit === undefined ? [] : Arr.ensure(given.emit);
@@ -196,7 +190,7 @@ const committed = (written: Plan | undefined, played: Played): Played => {
 export const attempt = (live: Live, message: Tagged): Tried => {
   if (live.stopped || live.tree.gone()) return { _tag: 'InstanceNotFound' };
   try {
-    checkMessage(live, message);
+    live.check(message);
   } catch (error) {
     return { _tag: 'Refused', reason: reasonOf(error) };
   }

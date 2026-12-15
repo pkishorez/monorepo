@@ -137,13 +137,17 @@ export class Live {
     return this.#byPath.get(path);
   }
 
+  check(message: Tagged): void {
+    this.definition.check.message(
+      message,
+      `Message ${JSON.stringify(message._tag)}`,
+    );
+  }
+
   readonly send = (message: Tagged, from: From = OUTSIDE): Sent => {
     if (this.stopped) return 'refused';
     try {
-      this.definition.check.message(
-        message,
-        `Message ${JSON.stringify(message._tag)}`,
-      );
+      this.check(message);
     } catch {
       return 'refused';
     }

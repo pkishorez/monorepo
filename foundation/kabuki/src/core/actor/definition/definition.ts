@@ -62,7 +62,7 @@ export interface OperationSchemas {
 
 export const RUN: unique symbol = Symbol.for('@kestack/kabuki/Command/run');
 
-export type Check = (value: unknown, what: string) => void;
+export type Check = (value: unknown, what: string, before?: unknown) => void;
 
 export interface Encoding {
   readonly encode: (value: unknown) => unknown;

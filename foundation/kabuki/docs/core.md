@@ -101,7 +101,7 @@ root's name may hold a `/` itself.
 
 **A Message goes to its Instance.** Each live Instance holds its own Model,
 State, Props, data and Children. A Message is handed to the Instance itself,
-by reference: it is checked, the Update runs, what it gives is checked, and
+by reference: it is checked, the Update runs, what it changed is checked, and
 only then is anything written. The Instance brings its own Children in line,
 its Workers and reads follow its new data, and it tells its own subscribers.
 Nothing else in the tree is visited, and a failed check changes nothing.

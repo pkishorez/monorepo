@@ -314,10 +314,7 @@ const open = <A extends AnyActor>(
     from: From,
     emittedAt?: number,
   ): Sent => {
-    to.definition.check.message(
-      message,
-      `Message ${JSON.stringify(message._tag)}`,
-    );
+    to.check(message);
     return mailbox.send(to, message, from, emittedAt);
   };
 
@@ -339,7 +336,7 @@ const open = <A extends AnyActor>(
     running: () => running,
     gone: () => disposing !== undefined,
     now: () => (live ? time.now() : at),
-    post: (to, message, from) => post(to, message, from),
+    post: (to, message, from) => mailbox.send(to, message, from),
     attempt,
     drained: (listener) => subscribe(() => listener()),
     host: live ? host : undefined,
@@ -500,6 +497,7 @@ const open = <A extends AnyActor>(
         `[@kestack/kabuki] apply plays an entry on a Runtime in mode 'snapshot' only: Send to a live one`,
       );
     const to = find(entry.to);
+    if (to && 'message' in entry) to.check(entry.message);
     const result: Played = !to
       ? { outcome: 'dropped', commands: [], emits: [], emitted: [] }
       : 'data' in entry
