@@ -187,6 +187,139 @@ describe('presets', () => {
     );
   });
 
+  describe.each([
+    ['an app', 'src'],
+    ['a feature', 'src/shop'],
+  ])('kabuki opens replica/ at the root of %s', (_, root) => {
+    const kabuki = { src: { preset: 'kabuki' } };
+
+    it('to every Actor below that root, and to nothing outside it', () => {
+      const result = check(kabuki, {
+        [`${root}/replica/index.ts`]: [],
+        [`${root}/actor-a/logic/shared/index.ts`]: [
+          '../../../replica/index.ts',
+        ],
+        [`${root}/actor-a/children/actor-b/logic/shared/index.ts`]: [
+          '../../../../../replica/index.ts',
+        ],
+      });
+      expect(told(result)).toEqual([]);
+      expect(result.doors).toEqual(expect.arrayContaining([`${root}/replica`]));
+      expect(result.excepted).toHaveLength(2);
+    });
+
+    it('keeps its files private, all but the index file', () => {
+      expect(
+        told(
+          check(kabuki, {
+            [`${root}/replica/index.ts`]: ['./tasks.ts'],
+            [`${root}/replica/tasks.ts`]: [],
+            [`${root}/actor-a/index.ts`]: ['../replica/tasks.ts'],
+          }),
+        ),
+      ).toEqual([`door ${root}/actor-a/index.ts`]);
+    });
+
+    it('which reads a Service contract, and no real/, React, Actor or storage', () => {
+      const replica = (to: string) =>
+        told(
+          check(kabuki, {
+            'src/services/app/contract/index.ts': [],
+            'src/services/app/real/index.ts': [],
+            [`${root}/services/api/contract/index.ts`]: [],
+            [`${root}/services/api/real/index.ts`]: [],
+            [`${root}/actor-a/index.ts`]: [],
+            [`${root}/actor-a/logic/shared/index.ts`]: [],
+            [`${root}/replica/index.ts`]: [to],
+          }),
+        );
+      const up = root === 'src' ? '..' : '../..';
+      for (const allowed of [
+        `${up}/services/app/contract/index.ts`,
+        '../services/api/contract/index.ts',
+        '@kestack/replica-toolkit',
+        '@kestack/replica-toolkit/std-toolkit',
+      ])
+        expect([allowed, replica(allowed)]).toEqual([allowed, []]);
+      for (const refused of [
+        `${up}/services/app/real/index.ts`,
+        '../services/api/real/index.ts',
+        '../actor-a/index.ts',
+        '../actor-a/logic/shared/index.ts',
+      ])
+        expect([refused, replica(refused)]).toEqual([
+          refused,
+          [`door ${root}/replica/index.ts`],
+        ]);
+      for (const refused of [
+        'react',
+        'react/jsx-runtime',
+        '@kestack/replica-toolkit/opfs',
+        '@kestack/replica-toolkit/idb',
+        '@kestack/replica-toolkit/memory',
+      ])
+        expect([refused, replica(refused)]).toEqual([
+          refused,
+          [`restriction ${root}/replica/index.ts`],
+        ]);
+    });
+  });
+
+  it("kabuki keeps a feature's replica/ from the app and from other features", () => {
+    expect(
+      told(
+        check(
+          { src: { preset: 'kabuki' } },
+          {
+            'src/replica/index.ts': [],
+            'src/shop/replica/index.ts': ['../../replica/index.ts'],
+            'src/blog/actor-blog/index.ts': ['../../shop/replica/index.ts'],
+            'src/actor-app/index.ts': ['../shop/replica/index.ts'],
+          },
+        ),
+      ),
+    ).toEqual([
+      'door src/actor-app/index.ts',
+      'door src/blog/actor-blog/index.ts',
+    ]);
+  });
+
+  it('kabuki refuses a replica/ inside an Actor', () => {
+    expect(
+      told(
+        check(
+          { src: { preset: 'kabuki' } },
+          {
+            'src/shop/actor-shop/replica/index.ts': [],
+            'src/shop/actor-shop/logic/shared/index.ts': [
+              '../../replica/index.ts',
+            ],
+          },
+        ),
+      ),
+    ).toEqual(['restriction src/shop/actor-shop/logic/shared/index.ts']);
+  });
+
+  it('kabuki lets a Service named replica pick a storage', () => {
+    expect(
+      told(
+        check(
+          { src: { preset: 'kabuki' } },
+          {
+            'src/services/replica/contract/index.ts': [],
+            'src/services/replica/real/index.ts': [
+              '@kestack/replica-toolkit/opfs',
+            ],
+            'src/main.ts': [
+              './services/replica/real/index.ts',
+              '@kestack/replica-toolkit/memory',
+            ],
+          },
+        ),
+      ),
+    ).toEqual([]);
+  });
+
   it('kabuki refuses react in logic/ of its area, and is never stale', () => {
     const kabuki = { 'src/app': { preset: 'kabuki' } };
     expect(

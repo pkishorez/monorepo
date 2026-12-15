@@ -158,11 +158,17 @@ monoverse: 2 problems in 2 of 3 packages.
   else, a function or an object included, it may export only as a type.
 - `kabuki` has the door folders `logic/shared`, `view/shared`,
   `children/shared`, `capabilities/*/contract`, `services/*/contract`,
-  `server/rpc/contract`, `server/rpc/*/contract`, `server/db`,
+  `replica`, `server/rpc/contract`, `server/rpc/*/contract`, `server/db`,
   `http/*/contract` and `mcp/*/contract`. It requires each
   `services/<name>/` to have its `contract/`, holds it and
   `capabilities/*/contract/` to the same rule as above, and refuses `react`
   in any `logic/`.
+- `replica/`, at an app's or a feature's root, holds the Groups, Collections,
+  Singles and shared queries and mutations of `@kestack/replica-toolkit`,
+  open to every Actor below that root. It may import `services/*/contract`
+  and an outer `replica/`. `kabuki` refuses it `react` and a storage door
+  (`@kestack/replica-toolkit/opfs`, `/idb`, `/memory`), and refuses any
+  import of a `replica/` inside an `actor-*/`.
 - `kabuki` also has the tree `stories`, which follows the Actor tree: a
   `stories/` folder may import the index file of the folder that holds
   it, `actor-x/stories/` its Actor's `actor-x/index.ts`, and the

@@ -5,6 +5,8 @@ import { isInside } from '../../shared/tree/index.ts';
 
 export const configFile = 'monoverse.json';
 
+const replicas = '{replica,**/!(services|capabilities)/replica}/**';
+
 export const presets: Readonly<Record<PresetName, Rules>> = {
   default: {
     imports: { doors: ['shared', 'contract'] },
@@ -18,6 +20,7 @@ export const presets: Readonly<Record<PresetName, Rules>> = {
         'children/shared',
         'capabilities/*/contract',
         'services/*/contract',
+        'replica',
         'server/rpc/contract',
         'server/rpc/*/contract',
         'server/db',
@@ -35,6 +38,24 @@ export const presets: Readonly<Record<PresetName, Rules>> = {
         from: '**/logic/**',
         to: 'react',
         reason: 'logic/ is pure and imports no React; components go in view/.',
+      },
+      {
+        from: replicas,
+        to: 'react',
+        reason:
+          'replica/ says what is kept and how it syncs, and draws nothing; components go in view/.',
+      },
+      {
+        from: replicas,
+        to: '@kestack/replica-toolkit/{opfs,idb,memory}',
+        reason:
+          'replica/ never names its storage: the entry file picks it, so real, fake and tests run the same definitions.',
+      },
+      {
+        from: '**',
+        to: '**/actor-*/**/replica/**',
+        reason:
+          "replica/ sits at the app's or a feature's root. A query one Actor reads goes in its logic/shared/shape.ts.",
       },
     ],
   },
