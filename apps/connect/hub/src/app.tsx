@@ -6,7 +6,7 @@ import { Start } from '@kestack/kabuki/start';
 import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { document } from '@kestack/web-platform/app/document';
-import { Theme } from './actor-device/index.ts';
+import { Frame, Theme } from './actor-device/index.ts';
 import { App } from './mount.tsx';
 import { PwaReport, layer as real } from './real.ts';
 
@@ -54,6 +54,7 @@ export default Start.app({
     ),
   }),
   layer,
+  loading: <Frame logo="busy" />,
   attach: import.meta.env.DEV
     ? [connect(fakeWorld ? { world: fakeWorld } : {})]
     : [],
