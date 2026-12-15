@@ -76,7 +76,7 @@ export function Stale({
 }) {
   if (trouble === null) return null;
   return (
-    <Notice tone="warning" className="mb-8 items-center">
+    <Notice tone="warning" className="mb-8 sm:items-center sm:[&>svg]:mt-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <p>
           {trouble.offline
@@ -87,7 +87,7 @@ export function Stale({
           type="button"
           disabled={retrying}
           onClick={retry}
-          className="-my-1 min-h-8 font-medium underline underline-offset-2 disabled:no-underline disabled:opacity-70"
+          className="-my-2.5 min-h-11 font-medium underline underline-offset-2 disabled:no-underline disabled:opacity-70"
         >
           {retrying ? 'Trying again…' : 'Try again'}
         </button>
