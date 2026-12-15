@@ -76,7 +76,7 @@ A `local-<name>` folder runs as a real plug-in on one Computer, with no release.
 
 1. Start a Computer on a preview: run the command the pull request's Connect preview comment shows. It runs the CLI built from that commit as `pr<N>` against `https://pr<N>-connect.kestack.dev`, with data in `~/.local/share/kestack/connect/pr<N>/`. Use `pnpm -F connect-dev dev:real` for Connect on this machine instead.
 2. Add the folder once, after that Computer has run once:
-   `npx https://pkg.pr.new/@kestack/connect@<N> add <abs path to local-<name>>`
+   `npx https://pkg.pr.new/@kestack/connect@<commit> add <abs path to local-<name>>`
 3. The Computer bundles it with `ke-connect build` into `dist/package` (plugin.json, server.mjs, ui.mjs, ui.css, index.html, assets/) and runs it as Version `local-<hash>`. The Hub lists it for that Computer only and frames its page from that build.
 4. Updating needs nothing: every 15 seconds the running Computer hashes the folder and its linked workspace packages (not node_modules, dist or coverage). A new hash is a new Version: it builds and restarts on it. Watch `Building local-<name>` then `Preparing local-<name> local-<hash>` in its log. The Hub reframes the page on the new Version. `ke-connect update --force` is only for a release whose tables do not fit.
 5. A restart wipes memory, so keep state that should survive updates in Files or tables, and pick up unfinished work on start.

@@ -99,16 +99,17 @@ jobs:
 
       # What tells a preview and staging from production: their name, their
       # icons, and the ke-connect their Hub says to run, which
-      # preview-packages.yml puts on pkg.pr.new.
+      # preview-packages.yml puts on pkg.pr.new. It is named by its commit, as
+      # npx keeps the first build it gets of a pull request's number.
       - name: Look like what it is
         if: env.STAGE != 'prod'
         run: |
           case "$STAGE" in
-            staging) name='Staging Connect' ref=main ;;
-            *) name="PR ${STAGE#pr} Connect" ref=${STAGE#pr} ;;
+            staging) name='Staging Connect' ;;
+            *) name="PR ${STAGE#pr} Connect" ;;
           esac
           echo "CONNECT_NAME=$name" >> "$GITHUB_ENV"
-          echo "CONNECT_COMMAND=npx https://pkg.pr.new/@kestack/connect@$ref" >> "$GITHUB_ENV"
+          echo "CONNECT_COMMAND=npx https://pkg.pr.new/@kestack/connect@${CONNECT_COMMIT:0:7}" >> "$GITHUB_ENV"
           cp apps/connect/hub/preview-icons/*.png apps/connect/hub/public/
 
       - name: Bootstrap Alchemy state store

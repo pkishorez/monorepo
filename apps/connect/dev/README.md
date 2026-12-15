@@ -51,8 +51,7 @@ Each shows the command that runs the CLI built with it, in its Hub and, for a
 preview, in a comment on the pull request:
 
 ```sh
-npx https://pkg.pr.new/@kestack/connect@<N>    # a preview's
-npx https://pkg.pr.new/@kestack/connect@main   # staging's
+npx https://pkg.pr.new/@kestack/connect@<commit>
 ```
 
 - Every pull request that touches Connect gets its own Connect at
@@ -65,8 +64,9 @@ npx https://pkg.pr.new/@kestack/connect@main   # staging's
   until `ke-connect forget --name pr<N>` and deleting it.
 - It needs no flags: the package is published with its own `defaults` in
   `package.json`, a name and a Cloud, where npm's has `main` and production.
-- After a push, stop it and run the command again: it takes the new build,
-  with the same name and the same data.
+- After a push, stop it and run the new command: same name, same data. The
+  pull request's number in place of the commit works once only, as npx then
+  keeps that build.
 - Add an app from the Hub: open the Computer, then Add. The CLI downloads it
   from `/releases/` there and checks its hash, as a User's Computer does.
 - For an app of your own, in a folder named `local-<name>`, run the command
