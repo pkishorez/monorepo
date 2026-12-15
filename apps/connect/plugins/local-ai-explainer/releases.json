@@ -58,5 +58,10 @@
     "hash": "aeedce2fc1e179151fba558762c4d03487f02cfc8beb55f3161879e4566dea53",
     "note": "Keeps its data on this device with the one Replica",
     "date": "2026-12-15"
+  },
+  {
+    "hash": "5a8be6d33efe303218494231ff7bdb2b6d672f2c9310cfdf254c156279f15b5a",
+    "note": "About no longer asks the browser to keep its data, which it always refused",
+    "date": "2026-12-15"
   }
 ]
