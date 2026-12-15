@@ -88,5 +88,10 @@
     "hash": "180eb0901c6ea97e7904bd1161648f0e6d7300e6430bb0beef0fab26b6c762f6",
     "note": "Rebuilt with the Hub theme fix on the new kabuki routing, Start and PWA",
     "date": "2026-12-15"
+  },
+  {
+    "hash": "558a03a244d31e1ab45f00131f8acb7d39d0d6067a63ab027f0d5ef906962f6f",
+    "note": "Kabuki checks only what an Update changed",
+    "date": "2026-12-15"
   }
 ]
