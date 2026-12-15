@@ -90,7 +90,7 @@ plugins in `package.json` are all it takes.
 pnpm --filter hybrid dev     # alchemy dev through Portless
 pnpm --filter hybrid lint    # vp check, tsc and monoverse lint
 pnpm --filter hybrid test    # the API Worker's files answered in-process, and the Routes
-pnpm --filter hybrid build   # the App Shell, its assets and the PWA -> dist
+pnpm --filter hybrid build   # every page, the App Shell, the assets and the PWA -> dist
 ```
 
 `pnpm dev` serves the site at `https://hybrid.kishore.computer`

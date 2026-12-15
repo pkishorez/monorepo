@@ -4,7 +4,7 @@ import { Effect } from 'effect';
 import { HYBRID, where } from './stage.ts';
 import { ApiWorker } from './workers.ts';
 
-export const Website = Site({ ...HYBRID, assets: 'static' }, () =>
+export const Website = Site({ ...HYBRID, assets: 'pages' }, () =>
   Effect.gen(function* () {
     const at = yield* where;
     const api = yield* ApiWorker;

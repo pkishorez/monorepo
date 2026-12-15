@@ -43,9 +43,11 @@ A page's Actor and its View are in two folders. The Routes are written apart
 from both, in `pages/routes.ts`; `client/views/views.tsx` joins each View to its
 Route with `Router.mount`, and `app.tsx` starts what that gives.
 
-The app has no static pages: every URL is answered with the App Shell, and each
-page reads what it shows in the browser. So it has no `static.server.ts`, and
-the site is its built files alone, with no Worker in front.
+Every page is drawn at the build, from `static.server.ts`, so its HTML shows
+before any code loads. It shows only what is the same for every visitor: what
+depends on the account or the device draws as not known yet, and fills in once
+the page's Actors run in the browser. The site is its built files alone, with no
+Worker in front: a path with no page is answered with `404.html`.
 
 ## The doors and the exception
 
@@ -82,8 +84,8 @@ One import is let through, as an exception:
 
 ### The app
 
-- **A build runs `app.tsx` too**, to draw the App Shell, and there is
-  no browser then. The two background services are made only once the app runs.
+- **A build runs `app.tsx` too**, to draw the App Shell and every page, and
+  there is no browser then. The two background services are made only once the app runs.
 - **Google refuses to sign in inside an app's web view.** In a shell, sign-in
   goes through the system's own sheet and comes back on the shell's id.
 - **The theme is kept in a cookie on the site's whole domain**, so every app
