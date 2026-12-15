@@ -61,6 +61,25 @@ const size = Flag.Literals('size', SIZES).pipe(
   Flag.optional,
 );
 
+const scale = Flag.ChoiceWithValue('scale', [
+  ['1', 1],
+  ['2', 2],
+]).pipe(
+  Flag.withDescription(
+    'How sharp the pictures are: 2 has twice the pixels each way; when absent, 2 for mobile and 1 for desktop',
+  ),
+  Flag.optional,
+);
+
+const atOnce = Flag.Int('tabs').pipe(
+  Flag.withDescription('How many tabs take pictures at once'),
+  Flag.filter(
+    (tabs) => tabs >= 1,
+    () => 'a number from 1 up',
+  ),
+  Flag.withDefault(3),
+);
+
 const app = Argument.String('url').pipe(
   Argument.withDescription(
     'Where the Kabuki app runs on its dev server, in fake mode',
@@ -69,13 +88,18 @@ const app = Argument.String('url').pipe(
 
 const kabuki = Command.make(
   'kabuki',
-  { app, shots, story, size, port },
+  { app, shots, story, size, scale, atOnce, port },
   Effect.fn(
-    function* ({ app, shots, story, size, port }) {
+    function* ({ app, shots, story, size, scale, atOnce, port }) {
       const started = Date.now();
-      const tabs = yield* tabsOf({ devtools: `http://${HOST}:${port}`, app });
+      const tabs = yield* tabsOf({
+        devtools: `http://${HOST}:${port}`,
+        app,
+        scale: Option.getOrUndefined(scale),
+      });
       const { pictures, missed } = yield* takeShots({
         tabs,
+        atOnce,
         folder: path.resolve(shots),
         sizes: Option.match(size, {
           onNone: () => SIZES,

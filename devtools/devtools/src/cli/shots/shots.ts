@@ -3,8 +3,6 @@ import type { ListedStory } from '@kestack/devtools-kabuki/devtools';
 import { ShotsRefused, TabLost } from './tab.js';
 import type { Size, Tab, Tabs } from './tab.js';
 
-const TABS = 3;
-
 const ONE_WITHIN = '10 seconds';
 
 export interface Missed {
@@ -20,6 +18,7 @@ export interface Taken {
 
 export interface ShotsOptions {
   readonly tabs: Tabs;
+  readonly atOnce: number;
   readonly folder: string;
   readonly sizes: ReadonlyArray<Size>;
   readonly story: string | undefined;
@@ -33,7 +32,13 @@ const chosen = (
     .map(({ id }) => id)
     .filter((id) => story === undefined || `/${id}/`.includes(`/${story}/`));
 
-export const takeShots = ({ tabs, folder, sizes, story }: ShotsOptions) =>
+export const takeShots = ({
+  tabs,
+  atOnce,
+  folder,
+  sizes,
+  story,
+}: ShotsOptions) =>
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -95,7 +100,7 @@ export const takeShots = ({ tabs, folder, sizes, story }: ShotsOptions) =>
     for (const size of sizes) {
       const left = [...ids];
       yield* Effect.all(
-        Array.from({ length: Math.min(TABS, ids.length) }, () =>
+        Array.from({ length: Math.min(atOnce, ids.length) }, () =>
           work(size, left),
         ),
         { concurrency: 'unbounded', discard: true },

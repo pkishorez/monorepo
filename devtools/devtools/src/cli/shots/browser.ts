@@ -17,8 +17,12 @@ const CONTEXTS: Readonly<Record<Size, BrowserContextOptions>> = {
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
+    deviceScaleFactor: 2,
   },
-  desktop: { viewport: { width: 1440, height: 900 } },
+  desktop: {
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 1,
+  },
 };
 
 const UNCAPPED = ['--disable-gpu-vsync', '--disable-frame-rate-limit'];
@@ -41,13 +45,19 @@ const launched = Effect.acquireRelease(
   (browser) => Effect.promise(() => browser.close()),
 );
 
-const pageOf = (browser: Browser, app: string, name: string, size: Size) =>
+const pageOf = (
+  browser: Browser,
+  app: string,
+  name: string,
+  size: Size,
+  scale: number | undefined,
+) =>
   Effect.gen(function* () {
     const context = yield* Effect.acquireRelease(
       Effect.promise(() =>
         browser.newContext({
           ...CONTEXTS[size],
-          deviceScaleFactor: 2,
+          ...(scale === undefined ? {} : { deviceScaleFactor: scale }),
           colorScheme: 'dark',
           reducedMotion: 'reduce',
         }),
@@ -74,9 +84,10 @@ const onLost = Effect.mapError(
 export const tabsOf = (options: {
   readonly devtools: string;
   readonly app: string;
+  readonly scale: number | undefined;
 }): Effect.Effect<Tabs, ShotsRefused, Scope.Scope> =>
   Effect.gen(function* () {
-    const { devtools, app } = options;
+    const { devtools, app, scale } = options;
     const sessions = yield* dialSessions(devtools);
     yield* sessions.list().pipe(
       Effect.mapError(
@@ -94,7 +105,7 @@ export const tabsOf = (options: {
       open: (size) =>
         Effect.gen(function* () {
           const name = `shots-${run}-${++opened}`;
-          const page = yield* pageOf(browser, app, name, size);
+          const page = yield* pageOf(browser, app, name, size, scale);
           yield* sessions.watch().pipe(
             Stream.filter((live) => live.some((one) => one.name === name)),
             Stream.runHead,

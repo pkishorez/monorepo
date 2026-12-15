@@ -70,9 +70,13 @@ describe('takeShots', () => {
   afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
   const take = (options: Partial<ShotsOptions> & Pick<ShotsOptions, 'tabs'>) =>
-    takeShots({ folder, sizes: ['mobile'], story: undefined, ...options }).pipe(
-      Effect.provide(NodeServices.layer),
-    );
+    takeShots({
+      atOnce: 3,
+      folder,
+      sizes: ['mobile'],
+      story: undefined,
+      ...options,
+    }).pipe(Effect.provide(NodeServices.layer));
 
   const files = () =>
     readdirSync(folder, { recursive: true, encoding: 'utf8' })
@@ -92,6 +96,12 @@ describe('takeShots', () => {
     );
     expect(most()).toBe(3);
     expect(open()).toBe(0);
+  });
+
+  it('opens as many tabs at once as asked', async () => {
+    const { tabs, most } = opening();
+    await Effect.runPromise(take({ tabs, atOnce: 2 }));
+    expect(most()).toBe(2);
   });
 
   it('takes one Story and the ones after it', async () => {

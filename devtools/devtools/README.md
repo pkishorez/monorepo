@@ -49,10 +49,10 @@ The package has no library subpaths: it ships the `devtools` binary only.
 
 ### CLI
 
-| Command                                                              | What it does                                                                                               |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `devtools [--port] [--db] [--open]`                                  | Runs the DevTools Server: the app, each Tool's RPC, OTLP ingestion and MCP on loopback.                    |
-| `devtools kabuki <url> --shots[=folder] [--story] [--size] [--port]` | Plays every Story of the Kabuki app running at `url`, and saves a picture of each, in `.shots` by default. |
+| Command                                                                                 | What it does                                                                                               |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `devtools [--port] [--db] [--open]`                                                     | Runs the DevTools Server: the app, each Tool's RPC, OTLP ingestion and MCP on loopback.                    |
+| `devtools kabuki <url> --shots[=folder] [--story] [--size] [--scale] [--tabs] [--port]` | Plays every Story of the Kabuki app running at `url`, and saves a picture of each, in `.shots` by default. |
 
 The server reads `DEVTOOLS_PORT` and `DEVTOOLS_DB` when the flags are absent;
 it listens on `127.0.0.1:14400` by default.
@@ -227,15 +227,18 @@ devtools kabuki http://localhost:5173 --shots --story signs-in --size mobile
 How it works:
 
 - A picture is `<folder>/<size>/<Story id>.png`, where a size is `mobile`,
-  390×844 with touch, or `desktop`, 1440×900, both at twice the pixels, in
-  the dark theme with reduced motion. One already there is replaced; one of
+  390×844 with touch, or `desktop`, 1440×900, in the dark theme with
+  reduced motion. One already there is replaced; one of
   a Story that is gone stays until you delete it.
+- `--scale 2` gives twice the pixels each way, `--scale 1` the size itself.
+  When absent, mobile is at 2, and desktop at 1, which takes a third less
+  time over many Stories.
 - `--story` takes an id or any whole part of one, and takes the Stories
   after it too.
-- One hidden browser opens three tabs, each a Kabuki Session with storage
+- One hidden browser opens three tabs, or as many as `--tabs` says, each a Kabuki Session with storage
   of its own. A tab plays a Story over the same call the Inspector and
-  `kabuki_play` use, then is pictured once it has painted. More tabs, or
-  more browsers, were no faster.
+  `kabuki_play` use, then is pictured once it has painted. More tabs
+  were hardly faster.
 - A Story that fails has no picture: it is listed with its reason, and the
   command exits with 1. One not done in 10 seconds fails too, and the rest
   go on in a new tab.
