@@ -2,4 +2,4 @@
 '@kestack/plugin-auth-session': patch
 ---
 
-A new package: sign-in through the system's sign-in sheet in a Capacitor app. The `AuthSession` Effect service opens a URL in `ASWebAuthenticationSession` on iOS or a Custom Tab on Android and succeeds with the callback URL the sheet ends on. Closing the sheet fails with `Cancelled`. In a browser `support` answers `available: false` and `open` fails with `Unsupported`.
+New: signs an app's shell in through the system. `AuthSession` opens a URL in the sign-in sheet on iOS, a Custom Tab on Android or the system browser on desktop, and gives back the callback URL. In a browser its `support` is `Unavailable`, with the reason.

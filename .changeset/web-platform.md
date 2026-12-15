@@ -2,92 +2,53 @@
 '@kestack/web-platform': patch
 ---
 
-A new UI ships under `ui`, with foundations, components and blocks. The old UI moves to `ui-deprecated`. Dev mode no longer fakes sign-in, the service worker opens every page from the App Shell, and the package now needs Effect 4.1.5.
+A new UI, made for a thumb and for a mouse, replaces the old one. One web app now also runs in iOS, Android and desktop shells, and every page opens at once from the App Shell.
 
 **Breaking**
 
-- Import the old UI from `ui-deprecated` instead of `ui`. Its exports are unchanged. For example, `ui/theme` becomes `ui-deprecated/theme`.
-- The same move applies to `ui/theme/*.css`, `ui/components/*`, `ui/components/hooks/*`, `ui/components/utils`, `ui/components/scroll-styles`, `ui/components/shadow-dom`, `ui/viewers/*` and `ui/input`.
-- Import `@kestack/web-platform/ui-deprecated/theme/global.css` in your app's stylesheet.
-- Move every old-UI component import to `ui-deprecated/components/<name>`. Watch out: `ui/components/<name>` still resolves for `badge`, `button`, `checkbox`, `collapsible`, `command`, `dialog`, `drawer`, `empty`, `field`, `input`, `kbd`, `popover`, `radio-group`, `scroll-area`, `select`, `skeleton`, `spinner`, `switch`, `tabs`, `toast` and `tooltip`. It now gives the new UI's component of that name, which has a different API, so an import left on the old path will not fail to resolve.
-- Use `Markdown` from `ui/blocks/markdown` instead of `MarkdownViewer`. `ui-deprecated/viewers/markdown-viewer` is gone. `Markdown` takes the same props plus `streaming`. `blocksOf` moved there too.
-- Use `ui/blocks/thumb-picker` instead of `recipes/thumb-picker`. `ThumbPicker` keeps the same props.
-- Stop using `ui/form`. It is gone, with no replacement.
-- Use `ui-deprecated/components/toast` instead of `ui/components/sonner`.
-- Use `ui-deprecated/components/drawer` instead of `ui/components/sheet`.
-- Use `ui-deprecated/viewers/file-tree` instead of `ui/components/file-tree`.
-- Import gesture types from `@kestack/use-gesture/types`: `Pointer`, `Pointers` and `Direction`. The gesture hooks now live in `@kestack/use-gesture`. `ui-deprecated/input` still passes through `GestureProvider`, `GestureZone`, `useGesture`, `useSwipe`, `useSidebar` and `usePullToRefresh`, but no longer their types, such as `SwipeOptions` and `GestureState`.
-- Pass `className="mx-auto"` to `GoogleButton` (`ui-deprecated/components/google-button`) if you need it centered. It is now auth-toolkit's button, re-exported. It takes a `label` and a `theme` of `light`, `dark` or `auto`. It grows with its label and loads Google Sans. A `className` you pass is now added to its own classes instead of replacing them.
-- Stop relying on fake sign-in in dev. `app()` (`app/vite`) no longer swaps in auth-toolkit's Fake under `vite dev`. `backend()` (`app/alchemy`) no longer fakes auth under `alchemy dev`. `KESTACK_AUTH` is ignored.
-- Stop relying on `app()` to serve backends at `/rpc-<name>` or to let in Cloudflare tunnel hosts under `vite dev`. It no longer does either.
-- Keep fakes out of production builds. A build fails if any of its chunks carries a fake.
-- Remove Worker RPC: `pwa/rpc/worker`, `pwa/rpc/client` and `WorkerHost` are gone.
-- Call `runServiceWorker()` with no options. It no longer takes any.
-- Remove `navigation.networkTimeoutMs` from `pwa()`. It is gone.
-- Expect pages to load their data over the network. The service worker now answers every page with the App Shell, without the network, so an installed app opens at once at any URL. A page's data comes through the Loader RPC and needs a connection.
-- Stop using `recipes/frame` (`AppShell`, `Frame`, its `Sidebar` and `VimWindow`). It is gone. Compose the frame from the `sidebar`, `header`, `page` and `tab-bar` blocks instead; `examples/shells` shows the usual layouts.
+Installing
+
 - Install `effect` `^4.1.5`, and `alchemy` and `@alchemy.run/cloudflare` `2.0.0-beta.87`.
+- `laymos`, `use-effect-ts` and `@kestack/use-keys` are no longer peers. `@kestack/std-toolkit` is a new optional one.
+
+The UI
+
+- Import `@kestack/web-platform/ui/styles.css` in your app's stylesheet, in place of `ui/theme/*.css`.
+- Every component in `ui/components/*` is new. Many keep their old name with a different API, so an old import can still resolve: check each one. Some are renamed, such as `menu` for `dropdown-menu`, `segmented-control` for `toggle-group` and `toast` for `sonner`.
+- Get `createTheme` from `theme`. It takes only `defaultTheme`. The theme is `data-ui-theme` on `<html>`, not `.dark`.
+- `cn` is in `ui/foundations`. `ui/form` and the rest of `ui/components`' helpers are gone.
+- Import the gestures from `@kestack/use-gesture`, in place of `ui/input`. The keyboard and sound helpers are gone.
+- `ui/viewers/markdown-viewer` is now `ui/blocks/markdown`. The `json`, `diff-viewer` and `source-viewer` viewers are in `@kestack/devtools-kabuki/viewers/*`. The other viewers are gone.
+- `recipes/*` is gone:
+  - `account-switcher`, `swipe-row` and `thumb-picker` are now in `ui/blocks`.
+  - `devtools` is now `@kestack/devtools-kabuki/dock`.
+  - Build the `frame` from the `sidebar`, `header`, `page` and `tab-bar` blocks.
+  - `keyboard`, `local-sign-in` and `touch-layers` have no replacement.
+- `GoogleButton` is in `@kestack/auth-toolkit/google-button`.
+
+The app and its PWA
+
+- `app()` is Kabuki's new `start()` with Tailwind, React and the PWA, and takes no `platform`. Spread `document()`'s `{ document, around }` into `Start.app`.
+- The Service Worker is `@kestack/kabuki/pwa/worker`. `pwa/vite`, `pwa/worker`, `pwa/splash` and `pwa/rpc/*` are gone, and so is `navigation.networkTimeoutMs`.
+- Every page now opens from the App Shell, without the network.
+- `app()` and `backend()` no longer fake sign-in in dev, and `KESTACK_AUTH` is ignored. A production build that holds a fake fails.
+- `app()` no longer serves backends at `/rpc-<name>`, and no longer lets in Cloudflare tunnel hosts.
 
 **Minor**
 
-- `ui/foundations` gives the new UI's tokens as data, plus `cn`:
-  - five themes: `light`, `dark`, `paper`, `midnight` and `forest`
-  - text roles and motion
-  - layers (`LAYERS`, `STACK`)
-  - depth (`ELEVATIONS`, `HAIRLINE`)
-  - density that follows the pointer (`SIZES`, `CONTROL_TEXT`)
-- `createTheme` keeps the theme in a cookie. Its `Script` sets the theme before the first paint, and its `useTheme` switches it.
-- `schemeOf` tells whether a theme is light or dark. `dark:` follows the theme's scheme.
-- New stylesheets: `ui/foundations.css`, `ui/styles.css` and `ui/fonts.css`. `ui/composition.md` explains how components combine.
-- New UI components, each at `ui/components/<name>` and built on UI SDK: `badge`, `button`, `checkbox`, `collapsible`, `command`, `copy-button`, `dialog`, `drawer`, `empty`, `field`, `input`, `kbd`, `menu`, `popover`, `radio-group`, `scroll-area`, `segmented-control`, `select`, `skeleton`, `spinner`, `switch`, `tabs`, `toast` and `tooltip`. They are sized for a thumb and get tighter under a mouse.
-- Popups that freeze the page (`popover`, `menu`, `select`, `dialog`, `drawer`) share one dimmed backdrop.
-- `<Dialog phone="drawer">` shows a dialog as a swipeable bottom sheet on a phone.
-- `tabs` lets you swipe between panels and scrub along the tab row.
-- New blocks, each at `ui/blocks/<name>`:
-  - `sidebar` and `list`
-  - `chat`: `Transcript`, `Message` and `Composer`
-  - `prompt-editor`
-  - `code`: Lezer highlighting and diffs
-  - `markdown`, `gallery` and `thumb-picker`
-  - `status-dot`, `stale-banner` and `freshness`, which show how fresh saved data is
-- A `Dialog` shown as a drawer goes down with the keyboard when a field in it loses focus, instead of hanging where the keyboard was until the screen reports the keyboard gone.
-- The `prompt-editor`'s picker opens above the Composer's box, at the same width. It opens while the caret is in a trigger's word, whether typed or returned to.
-- The picker's header names the list and counts the matches. It can minimize the list to a bar until it is tapped or the prompt is sent.
-- The picker lists items that have a `group` under that group, and says so when nothing matches.
-- ↑ and ↓ move through the picker. On a Mac, Ctrl+N and Ctrl+P do too.
-- `pwa/fake` gives `newBuild`, a Fake of a deploy that puts out a newer build. Its control `PutOutNewerBuild` describes what it does. Its Layer gives std-toolkit's `OnOutdated`. `@kestack/std-toolkit` is a new optional peer.
-- `document({ prompts })` and `Pwa`'s `prompts` choose what the PWA asks the user. `update: 'reload'` reloads into a new version without asking. `install: 'off'` never offers install. `PwaPrompts` is their type.
-- `DocumentOptions.theme` takes any theme that has a `Script`, from either the new UI's `createTheme` or the old one's.
-- The service worker caches the Static Data under `/_kabuki/data/`, cache-first. A static page opens complete, and works offline once seen.
-- `DevtoolsDialog` (`recipes/devtools`) opens devtools full screen over a page that the Devtools Dock cannot sit beside.
-- `AccountSwitcherRail` (`recipes/account-switcher`) puts the Account menu's avatar at the bottom of a rail or a sidebar.
-- `CurrentAccount.capabilities` lists what its Layer builds, for a page's `provides`.
-- `recipes/image-viewer`: `ImageViewer` and `ImageButton` show an image over the page to zoom, pan and close. Given a set as `images`, they move through it by swipe, arrows or keys.
-- `DrawerSwipeArea` (`ui-deprecated/components/drawer`) is an edge strip that pulls a Drawer open under the finger.
-- `DiffViewer` takes `showToolbar`. With it off, every option comes from `options`.
-- Every export lists a `@kestack/source` condition that points at the TypeScript source. `app()` uses it under `vite dev`, and `backend()` under `alchemy dev`.
-- `recipes/account-switcher` exports `AccountMenu`, the menu alone, for an app that keeps its Accounts itself.
+- `ui/foundations`: five themes (`light`, `dark`, `paper`, `midnight` and `forest`), text roles, motion, layers, corners by role such as `rounded-card`, and sizes that follow the pointer.
+- 29 components, among them `context-menu`, `iframe`, `launcher`, `resizable` and `avatar`. A Dialog with a field opens at the top of a phone with `phone="top"`, clear of the keyboard. Tabs swipe with the finger, and `fill` makes them a whole screen.
+- Blocks, whole interactions in `ui/blocks`: `sidebar`, `header`, `page`, `tab-bar`, `list`, `chat`, `prompt-editor`, `code`, `markdown`, `gallery`, `immersive-view`, `watch`, `theme-picker`, `page-message`, `status-dot`, `stale-banner` and `freshness`.
+- `theme/script` gives the theme to a page without React. One pick is followed by every tab, every frame and every app on the site.
+- `plugins` and `shell` run one web app inside iOS, Android and desktop. `platform()` says where the page runs, `plugin()` picks the native, desktop or web version, and `defineShell` describes the shells once. `ShellUpdate` asks for an update of an app that is too old.
+- `pwa({ plugins })` adds worker plugins, and the worker half of every plugin the app depends on starts by itself.
+- `prompts` chooses what the PWA asks. `update: 'reload'` moves to a new version without asking.
+- `pwaVersion()` gives the build a page runs, and `pwa/fake` puts out a newer one for a Story.
 
 **Patch**
 
-- `prompts: { update: 'reload' }` takes an update at most once per build in a tab session. If the page comes back on the same build, because the waiting worker never took over, it keeps running and warns in the console instead of reloading again and again. `claimUpdate` is that check.
-- The service worker no longer saves a page drawn by an older deploy, even one already in the Precache. The home page no longer loads unstyled after a deploy.
-- The PWA's caches, meta tags, Vite plugins and messages are named `web-platform` instead of `pwa-toolkit`. A new version deletes the old caches. Users who dismissed the Install Prompt are asked once more.
-- On a small screen the Install Prompt is a Drawer, so swiping down dismisses it.
-- A dialog opened inside another dialog now closes on a click outside it.
-- With Vim Mode on, a Surface lights up at once, and nothing behind a dialog is blurred.
-- The Devtools Dock keeps the page in its own box and layer, so a page's own `z-index` no longer paints over the devtools.
-- The old UI's stylesheet declares UI SDK's `ui-sdk` layer first and puts the always-on scrollbar on `<html>`, so sticky headers stick in iOS Safari.
-- The Account Switcher describes the Messages it sends: `SignIn`, `SwitchTo`, `SignOut` and `SignOutAll`.
-- The `prompt-editor` applies `autoFocus` under a mouse only, so opening a page with one on a phone no longer opens the keyboard.
-- The `prompt-editor`'s picker reads the word at the caret from the text itself. It now opens for a `/` that a phone keyboard types while composing.
-- The picker opens again when the caret returns to a word where it was dismissed.
-- The picker stays open while the editor has focus, whatever is pressed or scrolled elsewhere. It closes once the editor loses focus.
-- The picker's minimize and show controls work on a touch screen and keep the caret in the editor.
-- A name with `:` or `/`, such as `codex:rescue`, stays matched as it is typed.
-- The picker is drawn inside the Composer's box, just above it, and placed by CSS alone. Before, it was placed from screen measurements and could land behind the keyboard, or above the screen, on a phone with the keyboard up.
-- The picker moves its own highlight and inserts its own chips.
-- A skill is picked on a tap, never by a finger lifted after scrolling the list.
-- The `thumb-picker` shows the list it was opened from behind the open one: to the left, smaller and dimmed, with the row that opened it bright. This replaces the trail of opened lists.
-- When the `thumb-picker` opens a list, the current list moves back to that place as the new one slides in from the right. Going back sends the open list out to the right as the one behind comes forward.
-- Optional props that accept `undefined` say so in their type (`?: T | undefined`).
+- A page drawn by an older deploy is no longer kept, so the home page never loads without its styles after a deploy.
+- A build that starts while a newer one is downloading no longer deletes the newer one's files.
+- The PWA's caches are named `web-platform`. Someone who dismissed the Install Prompt is asked once more.
+- Drawers, pages and headers keep clear of the notch, the home indicator and the keyboard, inside another app's frame too.
+- A phone no longer flashes focus rings under a finger.

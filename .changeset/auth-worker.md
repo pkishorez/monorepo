@@ -2,15 +2,9 @@
 'auth-worker': patch
 ---
 
-This is the one Auth Worker every kestack app signs in through. It deploys from this monorepo to auth.kishore.app and runs locally at auth.kishore.computer.
+The one Auth Worker every kestack app signs in through now deploys from this monorepo, to auth.kishore.app. Its database and secret carry over.
 
-**Minor**
-
-- A new app deploys auth-toolkit's Auth Worker. It moved from `pkishorez/mine` with its Alchemy Stack, Stage and resource names unchanged, so its D1 database and secret carry over.
 - The `ADMIT` secret sets who may sign in.
-- `pnpm -F auth-worker dev` runs one local Auth Worker for every worktree. It serves its pages from auth-toolkit's source, with no build first.
-
-**Patch**
-
-- Under `alchemy dev`, Vite's own CORS is off. A preflight from an app such as Connect now reaches the Auth Worker, which trusts it, instead of being refused by Vite.
-- The Connect app signs in through the system's sheet: `app.kishore.connect` is among the native schemes, beside Hybrid's.
+- The Hybrid and Connect phone apps sign in through the system's sheet, and an app that serves its own pages signs in as a Device.
+- The sign-in pages are a static app that opens offline.
+- `pnpm -F auth-worker dev` runs one local Auth Worker for every worktree.

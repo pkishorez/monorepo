@@ -2,4 +2,9 @@
 '@kestack/plugin-background-download': patch
 ---
 
-A new package: large downloads that finish while the app sleeps. The `BackgroundDownload` Effect service is the same on every platform. In a PWA it uses Background Fetch in the service worker, falling back to a download that runs only while the page is open. In a Capacitor app it uses a background `URLSession` on iOS and `DownloadManager` on Android.
+New: large downloads that finish while the app sleeps, through Background Fetch in a PWA, `URLSession` on iOS, `DownloadManager` on Android and the main process on desktop.
+
+- `BackgroundDownload.support` is `Background`, or `WhileOpen` with the reason.
+- `list` gives the newest download first.
+- `read` gives a finished file in pieces, so a page can copy a large one without holding it all in memory.
+- On iOS, `start` takes `whenDone`, a notification shown when the download finishes with the app closed.

@@ -99,11 +99,14 @@ pnpm add -D @kestack/monoverse
 
 ### `@kestack/monoverse/schema.json`
 
-The JSON Schema of `monoverse.json`, for its `$schema`.
+The JSON Schema of `monoverse.json`. Set `$schema` to
+`https://unpkg.com/@kestack/monoverse/schema.json`, so an editor reads it
+without the package installed.
 
 ### `@kestack/monoverse/workspace.schema.json`
 
-The JSON Schema of `monoverse.workspace.json`, for its `$schema`.
+The JSON Schema of `monoverse.workspace.json`. Set `$schema` to
+`https://unpkg.com/@kestack/monoverse/workspace.schema.json`.
 
 ## Usage
 
@@ -118,7 +121,7 @@ published package's documentation comments are checked with or without a
 
 ```json
 {
-  "$schema": "./node_modules/@kestack/monoverse/schema.json",
+  "$schema": "https://unpkg.com/@kestack/monoverse/schema.json",
   "ignore": ["**/tests/**", "**/*.test.ts"],
   "areas": {
     "src": {
@@ -332,7 +335,7 @@ export default defineConfig({
 
 ```json
 {
-  "$schema": "./node_modules/@kestack/monoverse/workspace.schema.json",
+  "$schema": "https://unpkg.com/@kestack/monoverse/workspace.schema.json",
   "commentsNotCleanedYet": ["docs"],
   "ignore": ["**/*.gen.ts"]
 }

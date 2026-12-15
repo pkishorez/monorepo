@@ -2,7 +2,9 @@
 '@kestack/mobile-shell': patch
 ---
 
-The iOS and Android shells of a kestack app, made from its one `shell.config.ts`.
+New: the iOS and Android shells of a kestack app, made from its one `shell.config.ts`.
 
-- `kestack-mobile sync` writes Capacitor's config and the shell's offline page, stamps the config's `build` on the iOS and Android projects, checks them against the config (id, App-Bound Domains, sign-in scheme), and runs `cap sync`.
-- The shells load `--url`, else `SHELL_URL`, else the config's `url`.
+- `kestack-mobile init` sets both projects up, `patch` adds the sign-in scheme, App-Bound Domains and permissions, and `sync` writes Capacitor's config and checks the projects against yours.
+- The shells load the live site, or a folder of the app's own pages with `mobile.pages`.
+- An iOS project may hold an extension, such as a widget.
+- A `SKILL.md` guides an agent through it.

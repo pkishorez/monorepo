@@ -2,4 +2,4 @@
 '@kestack/plugin-notifications': patch
 ---
 
-A new package: notifications as an Effect service. `Notifications.support` is `Ready` (show now, schedule for later, list and cancel what waits, in the iOS and Android apps), `ShowOnly` (now only, in a browser or the desktop app), `NeedsPermission`, `Denied`, or `Unavailable` with the reason, such as an iPhone PWA that is not installed.
+New: notifications as an Effect service. The iOS and Android apps show one now or schedule it for later; a browser and the desktop app show one now. `tapped` gives the `data` of each notification the person taps, the one that opened the app included.

@@ -6,6 +6,8 @@ Status: amended by [ADR 0011](0011-ai-toolkit-stops-at-the-harness-connect-owns-
 
 Status: amended: Laymos was removed, so the DevTools group is `@kestack/devtools` and `@kestack/effect-tracer`, and the Web Platform no longer lists it as a peer.
 
+Status: amended: `@kestack/devtools-kabuki` is published and joins the DevTools group, because `@kestack/devtools` serves the calls it makes. It stays a package of its own: an app imports it, and `@kestack/devtools` is a command.
+
 The changeset `fixed` config holds two groups instead of one.
 
 - **The stack**: ai-toolkit, auth-toolkit, rpc-toolkit, std-toolkit and the Web Platform. They read each other, and an app installs them together, so they release under one version. They start at `0.0.1`.

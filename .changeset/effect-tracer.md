@@ -2,13 +2,12 @@
 '@kestack/effect-tracer': patch
 ---
 
-`@kestack/effect-tracer` moves to Effect 4.1.5 and can be read from source in the monorepo.
+`@kestack/effect-tracer` moves to Effect 4.1.5. Nothing else in the API changes.
 
 **Breaking**
 
-- Install Effect 4.1.5 or newer. The `effect` peer is now `^4.1.5`.
+- Install Effect 4.1.5 or newer. The `effect` peer is `^4.1.5`.
 
 **Patch**
 
-- Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo.
-- Nothing changes for code that does not ask for that condition. It reads `dist` as before.
+- The README links to Lotel's own docs, where the link led nowhere.

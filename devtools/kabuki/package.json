@@ -1,7 +1,7 @@
 {
   "name": "@kestack/devtools-kabuki",
   "version": "0.0.16",
-  "private": true,
+  "private": false,
   "description": "Kabuki apps in DevTools: the Inspector, a panel that reads and moves a running app through one Kabuki Session's ten calls, answered in the page or through the DevTools Server",
   "repository": {
     "type": "git",
@@ -86,5 +86,8 @@
     "effect": "^4.1.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
