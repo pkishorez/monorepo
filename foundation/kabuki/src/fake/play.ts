@@ -1,4 +1,4 @@
-import { Effect, Exit, Layer, Option, Scope, Stream } from 'effect';
+import { Effect, Exit, Layer, Option, Scheduler, Scope, Stream } from 'effect';
 import type {
   ActorDefinition,
   AnyActor,
@@ -7,6 +7,8 @@ import type {
   Instance,
 } from '../core/index.ts';
 import { Runtime } from '../core/index.ts';
+import { makeQueue } from './queue.ts';
+import type { Queue } from './queue.ts';
 import { placed } from './story.ts';
 import type {
   ControlStep,
@@ -22,6 +24,8 @@ import type { FakeNow } from './world.ts';
 /** What playing a Story needs from wherever the app runs: a browser, or a test. */
 export interface Stage {
   readonly world: FakeWorld;
+  /** The work of the app it opens: what `open` builds runs on its Scheduler. */
+  readonly queue: Queue;
   /**
    * Opens the app anew: lets the last Runtime and its build of the world go,
    * builds the world again with `FakeWorld.Playing` true, runs `before` on it,
@@ -148,30 +152,6 @@ const later = (ms: number) =>
     return Effect.sync(() => clearTimeout(timer));
   });
 
-const settled = (runtime: Runtime<any>, within: number) =>
-  Effect.callback<void>((resume) => {
-    let played = false;
-    const leave = runtime.subscribe((entries) => {
-      if (entries.length > 0) played = true;
-    });
-    const until = Date.now() + within;
-    let timer: ReturnType<typeof setTimeout>;
-    const check = () => {
-      const building = runtime.work().layer?.status === 'building';
-      if ((!played && !building) || Date.now() > until) {
-        leave();
-        return resume(Effect.void);
-      }
-      played = false;
-      timer = setTimeout(check, 0);
-    };
-    timer = setTimeout(check, 0);
-    return Effect.sync(() => {
-      clearTimeout(timer);
-      leave();
-    });
-  });
-
 const labelOf = (step: Step, actor: string) =>
   step._tag === 'Control'
     ? `${step.fake}: ${step.control}`
@@ -243,7 +223,7 @@ const statesOf = (fakes: ReadonlyArray<FakeNow>) =>
 
 const held = (
   runtime: Runtime<any>,
-  world: FakeWorld,
+  { world, queue }: Stage,
   locate: Locate,
   { place, story }: Placed,
   timeout: number,
@@ -265,10 +245,11 @@ const held = (
     };
     const deadline = Date.now() + timeout;
     const left = () => Math.max(0, deadline - Date.now());
-    yield* settled(runtime, timeout);
+    yield* queue.settle(timeout);
     states = statesOf(
       Option.getOrElse(yield* Stream.runHead(world.fakes), () => []),
     );
+    if (test() && !threw) return undefined;
     const root = runtime.root as unknown as Live;
     const worldChanged = world.fakes.pipe(
       Stream.filter((fakes) => {
@@ -284,7 +265,7 @@ const held = (
       while (true) {
         yield* root.until(test);
         if (threw) return;
-        yield* settled(runtime, left());
+        yield* queue.settle(left());
         if (test()) return;
       }
     });
@@ -333,7 +314,7 @@ const play = (
 ): Effect.Effect<Report> =>
   Effect.gen(function* () {
     const timeout = options.timeout ?? 1000;
-    const { world } = stage;
+    const { world, queue } = stage;
     if (world.stories.length === 0)
       return failedReport(
         id,
@@ -434,7 +415,7 @@ const play = (
     for (const [s, one] of path.entries()) {
       if (s > 0)
         for (const [i, step] of one.story.steps.entries()) {
-          yield* settled(runtime, timeout);
+          yield* queue.settle(timeout);
           const failed: Failed | undefined =
             step._tag === 'Send'
               ? sendStep(runtime, locate, one, step)
@@ -446,13 +427,13 @@ const play = (
         expected(s, 'none');
         continue;
       }
-      const failed = yield* held(runtime, world, locate, one, timeout);
+      const failed = yield* held(runtime, stage, locate, one, timeout);
       expected(s, failed ? 'failed' : 'held');
       if (failed) return report({ story: one.id, step: null, ...failed });
     }
 
     return report(null);
-  });
+  }).pipe(Effect.provideService(Scheduler.Scheduler, stage.queue.scheduler));
 
 /** What a Stage needs of the app in a browser: its `AppRuntime`, as `@kestack/kabuki/react` gives it. */
 export interface Reopens {
@@ -463,7 +444,11 @@ export interface Reopens {
   }): Promise<Runtime<any>>;
 }
 
-const playing = Layer.succeed(FakeWorld.Playing, true);
+const playing = (queue: Queue) =>
+  Layer.merge(
+    Layer.succeed(FakeWorld.Playing, true),
+    Layer.succeed(Scheduler.Scheduler, queue.scheduler),
+  );
 
 /**
  * The Stage of an app in a browser: its `AppRuntime`, whose `reopen` lets its
@@ -473,29 +458,33 @@ const playing = Layer.succeed(FakeWorld.Playing, true);
  * The app is opened all the same when the opening's controls fail, so it is
  * there to drive.
  */
-const stage = (app: Reopens, world: FakeWorld): Stage => ({
-  world,
-  open: (before) =>
-    Effect.gen(function* () {
-      let refused: string | undefined;
-      const runtime = yield* Effect.tryPromise({
-        try: () =>
-          app.reopen({
-            before: before.pipe(
-              Effect.catch((reason) =>
-                Effect.sync(() => void (refused = reason)),
+const stage = (app: Reopens, world: FakeWorld): Stage => {
+  const queue = makeQueue();
+  return {
+    world,
+    queue,
+    open: (before) =>
+      Effect.gen(function* () {
+        let refused: string | undefined;
+        const runtime = yield* Effect.tryPromise({
+          try: () =>
+            app.reopen({
+              before: before.pipe(
+                Effect.catch((reason) =>
+                  Effect.sync(() => void (refused = reason)),
+                ),
               ),
-            ),
-            provide: playing,
-            running: false,
-          }),
-        catch: messageOf,
-      });
-      if (refused === undefined) return runtime;
-      yield* Effect.promise(() => runtime.start());
-      return yield* Effect.fail(refused);
-    }),
-});
+              provide: playing(queue),
+              running: false,
+            }),
+          catch: messageOf,
+        });
+        if (refused === undefined) return runtime;
+        yield* Effect.promise(() => runtime.start());
+        return yield* Effect.fail(refused);
+      }),
+  };
+};
 
 /**
  * An app as `Router.mount` gives it: its root Actor, and, for a routed app, its
@@ -540,6 +529,7 @@ const headless = <A extends AnyActor, L = never>(
       );
     const input =
       options.url !== undefined ? root.startAt!(options.url) : options.input;
+    const queue = makeQueue();
     const outer = yield* Effect.scope;
     let last: Scope.Closeable | undefined;
     const open = (before: Effect.Effect<void, string>) =>
@@ -547,7 +537,7 @@ const headless = <A extends AnyActor, L = never>(
         if (last) yield* Scope.close(last, Exit.void);
         const scope = yield* Scope.fork(outer, 'sequential');
         last = scope;
-        const built = Layer.provide(world.layer, playing);
+        const built = Layer.provideMerge(world.layer, playing(queue));
         const context = yield* Layer.buildWithScope(
           options.layer ? Layer.merge(built, options.layer) : built,
           scope,
@@ -560,7 +550,7 @@ const headless = <A extends AnyActor, L = never>(
         } as never).pipe(Scope.provide(scope));
         return made as Runtime<any>;
       });
-    return { world: world as FakeWorld, open };
+    return { world: world as FakeWorld, queue, open };
   });
 
 /**

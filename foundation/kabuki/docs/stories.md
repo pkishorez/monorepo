@@ -180,9 +180,15 @@ Why the code is as it is.
   Layer makes the state anew. Building the Layer again starts a second world
   beside the first. `fakes` and `control` follow the newest one still open,
   then the one before it.
-- **Settled** means the Mailbox is empty and the page has had a turn, one
-  macrotask, with no Message played. It never waits for a Command, which may
-  itself be waiting on a Fake that a later step lets go.
+- **The app's work is run by the Story, not by a timer.** Effect gives each
+  fiber's next task to a Scheduler, which in a browser uses `setTimeout`, at
+  least 4ms each time. A Stage gives the app a Queue instead: after each step
+  the Story runs what is in it, at once, until it is empty. A Fake that answers
+  at once costs no wait.
+- **Settled** means the Queue is empty, and still empty after the page has had
+  one turn, so promises already answered are read. It never waits for a sleep
+  or for IndexedDB; an `expect` does, until it holds. So a Fake should answer
+  as fast as it can, and wait only where the wait is the point.
 - **A match counts only once the app settles in it.** While it only passes
   through a State that matches, the Story goes on waiting. One deadline covers
   settling and testing, so the timeout in the Report is the whole wait. The

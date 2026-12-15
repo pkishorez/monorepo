@@ -104,7 +104,7 @@ export interface ReopenOptions {
   readonly before?: Effect.Effect<void, unknown>;
   /**
    * Services the app's Layer is built with, beside what it needs: read as it is
-   * built.
+   * built, and by the app's own work after.
    *
    * Any Layer is one, since the Layer of nothing is the widest.
    */
@@ -392,7 +392,9 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
       const built = (layer ?? Layer.empty) as Layer.Layer<any>;
       const context: Context.Context<any> = await Effect.runPromise(
         Layer.buildWithScope(
-          reopening.provide ? Layer.provide(built, reopening.provide) : built,
+          reopening.provide
+            ? Layer.provideMerge(built, reopening.provide)
+            : built,
           scope,
         ),
       );
