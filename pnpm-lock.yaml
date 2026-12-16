@@ -594,6 +594,9 @@ importers:
       '@kestack/monoverse':
         specifier: workspace:*
         version: link:../../../../devtools/monoverse
+      '@kestack/rpc-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/rpc-toolkit
       '@tsconfig/node22':
         specifier: 'catalog:'
         version: 22.0.6
@@ -612,6 +615,9 @@ importers:
       '@kestack/connect-plugin-contract':
         specifier: workspace:*
         version: link:../plugin
+      '@kestack/std-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/std-toolkit
       effect:
         specifier: 4.1.5
         version: 4.1.5
@@ -647,6 +653,9 @@ importers:
       '@kestack/monoverse':
         specifier: workspace:*
         version: link:../../../../devtools/monoverse
+      '@kestack/rpc-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/rpc-toolkit
       '@tsconfig/node22':
         specifier: 'catalog:'
         version: 22.0.6
@@ -1151,6 +1160,9 @@ importers:
       '@kestack/monoverse':
         specifier: workspace:*
         version: link:../../../../devtools/monoverse
+      '@kestack/rpc-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/rpc-toolkit
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.3(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))
@@ -1306,6 +1318,9 @@ importers:
       '@kestack/monoverse':
         specifier: workspace:*
         version: link:../../../../devtools/monoverse
+      '@kestack/rpc-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/rpc-toolkit
       '@tsconfig/node22':
         specifier: 'catalog:'
         version: 22.0.6

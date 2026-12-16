@@ -12,6 +12,12 @@ const noUseEffect = {
     'Derive during render, use an event handler, useSyncExternalStore, a Lifetime, or useMotionValueEvent. If an effect is truly needed, disable this line and say why.',
 };
 
+const noTestSignIn = {
+  name: '@kestack/auth-toolkit/worker/testing',
+  message:
+    'Test sign-in runs only on a developer machine: apps/connect/dev may import it, and nothing deployed ever does.',
+};
+
 export default defineConfig({
   lint: {
     plugins: [...monoversePlugins],
@@ -28,6 +34,7 @@ export default defineConfig({
         'error',
         { exempt: workspace.commentsNotCleanedYet },
       ],
+      'no-restricted-imports': ['error', { paths: [noTestSignIn] }],
     },
     ignorePatterns: ['.claude/worktrees/**', 'dist/**', ...workspace.ignore],
     overrides: [
@@ -50,8 +57,15 @@ export default defineConfig({
           'foundation/kabuki/src/**',
         ],
         rules: {
-          'no-restricted-imports': ['error', { paths: [noUseEffect] }],
+          'no-restricted-imports': [
+            'error',
+            { paths: [noUseEffect, noTestSignIn] },
+          ],
         },
+      },
+      {
+        files: ['apps/connect/dev/**'],
+        rules: { 'no-restricted-imports': 'off' },
       },
     ],
   },

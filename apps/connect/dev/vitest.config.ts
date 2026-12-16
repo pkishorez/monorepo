@@ -15,7 +15,7 @@ export default defineConfig({
         test: {
           name: 'node',
           include: ['tests/**/*.test.ts'],
-          exclude: IN_A_PAGE,
+          exclude: [...IN_A_PAGE, 'tests/real/**'],
         },
       },
       {
