@@ -34,8 +34,9 @@ Change (each waits for the User's approval on a Card):
   - `voice`: `kokoro` (free, on this Computer) or `gemini` (paid, needs an
     OpenRouter key).
   - `direction` (optional): `count` lessons (1 to 12), `minutes` per lesson
-    (1 or 2), a `goal` (who it is for and what they should take away), a
-    `style`, and `music`. Leave it out to let the topic decide the length.
+    (1 or 2), a `goal` (who it is for and what they should take away, at most
+    200 characters), a `style` (a few words, at most 80 characters), and
+    `music`. Leave it out to let the topic decide the length.
 - `retry_explainer`: resumes a failed series from its first unfinished
   lesson. The Card shows the series' topic and where it stopped.
 

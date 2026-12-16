@@ -321,6 +321,16 @@ describe('Claude on the fake driver', () => {
     }).pipe(fake()),
   );
 
+  it.effect('with no linger, the instance is gone once its Run is read', () =>
+    Effect.gen(function* () {
+      const claude = yield* Claude;
+      const id = idOf(yield* collect(claude.run({ cwd, prompt: 'create' })));
+      expect(yield* claude.live).toEqual([]);
+      yield* collect(claude.send({ session: id, cwd, prompt: 'send' }));
+      expect(yield* claude.live).toEqual([]);
+    }).pipe(fake({ linger: 0 })),
+  );
+
   it.effect('a watch reader holds the instance', () =>
     Effect.gen(function* () {
       const claude = yield* Claude;

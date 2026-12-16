@@ -56,7 +56,7 @@ export const makeRouter = (
     const driver = yield* ClaudeDriver;
     const scope = yield* Effect.scope;
     const lock = yield* Semaphore.make(1);
-    const linger = config.linger ?? Duration.seconds(30);
+    const linger = Duration.fromInputUnsafe(config.linger ?? '30 seconds');
     const entries = new Map<string, Entry>();
 
     const optionsOf = (
@@ -96,6 +96,7 @@ export const makeRouter = (
       Effect.suspend(() => {
         entry.refs -= 1;
         if (entry.refs > 0) return Effect.void;
+        if (Duration.isZero(linger)) return drop(session, entry.instance);
         return Effect.sleep(linger).pipe(
           Effect.andThen(
             Effect.suspend(() =>
@@ -177,12 +178,15 @@ export const makeRouter = (
               Effect.onError(() => Scope.close(holder, Exit.void)),
             );
             const out = entry.instance.start(prompt, mode);
-            yield* Stream.runDrain(out).pipe(
+            const drained = yield* Stream.runDrain(out).pipe(
               Effect.ignore,
               Effect.ensuring(Scope.close(holder, Exit.void)),
               Effect.forkIn(scope),
             );
-            return out;
+            return Stream.concat(
+              out,
+              Stream.fromEffectDrain(Fiber.await(drained)),
+            );
           }),
         ),
       );

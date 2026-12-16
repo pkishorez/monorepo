@@ -26,6 +26,8 @@ import { choicesOf, openRouterConfig, PROVIDERS } from './setup.js';
 
 const STATUS_WITHIN = Duration.seconds(20);
 
+const ENDS_WITH_ITS_TURN = { linger: Duration.zero };
+
 export const OPENROUTER = 'openrouter';
 
 export const CODEX_ARGS = [
@@ -76,19 +78,19 @@ const harnessOf = (
 ): Effect.Effect<AgentService, never, Scope.Scope> => {
   switch (provider) {
     case 'claude':
-      return Effect.flatMap(makeClaude(), makeAgent) as Effect.Effect<
-        AgentService,
-        never,
-        Scope.Scope
-      >;
+      return Effect.flatMap(
+        makeClaude(ENDS_WITH_ITS_TURN),
+        makeAgent,
+      ) as Effect.Effect<AgentService, never, Scope.Scope>;
     case 'codex':
       return Effect.flatMap(
-        makeCodex({ args: CODEX_ARGS }),
+        makeCodex({ ...ENDS_WITH_ITS_TURN, args: CODEX_ARGS }),
         makeAgent,
       ) as Effect.Effect<AgentService, never, Scope.Scope>;
     case 'opencode':
       return Effect.flatMap(
         makeOpenCode({
+          ...ENDS_WITH_ITS_TURN,
           defaults: 'none',
           ...(openRouterKey === null
             ? {}
@@ -99,11 +101,10 @@ const harnessOf = (
         makeAgent,
       ) as Effect.Effect<AgentService, never, Scope.Scope>;
     case 'antigravity':
-      return Effect.flatMap(makeAntigravity(), makeAgent) as Effect.Effect<
-        AgentService,
-        never,
-        Scope.Scope
-      >;
+      return Effect.flatMap(
+        makeAntigravity(ENDS_WITH_ITS_TURN),
+        makeAgent,
+      ) as Effect.Effect<AgentService, never, Scope.Scope>;
   }
 };
 

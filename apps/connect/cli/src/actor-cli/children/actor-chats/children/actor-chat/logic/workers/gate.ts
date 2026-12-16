@@ -13,6 +13,7 @@ import {
   type TargetTool,
 } from '../../../../../../../services/target/contract/index.js';
 import { type Approval, LEARNINGS_TOOLS, WAIT } from '../shared/index.js';
+import { whyInvalid } from './input.js';
 
 type Args = Readonly<Record<string, unknown>>;
 
@@ -128,6 +129,11 @@ export const makeGate = (parts: GateParts) =>
       Effect.flatMap(Clock.currentTimeMillis, (at) => parts.note(text, at));
     const hold = (tool: TargetTool, args: Args) =>
       Effect.gen(function* () {
+        const invalid = whyInvalid(tool.inputSchema, args);
+        if (invalid !== null)
+          return refused(
+            `The User was not asked: the input of ${tool.name} is not valid. Correct it and call again. ${invalid}`,
+          );
         const id = newId();
         yield* parts.hold({
           id,

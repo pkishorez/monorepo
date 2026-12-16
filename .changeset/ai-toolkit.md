@@ -22,3 +22,4 @@
 **Patch**
 
 - The Claude Agent SDK is a regular dependency, no longer bundled inside.
+- With `linger: 0`, Claude's process is gone when a Run's stream ends, so the next `send` starts with its own options.

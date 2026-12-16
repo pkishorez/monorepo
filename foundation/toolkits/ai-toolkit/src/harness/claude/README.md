@@ -60,10 +60,10 @@ See the [contract](../../../docs/contract.md); this subpath needs `@anthropic-ai
 
 ### `@kestack/ai-toolkit/harness/claude/real`
 
-| Export       | What it does                                                                                                                  |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `makeClaude` | The `Claude` Service as a plain value in a Scope, with `linger` (default 30 seconds), the `executable` to run and its `home`. |
-| `layer`      | The `Claude` Layer of `makeClaude`, with the same options.                                                                    |
+| Export       | What it does                                                                                                                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `makeClaude` | The `Claude` Service as a plain value in a Scope, with `linger` (default 30 seconds; with 0 the process is gone when a Run's stream ends, so the next `send` starts one with its own options), the `executable` to run and its `home`. |
+| `layer`      | The `Claude` Layer of `makeClaude`, with the same options.                                                                                                                                                                             |
 
 ### `@kestack/ai-toolkit/harness/claude/fake`
 

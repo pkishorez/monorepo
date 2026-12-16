@@ -6,12 +6,14 @@ import {
   target,
   type TargetState,
 } from '../../../../services/target/fake/index.js';
+import { Target } from '../../../../services/target/contract/index.js';
 import { cleanUp, folder } from '../../../../tests/fixtures/folders.js';
 import { CODEX_ARGS } from '../../../../services/agents/real/index.js';
 import { nativeFor } from '../children/actor-chat/logic/workers/agent.js';
 import {
   FIELD_MAX,
   makeGate,
+  textOf,
   TITLE_MAX,
 } from '../children/actor-chat/logic/workers/gate.js';
 import {
@@ -263,6 +265,61 @@ describe('saving a learning', () => {
         });
         expect(called.isError).not.toBe(true);
         expect(kept).toContain('x'.repeat(TITLE_MAX));
+      }),
+    ));
+});
+
+describe('input the app would refuse', () => {
+  const call = (style: string) =>
+    Effect.gen(function* () {
+      const held: Array<string> = [];
+      const at = {
+        plugin: PLUGIN,
+        target: 'computer-2',
+        credential: null,
+        local: null,
+      };
+      const layer = Layer.merge(
+        chatsLayer({ plugins: folder() }),
+        Layer.succeed(
+          Target,
+          Target.of({
+            tools: () =>
+              Effect.succeed([
+                {
+                  name: 'make_series',
+                  inputSchema: {
+                    type: 'object',
+                    properties: { style: { type: 'string', maxLength: 80 } },
+                    required: ['style'],
+                  },
+                  risk: 'warning',
+                  query: false,
+                },
+              ]),
+            call: () => Effect.die('called without an approval'),
+          }),
+        ),
+      );
+      const gate = yield* makeGate({
+        plugin: PLUGIN,
+        chat: 'chat-i',
+        at: Effect.succeed(at),
+        hold: ({ tool }) => Effect.sync(() => held.push(tool)),
+        note: () => Effect.void,
+      }).pipe(Effect.provide(layer));
+      const called = yield* gate.call('make_series', { style });
+      return { held, text: textOf(called) };
+    });
+
+  it('goes back to the agent, and the User is not asked', () =>
+    run(
+      Effect.gen(function* () {
+        const long = yield* call('x'.repeat(81));
+        expect(long.held).toEqual([]);
+        expect(long.text).toContain('at most 80');
+        expect(long.text).toContain('style');
+        expect((yield* call('Calm diagrams')).held).toEqual(['make_series']);
       }),
     ));
 });
