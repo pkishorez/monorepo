@@ -118,5 +118,10 @@
     "hash": "05ccb126d9475bd3563ae447de1adabf3e68f9b3584f5ae5f870ea3f867213fc",
     "note": "Opens offline from what this device keeps, without waiting for Connect",
     "date": "2026-12-16"
+  },
+  {
+    "hash": "e6fadc0f47735167ccb8cea7953af0189147200a814ae44ebdfbdd88e6a9bb62",
+    "note": "The chat catches up by itself after a dropped connection, and opens offline",
+    "date": "2026-12-16"
   }
 ]

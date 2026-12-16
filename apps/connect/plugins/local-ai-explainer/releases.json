@@ -73,5 +73,10 @@
     "hash": "181d756b494fe9cbe7ca38111c7d1d75d2de8e792e5fe0f1784a5e9dc8be148b",
     "note": "Opens offline from what this device keeps, without waiting for Connect",
     "date": "2026-12-16"
+  },
+  {
+    "hash": "b4842b7ed4e676d819399cb25eb8f626bbc3f63ab342d99798f613a996a04c5c",
+    "note": "Says what it is making and how far it is, and uses far less data while it works",
+    "date": "2026-12-16"
   }
 ]
