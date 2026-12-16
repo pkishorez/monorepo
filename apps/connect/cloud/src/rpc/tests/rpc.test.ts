@@ -640,6 +640,7 @@ describe("the Hub's calls", () => {
     expect(await as(ada, (m) => m.Listing())).toEqual({
       computers: await as(ada, (m) => m.List()),
       plugins: await as(ada, (m) => m.PluginList()),
+      behind: {},
     });
   });
 

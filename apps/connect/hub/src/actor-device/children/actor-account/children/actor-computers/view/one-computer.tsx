@@ -6,6 +6,7 @@ import { Failure, INSET_LIST_CLASS } from '../../../view/shared/index.ts';
 import { AddRow } from './add-row.tsx';
 import { AppRow } from './app-row.tsx';
 import { Outdated } from './outdated.tsx';
+import { Update } from './update.tsx';
 
 export function OneComputer({
   computer,
@@ -39,6 +40,7 @@ export function OneComputer({
         />
       )}
       {computer.outdated && <Outdated />}
+      <Update computer={computer} onChange={onChange} />
       {!first && (
         <ListSection title="Apps on this Computer" className="mt-2">
           <List

@@ -292,7 +292,11 @@ const answer = async (
     response.writeHead(202);
     return response.end();
   }
-  if (asked.door === 'agents' || asked.door === 'chats') {
+  if (
+    asked.door === 'agents' ||
+    asked.door === 'chats' ||
+    asked.door === 'update'
+  ) {
     if (asked.plugin !== EVERY_PLUGIN) return refuse(response, NOT_FOUND);
     if (method !== 'POST')
       return refuse(response, { status: 405, text: 'Agents answer a POST' });

@@ -40,6 +40,7 @@ export interface Computer {
   readonly versions: Readonly<Record<string, string>>;
   readonly runs: ReadonlyArray<Run>;
   readonly rank: number | null;
+  readonly contracts: Readonly<Record<string, number>> | null;
 }
 
 const statusesOf = (reported: ConnectionRecord['reported']): Statuses =>
@@ -68,6 +69,7 @@ const computerOf = (record: ConnectionRecord): Computer => ({
   versions: versionsOf(record.reported),
   runs: record.plugins,
   rank: record.rank,
+  contracts: record.contracts,
 });
 
 const byRank = (
@@ -109,7 +111,11 @@ const lostARace = (error: unknown) => {
   );
 };
 
-export const report = ({ userId, signInId }: Signer, input: Report) =>
+export const report = (
+  { userId, signInId }: Signer,
+  input: Report,
+  contracts: Readonly<Record<string, number>> | null,
+) =>
   Effect.gen(function* () {
     const existing = yield* cloudTable.entities.connections.get({
       id: input.id,
@@ -134,6 +140,7 @@ export const report = ({ userId, signInId }: Signer, input: Report) =>
       lastSeen,
       kind: input.kind,
       reported: input.plugins,
+      contracts,
     };
     if (existing === null) yield* startOff(userId, input.id);
     const written =

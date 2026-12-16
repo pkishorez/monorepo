@@ -52,9 +52,9 @@ describe('the Plugins Cloud lists', () => {
       plugin('code', 'a'),
       plugin('notes', 'b', { running: false }),
     ]);
-    expect(releaseKeys({ runs, restarts: { code: 2 } })).toEqual([
-      'code 2 {"_tag":"Folder","path":"/src/code@a"}',
-    ]);
+    expect(
+      releaseKeys({ runs, restarts: { code: 2 }, updatesAsked: 1 }),
+    ).toEqual(['code 2 1 {"_tag":"Folder","path":"/src/code@a"}']);
   });
 
   it('runs a Plugin where the User picked, or in Docker when that is all it allows, and never outside Docker against the pick', () => {

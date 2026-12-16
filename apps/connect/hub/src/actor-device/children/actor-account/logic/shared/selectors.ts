@@ -201,6 +201,8 @@ export const targetOf = (change: Change) => {
       return `${change.computer}#rename`;
     case 'RemoveComputer':
       return `${change.computer}#remove`;
+    case 'Update':
+      return `${change.computer}#update`;
     case 'RemovePlugin':
       return `#remove/${change.plugin}`;
     case 'Reorder':
@@ -273,6 +275,8 @@ export const attemptOf = (change: Change): string => {
       return 'Couldn’t rename this Computer.';
     case 'RemoveComputer':
       return 'Couldn’t remove this Computer.';
+    case 'Update':
+      return 'Couldn’t update this Computer.';
     case 'RemovePlugin':
       return 'Couldn’t remove it.';
     case 'Reorder':

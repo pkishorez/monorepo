@@ -45,6 +45,10 @@ export const Change = Schema.Union([
     computer: Schema.String,
   }),
   Schema.Struct({
+    _tag: Schema.Literal('Update'),
+    computer: Schema.String,
+  }),
+  Schema.Struct({
     _tag: Schema.Literal('RemovePlugin'),
     plugin: Schema.String,
   }),

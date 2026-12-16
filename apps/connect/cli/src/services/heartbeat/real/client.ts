@@ -2,10 +2,12 @@ import { Context, Data, Effect, Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import type { RpcClient, RpcClientError } from 'effect/rpc';
 import {
+  CONTRACTS_HEADER,
   HEARTBEAT_PATH,
   HeartbeatApi,
   UPGRADE_REQUIRED,
   VERSION_HEADER,
+  writeContracts,
 } from '@kestack/connect-cloud-contract/heartbeat';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import {
@@ -46,7 +48,11 @@ type Calls = RpcClient.FromGroup<
 export class HeartbeatClient extends Context.Service<HeartbeatClient, Calls>()(
   'Cli/service/Heartbeat/Client',
 ) {
-  static readonly layer = (cloud: string, version: string) =>
+  static readonly layer = (
+    cloud: string,
+    version: string,
+    contracts: Readonly<Record<string, number>>,
+  ) =>
     Layer.effect(
       HeartbeatClient,
       Effect.map(versionedClient(HeartbeatApi), (rpc): Calls => ({
@@ -57,7 +63,10 @@ export class HeartbeatClient extends Context.Service<HeartbeatClient, Calls>()(
       Layer.provide(
         client(HeartbeatApi, {
           url: at(cloud, HEARTBEAT_PATH),
-          headers: { [VERSION_HEADER]: version },
+          headers: {
+            [VERSION_HEADER]: version,
+            [CONTRACTS_HEADER]: writeContracts(contracts),
+          },
         }),
       ),
     );

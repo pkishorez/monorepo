@@ -5,6 +5,7 @@ import {
 } from '@kestack/connect-cloud-contract/forward';
 import { AGENTS_PATH, CHATS_PATH } from '@kestack/connect-cloud-contract/agent';
 import { LIVE_PATH, REPORT_PATH } from '@kestack/connect-cloud-contract/live';
+import { UPDATE_PATH } from '@kestack/connect-cloud-contract/update';
 
 export interface Refusal {
   readonly status: number;
@@ -32,7 +33,8 @@ export type Door =
   | 'live'
   | 'report'
   | 'agents'
-  | 'chats';
+  | 'chats'
+  | 'update';
 
 export interface Asked {
   readonly plugin: string;
@@ -53,6 +55,7 @@ const doorOf = (rest: string): Door | null => {
   if (rest === REPORT_PATH) return 'report';
   if (rest === AGENTS_PATH) return 'agents';
   if (rest === CHATS_PATH) return 'chats';
+  if (rest === UPDATE_PATH) return 'update';
   return null;
 };
 

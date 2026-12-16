@@ -1,13 +1,14 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { Effect, Option, Schema, Stream } from 'effect';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { isOnline } from '@kestack/connect-cloud-contract/heartbeat';
 import { HUB_LIVE_PATH, LiveLine } from '@kestack/connect-cloud-contract/live';
 import {
   releaseAssetOf,
   releaseVersion,
 } from '@kestack/connect-cloud-contract/releases';
+import { CLI_CONTRACTS } from '@kestack/connect-cloud-contract/update';
 import { Cloud } from '@kestack/connect-hub/testing';
 import { hubCloudLayer } from '../../frame.ts';
 import {
@@ -23,6 +24,7 @@ import {
 
 let world: World;
 let computer: string;
+let seam: Awaited<ReturnType<World['computer']>>;
 
 const AT = { plugin: 'todos', account: DEV.id };
 
@@ -78,7 +80,7 @@ afterAll(() => world.close());
 
 describe('a CLI and Cloud', () => {
   it('reports by Heartbeat, and Cloud lists the Computer online', async () => {
-    await world.computer('seam', { heartbeatEvery: 1000 });
+    seam = await world.computer('seam', { heartbeatEvery: 1000 });
     const listed = await world.connection((seen) => isOnline(seen, Date.now()));
     computer = listed.id;
     expect(listed).toMatchObject({ name: 'Testing seam', kind: 'mac' });
@@ -167,8 +169,19 @@ describe('a CLI and Cloud', () => {
     await lines.cancel();
   }, 60_000);
 
-  it('moves to the update Cloud lists after a deploy, and keeps its data', async () => {
+  it('keeps its Release after a deploy, and moves to the update Cloud lists once the User taps Update, keeping its data', async () => {
     world.deploy({ releases: second.list, assets: second.out });
+    await world.connection(ready('todos', first.version));
+    const { behind } = await world.hub((hub) => hub.Listing());
+    expect(behind?.[computer]).toEqual({
+      cli: null,
+      plugins: ['todos'],
+      required: false,
+      requiredPlugins: [],
+    });
+    expect(
+      await world.hub((hub) => hub.Update({ id: computer })),
+    ).toMatchObject({ switched: ['todos'], restarts: false });
     const moved = await world.connection(ready('todos', second.version));
     expect(
       moved.plugins.find(({ plugin }) => plugin === 'todos'),
@@ -179,6 +192,40 @@ describe('a CLI and Cloud', () => {
       ),
     ).toMatchObject({ todos: [{ title: 'Buy milk' }] });
   }, 90_000);
+
+  it('is refused but for Update once Cloud changes a contract it uses, and is let in when it runs the newest Connect', async () => {
+    const newer = { ...CLI_CONTRACTS, agents: CLI_CONTRACTS['agents']! + 1 };
+    world.deploy({
+      releases: second.list,
+      assets: second.out,
+      contracts: newer,
+      newestCli: '99.0.0',
+    });
+    const refused = await onHub((cloud) =>
+      Effect.flip(cloud.call(AT, { computer, action: 'list_todos' })),
+    );
+    expect(JSON.stringify(refused)).toContain('needs an update first');
+    expect(
+      await world.hub((hub) => hub.Update({ id: computer })),
+    ).toMatchObject({ switched: [], restarts: true });
+    await vi.waitFor(() => expect(seam.stoppedFor()).toBe('Updating'), {
+      timeout: 10_000,
+    });
+    await seam.stop();
+    seam = await world.computer('seam', {
+      heartbeatEvery: 1000,
+      contracts: newer,
+    });
+    await vi.waitFor(
+      async () =>
+        expect(
+          await onHub((cloud) =>
+            cloud.call(AT, { computer, action: 'list_todos' }),
+          ),
+        ).toMatchObject({ todos: [{ title: 'Buy milk' }] }),
+      { timeout: 60_000, interval: 500 },
+    );
+  }, 120_000);
 });
 
 describe('a CLI given an archive Cloud does not list', () => {

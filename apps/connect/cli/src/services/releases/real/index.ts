@@ -73,6 +73,9 @@ const releaseIn = (folder: string, plugin: string, version: string) =>
       ...(pkg.permissions?.keys === undefined
         ? {}
         : { keys: pkg.permissions.keys }),
+      ...(pkg.contracts?.['actions'] === undefined
+        ? {}
+        : { actions: pkg.contracts['actions'] }),
     } satisfies Release;
   });
 

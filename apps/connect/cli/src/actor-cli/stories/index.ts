@@ -37,6 +37,13 @@ export const openings = [
         next: [
           story.child('plugins', runningPlugins),
           story.child('chats', readyChats),
+          story('taps Update in the Hub while Cloud has a newer Connect', {
+            about:
+              'Once the update call has answered, the CLI stops cleanly and exits with 75, so its launcher starts the newest Connect.',
+            steps: [story.send({ _tag: 'UpdateAsked' })],
+            expect: (cli) =>
+              cli._tag === 'Stopped' && cli.state.why._tag === 'Updating',
+          }),
         ],
       }),
     ],

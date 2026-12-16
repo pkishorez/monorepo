@@ -4,17 +4,18 @@ import { server } from '@kestack/rpc-toolkit/rpc/http';
 import {
   AUTH_PATH,
   AuthInfo,
+  CONTRACTS_HEADER,
   HEARTBEAT_PATH,
   HeartbeatApi,
   outdatedLine,
+  readContracts,
   UPGRADE_REQUIRED,
   VERSION_HEADER,
 } from '@kestack/connect-cloud-contract/heartbeat';
 import { HUB_PATH, HubApi } from '@kestack/connect-cloud-contract/hub';
 import { isHubOnPhone } from '@kestack/connect-plugin-contract/shared';
-import type { ReleaseList } from '@kestack/connect-cloud-contract/releases';
-import type { Forwarder, Signer, Store } from '../services/index.js';
-import { heartbeatHandlers } from './heartbeat.js';
+import type { Forwarder, Newest, Signer, Store } from '../services/index.js';
+import { heartbeatHandlers, ToldContracts } from './heartbeat.js';
 import { hubHandlers } from './hub.js';
 
 const forbidden = () =>
@@ -30,15 +31,25 @@ const fromHub = (request: Request) => {
 };
 
 export const rpcOver = (options: RpcOptions) => {
-  const { store, guard, minCli, releases } = options;
+  const { store, guard, minCli, newest } = options;
   const heartbeat = server(
     HeartbeatApi,
-    Layer.mergeAll(heartbeatHandlers(store, options.signer, releases), guard),
+    Layer.mergeAll(
+      heartbeatHandlers(store, options.signer, newest.releases),
+      guard,
+    ),
+    {
+      services: (request) =>
+        Layer.succeed(
+          ToldContracts,
+          readContracts(request.headers.get(CONTRACTS_HEADER)),
+        ),
+    },
   );
   const hub = server(
     HubApi,
     Layer.mergeAll(
-      hubHandlers(store, minCli, releases, options.forwarder),
+      hubHandlers(store, minCli, newest, options.forwarder),
       guard,
     ),
   );
@@ -80,7 +91,7 @@ export interface RpcOptions {
   readonly guard: ReturnType<typeof auth.rpc>;
   readonly authInfo: AuthInfo;
   readonly minCli: string | null;
-  readonly releases: ReleaseList;
-  readonly forwarder: Pick<Forwarder, 'restart' | 'nudge'>;
+  readonly newest: Newest;
+  readonly forwarder: Pick<Forwarder, 'restart' | 'update' | 'nudge'>;
   readonly signer: Signer;
 }

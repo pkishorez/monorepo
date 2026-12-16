@@ -37,12 +37,21 @@ export const Release = Schema.Struct({
   minCli: Schema.String,
   tables: Schema.NullOr(Schema.String),
   keys: Schema.optionalKey(Schema.Array(Schema.String)),
+  actions: Schema.optionalKey(Schema.Finite),
 });
 export type Release = typeof Release.Type;
 
 const Taken = Schema.Struct({ release: Release, fresh: Schema.Boolean });
 
 const Place = Schema.Struct({ port: Schema.Finite, token: Schema.String });
+
+export const Switched = Schema.Struct({
+  switched: Schema.Array(Schema.String),
+  held: Schema.Array(
+    Schema.Struct({ plugin: Schema.String, why: Schema.String }),
+  ),
+});
+export type Switched = typeof Switched.Type;
 
 const Said = Schema.Struct({ token: Schema.String, status: HostStatus });
 
@@ -56,7 +65,7 @@ const Counts = Schema.Record(Schema.String, Schema.Finite);
 
 export const PluginsShape = Actor.define('Plugins', {
   description:
-    'Every Plugin this Computer runs: the newest Release of each that keeps its stored data readable, one child per Plugin, the Host API they tell their Status to, and the Plugins whose next Release is taken even though it sets their data aside',
+    'Every Plugin this Computer runs: the Release of each it took when it started or when the User last asked for an update, the newest that keeps its stored data readable, one child per Plugin, the Host API they tell their Status to, and the Plugins whose next Release is taken even though it sets their data aside',
   requires: [Runner, Releases, Computer, Control, Store, Agents, Secrets],
   input: Input,
   props: { runs: Schema.Array(PluginRun), restartsAsked: Counts },
@@ -74,6 +83,8 @@ export const PluginsShape = Actor.define('Plugins', {
     said: Schema.Record(Schema.String, Said),
     forced: Schema.Array(Schema.String),
     stored: Schema.Array(Schema.String),
+    taking: Schema.Array(Schema.String),
+    updatesAsked: Schema.Finite,
   },
   state: {
     Recovering: {},
@@ -105,6 +116,10 @@ export const PluginsShape = Actor.define('Plugins', {
     ReportRequested: {},
     RestartsAsked: { counts: Counts },
     RestartRequested: { plugin: Schema.String },
+    UpdateAsked: {},
+  },
+  operations: {
+    update: { args: {}, result: Switched },
   },
   emits: {
     Changed: {

@@ -7,7 +7,7 @@ import type {
   Runner,
   Statuses,
 } from '@kestack/connect-plugin-contract/shared';
-import type { PluginsShape } from './shape.js';
+import type { PluginsShape, Switched } from './shape.js';
 
 type Data = InstanceOf<typeof PluginsShape>;
 type Model = Data['model'];
@@ -40,13 +40,38 @@ export const pluginKeys = (model: Pick<Model, 'runs' | 'taken' | 'restarts'>) =>
     .map((plugin) => keyFor(model, plugin))
     .filter((key) => key !== null);
 
-export const releaseKeys = (model: Pick<Model, 'runs' | 'restarts'>) =>
+export const releaseKeys = (
+  model: Pick<Model, 'runs' | 'restarts' | 'updatesAsked'>,
+) =>
   Object.values(model.runs)
     .filter((run) => run.running)
     .map(
       (run) =>
-        `${run.plugin} ${model.restarts[run.plugin] ?? 0} ${JSON.stringify(run.source)}`,
+        `${run.plugin} ${model.restarts[run.plugin] ?? 0} ${model.updatesAsked} ${JSON.stringify(run.source)}`,
     );
+
+export const runningPlugins = (model: Pick<Model, 'runs'>) =>
+  Object.values(model.runs)
+    .filter((run) => run.running)
+    .map((run) => run.plugin);
+
+export const takesNewest = (model: Model, plugin: string) =>
+  model.taken[plugin] === undefined ||
+  model.taking.includes(plugin) ||
+  model.forced.includes(plugin) ||
+  model.runs[plugin]?.source._tag === 'Folder';
+
+export const switchedOf = (before: Model, after: Model): Switched => ({
+  switched: Object.keys(after.taken).filter(
+    (plugin) =>
+      before.taken[plugin]?.release.version !==
+      after.taken[plugin]?.release.version,
+  ),
+  held: Object.keys(after.runs).flatMap((plugin) => {
+    const why = after.updates[plugin] ?? after.unavailable[plugin];
+    return why === undefined ? [] : [{ plugin, why }];
+  }),
+});
 
 export const pluginOfReleaseKey = (key: string) =>
   key.slice(0, key.indexOf(' '));
@@ -88,6 +113,9 @@ export const reportedOf = (model: Model): Record<string, ReportedPlugin> =>
           title: release?.title ?? plugin,
           ...(release?.reach == null ? {} : { reach: release.reach }),
           ...(release?.takesLinks === true ? { takesLinks: true } : {}),
+          ...(release?.actions === undefined
+            ? {}
+            : { actions: release.actions }),
           status: statusOf(model, plugin),
           update: update ?? null,
         },

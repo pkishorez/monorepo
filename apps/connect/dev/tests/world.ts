@@ -130,6 +130,8 @@ export const releaseListIn = (out: string): ReleaseList =>
 export interface Deploy {
   readonly releases: ReleaseList;
   readonly assets?: string;
+  readonly contracts?: Readonly<Record<string, number>>;
+  readonly newestCli?: string;
 }
 
 type Answer = (request: Request) => Promise<Response>;
@@ -266,7 +268,7 @@ export const makeWorld = async (
     lines.delete(host);
   };
 
-  const deployed = ({ releases, assets }: Deploy) => {
+  const deployed = ({ releases, assets, contracts, newestCli }: Deploy) => {
     const workers = new Map<string, ReturnType<typeof serveOver>>();
     const workerAs = (person: Person | null) => {
       const key = person?.id ?? '';
@@ -286,6 +288,8 @@ export const makeWorld = async (
             linkKey: 'cloud-link-key',
             fetch: tunnel,
             releases,
+            ...(contracts === undefined ? {} : { contracts }),
+            ...(newestCli === undefined ? {} : { newestCli }),
             hub: {
               files: [],
               file: async (path) => {
@@ -355,7 +359,10 @@ export const makeWorld = async (
 
   const computer = async (
     computerName: string,
-    options: Pick<ComputerOptions, 'build' | 'heartbeatEvery'> = {},
+    options: Pick<
+      ComputerOptions,
+      'build' | 'heartbeatEvery' | 'version' | 'contracts'
+    > = {},
   ) => {
     const port = await freePort();
     const host = `${computerName}.trycloudflare.com`;

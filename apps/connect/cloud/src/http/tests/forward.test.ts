@@ -1,3 +1,4 @@
+import { CLI_CONTRACTS } from '@kestack/connect-cloud-contract/update';
 import { Effect } from 'effect';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
@@ -183,6 +184,7 @@ describe('a Plugin’s call, forwarded on the Hub’s origin', () => {
           return new Response('called');
         },
         now: () => now,
+        newest: { releases: [], contracts: CLI_CONTRACTS, cli: null },
       }),
       mayCall: (caller, target) => {
         asked.push({ caller, target });
@@ -211,6 +213,7 @@ describe('a Plugin’s call, forwarded on the Hub’s origin', () => {
       forwarder: forwarderOver({
         fetch: async () => new Response('called'),
         now: () => now,
+        newest: { releases: [], contracts: CLI_CONTRACTS, cli: null },
       }),
       mayCall: () => true,
     });

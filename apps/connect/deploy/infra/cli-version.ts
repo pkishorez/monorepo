@@ -11,10 +11,15 @@ const CliPackage = Schema.Struct({
   minCli: Schema.optional(Schema.String),
 });
 
-export const minCli = Effect.gen(function* () {
-  const pkg = Schema.decodeUnknownSync(Schema.fromJsonString(CliPackage))(
+const cliPackage = () =>
+  Schema.decodeUnknownSync(Schema.fromJsonString(CliPackage))(
     readFileSync(fileURLToPath(CLI_PACKAGE), 'utf8'),
   );
+
+export const newestCli = () => cliPackage().version;
+
+export const minCli = Effect.gen(function* () {
+  const pkg = cliPackage();
   if (pkg.minCli === undefined) return '';
   if (!belowMinimum(pkg.version, pkg.minCli)) return pkg.minCli;
   const at = yield* where;

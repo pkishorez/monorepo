@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "generation": 1,
+  "rpcs": {
+    "Update": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "restart",
+            "type": {
+              "type": "boolean"
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "held",
+            "type": {
+              "type": "array",
+              "element": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "plugin",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "why",
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "restarts",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "switched",
+            "type": {
+              "type": "array",
+              "element": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "UpdateFailed"
+            }
+          },
+          {
+            "name": "why",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

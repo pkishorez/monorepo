@@ -53,6 +53,12 @@ export interface AddRow {
   readonly failure: Failed | null;
 }
 
+export interface UpdateRow {
+  readonly required: boolean;
+  readonly line: string;
+  readonly updating: boolean;
+}
+
 export interface ComputerRow {
   readonly id: string;
   readonly name: string;
@@ -61,6 +67,7 @@ export interface ComputerRow {
   readonly online: boolean;
   readonly lastSeen: number;
   readonly outdated: boolean;
+  readonly update: UpdateRow | null;
   readonly usable: boolean;
   readonly tone: StatusTone;
   readonly removing: boolean;
@@ -111,24 +118,10 @@ interface Line {
   readonly line: string;
 }
 
-const isUpdating = (
-  plugin: ComputerPlugin,
-  listed: Plugin | undefined,
-  release: Release | undefined,
-) =>
-  listed?.kind === 'official' &&
-  plugin.status?._tag === 'Ready' &&
-  plugin.update === null &&
-  plugin.version !== null &&
-  release !== undefined &&
-  release.version !== null &&
-  release.version !== plugin.version;
-
 const lineOf = (
   computer: Computer,
   plugin: ComputerPlugin,
   pending: Change | null,
-  updating: boolean,
 ): Line => {
   const changing = pending === null ? undefined : PENDING_LINE[pending._tag];
   if (changing !== undefined)
@@ -143,7 +136,6 @@ const lineOf = (
     return shownOf(plugin, computer.online);
   if (plugin.status?._tag === 'Preparing')
     return { tone: 'busy', stale: false, line: 'Downloading…' };
-  if (updating) return { tone: 'busy', stale: false, line: 'Updating…' };
   return shownOf(plugin, true);
 };
 
@@ -156,7 +148,7 @@ const factsOf = (line: string, plugin: ComputerPlugin, listed?: Plugin) =>
 
 const appRowsOf = (
   computer: Computer,
-  { model, props, data }: Self,
+  { model, props }: Self,
 ): ReadonlyArray<AppRow> =>
   computer.plugins
     .filter(({ on }) => on)
@@ -164,16 +156,8 @@ const appRowsOf = (
       const id = `${computer.id}/${plugin.plugin}`;
       const pending = pendingOf(model.writes, id);
       const listed = props.plugins.find(({ name }) => name === plugin.plugin);
-      const release = data?.releases?.value?.find(
-        ({ name }) => name === plugin.plugin,
-      );
       const shown = shownOf(plugin, computer.online);
-      const { tone, stale, line } = lineOf(
-        computer,
-        plugin,
-        pending,
-        isUpdating(plugin, listed, release),
-      );
+      const { tone, stale, line } = lineOf(computer, plugin, pending);
       const failure = failureOf(model.writes, id);
       return {
         plugin: plugin.plugin,
@@ -195,6 +179,51 @@ const appRowsOf = (
       };
     });
 
+const listOf = (names: ReadonlyArray<string>) =>
+  names.length < 2
+    ? names.join('')
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+
+const behindLine = (
+  computers: ReadonlyArray<Computer>,
+  { behind }: Computer,
+): string | null => {
+  if (behind === undefined) return null;
+  const titled = (names: ReadonlyArray<string>) =>
+    names.map((name) => titleOf(computers, name));
+  if (behind.required)
+    return 'Cloud changed how it talks to Connect, so this Computer’s apps wait for it to update.';
+  if (behind.requiredPlugins.length > 0)
+    return `${listOf(titled(behind.requiredPlugins))} wait${behind.requiredPlugins.length === 1 ? 's' : ''} for an update to work again.`;
+  const parts = [
+    ...(behind.cli === null ? [] : [`Connect ${behind.cli}`]),
+    ...titled(behind.plugins),
+  ];
+  return parts.length === 0 ? null : `${listOf(parts)} ready to switch to.`;
+};
+
+const updateOf = (
+  computers: ReadonlyArray<Computer>,
+  computer: Computer,
+  writes: ReadonlyArray<Write>,
+): UpdateRow | null => {
+  const line = behindLine(computers, computer);
+  const updating = pendingOf(writes, `${computer.id}#update`) !== null;
+  if (line === null && !updating) return null;
+  const required =
+    computer.behind?.required === true ||
+    (computer.behind?.requiredPlugins.length ?? 0) > 0;
+  return {
+    required,
+    line: updating
+      ? 'Updating…'
+      : computer.online
+        ? (line ?? '')
+        : 'It updates once this Computer is back online.',
+    updating,
+  };
+};
+
 export const computerRowsOf = (self: Self): ReadonlyArray<ComputerRow> =>
   self.props.computers.map((computer) => {
     const { writes } = self.model;
@@ -211,10 +240,14 @@ export const computerRowsOf = (self: Self): ReadonlyArray<ComputerRow> =>
       online: computer.online,
       lastSeen: computer.lastSeen,
       outdated: computer.outdated,
-      usable: computer.online && !computer.outdated,
+      update: updateOf(self.props.computers, computer, writes),
+      usable:
+        computer.online &&
+        !computer.outdated &&
+        computer.behind?.required !== true,
       tone: removing
         ? 'busy'
-        : computer.outdated
+        : computer.outdated || computer.behind?.required === true
           ? 'failed'
           : computer.online
             ? 'ready'
@@ -223,7 +256,8 @@ export const computerRowsOf = (self: Self): ReadonlyArray<ComputerRow> =>
       renaming: rename !== null,
       failure: failedOf(
         failureOf(writes, `${computer.id}#rename`) ??
-          failureOf(writes, `${computer.id}#remove`),
+          failureOf(writes, `${computer.id}#remove`) ??
+          failureOf(writes, `${computer.id}#update`),
       ),
       apps: appRowsOf(computer, self),
     };

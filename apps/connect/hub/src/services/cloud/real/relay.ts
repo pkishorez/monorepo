@@ -44,6 +44,8 @@ const whyOf = (status: number) => {
       return 'Cloud doesn’t list that Computer for this app.';
     case 409:
       return 'That Computer’s Connect is too old for this.';
+    case 426:
+      return 'That Computer needs an update first: tap Update on it in Computers.';
     default:
       return status >= 500
         ? 'The Computer didn’t answer.'

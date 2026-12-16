@@ -32,8 +32,11 @@ export const storeOver = <E>(table: Layer.Layer<CloudTable, E>) => {
     Effect.provide(effect, kept);
   return {
     computers: {
-      report: (signer: Signer, report: Report) =>
-        over(reported(signer, report)),
+      report: (
+        signer: Signer,
+        report: Report,
+        contracts: Readonly<Record<string, number>> | null,
+      ) => over(reported(signer, report, contracts)),
       list: (userId: string) => over(list(userId)),
       find: (userId: string, id: string) => over(find(userId, id)),
       rename: (userId: string, id: string, displayName: string | null) =>

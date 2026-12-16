@@ -39,6 +39,7 @@ export interface Computer {
   readonly versions: Readonly<Record<string, string>>;
   readonly runs: ReadonlyArray<Run>;
   readonly rank: number | null;
+  readonly contracts: Readonly<Record<string, number>> | null;
 }
 
 export interface Store {
@@ -46,6 +47,7 @@ export interface Store {
     readonly report: (
       signer: { readonly userId: string; readonly signInId: string | null },
       report: Report,
+      contracts: Readonly<Record<string, number>> | null,
     ) => Effect.Effect<Computer, ConnectionRemoved | ConnectionTaken>;
     readonly list: (userId: string) => Effect.Effect<ReadonlyArray<Computer>>;
     readonly find: (

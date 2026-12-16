@@ -157,14 +157,11 @@ describe('computerRowsOf', () => {
     ).toMatchObject([{ line: 'Downloading…', tone: 'busy' }]);
   });
 
-  it('says an official app is updating while its Computer runs an older Version', () => {
+  it('keeps an official app Ready while a newer Version waits for the User to tap Update', () => {
     const behind = [computer('mac', [plugin('todos')])];
     const newer = { releases: [release('todos', '1.1.0')] };
     expect(appsOf(behind, newer)).toMatchObject([
-      { line: 'Updating…', tone: 'busy' },
-    ]);
-    expect(appsOf(behind, { releases: null })).toMatchObject([
-      { line: 'Ready' },
+      { line: 'Ready', tone: 'ready' },
     ]);
     expect(
       appsOf(

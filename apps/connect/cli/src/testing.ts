@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { Effect, Exit, Layer, Scope, Stream, SubscriptionRef } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { Runtime } from '@kestack/kabuki';
+import { CLI_CONTRACTS } from '@kestack/connect-cloud-contract/update';
 import { Cli, type Input } from './actor-cli/index.js';
 import {
   type ComputerFolders,
@@ -51,6 +52,7 @@ export interface ComputerOptions {
   readonly heartbeatEvery?: number;
   readonly releasesEvery?: number;
   readonly version?: string;
+  readonly contracts?: Readonly<Record<string, number>>;
 }
 
 export interface RunningComputer {
@@ -58,6 +60,7 @@ export interface RunningComputer {
   readonly plugins: string;
   readonly home: string;
   readonly signedIn: () => boolean;
+  readonly stoppedFor: () => string | null;
   readonly stop: () => Promise<void>;
 }
 
@@ -115,7 +118,11 @@ export const startComputer = async (
     Layer.provideMerge(secretsLayer({ db: join(own.home, 'secrets.db') })),
   );
   const layer = Layer.mergeAll(
-    heartbeatLayer({ cloud, version }),
+    heartbeatLayer({
+      cloud,
+      version,
+      contracts: options.contracts ?? CLI_CONTRACTS,
+    }),
     serverOver(forwarded).pipe(Layer.provide(agentLayer)),
     agentLayer,
     runnerLayer(cloud, options.packages),
@@ -159,6 +166,12 @@ export const startComputer = async (
         const root = running.root;
         return root._tag === 'SignedIn' ? root.children.chats : undefined;
       },
+      cli: () => {
+        const root = running.root;
+        return root._tag === 'SignedIn'
+          ? { plugins: root.children.plugins, send: root.send }
+          : undefined;
+      },
       changes: Stream.unwrap(Effect.map(running.changes, Stream.fromQueue)),
     }),
   );
@@ -167,6 +180,10 @@ export const startComputer = async (
     plugins: own.plugins,
     home: own.home,
     signedIn: () => running.root._tag === 'SignedIn',
+    stoppedFor: () => {
+      const root = running.root;
+      return root._tag === 'Stopped' ? root.state.why._tag : null;
+    },
     stop: () => Effect.runPromise(Scope.close(scope, Exit.void)),
   };
 };

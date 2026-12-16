@@ -5,7 +5,7 @@ import { Effect } from 'effect';
 import { Site } from '@kestack/web-platform/app/alchemy';
 import { D1 } from '@kestack/std-toolkit/alchemy';
 import { cloudTable } from '@kestack/connect-cloud/server';
-import { minCli } from './cli-version.ts';
+import { minCli, newestCli } from './cli-version.ts';
 import { authWorkerOf, CONNECT, where } from './stage.ts';
 
 const inProduction = Effect.map(Stage, (stage) => stage === 'prod');
@@ -41,6 +41,7 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
         AUTH_URL: at.authUrl,
         ...(deployed ? { AUTH: yield* authWorkerOf(at.stage) } : {}),
         MIN_CLI: yield* minCli,
+        NEWEST_CLI: newestCli(),
         DB: database,
         LINK_KEY: yield* makeRandom('LinkKey').pipe(
           RemovalPolicy.protect(inProduction),

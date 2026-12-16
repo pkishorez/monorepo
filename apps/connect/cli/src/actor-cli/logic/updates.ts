@@ -11,6 +11,7 @@ export const init: InitOf<typeof CliShape> = (input) => ({
     routes: {},
     reportsAsked: 0,
     restartsAsked: {},
+    updateAskedAt: null,
     off: [],
     signIn: { at: null, refusals: 0 },
   },
@@ -77,5 +78,10 @@ export const signedInUpdates: UpdatesOf<typeof CliShape, 'SignedIn'> = {
   }),
   TunnelFailed: ({ reason }) => ({
     state: { _tag: 'Stopped', why: { _tag: 'Failed', reason } },
+  }),
+  UpdateAsked: (_, { model, at }) =>
+    model.updateAskedAt === null ? { model: { updateAskedAt: at } } : {},
+  RestartDue: () => ({
+    state: { _tag: 'Stopped', why: { _tag: 'Updating' } },
   }),
 };

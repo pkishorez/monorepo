@@ -26,6 +26,7 @@ export class Live extends Context.Service<
   Live,
   {
     readonly chats: Effect.Effect<LiveChats, NotLive>;
+    readonly cli: Effect.Effect<LiveCli, NotLive>;
     readonly changes: Stream.Stream<unknown>;
     readonly reach: (running: Running) => Effect.Effect<void>;
   }
@@ -33,6 +34,7 @@ export class Live extends Context.Service<
 
 export interface Running {
   readonly chats: () => LiveChats | undefined;
+  readonly cli: () => LiveCli | undefined;
   readonly changes: Stream.Stream<unknown>;
 }
 
@@ -80,4 +82,21 @@ export interface LiveChat {
       Scope.Scope
     >;
   };
+}
+
+export interface LiveCli {
+  readonly plugins: {
+    readonly operations: {
+      readonly update: () => Effect.Effect<Switched, Stopped>;
+    };
+  };
+  readonly send: (message: { readonly _tag: 'UpdateAsked' }) => unknown;
+}
+
+export interface Switched {
+  readonly switched: ReadonlyArray<string>;
+  readonly held: ReadonlyArray<{
+    readonly plugin: string;
+    readonly why: string;
+  }>;
 }
