@@ -4,6 +4,7 @@ import {
   belowMinimum,
   statusOf,
 } from '@kestack/connect-plugin-contract/shared';
+import { UpdateFailed } from '@kestack/connect-cloud-contract/update';
 import {
   type Connection,
   ConnectionNotFound,
@@ -15,11 +16,16 @@ import {
 } from '@kestack/connect-cloud-contract/hub';
 import {
   officialAppOf,
-  type ReleaseList,
   releaseOf,
 } from '@kestack/connect-cloud-contract/releases';
 import { runOf } from './runs.js';
-import type { Computer, Forwarder, Store } from '../services/index.js';
+import {
+  behindOf,
+  type Computer,
+  type Forwarder,
+  type Newest,
+  type Store,
+} from '../services/index.js';
 
 const titleOf = (plugin: string, { title }: { readonly title: string }) =>
   title === '' || title === plugin ? null : title;
@@ -55,13 +61,32 @@ const connectionOf =
     }),
   });
 
+const behindOn = (
+  list: ReadonlyArray<PluginEntry>,
+  computers: ReadonlyArray<Computer>,
+  newest: Newest,
+) =>
+  Object.fromEntries(
+    computers.flatMap((computer) => {
+      const behind = behindOf(
+        computer,
+        list
+          .filter((entry) => !entry.off.includes(computer.id))
+          .map(({ name }) => name),
+        newest,
+      );
+      return behind === undefined ? [] : [[computer.id, behind]];
+    }),
+  );
+
 export const hubHandlers = (
   store: Store,
   minCli: string | null,
-  releases: ReleaseList,
-  forwarder: Pick<Forwarder, 'restart' | 'nudge'>,
+  newest: Newest,
+  forwarder: Pick<Forwarder, 'restart' | 'update' | 'nudge'>,
 ) => {
-  const { restart, nudge } = forwarder;
+  const { restart, update, nudge } = forwarder;
+  const { releases } = newest;
   const found = (user: string, id: string) =>
     Effect.flatMap(store.computers.find(user, id), (computer) =>
       computer === null
@@ -96,7 +121,11 @@ export const hubHandlers = (
     const user = yield* userId;
     const plugins = yield* store.plugins.list(user);
     const computers = yield* store.computers.list(user);
-    return { plugins, computers: computers.map(connectionOf(plugins, minCli)) };
+    return {
+      plugins,
+      computers: computers.map(connectionOf(plugins, minCli)),
+      behind: behindOn(plugins, computers, newest),
+    };
   });
 
   return HubApi.toLayer({
@@ -181,6 +210,16 @@ export const hubHandlers = (
         yield* Effect.mapError(
           restart(computer, plugin),
           (why) => new ReloadFailed({ why }),
+        );
+      }),
+    Update: ({ id }) =>
+      Effect.gen(function* () {
+        const computer = yield* found(yield* userId, id);
+        const restart =
+          newest.cli !== null && belowMinimum(computer.version, newest.cli);
+        return yield* Effect.mapError(
+          update(computer, restart),
+          (why) => new UpdateFailed({ why }),
         );
       }),
   });

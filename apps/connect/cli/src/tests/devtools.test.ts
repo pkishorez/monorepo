@@ -236,6 +236,9 @@ describe('the Cli in DevTools, on its Fakes', () => {
 
           yield* run('heartbeat', 'TurnOff', { plugin: 'echo' });
           yield* run('releases', 'Publish', { plugin: 'notes' });
+          yield* Effect.sleep('300 millis');
+          yield* until(signedIn({ [short('notes', 1)]: 'Ready' }));
+          yield* run('control', 'ForceUpdate', { plugin: 'notes' });
           yield* until(signedIn({ [short('notes', 2)]: 'Ready' }));
 
           yield* run('releases', 'PublishBreaking', { plugin: 'notes' });

@@ -30,6 +30,7 @@ export const Release = Schema.Struct({
   builtAt: Schema.NullOr(Schema.Finite),
   from: ReleaseFrom,
   permissions: Schema.optionalKey(Permissions),
+  actions: Schema.optionalKey(Schema.Int),
 });
 export type Release = typeof Release.Type;
 

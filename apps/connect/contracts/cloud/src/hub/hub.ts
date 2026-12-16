@@ -13,6 +13,7 @@ import {
   Runner,
   SourceInvalid,
 } from '@kestack/connect-plugin-contract/shared';
+import { Updated, UpdateFailed } from '@kestack/connect-cloud-contract/update';
 
 export const HUB_PATH = '/rpc/app';
 
@@ -78,6 +79,14 @@ const ComputerLocal = Schema.Struct({
   about: Schema.String,
   hash: PluginHash,
 });
+
+export const Behind = Schema.Struct({
+  cli: Schema.NullOr(Schema.String),
+  plugins: Schema.Array(Schema.String),
+  required: Schema.Boolean,
+  requiredPlugins: Schema.Array(Schema.String),
+});
+export type Behind = typeof Behind.Type;
 
 export const Connection = ESchema.make('Connection', {
   id: Schema.String,
@@ -267,6 +276,7 @@ const Rpcs = RpcGroup.make(
     success: Schema.Struct({
       computers: Schema.Array(Connection.schema),
       plugins: Schema.Array(PluginEntry.schema),
+      behind: Schema.optionalKey(Schema.Record(Schema.String, Behind)),
     }),
   }),
   Rpc.make('Rename', {
@@ -332,6 +342,11 @@ const Rpcs = RpcGroup.make(
       PluginOff,
       ReloadFailed,
     ]),
+  }),
+  Rpc.make('Update', {
+    payload: ById.schema,
+    success: Updated,
+    error: Schema.Union([ConnectionNotFound, UpdateFailed]),
   }),
 );
 

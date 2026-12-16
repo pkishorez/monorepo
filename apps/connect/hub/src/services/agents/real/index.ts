@@ -13,6 +13,7 @@ import {
   HUB_CHATS_PATH,
   TARGET_HEADER,
 } from '@kestack/connect-cloud-contract/agent';
+import { isChatEvent } from '@kestack/connect-plugin-contract/shared';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { Place } from '../../place/contract/index.ts';
 import { SignIns } from '../../sign-ins/contract/index.ts';
@@ -157,10 +158,16 @@ export const agentsLayer = Layer.effect(
         agents(at, (api) => api.SetKey({ name, value })),
       removeKey: (at, name) => agents(at, (api) => api.RemoveKey({ name })),
       chats: (at, plugin) => chats(at, (api) => api.Chats({ plugin })),
-      start: (at, start) => streamed(at, (api) => api.Start(start)),
+      start: (at, start) =>
+        streamed(at, (api) =>
+          api.Start(start).pipe(Stream.filter(isChatEvent)),
+        ),
       send: (at, { target, ...send }) =>
-        streamed(at, (api) => api.Send(send, targeted(target))),
-      open: (at, chat) => streamed(at, (api) => api.Open(chat)),
+        streamed(at, (api) =>
+          api.Send(send, targeted(target)).pipe(Stream.filter(isChatEvent)),
+        ),
+      open: (at, chat) =>
+        streamed(at, (api) => api.Open(chat).pipe(Stream.filter(isChatEvent))),
       respond: (at, { target, ...respond }) =>
         chats(at, (api) => api.Respond(respond, targeted(target))),
       cancel: (at, chat) => chats(at, (api) => api.Cancel(chat)),

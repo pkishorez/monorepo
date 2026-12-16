@@ -1,4 +1,4 @@
-import { Clock, Effect } from 'effect';
+import { Clock, Context, Effect } from 'effect';
 import { Authz } from '@kestack/auth-toolkit';
 import {
   HeartbeatApi,
@@ -19,6 +19,11 @@ const sourceOf = (releases: ReleaseList, entry: PluginEntry) => {
   return release === null ? entry.source : sourceOfRelease(release);
 };
 
+export class ToldContracts extends Context.Service<
+  ToldContracts,
+  Readonly<Record<string, number>> | null
+>()('Cloud/ToldContracts') {}
+
 export const heartbeatHandlers = (
   store: Store,
   signer: Signer,
@@ -36,6 +41,7 @@ export const heartbeatHandlers = (
               principal.kind === 'session' ? principal.session.id : null,
           },
           report,
+          yield* ToldContracts,
         );
         const list = yield* store.plugins.list(userId);
         const at = yield* Clock.currentTimeMillis;

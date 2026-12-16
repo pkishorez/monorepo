@@ -19,6 +19,7 @@ import {
 } from '@kestack/connect-cloud-contract/hub';
 import { sourceText } from '@kestack/connect-plugin-contract/shared';
 import {
+  type Behind,
   type Change,
   Cloud,
   type Computer,
@@ -85,7 +86,12 @@ type Listed = Extract<Listing, { _tag: 'Listed' }>;
 const sameListing = (one: Listing, other: Listing) =>
   JSON.stringify(one) === JSON.stringify(other);
 
-const computerOf = (connection: Connection, now: number): Computer => ({
+const computerOf = (
+  connection: Connection,
+  now: number,
+  behind: Behind | undefined,
+): Computer => ({
+  ...(behind === undefined ? {} : { behind }),
   id: connection.id,
   name: connection.displayName ?? connection.name,
   reported: connection.name,
@@ -146,6 +152,7 @@ const reasonOf = (error: Problem): string => {
     case 'PluginOff':
       return 'This app is off on this Computer now.';
     case 'ReloadFailed':
+    case 'UpdateFailed':
       return error.why ?? error.message;
     default:
       return `Couldn’t reach Cloud: ${error.message}`;
@@ -261,10 +268,10 @@ export const cloudLayer = Layer.effect(
           );
     const listed = (account: string) =>
       cloud.Listing(undefined, as(account)).pipe(
-        Effect.map(({ computers, plugins }) => ({
+        Effect.map(({ computers, plugins, behind }) => ({
           _tag: 'Listed' as const,
           computers: computers.map((connection) =>
-            computerOf(connection, Date.now()),
+            computerOf(connection, Date.now(), behind?.[connection.id]),
           ),
           plugins: plugins.map(pluginOf),
         })),
@@ -335,6 +342,8 @@ export const cloudLayer = Layer.effect(
           );
         case 'RemoveComputer':
           return cloud.Remove({ id: change.computer }, pinnedTo);
+        case 'Update':
+          return cloud.Update({ id: change.computer }, pinnedTo);
         case 'RemovePlugin':
           return cloud.RemovePlugin({ name: change.plugin }, pinnedTo);
         case 'Reorder':

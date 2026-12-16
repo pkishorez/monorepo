@@ -9,6 +9,8 @@ import {
 import type { AuthInfo } from '@kestack/connect-cloud-contract/heartbeat';
 import { MCP_PATH } from '@kestack/connect-cloud-contract/hub';
 import type { ReleaseList } from '@kestack/connect-cloud-contract/releases';
+import { CLI_CONTRACTS } from '@kestack/connect-cloud-contract/update';
+import type { Generations } from '@kestack/connect-plugin-contract/package';
 import { cloudTable, storeOver } from './db/index.js';
 import {
   fromPhone,
@@ -40,9 +42,15 @@ export const serveOver = (options: ServeOptions) => {
   );
   const now = options.now ?? Date.now;
   const releases = options.releases ?? [];
+  const newest = {
+    releases,
+    contracts: options.contracts ?? CLI_CONTRACTS,
+    cli: options.newestCli ?? null,
+  };
   const forwarder = forwarderOver({
     fetch: options.fetch ?? ((input, init) => fetch(input, init)),
     now,
+    newest,
   });
   const signer = signerOver({ linkKey: options.linkKey, now });
   const rpc = rpcOver({
@@ -50,7 +58,7 @@ export const serveOver = (options: ServeOptions) => {
     guard: options.guard,
     authInfo: options.authInfo,
     minCli: options.minCli ?? null,
-    releases,
+    newest,
     forwarder,
     signer,
   });
@@ -93,6 +101,7 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
   readonly auth: AuthOptions;
   readonly database: D1SQLiteConfig<Statement>['database'];
   readonly minCli?: string;
+  readonly newestCli?: string;
   readonly linkKey: string;
   readonly hub?: HubFiles;
   readonly releases?: ReleaseList;
@@ -113,6 +122,8 @@ export interface ServeOptions {
   readonly authInfo: AuthInfo;
   readonly driver: SQLiteDriver;
   readonly minCli?: string;
+  readonly newestCli?: string;
+  readonly contracts?: Generations;
   readonly linkKey: string;
   readonly fetch?: typeof globalThis.fetch;
   readonly now?: () => number;

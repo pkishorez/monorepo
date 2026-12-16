@@ -22,6 +22,14 @@ export const ComputerPlugin = Schema.Struct({
 });
 export type ComputerPlugin = typeof ComputerPlugin.Type;
 
+export const Behind = Schema.Struct({
+  cli: Schema.NullOr(Schema.String),
+  plugins: Schema.Array(Schema.String),
+  required: Schema.Boolean,
+  requiredPlugins: Schema.Array(Schema.String),
+});
+export type Behind = typeof Behind.Type;
+
 export const Computer = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -30,6 +38,7 @@ export const Computer = Schema.Struct({
   online: Schema.Boolean,
   lastSeen: Schema.Finite,
   outdated: Schema.Boolean,
+  behind: Schema.optionalKey(Behind),
   plugins: Schema.Array(ComputerPlugin),
 });
 export type Computer = typeof Computer.Type;

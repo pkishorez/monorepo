@@ -88,6 +88,21 @@ const on = (computer: string) => ({
 
 const macbook = on(MACBOOK);
 
+const fallBehind = (required: boolean) =>
+  Story.control('cloud', 'FallBehind', {
+    email: ADA,
+    name: 'Ada-MacBook',
+    required,
+  });
+
+const updating = (pace: 'quick' | 'held' | 'failing') =>
+  Story.control('cloud', 'SetUpdating', { updating: pace });
+
+const updateMacbook = story.send({
+  _tag: 'ChangeChosen',
+  change: { _tag: 'Update', computer: MACBOOK },
+});
+
 const buildBox = on(BUILD_BOX);
 
 const together =
@@ -144,6 +159,18 @@ const toAdd =
 
 const app = (computers: Seen, plugin: string) =>
   pageOf(computers)?.apps.find((each) => each.plugin === plugin);
+
+const updateIs =
+  (
+    expected: {
+      readonly required: boolean;
+      readonly line: string;
+      readonly updating: boolean;
+    } | null,
+  ): Check =>
+  (computers) =>
+    JSON.stringify(pageOf(computers)?.update ?? null) ===
+    JSON.stringify(expected);
 
 const line =
   (plugin: string, expected: string): Check =>
@@ -295,7 +322,7 @@ const changesItsApps = story('changes which apps are on it', {
           version: '1.1.0',
         }),
       ],
-      expect: line('library', 'Updating…'),
+      expect: line('library', 'Ready'),
       next: [
         story('the MacBook takes it', {
           steps: [
@@ -595,17 +622,92 @@ const theOnlyComputer = story('the only Computer changes', {
         (computers) => pageOf(computers)?.tone === 'idle',
       ),
     }),
-    story('Cloud stops taking the Connect it runs', {
-      steps: [
-        Story.control('cloud', 'RaiseMinimum', {
-          email: ADA,
-          name: 'Ada-MacBook',
+    story('Cloud moves ahead of the Connect it runs', {
+      expect: showing(MACBOOK),
+      next: [
+        story('Cloud stops taking the Connect it runs', {
+          steps: [
+            Story.control('cloud', 'RaiseMinimum', {
+              email: ADA,
+              name: 'Ada-MacBook',
+            }),
+          ],
+          expect: (computers) => pageOf(computers)?.outdated === true,
+        }),
+        story('Cloud publishes a newer Connect and a newer Notes', {
+          about:
+            'Nothing restarts by itself: the MacBook keeps running what it has until the User taps Update.',
+          steps: [fallBehind(false)],
+          expect: all(
+            updateIs({
+              required: false,
+              line: 'Connect 0.9.0 and Notes ready to switch to.',
+              updating: false,
+            }),
+            (computers) => pageOf(computers)?.usable === true,
+          ),
+          next: [
+            story('taps Update', {
+              steps: [updating('held'), updateMacbook],
+              expect: updateIs({
+                required: false,
+                line: 'Updating…',
+                updating: true,
+              }),
+              next: [
+                story('the MacBook switches its apps', {
+                  steps: [updating('quick')],
+                  expect: updateIs(null),
+                }),
+              ],
+            }),
+            story('taps Update, and an app cannot switch yet', {
+              steps: [updating('failing'), updateMacbook],
+              expect: (computers) =>
+                pageOf(computers)?.failure?.reason ===
+                  'Ada-MacBook couldn’t switch its apps: notes is still saving.' &&
+                pageOf(computers)?.update?.updating === false,
+            }),
+            story('its CLI stops before Update is tapped', {
+              steps: [
+                Story.control('cloud', 'StopComputer', {
+                  email: ADA,
+                  name: 'Ada-MacBook',
+                }),
+              ],
+              expect: updateIs({
+                required: false,
+                line: 'It updates once this Computer is back online.',
+                updating: false,
+              }),
+            }),
+          ],
+        }),
+        story('Cloud changes how it talks to the Connect it runs', {
+          about:
+            'Cloud refuses the MacBook’s apps but for the update call, so its apps wait until the User taps Update.',
+          steps: [fallBehind(true)],
+          expect: all(
+            updateIs({
+              required: true,
+              line: 'Cloud changed how it talks to Connect, so this Computer’s apps wait for it to update.',
+              updating: false,
+            }),
+            (computers) =>
+              pageOf(computers)?.usable === false &&
+              pageOf(computers)?.tone === 'failed',
+          ),
+          next: [
+            story('taps Update', {
+              steps: [updateMacbook],
+              expect: all(
+                updateIs(null),
+                (computers) => pageOf(computers)?.usable === true,
+              ),
+            }),
+          ],
         }),
       ],
-      expect: all(
-        showing(MACBOOK),
-        (computers) => pageOf(computers)?.outdated === true,
-      ),
     }),
     story('connects a second Computer, and both show', {
       steps: [connect('Ada-Mac-mini')],

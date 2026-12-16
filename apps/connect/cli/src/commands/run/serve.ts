@@ -21,7 +21,10 @@ import { layer as locksLayer } from '../../services/locks/real/index.js';
 import { SignIn } from '../../services/sign-in/contract/index.js';
 import { ConnectionStopped, foldersOf, type Wiring } from '../shared.js';
 
-export const OUTDATED_EXIT = 75;
+export const RESTART_EXIT = 75;
+
+const RESTARTING =
+  'Restarting onto the newest Connect. Without its launcher, run `npm i -g @kestack/connect@latest`, then start ke-connect again.';
 
 const MOST_LOG_BYTES = 10 * 1024 * 1024;
 const UNUSED = '30 days';
@@ -120,7 +123,12 @@ const stoppedBecause = (why: Why, name: string) =>
       case 'Outdated':
         return yield* new ConnectionStopped({
           message: why.line,
-          exitCode: OUTDATED_EXIT,
+          exitCode: RESTART_EXIT,
+        });
+      case 'Updating':
+        return yield* new ConnectionStopped({
+          message: RESTARTING,
+          exitCode: RESTART_EXIT,
         });
       case 'Failed':
         return yield* new ConnectionStopped({ message: why.reason });
@@ -194,6 +202,12 @@ export const serve = (wiring: Wiring) => (flags: RunFlags) =>
           chats: () => {
             const root = app.runtime.root;
             return root._tag === 'SignedIn' ? root.children.chats : undefined;
+          },
+          cli: () => {
+            const root = app.runtime.root;
+            return root._tag === 'SignedIn'
+              ? { plugins: root.children.plugins, send: root.send }
+              : undefined;
           },
           changes: Stream.unwrap(
             Effect.map(app.runtime.changes, Stream.fromQueue),

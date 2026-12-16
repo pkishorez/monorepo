@@ -57,6 +57,7 @@ export const Why = Schema.TaggedUnion({
   Requested: {},
   Removed: {},
   Outdated: { line: Schema.String },
+  Updating: {},
   Failed: { reason: Schema.String },
 });
 export type Why = typeof Why.Type;
@@ -84,6 +85,7 @@ export const CliShape = Actor.define('Cli', {
     routes: Routes,
     reportsAsked: Schema.Finite,
     restartsAsked: Schema.Record(Schema.String, Schema.Finite),
+    updateAskedAt: Schema.NullOr(Schema.Finite),
     off: Schema.Array(Provider),
     signIn: Schema.Struct({
       at: Schema.NullOr(Schema.Finite),
@@ -109,5 +111,7 @@ export const CliShape = Actor.define('Cli', {
     RestartAsked: { plugin: Schema.String },
     AgentsOffChanged: { off: Schema.Array(Provider) },
     StopRequested: {},
+    UpdateAsked: {},
+    RestartDue: {},
   },
 });

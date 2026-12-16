@@ -11,6 +11,8 @@ import {
   type Release,
   reportedOf,
   routesOf,
+  runningPlugins,
+  takesNewest,
 } from './shared/index.js';
 
 type Data = InstanceOf<typeof PluginsShape>;
@@ -57,6 +59,7 @@ const settled = (model: Model, next: Partial<Model>): Partial<Model> => {
     ),
     places: keptFor(now.places, keys),
     said: keptFor(now.said, keys),
+    taking: now.taking.filter((plugin) => runningPlugins(now).includes(plugin)),
   };
 };
 
@@ -101,6 +104,13 @@ const taking = (
 
 const chosen = (model: Model, found: Found) => {
   const { plugin, release, last, breaks, missing, forced, kept } = found;
+  const current = model.taken[plugin];
+  if (
+    !takesNewest(model, plugin) &&
+    current !== undefined &&
+    current.release.version !== release.version
+  )
+    return {};
   const readable = breaks.length === 0 || release.version === last;
   if ((readable || forced) && missing.length === 0)
     return taking(model, plugin, release, !readable, null);
@@ -108,7 +118,6 @@ const chosen = (model: Model, found: Found) => {
     readable || forced
       ? missingLine(release.version, missing)
       : heldLine(plugin, release.version, breaks);
-  const current = model.taken[plugin];
   if (current !== undefined && current.release.version !== release.version)
     return taking(model, plugin, current.release, current.fresh, line);
   if (kept !== null) return taking(model, plugin, kept, false, line);
@@ -120,6 +129,21 @@ const chosen = (model: Model, found: Found) => {
     unavailable: { ...model.unavailable, [plugin]: line },
   });
 };
+
+const taken = <A extends { readonly model?: Partial<Model> }>(
+  model: Model,
+  answer: A,
+  plugin: string,
+) =>
+  model.taking.includes(plugin)
+    ? {
+        ...answer,
+        model: {
+          ...answer.model,
+          taking: model.taking.filter((each) => each !== plugin),
+        },
+      }
+    : answer;
 
 const isCurrent = (model: Model, key: string) =>
   pluginKeys(model).includes(key);
@@ -174,6 +198,8 @@ export const init: InitOf<typeof PluginsShape> = (input) => ({
     said: {},
     forced: [],
     stored: [],
+    taking: [],
+    updatesAsked: 0,
   },
   state: { _tag: 'Recovering' },
 });
@@ -208,18 +234,32 @@ export const updates: UpdatesOf<typeof PluginsShape> = {
       : { model: { forced: [...model.forced, plugin] } },
   ReleaseFound: (found, { model }) =>
     Object.hasOwn(model.runs, found.plugin)
-      ? withForced(
+      ? taken(
           model,
-          chosen(model, found),
-          settles(found) ? unforced(model, found.plugin) : model.forced,
+          withForced(
+            model,
+            chosen(model, found),
+            settles(found) ? unforced(model, found.plugin) : model.forced,
+          ),
+          found.plugin,
         )
       : {},
   ReleaseFailed: ({ plugin, why }, { model }) =>
-    !Object.hasOwn(model.runs, plugin) || Object.hasOwn(model.taken, plugin)
-      ? {}
-      : changed(model, {
-          unavailable: { ...model.unavailable, [plugin]: why },
-        }),
+    taken(
+      model,
+      !Object.hasOwn(model.runs, plugin) || Object.hasOwn(model.taken, plugin)
+        ? {}
+        : changed(model, {
+            unavailable: { ...model.unavailable, [plugin]: why },
+          }),
+      plugin,
+    ),
+  UpdateAsked: (_, { model }) => ({
+    model: {
+      taking: runningPlugins(model),
+      updatesAsked: model.updatesAsked + 1,
+    },
+  }),
   HostOpened: ({ port }) => ({ model: { hostPort: port } }),
   PluginPrepared: ({ key, port, token }, { model }) =>
     isCurrent(model, key)

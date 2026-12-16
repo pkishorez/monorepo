@@ -38,6 +38,7 @@ const noChats = Layer.effect(
   Live,
   Effect.tap(makeLive, (live) =>
     live.reach({
+      cli: () => undefined,
       chats: () => ({
         model: { attention: {} },
         operations: {

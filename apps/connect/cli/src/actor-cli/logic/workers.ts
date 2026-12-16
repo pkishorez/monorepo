@@ -155,6 +155,13 @@ const heartbeat = (self: SignedInSelf) =>
     );
   });
 
+const ANSWERED_WITHIN = Duration.millis(500);
+
+const restart = (self: SignedInSelf) =>
+  Effect.sleep(ANSWERED_WITHIN).pipe(
+    Effect.andThen(self.send({ _tag: 'RestartDue' })),
+  );
+
 const control = (self: CliSelf) =>
   Effect.gen(function* () {
     const held = yield* Control;
@@ -179,4 +186,8 @@ export const signingInWorkers: WorkersOf<typeof CliShape, 'SigningIn'> = {
 
 export const signedInWorkers: WorkersOf<typeof CliShape, 'SignedIn'> = {
   heartbeat: { run: heartbeat },
+  restart: {
+    each: ({ model }) => (model.updateAskedAt === null ? [] : ['restart']),
+    run: restart,
+  },
 };

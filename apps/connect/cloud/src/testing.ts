@@ -11,10 +11,12 @@ import {
   type VersionGap,
 } from '@kestack/rpc-toolkit/rpc/version-gap';
 import {
+  CONTRACTS_HEADER,
   HEARTBEAT_PATH,
   HeartbeatApi,
   type Report,
   VERSION_HEADER,
+  writeContracts,
 } from '@kestack/connect-cloud-contract/heartbeat';
 import {
   type PluginSource,
@@ -94,6 +96,7 @@ export const cloudAs = (
   user: User | null,
   options: {
     readonly minCli?: string;
+    readonly newestCli?: string;
     readonly hub?: HubFiles;
     readonly releases?: ReleaseList;
   } = {
@@ -118,6 +121,9 @@ export const cloudAs = (
     ...(options.minCli === undefined ? {} : { minCli: options.minCli }),
     ...(options.hub === undefined ? {} : { hub: options.hub }),
     ...(options.releases === undefined ? {} : { releases: options.releases }),
+    ...(options.newestCli === undefined
+      ? {}
+      : { newestCli: options.newestCli }),
   });
   return (request: Request, hub?: Hub) => serve(request, hub);
 };
@@ -136,9 +142,13 @@ type Calls = HubCalls &
 export const callOn = <A, E>(
   answer: (request: Request) => Promise<Response>,
   program: (cloud: Calls) => Effect.Effect<A, E>,
-  options: { readonly origin?: string; readonly version?: string } = {},
+  options: {
+    readonly origin?: string;
+    readonly version?: string;
+    readonly contracts?: Readonly<Record<string, number>>;
+  } = {},
 ) => {
-  const { origin, version = MIN_CLI } = options;
+  const { origin, version = MIN_CLI, contracts } = options;
   const fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     if (origin !== undefined) request.headers.set('origin', origin);
@@ -157,7 +167,12 @@ export const callOn = <A, E>(
         const protocol = yield* Layer.build(
           client(HeartbeatApi, {
             url: `${CLOUD}${HEARTBEAT_PATH}`,
-            headers: { [VERSION_HEADER]: version },
+            headers: {
+              [VERSION_HEADER]: version,
+              ...(contracts === undefined
+                ? {}
+                : { [CONTRACTS_HEADER]: writeContracts(contracts) }),
+            },
           }),
         );
         const heartbeat = yield* Effect.provideContext(

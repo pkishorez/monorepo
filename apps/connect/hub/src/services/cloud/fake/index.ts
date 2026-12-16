@@ -78,7 +78,15 @@ const FakeRun = Schema.Struct({
 });
 type FakeRun = typeof FakeRun.Type;
 
+const FakeBehind = Schema.Struct({
+  cli: Schema.NullOr(Schema.String),
+  plugins: Schema.Array(Schema.String),
+  required: Schema.Boolean,
+  requiredPlugins: Schema.Array(Schema.String),
+});
+
 const FakeComputer = Schema.Struct({
+  behind: Schema.optionalKey(FakeBehind),
   id: Schema.String,
   name: Schema.String,
   displayName: Schema.NullOr(Schema.String),
@@ -101,6 +109,8 @@ const Answering = Schema.Literals(['answering', 'slow', 'unreachable']);
 
 const Installing = Schema.Literals(['quick', 'held', 'refused']);
 
+const Updating = Schema.Literals(['quick', 'held', 'failing']);
+
 const Pace = Schema.Literals(['quick', 'held']);
 type Pace = typeof Pace.Type;
 
@@ -115,6 +125,7 @@ const CloudFakeState = Schema.Struct({
   connect: ConnectIs,
   releases: Schema.Array(FakeRelease),
   install: Installing,
+  updating: Updating,
 });
 type CloudFakeState = typeof CloudFakeState.Type;
 
@@ -299,6 +310,7 @@ const listingOf = (now: CloudFakeState, account: string): Listing =>
           kind,
         })),
         computers: (now.computers[account] ?? []).map((computer) => ({
+          ...(computer.behind === undefined ? {} : { behind: computer.behind }),
           id: computer.id,
           name: computer.displayName ?? computer.name,
           reported: computer.name,
@@ -327,7 +339,14 @@ const changedOn = (
   computer: FakeComputer,
   change: Exclude<
     Change,
-    { readonly _tag: 'RemovePlugin' | 'RemoveComputer' | 'Install' | 'Reorder' }
+    {
+      readonly _tag:
+        | 'RemovePlugin'
+        | 'RemoveComputer'
+        | 'Install'
+        | 'Reorder'
+        | 'Update';
+    }
   >,
   { pace, connect }: Pick<CloudFakeState, 'pace' | 'connect'>,
 ): Effect.Effect<FakeComputer, string> => {
@@ -383,6 +402,25 @@ const answered = (state: Ref) =>
     Stream.filter(
       SubscriptionRef.changes(state),
       ({ cloud }) => cloud !== 'slow',
+    ),
+  );
+
+const updatedOn = (now: CloudFakeState, account: string, computer: string) =>
+  onComputer(now, account, computer, (found) => {
+    if (!found.online) return Effect.fail(`${found.name} is offline.`);
+    if (now.updating === 'failing')
+      return Effect.fail(
+        `${found.name} couldn’t switch its apps: notes is still saving.`,
+      );
+    const { behind: _behind, ...rest } = found;
+    return Effect.succeed(rest);
+  });
+
+const doneUpdating = (state: Ref) =>
+  Stream.runHead(
+    Stream.filter(
+      SubscriptionRef.changes(state),
+      ({ updating }) => updating !== 'held',
     ),
   );
 
@@ -516,6 +554,7 @@ const changed = (now: CloudFakeState, account: string, change: Change) => {
       ),
     );
   if (change._tag === 'Install') return installed(now, account, change);
+  if (change._tag === 'Update') return updatedOn(now, account, change.computer);
   return onComputer(now, account, change.computer, (computer) =>
     changedOn(computer, change, now),
   ).pipe(
@@ -599,6 +638,7 @@ export const cloud = Fake.make({
     connect: 'current',
     releases: RELEASED,
     install: 'quick',
+    updating: 'quick',
   },
   controls: {
     ConnectComputer: Fake.control(
@@ -801,6 +841,40 @@ export const cloud = Fake.make({
           ),
         ),
     ),
+    FallBehind: Fake.control(
+      CloudFakeState,
+      Schema.Struct({
+        email: Schema.String,
+        name: Schema.String,
+        required: Schema.Boolean,
+      }).annotate({
+        description:
+          'Cloud publishes a newer Connect and a newer notes than the Computer called name of the account at email runs; required, when the new Cloud also changed a contract that Connect uses, so the Computer is refused until it updates.',
+      }),
+      ({ email, name, required }, state) =>
+        onAccount(state, email, (now, account) =>
+          onComputer(now, account, idOf(name), (found) =>
+            Effect.succeed({
+              ...found,
+              behind: {
+                cli: '0.9.0',
+                plugins: required ? [] : ['notes'],
+                required,
+                requiredPlugins: [],
+              },
+            }),
+          ),
+        ),
+    ),
+    SetUpdating: Fake.control(
+      CloudFakeState,
+      Schema.Struct({ updating: Updating }).annotate({
+        description:
+          'How a Computer answers Update from the Hub: quick, at once; held, nothing comes back until it is quick again; or failing, as when an app cannot switch yet.',
+      }),
+      ({ updating }, state) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, updating })),
+    ),
     SetPace: Fake.control(
       CloudFakeState,
       Schema.Struct({ pace: Pace }).annotate({
@@ -852,7 +926,11 @@ export const cloud = Fake.make({
         bundleSource: () => Effect.fail(noComputer),
         change: (account, change) =>
           Effect.andThen(
-            change._tag === 'Install' ? taken(state) : Effect.void,
+            change._tag === 'Install'
+              ? taken(state)
+              : change._tag === 'Update'
+                ? doneUpdating(state)
+                : Effect.void,
             updated(state, (now) => changed(now, account, change)),
           ),
         releases: () =>

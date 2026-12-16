@@ -1,4 +1,7 @@
 import { Duration, Effect } from 'effect';
+import { FetchHttpClient } from 'effect/http';
+import { RpcClient } from 'effect/rpc';
+import { client } from '@kestack/rpc-toolkit/rpc/http';
 import {
   belowMinimum,
   type ComputerKind,
@@ -18,6 +21,12 @@ import {
   EVERY_PLUGIN,
   REPORT_PATH,
 } from '@kestack/connect-cloud-contract/live';
+import {
+  UPDATE_PATH,
+  UpdateApi,
+  type Updated,
+} from '@kestack/connect-cloud-contract/update';
+import { isPluginRequired, isRequired, type Newest } from './standing.js';
 
 export interface TunnelComputer {
   readonly id: string;
@@ -30,6 +39,7 @@ export interface TunnelComputer {
   readonly reported: Readonly<Record<string, ReportedPlugin>>;
   readonly statuses: Statuses;
   readonly versions: Readonly<Record<string, string>>;
+  readonly contracts: Readonly<Record<string, number>> | null;
 }
 
 export type Tunnelled = TunnelComputer & { readonly url: string };
@@ -156,10 +166,58 @@ export const titled = (name: string) =>
 export const tooOldToReload = (computer: TunnelComputer) =>
   `Update Connect on ${nameOf(computer)} to reload from here.`;
 
+export const tooOldToUpdate = (computer: TunnelComputer) =>
+  `Connect on ${nameOf(computer)} is too old to update from here: run \`npm i -g @kestack/connect@latest\` on it, then start it again.`;
+
+export const UPDATE_REQUIRED = 426;
+
+const isUpdate = (plugin: string, rest: string) =>
+  plugin === EVERY_PLUGIN && rest === UPDATE_PATH;
+
+export const refusalOf = (
+  computer: TunnelComputer,
+  plugin: string,
+  rest: string,
+  newest: Newest,
+): string | null => {
+  if (isUpdate(plugin, rest)) return null;
+  if (isRequired(computer, newest))
+    return `${nameOf(computer)} needs an update first: tap Update on it in Computers.`;
+  if (plugin !== EVERY_PLUGIN && isPluginRequired(computer, plugin, newest))
+    return `${titled(plugin)} on ${nameOf(computer)} needs an update first: tap Update on it in Computers.`;
+  return null;
+};
+
+const refused = (why: string) =>
+  Response.json(
+    { error: 'UpdateRequired', why },
+    { status: UPDATE_REQUIRED, headers: { 'cache-control': 'no-store' } },
+  );
+
 export const forwarderOver = (options: {
   readonly fetch: typeof globalThis.fetch;
   readonly now: () => number;
+  readonly newest: Newest;
 }) => {
+  const signed = (
+    computer: Tunnelled,
+    plugin: string,
+    rest: string,
+    at: number,
+  ) =>
+    Effect.promise(() =>
+      signForward(
+        computer.key,
+        {
+          method: 'POST',
+          plugin,
+          computer: computer.id,
+          path: forwardPath(plugin, rest),
+        },
+        at,
+      ),
+    );
+
   const send = (
     computer: Tunnelled,
     plugin: string,
@@ -167,6 +225,8 @@ export const forwarderOver = (options: {
     at: number = options.now(),
   ) =>
     Effect.gen(function* () {
+      const refusal = refusalOf(computer, plugin, sent.rest, options.newest);
+      if (refusal !== null) return refused(refusal);
       const path = forwardPath(plugin, sent.rest);
       const method = sent.method.toUpperCase();
       const signature = yield* Effect.promise(() =>
@@ -240,6 +300,49 @@ export const forwarderOver = (options: {
     );
   };
 
+  const update = (
+    computer: TunnelComputer,
+    restart: boolean,
+  ): Effect.Effect<Updated, string> => {
+    const { url } = computer;
+    if (url === null || !reachable(computer, options.now()))
+      return Effect.fail(`${nameOf(computer)} is offline.`);
+    const at = { ...computer, url };
+    let status = 200;
+    const fetching = (async (input, init) => {
+      const answer = await options.fetch(input, init);
+      status = answer.status;
+      return answer;
+    }) as typeof globalThis.fetch;
+    return Effect.gen(function* () {
+      const signature = yield* signed(
+        at,
+        EVERY_PLUGIN,
+        UPDATE_PATH,
+        options.now(),
+      );
+      const calls = yield* RpcClient.make(UpdateApi).pipe(
+        Effect.provide(
+          client(UpdateApi, {
+            url: `${url.replace(/\/+$/, '')}${forwardPath(EVERY_PLUGIN, UPDATE_PATH)}`,
+            headers: { [FORWARD_HEADER]: signature },
+          }),
+        ),
+      );
+      return yield* calls.Update({ restart });
+    }).pipe(
+      Effect.scoped,
+      Effect.provideService(FetchHttpClient.Fetch, fetching),
+      Effect.mapError((error) =>
+        error._tag === 'UpdateFailed'
+          ? error.why
+          : status === 401
+            ? tooOldToUpdate(computer)
+            : `${nameOf(computer)} did not answer.`,
+      ),
+    );
+  };
+
   const nudge = (
     computers: ReadonlyArray<TunnelComputer>,
   ): Effect.Effect<void> =>
@@ -268,7 +371,15 @@ export const forwarderOver = (options: {
   ): computer is C & { readonly url: string } =>
     reachable(computer, options.now());
 
-  return { send, forward, restart, nudge, online, now: options.now };
+  return {
+    send,
+    forward,
+    restart,
+    update,
+    nudge,
+    online,
+    now: options.now,
+  };
 };
 
 export type Forwarder = ReturnType<typeof forwarderOver>;

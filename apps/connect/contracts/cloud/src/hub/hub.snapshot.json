@@ -947,6 +947,56 @@
         "type": "struct",
         "fields": [
           {
+            "name": "behind",
+            "optional": true,
+            "type": {
+              "type": "record",
+              "value": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "cli",
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "plugins",
+                    "type": {
+                      "type": "array",
+                      "element": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "name": "required",
+                    "type": {
+                      "type": "boolean"
+                    }
+                  },
+                  {
+                    "name": "requiredPlugins",
+                    "type": {
+                      "type": "array",
+                      "element": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
             "name": "computers",
             "type": {
               "type": "array",
@@ -2491,6 +2541,117 @@
               },
               {
                 "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "Update": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_v",
+            "type": {
+              "type": "literal",
+              "value": "v1"
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "minLength",
+                  "minLength": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "held",
+            "type": {
+              "type": "array",
+              "element": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "plugin",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "why",
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "restarts",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "switched",
+            "type": {
+              "type": "array",
+              "element": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "error": {
+        "type": "union",
+        "members": [
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ConnectionNotFound"
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "UpdateFailed"
+                }
+              },
+              {
+                "name": "why",
                 "type": {
                   "type": "string"
                 }

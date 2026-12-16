@@ -91,6 +91,13 @@ const ReportedV11 = Schema.Struct({
   takesLinks: Schema.optionalKey(Schema.Boolean),
 });
 
+const ReportedV13 = Schema.Struct({
+  ...ReportedV11.fields,
+  actions: Schema.optionalKey(Schema.Int),
+});
+
+const Generations = Schema.Record(Schema.String, Schema.Int);
+
 const reportedOf = (
   statuses: Statuses,
   versions: Readonly<Record<string, string>>,
@@ -218,6 +225,14 @@ export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
     ...v11,
     rank: null,
   }))
+  .evolve(
+    'v13',
+    {
+      reported: Schema.Record(Schema.String, ReportedV13),
+      contracts: Schema.NullOr(Generations),
+    },
+    (v12) => ({ ...v12, contracts: null }),
+  )
   .build();
 
 export type ConnectionRecord = typeof ConnectionRecord.Type;

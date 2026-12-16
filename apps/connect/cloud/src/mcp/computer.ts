@@ -22,6 +22,7 @@ export interface McpComputer {
   readonly reported: Readonly<Record<string, ReportedPlugin>>;
   readonly statuses: Statuses;
   readonly versions: Readonly<Record<string, string>>;
+  readonly contracts: Readonly<Record<string, number>> | null;
 }
 
 export interface Sent {

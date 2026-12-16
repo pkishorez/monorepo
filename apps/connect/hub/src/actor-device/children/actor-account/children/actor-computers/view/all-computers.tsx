@@ -18,6 +18,7 @@ import {
 import { AppRow } from './app-row.tsx';
 import { ComputerMenu } from './computer-menu.tsx';
 import { Outdated } from './outdated.tsx';
+import { Update } from './update.tsx';
 import { StandingLine } from './standing.tsx';
 
 interface Acting {
@@ -64,6 +65,7 @@ function ComputerSection({
         />
       )}
       {computer.outdated && <Outdated />}
+      <Update computer={computer} onChange={onChange} />
       {apps.length === 0 ? (
         <div className="flex min-h-11 items-center justify-between gap-3">
           <p className="text-body text-muted-foreground">No apps yet</p>

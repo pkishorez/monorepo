@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { Layer } from 'effect';
+import { CLI_CONTRACTS } from '@kestack/connect-cloud-contract/update';
 import { run, type Wiring } from './commands/index.js';
 import { type ComputerFolders, hostName } from './folders/index.js';
 import { layer as agentsLayer } from './services/agents/real/index.js';
@@ -42,7 +43,7 @@ const accountLayer = (own: ComputerFolders, cloud: string) => {
     Layer.provideMerge(ownStore(own)),
   );
   return Layer.mergeAll(
-    heartbeatLayer({ cloud, version }),
+    heartbeatLayer({ cloud, version, contracts: CLI_CONTRACTS }),
     hubLayer({ cloud, version }),
   ).pipe(Layer.provideMerge(signIn));
 };

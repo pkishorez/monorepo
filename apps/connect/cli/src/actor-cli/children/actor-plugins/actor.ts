@@ -3,6 +3,7 @@ import { Plugin } from './children/actor-plugin/index.js';
 import {
   credentialOf,
   init,
+  operations,
   pluginInputOf,
   pluginKeys,
   PluginsShape,
@@ -18,6 +19,7 @@ import {
 export const Plugins = PluginsShape.build({
   init,
   on: updates,
+  operations,
   workers,
   states: {
     Recovering: { on: recoveringUpdates, workers: recoveringWorkers },

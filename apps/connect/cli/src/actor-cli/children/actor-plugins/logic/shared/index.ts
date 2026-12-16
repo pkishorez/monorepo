@@ -14,7 +14,10 @@ export {
   reportedOf,
   routesOf,
   runnerFor,
+  runningPlugins,
   saidOf,
   statusesOf,
+  switchedOf,
+  takesNewest,
 } from './selectors.js';
-export { PluginsShape, Release } from './shape.js';
+export { PluginsShape, Release, Switched } from './shape.js';

@@ -8,6 +8,7 @@ export {
   titled,
   tooOldToReload,
 } from './forwarder.js';
+export { behindOf } from './standing.js';
 export { signerOver } from './signer.js';
 export type {
   Forwarder,
@@ -16,4 +17,5 @@ export type {
   Tunnelled,
 } from './forwarder.js';
 export type { ChatAbout, Signer } from './signer.js';
+export type { Newest } from './standing.js';
 export type { Computer, Run, Store } from './store.js';

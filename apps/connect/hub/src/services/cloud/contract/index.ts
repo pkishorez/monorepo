@@ -75,6 +75,13 @@ export interface ComputerPlugin {
   readonly version: string | null;
 }
 
+export interface Behind {
+  readonly cli: string | null;
+  readonly plugins: ReadonlyArray<string>;
+  readonly required: boolean;
+  readonly requiredPlugins: ReadonlyArray<string>;
+}
+
 export interface Computer {
   readonly id: string;
   readonly name: string;
@@ -83,6 +90,7 @@ export interface Computer {
   readonly online: boolean;
   readonly lastSeen: number;
   readonly outdated: boolean;
+  readonly behind?: Behind;
   readonly plugins: ReadonlyArray<ComputerPlugin>;
 }
 
@@ -145,6 +153,7 @@ export type Change =
       readonly displayName: string | null;
     }
   | { readonly _tag: 'RemoveComputer'; readonly computer: string }
+  | { readonly _tag: 'Update'; readonly computer: string }
   | { readonly _tag: 'RemovePlugin'; readonly plugin: string }
   | {
       readonly _tag: 'Reorder';

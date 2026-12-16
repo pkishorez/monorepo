@@ -10,6 +10,8 @@ import { chats } from '../../services/chats/fake/index.js';
 import { Live } from '../../services/live/contract/index.js';
 import { make as makeLive } from '../../services/live/real/index.js';
 import { chatsHandlers } from '../rpc/chats/real/index.js';
+import { UpdateApi } from '../rpc/update/contract/index.js';
+import { updateHandlers } from '../rpc/update/real/index.js';
 
 const RPC = join(dirname(fileURLToPath(import.meta.url)), '..', 'rpc');
 
@@ -38,6 +40,7 @@ const recording = () => {
     Live,
     Effect.tap(makeLive, (made) =>
       made.reach({
+        cli: () => undefined,
         chats: () => ({
           model: { attention: {} },
           operations: {
@@ -101,11 +104,51 @@ describe('the server rpc handlers', () => {
     ]);
   });
 
+  it('update the apps through their Operation, and ask Connect to restart only when Cloud says so', async () => {
+    const called: Array<string> = [];
+    const live = Layer.effect(
+      Live,
+      Effect.tap(makeLive, (made) =>
+        made.reach({
+          cli: () => ({
+            plugins: {
+              operations: {
+                update: () =>
+                  Effect.sync(() => {
+                    called.push('plugins.update');
+                    return { switched: ['echo'], held: [] };
+                  }),
+              },
+            },
+            send: (message) => void called.push(message._tag),
+          }),
+          chats: () => undefined,
+          changes: Stream.empty,
+        }),
+      ),
+    );
+    const answers = await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const client = yield* RpcTest.makeClient(UpdateApi);
+          const quiet = yield* client.Update({ restart: false });
+          const restarting = yield* client.Update({ restart: true });
+          return [quiet, restarting];
+        }).pipe(Effect.provide(updateHandlers.pipe(Layer.provide(live)))),
+      ),
+    );
+    expect(answers).toEqual([
+      { switched: ['echo'], held: [], restarts: false },
+      { switched: ['echo'], held: [], restarts: true },
+    ]);
+    expect(called).toEqual(['plugins.update', 'plugins.update', 'UpdateAsked']);
+  });
+
   it('reach the app only through service contracts', () => {
     const files = readdirSync(RPC, { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('/real/index.ts'))
       .map((file) => join(RPC, file));
-    expect(files).toHaveLength(2);
+    expect(files).toHaveLength(3);
     const reached = files.flatMap((file) =>
       [...readFileSync(file, 'utf8').matchAll(/from '(\.[^']+)'/g)]
         .map((match) => match[1]!)

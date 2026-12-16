@@ -122,6 +122,18 @@
                 "type": "struct",
                 "fields": [
                   {
+                    "name": "actions",
+                    "optional": true,
+                    "type": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "int"
+                        }
+                      ]
+                    }
+                  },
+                  {
                     "name": "reach",
                     "optional": true,
                     "type": {

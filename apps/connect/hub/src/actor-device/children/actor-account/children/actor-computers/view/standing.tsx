@@ -14,7 +14,8 @@ export function Standing({
 }) {
   if (computer.removing) return <>Removing…</>;
   const kind = computer.kind === null ? '' : ` · ${computer.kind}`;
-  if (computer.outdated) return <>Needs an update{kind}</>;
+  if (computer.outdated || computer.update?.required === true)
+    return <>Needs an update{kind}</>;
   if (computer.online)
     return (
       <>

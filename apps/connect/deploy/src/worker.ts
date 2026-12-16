@@ -8,6 +8,7 @@ interface Env {
   readonly AUTH_URL: string;
   readonly AUTH?: Fetcher;
   readonly MIN_CLI?: string;
+  readonly NEWEST_CLI?: string;
   readonly DB: D1Database;
   readonly LINK_KEY: string;
   readonly COMMIT?: string;
@@ -27,6 +28,7 @@ const make = (env: Env) => {
     database: env.DB,
     linkKey: env.LINK_KEY,
     ...(env.MIN_CLI ? { minCli: env.MIN_CLI } : {}),
+    ...(env.NEWEST_CLI ? { newestCli: env.NEWEST_CLI } : {}),
     releases,
     hub: {
       files: hubFiles,
