@@ -1,5 +1,6 @@
 import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
+import { HOST_API_GENERATION } from '@kestack/connect-plugin-contract/server';
 import {
   type Release,
   Releases,
@@ -9,7 +10,7 @@ import {
 const Published = Schema.Struct({
   plugin: Schema.String,
   version: Schema.String,
-  minCli: Schema.String,
+  hostApi: Schema.Finite,
   tables: Schema.String,
 });
 type Published = typeof Published.Type;
@@ -26,7 +27,7 @@ const releaseOf = (published: Published): Release => ({
   title: `${published.plugin[0]?.toUpperCase() ?? ''}${published.plugin.slice(1)}`,
   reach: null,
   checks: true,
-  minCli: published.minCli,
+  hostApi: published.hostApi,
   tables: published.tables,
 });
 
@@ -65,13 +66,13 @@ export const releases = Fake.make({
       {
         plugin: 'echo',
         version: '0.0.1',
-        minCli: '0.0.0',
+        hostApi: HOST_API_GENERATION,
         tables: 'echo-tables-1',
       },
       {
         plugin: 'notes',
         version: '0.0.1',
-        minCli: '0.0.0',
+        hostApi: HOST_API_GENERATION,
         tables: 'notes-tables-1',
       },
     ],
@@ -92,7 +93,7 @@ export const releases = Fake.make({
     PublishForNewerCli: Fake.control(
       ReleasesState,
       OF_PLUGIN,
-      publish(() => ({ minCli: '99.0.0' })),
+      publish(() => ({ hostApi: HOST_API_GENERATION + 1 })),
     ),
   },
   layer: (state) =>

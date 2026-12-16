@@ -33,7 +33,7 @@ const builtPackage = () => {
     title: 'Notes',
     about: 'Keeps notes',
     mcp: false,
-    minCli: '0.0.1',
+    contracts: { hostApi: 1 },
     files: Object.fromEntries(
       Object.entries(files).map(([file, text]) => [file, sha256(text)]),
     ),

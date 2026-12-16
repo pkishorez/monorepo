@@ -31,7 +31,7 @@ export interface Release {
   readonly takesLinks?: boolean;
   readonly checks?: boolean;
   readonly runs?: ReadonlyArray<Runner>;
-  readonly minCli: string;
+  readonly hostApi: number | null;
   readonly tables: string | null;
   readonly keys?: ReadonlyArray<string>;
   readonly actions?: number;

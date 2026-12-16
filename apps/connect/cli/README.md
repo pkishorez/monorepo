@@ -14,7 +14,7 @@ The local server behind the tunnel answers only calls the Worker signed with the
 
 It speaks to the rest of Connect only through the Cloud and Plugin contracts, [`@kestack/connect-cloud-contract`](../contracts/cloud/README.md) and [`@kestack/connect-plugin-contract`](../contracts/plugin/README.md).
 
-What npm installs is only the **Launcher**, `bin/ke-connect.mjs` and `src/launcher/`: plain Node, with no dependencies. The CLI's code ships as a **Runtime** with Cloud's deploy, beside the Official Plugins ([ADR 0069](../docs/adr/0069-contracts-are-snapshots-and-updates-are-asked-for.md)). At each start the Launcher:
+What npm installs is only the **Launcher**, `bin/ke-connect.mjs` and `src/launcher/`: plain Node, with no dependencies. The CLI's code ships as a **Runtime** with Cloud's deploy, beside the Official Plugins ([ADR 0069](../docs/adr/0069-contracts-are-snapshots-and-updates-are-asked-for.md)). The Runtime is one bundled file with every dependency it can hold, about 750 kB archived. It leaves to `npm ci` only what cannot be bundled: `vite`, `@vitejs/plugin-react`, `@tailwindcss/vite` and `tailwindcss`, which ship native code and which `build` resolves at run time; `@opencode/sdk`, whose server loads its own workers, WebAssembly and native modules from beside its files; and `cloudflared`, which reads its own folder when it loads. That is about 480 MB, 400 MB of it `@opencode/sdk`. The Claude Agent SDK is bundled, so the Claude Code binary its platform package carries is never installed. At each start the Launcher:
 
 1. Asks Cloud, `--cloud` or `KE_CONNECT_CLOUD` or the package's default, for the newest Runtime at `GET /rpc/cli/latest`, waiting at most 3 seconds. The answer, `{ version, generations, url, sha256 }`, never changes.
 2. Downloads one it has not kept, refuses it unless its bytes have that sha256, unpacks it with the system's `tar` and has `npm ci` install what it names beside it, exactly as the lockfile in its archive pins it, into `~/.cache/kestack/connect/runtimes/<first 12 of the sha256>/`. Offline, it takes the one it ran last.
@@ -87,7 +87,7 @@ node apps/connect/cli/bin/ke-connect.mjs plugins
 
 - Every command that talks to Cloud reuses the Computer's saved Sign-in, `--name` picking it, or signs in with a device code. `--yes` skips each question.
 - `remove --delete-data` is the only command that deletes Plugin data. While the Computer runs it keeps the data and says to stop it first.
-- `ke-connect` exits 75 when Cloud finds it older than its Minimum CLI. A Release whose Minimum CLI is newer than this CLI is not run: its Plugin is Failed, naming the CLI it needs.
+- `ke-connect` exits 75 when Cloud refuses its Heartbeat Generation. A Release built against another Host API Generation is not run: its Plugin is Failed, saying to update the CLI or rebuild the Plugin with the current kit. A `plugin.json` that names no `contracts` is refused the same way.
 - From this repository, `bin/ke-connect.mjs` runs the source with `tsx`, never the Launcher, so `node apps/connect/cli/bin/ke-connect.mjs check apps/connect/plugins/todos` needs no build.
 
 ### Test it
