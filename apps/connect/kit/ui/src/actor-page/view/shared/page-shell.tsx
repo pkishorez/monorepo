@@ -13,6 +13,7 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import { SCREEN_EDGES, useImmersive } from '../../../shared/index.js';
 import type { Line } from '../../logic/shared/index.js';
 import { Bar } from './bar.js';
+import { ChatButton } from './chat-button.js';
 import { GUTTER, HAIRLINE, WIDE } from './classes.js';
 import { PageContext } from './page-context.js';
 import { PageLayerContext } from './page-layer.js';
@@ -27,6 +28,7 @@ export interface PageShellProps {
     readonly onBack: () => void;
   };
   readonly dock?: ReactNode;
+  readonly chat?: boolean;
   readonly fill?: boolean;
   readonly immersive?: boolean;
   readonly children?: ReactNode;
@@ -103,6 +105,7 @@ export function PageShell({
   end,
   inner,
   dock,
+  chat = true,
   fill = false,
   immersive = false,
   children,
@@ -121,6 +124,12 @@ export function PageShell({
   });
   const alone = inner !== undefined && layer === null;
   const { covered } = page;
+  const ends = (
+    <>
+      {end}
+      {chat && <ChatButton />}
+    </>
+  );
   useLayoutEffect(() => {
     if (!alone) return;
     covered(true);
@@ -133,7 +142,7 @@ export function PageShell({
       {inner !== undefined && (
         <Bar
           title={<InnerTitle {...inner} />}
-          end={end}
+          end={ends}
           under={under}
           wide={fill}
         />
@@ -141,7 +150,7 @@ export function PageShell({
       {inner === undefined &&
         page.end !== null &&
         !layer?.covered &&
-        createPortal(end, page.end)}
+        createPortal(ends, page.end)}
       <div
         ref={scroller}
         onScroll={measure}

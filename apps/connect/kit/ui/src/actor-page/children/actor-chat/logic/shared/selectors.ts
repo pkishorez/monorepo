@@ -58,6 +58,30 @@ const logOf = ({ model, data }: Seen) =>
 
 const NONE: ReadonlyArray<ChatEvent> = [];
 
+const NO_CHATS: ReadonlyArray<ChatInfo> = [];
+
+export const chatsOf = ({ data }: Seen): ReadonlyArray<ChatInfo> => {
+  const list = data.chats.value;
+  return list === null || list._tag === 'Pending'
+    ? NO_CHATS
+    : (list.value?.chats ?? NO_CHATS);
+};
+
+export const choicesOf = ({
+  data,
+}: Seen): ReadonlyArray<ChoicesComputer> | null => {
+  const choices = data.choices.value;
+  if (choices === null || choices._tag === 'Pending') return null;
+  return choices.value?.computers ?? [];
+};
+
+export const agentsAwayOf = ({ data }: Seen): string | null => {
+  const choices = data.choices.value;
+  return choices?._tag === 'Failure' && choices.value === null
+    ? choices.error.message
+    : null;
+};
+
 export const eventsOf = (data: Seen): ReadonlyArray<ChatEvent> => {
   const log = logOf(data);
   return log === null || log._tag === 'Pending'
@@ -309,12 +333,11 @@ export const choiceOf = (data: Seen): Pick | null => {
     return started === null ? null : { computer, model: started.model };
   }
   const picked = model.picked;
-  const usable = model.choices?.find(
+  const choices = choicesOf(data);
+  const usable = choices?.find(
     (each) => each.id === picked?.computer && ready(each),
   );
-  return picked !== null && usable !== undefined
-    ? picked
-    : defaultOf(model.choices);
+  return picked !== null && usable !== undefined ? picked : defaultOf(choices);
 };
 
 export const changedModelOf = (data: Seen): ModelChoice | undefined => {
@@ -337,8 +360,8 @@ const PROVIDERS: Readonly<Record<ModelChoice['provider'], string>> = {
 export const providerText = (provider: ModelChoice['provider']) =>
   PROVIDERS[provider];
 
-const nameOf = ({ model }: Seen, computer: string) =>
-  model.choices?.find(({ id }) => id === computer)?.name ?? computer;
+const nameOf = (data: Seen, computer: string) =>
+  choicesOf(data)?.find(({ id }) => id === computer)?.name ?? computer;
 
 export interface Chip {
   readonly computer: string;
@@ -380,7 +403,7 @@ export const modelGroupsOf = (data: Seen): ReadonlyArray<ModelGroup> => {
   const { model } = data;
   const started = startedOf(data);
   const fixed = model.current === null ? null : model.current.computer;
-  return (model.choices ?? [])
+  return (choicesOf(data) ?? [])
     .filter((computer) => ready(computer))
     .filter(({ id }) => fixed === null || id === fixed)
     .map((computer) => ({
@@ -425,7 +448,7 @@ export interface Listed {
 }
 
 export const listedOf = (data: Seen): ReadonlyArray<Listed> =>
-  data.model.chats.map((info) => {
+  chatsOf(data).map((info) => {
     const link = { computer: info.computer, chat: info.id };
     return {
       key: linkKeyOf(link),
@@ -437,8 +460,18 @@ export const listedOf = (data: Seen): ReadonlyArray<Listed> =>
   });
 
 export const reasonOf = (data: Seen): string | null => {
-  if (data.model.choices === null) return null;
-  return choiceOf(data) === null
-    ? 'No agent ready. Turn one on in Settings.'
-    : null;
+  if (choicesOf(data) === null || choiceOf(data) !== null) return null;
+  return agentsAwayOf(data) ?? 'No agent ready. Turn one on in Settings.';
+};
+
+export const newestKeyOf = (data: Seen): string | null => {
+  const { model } = data;
+  if (model.touched || model.current !== null) return null;
+  const newest = newestOf(chatsOf(data));
+  return newest === null ? null : linkKeyOf(newest);
+};
+
+export const linkOfKey = (key: string): Link => {
+  const at = key.indexOf('\n');
+  return { computer: key.slice(0, at), chat: key.slice(at + 1) };
 };

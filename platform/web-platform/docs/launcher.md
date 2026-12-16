@@ -4,70 +4,63 @@ How the Launcher moves, and why. Every number it moves by is a named
 constant in [`components/launcher/motion.ts`](../src/ui/components/launcher/motion.ts),
 so tuning it is one file.
 
-## One surface
+## Opened by the page
 
-- The round button and the panel are one element. It is laid out as the
-  panel and drawn only inside a clip, an inset rectangle with round
-  corners, which one value, from 0, the button, to 1, the panel, carries
-  from the button's box to the panel's. Nothing is scaled to grow, so the
-  text inside is never stretched, and a click outside the clip reaches the
-  page under it.
-- The button's color lies over the panel and is gone by a third of the
-  way. The "+" rides the clip's top right corner, 28px in, which is the
-  centre of the 56px button and of the header's close button alike, and
-  turns 45° into the ×. The real close button is under it.
-- Opening is a spring with no bounce, `visualDuration` 0.4. Closing from a
-  tap is quicker and quieter, 200ms on the Out curve. A close from a swipe
-  carries on from the finger's speed on `SPRING`, from where the finger
-  left the panel into the button.
-- The header, the body and the dock fade in, rising 6px, 40ms apart,
-  starting once the clip is 70% of the way; on a close they go at once.
-- Whatever moves, the origin of a press or a drag's shrink is the centre
-  of what is shown, so a press sinks the button into itself and a pulled
-  panel shrinks around its middle.
-- Opened again while it closes, it turns back from where it is, at the
-  speed it had.
-- Under reduced motion the clip jumps and the whole surface crossfades in
-  200ms; a finger still moves it.
+- It draws no button of its own. The page opens it from a button in its
+  header, so nothing floats over the page's own controls, such as a
+  minimized video or a Dock. The caller keeps `open`, or leaves it to the
+  Launcher with `defaultOpen`.
+- It keeps whether it fills the page in `full`, which the caller may keep
+  too, so a saved screen comes back at the size it had.
 
-## Phone and desktop
+## Phone: a sheet
 
-- From 48rem the panel stands on the right, 12px from the window's edges,
-  resized by its left edge: a mouse drag, or the arrow keys on the handle,
-  from 360px to 960px, leaving 120px of the page. The width is kept on the
-  device. Its expand button grows it to the whole window, the clip carried
+- Below 48rem it is a sheet from the bottom, half the page high, under
+  the page's top safe area, over a dimmed page. It rises in 250ms on the
+  sheet curve, and leaves in 200ms.
+- Pulled up by its header it fills the page. Pulled down it goes back to
+  half, and from half it goes away. Down works from the header and from
+  the body, once what scrolls there is at its top; up only from the
+  header, so the body still scrolls.
+- Between half and the whole page only the top edge moves, with the
+  header on it: the body and the dock stay where they are, and take the
+  new room once it settles, so nothing jumps. Below half the whole sheet
+  moves.
+- Let go, it settles where its momentum would carry it: a flick of
+  500px/s goes on to the next size, or away; otherwise it goes away past
+  35% of the room below half, and fills the page above a quarter.
+  Pulled above the page's top it gives with capped tension, 24px at most.
+  A release that moved it swallows the click.
+- A press on the dock fills the page at once, before the field takes
+  focus, so the keyboard never squeezes a half sheet: the field sits at
+  the page's foot over `--safe-bottom`, as on a whole page. The software
+  keyboard coming up fills it too.
+- A tap on the dimmed page closes it.
+
+## Desktop: a panel
+
+- From 48rem it is a panel on the right, 12px from the window's edges,
+  sliding in from past the right edge on the same curve. It is resized by
+  its left edge: a mouse drag, or the arrow keys on the handle, from 360px
+  to 960px, leaving 120px of the page. The width is kept on the device.
+- Its expand button grows it to the whole window, its clip carried
   between the two on the In-out curve in 250ms; from the keyboard it
-  jumps.
-- Below 48rem it fills the page it is on and nothing more: it never asks
-  for the screen, so a tab bar around or over the page stays in sight.
-  Its header and dock keep to the room the host gives (`--safe-top`,
-  `--safe-bottom`), the device's safe areas when there is no host, so the
-  dock sits just above a tab bar, or at the screen's foot without one.
-
-## Closing by a swipe
-
-- A swipe right from the left 20px of the body, or pulling the header
-  down, moves the whole panel 1:1, shrinking it by up to 8% as it goes.
-  Back past where it started it gives with capped tension, 24px at most.
-- Let go, it closes past 35% of the screen with its momentum, or on a
-  500px/s flick, unless it was moving back faster than 100px/s or the
-  finger came back more than 10px from the furthest point it reached;
-  otherwise it springs back. A release that moved it swallows the click.
-- A mouse never swipes it; the ×, Escape and the expand button are the
-  way there.
+  jumps. A mouse never swipes it; the ×, Escape and the expand button are
+  the way there.
 
 ## Focus and the keyboard
 
 - Open, Tab and Shift+Tab stay inside it, and it is a modal dialog to a
-  screen reader. Closed, focus goes back to what had it before, or the
-  button.
+  screen reader. Closed, focus goes back to what had it before, such as
+  the button that opened it.
 - `focusOnOpen` is focused at once with a mouse or keys. On a touch screen
   the dialog itself has focus, so the keyboard rises only when the field is
   tapped.
 - Escape closes it, unless a menu or a list is open over it.
-- On a phone the panel keeps to the visual viewport while the software
-  keyboard is up, so the dock stays over the keyboard, and the bottom safe
-  area counts as nothing then. In a frame on iOS the page never sees the
-  keyboard; whoever frames it must count the keyboard in `--safe-bottom`,
-  as Connect's Hub does, and the dock keeps above that.
-- The × keeps by the header wherever the panel's top padding puts it.
+- On a phone it keeps to the visual viewport while the software keyboard
+  is up, and the bottom safe area counts as nothing then. In a frame on
+  iOS the page never sees the keyboard; whoever frames it must count the
+  keyboard in `--safe-bottom`, as Connect's Hub does, and the dock keeps
+  above that.
+- Under reduced motion nothing travels: it crossfades in 200ms, and a
+  release jumps to where it settles.

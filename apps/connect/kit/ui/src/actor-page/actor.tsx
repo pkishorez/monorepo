@@ -80,6 +80,7 @@ export const makePage = (options: PageOptions) => {
         props: (data) => ({
           title: data.model.title,
           target: chatTargetOf(data),
+          asked: data.model.chatAsked,
         }),
       }),
       about: Actor.child(About, {

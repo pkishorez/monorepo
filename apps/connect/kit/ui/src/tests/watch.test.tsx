@@ -41,6 +41,7 @@ it('has the whole screen while it is a page, and gives it back minimized', () =>
               slid: motionValue('0%'),
               scrolled: () => {},
               covered: () => {},
+              chat: null,
             }}
           >
             <Watch

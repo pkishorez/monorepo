@@ -34,7 +34,7 @@ The user says these words and means exactly these things. Use them back.
 | **Watch**        | A video, with more about it, that keeps playing while you browse | Pinned at the top, details under it; swipe down for a mini player | A large page; minimized, a card at the bottom right |
 | **Toast**        | Something happened; perhaps Undo, or one next step               | Above the bottom edge                                             | Bottom right                                        |
 | **Dock**         | The main action of a page, held in sight                         | At the thumb                                                      | At the foot of the page                             |
-| **Launcher**     | A companion to the whole page, such as a chat with its agent     | A round button at the bottom right that grows into the page       | The same button, growing into a panel on the right  |
+| **Launcher**     | A companion to the whole page, such as a chat with its agent     | A sheet, half high, from a button in the header; pull up to fill  | A panel on the right, from the same header button   |
 
 In code: `Tabs`, `Drawer`, `Dialog`, `Menu`, `ContextMenu`, `Popover`,
 `Launcher` and `Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar`,
@@ -58,8 +58,8 @@ Ask in this order and stop at the first yes.
 
 A **Launcher** is not on this list: it is not a step in a task but one
 companion for the whole page, a chat with the page's agent. A page has at
-most one, it is the only round button at the bottom right, and a Connect
-App gets it from the kit, never draws its own.
+most one, opened by a button in its header, never one floating over the
+page; a Connect App gets both from the kit, never draws its own.
 
 Never: a field in a Drawer. A Dialog that opens because something finished.
 A Drawer over a Drawer. A Dialog where a Toast would do.
@@ -71,15 +71,16 @@ first, and agree on the sketch before any code.
 
 **A list.** Rows open a Stack. The most common action on a row is a button in
 sight and a swipe to the right; the rest are its Context menu. In a Connect
-App, adding happens through the Launcher's chat: its "+" opens the agent,
-which proposes the new thing as a Card the User approves, so the header and
-the Dock hold no "+" of their own. Elsewhere, adding is a "+" in the header
-or the Dock, never a round button at the bottom right.
+App, adding happens through the Launcher's chat: the chat button in the
+header opens the agent, which proposes the new thing as a Card the User
+approves, so the header and the Dock hold no "+" of their own. Elsewhere,
+adding is a "+" in the header or the Dock, never a round button at the
+bottom right.
 
 ```
 Library   tabs: Up next | Vault
   row     tap → stack Item · Done button, swipe right = Done · hold = actions
-  +       → Launcher chat "Save this link" → Card · Approve
+  chat    → Launcher chat "Save this link" → Card · Approve
   Delete  → drawer "Delete this for good?"
   Done    → toast "Done, in the Vault" · Move to folder · Undo
 ```

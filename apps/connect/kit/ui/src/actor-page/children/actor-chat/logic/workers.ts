@@ -1,13 +1,19 @@
 import { Cause, Effect } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Here } from '../../../../services/here/contract/index.js';
-import { Host } from '../../../../services/host/contract/index.js';
-import { ChatLog, type Transport } from '../../../../shared/index.js';
+import {
+  AgentChoices,
+  ChatList,
+  ChatLog,
+  type Transport,
+} from '../../../../shared/index.js';
 import {
   cardKeysOf,
   cardWantedOf,
   type ChatShape,
   endsOf,
+  linkOfKey,
+  newestKeyOf,
   saidOf,
 } from './shared/index.js';
 
@@ -40,35 +46,26 @@ export const workersOf = (loaders: Loaders): WorkersOf<typeof ChatShape> => ({
         if (asked !== null) yield* self.send({ _tag: 'LinkAsked', ...asked });
       }),
   },
+  asked: {
+    each: (self) =>
+      self.props.asked > self.model.heard ? [`${self.props.asked}`] : [],
+    run: (self) => self.send({ _tag: 'Opened' }),
+  },
+  newest: {
+    each: (self) => {
+      const key = newestKeyOf(self);
+      return key === null ? [] : [key];
+    },
+    run: (self, key) => self.send({ _tag: 'NewestKnown', ...linkOfKey(key) }),
+  },
   lists: {
     each: (self) =>
       self.model.open ? [`${self.model.asked}/${endsOf(self)}`] : [],
-    run: (self) =>
-      Effect.gen(function* () {
-        const { agent } = yield* Host;
-        yield* Effect.all(
-          [
-            agent.choices.pipe(
-              Effect.flatMap((choices) =>
-                self.send({ _tag: 'ChoicesKnown', choices }),
-              ),
-              Effect.catch(({ why }) =>
-                Effect.andThen(
-                  self.send({ _tag: 'ChoicesKnown', choices: [] }),
-                  self.send({ _tag: 'Refused', why }),
-                ),
-              ),
-            ),
-            agent.chats.pipe(
-              Effect.flatMap((chats) =>
-                self.send({ _tag: 'ChatsKnown', chats }),
-              ),
-              Effect.ignore,
-            ),
-          ],
-          { concurrency: 'unbounded', discard: true },
-        );
-      }),
+    run: () =>
+      Effect.all(
+        [AgentChoices.effect.refresh({}), ChatList.effect.refresh({})],
+        { concurrency: 'unbounded', discard: true },
+      ).pipe(Effect.ignore),
   },
   cards: {
     each: (self) => cardKeysOf(self, (action) => loaders.has(action)),

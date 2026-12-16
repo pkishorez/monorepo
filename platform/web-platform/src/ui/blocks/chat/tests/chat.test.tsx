@@ -111,6 +111,17 @@ describe('Composer', () => {
     expect(onSend).toHaveBeenCalledTimes(1);
   });
 
+  it('sends in a frame sandboxed without allow-forms', () => {
+    const blocked = vi
+      .spyOn(HTMLFormElement.prototype, 'requestSubmit')
+      .mockImplementation(() => {});
+    const { onSend } = composer();
+    act(() => button('Send message')!.click());
+    press('Enter');
+    expect(onSend).toHaveBeenCalledTimes(2);
+    blocked.mockRestore();
+  });
+
   it('starts a line on Enter by touch, and sends on Cmd+Enter', () => {
     coarse = true;
     const { onSend } = composer();

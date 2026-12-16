@@ -1,10 +1,9 @@
-import { GestureProvider, GestureZone } from '@kestack/use-gesture';
-import { Maximize2Icon, Minimize2Icon, PlusIcon } from 'lucide-react';
+import { GestureProvider, GestureZone, tension } from '@kestack/use-gesture';
+import { Maximize2Icon, Minimize2Icon, XIcon } from 'lucide-react';
 import {
   type AnimationPlaybackControls,
   animate,
   motion,
-  type MotionValue,
   useMotionValue,
   useTransform,
 } from 'motion/react';
@@ -19,66 +18,62 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
-import type { SwipeRelease } from '@kestack/use-gesture/types';
 import { Button } from '../button/index.ts';
-import { cn } from '../../foundations/index.ts';
 import { Pull } from './drag.tsx';
 import { trapTab, useKeyboard } from './keyboard.ts';
 import {
-  clamp,
+  awayOf,
   clipOf,
   CLOSES,
-  CONTENT_COMES,
-  CONTENT_FROM,
-  CONTENT_LEAVES,
-  CONTENT_RISE,
-  CONTENT_STAGGER,
-  crossOf,
+  type Detent,
   FADES,
-  fillOf,
   type Geometry,
   GROWS,
   LETS_GO,
   nearly,
   NO_GEOMETRY,
   OPENS,
-  passes,
-  PRESSED_SCALE,
-  PRESSES,
-  rectOf,
-  shrunkOf,
-  TURNS,
+  PULL,
+  settleOf,
+  SHEET_RADIUS,
+  sheetOf,
+  topOf,
   WIDTH,
   widthIn,
 } from './motion.ts';
 import {
   BODY_CLASS,
   BOX_CLASS,
-  BUTTON_CLASS,
-  CLOSE_CLASS,
-  CONTENT_CLASS,
-  CROSS_CLASS,
-  CROSS_ICON_CLASS,
+  DIM_CLASS,
   DOCK_CLASS,
-  EDGE_CLASS,
-  FILL_CLASS,
   FRAME_CLASS,
+  GRIP_CLASS,
   HANDLE_CLASS,
   HEAD_CLASS,
   HEAD_SLOT_CLASS,
+  HEAD_ZONE_CLASS,
   LARGE,
+  ROOM_CLASS,
+  ROW_CLASS,
+  SHEET_CONTENT_CLASS,
+  SIDE_CONTENT_CLASS,
+  SIDE_FRAME_CLASS,
   SURFACE_CLASS,
 } from './styles.ts';
 
 export type LauncherProps = {
-  /** What the round button and the open panel are called, for screen readers. */
+  /** What the open panel is called, for screen readers. */
   readonly label: string;
   /** Whether it is open: the caller keeps it, or leave it out for the Launcher to. */
   readonly open?: boolean | undefined;
   /** Whether it starts open when the caller does not keep `open`. */
   readonly defaultOpen?: boolean | undefined;
-  /** The button, Escape, the close button or a swipe opened or closed it. */
+  /** Escape, the close button, a tap on the dimmed page or a swipe closed it. */
   readonly onOpenChange?: ((open: boolean) => void) | undefined;
+  /** Whether it fills the page (a phone) or the window (a desktop): the caller keeps it, or leave it out for the Launcher to. */
+  readonly full?: boolean | undefined;
+  /** A drag, a press on the dock or the expand button made it fill, or not. */
+  readonly onFullChange?: ((full: boolean) => void) | undefined;
   /** What sits in the header, left of the close button, such as a title or a picker. */
   readonly header?: ReactNode;
   /** What is held at the foot, above the software keyboard, such as a Composer. */
@@ -87,46 +82,57 @@ export type LauncherProps = {
   readonly focusOnOpen?: RefObject<HTMLElement | null> | undefined;
   /** Where it is put: the end of `<body>` by default. */
   readonly container?: HTMLElement | null | undefined;
-  /** For the frame around the app, to give the panel other edges to keep to. */
+  /** For the frame around it, to give the panel other edges to keep to. */
   readonly className?: string | undefined;
   /** The panel's body, between the header and the dock. */
   readonly children?: ReactNode;
 };
 
 /**
- * A round button at the bottom right that grows into a panel and shrinks
- * back into itself, as one surface.
+ * A companion to the whole page, such as a chat with its agent, opened by
+ * a button the page places.
  *
- * On a desktop the panel stands on the right, resized from its left edge
- * and grown to the whole window with its expand button. On a phone it fills
- * the page it is on, and never what is around it, such as a tab bar; it is
- * closed by its ×, Escape, a swipe right from the left edge or pulling the
- * header down.
+ * On a phone it is a sheet from the bottom, half the page high: pulled up
+ * it fills the page, pulled down it goes back to half and then away. A
+ * press on its dock fills the page first, so the software keyboard never
+ * squeezes it. On a desktop it is a panel on the right, resized from its
+ * left edge and grown to the whole window with its expand button.
  */
 export function Launcher({
   open: kept,
   defaultOpen = false,
   onOpenChange,
+  full: keptFull,
+  onFullChange,
   container,
   ...props
 }: LauncherProps) {
   const [own, setOwn] = useState(defaultOpen);
+  const [ownFull, setOwnFull] = useState(false);
   const open = kept ?? own;
+  const full = keptFull ?? ownFull;
   const [target, setTarget] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     setTarget(container ?? document.body);
   }, [container]);
   if (target === null) return null;
+  const shown = {
+    ...props,
+    open,
+    setOpen: (next: boolean) => {
+      if (kept === undefined) setOwn(next);
+      onOpenChange?.(next);
+    },
+    full,
+    setFull: (next: boolean) => {
+      if (next === full) return;
+      if (keptFull === undefined) setOwnFull(next);
+      onFullChange?.(next);
+    },
+  };
   return createPortal(
     <GestureProvider>
-      <Surface
-        {...props}
-        open={open}
-        setOpen={(next) => {
-          if (kept === undefined) setOwn(next);
-          onOpenChange?.(next);
-        }}
-      />
+      <Surface {...shown} />
     </GestureProvider>,
     target,
   );
@@ -134,10 +140,17 @@ export function Launcher({
 
 type SurfaceProps = Omit<
   LauncherProps,
-  'open' | 'defaultOpen' | 'onOpenChange' | 'container'
+  | 'open'
+  | 'defaultOpen'
+  | 'onOpenChange'
+  | 'full'
+  | 'onFullChange'
+  | 'container'
 > & {
   readonly open: boolean;
   readonly setOpen: (open: boolean) => void;
+  readonly full: boolean;
+  readonly setFull: (full: boolean) => void;
 };
 
 const OVER = '[role="alertdialog"], [role="menu"], [role="listbox"]';
@@ -159,6 +172,347 @@ const useLarge = () =>
     useCallback(() => matches(LARGE), []),
     () => false,
   );
+
+function Surface(props: SurfaceProps) {
+  return useLarge() ? <Side {...props} /> : <Sheet {...props} />;
+}
+
+type Moving = Array<AnimationPlaybackControls>;
+
+const useMoving = () => {
+  const moving = useRef<Moving>([]);
+  const waiting = useRef<Array<() => void>>([]);
+  const stop = () => {
+    for (const each of moving.current) each.stop();
+    for (const each of waiting.current) each();
+    moving.current = [];
+    waiting.current = [];
+  };
+  useEffect(() => stop, []);
+  return {
+    stop,
+    run: (controls: AnimationPlaybackControls) => moving.current.push(controls),
+    wait: (cancel: () => void) => waiting.current.push(cancel),
+  };
+};
+
+const useDialog = ({
+  open,
+  setOpen,
+  box,
+  focusOnOpen,
+}: {
+  readonly open: boolean;
+  readonly setOpen: (open: boolean) => void;
+  readonly box: RefObject<HTMLDivElement | null>;
+  readonly focusOnOpen: RefObject<HTMLElement | null> | undefined;
+}) => {
+  const restore = useRef<HTMLElement | null>(null);
+  const latest = useRef(setOpen);
+  latest.current = setOpen;
+
+  const focusIn = () => {
+    const wanted = focusOnOpen?.current ?? null;
+    if (wanted !== null && !matches('(pointer: coarse)'))
+      return wanted.focus({ preventScroll: true });
+    if (!box.current?.contains(document.activeElement))
+      box.current?.focus({ preventScroll: true });
+  };
+
+  const opening = () => {
+    const active = document.activeElement;
+    restore.current =
+      active instanceof HTMLElement && !box.current?.contains(active)
+        ? active
+        : null;
+    focusIn();
+  };
+
+  const closing = () => {
+    const back = restore.current;
+    restore.current = null;
+    if (box.current?.contains(document.activeElement))
+      back?.focus({ preventScroll: true });
+  };
+
+  useLayoutEffect(() => {
+    if (open) focusIn();
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const pressedKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      if (event.key === 'Tab' && box.current !== null)
+        return trapTab(event, box.current);
+      if (event.key !== 'Escape' || document.querySelector(OVER) !== null)
+        return;
+      event.preventDefault();
+      latest.current(false);
+    };
+    addEventListener('keydown', pressedKey);
+    return () => removeEventListener('keydown', pressedKey);
+  }, [open]);
+
+  return { opening, closing };
+};
+
+const useChanged = (
+  open: boolean,
+  opening: () => void,
+  closing: () => void,
+) => {
+  const was = useRef(open);
+  useLayoutEffect(() => {
+    if (was.current === open) return;
+    was.current = open;
+    if (open) opening();
+    else closing();
+  }, [open]);
+};
+
+function Close({ onClose }: { readonly onClose: () => void }) {
+  return (
+    <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose}>
+      <XIcon aria-hidden />
+    </Button>
+  );
+}
+
+function Sheet({
+  label,
+  header,
+  dock,
+  focusOnOpen,
+  className,
+  children,
+  open,
+  setOpen,
+  full,
+  setFull,
+}: SurfaceProps) {
+  const keyboard = useKeyboard(open);
+  const room = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const height = useMotionValue(0);
+  const top = useMotionValue(open ? 0 : Number.MAX_SAFE_INTEGER);
+  const layout = useMotionValue(0);
+  const shown = useMotionValue(1);
+  const wanted: Detent = full ? 'full' : 'half';
+  const detent = useRef<Detent>(wanted);
+  const base = useRef(0);
+  const thrown = useRef<number | null>(null);
+  const latest = useRef({ open, setOpen, setFull, wanted });
+  latest.current = { open, setOpen, setFull, wanted };
+  const { stop, run, wait } = useMoving();
+  const dialog = useDialog({ open, setOpen, box, focusOnOpen });
+
+  const restAt = (at: Detent) => topOf(at, height.get());
+
+  const rest = (at: Detent) => {
+    layout.set(restAt(at));
+    latest.current.setFull(at === 'full');
+  };
+
+  const jump = (at: Detent) => {
+    stop();
+    detent.current = at;
+    rest(at);
+    top.jump(restAt(at));
+  };
+
+  const measure = () => {
+    const at = room.current?.getBoundingClientRect().height ?? 0;
+    if (at === height.get()) return;
+    height.set(at);
+    if (!latest.current.open) return top.jump(at);
+    jump(detent.current);
+  };
+
+  const settle = (at: Detent, velocity: number) => {
+    stop();
+    detent.current = at;
+    const to = restAt(at);
+    if (still()) {
+      rest(at);
+      return top.jump(to);
+    }
+    run(animate(top, to, { ...LETS_GO, velocity }));
+    wait(nearly(top, to, () => rest(at)));
+  };
+
+  const opening = () => {
+    stop();
+    measure();
+    const at = latest.current.wanted;
+    detent.current = at;
+    rest(at);
+    dialog.opening();
+    if (still()) {
+      top.jump(restAt(at));
+      shown.jump(0);
+      return run(animate(shown, 1, FADES));
+    }
+    run(animate(top, restAt(at), OPENS));
+  };
+
+  const closing = () => {
+    stop();
+    dialog.closing();
+    const velocity = thrown.current;
+    thrown.current = null;
+    const away = height.get();
+    if (still()) {
+      run(animate(shown, 0, FADES));
+      return wait(
+        nearly(shown, 0, () => {
+          top.jump(away);
+          shown.jump(1);
+        }),
+      );
+    }
+    run(
+      animate(top, away, velocity === null ? CLOSES : { ...LETS_GO, velocity }),
+    );
+  };
+
+  useChanged(open, opening, closing);
+
+  useLayoutEffect(() => {
+    const at = room.current;
+    if (at === null) return;
+    measure();
+    const sizes =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => measure());
+    sizes?.observe(at);
+    addEventListener('resize', measure);
+    return () => {
+      sizes?.disconnect();
+      removeEventListener('resize', measure);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (keyboard !== null && detent.current === 'half') jump('full');
+  }, [keyboard]);
+
+  useLayoutEffect(() => {
+    if (open && detent.current !== wanted) settle(wanted, 0);
+  }, [wanted]);
+
+  const drag = {
+    start: () => {
+      stop();
+      base.current = top.get();
+    },
+    follow: (down: number) => {
+      const at = base.current + down;
+      top.set(at >= 0 ? at : tension(at, PULL));
+    },
+    release: (velocity: number, reversed: boolean) => {
+      const at = settleOf(
+        top.get(),
+        reversed ? 0 : velocity,
+        detent.current,
+        height.get(),
+      );
+      if (at !== 'closed') return settle(at, velocity);
+      thrown.current = velocity;
+      latest.current.setOpen(false);
+      requestAnimationFrame(() => {
+        if (!latest.current.open) return;
+        thrown.current = null;
+        settle(detent.current, velocity);
+      });
+    },
+  };
+
+  const parts = useTransform(() =>
+    sheetOf(top.get(), height.get(), layout.get()),
+  );
+  const drop = useTransform(() => parts.get().drop);
+  const lift = useTransform(() => parts.get().lift);
+  const dim = useTransform(() => parts.get().dim * shown.get());
+  const clip = useTransform(
+    () =>
+      `inset(${parts.get().edge}px 0 0 0 round ${SHEET_RADIUS}px ${SHEET_RADIUS}px 0 0)`,
+  );
+
+  return (
+    <div
+      data-slot="launcher"
+      data-open={open ? '' : undefined}
+      style={
+        keyboard === null
+          ? undefined
+          : {
+              top: keyboard.top,
+              height: keyboard.height,
+              bottom: 'auto',
+              ['--safe-bottom' as string]: '0px',
+            }
+      }
+      className={`${FRAME_CLASS} ${className ?? ''}`}
+    >
+      <motion.div
+        aria-hidden
+        data-open={open ? '' : undefined}
+        style={{ opacity: dim }}
+        onClick={() => latest.current.setOpen(false)}
+        className={DIM_CLASS}
+      />
+      <div ref={room} data-slot="launcher-room" className={ROOM_CLASS}>
+        <motion.div
+          ref={box}
+          role={open ? 'dialog' : undefined}
+          aria-modal={open ? true : undefined}
+          aria-label={open ? label : undefined}
+          aria-hidden={open ? undefined : true}
+          tabIndex={-1}
+          inert={!open}
+          data-slot="launcher-panel"
+          data-detent={wanted}
+          style={{
+            y: drop,
+            clipPath: clip,
+            WebkitClipPath: clip,
+            opacity: shown,
+          }}
+          className={BOX_CLASS}
+        >
+          <div className={SURFACE_CLASS} />
+          <motion.div style={{ top: layout }} className={SHEET_CONTENT_CLASS}>
+            <motion.div style={{ y: lift }} className={HEAD_CLASS}>
+              <GestureZone trapped className={HEAD_ZONE_CLASS}>
+                <Pull direction="down" enabled={open} drag={drag} />
+                <Pull direction="up" enabled={open} drag={drag} />
+                <div aria-hidden className={GRIP_CLASS} />
+                <div className={ROW_CLASS}>
+                  <div className={HEAD_SLOT_CLASS}>{header}</div>
+                  <Close onClose={() => latest.current.setOpen(false)} />
+                </div>
+              </GestureZone>
+            </motion.div>
+            <GestureZone className={BODY_CLASS}>
+              <Pull direction="down" enabled={open} drag={drag} />
+              {children}
+            </GestureZone>
+            <div
+              onPointerDownCapture={() => {
+                if (detent.current === 'half') jump('full');
+              }}
+              className={DOCK_CLASS}
+            >
+              {dock}
+            </div>
+          </motion.div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
 
 const WIDTH_KEY = 'kestack:launcher:width';
 
@@ -182,16 +536,7 @@ const storeWidth = (width: number) => {
 const radiusOf = (element: Element) =>
   Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
 
-const headOf = (element: Element) =>
-  Number.parseFloat(getComputedStyle(element).paddingTop) || 0;
-
-type Moving = Array<AnimationPlaybackControls>;
-
-type Axis = 'x' | 'y';
-
-const PARTS = 3;
-
-function Surface({
+function Side({
   label,
   header,
   dock,
@@ -200,212 +545,76 @@ function Surface({
   children,
   open,
   setOpen,
+  full,
+  setFull,
 }: SurfaceProps) {
-  const large = useLarge();
-  const keyboard = useKeyboard(open && !large);
-  const [full, setFull] = useState(false);
   const [width, setWidth] = useState(storedWidth);
   const [resizing, setResizing] = useState(false);
-
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const restore = useRef<HTMLElement | null>(null);
-
   const geometry = useMotionValue<Geometry>(NO_GEOMETRY);
-  const opened = useMotionValue(open ? 1 : 0);
   const grown = useMotionValue(0);
-  const dx = useMotionValue(0);
-  const dy = useMotionValue(0);
-  const pressed = useMotionValue(1);
+  const x = useMotionValue(open ? 0 : Number.MAX_SAFE_INTEGER);
   const shown = useMotionValue(1);
-  const parts = [
-    useMotionValue(open ? 1 : 0),
-    useMotionValue(open ? 1 : 0),
-    useMotionValue(open ? 1 : 0),
-  ] as const;
-  const rises = [
-    useMotionValue(0),
-    useMotionValue(0),
-    useMotionValue(0),
-  ] as const;
+  const latest = useRef({ open, setOpen, full, width });
+  latest.current = { open, setOpen, full, width };
+  const { stop, run, wait } = useMoving();
+  const dialog = useDialog({ open, setOpen, box, focusOnOpen });
 
-  const latest = useRef({ open, setOpen, large, full });
-  latest.current = { open, setOpen, large, full };
-  const was = useRef(open);
-  const moving = useRef<Moving>([]);
-  const waiting = useRef<Array<() => void>>([]);
-  const dragged = useRef<{ axis: Axis; velocity: number } | null>(null);
-
-  const stop = () => {
-    for (const each of moving.current) each.stop();
-    for (const each of waiting.current) each();
-    moving.current = [];
-    waiting.current = [];
-  };
+  const away = () => awayOf(geometry.get(), grown.get());
 
   const measure = () => {
     const outer = frame.current;
-    const round = button.current;
-    if (outer === null || round === null) return;
+    if (outer === null) return;
     const at = outer.getBoundingClientRect();
-    const own = round.getBoundingClientRect();
-    const whole = {
-      left: 0,
-      top: 0,
-      right: at.width,
-      bottom: at.height,
-    };
-    const side = latest.current.large
-      ? { ...whole, left: Math.max(at.width - widthIn(width, at.width), 0) }
-      : whole;
+    const whole = { left: 0, top: 0, right: at.width, bottom: at.height };
     geometry.set({
       width: at.width,
       height: at.height,
-      button: {
-        left: own.left - at.left,
-        top: own.top - at.top,
-        right: own.right - at.left,
-        bottom: own.bottom - at.top,
+      side: {
+        ...whole,
+        left: Math.max(at.width - widthIn(latest.current.width, at.width), 0),
       },
-      side,
       full: whole,
-      radius:
-        latest.current.large && content.current !== null
-          ? radiusOf(content.current)
-          : 0,
-      head: content.current === null ? 0 : headOf(content.current),
+      radius: content.current === null ? 0 : radiusOf(content.current),
     });
+    if (!latest.current.open) x.jump(away());
   };
 
-  const reveal = () => {
-    const quiet = still();
-    for (let index = 0; index < PARTS; index += 1) {
-      const how = { ...CONTENT_COMES, delay: index * CONTENT_STAGGER };
-      moving.current.push(animate(parts[index]!, 1, how));
-      if (quiet) rises[index]!.jump(0);
-      else moving.current.push(animate(rises[index]!, 0, how));
-    }
-  };
-
-  const focusIn = () => {
-    const wanted = focusOnOpen?.current ?? null;
-    if (wanted !== null && !matches('(pointer: coarse)'))
-      return wanted.focus({ preventScroll: true });
-    if (!box.current?.contains(document.activeElement))
-      box.current?.focus({ preventScroll: true });
-  };
-
-  const begin = () => {
+  const opening = () => {
     stop();
     measure();
-    const active = document.activeElement;
-    restore.current =
-      active instanceof HTMLElement && !box.current?.contains(active)
-        ? active
-        : null;
     grown.jump(latest.current.full ? 1 : 0);
+    dialog.opening();
     if (still()) {
-      opened.jump(1);
-      dx.jump(0);
-      dy.jump(0);
-      for (const each of parts) each.jump(1);
-      for (const each of rises) each.jump(0);
+      x.jump(0);
       shown.jump(0);
-      moving.current.push(animate(shown, 1, FADES));
-      focusIn();
-      return;
+      return run(animate(shown, 1, FADES));
     }
-    for (let index = 0; index < PARTS; index += 1) {
-      if (parts[index]!.get() < 1) rises[index]!.jump(CONTENT_RISE);
-    }
-    focusIn();
-    if (opened.get() >= CONTENT_FROM) reveal();
-    else {
-      let revealed = false;
-      const stopWatching = opened.on('change', (now) => {
-        if (revealed || now < CONTENT_FROM) return;
-        revealed = true;
-        queueMicrotask(stopWatching);
-        reveal();
-      });
-      waiting.current.push(stopWatching);
-    }
-    moving.current.push(
-      animate(opened, 1, OPENS),
-      animate(dx, 0, LETS_GO),
-      animate(dy, 0, LETS_GO),
-    );
+    run(animate(x, 0, OPENS));
   };
 
-  const end = () => {
+  const closing = () => {
     stop();
-    measure();
-    const thrown = dragged.current;
-    dragged.current = null;
-    const back = restore.current ?? button.current;
-    restore.current = null;
-    if (box.current?.contains(document.activeElement) || thrown === null)
-      back?.focus({ preventScroll: true });
-    for (const each of parts)
-      moving.current.push(animate(each, 0, CONTENT_LEAVES));
+    dialog.closing();
     if (still()) {
-      const fade = animate(shown, 0, { ...FADES, duration: 0.15 });
-      moving.current.push(fade);
-      waiting.current.push(
+      run(animate(shown, 0, FADES));
+      return wait(
         nearly(shown, 0, () => {
-          opened.jump(0);
-          dx.jump(0);
-          dy.jump(0);
-          moving.current.push(animate(shown, 1, FADES));
+          x.jump(away());
+          shown.jump(1);
         }),
       );
-      return;
     }
-    if (thrown === null) {
-      moving.current.push(
-        animate(opened, 0, CLOSES),
-        animate(dx, 0, CLOSES),
-        animate(dy, 0, CLOSES),
-      );
-      return;
-    }
-    const { width: across, height: down } = geometry.get();
-    const span = thrown.axis === 'x' ? across : down;
-    moving.current.push(
-      animate(opened, 0, {
-        ...LETS_GO,
-        velocity: -thrown.velocity / Math.max(span, 1),
-      }),
-      animate(dx, 0, {
-        ...LETS_GO,
-        velocity: thrown.axis === 'x' ? thrown.velocity : 0,
-      }),
-      animate(dy, 0, {
-        ...LETS_GO,
-        velocity: thrown.axis === 'y' ? thrown.velocity : 0,
-      }),
-    );
+    run(animate(x, away(), CLOSES));
   };
 
-  useLayoutEffect(() => {
-    if (was.current === open) return;
-    was.current = open;
-    if (open) begin();
-    else end();
-  }, [open]);
-
-  useLayoutEffect(() => {
-    if (open) focusIn();
-    return () => {
-      for (const each of moving.current) each.stop();
-    };
-  }, []);
+  useChanged(open, opening, closing);
 
   useLayoutEffect(() => {
     measure();
-  }, [large, width, full]);
+  }, [width, full]);
 
   useLayoutEffect(() => {
     const outer = frame.current;
@@ -415,7 +624,6 @@ function Surface({
         ? null
         : new ResizeObserver(() => measure());
     sizes?.observe(outer);
-    if (content.current !== null) sizes?.observe(content.current);
     addEventListener('resize', measure);
     return () => {
       sizes?.disconnect();
@@ -423,244 +631,81 @@ function Surface({
     };
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const pressedKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return;
-      if (event.key === 'Tab' && box.current !== null)
-        return trapTab(event, box.current);
-      if (event.key !== 'Escape' || document.querySelector(OVER) !== null)
-        return;
-      event.preventDefault();
-      latest.current.setOpen(false);
-    };
-    addEventListener('keydown', pressedKey);
-    return () => removeEventListener('keydown', pressedKey);
-  }, [open]);
+  const fromKeys = useRef(false);
 
-  const grow = (to: boolean, fromKeys: boolean) => {
+  useLayoutEffect(() => {
+    const to = full ? 1 : 0;
+    if (grown.get() === to) return;
+    if (fromKeys.current || still()) grown.jump(to);
+    else run(animate(grown, to, GROWS));
+    fromKeys.current = false;
+  }, [full]);
+
+  const grow = (to: boolean, keys: boolean) => {
+    fromKeys.current = keys;
     setFull(to);
-    if (fromKeys || still()) return grown.jump(to ? 1 : 0);
-    moving.current.push(animate(grown, to ? 1 : 0, GROWS));
   };
 
-  const press = (down: boolean) => {
-    if (still()) return;
-    animate(pressed, down ? PRESSED_SCALE : 1, PRESSES);
-  };
-
-  const drag = {
-    start: (axis: Axis) => {
-      for (const each of moving.current) each.stop();
-      moving.current = [];
-      (axis === 'x' ? dy : dx).jump(0);
-    },
-    follow: (axis: Axis, at: number) => (axis === 'x' ? dx : dy).set(at),
-    release: (axis: Axis, at: SwipeRelease | undefined) => {
-      const offset = (axis === 'x' ? dx : dy).get();
-      const { width: across, height: down } = geometry.get();
-      const span = axis === 'x' ? across : down;
-      const velocity = at?.velocity ?? 0;
-      if (at !== undefined && passes(offset, at, span)) {
-        dragged.current = { axis, velocity };
-        latest.current.setOpen(false);
-        requestAnimationFrame(() => {
-          if (!latest.current.open) return;
-          dragged.current = null;
-          moving.current.push(
-            animate(axis === 'x' ? dx : dy, 0, { ...LETS_GO, velocity }),
-          );
-        });
-        return;
-      }
-      moving.current.push(
-        animate(axis === 'x' ? dx : dy, 0, { ...LETS_GO, velocity }),
-      );
-    },
-  };
-
-  const clip = useTransform(() =>
-    clipOf(geometry.get(), opened.get(), grown.get()),
-  );
-  const origin = useTransform(() => {
-    const rect = rectOf(geometry.get(), opened.get(), grown.get());
-    return `${(rect.left + rect.right) / 2}px ${(rect.top + rect.bottom) / 2}px`;
-  });
-  const scale = useTransform(() => {
-    const { width: across, height: down } = geometry.get();
-    return (
-      pressed.get() *
-      Math.min(shrunkOf(dx.get(), across), shrunkOf(dy.get(), down))
-    );
-  });
-  const fill = useTransform(() => fillOf(opened.get()));
-  const ink = useTransform(() => 1 - fillOf(opened.get()));
-  const crossX = useTransform(
-    () => crossOf(geometry.get(), opened.get(), grown.get()).x - 12,
-  );
-  const crossY = useTransform(
-    () => crossOf(geometry.get(), opened.get(), grown.get()).y - 12,
-  );
-  const turn = useTransform(() => TURNS * clamp(opened.get()));
-
-  const sized = large && !full;
+  const clip = useTransform(() => clipOf(geometry.get(), grown.get()));
+  const sized = !full;
   const shownWidth = sized ? widthIn(width, geometry.get().width || width) : 0;
 
   return (
-    <>
-      <div
-        ref={frame}
-        data-slot="launcher"
-        data-open={open ? '' : undefined}
-        style={
-          keyboard === null
-            ? undefined
-            : {
-                top: keyboard.top,
-                height: keyboard.height,
-                bottom: 'auto',
-                ['--safe-bottom' as string]: '0px',
-              }
-        }
-        className={cn(FRAME_CLASS, className)}
+    <div
+      ref={frame}
+      data-slot="launcher"
+      data-open={open ? '' : undefined}
+      className={`${SIDE_FRAME_CLASS} ${className ?? ''}`}
+    >
+      <motion.div
+        ref={box}
+        role={open ? 'dialog' : undefined}
+        aria-modal={open ? true : undefined}
+        aria-label={open ? label : undefined}
+        aria-hidden={open ? undefined : true}
+        tabIndex={-1}
+        inert={!open}
+        data-slot="launcher-panel"
+        style={{ x, clipPath: clip, WebkitClipPath: clip, opacity: shown }}
+        className={BOX_CLASS}
       >
-        <motion.div
-          ref={box}
-          role={open ? 'dialog' : undefined}
-          aria-modal={open ? true : undefined}
-          aria-label={open ? label : undefined}
-          aria-hidden={open ? undefined : true}
-          tabIndex={-1}
-          data-slot="launcher-panel"
-          style={{
-            clipPath: clip,
-            WebkitClipPath: clip,
-            x: dx,
-            y: dy,
-            scale,
-            transformOrigin: origin,
-            opacity: shown,
-          }}
-          className={BOX_CLASS}
+        <div
+          ref={content}
+          style={{ width: sized ? shownWidth : '100%' }}
+          className={SIDE_CONTENT_CLASS}
         >
-          <div className={SURFACE_CLASS} />
-          <div
-            ref={content}
-            inert={!open}
-            style={{ width: sized ? shownWidth : '100%' }}
-            className={CONTENT_CLASS}
-          >
-            <GestureZone trapped className={HEAD_CLASS}>
-              <Pull axis="y" enabled={open && !large} drag={drag} />
-              <Part
-                value={parts[0]}
-                rise={rises[0]}
-                className={HEAD_SLOT_CLASS}
-              >
-                <div className={HEAD_SLOT_CLASS}>{header}</div>
-                {large && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={full ? 'Make smaller' : 'Expand'}
-                    aria-pressed={full}
-                    onClick={(event) => grow(!full, event.detail === 0)}
-                  >
-                    {full ? (
-                      <Minimize2Icon aria-hidden />
-                    ) : (
-                      <Maximize2Icon aria-hidden />
-                    )}
-                  </Button>
-                )}
-              </Part>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => latest.current.setOpen(false)}
-                className={CLOSE_CLASS}
-              />
-            </GestureZone>
-            <Part value={parts[1]} rise={rises[1]} className={BODY_CLASS}>
-              {children}
-            </Part>
-            <Part value={parts[2]} rise={rises[2]} className={DOCK_CLASS}>
-              {dock}
-            </Part>
-            <GestureZone trapped className={EDGE_CLASS}>
-              <Pull axis="x" enabled={open && !large} drag={drag} />
-            </GestureZone>
-            {sized && (
-              <Handle
-                width={shownWidth}
-                resizing={resizing}
-                onResizing={setResizing}
-                onWidth={(next) =>
-                  setWidth(widthIn(next, geometry.get().width || next))
-                }
-              />
-            )}
+          <div className={ROW_CLASS}>
+            <div className={HEAD_SLOT_CLASS}>{header}</div>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={full ? 'Make smaller' : 'Expand'}
+              aria-pressed={full}
+              onClick={(event) => grow(!full, event.detail === 0)}
+            >
+              {full ? (
+                <Minimize2Icon aria-hidden />
+              ) : (
+                <Maximize2Icon aria-hidden />
+              )}
+            </Button>
+            <Close onClose={() => latest.current.setOpen(false)} />
           </div>
-          <motion.div
-            aria-hidden
-            className={FILL_CLASS}
-            style={{ opacity: fill, pointerEvents: 'none' }}
-          />
-          <motion.div
-            aria-hidden
-            style={{ x: crossX, y: crossY, rotate: turn }}
-            className={CROSS_CLASS}
-          >
-            <motion.span
-              style={{ opacity: fill }}
-              className={cn(CROSS_ICON_CLASS, 'text-primary-foreground')}
-            >
-              <PlusIcon className="size-6" />
-            </motion.span>
-            <motion.span
-              style={{ opacity: ink }}
-              className={cn(CROSS_ICON_CLASS, 'text-foreground')}
-            >
-              <PlusIcon className="size-6" />
-            </motion.span>
-          </motion.div>
-        </motion.div>
-      </div>
-      <button
-        ref={button}
-        type="button"
-        aria-label={label}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        inert={open}
-        data-slot="launcher-button"
-        data-open={open ? '' : undefined}
-        onClick={() => latest.current.setOpen(true)}
-        onPointerDown={() => press(true)}
-        onPointerUp={() => press(false)}
-        onPointerLeave={() => press(false)}
-        onPointerCancel={() => press(false)}
-        className={BUTTON_CLASS}
-      />
-    </>
-  );
-}
-
-function Part({
-  value,
-  rise,
-  className,
-  children,
-}: {
-  readonly value: MotionValue<number>;
-  readonly rise: MotionValue<number>;
-  readonly className: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <motion.div style={{ opacity: value, y: rise }} className={className}>
-      {children}
-    </motion.div>
+          <div className={BODY_CLASS}>{children}</div>
+          <div className={DOCK_CLASS}>{dock}</div>
+          {sized && (
+            <Handle
+              width={shownWidth}
+              resizing={resizing}
+              onResizing={setResizing}
+              onWidth={(next) =>
+                setWidth(widthIn(next, geometry.get().width || next))
+              }
+            />
+          )}
+        </div>
+      </motion.div>
+    </div>
   );
 }
 
@@ -680,6 +725,12 @@ function Handle({
   const from = useRef<{ x: number; width: number } | null>(null);
   const latest = useRef(width);
   latest.current = width;
+  const done = () => {
+    if (from.current === null) return;
+    from.current = null;
+    onResizing(false);
+    storeWidth(latest.current);
+  };
   return (
     <div
       role="separator"
@@ -702,18 +753,8 @@ function Handle({
         if (start === null) return;
         onWidth(start.width + start.x - event.clientX);
       }}
-      onPointerUp={() => {
-        if (from.current === null) return;
-        from.current = null;
-        onResizing(false);
-        storeWidth(latest.current);
-      }}
-      onLostPointerCapture={() => {
-        if (from.current === null) return;
-        from.current = null;
-        onResizing(false);
-        storeWidth(latest.current);
-      }}
+      onPointerUp={done}
+      onLostPointerCapture={done}
       onKeyDown={(event) => {
         const by =
           event.key === 'ArrowLeft'

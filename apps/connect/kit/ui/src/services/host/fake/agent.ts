@@ -36,6 +36,7 @@ export interface FakeAgentOptions {
     input: unknown,
   ) => Effect.Effect<unknown, unknown>;
   readonly pace?: number;
+  readonly away?: Stream.Stream<string | null>;
 }
 
 export const FAKE_MODELS: ReadonlyArray<ModelChoice> = [
@@ -96,6 +97,24 @@ export const fakeAgent = (
   Effect.gen(function* () {
     const { definition, computers, run } = options;
     const pace = options.pace ?? 24;
+    const away = options.away ?? Stream.make(null);
+    const reached = <A>(work: Effect.Effect<A, HostRefused>) =>
+      Effect.flatMap(Stream.runHead(away), (why) =>
+        why._tag === 'Some' && why.value !== null
+          ? Effect.fail(refused(why.value))
+          : work,
+      );
+    const dropped = away.pipe(
+      Stream.filter((why) => why !== null),
+      Stream.take(1),
+      Stream.flatMap((why) => Stream.fail(refused(why))),
+    );
+    const reachedStream = <A>(work: Stream.Stream<A, HostRefused>) =>
+      Stream.unwrap(
+        reached(
+          Effect.succeed(Stream.merge(work, dropped, { haltStrategy: 'left' })),
+        ),
+      );
     const scope = yield* Effect.scope;
     const chats = new Map<string, Kept>();
     let made = 0;
@@ -265,116 +284,130 @@ export const fakeAgent = (
       Effect.map(SubscriptionRef.get(kept.events), (events) => events.length);
 
     const agent: AgentHost = {
-      choices: Effect.map(computers, (each) =>
-        each.map(({ id, name, online }): ChoicesComputer => ({
-          id,
-          name,
-          online,
-          tooOld: false,
-          models: FAKE_MODELS,
-        })),
+      choices: reached(
+        Effect.map(computers, (each) =>
+          each.map(({ id, name, online }): ChoicesComputer => ({
+            id,
+            name,
+            online,
+            tooOld: false,
+            models: FAKE_MODELS,
+          })),
+        ),
       ),
-      chats: Effect.sync(() =>
-        [...chats.values()]
-          .map(({ info }) => info)
-          .sort((a, b) => b.updatedAt - a.updatedAt)
-          .slice(0, 2),
+      chats: reached(
+        Effect.sync(() =>
+          [...chats.values()]
+            .map(({ info }) => info)
+            .sort((a, b) => b.updatedAt - a.updatedAt)
+            .slice(0, 2),
+        ),
       ),
       start: ({ computer, target, model, text }) =>
-        Stream.unwrap(
-          Effect.gen(function* () {
-            const at = yield* now;
-            const id = `chat-${chats.size + 1}`;
-            const kept: Kept = {
-              info: {
-                id,
-                plugin: definition.name,
+        reachedStream(
+          Stream.unwrap(
+            Effect.gen(function* () {
+              const at = yield* now;
+              const id = `chat-${chats.size + 1}`;
+              const kept: Kept = {
+                info: {
+                  id,
+                  plugin: definition.name,
+                  computer,
+                  target,
+                  model,
+                  title: text.slice(0, 60),
+                  status: 'running',
+                  startedAt: at,
+                  updatedAt: at,
+                  tokens: { input: 0, output: 0 },
+                },
+                events: yield* SubscriptionRef.make<ReadonlyArray<ChatEvent>>(
+                  [],
+                ),
+                turn: null,
+                held: new Map(),
+              };
+              chats.set(keyOf(computer, id), kept);
+              yield* add(kept, {
+                _tag: 'Started',
+                chat: id,
                 computer,
                 target,
                 model,
-                title: text.slice(0, 60),
-                status: 'running',
-                startedAt: at,
-                updatedAt: at,
-                tokens: { input: 0, output: 0 },
-              },
-              events: yield* SubscriptionRef.make<ReadonlyArray<ChatEvent>>([]),
-              turn: null,
-              held: new Map(),
-            };
-            chats.set(keyOf(computer, id), kept);
-            yield* add(kept, {
-              _tag: 'Started',
-              chat: id,
-              computer,
-              target,
-              model,
-              at,
-            });
-            yield* add(kept, { _tag: 'Prompted', text, at });
-            yield* turnOf(kept, reply(kept, true));
-            return follow(kept, 0, true);
-          }),
+                at,
+              });
+              yield* add(kept, { _tag: 'Prompted', text, at });
+              yield* turnOf(kept, reply(kept, true));
+              return follow(kept, 0, true);
+            }),
+          ),
         ),
       send: ({ computer, chat, text, model }) =>
-        Stream.unwrap(
-          Effect.gen(function* () {
-            const kept = yield* find(computer, chat);
-            if (model !== undefined) kept.info = { ...kept.info, model };
-            const from = yield* sizeOf(kept);
-            yield* add(kept, { _tag: 'Prompted', text, at: yield* now });
-            yield* turnOf(kept, reply(kept, false));
-            return follow(kept, from, true);
-          }),
+        reachedStream(
+          Stream.unwrap(
+            Effect.gen(function* () {
+              const kept = yield* find(computer, chat);
+              if (model !== undefined) kept.info = { ...kept.info, model };
+              const from = yield* sizeOf(kept);
+              yield* add(kept, { _tag: 'Prompted', text, at: yield* now });
+              yield* turnOf(kept, reply(kept, false));
+              return follow(kept, from, true);
+            }),
+          ),
         ),
       open: ({ computer, chat }) =>
-        Stream.unwrap(
-          Effect.map(find(computer, chat), (kept) => follow(kept, 0, false)),
+        reachedStream(
+          Stream.unwrap(
+            Effect.map(find(computer, chat), (kept) => follow(kept, 0, false)),
+          ),
         ),
       respond: ({ computer, chat, approval, approve }) =>
-        Effect.gen(function* () {
-          const kept = yield* find(computer, chat);
-          const held = kept.held.get(approval);
-          if (held === undefined)
-            return yield* Effect.fail(
-              refused('That approval was already answered'),
-            );
-          kept.held.delete(approval);
-          yield* add(kept, {
-            _tag: 'ApprovalAnswered',
-            approval,
-            approved: approve,
-            at: yield* now,
-          });
-          yield* turnOf(
-            kept,
-            Effect.gen(function* () {
-              const turn = (made += 1);
-              if (!approve) {
+        reached(
+          Effect.gen(function* () {
+            const kept = yield* find(computer, chat);
+            const held = kept.held.get(approval);
+            if (held === undefined)
+              return yield* Effect.fail(
+                refused('That approval was already answered'),
+              );
+            kept.held.delete(approval);
+            yield* add(kept, {
+              _tag: 'ApprovalAnswered',
+              approval,
+              approved: approve,
+              at: yield* now,
+            });
+            yield* turnOf(
+              kept,
+              Effect.gen(function* () {
+                const turn = (made += 1);
+                if (!approve) {
+                  yield* say(
+                    kept,
+                    `reply-${turn}`,
+                    'Okay, I’ll leave it as it is.',
+                  );
+                  return yield* ended(kept, 'completed');
+                }
+                const outcome = yield* tool(
+                  kept,
+                  `call-${turn}-run`,
+                  held.action,
+                  run(kept.info.target, held.action, held.input),
+                );
                 yield* say(
                   kept,
                   `reply-${turn}`,
-                  'Okay, I’ll leave it as it is.',
+                  outcome._tag === 'Success'
+                    ? resultText(outcome.success)
+                    : `That didn’t work: ${valueText(outcome.failure instanceof Error ? outcome.failure.message : outcome.failure)}`,
                 );
-                return yield* ended(kept, 'completed');
-              }
-              const outcome = yield* tool(
-                kept,
-                `call-${turn}-run`,
-                held.action,
-                run(kept.info.target, held.action, held.input),
-              );
-              yield* say(
-                kept,
-                `reply-${turn}`,
-                outcome._tag === 'Success'
-                  ? resultText(outcome.success)
-                  : `That didn’t work: ${valueText(outcome.failure instanceof Error ? outcome.failure.message : outcome.failure)}`,
-              );
-              yield* ended(kept, 'completed');
-            }),
-          );
-        }),
+                yield* ended(kept, 'completed');
+              }),
+            );
+          }),
+        ),
       cancel: ({ computer, chat }) =>
         Effect.gen(function* () {
           const kept = yield* find(computer, chat);

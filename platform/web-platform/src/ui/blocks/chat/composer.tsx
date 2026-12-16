@@ -4,6 +4,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import type { ComponentProps, KeyboardEvent, ReactNode } from 'react';
 import { Button } from '../../components/button/index.ts';
 import { cn } from '../../foundations/index.ts';
+import { sendForm } from './send.ts';
 import {
   ATTACHMENTS_CLASS,
   BOX_CLASS,
@@ -92,11 +93,15 @@ export function Composer({
     </Button>
   ) : (
     <Button
-      type="submit"
+      type="button"
       size="icon"
       aria-label={sendLabel}
       disabled={sendDisabled || closed}
       onMouseDown={(event) => event.preventDefault()}
+      onClick={(event) => {
+        const form = event.currentTarget.closest('form');
+        if (form !== null) sendForm(form);
+      }}
     >
       <ArrowUpIcon aria-hidden />
     </Button>
@@ -166,7 +171,8 @@ export function ComposerTextarea({
         const always = event.metaKey || event.ctrlKey;
         if (!always && (event.shiftKey || matchMedia(COARSE).matches)) return;
         event.preventDefault();
-        event.currentTarget.form?.requestSubmit();
+        const form = event.currentTarget.form;
+        if (form !== null) sendForm(form);
       }}
     />
   );

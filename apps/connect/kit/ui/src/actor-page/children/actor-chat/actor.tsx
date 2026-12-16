@@ -1,7 +1,12 @@
 import { Effect, Stream } from 'effect';
 import { View } from '@kestack/kabuki/react';
 import type { AnyAction } from '@kestack/connect-plugin-contract';
-import { type AnyCard, ChatLog } from '../../../shared/index.js';
+import {
+  AgentChoices,
+  type AnyCard,
+  ChatList,
+  ChatLog,
+} from '../../../shared/index.js';
 import {
   ChatShape,
   closingUpdates,
@@ -42,6 +47,8 @@ export const chatOf = (options: {
             ? Effect.void
             : Stream.runForEach(ChatLog.effect.stream(args), set),
       },
+      chats: ChatList.read(() => ({})),
+      choices: AgentChoices.read(() => ({})),
     },
     states: {
       Starting: { on: startingUpdates },

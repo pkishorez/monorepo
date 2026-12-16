@@ -27,6 +27,8 @@ import type {
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import { client } from './client.js';
 import {
+  AgentChoices,
+  ChatList,
   ChatRows,
   Computer,
   Reach,
@@ -472,7 +474,10 @@ const typedInput = (
       );
 };
 
-type Rows = Context.Service.Identifier<typeof ChatRows>;
+type Rows =
+  | Context.Service.Identifier<typeof ChatRows>
+  | Context.Service.Identifier<typeof ChatList>
+  | Context.Service.Identifier<typeof AgentChoices>;
 
 const agentOf = (definition: AnyDefinition) =>
   Layer.effectContext(
@@ -489,6 +494,11 @@ const agentOf = (definition: AnyDefinition) =>
       const actions = client(definition);
       const agent = yield* fakeAgent({
         definition,
+        away: Stream.map(transport.reach, (reach) =>
+          reach._tag === 'Answers'
+            ? null
+            : 'Can’t reach your Computers from here. You’re offline.',
+        ),
         computers: Effect.map(Stream.runHead(transport.session), (session) =>
           session._tag === 'Some'
             ? session.value.computers.map(({ id, name, online }) => ({
@@ -515,7 +525,11 @@ const agentOf = (definition: AnyDefinition) =>
       });
       const withChats = Layer.succeed(Host, Host.of({ ...host, agent }));
       return yield* Layer.build(
-        Layer.fresh(ChatRows.layer).pipe(Layer.provideMerge(withChats)),
+        Layer.mergeAll(
+          Layer.fresh(ChatRows.layer),
+          Layer.fresh(ChatList.layer),
+          Layer.fresh(AgentChoices.layer),
+        ).pipe(Layer.provideMerge(withChats)),
       );
     }),
   );

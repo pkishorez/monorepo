@@ -57,6 +57,7 @@ function App({
           computer: null,
           scrolled: () => {},
           covered: setCovered,
+          chat: null,
         }}
       >
         <Frame

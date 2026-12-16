@@ -78,3 +78,10 @@ it('keeps more than ten events in the order they were said', async () => {
     await read([Stream.fromIterable(texts.map(said))], texts),
   ).toMatchObject({ value: texts });
 });
+
+it('skips an event it does not know, as one a newer Computer may send', async () => {
+  const newer = { _tag: 'Reacted', emoji: '+1', at: 0 } as unknown as ChatEvent;
+  expect(
+    await read([Stream.make(said('one'), newer, said('two'))], ['one', 'two']),
+  ).toMatchObject({ value: ['one', 'two'] });
+});

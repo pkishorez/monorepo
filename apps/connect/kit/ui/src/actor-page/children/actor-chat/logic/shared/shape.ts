@@ -1,14 +1,15 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
-import {
-  ChatInfo,
-  ChoicesComputer,
-  ModelChoice,
-} from '@kestack/connect-plugin-contract/shared';
+import { ModelChoice } from '@kestack/connect-plugin-contract/shared';
 import { Here } from '../../../../../services/here/contract/index.js';
 import { Host } from '../../../../../services/host/contract/index.js';
-import { ChatLog, Transport } from '../../../../../shared/index.js';
+import {
+  AgentChoices,
+  ChatList,
+  ChatLog,
+  Transport,
+} from '../../../../../shared/index.js';
 
 export const Link = Schema.Struct({
   computer: Schema.String,
@@ -35,18 +36,26 @@ const asked = <F extends Schema.Struct.Fields>(
 
 export const ChatShape = Actor.define('Chat', {
   description:
-    'The chat with an agent about this app: the Launcher at the bottom right, the agent it runs on, the newest Chats, what was said, and a Card before any risky change',
-  requires: [Host, Here, Transport, ...Replica.requires(ChatLog)],
+    'The chat with an agent about this app: a sheet the page opens from the chat button in its header, the agent it runs on, the newest Chats, what was said, and a Card before any risky change',
+  requires: [
+    Host,
+    Here,
+    Transport,
+    ...Replica.requires(ChatLog),
+    ...Replica.requires(ChatList),
+    ...Replica.requires(AgentChoices),
+  ],
   props: {
     title: Schema.String,
     target: Schema.NullOr(Schema.String),
+    asked: Schema.Finite,
   },
   model: {
     open: Schema.Boolean,
+    full: Schema.Boolean,
+    heard: Schema.Finite,
     current: Schema.NullOr(Link),
     touched: Schema.Boolean,
-    choices: Schema.NullOr(Schema.Array(ChoicesComputer)),
-    chats: Schema.Array(ChatInfo),
     picked: Schema.NullOr(Pick),
     asked: Schema.Finite,
     turns: Schema.Finite,
@@ -54,7 +63,11 @@ export const ChatShape = Actor.define('Chat', {
     cards: Schema.Record(Schema.String, CardLoad),
     settings: Schema.Boolean,
   },
-  data: { log: ChatLog.data },
+  data: {
+    log: ChatLog.data,
+    chats: ChatList.data,
+    choices: AgentChoices.data,
+  },
   state: {
     Idle: {},
     Starting: { text: Schema.String, turn: Schema.Finite },
@@ -67,8 +80,12 @@ export const ChatShape = Actor.define('Chat', {
     Closing: { approval: Schema.String },
   },
   message: {
-    Opened: asked({}, 'Open the chat from the round button'),
+    Opened: asked({}, 'Open the chat, as the chat button does'),
     Closed: asked({}, 'Close the chat; a Chat that is running goes on'),
+    Resized: asked(
+      { full: Schema.Boolean },
+      'Give the chat the whole page, or half of it again; on a desktop, the whole window or the side',
+    ),
     NewChatAsked: asked(
       {},
       'Start over with an empty Chat; the next message starts it on the chosen agent',
@@ -96,8 +113,7 @@ export const ChatShape = Actor.define('Chat', {
     ),
     SettingsOffered: {},
     LinkAsked: Link.fields,
-    ChoicesKnown: { choices: Schema.Array(ChoicesComputer) },
-    ChatsKnown: { chats: Schema.Array(ChatInfo) },
+    NewestKnown: Link.fields,
     Heard: {},
     ChatBegan: { ...Link.fields, turn: Schema.Finite },
     StartFailed: { why: Schema.String, turn: Schema.Finite },

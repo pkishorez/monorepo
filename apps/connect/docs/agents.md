@@ -1,6 +1,6 @@
 # Agents in Connect
 
-Every app is agent-first. Pressing "+" in any app opens a chat with an agent
+Every app is agent-first. The chat button in any app's header opens a chat with an agent
 that knows the app (its Skill), remembers what it learned on this Computer
 (its Learnings), and can use the app's own actions as tools. When the agent
 wants to change something risky, it asks first with a Card, and the User
@@ -264,17 +264,23 @@ deletes all of it but `agent/`, so its Chats and Learnings stay.
 
 ## 7. The chat UI
 
-- **Launcher** (web-platform, `components/launcher/`): a round button
-  bottom-right that grows into its surface and shrinks back. One surface
-  morph (spring, no bounce, ~400 ms open, ~200 ms close); "+" turns 45° into
-  the header's ×; header, transcript and Dock fade in 40 ms apart from ~70%
-  open. Desktop: a resizable panel on the right with an expand button; phone:
-  full screen. Close: ×, Esc, a swipe right from the left edge, or pulling the
-  header down, following the finger and finishing on a flick. Reduced
-  motion: a crossfade. Every motion number lives here, so tuning is one
-  folder.
+- **Launcher** (web-platform, `components/launcher/`): no button of its
+  own. Phone: a sheet half the page high, rising in 250 ms on the sheet
+  curve; pulled up by its header it fills the page, pulled down it goes
+  back to half and then away, from its header or from the transcript
+  scrolled to its top, following the finger and finishing on a flick. A
+  press on the Dock fills the page first, so the keyboard never squeezes
+  it. Desktop: a resizable panel on the right that slides in, with an
+  expand button. Close: ×, Esc, a tap on the dimmed page, or a swipe.
+  Reduced motion: a crossfade. Every motion number lives here, so tuning
+  is one folder.
+- **Chat button** (kit, `kit/ui/src/actor-page/view/shared/chat-button.tsx`):
+  at the end of every screen's header, after the Plugin's own `end`, so it
+  never covers the Plugin's content. `PageShell`'s `chat={false}` leaves it
+  out of one screen.
 - **actor-chat** (kit, `kit/ui/src/actor-page/children/actor-chat/`): the
-  Page shows the Launcher for every Plugin. Header: close, the agent chip
+  Page opens it from the chat button. Its size, half or whole, is in its
+  Model (`Resized`), so a Story can show either. Header: close, the agent chip
   (Computer · provider · model), a menu with the 2 newest Chats and "New
   chat". Transcript (web-platform's chat blocks): streamed text, one quiet
   status row naming the tool in use, follow-to-bottom unless scrolled up.
@@ -283,7 +289,11 @@ deletes all of it but `agent/`, so its Chats and Learnings stay.
   What was said is a Replica read, `ChatLog` (`kit/ui/src/shared/chat-log.ts`),
   filled from `ChatOpen`: it is kept on the device, opens at once and offline,
   and its line is opened again when it drops, when the page comes back into
-  sight, and when a message sent is not heard within 5 s.
+  sight, and when a message sent is not heard within 5 s. The newest Chats
+  (`ChatList`) and the agents to pick from (`AgentChoices`) are Replica
+  Singles beside it, kept on the device, so the chat opens at once and
+  offline, and asks again behind what it shows. An event of a kind it does
+  not know, from a newer Computer, is skipped.
 - **Cards**: `Card.for(action, { load?, render })` in the Plugin's UI,
   registered in `Plugin.ui(def, { cards })`. `load(input)` is an optional
   Effect run in the Frame with the Plugin's own client, whose result is

@@ -29,10 +29,11 @@ The layout every app screen sits in, composed from blocks rather than drawn by o
 _Avoid_: app shell in prose (the PWA's App Shell is what boots offline), layout, chrome
 
 **Launcher**:
-The round button at the bottom right of a page that grows into a panel and
-shrinks back into itself, as one surface: on the right on a desktop, the
-whole page on a phone, never what is around it. `components/launcher`.
-_Avoid_: FAB, chat button
+A companion to the whole page, such as a chat with its agent, opened by a
+button the page places in its header: a sheet half the page high on a
+phone, pulled up to fill it, and a panel on the right on a desktop.
+`components/launcher`.
+_Avoid_: FAB, floating button
 
 **Sidebar Effect**:
 How a narrow screen's Sidebar opens: Overlay, over the page behind a scrim; Push, the page moving aside with it; Reveal, the page sliding off one already beneath; Scale, the page shrinking aside; or Door, the page turning on its edge. Each opens with a swipe right and closes with a swipe left.

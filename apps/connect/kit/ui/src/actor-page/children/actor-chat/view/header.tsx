@@ -15,6 +15,7 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   type ChatShape,
   chipOf,
+  choicesOf,
   chosenKeyOf,
   listedOf,
   modelGroupsOf,
@@ -32,7 +33,7 @@ function AgentChip({ self }: { readonly self: Self }) {
   if (chip === null)
     return (
       <span className="truncate px-2 text-label text-muted-foreground">
-        {self.model.choices === null ? 'Finding an agent…' : 'No agent ready'}
+        {choicesOf(self) === null ? 'Finding an agent…' : 'No agent ready'}
       </span>
     );
   const options = groups.flatMap(({ options }) => options);
