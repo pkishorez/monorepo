@@ -1,5 +1,5 @@
 import { Effect, Schema } from 'effect';
-import { belowMinimum } from '@kestack/connect-plugin-contract/shared';
+import { olderThan } from '@kestack/connect-plugin-contract/shared';
 import {
   releaseAsset,
   releaseTag,
@@ -66,7 +66,7 @@ const newestOf = (
     if (!ref.startsWith(TAGS)) continue;
     const version = versionOfTag(plugin, ref.slice(TAGS.length));
     if (version === null || version.includes('-')) continue;
-    if (best === null || belowMinimum(best, version)) best = version;
+    if (best === null || olderThan(best, version)) best = version;
   }
   return best;
 };

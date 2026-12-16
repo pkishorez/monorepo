@@ -135,7 +135,7 @@ const releasedFrom = (
       ...(pkg.permissions === undefined
         ? {}
         : { permissions: pkg.permissions }),
-      ...(pkg.contracts?.['actions'] === undefined
+      ...(pkg.contracts['actions'] === undefined
         ? {}
         : { actions: pkg.contracts['actions'] }),
     };

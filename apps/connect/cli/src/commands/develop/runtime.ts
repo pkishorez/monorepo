@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { builtinModules, findPackageJSON } from 'node:module';
+import { findPackageJSON } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,16 +16,20 @@ const BIN = 'ke-connect';
 
 const RESOLVED_AT_RUN = ['tailwindcss'];
 
-const BUILTIN = new Set(builtinModules);
+const KEPT_APART = new Set([
+  'vite',
+  '@vitejs/plugin-react',
+  '@tailwindcss/vite',
+  ...RESOLVED_AT_RUN,
+  '@opencode/sdk',
+  'cloudflared',
+]);
 
 const packageNameOf = (id: string) =>
   id
     .split('/')
     .slice(0, id.startsWith('@') ? 2 : 1)
     .join('/');
-
-const isPackage = (id: string) =>
-  /^[^./\0]/.test(id) && !id.startsWith('node:') && !BUILTIN.has(id);
 
 const versionOf = (name: string, from: string) => {
   const file = findPackageJSON(name, pathToFileURL(from));
@@ -70,8 +74,9 @@ const bundle = async (root: string, out: string) => {
       },
     },
     deps: {
-      alwaysBundle: [/^@kestack\/(?!devtools-kabuki)/],
-      neverBundle: [/^(?!@kestack\/)[^./\0]/, /^@kestack\/devtools-kabuki/],
+      neverBundle: (id: string) =>
+        id.startsWith('@kestack/devtools-kabuki') ||
+        KEPT_APART.has(packageNameOf(id)),
       onlyBundle: false,
     },
     plugins: [
@@ -91,7 +96,7 @@ const bundle = async (root: string, out: string) => {
             ...info.importedIds,
             ...info.dynamicallyImportedIds,
           ])
-            if (isPackage(id) && !id.startsWith('@kestack/'))
+            if (KEPT_APART.has(packageNameOf(id)))
               imported.set(packageNameOf(id), info.id);
         },
       },

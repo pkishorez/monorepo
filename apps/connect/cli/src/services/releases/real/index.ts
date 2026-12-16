@@ -1,13 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { Duration, Effect, Layer, Schema } from 'effect';
+import { Duration, Effect, Layer } from 'effect';
 import {
   contentHash,
   loadPackage,
   localVersion,
   PACKAGE_FILE,
   type PluginPackage,
-  PluginPackageJson,
+  readPackage,
   TABLES_FILE,
 } from '@kestack/connect-plugin-contract/package';
 import { type PluginSource } from '@kestack/connect-plugin-contract/shared';
@@ -50,15 +50,11 @@ export const packFolder = (folder: string) =>
     attempt(folder, () => pack(files)),
   );
 
-const decodePackage = Schema.decodeUnknownEffect(PluginPackageJson);
-
 const releaseIn = (folder: string, plugin: string, version: string) =>
   Effect.gen(function* () {
     const manifest = yield* readIfThere(join(folder, PACKAGE_FILE));
     if (manifest === null) return null;
-    const pkg: PluginPackage = yield* decodePackage(
-      new TextDecoder().decode(manifest),
-    );
+    const pkg = yield* readPackage(manifest);
     const tables = yield* readIfThere(join(folder, TABLES_FILE));
     return {
       version,
@@ -68,12 +64,12 @@ const releaseIn = (folder: string, plugin: string, version: string) =>
       ...(pkg.takesLinks === true ? { takesLinks: true } : {}),
       ...(pkg.checks === true ? { checks: true } : {}),
       ...(pkg.runs === undefined ? {} : { runs: pkg.runs }),
-      minCli: pkg.minCli,
+      hostApi: pkg.contracts['hostApi'] ?? null,
       tables: tables === null ? null : new TextDecoder().decode(tables),
       ...(pkg.permissions?.keys === undefined
         ? {}
         : { keys: pkg.permissions.keys }),
-      ...(pkg.contracts?.['actions'] === undefined
+      ...(pkg.contracts['actions'] === undefined
         ? {}
         : { actions: pkg.contracts['actions'] }),
     } satisfies Release;

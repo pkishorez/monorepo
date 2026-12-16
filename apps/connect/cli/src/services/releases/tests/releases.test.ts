@@ -34,7 +34,7 @@ const filesOf = (plugin: string, version: string, title = 'Notes') => {
     about: `Keeps ${plugin}`,
     reach: 'all',
     mcp: false,
-    minCli: '0.0.1',
+    contracts: { hostApi: 1 },
     files: {
       'server.mjs': sha256(server),
       'ui.mjs': sha256(ui),
@@ -209,7 +209,7 @@ describe('a Plugin released on GitHub', () => {
       folder: join(packages, 'notes', '0.0.10'),
       title: 'Notes',
       reach: 'all',
-      minCli: '0.0.1',
+      hostApi: 1,
       tables: TABLES,
     });
     expect(readdirSync(join(packages, 'notes'))).toEqual(['0.0.10']);
@@ -313,6 +313,29 @@ describe('a Plugin released on GitHub', () => {
     );
     expect(failed).toBeInstanceOf(ReleaseUnavailable);
     expect(failed.why).toContain('rate limit');
+  });
+
+  it('refuses a Plugin an older kit built, whose plugin.json names no contracts, and says to rebuild it', async () => {
+    const github = gitHubWorld();
+    const files = filesOf('notes', '0.0.1');
+    const { contracts: _contracts, ...old } = JSON.parse(files['plugin.json']!);
+    github.publish('notes', '0.0.1', {
+      files: {
+        ...files,
+        'plugin.json': JSON.stringify({ ...old, minCli: '0.0.1' }),
+      },
+    });
+    const { run } = releasesWith({ fetch: github.fetch });
+    const failed = await run(
+      Effect.flip(
+        Effect.flatMap(Releases, (releases) =>
+          releases.newest('notes', SOURCE),
+        ),
+      ),
+    );
+    expect(failed.why).toBe(
+      'its plugin.json names no contracts, so an older kit built it: rebuild the Plugin with the current kit',
+    );
   });
 
   it('says why when no Release is tagged for the Plugin', async () => {
@@ -543,7 +566,7 @@ describe('a Plugin released by Cloud', () => {
           folder: join(packages, 'notes', version),
           title: 'Notes',
           reach: 'all',
-          minCli: '0.0.1',
+          hostApi: 1,
           tables: TABLES,
         });
         expect(yield* releases.newest('notes', sourceOf(url, hash))).toEqual(
