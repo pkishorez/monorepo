@@ -25,6 +25,7 @@ export const CourseShape = Actor.define('Course', {
       sources: CatalogItem.fields.sources,
       lessons: CatalogItem.fields.lessons,
     },
+    Progressed: { line: Schema.String },
     LessonStarted: { lesson: Schema.Number, of: Schema.Number },
     LessonRendered: { lesson: Schema.Number, url: Schema.String },
     Finished: {},

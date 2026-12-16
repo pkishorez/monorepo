@@ -146,11 +146,13 @@ export const stories = [
       }),
       story('opens the series being made', {
         about:
-          'Two lessons can be watched already; the page says which one is being made.',
+          'Two lessons can be watched already; the page says which one is being made, and how far it is.',
         steps: [story.send({ _tag: 'SeriesOpened', id: 'retries' })],
         expect: (explainer) =>
           explainer.model.folder === 'retries' &&
-          job(explainer, 'retries')?.state === 'working',
+          job(explainer, 'retries')?.state === 'working' &&
+          job(explainer, 'retries')?.progress ===
+            'Lesson 3 of 4 · drawing the video, 45%',
         next: [
           story('making lessons goes on', {
             steps: [goesOn],

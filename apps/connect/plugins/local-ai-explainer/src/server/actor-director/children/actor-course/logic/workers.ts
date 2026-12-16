@@ -71,6 +71,8 @@ export const workers: WorkersOf<typeof CourseShape> = {
         yield* studio.produce(model.row, {
           planned: (sources, lessons) =>
             Effect.asVoid(self.send({ _tag: 'Planned', sources, lessons })),
+          progress: (line) =>
+            Effect.asVoid(self.send({ _tag: 'Progressed', line })),
           lesson: (lesson, of) =>
             Effect.asVoid(self.send({ _tag: 'LessonStarted', lesson, of })),
           rendered: (lesson, url) =>

@@ -180,7 +180,7 @@ export const captionOf = (self: Data, job: Job) => {
     case 'working':
       return job.lessons.length
         ? 'Making · ' + made + ' of ' + job.lessons.length + ' made'
-        : 'Researching and planning';
+        : 'Writing the script';
   }
 };
 

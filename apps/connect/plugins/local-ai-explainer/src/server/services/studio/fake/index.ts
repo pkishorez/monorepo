@@ -22,7 +22,7 @@ const left: CatalogItem = {
   voice: 'kokoro',
   createdAt: 1,
   state: 'working',
-  progress: 'Narrating and rendering lesson 2 of 2',
+  progress: 'Lesson 2 of 2 · starting',
   sources: ['https://example.com'],
   watched: [],
   lessons: LESSONS.map((title, i) => ({
@@ -91,6 +91,9 @@ export const studioFake = Fake.make({
           for (const [i, lesson] of lessons.entries()) {
             if (lesson.url) continue;
             yield* told.lesson(i, lessons.length);
+            yield* told.progress(
+              `Lesson ${i + 1} of ${lessons.length} · drawing the video, 45%`,
+            );
             yield* rendering(state);
             yield* SubscriptionRef.update(state, (now) => ({
               ...now,

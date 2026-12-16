@@ -8,6 +8,7 @@ import { Studio, StudioFailed, type Told } from '../contract/index.ts';
 import { benchmark } from './benchmark.ts';
 import { clean } from './clean.ts';
 import { production } from './production.ts';
+import { isCounter, lessonLine, writingLine } from './progress.ts';
 import { loadSeries, saveSeries } from './series.ts';
 
 const WHY_MAX = 400;
@@ -54,8 +55,13 @@ export const studioAt = (root: string) =>
               voice: job.voice,
             }),
           );
-          const plan = yield* tools.plan(job, (title, detail) =>
-            log('agent', title, detail),
+          const began = Date.now();
+          const plan = yield* tools.plan(
+            job,
+            (title, detail) => log('agent', title, detail),
+            Effect.suspend(() =>
+              told.progress(writingLine(Date.now() - began)),
+            ),
           );
           yield* log('artifact', 'Course storyboard', clean(plan));
           const lessons = plan.lessons.map(({ title, scenes }, i) => ({
@@ -77,7 +83,15 @@ export const studioAt = (root: string) =>
                 job.voice,
                 lesson,
                 output,
-                (title, detail) => log('stage', title, detail, i),
+                (title, detail) => {
+                  const line = lessonLine(i, lessons.length, title);
+                  return Effect.andThen(
+                    line === null ? Effect.void : told.progress(line),
+                    isCounter(title)
+                      ? Effect.void
+                      : log('stage', title, detail, i),
+                  );
+                },
                 job.direction?.music,
               );
             if (existsSync(output + '.cover.json'))

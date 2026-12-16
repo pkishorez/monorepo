@@ -147,6 +147,14 @@ export function Series({
     >
       <div className="flex flex-col gap-6">
         <Line self={self} job={job} />
+        {job.state === 'working' && props.computer.reachable && (
+          <p className="text-caption text-muted-foreground">
+            {job.lessons.length
+              ? 'Each lesson can be played as soon as it is made. '
+              : 'The script is the longest step, often about 10 minutes. The lessons show here once it is written. '}
+            You can leave; {props.computer.name} keeps going.
+          </p>
+        )}
         {job.lessons.length > 0 && (
           <Lessons self={self} job={job} playing={playing} />
         )}

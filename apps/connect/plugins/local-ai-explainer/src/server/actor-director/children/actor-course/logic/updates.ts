@@ -40,7 +40,7 @@ export const queued: UpdatesOf<typeof CourseShape, 'Queued'> = {
       row: {
         ...model.row,
         state: 'working',
-        progress: 'Researching and planning lessons',
+        progress: 'Researching and writing the script',
       },
     },
     state: { _tag: 'Planning' },
@@ -51,12 +51,15 @@ const working = {
   Planned: ({ sources, lessons }, { model }) => ({
     model: { row: { ...model.row, sources, lessons } },
   }),
+  Progressed: ({ line }, { model }) =>
+    model.row.progress === line
+      ? {}
+      : { model: { row: { ...model.row, progress: line } } },
   LessonStarted: ({ lesson, of }, { model }) => ({
     model: {
       row: {
         ...model.row,
-        progress:
-          'Narrating and rendering lesson ' + (lesson + 1) + ' of ' + of,
+        progress: 'Lesson ' + (lesson + 1) + ' of ' + of + ' · starting',
       },
     },
     state: { _tag: 'Rendering', lesson },

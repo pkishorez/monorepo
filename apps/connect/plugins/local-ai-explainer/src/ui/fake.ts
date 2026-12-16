@@ -154,7 +154,7 @@ const series = (
 const seed = (): ReadonlyArray<CatalogItem> => [
   series('retries', 'Retries and backoff in Effect', STARTED + 4_000, {
     state: 'working',
-    progress: 'Narrating and rendering lesson 3 of 4',
+    progress: 'Lesson 3 of 4 · drawing the video, 45%',
     watched: [],
     lessons: [
       lesson(
@@ -399,7 +399,7 @@ const making = (state: State) =>
         if (!job.lessons.length) {
           yield* edit(id, {
             state: 'working',
-            progress: 'Researching and planning lessons',
+            progress: 'Researching and writing the script · 6 min so far',
           });
           yield* step;
           yield* edit(id, { lessons: [...lessons] });
@@ -409,10 +409,11 @@ const making = (state: State) =>
           yield* edit(id, {
             state: 'working',
             progress:
-              'Narrating and rendering lesson ' +
+              'Lesson ' +
               (at + 1) +
               ' of ' +
-              lessons.length,
+              lessons.length +
+              ' · drawing the video, 45%',
           });
           yield* step;
           lessons[at] = { ...each, url: sample(at) };

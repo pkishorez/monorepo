@@ -32,6 +32,7 @@ export interface Told {
     sources: ReadonlyArray<string>,
     lessons: Series['lessons'],
   ) => Effect.Effect<void>;
+  readonly progress: (line: string) => Effect.Effect<void>;
   readonly lesson: (lesson: number, of: number) => Effect.Effect<void>;
   readonly rendered: (lesson: number, url: string) => Effect.Effect<void>;
   readonly logged: (entry: Entry) => Effect.Effect<void>;

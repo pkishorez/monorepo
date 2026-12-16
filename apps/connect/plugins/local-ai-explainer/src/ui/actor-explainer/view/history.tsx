@@ -65,7 +65,6 @@ export function History({
   const attempts = [
     ...new Set(entries.filter((e) => e.run !== 'viewer').map((e) => e.run)),
   ];
-  const last = entries.findLast((e) => e.kind === 'stage');
   const ready = job.lessons.filter((l) => l.url).length;
 
   return (
@@ -98,13 +97,9 @@ export function History({
       </div>
       {job.state !== 'ready' && (
         <div className="mb-4 rounded-card bg-muted p-4">
-          <p className="font-semibold">
-            {job.state === 'failed'
-              ? job.progress
-              : (last?.title ?? job.progress)}
-          </p>
+          <p className="font-semibold">{job.progress}</p>
           <ol className="mt-2 grid gap-2 text-caption">
-            <li>{job.lessons.length ? '✓' : '•'} Research and storyboard</li>
+            <li>{job.lessons.length ? '✓' : '•'} Research and script</li>
             {job.lessons.map((l, i) => (
               <li key={i}>
                 {l.url ? '✓' : i === ready ? '●' : '○'} {i + 1} · {l.title}

@@ -56,6 +56,7 @@ const collect = <H extends Harness>(
   agent: AgentService<H>,
   input: RunInput<H>,
   log: Log,
+  worked: Effect.Effect<void>,
 ) =>
   Effect.gen(function* () {
     let answer: Answer | undefined;
@@ -78,10 +79,16 @@ const collect = <H extends Harness>(
             };
         }),
       ),
-      Stream.filter(
-        ({ event: e }) => e._tag !== 'Text' || e.channel !== 'reasoning',
-      ),
       Stream.groupedWithin(100, '2 seconds'),
+      Stream.tap(() => worked),
+      Stream.map((batch) =>
+        batch.filter(
+          ({ event: e }) =>
+            e._tag !== 'Record' &&
+            (e._tag !== 'Text' || e.channel !== 'reasoning'),
+        ),
+      ),
+      Stream.filter((batch) => batch.length > 0),
       Stream.runForEach((batch) =>
         log(
           batch.some((x) => x.event._tag === 'Requested')
@@ -100,7 +107,13 @@ const collect = <H extends Harness>(
     if (!answer) throw Error('The agent closed without an answer.');
     return answer;
   });
-const research = (request: Request, model: Chosen, cwd: string, log: Log) =>
+const research = (
+  request: Request,
+  model: Chosen,
+  cwd: string,
+  log: Log,
+  worked: Effect.Effect<void>,
+) =>
   Effect.scoped(
     Effect.gen(function* () {
       const input = {
@@ -133,6 +146,7 @@ const research = (request: Request, model: Chosen, cwd: string, log: Log) =>
                 },
               },
               log,
+              worked,
             )
           : yield* collect(
               yield* makeAgent(
@@ -144,6 +158,7 @@ const research = (request: Request, model: Chosen, cwd: string, log: Log) =>
               ),
               input,
               log,
+              worked,
             );
       return answer;
     }),
@@ -231,7 +246,7 @@ export const production = (
         writeFileSync(join(studio, 'render.mjs'), render);
         yield* run(studio, process.execPath, ['render.mjs', 'kokoro']);
       }),
-    plan: (job: Series, log: Log) =>
+    plan: (job: Series, log: Log, worked: Effect.Effect<void>) =>
       Effect.gen(function* () {
         if (job.voice === 'gemini' && !(yield* openRouterKey))
           throw new Error(
@@ -259,7 +274,7 @@ export const production = (
           }),
         );
         const model = chooseModel(job, yield* models);
-        const answer = yield* research(job, model, cwd, log);
+        const answer = yield* research(job, model, cwd, log, worked);
         if (answer.status !== 'completed') {
           yield* remember(
             job.id,

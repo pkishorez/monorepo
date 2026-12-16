@@ -89,7 +89,10 @@ export const stories = [
     next: [
       story('asks for a series', {
         steps: [asked],
-        expect: (director) => course(director, 'new')?._tag === 'Rendering',
+        expect: (director) =>
+          course(director, 'new')?._tag === 'Rendering' &&
+          course(director, 'new')?.model.row.progress ===
+            'Lesson 1 of 2 · drawing the video, 45%',
         next: [
           story('the render fails', {
             steps: [studio('RenderFails')],

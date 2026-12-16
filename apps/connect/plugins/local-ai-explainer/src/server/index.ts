@@ -42,6 +42,8 @@ const setupOf = (state: LiveInstance<typeof Director>['state']): Setup => {
   }
 };
 
+const RAW_ACTIVITY = 'Agent activity';
+
 const sameRows = <A>(one: ReadonlyArray<A>, other: ReadonlyArray<A>) =>
   one.length === other.length && one.every((row, i) => row === other[i]);
 
@@ -95,7 +97,9 @@ const openedAt = (root: string) =>
           ),
         ),
         positions: entries(({ kind }) => kind === 'position'),
-        journal: entries(({ kind }) => kind !== 'position'),
+        journal: entries(
+          ({ kind, title }) => kind !== 'position' && title !== RAW_ACTIVITY,
+        ),
       };
     }),
   );
