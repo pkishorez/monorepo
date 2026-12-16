@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Usage: connect-release-ready.sh
 #
-# Passes only when the ke-connect this commit names is on npm, is `latest`,
-# installs and runs, so a production Connect Cloud never goes out ahead of
-# the ke-connect every Computer must be able to update to. Run from the
+# Passes only when the ke-connect this commit names is on npm, is `latest`
+# and installs, so a production Connect Cloud never goes out ahead of the
+# launcher every Computer must be able to update to. The launcher runs the
+# Runtime this deploy ships, so it is checked by parsing, not by running. Run from the
 # repository root, after `pnpm install`.
 set -euo pipefail
 
@@ -54,11 +55,11 @@ prefix=$(mktemp -d)
 if ! npm install --prefix "$prefix" --no-audit --no-fund "$PACKAGE@$version"; then
   fail "$PACKAGE@$version is on npm but does not install."
 fi
-printed=$("$prefix/node_modules/.bin/ke-connect" --version 2>&1) ||
-  fail "the installed ke-connect does not run: $printed"
-case "$printed" in
-  *"$version"*) ;;
-  *) fail "the installed ke-connect says '$printed', not $version." ;;
-esac
+installed="$prefix/node_modules/$PACKAGE"
+printed=$(node --check "$installed/bin/ke-connect.mjs" 2>&1 &&
+  node --check "$installed/bin/launcher.mjs" 2>&1) ||
+  fail "the installed ke-connect does not parse: $printed"
+[ "$(node -p "require('$installed/package.json').version")" = "$version" ] ||
+  fail "the installed ke-connect is not $version."
 
-echo "$PACKAGE@$version is latest on npm, installs and runs."
+echo "$PACKAGE@$version is latest on npm and installs."

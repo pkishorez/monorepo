@@ -55,8 +55,29 @@ _Avoid_: runtime, daemon
 **CLI**:
 The program that makes a machine a Computer, run as `ke-connect`. It signs
 in, opens the Tunnel, sends the Heartbeat, and runs the Plugins Cloud lists.
-It knows nothing of a Plugin's data.
-_Avoid_: ke-connect (in prose), runtime, daemon, agent
+It knows nothing of a Plugin's data. It comes in two parts: the Launcher and
+the Runtime.
+_Avoid_: ke-connect (in prose), daemon, agent
+
+**Launcher**:
+What `npm i -g @kestack/connect` installs: plain Node with no dependencies,
+which never has to change. At each start it asks Cloud for the newest Runtime
+(`GET /rpc/cli/latest`, frozen in `cli-latest.snapshot.json`), keeps it, and
+runs it with every argument. Offline, it runs the one it kept.
+_Avoid_: installer, wrapper, shim
+
+**Runtime**:
+One build of the CLI's code, with this repository's packages in it, archived
+and named by the sha256 of its archive; its Version is the first 12
+characters. A deploy builds it with `ke-connect releases --cli` and ships it
+beside the Official Plugins' archives. The Launcher keeps each under the
+CLI's cache, in `runtimes/<version>/`, with what npm installs beside it, and
+which one each Computer runs in `current/<name>.json`: `{ runtime, previous }`.
+A Runtime is **ready** once its code has loaded and it tells its Launcher so.
+When it exits with 75 the Launcher starts the newest; when a new one stops
+before it is ready, the Launcher goes back to `previous`, unless Cloud's
+Generations no longer match that one's.
+_Avoid_: daemon, binary, the CLI (for one build of it)
 
 **Hub**:
 Cloud's own screens at `connect.<zone>`: Computers, a tab per Plugin with
@@ -127,8 +148,8 @@ newer Plugins than it runs. Nothing switches until then, but a CLI that
 starts takes the newest. The Hub sends it to Cloud, Cloud to the Computer
 as the **update call** (`/plugins/connect/update/`, frozen in
 `update.snapshot.json`): the CLI switches each Plugin to its newest Release,
-and, when the CLI itself is behind, stops and exits with 75 so its launcher
-starts the newest CLI.
+and, when the CLI itself is behind, stops and exits with 75 so its Launcher
+starts the newest Runtime.
 _Avoid_: upgrade, auto-update, sync
 
 **Update required**:

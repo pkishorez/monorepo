@@ -18,3 +18,11 @@ export {
   releaseVersion,
   sourceOfRelease,
 } from './release.js';
+export {
+  CLI_RELEASE_FILE,
+  CliRelease,
+  CliReleaseJson,
+  RUNTIME_NAME,
+  runtimeAssetOf,
+  runtimeTagOf,
+} from './cli.js';

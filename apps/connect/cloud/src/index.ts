@@ -8,7 +8,10 @@ import {
 } from '@kestack/std-toolkit/db/sqlite/d1';
 import type { AuthInfo } from '@kestack/connect-cloud-contract/heartbeat';
 import { MCP_PATH } from '@kestack/connect-cloud-contract/hub';
-import type { ReleaseList } from '@kestack/connect-cloud-contract/releases';
+import type {
+  CliRelease,
+  ReleaseList,
+} from '@kestack/connect-cloud-contract/releases';
 import { CLI_CONTRACTS } from '@kestack/connect-cloud-contract/update';
 import type { Generations } from '@kestack/connect-plugin-contract/package';
 import { cloudTable, storeOver } from './db/index.js';
@@ -59,6 +62,7 @@ export const serveOver = (options: ServeOptions) => {
     authInfo: options.authInfo,
     minCli: options.minCli ?? null,
     newest,
+    cliRelease: options.cliRelease ?? null,
     forwarder,
     signer,
   });
@@ -102,6 +106,7 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
   readonly database: D1SQLiteConfig<Statement>['database'];
   readonly minCli?: string;
   readonly newestCli?: string;
+  readonly cliRelease?: CliRelease;
   readonly linkKey: string;
   readonly hub?: HubFiles;
   readonly releases?: ReleaseList;
@@ -123,6 +128,7 @@ export interface ServeOptions {
   readonly driver: SQLiteDriver;
   readonly minCli?: string;
   readonly newestCli?: string;
+  readonly cliRelease?: CliRelease;
   readonly contracts?: Generations;
   readonly linkKey: string;
   readonly fetch?: typeof globalThis.fetch;

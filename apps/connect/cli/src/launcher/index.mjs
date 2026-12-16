@@ -1,0 +1,257 @@
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { constants, homedir, tmpdir } from 'node:os';
+import { join, posix, win32 } from 'node:path';
+
+export const READY = 'ke-connect:ready';
+
+export const RESTART_EXIT = 75;
+
+const APP = 'connect';
+const LATEST_PATH = '/rpc/cli/latest';
+const ASK_FOR = 3000;
+const DOWNLOAD_FOR = 5 * 60 * 1000;
+const SHA256 = /^[a-f0-9]{64}$/;
+
+export const basesOf = ({
+  env = process.env,
+  platform = process.platform,
+  home = homedir(),
+  tmp = tmpdir(),
+  uid = process.getuid?.() ?? 0,
+} = {}) => {
+  if (platform === 'win32') {
+    const local = env['LOCALAPPDATA'] || win32.join(home, 'AppData', 'Local');
+    return {
+      join: win32.join,
+      data: win32.join(local, 'kestack', APP),
+      cache: win32.join(local, 'kestack', 'cache', APP),
+      runtime: null,
+    };
+  }
+  const base = (variable, fallback) => {
+    const value = env[variable];
+    return value && posix.isAbsolute(value)
+      ? value
+      : posix.join(home, fallback);
+  };
+  const runtime = env['XDG_RUNTIME_DIR'];
+  return {
+    join: posix.join,
+    data: posix.join(base('XDG_DATA_HOME', '.local/share'), 'kestack', APP),
+    cache: posix.join(base('XDG_CACHE_HOME', '.cache'), 'kestack', APP),
+    runtime:
+      runtime && posix.isAbsolute(runtime)
+        ? posix.join(runtime, 'kestack')
+        : posix.join(tmp, `kestack-${uid}`),
+  };
+};
+
+const flagOf = (argv, long, short) => {
+  for (const [at, arg] of argv.entries()) {
+    if (arg.startsWith(`${long}=`)) return arg.slice(long.length + 1);
+    if (arg === long || arg === short) return argv[at + 1];
+  }
+  return undefined;
+};
+
+const readJson = (file) => {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+const isLatest = (answer) =>
+  typeof answer?.version === 'string' &&
+  typeof answer.url === 'string' &&
+  SHA256.test(answer.sha256) &&
+  typeof answer.generations === 'object' &&
+  answer.generations !== null;
+
+const say = (line) => process.stderr.write(`ke-connect: ${line}\n`);
+
+export const launch = async ({ argv, env = process.env, defaults }) => {
+  const name =
+    flagOf(argv, '--name', '-n') ?? env['KE_CONNECT_NAME'] ?? defaults.name;
+  const cloud =
+    flagOf(argv, '--cloud') ?? env['KE_CONNECT_CLOUD'] ?? defaults.cloud;
+  const { cache } = basesOf({ env });
+  const runtimes = join(cache, 'runtimes');
+  const currentFile = join(cache, 'current', `${name}.json`);
+  const folderOf = (runtime) => join(runtimes, runtime);
+  const contractsOf = (runtime) =>
+    readJson(join(folderOf(runtime), 'package.json'))?.contracts ?? {};
+
+  const ask = async () => {
+    try {
+      const response = await fetch(new URL(LATEST_PATH, cloud), {
+        signal: AbortSignal.timeout(ASK_FOR),
+      });
+      const answer = response.ok ? await response.json() : null;
+      return isLatest(answer) ? answer : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const keep = async (latest, runtime) => {
+    const response = await fetch(latest.url, {
+      signal: AbortSignal.timeout(DOWNLOAD_FOR),
+    });
+    if (!response.ok)
+      throw new Error(`${latest.url} answered ${response.status}`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    if (sha256 !== latest.sha256)
+      throw new Error(
+        `${latest.url} holds ${sha256}, not the ${latest.sha256} Cloud named; refused`,
+      );
+    const unpacking = join(runtimes, `.${runtime}-${process.pid}`);
+    rmSync(unpacking, { recursive: true, force: true });
+    mkdirSync(unpacking, { recursive: true });
+    try {
+      const archive = join(unpacking, '.archive.tgz');
+      writeFileSync(archive, bytes);
+      const tar = spawnSync(
+        'tar',
+        ['-xzf', archive, '-C', unpacking, '--strip-components=1'],
+        { stdio: 'inherit' },
+      );
+      if (tar.status !== 0) throw new Error('tar could not unpack it');
+      rmSync(archive);
+      const dependencies =
+        readJson(join(unpacking, 'package.json'))?.dependencies ?? {};
+      if (Object.keys(dependencies).length > 0) {
+        say(`installing what Connect ${latest.version} needs`);
+        const npm = spawnSync(
+          process.platform === 'win32' ? 'npm.cmd' : 'npm',
+          [
+            'install',
+            '--omit=dev',
+            '--ignore-scripts',
+            '--no-audit',
+            '--no-fund',
+            '--no-package-lock',
+          ],
+          {
+            cwd: unpacking,
+            stdio: 'inherit',
+            shell: process.platform === 'win32',
+          },
+        );
+        if (npm.status !== 0)
+          throw new Error('npm could not install what it needs');
+      }
+      if (!existsSync(folderOf(runtime)))
+        renameSync(unpacking, folderOf(runtime));
+    } finally {
+      rmSync(unpacking, { recursive: true, force: true });
+    }
+  };
+
+  const run = (runtime) =>
+    new Promise((resolve) => {
+      const folder = folderOf(runtime);
+      const bin = readJson(join(folder, 'package.json'))?.bin?.['ke-connect'];
+      const child = spawn(process.execPath, [join(folder, bin), ...argv], {
+        stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
+        env: { ...env, KE_CONNECT_NAME: name, KE_CONNECT_CLOUD: cloud },
+      });
+      let ready = false;
+      child.on('message', (message) => {
+        if (message === READY) ready = true;
+      });
+      const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+      const forward = (signal) => {
+        if (signal !== 'SIGINT' || !process.stdin.isTTY) child.kill(signal);
+      };
+      for (const signal of signals) process.on(signal, forward);
+      child.on('exit', (code, signal) => {
+        for (const each of signals) process.off(each, forward);
+        resolve({
+          code: code ?? 128 + (constants.signals[signal] ?? 0),
+          ready,
+        });
+      });
+    });
+
+  const write = (current) => {
+    mkdirSync(join(cache, 'current'), { recursive: true });
+    writeFileSync(currentFile, `${JSON.stringify(current)}\n`);
+    return current;
+  };
+
+  const prune = () => {
+    const kept = new Set(
+      readdirSync(join(cache, 'current')).flatMap((file) => {
+        const each = readJson(join(cache, 'current', file));
+        return [each?.runtime, each?.previous];
+      }),
+    );
+    for (const runtime of readdirSync(runtimes))
+      if (!runtime.startsWith('.') && !kept.has(runtime))
+        rmSync(folderOf(runtime), { recursive: true, force: true });
+  };
+
+  let latest = await ask();
+  let current = readJson(currentFile);
+  for (;;) {
+    let runtime =
+      latest === null ? current?.runtime : latest.sha256.slice(0, 12);
+    if (latest !== null && !existsSync(folderOf(runtime)))
+      await keep(latest, runtime).catch((error) => {
+        say(`could not get Connect ${latest.version}: ${error.message}`);
+        runtime = current?.runtime;
+      });
+    if (runtime === undefined || !existsSync(folderOf(runtime))) {
+      say(
+        `no Connect is kept here yet, and none came from ${cloud}. Check you are online and run it again.`,
+      );
+      return 1;
+    }
+    const switched = current !== null && current.runtime !== runtime;
+    if (current?.runtime !== runtime)
+      current = write({ runtime, previous: current?.runtime ?? null });
+    const { code, ready } = await run(runtime);
+    if (code === RESTART_EXIT) {
+      latest = await ask();
+      if (latest === null || latest.sha256.slice(0, 12) === runtime) {
+        say(`${cloud} has no newer Connect to start.`);
+        return code;
+      }
+      continue;
+    }
+    if (ready || !switched || code === 0 || current.previous === null) {
+      if (ready && switched) prune();
+      return code;
+    }
+    const broken = Object.keys(latest?.generations ?? {}).filter(
+      (contract) =>
+        Object.hasOwn(contractsOf(current.previous), contract) &&
+        contractsOf(current.previous)[contract] !==
+          latest.generations[contract],
+    );
+    if (broken.length > 0) {
+      say(
+        `Connect ${runtime} stopped before it was ready, and the one before it, ${current.previous}, no longer works with ${cloud} (${broken.join(', ')} changed). Run ke-connect again once a fix is deployed.`,
+      );
+      return code;
+    }
+    say(
+      `Connect ${runtime} stopped before it was ready; going back to ${current.previous}.`,
+    );
+    current = write({ runtime: current.previous, previous: null });
+    latest = null;
+  }
+};

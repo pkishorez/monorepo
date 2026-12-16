@@ -7,17 +7,23 @@ import {
   PluginPackageJson,
 } from '@kestack/connect-plugin-contract/package';
 import {
+  CLI_RELEASE_FILE,
+  CliReleaseJson,
   newestLogged,
   type Release,
   releaseAssetOf,
   ReleaseListJson,
   releaseTagOf,
   releaseVersion,
+  runtimeAssetOf,
+  runtimeTagOf,
+  RUNTIME_NAME,
   unloggedLine,
 } from '@kestack/connect-cloud-contract/releases';
 import { packFolder } from '../../services/releases/real/index.js';
 import type { Wiring } from '../shared.js';
 import { builtOf, logOf } from './release.js';
+import { buildRuntime } from './runtime.js';
 
 const LIST_FILE = 'releases.json';
 
@@ -30,6 +36,27 @@ const sizeOf = (bytes: number) => `${(bytes / 1024).toFixed(1)} kB`;
 const decodePackage = Schema.decodeUnknownEffect(PluginPackageJson);
 
 const encodeList = Schema.encodeEffect(ReleaseListJson);
+
+const encodeCli = Schema.encodeEffect(CliReleaseJson);
+
+const runtimeFrom = (
+  root: string,
+  urlOf: (asset: string, tag: string) => string,
+) =>
+  Effect.gen(function* () {
+    const { version, bytes, sha256 } = yield* buildRuntime(resolve(root));
+    const asset = runtimeAssetOf(sha256);
+    const json = yield* encodeCli({
+      version,
+      url: urlOf(asset, runtimeTagOf(sha256)),
+      sha256,
+    }).pipe(
+      Effect.mapError(
+        (cause) => new Error('The Runtime cannot be listed', { cause }),
+      ),
+    );
+    return { asset, bytes, json, sha256 };
+  });
 
 const pretty = (json: string) =>
   `${JSON.stringify(JSON.parse(json), null, 2)}\n`;
@@ -130,6 +157,9 @@ export const releases =
       const made = yield* Effect.forEach(roots, (root) =>
         releasedFrom(root, urlOf),
       );
+      const runtime = Option.isSome(flags.cli)
+        ? yield* runtimeFrom(flags.cli.value, urlOf)
+        : null;
       const unlogged = made.flatMap((each) =>
         each.unlogged === null ? [] : [each.unlogged],
       );
@@ -150,16 +180,25 @@ export const releases =
           for (const each of made)
             writeFileSync(join(out, each.asset), each.bytes);
           writeFileSync(join(out, LIST_FILE), pretty(list));
+          if (runtime !== null) {
+            writeFileSync(join(out, runtime.asset), runtime.bytes);
+            writeFileSync(join(out, CLI_RELEASE_FILE), pretty(runtime.json));
+          }
         },
         catch: (cause) => new Error(`Could not write ${out}`, { cause }),
       });
       yield* Console.log(
-        made
-          .map(
+        [
+          ...made.map(
             ({ release, hash, bytes }) =>
               `${release.name}  ${releaseVersion(hash)}  ${sizeOf(bytes.length)}`,
-          )
-          .join('\n'),
+          ),
+          ...(runtime === null
+            ? []
+            : [
+                `${RUNTIME_NAME}  ${releaseVersion(runtime.sha256)}  ${sizeOf(runtime.bytes.length)}`,
+              ]),
+        ].join('\n'),
       );
     }).pipe(Effect.provide(wiring.build));
 
@@ -168,4 +207,5 @@ export interface ReleasesFlags {
   readonly baseUrl: Option.Option<string>;
   readonly github: Option.Option<string>;
   readonly requireLogged: boolean;
+  readonly cli: Option.Option<string>;
 }

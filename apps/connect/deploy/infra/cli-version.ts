@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Effect, Schema } from 'effect';
 import { belowMinimum } from '@kestack/connect-plugin-contract/shared';
+import { CliReleaseJson } from '@kestack/connect-cloud-contract/releases';
 import { where } from './stage.ts';
 
 const CLI_PACKAGE = new URL('../../cli/package.json', import.meta.url);
@@ -17,6 +18,14 @@ const cliPackage = () =>
   );
 
 export const newestCli = () => cliPackage().version;
+
+export const cliRelease = (): string | undefined => {
+  const file = process.env['CONNECT_CLI'];
+  if (file === undefined || file === '') return undefined;
+  return Schema.encodeSync(CliReleaseJson)(
+    Schema.decodeUnknownSync(CliReleaseJson)(readFileSync(file, 'utf8')),
+  );
+};
 
 export const minCli = Effect.gen(function* () {
   const pkg = cliPackage();

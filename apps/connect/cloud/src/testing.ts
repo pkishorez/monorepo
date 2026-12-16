@@ -23,7 +23,10 @@ import {
   sourceText,
 } from '@kestack/connect-plugin-contract/shared';
 import { HUB_PATH, HubApi } from '@kestack/connect-cloud-contract/hub';
-import type { ReleaseList } from '@kestack/connect-cloud-contract/releases';
+import type {
+  CliRelease,
+  ReleaseList,
+} from '@kestack/connect-cloud-contract/releases';
 import { storeOver } from './db/index.js';
 import { cloudTable, type Hub, type HubFiles, serveOver } from './index.js';
 
@@ -97,6 +100,7 @@ export const cloudAs = (
   options: {
     readonly minCli?: string;
     readonly newestCli?: string;
+    readonly cliRelease?: CliRelease;
     readonly hub?: HubFiles;
     readonly releases?: ReleaseList;
   } = {
@@ -124,6 +128,9 @@ export const cloudAs = (
     ...(options.newestCli === undefined
       ? {}
       : { newestCli: options.newestCli }),
+    ...(options.cliRelease === undefined
+      ? {}
+      : { cliRelease: options.cliRelease }),
   });
   return (request: Request, hub?: Hub) => serve(request, hub);
 };

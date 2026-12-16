@@ -4,6 +4,12 @@
   "areas": {
     "src": {
       "preset": "kabuki",
+      "doors": [
+        {
+          "path": "src/launcher",
+          "reason": "The Launcher is plain Node that npm installs alone; the Runtime takes from it where Connect keeps its folders, the ready signal and the restart code, so both say them once."
+        }
+      ],
       "exceptions": [
         {
           "from": "src/commands/",

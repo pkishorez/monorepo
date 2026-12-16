@@ -9,6 +9,7 @@ import {
 import { join } from 'node:path';
 import { Console, Effect, Layer, Logger, Option, Stream } from 'effect';
 import type { ComputerKind } from '@kestack/connect-plugin-contract/shared';
+import { RESTART_EXIT } from '../../launcher/index.mjs';
 import { Cli, type Input, type Why } from '../../actor-cli/index.js';
 import { attach, headless } from '../../devtools/index.js';
 import { computerName, createFolders, hostName } from '../../folders/index.js';
@@ -20,8 +21,6 @@ import { Live } from '../../services/live/contract/index.js';
 import { layer as locksLayer } from '../../services/locks/real/index.js';
 import { SignIn } from '../../services/sign-in/contract/index.js';
 import { ConnectionStopped, foldersOf, type Wiring } from '../shared.js';
-
-export const RESTART_EXIT = 75;
 
 const RESTARTING =
   'Restarting onto the newest Connect. Without its launcher, run `npm i -g @kestack/connect@latest`, then start ke-connect again.';

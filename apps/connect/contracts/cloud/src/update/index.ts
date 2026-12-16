@@ -7,3 +7,4 @@ export {
   UpdateFailed,
   UpdatePayload,
 } from './update.js';
+export { CLI_LATEST_PATH, CliLatest } from './latest.js';

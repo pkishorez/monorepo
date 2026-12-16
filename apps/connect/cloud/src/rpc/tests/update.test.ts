@@ -2,9 +2,13 @@ import { Effect } from 'effect';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { pluginComputerPath } from '@kestack/connect-cloud-contract/forward';
-import type { ReleaseList } from '@kestack/connect-cloud-contract/releases';
+import type {
+  CliRelease,
+  ReleaseList,
+} from '@kestack/connect-cloud-contract/releases';
 import {
   CLI_CONTRACTS,
+  CLI_LATEST_PATH,
   UpdateApi,
   UpdateFailed,
 } from '@kestack/connect-cloud-contract/update';
@@ -197,5 +201,32 @@ describe('a Computer behind what Cloud lists', () => {
       _tag: 'UpdateFailed',
       why: expect.stringContaining('too old to update from here'),
     });
+  });
+});
+
+describe('the newest Runtime', () => {
+  const latestOf = (release?: CliRelease) =>
+    cloudAs(
+      null,
+      release === undefined ? {} : { cliRelease: release },
+    )(new Request(`${SITE}${CLI_LATEST_PATH}`));
+
+  it('gives a launcher the Runtime this deploy built, at a full address', async () => {
+    const answer = await latestOf({
+      version: NEWEST_CLI,
+      url: '/releases/ke-connect-bbbbbbbbbbbb.tgz',
+      sha256: NEWER,
+    });
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({
+      version: NEWEST_CLI,
+      generations: CLI_CONTRACTS,
+      url: `${SITE}/releases/ke-connect-bbbbbbbbbbbb.tgz`,
+      sha256: NEWER,
+    });
+  });
+
+  it('says it has none when the deploy built none', async () => {
+    expect((await latestOf()).status).toBe(404);
   });
 });

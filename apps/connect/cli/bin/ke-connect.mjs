@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { register } from 'node:module';
 
 const source = new URL('../src/main.ts', import.meta.url);
@@ -11,6 +11,9 @@ if (existsSync(source)) {
   const { main } = await import(source.href);
   main();
 } else {
-  const { main } = await import('../dist/main.js');
-  main();
+  const { launch } = await import('../src/launcher/index.mjs');
+  const { defaults } = JSON.parse(
+    readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+  );
+  process.exitCode = await launch({ argv: process.argv.slice(2), defaults });
 }
