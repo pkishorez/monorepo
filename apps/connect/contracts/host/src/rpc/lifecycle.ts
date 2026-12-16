@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
+import { Storage } from './computers.js';
 import { HostRefused, Id } from './refused.js';
 
 export const Insets = Schema.Struct({
@@ -55,6 +56,8 @@ export const PageState = Schema.Struct({
   version: Schema.NullOr(PageVersion),
   installed: Schema.NullOr(InstalledPage),
   update: Schema.optionalKey(PageUpdate),
+  account: Schema.optionalKey(Schema.String),
+  storage: Schema.optionalKey(Storage),
 });
 export type PageState = typeof PageState.Type;
 

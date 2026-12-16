@@ -73,6 +73,7 @@ const answerOf = (action: AnyAction) => (value: unknown) =>
 export interface HubOptions {
   readonly storage: Storage;
   readonly account?: string;
+  readonly offline?: boolean;
   readonly definition: AnyDefinition;
   readonly handlers: Readonly<Record<string, Handler>>;
   readonly files?: Readonly<Record<string, Uint8Array>>;
@@ -141,7 +142,10 @@ export const stubHub = (options: HubOptions) => {
 
   const layer = Layer.mergeAll(
     ComputersRpc.toLayer({
-      Computers: () => SubscriptionRef.changes(computers),
+      Computers: () =>
+        options.offline === true
+          ? Stream.never
+          : SubscriptionRef.changes(computers),
     }),
     CallsRpc.toLayer({
       Call: ({ computer, action: name, input }) =>

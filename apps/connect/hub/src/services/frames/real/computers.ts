@@ -3,6 +3,7 @@ import {
   type Computer,
   ComputersRpc,
   HostRefused,
+  type Storage,
 } from '@kestack/connect-host-contract';
 import type { Cloud, Computer as Listed } from '../../cloud/contract/index.ts';
 import type { FrameAt } from '../contract/index.ts';
@@ -16,6 +17,9 @@ export const runningOf = (cloud: Cloud['Service'], at: FrameAt) =>
     Stream.filter((listing) => listing._tag === 'Listed'),
     Stream.map(({ computers }) => computers.filter(runs(at.plugin))),
   );
+
+export const storageOf = (local: boolean): Storage =>
+  local ? 'persistent' : 'ephemeral';
 
 const shownOf = (plugin: string, computer: Listed): Computer => {
   const here = computer.plugins.find((each) => each.plugin === plugin);
@@ -51,7 +55,7 @@ export const computersHandlers = ({ cloud, at, local }: Hosting) =>
       runningOf(cloud, at).pipe(
         Stream.map((computers) => ({
           account: at.account,
-          storage: local ? ('persistent' as const) : ('ephemeral' as const),
+          storage: storageOf(local),
           computers: computers.map((computer) => shownOf(at.plugin, computer)),
         })),
         Stream.changesWith(

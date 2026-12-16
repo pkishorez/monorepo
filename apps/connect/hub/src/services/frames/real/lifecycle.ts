@@ -8,7 +8,7 @@ import {
 import type { Listing } from '../../cloud/contract/index.ts';
 import type { FrameEvent } from '../contract/index.ts';
 import type { Shown } from './board.ts';
-import { runningOf } from './computers.ts';
+import { runningOf, storageOf } from './computers.ts';
 import type { Hosting } from './host.ts';
 
 const versionOf = ({ version, installed }: Shown): PageVersion | null => {
@@ -102,6 +102,8 @@ export const lifecycleHandlers = (hosting: Hosting) => {
             version: versionOf(shown),
             installed: local ? shown.installed : null,
             ...(update === null ? {} : { update }),
+            account: at.account,
+            storage: storageOf(local),
           };
         }),
         Stream.changesWith(

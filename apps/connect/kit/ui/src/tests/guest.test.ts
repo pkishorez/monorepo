@@ -3,6 +3,7 @@ import {
   Exit,
   Fiber,
   Layer,
+  Option,
   Schema,
   type Scope,
   Stream,
@@ -189,6 +190,28 @@ const framed = (storage: Storage) =>
     );
     return { hub, host, context };
   });
+
+describe.each(['ephemeral', 'persistent'] as const)(
+  'a Guest page opened offline on a %s Host',
+  (storage) => {
+    it('knows its storage from the Hub’s page, with no word of any Computer', () =>
+      live(
+        Effect.gen(function* () {
+          const hub = stubHub({
+            storage,
+            offline: true,
+            definition: BooksPlugin,
+            handlers: {},
+          });
+          yield* hub.setPage({ account: 'ada', storage });
+          const host = yield* guestOf(hub);
+          expect(
+            yield* host.storage.pipe(Effect.timeoutOption('2 seconds')),
+          ).toEqual(Option.some(storage));
+        }),
+      ));
+  },
+);
 
 describe.each(['ephemeral', 'persistent'] as const)(
   'a Guest page on a %s Host',

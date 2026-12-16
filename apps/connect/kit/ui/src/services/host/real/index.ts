@@ -94,11 +94,11 @@ export const hostOver = (port: Port): Layer.Layer<Host> =>
       );
       return Host.of({
         computers,
-        storage: Effect.map(Stream.runHead(computers), (first) =>
-          Option.match(first, {
-            onNone: () => 'ephemeral' as const,
-            onSome: (state) => state.storage,
-          }),
+        storage: Stream.merge(page, computers).pipe(
+          Stream.map(({ storage }) => storage),
+          Stream.filter((storage) => storage !== undefined),
+          Stream.runHead,
+          Effect.map(Option.getOrElse(() => 'ephemeral' as const)),
         ),
         call: (asked) => rpc.Call(asked).pipe(Effect.mapError(asRefused)),
         stream: (asked) => rpc.Stream(asked).pipe(Stream.mapError(asRefused)),

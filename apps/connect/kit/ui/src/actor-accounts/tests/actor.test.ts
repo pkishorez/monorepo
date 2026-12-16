@@ -67,6 +67,28 @@ describe('the account the app opens', () => {
     );
   });
 
+  it('opens offline on the account the Hub says its page is for, with no word of any Computer', async () => {
+    await run(
+      Layer.mergeAll(
+        Layer.effect(
+          Host,
+          Effect.map(Effect.service(Host), (base) =>
+            Host.of({
+              ...base,
+              computers: Stream.never,
+              page: base.page.pipe(
+                Stream.map((page) => ({ ...page, account: 'ada' })),
+              ),
+            }),
+          ),
+        ).pipe(Layer.provide(fakeHost().layer)),
+        Transports.fake({ session: Stream.never }),
+        openingOf('bob', []),
+      ),
+      (runtime) => openOn(runtime, 'ada'),
+    );
+  });
+
   it('opens the account Connect answers while the Hub is still silent, not the Hub’s late one', async () => {
     const hub = Effect.runSync(SubscriptionRef.make(false));
     await run(

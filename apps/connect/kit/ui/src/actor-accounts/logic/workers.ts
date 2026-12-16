@@ -31,8 +31,10 @@ export const workers: WorkersOf<typeof AccountsShape> = {
           Stream.merge(
             host.computers.pipe(Stream.map(({ account }) => account)),
             host.page.pipe(
-              Stream.mapEffect(() =>
-                Effect.as(Effect.sleep(ACCOUNT_GRACE), null),
+              Stream.mapEffect(({ account }) =>
+                account === undefined
+                  ? Effect.as(Effect.sleep(ACCOUNT_GRACE), null)
+                  : Effect.succeed(account),
               ),
             ),
           ),

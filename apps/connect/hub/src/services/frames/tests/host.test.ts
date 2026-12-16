@@ -217,7 +217,7 @@ const agents = {
 } as unknown as Agents['Service'];
 
 const world = Effect.gen(function* () {
-  const ada = yield* SubscriptionRef.make(listed([C1, C2, C4]));
+  const ada = yield* SubscriptionRef.make<Listing>(listed([C1, C2, C4]));
   const bob = yield* SubscriptionRef.make(listed([C3]));
   const board = yield* makeBoard;
   const cloud = {
@@ -478,10 +478,26 @@ describe('Lifecycle', () => {
           themeName: 'midnight',
           version: null,
           installed: null,
+          account: 'ada',
+          storage: 'ephemeral',
         });
         expect(yield* Effect.flip(host.CheckForUpdate())).toMatchObject({
           _tag: 'HostRefused',
         });
+      }),
+    ));
+
+  it('tells a page opened offline whose it is and what storage it has, before any Computer', () =>
+    run(
+      Effect.gen(function* () {
+        const { ada, hosting } = yield* world;
+        yield* SubscriptionRef.set(ada, {
+          _tag: 'Unreachable',
+          reason: 'This phone is offline.',
+        });
+        const host = yield* connected(hosting(true));
+        const [page] = yield* collected(host.Page(), 1);
+        expect(page).toMatchObject({ account: 'ada', storage: 'persistent' });
       }),
     ));
 
