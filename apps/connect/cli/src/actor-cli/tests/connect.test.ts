@@ -146,6 +146,30 @@ describe('the Heartbeat', () => {
       }),
     ));
 
+  it('notes when Cloud first answers a Heartbeat, which is when it is ready', () =>
+    run(
+      Effect.gen(function* () {
+        let sends = false;
+        const answered = answering();
+        const host = world({
+          saved: ADA,
+          answer: () =>
+            sends ? answered() : { _tag: 'Unsent', problem: 'offline' },
+        });
+        const { now } = yield* start(host, { heartbeatEvery: 20 });
+        yield* eventually(() => expect(host.reports.length).toBeGreaterThan(1));
+        expect(now().model.answeredAt).toBeNull();
+        sends = true;
+        yield* eventually(() => expect(now().model.answeredAt).not.toBeNull());
+        const first = now().model.answeredAt;
+        const reported = host.reports.length;
+        yield* eventually(() =>
+          expect(host.reports.length).toBeGreaterThan(reported + 1),
+        );
+        expect(now().model.answeredAt).toBe(first);
+      }),
+    ));
+
   it('says its address is gone when it stops', () =>
     run(
       Effect.gen(function* () {

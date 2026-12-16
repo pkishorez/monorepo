@@ -30,6 +30,10 @@ const shownOf = (plugin: string, computer: Listed): Computer => {
     kind: computer.kind,
     version: here?.version ?? null,
     status: here?.status ?? null,
+    updateRequired:
+      computer.behind !== undefined &&
+      (computer.behind.required ||
+        computer.behind.requiredPlugins.includes(plugin)),
   };
 };
 

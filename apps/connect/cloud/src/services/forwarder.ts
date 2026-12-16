@@ -1,7 +1,11 @@
-import { Duration, Effect } from 'effect';
-import { FetchHttpClient } from 'effect/http';
-import { RpcClient } from 'effect/rpc';
-import { client } from '@kestack/rpc-toolkit/rpc/http';
+import { Duration, Effect, Layer } from 'effect';
+import {
+  FetchHttpClient,
+  HttpClient,
+  HttpClientError,
+  HttpClientRequest,
+} from 'effect/http';
+import { RpcClient, type RpcClientError, RpcSerialization } from 'effect/rpc';
 import {
   belowMinimum,
   type ComputerKind,
@@ -123,6 +127,19 @@ const versionOf = (computer: TunnelComputer, plugin: string) =>
 
 const isReady = (computer: TunnelComputer, plugin: string) =>
   statusOf(computer.statuses, plugin)?._tag === 'Ready';
+
+const okOnly = Layer.effect(
+  HttpClient.HttpClient,
+  Effect.map(HttpClient.HttpClient, HttpClient.filterStatusOk),
+).pipe(Layer.provide(FetchHttpClient.layer));
+
+const answeredStatus = (error: RpcClientError.RpcClientError) => {
+  const { reason } = error;
+  return reason._tag === 'HttpError' &&
+    reason.cause instanceof HttpClientError.StatusCodeError
+    ? reason.cause.response.status
+    : null;
+};
 
 export const newestFirst = <C extends TunnelComputer>(
   computers: ReadonlyArray<C>,
@@ -308,12 +325,6 @@ export const forwarderOver = (options: {
     if (url === null || !reachable(computer, options.now()))
       return Effect.fail(`${nameOf(computer)} is offline.`);
     const at = { ...computer, url };
-    let status = 200;
-    const fetching = (async (input, init) => {
-      const answer = await options.fetch(input, init);
-      status = answer.status;
-      return answer;
-    }) as typeof globalThis.fetch;
     return Effect.gen(function* () {
       const signature = yield* signed(
         at,
@@ -323,20 +334,22 @@ export const forwarderOver = (options: {
       );
       const calls = yield* RpcClient.make(UpdateApi).pipe(
         Effect.provide(
-          client(UpdateApi, {
+          RpcClient.layerProtocolHttp({
             url: `${url.replace(/\/+$/, '')}${forwardPath(EVERY_PLUGIN, UPDATE_PATH)}`,
-            headers: { [FORWARD_HEADER]: signature },
-          }),
+            transformClient: HttpClient.mapRequest(
+              HttpClientRequest.setHeader(FORWARD_HEADER, signature),
+            ),
+          }).pipe(Layer.provide([okOnly, RpcSerialization.layerNdjson])),
         ),
       );
       return yield* calls.Update({ restart });
     }).pipe(
       Effect.scoped,
-      Effect.provideService(FetchHttpClient.Fetch, fetching),
+      Effect.provideService(FetchHttpClient.Fetch, options.fetch),
       Effect.mapError((error) =>
         error._tag === 'UpdateFailed'
           ? error.why
-          : status === 401
+          : answeredStatus(error) === 401
             ? tooOldToUpdate(computer)
             : `${nameOf(computer)} did not answer.`,
       ),

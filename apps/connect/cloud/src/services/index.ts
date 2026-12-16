@@ -8,7 +8,7 @@ export {
   titled,
   tooOldToReload,
 } from './forwarder.js';
-export { behindOf } from './standing.js';
+export { behindOf, needsNewRuntime } from './standing.js';
 export { signerOver } from './signer.js';
 export type {
   Forwarder,

@@ -12,6 +12,7 @@ export const init: InitOf<typeof CliShape> = (input) => ({
     reportsAsked: 0,
     restartsAsked: {},
     updateAskedAt: null,
+    answeredAt: null,
     off: [],
     signIn: { at: null, refusals: 0 },
   },
@@ -57,8 +58,10 @@ export const signedInUpdates: UpdatesOf<typeof CliShape, 'SignedIn'> = {
   CliOutdated: ({ line }) => ({
     state: { _tag: 'Stopped', why: { _tag: 'Outdated', line } },
   }),
-  PluginsListed: ({ plugins }, { model }) =>
-    Equal.equals(model.runs, plugins) ? {} : { model: { runs: plugins } },
+  PluginsListed: ({ plugins }, { model, at }) =>
+    Equal.equals(model.runs, plugins) && model.answeredAt !== null
+      ? {}
+      : { model: { runs: plugins, answeredAt: model.answeredAt ?? at } },
   PluginsChanged: ({ plugins, routes }) => ({
     model: { plugins, routes },
   }),

@@ -61,6 +61,7 @@ const reported = async (
   id: string,
   options: {
     readonly version?: string;
+    readonly cli?: string;
     readonly actions?: number;
     readonly contracts?: Readonly<Record<string, number>>;
   } = {},
@@ -78,7 +79,7 @@ const reported = async (
     (m) =>
       m.Report({
         ...report,
-        version: MIN_CLI,
+        version: options.cli ?? MIN_CLI,
         plugins: {
           todos: { ...report.plugins['todos']!, actions: options.actions ?? 2 },
         },
@@ -166,6 +167,22 @@ describe('a Computer behind what Cloud lists', () => {
     computerAnswering('broken', UpdateApi);
     expect(
       await callOn(cloudOf(ada), (m) => m.Update({ id: 'broken' })),
+    ).toEqual({ switched: ['todos'], held: [], restarts: true });
+  });
+
+  it('restarts a Computer that must update even when its CLI version is the newest', async () => {
+    const ada = await withTodos('ada');
+    await reported(ada, 'regenerated', {
+      cli: NEWEST_CLI,
+      contracts: { ...CLI_CONTRACTS, chats: CLI_CONTRACTS['chats']! + 1 },
+    });
+    expect((await listing(ada)).behind?.['regenerated']).toMatchObject({
+      cli: null,
+      required: true,
+    });
+    computerAnswering('regenerated', UpdateApi);
+    expect(
+      await callOn(cloudOf(ada), (m) => m.Update({ id: 'regenerated' })),
     ).toEqual({ switched: ['todos'], held: [], restarts: true });
   });
 

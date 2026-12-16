@@ -17,7 +17,14 @@ How the Chat block's parts behave, and why. How to use them is in
 
 - Sending is the form's submit, so the composer knows nothing of what is
   sent. `ComposerTextarea` submits on Enter; another editor calls
-  `form.requestSubmit()`.
+  `sendForm(form)`.
+- `sendForm` dispatches a `submit` event rather than calling
+  `requestSubmit()`, because an app page runs in a frame sandboxed without
+  `allow-forms`, where the browser drops `requestSubmit()` before any handler
+  runs. So Send skips the browser's constraint validation (`required`,
+  `pattern` and the like never stop it) and the event has no `submitter`: a
+  `submit` handler checks what it needs itself and never reads which button
+  sent.
 - Under a mouse, Enter sends and Shift+Enter starts a line. On a touch screen
   Enter starts a line and the Send button sends, because a phone's keyboard
   has no Shift+Enter. Cmd or Ctrl+Enter always sends.

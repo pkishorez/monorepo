@@ -17,9 +17,9 @@ It speaks to the rest of Connect only through the Cloud and Plugin contracts, [`
 What npm installs is only the **Launcher**, `bin/ke-connect.mjs` and `src/launcher/`: plain Node, with no dependencies. The CLI's code ships as a **Runtime** with Cloud's deploy, beside the Official Plugins ([ADR 0069](../docs/adr/0069-contracts-are-snapshots-and-updates-are-asked-for.md)). At each start the Launcher:
 
 1. Asks Cloud, `--cloud` or `KE_CONNECT_CLOUD` or the package's default, for the newest Runtime at `GET /rpc/cli/latest`, waiting at most 3 seconds. The answer, `{ version, generations, url, sha256 }`, never changes.
-2. Downloads one it has not kept, refuses it unless its bytes have that sha256, unpacks it with the system's `tar` and has npm install what it names beside it, into `~/.cache/kestack/connect/runtimes/<first 12 of the sha256>/`. Offline, it takes the one it ran last.
+2. Downloads one it has not kept, refuses it unless its bytes have that sha256, unpacks it with the system's `tar` and has `npm ci` install what it names beside it, exactly as the lockfile in its archive pins it, into `~/.cache/kestack/connect/runtimes/<first 12 of the sha256>/`. Offline, it takes the one it ran last.
 3. Writes which one the Computer runs, `--name` or `KE_CONNECT_NAME` picking it, in `~/.cache/kestack/connect/current/<name>.json` as `{ runtime, previous }`, and runs it with every argument, the terminal, signals and the exit code passed through. The Computer's own folder is untouched.
-4. When the Runtime exits with 75, it starts the newest one Cloud names. When a new Runtime exits before it says it is ready, it runs the one before instead, unless Cloud's Generations no longer match that one's: then it says why and stops. Once a new one is ready, it deletes every Runtime no Computer runs or would go back to.
+4. When the Runtime exits with 75, it starts the newest one Cloud names. A Runtime says it is ready once Cloud answers its first Heartbeat, or, for any other command, once it has loaded. When a new Runtime fails before it says it is ready, it runs the one before instead (one stopped by a signal, such as Ctrl-C, is kept), unless Cloud's Generations no longer match that one's: then it says why and stops. Once a new one is ready, it deletes every Runtime no Computer runs or would go back to.
 
 ## Install
 

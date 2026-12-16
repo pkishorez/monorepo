@@ -302,6 +302,40 @@ describe('Computers', () => {
         expect(kept?.storage).toBe('persistent');
       }),
     ));
+
+  it('says which Computers need an update before this app works there', () =>
+    run(
+      Effect.gen(function* () {
+        serveCloud();
+        const { ada, hosting } = yield* world;
+        const behind = (required: boolean, requiredPlugins: string[]) => ({
+          cli: null,
+          plugins: [],
+          required,
+          requiredPlugins,
+        });
+        yield* SubscriptionRef.set(
+          ada,
+          listed([
+            { ...C1, behind: behind(true, []) },
+            { ...C3, behind: behind(false, ['notes']) },
+            { ...C4, behind: behind(false, ['photos']) },
+          ]),
+        );
+        const host = yield* connected(hosting());
+        const [shown] = yield* collected(host.Computers(), 1);
+        expect(
+          shown?.computers.map(({ id, updateRequired }) => [
+            id,
+            updateRequired,
+          ]),
+        ).toEqual([
+          ['c1', true],
+          ['c3', true],
+          ['c4', false],
+        ]);
+      }),
+    ));
 });
 
 describe('Calls', () => {

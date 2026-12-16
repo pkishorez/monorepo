@@ -225,11 +225,19 @@ export const serve = (wiring: Wiring) => (flags: RunFlags) =>
       }
       const running = app.runtime;
       const root = () => running.root;
-      const why = yield* Stream.unwrap(
+      const roots = Stream.unwrap(
         Effect.map(running.changes, Stream.fromQueue),
       ).pipe(
         Stream.map(() => root()),
         Stream.merge(Stream.sync(root)),
+      );
+      yield* roots.pipe(
+        Stream.filter(({ model }) => model.answeredAt !== null),
+        Stream.runHead,
+        Effect.andThen(wiring.ready),
+        Effect.forkScoped,
+      );
+      const why = yield* roots.pipe(
         Stream.map(({ state }) => state),
         Stream.filter((state) => state._tag === 'Stopped'),
         Stream.runHead,

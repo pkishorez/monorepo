@@ -273,9 +273,11 @@ jobs:
   # Each job below asks for the one before it by its result: without a status
   # function in its `if`, GitHub also skips a job when a job before `checks`
   # was skipped, as a deploy of an unchanged app is.
+  # Connect Cloud ships the ke-connect Runtime, so it deploys before the
+  # launcher that fetches it reaches npm.
   release:
-    needs: checks
-    if: ${{ !cancelled() && needs.checks.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [scope, checks, connect-production]
+    if: ${{ !cancelled() && needs.checks.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.connect-production.result) && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
       pull-requests: write
@@ -307,6 +309,10 @@ jobs:
         env:
           NPM_CONFIG_REGISTRY: https://registry.npmjs.org
           NPM_CONFIG_PROVENANCE: true
+
+      - name: ke-connect is released
+        if: steps.changesets.outputs.published == 'true' && contains(fromJSON(needs.scope.outputs.ship), 'connect')
+        run: .github/scripts/connect-release-ready.sh
 
       # GitHub starts no run for a pull request its own token opens, so the
       # release pull request would wait for `Checks` forever.
@@ -360,8 +366,8 @@ jobs:
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
 
   connect-production:
-    needs: [scope, release]
-    if: ${{ !cancelled() && needs.release.result == 'success' && contains(fromJSON(needs.scope.outputs.ship), 'connect') }}
+    needs: [scope, checks]
+    if: ${{ !cancelled() && needs.checks.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(fromJSON(needs.scope.outputs.ship), 'connect') }}
     permissions:
       contents: write
       pull-requests: write
