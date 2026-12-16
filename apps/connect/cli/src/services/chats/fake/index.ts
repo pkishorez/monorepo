@@ -233,8 +233,8 @@ export const chats = Fake.make({
             })),
           skill: (plugin) =>
             Effect.succeed(`# ${plugin}\n\nA fake app for agents to try.`),
-          work: (plugin) =>
-            Effect.as(answering, `/fake/plugins/${plugin}/agent/work`),
+          work: (plugin, chat) =>
+            Effect.as(answering, `/fake/plugins/${plugin}/agent/work/${chat}`),
         });
       }),
     ),

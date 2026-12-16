@@ -122,6 +122,7 @@ export const makeRouter = (options: RouterOptions = {}) =>
       live: Effect.suspend(() =>
         Effect.forEach([...registry.values()], (i) => i.live),
       ).pipe(Effect.map((found) => found.flatMap(Option.toArray))),
+      addMcp: driver.addMcp,
       client: driver.client,
     };
     return service;

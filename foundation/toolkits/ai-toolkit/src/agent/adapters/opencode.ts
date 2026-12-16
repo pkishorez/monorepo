@@ -6,6 +6,7 @@ import type {
   Answer,
   Event as OpenCodeEvent,
   ForkOptions,
+  McpInput,
   NotLive as OpenCodeNotLive,
   OpenCodeError,
   OpenCodeService,
@@ -21,6 +22,7 @@ import {
   Failed,
   NoSession,
   type Capabilities,
+  type McpServer,
   type Policy,
   type RunInput,
   type Status,
@@ -132,6 +134,45 @@ const loaded = (
     }),
   );
 
+const serverOf = (server: McpServer): McpInput['server'] =>
+  'url' in server
+    ? {
+        type: 'remote',
+        url: server.url,
+        ...(server.headers === undefined ? {} : { headers: server.headers }),
+      }
+    : {
+        type: 'local',
+        command: [server.command, ...(server.args ?? [])],
+        ...(server.env === undefined ? {} : { environment: server.env }),
+      };
+
+const withServers = <A, E>(
+  service: OpenCodeService,
+  input: RunInput<'opencode'>,
+  folder: Effect.Effect<string, Failed>,
+  run: Stream.Stream<A, E>,
+): Stream.Stream<A, E | Failed> => {
+  const servers = Object.entries(input.setup?.mcp ?? {});
+  if (servers.length === 0) return run;
+  return Stream.unwrap(
+    Effect.gen(function* () {
+      const directory = yield* folder;
+      for (const [name, server] of servers)
+        yield* service
+          .addMcp({ directory, name, server: serverOf(server) })
+          .pipe(Effect.mapError(failed));
+      return run;
+    }),
+  );
+};
+
+const folderOf = (service: OpenCodeService, session: string) =>
+  service.session({ sessionID: session as SessionID }).pipe(
+    Effect.map((info): string => info.location.directory),
+    Effect.mapError(failed),
+  );
+
 interface ModelRef {
   readonly model?: {
     readonly providerID: string;
@@ -181,14 +222,6 @@ const prepare = (
       if (absent.length > 0)
         return yield* refuse(
           `OpenCode adds skills only in its host config: ${absent.join(', ')} not found`,
-        );
-    }
-    const servers = Object.keys(setup.mcp ?? {});
-    if (servers.length > 0) {
-      const absent = yield* loaded(service.mcp({ location }), 'name', servers);
-      if (absent.length > 0)
-        return yield* refuse(
-          `OpenCode adds MCP servers only in its host config: ${absent.join(', ')} not found`,
         );
     }
     const rules: ReadonlyArray<Rule> = [
@@ -456,33 +489,47 @@ export const opencodeAdapter = (
     harness: 'opencode',
     capabilities: capabilitiesOf(clean),
     run: (input) =>
-      Stream.unwrap(
-        Effect.map(prepare(service, clean, input), (prepared) =>
-          created(service, prepared, promptOf(input)).pipe(
-            Stream.map(stepOf),
-            Stream.mapError((error) =>
-              error._tag === 'Failed' ? error : failed(error),
+      withServers(
+        service,
+        input,
+        Effect.succeed(input.cwd),
+        Stream.unwrap(
+          Effect.map(prepare(service, clean, input), (prepared) =>
+            created(service, prepared, promptOf(input)).pipe(
+              Stream.map(stepOf),
+              Stream.mapError((error) =>
+                error._tag === 'Failed' ? error : failed(error),
+              ),
             ),
           ),
         ),
       ),
-    send: (input) =>
-      steps(
+    send: (input) => {
+      const sent = steps(
         service.send({
           session: input.session as SessionID,
           prompt: promptOf(input),
           ...(input.mode === undefined ? {} : { mode: input.mode }),
         }),
-      ),
+      );
+      return input.mode === 'steer'
+        ? sent
+        : withServers(service, input, folderOf(service, input.session), sent);
+    },
     fork: (input) =>
-      steps(
-        service.fork({
-          session: input.session as SessionID,
-          ...(input.at === undefined
-            ? {}
-            : { before: input.at as NonNullable<ForkOptions['before']> }),
-          prompt: promptOf(input),
-        }),
+      withServers(
+        service,
+        input,
+        folderOf(service, input.session),
+        steps(
+          service.fork({
+            session: input.session as SessionID,
+            ...(input.at === undefined
+              ? {}
+              : { before: input.at as NonNullable<ForkOptions['before']> }),
+            prompt: promptOf(input),
+          }),
+        ),
       ),
     respond: (session, request, reply) =>
       Effect.suspend(() => {

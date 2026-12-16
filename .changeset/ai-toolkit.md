@@ -22,4 +22,5 @@
 **Patch**
 
 - The Claude Agent SDK is a regular dependency, no longer bundled inside.
-- With `linger: 0`, Claude's process is gone when a Run's stream ends, so the next `send` starts with its own options.
+- OpenCode takes a Run's own MCP servers, as the others do, and gives them back when it ends. Two Runs in one folder at once share them by name, so give each its own folder.
+- With `linger: 0`, Claude's and Antigravity's process is gone when a Run's stream ends, so the next `send` starts with its own options.

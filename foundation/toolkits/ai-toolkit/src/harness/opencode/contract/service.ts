@@ -1,10 +1,11 @@
-import { Context, type Effect, type Stream } from 'effect';
+import { Context, type Effect, type Scope, type Stream } from 'effect';
 import type { NotLive, OpenCodeError } from './errors.js';
 import type {
   Answer,
   Client,
   ForkInput,
   Live,
+  McpInput,
   Methods,
   Out,
   RunInput,
@@ -28,6 +29,9 @@ export interface OpenCodeService extends Methods {
   ) => Effect.Effect<void, NotLive | OpenCodeError>;
   readonly watch: (session: SessionID) => Stream.Stream<Live>;
   readonly live: Effect.Effect<ReadonlyArray<Live>>;
+  readonly addMcp: (
+    input: McpInput,
+  ) => Effect.Effect<void, OpenCodeError, Scope.Scope>;
   readonly client: Effect.Effect<Client, OpenCodeError>;
 }
 

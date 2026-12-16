@@ -41,10 +41,10 @@ See the [top README](../../../README.md). The real Layer needs `@effect/platform
 
 ### `@kestack/ai-toolkit/harness/antigravity/real`
 
-| Export            | What it does                                                                                                                                             |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `makeAntigravity` | The Service over the real agy, in the caller's `Scope`: runs `binary` (default `agy`) with `home` as its Gemini folder, lingering 30 seconds by default. |
-| `layer`           | `makeAntigravity` as the Layer for `Antigravity`.                                                                                                        |
+| Export            | What it does                                                                                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `makeAntigravity` | The Service over the real agy, in the caller's `Scope`: runs `binary` (default `agy`) with `home` as its Gemini folder, lingering 30 seconds by default. With `linger: 0` agy is gone when a Run ends, so the next `send` starts it with its own MCP servers. |
+| `layer`           | `makeAntigravity` as the Layer for `Antigravity`.                                                                                                                                                                                                             |
 
 ### `@kestack/ai-toolkit/harness/antigravity/fake`
 

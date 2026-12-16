@@ -472,11 +472,11 @@ export const layer = (options: ChatsOptions) =>
               return null;
             }
           }),
-        work: (plugin) =>
+        work: (plugin, chat) =>
           Effect.flatMap(agentFolder(plugin), (folder) =>
             Effect.try({
               try: () => {
-                const at = join(folder, 'work');
+                const at = join(folder, 'work', chat);
                 mkdirSync(at, { recursive: true, mode: 0o700 });
                 return at;
               },

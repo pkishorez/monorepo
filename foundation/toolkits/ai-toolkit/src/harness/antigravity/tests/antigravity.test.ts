@@ -348,6 +348,17 @@ describe('Antigravity on the fake agy', () => {
     }).pipe(Effect.provide(layer)),
   );
 
+  it.live('with no linger, each Run has its own process', () =>
+    Effect.gen(function* () {
+      const service = yield* Antigravity;
+      const id = idOf(yield* created);
+      expect(yield* service.live).toEqual([]);
+      const again = yield* send(id, 'send');
+      expect(ended(again)?.status).toBe('completed');
+      expect(yield* service.live).toEqual([]);
+    }).pipe(Effect.provide(antigravityFakeLayer({ linger: 0 }))),
+  );
+
   it.live('the process dying mid-Run fails the Run, and send resumes', () =>
     Effect.gen(function* () {
       const service = yield* Antigravity;

@@ -75,6 +75,7 @@ export const foundOf = (
 const harnessOf = (
   provider: Provider,
   openRouterKey: string | null,
+  antigravityHome: string,
 ): Effect.Effect<AgentService, never, Scope.Scope> => {
   switch (provider) {
     case 'claude':
@@ -102,7 +103,7 @@ const harnessOf = (
       ) as Effect.Effect<AgentService, never, Scope.Scope>;
     case 'antigravity':
       return Effect.flatMap(
-        makeAntigravity(ENDS_WITH_ITS_TURN),
+        makeAntigravity({ ...ENDS_WITH_ITS_TURN, home: antigravityHome }),
         makeAgent,
       ) as Effect.Effect<AgentService, never, Scope.Scope>;
   }
@@ -114,90 +115,99 @@ interface Held {
   readonly key: string | null;
 }
 
-export const layer = Layer.effect(
-  Agents,
-  Effect.gen(function* () {
-    const secrets = yield* Secrets;
-    const answering = yield* Ref.make(Option.none<SettingsAnswers>());
-    const held = new Map<Provider, Held>();
-    const lock = yield* Semaphore.make(1);
-    yield* Effect.addFinalizer(() =>
-      Effect.forEach([...held.values()], ({ scope }) =>
-        Scope.close(scope, Exit.void),
-      ),
-    );
-    const answers = Effect.flatMap(
-      Ref.get(answering),
-      Option.match({
-        onNone: () =>
-          Effect.fail(refused('The Agents settings are not loaded yet')),
-        onSome: Effect.succeed,
-      }),
-    );
-    const settings = Effect.flatMap(answers, (given) => given.settings);
-    const openRouterKey = secrets.get(OPENROUTER).pipe(
-      Effect.map((value) => (value === null ? null : Redacted.value(value))),
-      Effect.orElseSucceed(() => null),
-    );
-    const agent = (provider: Provider) =>
-      lock.withPermits(1)(
-        Effect.gen(function* () {
-          const key = provider === 'opencode' ? yield* openRouterKey : null;
-          const found = held.get(provider);
-          if (found !== undefined && found.key === key) return found.agent;
-          if (found !== undefined) {
-            held.delete(provider);
-            yield* Scope.close(found.scope, Exit.void);
-          }
-          const scope = yield* Scope.make();
-          const made = yield* harnessOf(provider, key).pipe(
-            Scope.provide(scope),
-            Effect.catchDefect((defect) =>
-              Effect.andThen(
-                Scope.close(scope, Exit.void),
-                Effect.fail(
-                  refused(
-                    `${provider} could not be started: ${messageOf(defect)}`,
+export const layer = (options: AgentsOptions) =>
+  Layer.effect(
+    Agents,
+    Effect.gen(function* () {
+      const secrets = yield* Secrets;
+      const answering = yield* Ref.make(Option.none<SettingsAnswers>());
+      const held = new Map<Provider, Held>();
+      const lock = yield* Semaphore.make(1);
+      yield* Effect.addFinalizer(() =>
+        Effect.forEach([...held.values()], ({ scope }) =>
+          Scope.close(scope, Exit.void),
+        ),
+      );
+      const answers = Effect.flatMap(
+        Ref.get(answering),
+        Option.match({
+          onNone: () =>
+            Effect.fail(refused('The Agents settings are not loaded yet')),
+          onSome: Effect.succeed,
+        }),
+      );
+      const settings = Effect.flatMap(answers, (given) => given.settings);
+      const openRouterKey = secrets.get(OPENROUTER).pipe(
+        Effect.map((value) => (value === null ? null : Redacted.value(value))),
+        Effect.orElseSucceed(() => null),
+      );
+      const agent = (provider: Provider) =>
+        lock.withPermits(1)(
+          Effect.gen(function* () {
+            const key = provider === 'opencode' ? yield* openRouterKey : null;
+            const found = held.get(provider);
+            if (found !== undefined && found.key === key) return found.agent;
+            if (found !== undefined) {
+              held.delete(provider);
+              yield* Scope.close(found.scope, Exit.void);
+            }
+            const scope = yield* Scope.make();
+            const made = yield* harnessOf(
+              provider,
+              key,
+              options.antigravityHome,
+            ).pipe(
+              Scope.provide(scope),
+              Effect.catchDefect((defect) =>
+                Effect.andThen(
+                  Scope.close(scope, Exit.void),
+                  Effect.fail(
+                    refused(
+                      `${provider} could not be started: ${messageOf(defect)}`,
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-          held.set(provider, { agent: made, scope, key });
-          return made;
-        }),
-      );
-    const stateOf = (provider: Provider, turnedOn: ReadonlyArray<Provider>) =>
-      agent(provider).pipe(
-        Effect.flatMap((made) => made.status),
-        Effect.map(foundOf),
-        Effect.timeoutOrElse({
-          duration: STATUS_WITHIN,
-          orElse: () => Effect.succeed(UNKNOWN),
-        }),
-        Effect.orElseSucceed(() => UNKNOWN),
-        Effect.map((found): ProviderState => ({
-          provider,
-          on: turnedOn.includes(provider),
-          found,
-        })),
-      );
-    return Agents.of({
-      providers: Effect.flatMap(settings, ({ on }) =>
-        Effect.forEach(PROVIDERS, (provider) => stateOf(provider, on), {
-          concurrency: 'unbounded',
-        }),
-      ),
-      setAgent: (provider, turnOn) =>
-        Effect.flatMap(answers, (given) => given.setAgent(provider, turnOn)),
-      models: Effect.map(settings, choicesOf),
-      setModels: (models) =>
-        Effect.flatMap(answers, (given) => given.setModels(models)),
-      agent,
-      answer: (given) =>
-        Effect.acquireRelease(Ref.set(answering, Option.some(given)), () =>
-          Ref.set(answering, Option.none()),
+            );
+            held.set(provider, { agent: made, scope, key });
+            return made;
+          }),
+        );
+      const stateOf = (provider: Provider, turnedOn: ReadonlyArray<Provider>) =>
+        agent(provider).pipe(
+          Effect.flatMap((made) => made.status),
+          Effect.map(foundOf),
+          Effect.timeoutOrElse({
+            duration: STATUS_WITHIN,
+            orElse: () => Effect.succeed(UNKNOWN),
+          }),
+          Effect.orElseSucceed(() => UNKNOWN),
+          Effect.map((found): ProviderState => ({
+            provider,
+            on: turnedOn.includes(provider),
+            found,
+          })),
+        );
+      return Agents.of({
+        providers: Effect.flatMap(settings, ({ on }) =>
+          Effect.forEach(PROVIDERS, (provider) => stateOf(provider, on), {
+            concurrency: 'unbounded',
+          }),
         ),
-    });
-  }),
-);
+        setAgent: (provider, turnOn) =>
+          Effect.flatMap(answers, (given) => given.setAgent(provider, turnOn)),
+        models: Effect.map(settings, choicesOf),
+        setModels: (models) =>
+          Effect.flatMap(answers, (given) => given.setModels(models)),
+        agent,
+        answer: (given) =>
+          Effect.acquireRelease(Ref.set(answering, Option.some(given)), () =>
+            Ref.set(answering, Option.none()),
+          ),
+      });
+    }),
+  );
+
+export interface AgentsOptions {
+  readonly antigravityHome: string;
+}

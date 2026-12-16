@@ -150,9 +150,11 @@ the Chat.
     - OpenCode gets the permissions deny `*`, then allow the Door's tools
       (`connect_*`), `webfetch` and `websearch`; the last rule that matches
       wins, and a tool denied outright is not even shown.
-    - Antigravity runs `agy acp --sandbox`. Its ACP server takes no
+    - Antigravity runs `agy acp --sandbox` with `antigravity/` in this
+      Computer's folder as its Gemini folder, so the User's own hooks and
+      servers are not loaded; the sign-in is shared. Its ACP server takes no
       settings, and its default agent ignores `disableBuiltInTools`, so a
-      read inside the Chat's empty `agent/work/` folder may run without
+      read inside the Chat's empty `agent/work/<chat>/` folder may run without
       asking; anything else asks.
   - Whatever still asks is refused with "Only this app's own tools and the
     web may be used in this Chat". Only the Door's tools and web search and

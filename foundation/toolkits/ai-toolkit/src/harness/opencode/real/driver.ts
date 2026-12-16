@@ -1,4 +1,4 @@
-import { OpenCode as Sdk } from '@opencode/sdk/effect';
+import { Config, OpenCode as Sdk } from '@opencode/sdk/effect';
 import {
   type Cause,
   Deferred,
@@ -6,6 +6,7 @@ import {
   Exit,
   Layer,
   Queue,
+  Schema,
   Scope,
   Stream,
   SynchronizedRef,
@@ -16,6 +17,7 @@ import {
   type Event,
   type FormAnswer,
   type FormCreated,
+  type McpInput,
   OpenCodeError,
   type PermissionAsked,
   type SessionID,
@@ -35,6 +37,8 @@ export const toError = (cause: unknown) =>
   new OpenCodeError({ message: messageOf(cause), cause });
 
 const GLOBAL = 'global';
+
+const CONNECTS_WITHIN = '15 seconds';
 
 const globalFormOf = (event: Event): string | undefined => {
   if (event.type === 'form.created')
@@ -92,6 +96,55 @@ const events = (client: Client, id: SessionID, globals: Map<string, string>) =>
     );
     yield* Deferred.await(connected);
     return Stream.fromQueue(queue);
+  });
+
+const configOf = ({ name, server }: McpInput) =>
+  Schema.decodeUnknownEffect(Config.Info)({
+    mcp: { servers: { [name]: { ...server, codemode: false } } },
+  }).pipe(
+    Effect.map((config) => config.mcp!.servers![name]!),
+    Effect.mapError(toError),
+  );
+
+const connected = (client: Client, { directory, name }: McpInput) =>
+  Effect.gen(function* () {
+    while (true) {
+      const listed = yield* client.mcp
+        .list({ location: { directory } })
+        .pipe(Effect.mapError(toError));
+      const status = listed.data.find((one) => one.name === name)?.status;
+      if (status?.status === 'connected') return;
+      if (status !== undefined && status.status !== 'pending')
+        return yield* new OpenCodeError({
+          message: `OpenCode could not connect to the MCP server ${name}: ${'error' in status ? status.error : status.status}`,
+        });
+      yield* Effect.sleep('50 millis');
+    }
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: CONNECTS_WITHIN,
+      orElse: () =>
+        Effect.fail(
+          new OpenCodeError({
+            message: `OpenCode did not connect to the MCP server ${name} in time`,
+          }),
+        ),
+    }),
+  );
+
+const addMcp = (client: Client, input: McpInput) =>
+  Effect.gen(function* () {
+    const { mcp } = client.experimental;
+    const at = {
+      server: input.name,
+      location: { directory: input.directory },
+    };
+    const config = yield* configOf(input);
+    yield* Effect.acquireRelease(
+      mcp.add({ ...at, config }).pipe(Effect.mapError(toError)),
+      () => Effect.ignore(mcp.remove(at)),
+    );
+    yield* connected(client, input);
   });
 
 export const layerReal = (options: HostInput) =>
@@ -212,6 +265,8 @@ export const layerReal = (options: HostInput) =>
           integrations: via((made) => made.integration.list),
           info: via((made) => made.server.info),
         },
+        addMcp: (input) =>
+          Effect.flatMap(client, (made) => addMcp(made, input)),
         client,
       });
     }),

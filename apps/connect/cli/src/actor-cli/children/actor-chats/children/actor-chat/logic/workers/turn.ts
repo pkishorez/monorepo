@@ -26,7 +26,7 @@ const inputOf = (
     const { model } = yield* self.get;
     const kept = model.kept!;
     return {
-      cwd: yield* chats.work(model.plugin),
+      cwd: yield* chats.work(model.plugin, model.chat),
       prompt,
       model: {
         id: kept.model.model,

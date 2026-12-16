@@ -44,7 +44,10 @@ export class Chats extends Context.Service<
       learning: NewLearning,
     ) => Effect.Effect<void, ChatsFailed>;
     readonly skill: (plugin: string) => Effect.Effect<string | null>;
-    readonly work: (plugin: string) => Effect.Effect<string, ChatsFailed>;
+    readonly work: (
+      plugin: string,
+      chat: string,
+    ) => Effect.Effect<string, ChatsFailed>;
   }
 >()('Cli/service/Chats') {}
 

@@ -39,14 +39,6 @@ const content = JSON.stringify({
     },
   },
   skills: [join(FIXTURES, 'skills', 'skills')],
-  mcp: {
-    servers: {
-      fixture: {
-        type: 'local',
-        command: [process.execPath, join(FIXTURES, 'mcp.mjs')],
-      },
-    },
-  },
 });
 
 const base: Omit<RunInput<'opencode'>, 'prompt'> = {
@@ -115,7 +107,7 @@ describe.runIf(e2e)('the Agent against the real OpenCode', () => {
     );
 
     it.effect(
-      'an MCP form filed under global is answered through the Run',
+      'an MCP server given to a Run is there on the next one too, and its form is answered',
       () =>
         Effect.gen(function* () {
           const service = yield* Agent;
@@ -132,6 +124,24 @@ describe.runIf(e2e)('the Agent against the real OpenCode', () => {
           expect(kinds).toEqual(['question']);
           expect(answer.status).toBe('completed');
           expect(answer.text).toContain('blue');
+          const asked: Array<string> = [];
+          const again = yield* service
+            .send({ ...clean, session: answer.session, prompt: 'COLOUR' })
+            .pipe(
+              Stream.tap((entry) =>
+                entry.event._tag === 'Requested'
+                  ? Effect.andThen(
+                      Effect.sync(() => asked.push('asked')),
+                      service.respond(entry.session, entry.event.request.id, {
+                        colour: { choices: ['red'] },
+                      }),
+                    )
+                  : Effect.void,
+              ),
+              Stream.runCollect,
+            );
+          expect(asked).toEqual(['asked']);
+          expect(ended([...again]).text).toContain('red');
         }),
       TIMEOUT,
     );

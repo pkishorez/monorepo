@@ -128,4 +128,21 @@ export interface Methods {
   readonly info: Lift<Client['server']['info']>;
 }
 
+export interface McpInput {
+  readonly directory: string;
+  readonly name: string;
+  readonly server: Readonly<
+    | {
+        type: 'local';
+        command: ReadonlyArray<string>;
+        environment?: Readonly<Record<string, string>>;
+      }
+    | {
+        type: 'remote';
+        url: string;
+        headers?: Readonly<Record<string, string>>;
+      }
+  >;
+}
+
 export type Defaults = 'user' | 'none';

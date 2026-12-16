@@ -37,6 +37,22 @@ const codexTool = (serverName: string) =>
     },
   });
 
+const antigravityTool = (name: string, ServerName: string) =>
+  asked({
+    method: 'session/request_permission',
+    id: '1',
+    params: {
+      sessionId: 's1',
+      toolCall: {
+        toolCallId: 'call_1',
+        kind: 'execute',
+        title: 'MCP Tool create_explainer',
+        name,
+        rawInput: { Arguments: {}, ServerName, ToolName: 'create_explainer' },
+      },
+    },
+  });
+
 describe("a harness's own question", () => {
   it("lets Codex call the app's tools, which the gate holds for the User", () => {
     const request = codexTool('connect');
@@ -52,7 +68,19 @@ describe("a harness's own question", () => {
     ).toBe(true);
   });
 
+  it("lets Antigravity call the app's tools", () => {
+    expect(allowedRequest(antigravityTool('call_mcp_tool', 'connect'))).toBe(
+      true,
+    );
+  });
+
   it('refuses another MCP server and a command', () => {
+    expect(allowedRequest(antigravityTool('call_mcp_tool', 'github'))).toBe(
+      false,
+    );
+    expect(allowedRequest(antigravityTool('run_command', 'connect'))).toBe(
+      false,
+    );
     expect(allowedRequest(codexTool('github'))).toBe(false);
     expect(
       allowedRequest(

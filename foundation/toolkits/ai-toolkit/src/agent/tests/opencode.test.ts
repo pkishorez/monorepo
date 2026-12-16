@@ -1,6 +1,5 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Effect, Fiber, Layer, Stream } from 'effect';
-import { TestClock } from 'effect/testing';
+import { Effect, Layer, Stream } from 'effect';
 import {
   type Answer,
   type OpenCodeService,
@@ -24,6 +23,7 @@ interface Calls {
   readonly created: Array<OpenCodeRunInput>;
   readonly answered: Array<Answer>;
   readonly updated: Array<unknown>;
+  readonly served: Array<unknown>;
 }
 
 const spied = (service: OpenCodeService, calls: Calls): OpenCodeService => ({
@@ -40,9 +40,19 @@ const spied = (service: OpenCodeService, calls: Calls): OpenCodeService => ({
     calls.updated.push(input);
     return service.update(input);
   },
+  addMcp: ({ server }) =>
+    Effect.acquireRelease(
+      Effect.sync(() => void calls.served.push(server)),
+      () => Effect.sync(() => void calls.served.push('removed')),
+    ),
 });
 
-const fresh = (): Calls => ({ created: [], answered: [], updated: [] });
+const fresh = (): Calls => ({
+  created: [],
+  answered: [],
+  updated: [],
+  served: [],
+});
 
 const agent =
   (calls: Calls = fresh(), clean = false) =>
@@ -313,26 +323,49 @@ describe('the Agent over the fake OpenCode', () => {
         collect(service.run(input('create', { setup: { defaults: 'none' } }))),
       );
       expect(messageOf(none)).toContain('host');
-      const waiting = yield* Effect.flip(
-        collect(
-          service.run(
-            input('create', {
-              setup: { mcp: { fixture: { command: 'node' } } },
-            }),
-          ),
-        ),
-      ).pipe(Effect.forkChild);
-      while (waiting.pollUnsafe() === undefined) {
-        yield* TestClock.adjust('10 seconds');
-        yield* Effect.sleep('1 millis').pipe(TestClock.withLive);
-      }
-      const mcp = yield* Fiber.join(waiting);
-      expect(messageOf(mcp)).toContain('fixture not found');
       const model = yield* Effect.flip(
         collect(service.run(input('create', { model: { id: 'haiku' } }))),
       );
       expect(messageOf(model)).toContain('provider/model');
     }).pipe(agent()),
+  );
+
+  it.effect(
+    'gives its MCP servers to each Run, and takes them back after',
+    () => {
+      const calls = fresh();
+      return Effect.gen(function* () {
+        const service = yield* Agent;
+        const door = (port: number) => ({
+          setup: {
+            mcp: {
+              door: {
+                url: `http://127.0.0.1:${port}/mcp`,
+                headers: { authorization: `Bearer ${port}` },
+              },
+            },
+          },
+        });
+        const first = yield* collect(service.run(input('create', door(1))));
+        yield* collect(
+          service.send({
+            ...input('send', door(2)),
+            session: first[0]!.session,
+          }),
+        );
+        const given = (port: number) => ({
+          type: 'remote',
+          url: `http://127.0.0.1:${port}/mcp`,
+          headers: { authorization: `Bearer ${port}` },
+        });
+        expect(calls.served).toEqual([
+          given(1),
+          'removed',
+          given(2),
+          'removed',
+        ]);
+      }).pipe(agent(calls));
+    },
   );
 
   it.effect('every stored event projects on its own', () =>

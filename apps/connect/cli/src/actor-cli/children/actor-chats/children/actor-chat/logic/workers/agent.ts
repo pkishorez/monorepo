@@ -84,12 +84,17 @@ const toolNameOf = (request: Request) => {
   return '';
 };
 
-const serverOf = (native: unknown) =>
-  isObject(native) &&
-  native['method'] === 'mcpServer/elicitation/request' &&
-  isObject(native['params'])
-    ? native['params']['serverName']
+const serverOf = (native: unknown) => {
+  if (!isObject(native) || !isObject(native['params'])) return undefined;
+  const { serverName, toolCall } = native['params'];
+  if (native['method'] === 'mcpServer/elicitation/request') return serverName;
+  return native['method'] === 'session/request_permission' &&
+    isObject(toolCall) &&
+    toolCall['name'] === 'call_mcp_tool' &&
+    isObject(toolCall['rawInput'])
+    ? toolCall['rawInput']['ServerName']
     : undefined;
+};
 
 export const allowedRequest = (request: Request) => {
   const native = request.native;

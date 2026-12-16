@@ -49,7 +49,7 @@ const accountLayer = (own: ComputerFolders, cloud: string) => {
 
 const agentLayer = (own: ComputerFolders, cloud: string) =>
   Layer.mergeAll(
-    agentsLayer,
+    agentsLayer({ antigravityHome: join(own.home, 'antigravity') }),
     chatsLayer({ plugins: own.plugins }),
     doorLayer,
     targetLayer({ cloud }),

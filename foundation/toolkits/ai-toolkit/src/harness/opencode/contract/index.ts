@@ -12,6 +12,7 @@ export type {
   ForkOptions,
   HostOptions,
   Live,
+  McpInput,
   Methods,
   Mode,
   Out,

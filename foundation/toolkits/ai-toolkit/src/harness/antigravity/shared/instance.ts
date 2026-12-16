@@ -15,6 +15,7 @@ import {
 } from '@agentclientprotocol/sdk/unstable';
 import {
   Deferred,
+  Duration,
   Effect,
   Exit,
   Fiber,
@@ -22,7 +23,6 @@ import {
   Stream,
   SubscriptionRef,
 } from 'effect';
-import type { Duration } from 'effect';
 import {
   AntigravityError,
   type Answer,
@@ -131,6 +131,9 @@ export const make = Effect.fn('Antigravity.instance')(function* (
   options: Options,
 ) {
   const scope = yield* Scope.fork(options.parent);
+  const endsWithItsRun = Duration.isZero(
+    Duration.fromInputUnsafe(options.linger),
+  );
   const context = yield* Effect.context<never>();
   const runSync = Effect.runSyncWith(context);
   const runPromise = Effect.runPromiseWith(context);
@@ -351,8 +354,18 @@ export const make = Effect.fn('Antigravity.instance')(function* (
           yield* update((now) => ({ ...now, status: 'ready' }));
           const dead = connection.signal.aborted;
           if (dead) yield* leave;
-          yield* push(run, dead ? failed('agy exited') : out);
-          yield* Deferred.succeed(mine, undefined);
+          const told = push(run, dead ? failed('agy exited') : out).pipe(
+            Effect.andThen(Deferred.succeed(mine, undefined)),
+          );
+          if (endsWithItsRun && state.refs === 1) {
+            state.refs = 0;
+            yield* stop.pipe(
+              Effect.andThen(told),
+              Effect.forkIn(options.parent),
+            );
+            return;
+          }
+          yield* told;
           yield* release;
         });
       yield* Effect.gen(function* () {
