@@ -2,6 +2,7 @@ import type { Scope } from 'effect';
 import {
   Clock,
   Context,
+  Duration,
   Effect,
   Layer,
   Schema,
@@ -17,6 +18,7 @@ import {
 import type { PluginStatus } from '@kestack/connect-plugin-contract/shared';
 import { Fake } from '@kestack/kabuki/fake';
 import type { Control } from '@kestack/kabuki/fake/types';
+import { RetryAfter } from '@kestack/replica-toolkit';
 import { fakeHere } from './services/here/fake/index.js';
 import { Host } from './services/host/contract/index.js';
 import { fakeAgent, fakeHost, noAgent } from './services/host/fake/index.js';
@@ -186,6 +188,20 @@ const controls = <W extends Connected>(
       ({ computer }, state) =>
         turned(state, computer)(statuses({ _tag: 'Stopped' })),
     ),
+    ComputerNeedsUpdate: Fake.control(
+      World,
+      Named(
+        'One Computer runs the app with actions this page can’t call, until it updates',
+      ),
+      ({ computer }, state) =>
+        turned(state, computer)({ updateRequired: true }),
+    ),
+    ComputerUpdates: Fake.control(
+      World,
+      Named('One Computer updates the app, and this page can call it again'),
+      ({ computer }, state) =>
+        turned(state, computer)({ updateRequired: false }),
+    ),
     ReloadsFail: Fake.control(
       World,
       asked({ why: Schema.String }, 'Every reload asked for is refused'),
@@ -345,6 +361,9 @@ const hostOf = <W extends Connected>(state: State<W>) => {
               kind: computer.kind ?? null,
               version: computer.version ?? null,
               status: computer.status ?? null,
+              ...(computer.updateRequired === undefined
+                ? {}
+                : { updateRequired: computer.updateRequired }),
             })),
           })),
           Stream.changesWith(same),
@@ -474,6 +493,8 @@ const typedInput = (
       );
 };
 
+const FAKE_RETRY = Duration.millis(50);
+
 type Rows =
   | Context.Service.Identifier<typeof ChatRows>
   | Context.Service.Identifier<typeof ChatList>
@@ -529,7 +550,10 @@ const agentOf = (definition: AnyDefinition) =>
           Layer.fresh(ChatRows.layer),
           Layer.fresh(ChatList.layer),
           Layer.fresh(AgentChoices.layer),
-        ).pipe(Layer.provideMerge(withChats)),
+        ).pipe(
+          Layer.provideMerge(withChats),
+          Layer.provide(Layer.succeed(RetryAfter, FAKE_RETRY)),
+        ),
       );
     }),
   );

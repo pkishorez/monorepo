@@ -111,8 +111,31 @@ _Avoid_: proxy, gateway, Address
 
 **Minimum CLI**:
 The oldest CLI Cloud answers, and the oldest CLI a Plugin's Version needs
-(`minCli`). An older CLI is told to update.
+(`minCli`). An older CLI is told to update. It stays for CLIs that send no
+Generations, and for a change to the Heartbeat itself.
 _Avoid_: Minimum Connect, required version
+
+**Generation**:
+The number a frozen Cloud contract carries, raised only when it breaks.
+The CLI sends the Generations it was built with in every Heartbeat's
+`ke-connect-contracts` header; Cloud compares them with its own.
+_Avoid_: contract version, protocol version
+
+**Update**:
+What the User taps on a Computer in the Hub when Cloud holds a newer CLI or
+newer Plugins than it runs. Nothing switches until then, but a CLI that
+starts takes the newest. The Hub sends it to Cloud, Cloud to the Computer
+as the **update call** (`/plugins/connect/update/`, frozen in
+`update.snapshot.json`): the CLI switches each Plugin to its newest Release,
+and, when the CLI itself is behind, stops and exits with 75 so its launcher
+starts the newest CLI.
+_Avoid_: upgrade, auto-update, sync
+
+**Update required**:
+A Computer whose Generations differ from Cloud's on a contract it uses, or
+one Plugin whose actions Generation differs from its newest Release. Cloud
+refuses its calls, all but the update call, until the User taps Update.
+_Avoid_: outdated (that is below the Minimum CLI), broken, incompatible
 
 ### One Worker, one origin
 

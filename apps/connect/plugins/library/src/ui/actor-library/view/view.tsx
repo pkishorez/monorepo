@@ -47,7 +47,7 @@ function Next({ self }: { readonly self: Self }) {
   return heardOf(self) ? (
     <Nothing
       title="All caught up"
-      text="Press + and ask to line up something to watch or read."
+      text="Open the chat and ask to line up something to watch or read."
     />
   ) : (
     <Waiting />
@@ -102,7 +102,7 @@ function Place({
       {shown.length === 0 ? (
         <Nothing
           title="Nothing here"
-          text="Press + and ask to keep something here."
+          text="Open the chat and ask to keep something here."
         />
       ) : (
         <Rows self={self} items={shown} label="Kept" />

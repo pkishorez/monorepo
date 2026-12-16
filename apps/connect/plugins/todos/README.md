@@ -53,6 +53,19 @@ on its own row, with Try again.
 
 ## Usage
 
+### Try it on fakes
+
+```sh
+pnpm -F @kestack/connect-plugin-todos dev   # http://localhost:5191, with Kabuki DevTools
+```
+
+- `src/fake.ts` is the FakeWorld: fake Connect with three Computers, each
+  running the real server in memory, and its Stories.
+- `TodosWritten` adds to-dos on one Computer, as another device or an agent
+  would; the rest are Connect's own Controls.
+- With DevTools running, `devtools kabuki http://localhost:5191 --shots`
+  takes a picture of every Story.
+
 ### Test it
 
 ```sh
@@ -68,9 +81,9 @@ pnpm -F @kestack/connect-plugin-todos test
 - `server/actor-todos/tests/` checks the server Actor over a Shelf in
   memory, and plays its Stories over the Shelf's fake: a full disk, a slow
   read.
-- `ui/actor-todos/tests/stories.test.ts` plays every Story on three fake
-  Computers, each running the real server in memory, one of which can stop
-  answering.
+- `ui/actor-todos/tests/stories.test.ts` plays every Story on the
+  FakeWorld in `src/fake.ts`: empty, with to-dos, away, not working, and a
+  Computer that needs an update.
 - `ui/actor-todos/tests/actor.test.ts` checks that a to-do added on the
   Computer shows, a mark shows at once, a failed removal goes back with Try
   again, and a page opened again offline shows the to-dos it kept

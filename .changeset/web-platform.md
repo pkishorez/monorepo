@@ -44,6 +44,7 @@ The app and its PWA
 - `pwa({ plugins })` adds worker plugins, and the worker half of every plugin the app depends on starts by itself.
 - `prompts` chooses what the PWA asks. `update: 'reload'` moves to a new version without asking.
 - `pwaVersion()` gives the build a page runs, and `pwa/fake` puts out a newer one for a Story.
+- `app/vite` also gives `devtools(address)` alone, so a page served by plain Vite reaches the DevTools Server and `devtools kabuki --shots` can take its pictures.
 
 - `Site` and `where` take a `testZone`, the domain of every deployed Stage but `prod`, so previews never share production's cookies. `staging` is a deployed Stage.
 

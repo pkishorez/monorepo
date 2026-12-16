@@ -956,8 +956,20 @@
                 }
               }
             ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
           }
-        ]
+        ],
+        "open": true
       },
       "error": {
         "type": "struct",
@@ -1739,8 +1751,20 @@
                 }
               }
             ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
           }
-        ]
+        ],
+        "open": true
       },
       "error": {
         "type": "struct",
@@ -2449,8 +2473,20 @@
                 }
               }
             ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
           }
-        ]
+        ],
+        "open": true
       },
       "error": {
         "type": "struct",
@@ -2962,6 +2998,13 @@
                           "type": "null"
                         }
                       ]
+                    }
+                  },
+                  {
+                    "name": "updateRequired",
+                    "optional": true,
+                    "type": {
+                      "type": "boolean"
                     }
                   },
                   {

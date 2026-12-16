@@ -1,11 +1,8 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { FakeWorld, Story } from '@kestack/kabuki/fake';
-import { stories } from '../stories/index.ts';
+import { Story } from '@kestack/kabuki/fake';
 import page from '../../index.tsx';
-import { connect } from './world.ts';
-
-const world = FakeWorld.make([connect], { stories });
+import { world } from '../../../fake.ts';
 
 describe('Todos stories', () => {
   for (const { id } of Story.list(world.stories))

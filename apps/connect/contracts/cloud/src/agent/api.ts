@@ -3,7 +3,7 @@ import { Rpc, RpcGroup } from 'effect/rpc';
 import {
   ApprovalId,
   Attention,
-  ChatEvent,
+  ChatEventWire,
   ChatId,
   ChatInfo,
   ChatText,
@@ -126,19 +126,19 @@ export const ChatsApi = RpcGroup.make(
   }),
   Rpc.make('Start', {
     payload: ChatStart,
-    success: ChatEvent,
+    success: ChatEventWire,
     error: ChatFailed,
     stream: true,
   }),
   Rpc.make('Send', {
     payload: ChatSend,
-    success: ChatEvent,
+    success: ChatEventWire,
     error: ChatFailed,
     stream: true,
   }),
   Rpc.make('Open', {
     payload: OfChat,
-    success: ChatEvent,
+    success: ChatEventWire,
     error: ChatFailed,
     stream: true,
   }),

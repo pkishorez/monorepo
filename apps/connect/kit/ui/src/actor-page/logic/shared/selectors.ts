@@ -14,6 +14,7 @@ export type Standing =
   | 'starting'
   | 'failed'
   | 'stopped'
+  | 'outdated'
   | 'unreached';
 
 export interface Listed {
@@ -40,6 +41,7 @@ export interface Message {
     | 'silent'
     | 'failed'
     | 'stopped'
+    | 'outdated'
     | 'nowhere';
   readonly title: string;
   readonly text: string;
@@ -47,8 +49,9 @@ export interface Message {
   readonly progress: boolean | number;
 }
 
-const standingOf = ({ online, status }: Computer): Standing => {
+const standingOf = ({ online, status, updateRequired }: Computer): Standing => {
   if (!online) return 'away';
+  if (updateRequired === true) return 'outdated';
   switch (status?._tag) {
     case 'Preparing':
     case 'Starting':
@@ -76,6 +79,7 @@ const TONE = {
   starting: 'busy',
   failed: 'failed',
   stopped: 'idle',
+  outdated: 'idle',
   unreached: 'idle',
 } as const satisfies Record<Standing, StatusTone>;
 
@@ -86,6 +90,7 @@ const TEXT = {
   starting: 'Getting ready',
   failed: 'Not working',
   stopped: 'Stopped',
+  outdated: 'Update required',
 } as const satisfies Record<Exclude<Standing, 'unreached'>, string>;
 
 const unreachedText = ({ model }: Data) =>
@@ -202,6 +207,7 @@ const SAY = {
   starting: (name: string) => `Getting ready on ${name}`,
   failed: (name: string) => `Not working on ${name}`,
   stopped: (name: string) => `Stopped on ${name}`,
+  outdated: (name: string) => `Update required on ${name}`,
 } as const satisfies Record<
   Exclude<Standing, 'unreached'>,
   (name: string) => string
@@ -449,7 +455,24 @@ const stoppedMessage = (
   progress: false,
 });
 
-const ORDER: ReadonlyArray<Standing> = ['starting', 'failed', 'stopped'];
+const outdatedMessage = (
+  data: Data,
+  computer: Listed,
+  several: boolean,
+): Message => ({
+  about: 'outdated',
+  title: `${data.model.title} needs an update`,
+  text: `Update it on ${computer.name} from Computers in Connect.`,
+  offers: several && data.model.shows === 'one' ? 'pick' : null,
+  progress: false,
+});
+
+const ORDER: ReadonlyArray<Standing> = [
+  'starting',
+  'failed',
+  'outdated',
+  'stopped',
+];
 
 const tellingOf = (data: Data, every: ReadonlyArray<Listed>) =>
   chosenOf(data) ??
@@ -502,6 +525,8 @@ export const messageOf = (data: Data): Message => {
       return failedMessage(data, telling);
     case 'stopped':
       return stoppedMessage(data, telling, several);
+    case 'outdated':
+      return outdatedMessage(data, telling, several);
     default:
       return awayMessage(data, every, telling);
   }

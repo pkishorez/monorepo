@@ -42,7 +42,7 @@ function Nothing({ computer }: BodyProps['props']) {
       <p className="text-lede font-medium text-balance">Nothing to do</p>
       {computer.reachable && (
         <p className="max-w-72 text-body text-pretty text-muted-foreground">
-          Press + and ask to add one. It’s kept on {computer.name}.
+          Open the chat and ask to add one. It’s kept on {computer.name}.
         </p>
       )}
     </div>

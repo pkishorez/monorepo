@@ -16,6 +16,7 @@ export const Computer = Schema.Struct({
   kind: Schema.NullOr(ComputerKind),
   version: Schema.NullOr(Schema.String),
   status: Schema.NullOr(PluginStatus),
+  updateRequired: Schema.optionalKey(Schema.Boolean),
 });
 export type Computer = typeof Computer.Type;
 

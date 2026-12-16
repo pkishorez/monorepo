@@ -36,6 +36,11 @@
       "types": "./dist/releases/index.d.ts",
       "default": "./dist/releases/index.js"
     },
+    "./update": {
+      "@kestack/source": "./src/update/index.ts",
+      "types": "./dist/update/index.d.ts",
+      "default": "./dist/update/index.js"
+    },
     "./agent": {
       "@kestack/source": "./src/agent/index.ts",
       "types": "./dist/agent/index.d.ts",

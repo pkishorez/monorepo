@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   CircleAlertIcon,
+  CircleArrowUpIcon,
   CirclePauseIcon,
   CloudOffIcon,
   DownloadIcon,
@@ -21,6 +22,7 @@ const ICONS: Readonly<Record<Message['about'], ReactNode>> = {
   silent: <CloudOffIcon />,
   failed: <CircleAlertIcon />,
   stopped: <CirclePauseIcon />,
+  outdated: <CircleArrowUpIcon />,
   nowhere: <PlusIcon />,
 };
 

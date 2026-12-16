@@ -1,0 +1,15 @@
+@import '@kestack/web-platform/ui/styles.css';
+@import '@kestack/devtools-kabuki/inspector/sources.css';
+@source '../src';
+@source '../../ui/src';
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+@source '../node_modules/@kestack/devtools-kabuki/src/mini';

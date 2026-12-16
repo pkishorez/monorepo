@@ -51,17 +51,19 @@ const button = (name: string) =>
   });
 
 const say = async (words: string) => {
-  const field = await vi.waitFor(() => {
+  const { found, send } = await vi.waitFor(() => {
     const found = document.querySelector<HTMLTextAreaElement>(
       'textarea[name=text]',
     );
     if (found === null) throw new Error('No composer');
-    if (found.form!.querySelector('[type=submit]:enabled') === null)
-      throw new Error('Send is disabled');
-    return found;
+    const send = found.form!.querySelector<HTMLButtonElement>(
+      'button[aria-label="Send message"]:enabled',
+    );
+    if (send === null) throw new Error('Send is disabled');
+    return { found, send };
   });
-  field.value = words;
-  field.form!.requestSubmit();
+  found.value = words;
+  send.click();
 };
 
 const mounted = (cards: ReadonlyArray<AnyCard>, ran: Array<unknown>) => {
