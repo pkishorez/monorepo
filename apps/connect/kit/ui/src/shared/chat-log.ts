@@ -37,14 +37,11 @@ const returned = Effect.callback<void>((resume) => {
   );
 });
 
-const known = Schema.is(ChatEvent);
-
 const opened = (computer: string, chat: string) =>
   Stream.unwrap(
     Effect.map(Host, ({ agent }) => agent.open({ computer, chat })),
   ).pipe(
     Stream.mapError(({ why }) => new Error(why)),
-    Stream.filter(known),
     Stream.zipWithIndex,
     Stream.map(([event, seq]): ChatRow => ({
       id: `${chat}/${seq}`,

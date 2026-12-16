@@ -2,7 +2,7 @@ import { Effect, Schema, Stream } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import {
   ApprovalId,
-  ChatEvent,
+  ChatEventWire,
   ChatId,
   ChatInfo,
   ChatText,
@@ -48,19 +48,19 @@ export const ChatRpc = RpcGroup.make(
   }),
   Rpc.make('ChatStart', {
     payload: StartChat,
-    success: ChatEvent,
+    success: ChatEventWire,
     error: HostRefused,
     stream: true,
   }),
   Rpc.make('ChatSend', {
     payload: SendChat,
-    success: ChatEvent,
+    success: ChatEventWire,
     error: HostRefused,
     stream: true,
   }),
   Rpc.make('ChatOpen', {
     payload: ChatAt,
-    success: ChatEvent,
+    success: ChatEventWire,
     error: HostRefused,
     stream: true,
   }),

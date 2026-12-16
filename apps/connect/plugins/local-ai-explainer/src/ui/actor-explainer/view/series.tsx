@@ -70,9 +70,7 @@ function Line({ self, job }: { readonly self: Self; readonly job: Job }) {
       : job.state === 'working'
         ? job.progress
         : !props.computer.reachable
-          ? 'Only lessons on this device play while ' +
-            props.computer.name +
-            ' is offline.'
+          ? `${props.computer.trouble?.text ?? `${props.computer.name} is away`}. Only lessons on this device play.`
           : (kept.line ?? model.notice);
   if (!line) return null;
   const alert = !!model.problem || job.state === 'failed' || kept.failed;

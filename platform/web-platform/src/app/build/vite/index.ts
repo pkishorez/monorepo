@@ -1,2 +1,2 @@
-export { app } from './vite.ts';
+export { app, devtools } from './vite.ts';
 export type { AppOptions } from './vite.ts';

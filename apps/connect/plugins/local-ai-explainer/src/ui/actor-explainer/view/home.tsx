@@ -71,8 +71,9 @@ export function Home({ self }: { readonly self: Self }) {
       <Empty className="flex-1">
         <EmptyTitle>What would you like to learn?</EmptyTitle>
         <EmptyDescription>
-          Press + and ask for a series on any topic. {self.props.computer.name}{' '}
-          researches it and makes short narrated lessons.
+          Open the chat and ask for a series on any topic.{' '}
+          {self.props.computer.name} researches it and makes short narrated
+          lessons.
         </EmptyDescription>
       </Empty>
     );

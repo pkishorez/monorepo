@@ -213,8 +213,7 @@ export const statusOf = (self: Data) => {
   if (!props.computer.reachable)
     return {
       line:
-        props.computer.name +
-        ' is offline. ' +
+        `${props.computer.trouble?.text ?? `${props.computer.name} is away`}. ` +
         (model.pending.length
           ? 'Your progress is saved here and syncs when it’s back.'
           : 'Lessons on this device still play.'),

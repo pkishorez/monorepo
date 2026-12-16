@@ -1089,8 +1089,20 @@
                 }
               }
             ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
           }
-        ]
+        ],
+        "open": true
       },
       "error": {
         "type": "union",
@@ -1938,8 +1950,20 @@
                 }
               }
             ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
           }
-        ]
+        ],
+        "open": true
       },
       "error": {
         "type": "union",
@@ -2701,8 +2725,20 @@
                 }
               }
             ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
           }
-        ]
+        ],
+        "open": true
       },
       "error": {
         "type": "union",

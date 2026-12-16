@@ -4,9 +4,11 @@ import type { ChatEvent } from '@kestack/connect-plugin-contract/shared';
 import { RetryAfter } from '@kestack/replica-toolkit';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { HostRefused } from '@kestack/connect-host-contract';
+import { Plugin as Define } from '@kestack/connect-plugin-contract';
 import { fakeHost } from '../services/host/fake/index.ts';
 import { Host } from '../services/host/contract/index.ts';
 import { ChatLog, ChatRows } from '../shared/index.ts';
+import { guestOf, stubHub } from './hub.ts';
 
 const AT = { computer: 'ada', chat: 'c1' };
 
@@ -81,7 +83,24 @@ it('keeps more than ten events in the order they were said', async () => {
 
 it('skips an event it does not know, as one a newer Computer may send', async () => {
   const newer = { _tag: 'Reacted', emoji: '+1', at: 0 } as unknown as ChatEvent;
-  expect(
-    await read([Stream.make(said('one'), newer, said('two'))], ['one', 'two']),
-  ).toMatchObject({ value: ['one', 'two'] });
+  const hub = stubHub({
+    storage: 'ephemeral',
+    definition: Define.define({
+      name: 'notes',
+      title: 'Notes',
+      about: 'Notes kept on each Computer.',
+      minCli: '0.0.0',
+      actions: [],
+    }),
+    handlers: {},
+    chat: { ChatOpen: () => Stream.make(said('one'), newer, said('two')) },
+  });
+  const heard = await Effect.runPromise(
+    Effect.scoped(
+      Effect.flatMap(guestOf(hub), (host) =>
+        Stream.runCollect(host.agent.open(AT)),
+      ),
+    ),
+  );
+  expect(heard).toEqual([said('one'), said('two')]);
 });

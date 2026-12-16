@@ -330,7 +330,9 @@ export const choiceOf = (data: Seen): Pick | null => {
         started.model.provider === model.picked.model.provider)
     )
       return model.picked;
-    return started === null ? null : { computer, model: started.model };
+    if (started !== null) return { computer, model: started.model };
+    const asked = model.picked ?? defaultOf(choicesOf(data));
+    return asked?.computer === computer ? asked : null;
   }
   const picked = model.picked;
   const choices = choicesOf(data);

@@ -27,6 +27,7 @@ export const Computer = Schema.Struct({
   kind: Schema.optionalKey(Schema.NullOr(ComputerKind)),
   version: Schema.optionalKey(Schema.NullOr(Schema.String)),
   status: Schema.optionalKey(Schema.NullOr(PluginStatus)),
+  updateRequired: Schema.optionalKey(Schema.Boolean),
 });
 export type Computer = typeof Computer.Type;
 
@@ -37,8 +38,9 @@ export const Release = Schema.Struct({
 });
 export type Release = typeof Release.Type;
 
-export const usable = ({ online, status }: Computer): boolean =>
+export const usable = ({ online, status, updateRequired }: Computer): boolean =>
   online &&
+  updateRequired !== true &&
   (status === undefined || status === null || status._tag === 'Ready');
 
 export const Session = Schema.Struct({
@@ -106,14 +108,17 @@ const sessionOf = (
   page: Pick<PageState, 'version' | 'update'> | null,
 ): Session => ({
   account,
-  computers: computers.map(({ id, name, online, kind, version, status }) => ({
-    id,
-    name,
-    online,
-    kind,
-    version,
-    status,
-  })),
+  computers: computers.map(
+    ({ id, name, online, kind, version, status, updateRequired }) => ({
+      id,
+      name,
+      online,
+      kind,
+      version,
+      status,
+      ...(updateRequired === undefined ? {} : { updateRequired }),
+    }),
+  ),
   ui: page?.update?.served ?? page?.version?.version ?? null,
   release: page?.version ?? null,
 });

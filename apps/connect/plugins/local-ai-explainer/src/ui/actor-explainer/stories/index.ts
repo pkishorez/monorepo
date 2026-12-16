@@ -36,6 +36,36 @@ export const stories = [
         rows(explainer)?.length === 0,
     },
   ),
+  story('Opens AI Explainer on two Computers', {
+    about:
+      'Ada’s Computer and the studio are both online; the page shows Ada’s, and the header picks the other.',
+    expect: (explainer) =>
+      explainer.props?.computer.id === 'ada' &&
+      (explainer.props.computers.length ?? 0) > 1 &&
+      rows(explainer)?.length === 4,
+    next: [
+      story('Ada’s Computer needs an update', {
+        about:
+          'Its actions changed in a way this page can’t call, so the series stay, read-only, until it updates.',
+        steps: [
+          Story.control('connect', 'ComputerNeedsUpdate', { computer: 'ada' }),
+        ],
+        expect: (explainer) =>
+          explainer.props?.computer.reachable === false &&
+          explainer.props.computer.trouble?.text ===
+            'Update required on Ada-MacBook' &&
+          rows(explainer)?.length === 4,
+        next: [
+          story('Ada’s Computer updates', {
+            steps: [
+              Story.control('connect', 'ComputerUpdates', { computer: 'ada' }),
+            ],
+            expect: (explainer) => explainer.props?.computer.reachable === true,
+          }),
+        ],
+      }),
+    ],
+  }),
   story('Opens AI Explainer with one Computer online, which has series', {
     about:
       'Ada’s Computer: a lesson to continue, a series being made, one that failed and one watched to the end. Most stories start here.',

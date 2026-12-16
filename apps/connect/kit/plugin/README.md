@@ -295,6 +295,21 @@ ke-connect check
   `tables.json` against the last build, or the newest Release its
   `package.json` `repository` names.
 
+### See the page's own Stories
+
+```sh
+pnpm -F @kestack/connect-plugin dev   # http://localhost:5188, and ?shows=all
+devtools kabuki http://localhost:5188 --shots=.shots/one
+devtools kabuki 'http://localhost:5188/?shows=all' --shots=.shots/all
+```
+
+- The kit's page, its Chat and its About have Stories of their own. `dev/`
+  plays them on a small books Plugin from the kit's tests, one Computer at a
+  time or every Computer together, so they are pictured once here, never
+  copied into each Plugin.
+- A Plugin's own Stories, in its `src/fake.ts`, start where the page shows
+  the Plugin.
+
 ### Keep a Computer's rows on this device
 
 A Plugin's UI keeps its rows in a Collection, so a page opened offline in the

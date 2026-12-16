@@ -628,6 +628,22 @@ export const stories = [
     ],
     expect: when((seen) => heardOf(seen) && allOf(seen).length === 0),
   }),
+  story('Opens Library while Studio needs an update', {
+    steps: [
+      Story.control('connect', 'ComputerNeedsUpdate', { computer: 'studio' }),
+    ],
+    expect: (library) =>
+      library.props?.computers.find(({ id }) => id === 'studio')?.trouble
+        ?.text === 'Update required on Studio',
+    next: [
+      story('Studio updates', {
+        steps: [
+          Story.control('connect', 'ComputerUpdates', { computer: 'studio' }),
+        ],
+        expect: when(settled),
+      }),
+    ],
+  }),
   story('Opens Library, and this phone goes offline', {
     expect: when(settled),
     next: [

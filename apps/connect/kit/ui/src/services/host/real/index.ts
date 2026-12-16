@@ -11,6 +11,7 @@ import {
   noPhone,
   type SharedLink,
 } from '@kestack/connect-host-contract';
+import { isChatEvent } from '@kestack/connect-plugin-contract/shared';
 import { client, type Port } from '@kestack/rpc-toolkit/rpc/message-port';
 import { Host } from '../contract/index.js';
 
@@ -112,9 +113,17 @@ export const hostOver = (port: Port): Layer.Layer<Host> =>
           choices: rpc.ChatChoices().pipe(Effect.mapError(refusedOf)),
           chats: rpc.Chats().pipe(Effect.mapError(refusedOf)),
           start: (input) =>
-            rpc.ChatStart(input).pipe(Stream.mapError(refusedOf)),
-          send: (input) => rpc.ChatSend(input).pipe(Stream.mapError(refusedOf)),
-          open: (input) => rpc.ChatOpen(input).pipe(Stream.mapError(refusedOf)),
+            rpc
+              .ChatStart(input)
+              .pipe(Stream.filter(isChatEvent), Stream.mapError(refusedOf)),
+          send: (input) =>
+            rpc
+              .ChatSend(input)
+              .pipe(Stream.filter(isChatEvent), Stream.mapError(refusedOf)),
+          open: (input) =>
+            rpc
+              .ChatOpen(input)
+              .pipe(Stream.filter(isChatEvent), Stream.mapError(refusedOf)),
           respond: (input) =>
             rpc.ChatRespond(input).pipe(Effect.mapError(refusedOf)),
           cancel: (input) =>

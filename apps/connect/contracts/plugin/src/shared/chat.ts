@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { openUnion } from '@kestack/std-toolkit/eschema';
 import { PluginName } from './names.js';
 import { ModelChoice } from './agent.js';
 
@@ -123,6 +124,14 @@ export const ChatEvent = Schema.Union([
   }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;
+
+export const ChatEventWire = Schema.Union([
+  ...ChatEvent.members,
+  Schema.Struct({ _tag: Schema.String }),
+]).annotate(openUnion);
+export type ChatEventWire = typeof ChatEventWire.Type;
+
+export const isChatEvent = Schema.is(ChatEvent);
 
 export const AttentionWhy = Schema.Literals(['waiting', 'ended']);
 export type AttentionWhy = typeof AttentionWhy.Type;

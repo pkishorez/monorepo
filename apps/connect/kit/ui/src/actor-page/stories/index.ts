@@ -10,7 +10,7 @@ import {
   chatStories,
   offlineChatStories,
 } from '../children/actor-chat/stories/index.js';
-import { lineOf } from '../logic/shared/index.js';
+import { lineOf, messageOf, placesOf } from '../logic/shared/index.js';
 
 type Page = TypedPage['actor'];
 
@@ -53,6 +53,14 @@ const takes = (computer: string) => on('ComputerTakesRelease', computer);
 
 const says = (page: Seen) =>
   lineOf(page as unknown as Parameters<typeof lineOf>[0]).text;
+
+const troubleOn = (page: Seen, computer: string) =>
+  placesOf(page as unknown as Parameters<typeof placesOf>[0]).find(
+    ({ id }) => id === computer,
+  )?.trouble?.text ?? null;
+
+const tells = (page: Seen) =>
+  messageOf(page as unknown as Parameters<typeof messageOf>[0]).about;
 
 const runs = (page: Seen, computer: string) =>
   page.model.session?.computers.find(({ id }) => id === computer)?.version ??
@@ -223,6 +231,16 @@ export const oneStories = (Page: PageView['actor']): ReadonlyArray<Written> => {
         }),
       ],
     }),
+    story('Opens an app whose Computers need an update', {
+      steps: [on('ComputerNeedsUpdate'), on('ComputerNeedsUpdate', 'studio')],
+      expect: (page) => blank(page) && tells(page) === 'outdated',
+      next: [
+        story('Ada-MacBook updates', {
+          steps: [on('ComputerUpdates')],
+          expect: (page) => shows(page) && says(page) === 'Ada-MacBook',
+        }),
+      ],
+    }),
     story('Opens an app that isn’t working', {
       steps: [fails],
       expect: (page) => shows(page) && page.model.picked === 'studio',
@@ -323,6 +341,12 @@ export const allStories = (Page: PageView['actor']): ReadonlyArray<Written> => {
         story('Studio goes away too', {
           steps: [on('ComputerGoesAway', 'studio')],
           expect: shows,
+        }),
+        story('Studio needs an update', {
+          steps: [on('ComputerNeedsUpdate', 'studio')],
+          expect: (page) =>
+            shows(page) &&
+            troubleOn(page, 'studio') === 'Update required on Studio',
         }),
         story('it stops working on Ada-MacBook', {
           steps: [fails],
