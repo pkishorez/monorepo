@@ -188,8 +188,10 @@ describe('the chat on every page', () => {
       await shows('No chat chat-9 on mac');
       expect(location.search).toBe('');
       expect(
-        (await button('Chat about Books')).getAttribute('aria-expanded'),
-      ).toBe('true');
+        document.querySelector(
+          '[aria-modal="true"][aria-label="Chat about Books"]',
+        ),
+      ).not.toBeNull();
       unmount();
     },
   );

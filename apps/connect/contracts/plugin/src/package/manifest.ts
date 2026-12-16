@@ -22,6 +22,11 @@ export const ICON_FILE = 'icon.svg';
 
 export const TABLES_FILE = 'tables.json';
 
+export const ACTIONS_SNAPSHOT_FILE = 'actions.snapshot.json';
+
+export const Generations = Schema.Record(Schema.String, Schema.Int);
+export type Generations = typeof Generations.Type;
+
 export const PackageFile = Schema.Literals([
   SERVER_FILE,
   UI_FILE,
@@ -79,6 +84,7 @@ export const PluginPackage = Schema.Struct({
   runs: Schema.optionalKey(Schema.Array(Runner)),
   mcp: Schema.Boolean,
   minCli: SemVer,
+  contracts: Schema.optionalKey(Generations),
   files: PackageFiles,
   shared: Schema.optionalKey(Schema.Array(Schema.String)),
   tools: Schema.optionalKey(Schema.Array(PackageTool)),

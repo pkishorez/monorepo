@@ -1,5 +1,9 @@
 import { Schema, SchemaAST } from 'effect';
-import { inspectESchemaComposition } from '../model/index.js';
+import {
+  inspectESchema,
+  inspectESchemaComposition,
+  wireSchema,
+} from '../model/index.js';
 import {
   CheckRefusal,
   describeChecks,
@@ -38,6 +42,7 @@ export type SnapshotType =
   | ({
       readonly type: 'union';
       readonly members: readonly SnapshotType[];
+      readonly open?: true;
     } & Checked)
   | { readonly type: 'ref'; readonly identity: string }
   | { readonly type: 'recursive'; readonly body: SnapshotType }
@@ -85,6 +90,7 @@ export const SnapshotTypeSchema: Schema.Codec<SnapshotType> = Schema.suspend(
       Schema.Struct({
         type: Schema.Literal('union'),
         members: Schema.Array(SnapshotTypeSchema),
+        open: Schema.optionalKey(Schema.Literal(true)),
         ...annotations,
       }),
       Schema.Struct({ type: Schema.Literal('ref'), identity: Schema.String }),
@@ -120,7 +126,16 @@ interface Frame {
 interface Walk {
   readonly frames: Frame[];
   readonly insideConversion: boolean;
+  readonly wire: boolean;
 }
+
+/**
+ * The annotation that marks a union open, recorded only by `describeWireType`.
+ *
+ * A reader of an open union skips a member it does not know, so a new member
+ * is safe to send.
+ */
+export const openUnion = { openUnion: true } as const;
 
 const binders = new WeakMap<object, Frame>();
 const backReferences = new WeakMap<object, Frame>();
@@ -272,6 +287,24 @@ function describeSuspend(
   return binder;
 }
 
+function describeDeclaration(
+  ast: SchemaAST.Declaration,
+  path: string,
+  walk: Walk,
+): SnapshotType {
+  const annotations = ast.annotations as Record<string, unknown> | undefined;
+  const toJson = annotations?.toCodecJson ?? annotations?.toCodec;
+  if (typeof toJson !== 'function') return { type: 'unknown' };
+  const link = (toJson as (parameters: readonly Schema.Top[]) => unknown)(
+    ast.typeParameters.map((parameter) =>
+      Schema.make(SchemaAST.toEncoded(parameter)),
+    ),
+  ) as { readonly to: SchemaAST.AST } | undefined;
+  return link === undefined
+    ? { type: 'unknown' }
+    : describe(link.to, path, { ...walk, insideConversion: true });
+}
+
 function describe(ast: SchemaAST.AST, path: string, walk: Walk): SnapshotType {
   return withEntityReference(describeNode(ast, path, walk), ast);
 }
@@ -283,9 +316,15 @@ function describeNode(
 ): SnapshotType {
   const composition = inspectESchemaComposition(ast);
   if (composition !== undefined) {
-    return { type: 'ref', identity: composition.identity };
+    return walk.wire
+      ? describe(
+          wireSchema(inspectESchema(composition.eschema)).ast,
+          path,
+          walk,
+        )
+      : { type: 'ref', identity: composition.identity };
   }
-  if (ast.context?.constructorDefault !== undefined) {
+  if (!walk.wire && ast.context?.constructorDefault !== undefined) {
     return refuse(
       path,
       'a constructor default changes what is written without appearing in the stored shape',
@@ -328,8 +367,8 @@ function describeNode(
         path,
         walk,
       );
-    case 'Union':
-      return withChecks(
+    case 'Union': {
+      const described = withChecks(
         union(
           ast.types.map((member, index) =>
             describe(member, `${path}/${index}`, walk),
@@ -339,6 +378,13 @@ function describeNode(
         path,
         walk,
       );
+      return walk.wire &&
+        described.type === 'union' &&
+        (ast.annotations as Record<string, unknown> | undefined)?.openUnion ===
+          true
+        ? { ...described, open: true }
+        : described;
+    }
     case 'Objects':
       return describeStruct(ast, path, walk);
     case 'Arrays':
@@ -357,6 +403,7 @@ function describeNode(
     case 'Suspend':
       return describeSuspend(ast, path, walk);
     case 'Declaration':
+      if (walk.wire) return describeDeclaration(ast, path, walk);
       return refuse(
         path,
         'a declared type has no JSON form; transform it to a supported shape',
@@ -412,7 +459,19 @@ function resolveRecursion(
 
 export function describeSnapshotType(ast: SchemaAST.AST): SnapshotType {
   return resolveRecursion(
-    describe(ast, '', { frames: [], insideConversion: false }),
+    describe(ast, '', { frames: [], insideConversion: false, wire: false }),
+  );
+}
+
+/**
+ * Describes what a schema's value is on the wire, in JSON, rather than in a
+ * table: an ESchema is its latest version with `_v`, a declared type is its
+ * JSON form (or `unknown` when it has none), a constructor default is allowed,
+ * and a union marked with `openUnion` is recorded as open.
+ */
+export function describeWireType(ast: SchemaAST.AST): SnapshotType {
+  return resolveRecursion(
+    describe(ast, '', { frames: [], insideConversion: false, wire: true }),
   );
 }
 

@@ -1,6 +1,8 @@
 export { contentHash } from './content.js';
 export {
+  ACTIONS_SNAPSHOT_FILE,
   contentTypeOf,
+  Generations,
   ICON_FILE,
   PACKAGE_FILE,
   PackageFile,

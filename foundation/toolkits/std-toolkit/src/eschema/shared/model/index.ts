@@ -23,7 +23,7 @@ export {
   schemaDescriptor,
   struct,
 } from './schema.js';
-export { eschemaOf, versionedSchema } from './versioned-schema.js';
+export { eschemaOf, versionedSchema, wireSchema } from './versioned-schema.js';
 export type { ESchemaIntrospection, ESchemaKind } from './introspection.js';
 export type {
   AnyESchema,

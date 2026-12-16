@@ -54,6 +54,16 @@
       "types": "./dist/rpc/version-gap/index.d.ts",
       "default": "./dist/rpc/version-gap/index.js"
     },
+    "./snapshot": {
+      "@kestack/source": "./src/snapshot/index.ts",
+      "types": "./dist/snapshot/index.d.ts",
+      "default": "./dist/snapshot/index.js"
+    },
+    "./snapshot/vitest": {
+      "@kestack/source": "./src/snapshot/vitest.ts",
+      "types": "./dist/snapshot/vitest.d.ts",
+      "default": "./dist/snapshot/vitest.js"
+    },
     "./http-api": {
       "@kestack/source": "./src/http-api/index.ts",
       "types": "./dist/http-api/index.d.ts",
@@ -76,7 +86,8 @@
     "@alchemy.run/cloudflare": "2.0.0-beta.87",
     "@kestack/std-toolkit": "workspace:*",
     "effect": "^4.1.5",
-    "alchemy": "2.0.0-beta.87"
+    "alchemy": "2.0.0-beta.87",
+    "vitest": "^5.0.0"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",
@@ -100,6 +111,9 @@
       "optional": true
     },
     "alchemy": {
+      "optional": true
+    },
+    "vitest": {
       "optional": true
     }
   }

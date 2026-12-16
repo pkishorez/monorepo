@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { checkAnnotation } from '@kestack/std-toolkit/eschema';
 
 const segmentOk = (segment: string) =>
   segment !== '' && segment !== '.' && segment !== '..';
@@ -15,6 +16,7 @@ export const encodedPath = (path: string) =>
 export const FilePath = Schema.String.check(
   Schema.makeFilter((path: string) => isFilePath(path), {
     expected: 'a path under files/, with no empty, . or .. part',
+    ...checkAnnotation({ name: 'filePath' }),
   }),
 );
 

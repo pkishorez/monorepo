@@ -8,6 +8,8 @@ Effect RPC and Effect HttpApi give you middleware, but every app re-invents the 
 
 The other thing every app re-invents is how a client reaches its server. Effect RPC gets four Transports, each its own door and each a client and server pair with the protocol fixed so the two always agree: `rpc/http` (POST, NDJSON, batched, on anything that speaks `Request` and `Response`), `rpc/websocket` (a Cloudflare Durable Object that hibernates without breaking streams, and a client that restarts subscriptions after a reconnect), `rpc/message-port` (over one end of a `MessageChannel`, such as a sandboxed iframe's, with a `relay` that passes its calls on to another Transport unread) and `rpc/in-process` (the handlers in the same process, no wire). Client code is `RpcClient.make(group)` on every Transport, so moving between them changes one layer. When every value a group sends is a std-toolkit ESchema, the newer side reads the older one; `versionedClient`, from the `rpc/version-gap` door, turns the older side's failure into a `VersionGap` naming which side to update.
 
+A group is also a promise to every older side still running. The `snapshot` door captures a group as one JSON file of what crosses the wire, and diffs it against the committed one: a new call, a new optional field, or a new member of a union marked `openUnion` is quiet; anything else is breaking. `expectContractShippable`, from `snapshot/vitest`, keeps that file in a test, and only a person who sets `CONTRACT_BREAK=1` can write a break, which raises the file's `generation`.
+
 The `alchemy` door deploys the websocket server as one Worker plus one Durable Object. The websocket server can keep its Stream Store on the Durable Object's own SQLite through [`@kestack/std-toolkit`](../std-toolkit/README.md), for sockets whose open streams outgrow the attachment. The `rpc` and `http-api` doors never import Alchemy, and Cloudflare only as types.
 
 How the code is split, and where a change goes, is in [docs/story.md](docs/story.md), and why each Transport works as it does in [docs/transports.md](docs/transports.md). Vocabulary is in [CONTEXT.md](CONTEXT.md) and the decisions behind the shape are in [docs/adr/](docs/adr/) and the repo's [ADR 0005](../../../docs/adr/0005-three-toolkits-three-doors.md). A full contract, server, worker and browser example is in [docs/websocket-example.md](docs/websocket-example.md). Long-form guides to the websocket Transport are its module READMEs: [server](src/rpc/transport/websocket/server/README.md) and [client](src/rpc/transport/websocket/client/README.md).
@@ -20,7 +22,8 @@ pnpm add @kestack/rpc-toolkit @kestack/std-toolkit effect
 
 - `effect` (peer, required): every door builds on `effect/rpc` or `effect/http-api`.
 - `alchemy` and `@alchemy.run/cloudflare` (peers, optional): needed only by the `alchemy` door, which wraps Alchemy's Cloudflare resources.
-- `@kestack/std-toolkit` (peer, required): `sqliteStreamStore` keeps stream state in a StdTable on the Durable Object's SQLite, and `versionedClient` runs the `OnOutdated` of its `./eschema`.
+- `@kestack/std-toolkit` (peer, required): `sqliteStreamStore` keeps stream state in a StdTable on the Durable Object's SQLite, `versionedClient` runs the `OnOutdated` of its `./eschema`, and the `snapshot` door describes shapes in its snapshot types.
+- `vitest` (peer, optional): needed only by `snapshot/vitest`.
 
 ## Exports
 
@@ -77,6 +80,24 @@ Each door exports plain names, so an app imports only what it uses and two doors
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `VersionGap`      | Error of a call that failed because one side is older than the other, naming which: `client` or `server`.                                                                                    |
 | `versionedClient` | `RpcClient.make(group)` on any Transport, whose every call fails with `VersionGap` where Effect RPC would die of an older side, telling std-toolkit's `OnOutdated` when the client is older. |
+
+### `@kestack/rpc-toolkit/snapshot`
+
+| Export                  | What it does                                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `captureContract`       | Captures every call of a group as it is on the wire: unary or stream, and its payload, success and error, `null` where none.   |
+| `diffContract`          | Lists every change between two snapshots, each `quiet` or `breaking` with a plain reason.                                      |
+| `renderContractChanges` | Writes the changes one per line, for a test failure.                                                                           |
+| `ContractSnapshot`      | Effect Schema of a snapshot file: `format`, `generation` and `rpcs`.                                                           |
+| `parseContract`         | Reads a snapshot from its parsed JSON, or throws; a build reads its `generation` this way.                                     |
+| `serializeContract`     | Writes a snapshot as the text of its file.                                                                                     |
+| `openUnion`             | Annotation that marks a union open: its readers skip a member they do not know, so adding one is quiet. Errors are never open. |
+
+### `@kestack/rpc-toolkit/snapshot/vitest`
+
+| Export                    | What it does                                                                                                                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `expectContractShippable` | Fails unless a group matches its committed snapshot file. Writes a missing file at generation 1, a quiet change with `-u`, and a breaking one only with `-u` and `CONTRACT_BREAK=1`, one generation up. |
 
 ### `@kestack/rpc-toolkit/http-api`
 
@@ -253,3 +274,37 @@ const watch = Effect.gen(function* () {
 - By default attachments hold about 2 KB per socket, shared by the connection value and every in-flight stream. Store cursors, not payloads, or pass `streams: (state) => sqliteStreamStore({ storage: state.raw.storage })` to keep them in the Durable Object's SQLite.
 - Hibernation Replay happens on the existing connection and is invisible to the client; only a dropped socket triggers `keepSubscribed`, which is a Fresh Call and runs client middleware again.
 - Use `Layer.provideMerge` when your own code also needs the websocket `connection`; plain `Layer.provide` hides it.
+
+### Keep a contract safe to ship
+
+A group's snapshot test fails on any change until someone accepts it. A quiet change is accepted with `vitest -u`; a breaking one is refused, even with `-u`, until `CONTRACT_BREAK=1 vitest -u` writes it and raises the generation. Lifted from `src/snapshot/tests/diff.test.ts` and Connect's contract tests.
+
+```ts
+import { Schema } from 'effect';
+import { Rpc, RpcGroup } from 'effect/rpc';
+import { it } from 'vitest';
+import { openUnion } from '@kestack/rpc-toolkit/snapshot';
+import { expectContractShippable } from '@kestack/rpc-toolkit/snapshot/vitest';
+
+const Event = Schema.Union([
+  Schema.TaggedStruct('Added', { id: Schema.String }),
+  Schema.TaggedStruct('Gone', { id: Schema.String }),
+]).annotate(openUnion);
+
+export const Api = RpcGroup.make(
+  Rpc.make('read', {
+    payload: { id: Schema.String, note: Schema.optionalKey(Schema.String) },
+    success: Schema.String,
+  }),
+  Rpc.make('watch', { success: Event, stream: true }),
+);
+
+it('keeps the API safe to ship', async () => {
+  await expectContractShippable(Api, './api.snapshot.json');
+});
+```
+
+- Adding `note`, a new call, or a third member of `Event` is quiet. Removing or renaming anything, a new required field, a changed type or check, unary to stream, or any change to an error is breaking.
+- Mark a union open only when every reader skips a member it does not know; the annotation is a promise about the readers, not a change on the wire.
+- An ESchema is captured as its latest version with `_v`, so a new version is a breaking change: older readers cannot read it.
+- A build reads `parseContract(json).generation` and stamps it, so the other side can tell a breaking update from a quiet one.

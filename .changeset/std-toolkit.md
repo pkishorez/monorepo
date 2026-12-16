@@ -54,6 +54,7 @@ Stay on `0.0.6` until you have moved to `@kestack/replica-toolkit`. `react`, `@t
 
 **Minor**
 
+- `/eschema` adds `describeWireType`, which describes a schema as it is sent in JSON, and `openUnion`, which it records on a union.
 - `/db/sqlite/opfs` runs SQLite in a browser, in files every tab shares. It needs the optional peer `@sqlite.org/sqlite-wasm`. `/db/sqlite/opfs/testing` runs it in Node.
 - `IDB.databases`, `IDB.each` and `IDB.under` list every database an app keeps, as a tree, and delete what the list no longer names. `OpfsSQLite` has the same three.
 - `put` and `tx.put` store an Entity from another system as it is. The newer `_u` wins.

@@ -119,6 +119,25 @@ describe('a built Plugin', () => {
     ).toBe('danger');
   }, 120_000);
 
+  it('stamps the generations of the contracts it was built against', async () => {
+    const root = pluginWithServerFolder();
+    const bare = await buildPackage(root);
+    expect(Object.keys(bare.pkg.contracts ?? {})).toEqual(['hostApi']);
+    writeFileSync(
+      join(root, 'actions.snapshot.json'),
+      JSON.stringify({ format: 1, generation: 3, rpcs: {} }),
+    );
+    const { out, pkg } = await buildPackage(root);
+    expect(pkg.contracts).toEqual({
+      hostApi: bare.pkg.contracts?.['hostApi'],
+      actions: 3,
+    });
+    expect(pkg.minCli).toBe('0.0.6');
+    expect(
+      JSON.parse(readFileSync(join(out, 'plugin.json'), 'utf8')).contracts,
+    ).toEqual(pkg.contracts);
+  }, 120_000);
+
   it('refuses a folder with neither src/server.ts nor src/server/index.ts', async () => {
     const root = mkdtempSync(join(tmpdir(), 'kc-build-'));
     made.push(root);

@@ -11,7 +11,10 @@ import {
 import { join, relative } from 'node:path';
 import { Schema } from 'effect';
 import { DESCRIBE_FLAG } from '@kestack/connect-plugin-contract/server';
+import { parseContract } from '@kestack/rpc-toolkit/snapshot';
 import {
+  ACTIONS_SNAPSHOT_FILE,
+  Generations,
   ICON_FILE,
   PACKAGE_FILE,
   PackageFile,
@@ -52,6 +55,7 @@ const Described = Schema.fromJsonString(
     title: Schema.String,
     about: Schema.String,
     minCli: SemVer,
+    contracts: Schema.optionalKey(Generations),
     mcp: Schema.Boolean,
     reach: Schema.optionalKey(Reach),
     takesLinks: Schema.optionalKey(Schema.Boolean),
@@ -71,6 +75,22 @@ const describe = (server: string) =>
       env: {},
     }),
   );
+
+const generations = (
+  root: string,
+  described: Generations | undefined,
+): Generations => {
+  const actions = join(root, ACTIONS_SNAPSHOT_FILE);
+  return {
+    ...described,
+    ...(existsSync(actions)
+      ? {
+          actions: parseContract(JSON.parse(readFileSync(actions, 'utf8')))
+            .generation,
+        }
+      : {}),
+  };
+};
 
 const sha256 = (file: string) =>
   createHash('sha256').update(readFileSync(file)).digest('hex');
@@ -121,6 +141,7 @@ export const buildPackage = async (root: string): Promise<Built> => {
     ...(described.checks === true ? { checks: true } : {}),
     ...(described.runs === undefined ? {} : { runs: described.runs }),
     minCli: described.minCli,
+    contracts: generations(root, described.contracts),
     files,
     ...(described.tools === undefined || described.tools.length === 0
       ? {}

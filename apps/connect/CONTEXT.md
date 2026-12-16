@@ -556,9 +556,11 @@ App's tab.
 _Avoid_: notification, badge, unread
 
 **Launcher**:
-The round button at the bottom right of every App's Page that grows into
-its Chat and shrinks back, in web-platform's `components/launcher/`.
-_Avoid_: FAB, chat button
+Where every App's Chat opens, in web-platform's `components/launcher/`:
+from the chat button at the end of the Page's header, a sheet half the
+page high on a phone, pulled up to fill it, and a panel on the right on a
+desktop.
+_Avoid_: FAB, floating button
 
 ### Sources, publishing and updates
 
