@@ -9,7 +9,7 @@ name: 🚀 deploy:connect
 # connect.kestack.dev, both signed in through the staging Auth Worker;
 # each shows the command that runs the ke-connect built with it. Production,
 # at connect.kishore.app, ships with a release, and only once the ke-connect it
-# expects is on npm as latest, installs and runs.
+# expects is on npm as latest and installs.
 
 on:
   workflow_call:
@@ -78,13 +78,16 @@ jobs:
       # serves. A preview and staging keep the archives themselves, as static
       # files under /releases; production publishes them as GitHub Releases,
       # and refuses to deploy an app whose releases.json does not end at what
-      # it builds to.
+      # it builds to. ke-connect's Runtime ships the same way, beside them, and
+      # this Cloud gives it to every launcher that asks.
       - name: Release Connect's apps for a preview or staging
         if: env.STAGE != 'prod'
         run: |
           node apps/connect/cli/bin/ke-connect.mjs releases apps/connect/plugins \
-            --out apps/connect/hub/public/releases --base-url /releases
+            --out apps/connect/hub/public/releases --base-url /releases \
+            --cli apps/connect/cli
           echo "CONNECT_RELEASES=../hub/public/releases/releases.json" >> "$GITHUB_ENV"
+          echo "CONNECT_CLI=$PWD/apps/connect/hub/public/releases/cli.json" >> "$GITHUB_ENV"
 
       - name: Release Connect's apps
         if: env.STAGE == 'prod'
@@ -93,9 +96,11 @@ jobs:
         run: |
           out="$RUNNER_TEMP/connect-releases"
           node apps/connect/cli/bin/ke-connect.mjs releases apps/connect/plugins \
-            --out "$out" --github "${{ github.repository }}" --require-logged
+            --out "$out" --github "${{ github.repository }}" --require-logged \
+            --cli apps/connect/cli
           .github/scripts/connect-app-releases.sh "$out"
           echo "CONNECT_RELEASES=$out/releases.json" >> "$GITHUB_ENV"
+          echo "CONNECT_CLI=$out/cli.json" >> "$GITHUB_ENV"
 
       # What tells a preview and staging from production: their name, their
       # icons, and the ke-connect their Hub says to run, which

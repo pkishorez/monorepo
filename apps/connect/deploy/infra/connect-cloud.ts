@@ -5,7 +5,7 @@ import { Effect } from 'effect';
 import { Site } from '@kestack/web-platform/app/alchemy';
 import { D1 } from '@kestack/std-toolkit/alchemy';
 import { cloudTable } from '@kestack/connect-cloud/server';
-import { minCli, newestCli } from './cli-version.ts';
+import { cliRelease, minCli, newestCli } from './cli-version.ts';
 import { authWorkerOf, CONNECT, where } from './stage.ts';
 
 const inProduction = Effect.map(Stage, (stage) => stage === 'prod');
@@ -25,6 +25,7 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
     const at = yield* where;
     const deployed = at.domain() !== undefined;
     const database = yield* ConnectCloudDatabase;
+    const runtime = cliRelease();
     const table = yield* D1.table('ConnectionsTable', {
       table: cloudTable,
       database,
@@ -42,6 +43,7 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
         ...(deployed ? { AUTH: yield* authWorkerOf(at.stage) } : {}),
         MIN_CLI: yield* minCli,
         NEWEST_CLI: newestCli(),
+        ...(runtime === undefined ? {} : { CLI_RELEASE: runtime }),
         DB: database,
         LINK_KEY: yield* makeRandom('LinkKey').pipe(
           RemovalPolicy.protect(inProduction),

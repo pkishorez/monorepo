@@ -84,11 +84,11 @@ export const hashOf = (folder: string) => {
   return hash.digest('hex');
 };
 
-const BIN = join('bin', 'ke-connect.mjs');
+const BINS = [join('bin', 'ke-connect.mjs'), join('dist', 'ke-connect.js')];
 
 const binFrom = (from: string): string => {
-  const at = join(from, BIN);
-  if (existsSync(at)) return at;
+  const at = BINS.map((bin) => join(from, bin)).find((bin) => existsSync(bin));
+  if (at !== undefined) return at;
   const up = dirname(from);
   if (up === from) throw new Error('ke-connect has no bin/ke-connect.mjs');
   return binFrom(up);

@@ -16,7 +16,7 @@ export default defineConfig({
     },
     deps: {
       alwaysBundle: [/^@kestack\/connect-/],
-      neverBundle: [/^node:/, /^@kestack\/devtools-kabuki/],
+      neverBundle: [/^node:/, /^(?!@kestack\/connect-)[^./]/],
     },
   },
 });

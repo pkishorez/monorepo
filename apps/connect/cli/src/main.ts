@@ -3,6 +3,7 @@ import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { Layer } from 'effect';
 import { CLI_CONTRACTS } from '@kestack/connect-cloud-contract/update';
+import { READY } from './launcher/index.mjs';
 import { run, type Wiring } from './commands/index.js';
 import { type ComputerFolders, hostName } from './folders/index.js';
 import { layer as agentsLayer } from './services/agents/real/index.js';
@@ -84,4 +85,7 @@ const wiring: Wiring = {
   releases: (packages) => releasesLayer({ packages }),
 };
 
-export const main = () => run(wiring);
+export const main = () => {
+  process.send?.(READY, () => process.disconnect?.());
+  run(wiring);
+};

@@ -13,6 +13,11 @@ import {
   VERSION_HEADER,
 } from '@kestack/connect-cloud-contract/heartbeat';
 import { HUB_PATH, HubApi } from '@kestack/connect-cloud-contract/hub';
+import type { CliRelease } from '@kestack/connect-cloud-contract/releases';
+import {
+  CLI_LATEST_PATH,
+  type CliLatest,
+} from '@kestack/connect-cloud-contract/update';
 import { isHubOnPhone } from '@kestack/connect-plugin-contract/shared';
 import type { Forwarder, Newest, Signer, Store } from '../services/index.js';
 import { heartbeatHandlers, ToldContracts } from './heartbeat.js';
@@ -71,6 +76,21 @@ export const rpcOver = (options: RpcOptions) => {
   const hubCall = (request: Request) =>
     fromHub(request) ? hub(request) : forbidden();
 
+  const cliLatest = (request: Request) => {
+    const release = options.cliRelease;
+    if (release === null)
+      return new Response('This Cloud has no Runtime to give', {
+        status: 404,
+      });
+    const latest: CliLatest = {
+      version: release.version,
+      generations: newest.contracts,
+      url: new URL(release.url, request.url).href,
+      sha256: release.sha256,
+    };
+    return Response.json(latest, { headers: { 'cache-control': 'no-store' } });
+  };
+
   return (request: Request): Promise<Response> | Response | null => {
     const pathname = new URL(request.url).pathname.replace(/\/+$/, '');
     if (pathname === AUTH_PATH && request.method === 'GET')
@@ -80,6 +100,8 @@ export const rpcOver = (options: RpcOptions) => {
           'access-control-allow-origin': '*',
         },
       });
+    if (pathname === CLI_LATEST_PATH && request.method === 'GET')
+      return cliLatest(request);
     if (pathname === HEARTBEAT_PATH) return heartbeatCall(request);
     if (pathname === HUB_PATH) return hubCall(request);
     return null;
@@ -92,6 +114,7 @@ export interface RpcOptions {
   readonly authInfo: AuthInfo;
   readonly minCli: string | null;
   readonly newest: Newest;
+  readonly cliRelease: CliRelease | null;
   readonly forwarder: Pick<Forwarder, 'restart' | 'update' | 'nudge'>;
   readonly signer: Signer;
 }

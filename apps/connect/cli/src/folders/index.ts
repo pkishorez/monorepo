@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
-import { homedir, hostname, tmpdir } from 'node:os';
-import { posix, win32 } from 'node:path';
-
-const APP = 'connect';
+import { hostname } from 'node:os';
+import { posix } from 'node:path';
+import { basesOf, type Where } from '../launcher/index.mjs';
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
@@ -12,40 +11,6 @@ const MOST_SOCKET = 103;
 const PIPES = '\\\\.\\pipe\\';
 
 export class FolderError extends Error {}
-
-const basesOf = ({
-  env = process.env,
-  platform = process.platform,
-  home = homedir(),
-  tmp = tmpdir(),
-  uid = process.getuid?.() ?? 0,
-}: Where) => {
-  if (platform === 'win32') {
-    const local = env['LOCALAPPDATA'] || win32.join(home, 'AppData', 'Local');
-    return {
-      join: win32.join,
-      data: win32.join(local, 'kestack', APP),
-      cache: win32.join(local, 'kestack', 'cache', APP),
-      runtime: null,
-    };
-  }
-  const base = (variable: string, fallback: string) => {
-    const value = env[variable];
-    return value && posix.isAbsolute(value)
-      ? value
-      : posix.join(home, fallback);
-  };
-  const runtime = env['XDG_RUNTIME_DIR'];
-  return {
-    join: posix.join,
-    data: posix.join(base('XDG_DATA_HOME', '.local/share'), 'kestack', APP),
-    cache: posix.join(base('XDG_CACHE_HOME', '.cache'), 'kestack', APP),
-    runtime:
-      runtime && posix.isAbsolute(runtime)
-        ? posix.join(runtime, 'kestack')
-        : posix.join(tmp, `kestack-${uid}`),
-  };
-};
 
 export const checkName = (name: string) => {
   if (!NAME.test(name))
@@ -111,11 +76,5 @@ export const hostName = () => hostname().split('.')[0] || hostname();
 export const computerName = (name: string) =>
   name === 'main' ? hostName() : `${hostName()} (${name})`;
 
-export interface Where {
-  readonly env?: Readonly<Record<string, string | undefined>>;
-  readonly platform?: NodeJS.Platform;
-  readonly home?: string;
-  readonly tmp?: string;
-  readonly uid?: number;
-}
 export type ComputerFolders = ReturnType<typeof computerFolders>;
+export type { Where };

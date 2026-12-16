@@ -7,13 +7,16 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Effect, Layer, Option, Schema } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { contentHash } from '@kestack/connect-plugin-contract/package';
 import {
+  CliReleaseJson,
   type Release,
   ReleaseListJson,
 } from '@kestack/connect-cloud-contract/releases';
+import { CLI_CONTRACTS } from '@kestack/connect-cloud-contract/update';
 import { Build } from '../../services/build/contract/index.js';
 import { unpack } from '../../services/releases/real/tar.js';
 import { cleanUp, folder } from '../../tests/fixtures/folders.js';
@@ -209,6 +212,7 @@ describe('ke-connect releases', () => {
     baseUrl: Option.some('/releases/'),
     github: Option.none<string>(),
     requireLogged: more.requireLogged ?? false,
+    cli: Option.none<string>(),
   });
 
   const listIn = (out: string): ReadonlyArray<Release> =>
@@ -319,6 +323,38 @@ describe('ke-connect releases', () => {
       url: `https://github.com/kestack/plugins/releases/download/notes%40${version}/notes-${version}.tgz`,
     });
   });
+
+  it('with --cli builds the Runtime too, named by the sha256 of its archive, beside the list', async () => {
+    const { wiring } = building();
+    const root = twoPlugins();
+    const out = join(folder(), 'out');
+    said();
+    const cli = fileURLToPath(new URL('../../..', import.meta.url));
+    await run(releases(wiring)(root, { ...flags(out), cli: Option.some(cli) }));
+    const listed = Schema.decodeUnknownSync(CliReleaseJson)(
+      readFileSync(join(out, 'cli.json'), 'utf8'),
+    );
+    const version = listed.sha256.slice(0, 12);
+    expect(listed.url).toBe(`/releases/ke-connect-${version}.tgz`);
+    const archive = readFileSync(join(out, `ke-connect-${version}.tgz`));
+    expect(createHash('sha256').update(archive).digest('hex')).toBe(
+      listed.sha256,
+    );
+    const runtime = JSON.parse(
+      new TextDecoder().decode(unpack(archive).get('package.json')),
+    );
+    expect(runtime).toMatchObject({
+      version: listed.version,
+      bin: { 'ke-connect': 'dist/ke-connect.js' },
+      contracts: CLI_CONTRACTS,
+    });
+    expect(Object.keys(runtime.dependencies)).toContain('effect');
+    expect(
+      Object.keys(runtime.dependencies).some((name: string) =>
+        name.startsWith('@kestack/'),
+      ),
+    ).toBe(false);
+  }, 60_000);
 
   it('with --require-logged names every Plugin that is not its newest release, and writes nothing', async () => {
     const { wiring } = building();

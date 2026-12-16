@@ -38,33 +38,31 @@
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },
-  "dependencies": {
+  "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@kestack/ai-toolkit": "workspace:*",
     "@kestack/auth-toolkit": "workspace:*",
-    "@kestack/kabuki": "workspace:*",
-    "@kestack/rpc-toolkit": "workspace:*",
-    "@kestack/std-toolkit": "workspace:*",
-    "@tailwindcss/vite": "catalog:",
-    "@vitejs/plugin-react": "catalog:",
-    "cloudflared": "catalog:",
-    "effect": "catalog:",
-    "react": "catalog:",
-    "tailwindcss": "catalog:",
-    "vite": "catalog:"
-  },
-  "devDependencies": {
     "@kestack/connect-cloud-contract": "workspace:*",
     "@kestack/connect-plugin": "workspace:*",
     "@kestack/connect-plugin-contract": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "cloudflared": "catalog:",
+    "effect": "catalog:",
     "jsdom": "catalog:",
+    "react": "catalog:",
+    "tailwindcss": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
   },
@@ -73,14 +71,12 @@
   },
   "files": [
     "bin/",
-    "dist/",
+    "src/launcher/",
     "README.md",
     "LICENSE"
   ],
   "publishConfig": {
     "exports": {
-      ".": "./dist/main.js",
-      "./testing": "./dist/testing.js",
       "./package.json": "./package.json"
     }
   }

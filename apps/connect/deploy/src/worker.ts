@@ -1,4 +1,6 @@
+import { Schema } from 'effect';
 import { pwaVersion } from '@kestack/kabuki/pwa';
+import { CliReleaseJson } from '@kestack/connect-cloud-contract/releases';
 import hubFiles from 'virtual:connect/hub-files';
 import releases from 'virtual:connect/releases';
 import { serve } from '@kestack/connect-cloud/server';
@@ -9,6 +11,7 @@ interface Env {
   readonly AUTH?: Fetcher;
   readonly MIN_CLI?: string;
   readonly NEWEST_CLI?: string;
+  readonly CLI_RELEASE?: string;
   readonly DB: D1Database;
   readonly LINK_KEY: string;
   readonly COMMIT?: string;
@@ -29,6 +32,11 @@ const make = (env: Env) => {
     linkKey: env.LINK_KEY,
     ...(env.MIN_CLI ? { minCli: env.MIN_CLI } : {}),
     ...(env.NEWEST_CLI ? { newestCli: env.NEWEST_CLI } : {}),
+    ...(env.CLI_RELEASE
+      ? {
+          cliRelease: Schema.decodeUnknownSync(CliReleaseJson)(env.CLI_RELEASE),
+        }
+      : {}),
     releases,
     hub: {
       files: hubFiles,

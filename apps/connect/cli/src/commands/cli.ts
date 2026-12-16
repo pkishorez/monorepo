@@ -22,8 +22,9 @@ const nameOr = (fallback: string) =>
   Flag.String('name').pipe(
     Flag.withAlias('n'),
     Flag.withDescription(
-      `The Computer's name on this machine; ${fallback} unless given`,
+      `The Computer's name on this machine; KE_CONNECT_NAME, else ${fallback}`,
     ),
+    Flag.withFallbackConfig(Config.String('KE_CONNECT_NAME')),
     Flag.withDefault(fallback),
   );
 
@@ -115,6 +116,13 @@ const baseUrl = Flag.String('base-url').pipe(
 const github = Flag.String('github').pipe(
   Flag.withDescription(
     'The <owner>/<repo> whose GitHub releases will hold the assets, each tagged <plugin>@<version>',
+  ),
+  Flag.optional,
+);
+
+const cliFolder = Flag.String('cli').pipe(
+  Flag.withDescription(
+    "ke-connect's own folder: build its Runtime too, and write its asset and cli.json beside the list",
   ),
   Flag.optional,
 );
@@ -251,7 +259,14 @@ const developCommands = (wiring: Wiring) => [
   ),
   Command.make(
     'releases',
-    { folder: pluginsFolder, out, baseUrl, github, requireLogged },
+    {
+      folder: pluginsFolder,
+      out,
+      baseUrl,
+      github,
+      requireLogged,
+      cli: cliFolder,
+    },
     ({ folder: built, ...flags }) =>
       releases(wiring)(built, flags).pipe(Effect.catch(exitWith)),
   ).pipe(

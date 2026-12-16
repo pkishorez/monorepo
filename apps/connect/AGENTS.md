@@ -199,9 +199,10 @@ A bug goes into the lowest ring that can show it.
 The rules for every app are in the [root AGENTS.md](../../AGENTS.md#shipping).
 Connect adds:
 
-- **The CLI ships before Cloud.** A release publishes the CLI to npm, then
-  deploys Cloud. So a new CLI must work with the Cloud
-  that is live.
+- **The CLI ships before Cloud.** A release publishes the Launcher to npm,
+  then deploys Cloud, which ships the Runtime beside its Plugins. So a new
+  CLI must work with the Cloud that is live, and the Launcher's call,
+  `/rpc/cli/latest`, never changes.
 - **Test with a Computer of its own.** Staging and each preview show the
   command that runs theirs, named for its Stage, such as `pr12`, with its own
   folder. Never point `main`, a User's own Computer, at either.
