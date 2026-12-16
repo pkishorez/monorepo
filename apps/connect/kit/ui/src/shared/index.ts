@@ -1,4 +1,5 @@
 export { Card, cardsOf } from './card.js';
+export { ChatLog, ChatRows } from './chat-log.js';
 export {
   Account,
   ComputerGroup,

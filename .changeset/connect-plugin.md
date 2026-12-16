@@ -23,4 +23,5 @@ Its UI, from `/ui`
 - `PageShell` and `PageStack` lay out pages that swipe back. `Immersive` and `Watch` take the whole screen.
 - `Files` keeps a Computer's files on this device, and `Host` reaches the phone: taps, notifications, shared links, downloads and saving a file.
 - `Card.for` draws what a Chat shows before a change runs.
+- Every app has a Chat with its agent. What was said stays on the device, opens offline, and catches up by itself after a dropped connection.
 - `fakeConnect` and `fakeHost` give Stories and tests every way Connect and its Computers can go wrong.

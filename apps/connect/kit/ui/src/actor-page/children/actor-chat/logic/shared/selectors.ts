@@ -17,6 +17,7 @@ type Model = Data['model'];
 type Seen = {
   readonly model: Model;
   readonly state: Data['state'];
+  readonly data: Data['data'];
 };
 
 export type Line =
@@ -50,21 +51,41 @@ export const sameLink = (one: Link | null, other: Link | null) =>
 
 export const linkKeyOf = ({ computer, chat }: Link) => `${computer}\n${chat}`;
 
-export const linkOfKey = (key: string): Link => {
-  const at = key.indexOf('\n');
-  return { computer: key.slice(0, at), chat: key.slice(at + 1) };
+const logOf = ({ model, data }: Seen) =>
+  model.current === null || data.log.status === 'changing'
+    ? null
+    : data.log.value;
+
+const NONE: ReadonlyArray<ChatEvent> = [];
+
+export const eventsOf = (data: Seen): ReadonlyArray<ChatEvent> => {
+  const log = logOf(data);
+  return log === null || log._tag === 'Pending'
+    ? NONE
+    : (log.value?.map(({ event }) => event) ?? NONE);
 };
 
-export const startedOf = ({ model }: Seen) => {
-  const started = model.events.find((event) => event._tag === 'Started');
+export const saidOf = (data: Seen) =>
+  eventsOf(data).filter(({ _tag }) => _tag === 'Prompted').length;
+
+export const endsOf = (data: Seen) => eventsOf(data).filter(ends).length;
+
+const unreachedOf = (data: Seen): string | null => {
+  const log = logOf(data);
+  return log?._tag === 'Failure' ? log.error.message : null;
+};
+
+export const startedOf = (data: Seen) => {
+  const started = eventsOf(data).find((event) => event._tag === 'Started');
   return started?._tag === 'Started' ? started : null;
 };
 
 export const runningOf = (data: Seen): boolean => {
   const { model } = data;
-  if (data.state._tag === 'Starting') return true;
+  if (data.state._tag === 'Starting' || data.state._tag === 'Sending')
+    return true;
   if (model.current === null) return false;
-  const last = model.events.at(-1);
+  const last = eventsOf(data).at(-1);
   return last !== undefined && !ends(last);
 };
 
@@ -86,8 +107,8 @@ export const actionText = (action: string) => {
 };
 
 export const doingOf = (data: Seen): string | null => {
-  if (!runningOf(data)) return null;
-  const tool = toolInUse(data.model.events);
+  if (!runningOf(data) || unreachedOf(data) !== null) return null;
+  const tool = toolInUse(eventsOf(data));
   if (tool !== null) return `Using ${words(tool)}`;
   return 'Thinking';
 };
@@ -163,7 +184,7 @@ const add = (building: Building, event: ChatEvent, at: number) => {
 };
 
 export const linesOf = (data: Seen): ReadonlyArray<Line> => {
-  const { events } = data.model;
+  const events = eventsOf(data);
   const { state } = data;
   const pending =
     state._tag === 'Starting' || state._tag === 'Sending' ? state.text : null;
@@ -175,11 +196,22 @@ export const linesOf = (data: Seen): ReadonlyArray<Line> => {
   };
   events.forEach((event, at) => add(building, event, at));
   const { lines } = building;
-  const said = lines.filter((line) => line._tag === 'Said');
-  if (pending !== null && said.at(-1)?.text !== pending)
+  const heard = state._tag === 'Sending' && saidOf(data) > state.said;
+  if (pending !== null && !heard)
     lines.push({ _tag: 'Said', key: 'said-pending', text: pending });
   const doing = doingOf(data);
   if (doing !== null) lines.push({ _tag: 'Doing', key: 'doing', text: doing });
+  const unreached = unreachedOf(data);
+  if (unreached !== null && refused === null)
+    lines.push(
+      events.length === 0
+        ? { _tag: 'Failed', key: 'unreached', why: unreached }
+        : {
+            _tag: 'Noted',
+            key: 'unreached',
+            text: `Can’t reach ${nameOf(data, data.model.current!.computer)}. Trying again…`,
+          },
+    );
   if (refused !== null)
     lines.push({ _tag: 'Failed', key: 'refused', why: refused });
   return lines;
@@ -195,9 +227,10 @@ export interface Held {
   readonly risk: HeldRisk;
 }
 
-export const heldOf = ({ model }: Seen): ReadonlyArray<Held> => {
-  const answers = answersOf(model.events);
-  return model.events.flatMap((event) =>
+export const heldOf = (data: Seen): ReadonlyArray<Held> => {
+  const events = eventsOf(data);
+  const answers = answersOf(events);
+  return events.flatMap((event) =>
     event._tag === 'ApprovalHeld' && !answers.has(event.approval)
       ? [
           {
@@ -212,7 +245,7 @@ export const heldOf = ({ model }: Seen): ReadonlyArray<Held> => {
 };
 
 export const riskOf = (data: Seen, approval: string): HeldRisk | null => {
-  const held = data.model.events.find(
+  const held = eventsOf(data).find(
     (event) => event._tag === 'ApprovalHeld' && event.approval === approval,
   );
   return held?._tag === 'ApprovalHeld' ? held.risk : null;

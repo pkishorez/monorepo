@@ -7,5 +7,5 @@ export {
   startingUpdates,
   updates,
 } from './updates.js';
-export { closingWorkers, workersOf } from './workers.js';
+export { closingWorkers, sendingWorkers, workersOf } from './workers.js';
 export type { Loaders } from './workers.js';

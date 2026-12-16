@@ -9,6 +9,7 @@ import {
   newestOf,
   riskOf,
   runningOf,
+  saidOf,
   sameLink,
   startedOf,
 } from './shared/index.js';
@@ -21,7 +22,6 @@ export const init: InitOf<typeof ChatShape> = () => ({
   model: {
     open: false,
     current: null,
-    events: [],
     touched: false,
     choices: null,
     chats: [],
@@ -38,22 +38,12 @@ export const init: InitOf<typeof ChatShape> = () => ({
 const opened = (current: Link | null) => ({
   model: {
     current,
-    events: [],
     touched: true,
     answers: {},
     cards: {},
   },
   state: IDLE,
 });
-
-const heard: Updates['Heard'] = ({ computer, chat, event }, { model }) => {
-  if (!sameLink(model.current, { computer, chat })) return {};
-  if (event._tag === 'Started') return { model: { events: [event] } };
-  const events = [...model.events, event];
-  if (event._tag === 'Ended' || event._tag === 'Failed')
-    return { model: { events, asked: model.asked + 1 } };
-  return { model: { events } };
-};
 
 const answered: Updates['Answered'] = ({ approval, approve }, self) => {
   const { current, answers } = self.model;
@@ -110,7 +100,7 @@ export const updates: Updates = {
     const model = changedModelOf(self);
     return {
       model: { turns: turn, touched: true },
-      state: { _tag: 'Sending', text: said, turn },
+      state: { _tag: 'Sending', text: said, turn, said: saidOf(self) },
       command: send({
         computer: current.computer,
         chat: current.chat,
@@ -140,7 +130,6 @@ export const updates: Updates = {
     model.touched || model.current !== null
       ? { model: { chats } }
       : { model: { chats, current: newestOf(chats) } },
-  Heard: heard,
   Refused: ({ why }) => ({ state: { _tag: 'Refused', why } }),
   Responded: ({ approval, approved, why }, self) => {
     if (why !== null) {
@@ -166,10 +155,9 @@ export const startingUpdates: UpdatesOf<typeof ChatShape, 'Starting'> = {
       : {
           model: {
             current: { computer, chat },
-            events: [],
             asked: model.asked + 1,
           },
-          state: { _tag: 'Sending', text: state.text, turn },
+          state: { _tag: 'Sending', text: state.text, turn, said: 0 },
         },
   StartFailed: ({ why, turn }, { state }) =>
     turn !== state.turn ? {} : { state: { _tag: 'Refused', why } },
@@ -177,15 +165,7 @@ export const startingUpdates: UpdatesOf<typeof ChatShape, 'Starting'> = {
 };
 
 export const sendingUpdates: UpdatesOf<typeof ChatShape, 'Sending'> = {
-  Heard: (message, self) => {
-    const change = heard(message, self);
-    const { event } = message;
-    return event._tag === 'Prompted' &&
-      event.text === self.state.text &&
-      sameLink(self.model.current, message)
-      ? { ...change, state: IDLE }
-      : change;
-  },
+  Heard: () => ({ state: IDLE }),
   SendFailed: ({ why, turn }, { state }) =>
     turn !== state.turn ? {} : { state: { _tag: 'Refused', why } },
 };

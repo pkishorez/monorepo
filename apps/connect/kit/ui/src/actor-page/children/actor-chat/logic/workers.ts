@@ -1,14 +1,14 @@
-import { Cause, Effect, Stream } from 'effect';
+import { Cause, Effect } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Here } from '../../../../services/here/contract/index.js';
 import { Host } from '../../../../services/host/contract/index.js';
-import type { Transport } from '../../../../shared/index.js';
+import { ChatLog, type Transport } from '../../../../shared/index.js';
 import {
   cardKeysOf,
   cardWantedOf,
   type ChatShape,
-  linkKeyOf,
-  linkOfKey,
+  endsOf,
+  saidOf,
 } from './shared/index.js';
 
 export type Loaders = ReadonlyMap<
@@ -20,6 +20,8 @@ export type Loaders = ReadonlyMap<
 >;
 
 const CLOSES_AFTER = 1_000;
+
+const HEARD_WITHIN = '5 seconds';
 
 const whyOf = (cause: unknown) =>
   cause instanceof Error
@@ -39,7 +41,8 @@ export const workersOf = (loaders: Loaders): WorkersOf<typeof ChatShape> => ({
       }),
   },
   lists: {
-    each: ({ model }) => (model.open ? [String(model.asked)] : []),
+    each: (self) =>
+      self.model.open ? [`${self.model.asked}/${endsOf(self)}`] : [],
     run: (self) =>
       Effect.gen(function* () {
         const { agent } = yield* Host;
@@ -65,18 +68,6 @@ export const workersOf = (loaders: Loaders): WorkersOf<typeof ChatShape> => ({
           ],
           { concurrency: 'unbounded', discard: true },
         );
-      }),
-  },
-  following: {
-    each: ({ model }) =>
-      model.current === null ? [] : [linkKeyOf(model.current)],
-    run: (self, key) =>
-      Effect.gen(function* () {
-        const { agent } = yield* Host;
-        const link = linkOfKey(key);
-        yield* Stream.runForEach(agent.open(link), (event) =>
-          self.send({ _tag: 'Heard', ...link, event }),
-        ).pipe(Effect.catch(({ why }) => self.send({ _tag: 'Refused', why })));
       }),
   },
   cards: {
@@ -108,5 +99,26 @@ export const closingWorkers: WorkersOf<typeof ChatShape, 'Closing'> = {
         Effect.sleep(CLOSES_AFTER),
         self.send({ _tag: 'ClosingEnded' }),
       ),
+  },
+};
+
+export const sendingWorkers: WorkersOf<typeof ChatShape, 'Sending'> = {
+  hearing: {
+    run: (self) =>
+      Effect.gen(function* () {
+        const { model, state } = yield* self.get;
+        const { current } = model;
+        if (current === null) return;
+        yield* Effect.raceFirst(
+          self.until((now) => saidOf(now) > state.said),
+          Effect.forever(
+            Effect.andThen(
+              Effect.sleep(HEARD_WITHIN),
+              ChatLog.effect.refresh(current).pipe(Effect.ignore),
+            ),
+          ),
+        );
+        yield* self.send({ _tag: 'Heard' });
+      }),
   },
 };

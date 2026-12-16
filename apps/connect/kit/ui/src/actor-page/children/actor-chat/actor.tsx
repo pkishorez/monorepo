@@ -1,6 +1,7 @@
+import { Effect, Stream } from 'effect';
 import { View } from '@kestack/kabuki/react';
 import type { AnyAction } from '@kestack/connect-plugin-contract';
-import type { AnyCard } from '../../../shared/index.js';
+import { type AnyCard, ChatLog } from '../../../shared/index.js';
 import {
   ChatShape,
   closingUpdates,
@@ -9,6 +10,7 @@ import {
   type Loaders,
   refusedUpdates,
   sendingUpdates,
+  sendingWorkers,
   startingUpdates,
   updates,
   workersOf,
@@ -31,9 +33,18 @@ export const chatOf = (options: {
     init,
     on: updates,
     workers: workersOf(loaders),
+    data: {
+      log: {
+        args: ({ model }) => model.current,
+        read: ({ args, set }) =>
+          args === null
+            ? Effect.void
+            : Stream.runForEach(ChatLog.effect.stream(args), set),
+      },
+    },
     states: {
       Starting: { on: startingUpdates },
-      Sending: { on: sendingUpdates },
+      Sending: { on: sendingUpdates, workers: sendingWorkers },
       Refused: { on: refusedUpdates },
       Closing: { on: closingUpdates, workers: closingWorkers },
     },

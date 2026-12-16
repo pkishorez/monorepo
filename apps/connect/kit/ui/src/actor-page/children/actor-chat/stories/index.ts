@@ -99,7 +99,7 @@ export const chatStories = [
             steps: [
               story.send({ _tag: 'ChatPicked', computer: 'ada', chat: 'gone' }),
             ],
-            expect: (chat) => chat.state._tag === 'Refused' && refused(chat),
+            expect: refused,
             next: [
               story('starts a new Chat', {
                 steps: [story.send({ _tag: 'NewChatAsked' })],

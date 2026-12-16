@@ -1,14 +1,14 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { Replica } from '@kestack/replica-toolkit';
 import {
-  ChatEvent,
   ChatInfo,
   ChoicesComputer,
   ModelChoice,
 } from '@kestack/connect-plugin-contract/shared';
 import { Here } from '../../../../../services/here/contract/index.js';
 import { Host } from '../../../../../services/host/contract/index.js';
-import { Transport } from '../../../../../shared/index.js';
+import { ChatLog, Transport } from '../../../../../shared/index.js';
 
 export const Link = Schema.Struct({
   computer: Schema.String,
@@ -36,7 +36,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const ChatShape = Actor.define('Chat', {
   description:
     'The chat with an agent about this app: the Launcher at the bottom right, the agent it runs on, the newest Chats, what was said, and a Card before any risky change',
-  requires: [Host, Here, Transport],
+  requires: [Host, Here, Transport, ...Replica.requires(ChatLog)],
   props: {
     title: Schema.String,
     target: Schema.NullOr(Schema.String),
@@ -44,7 +44,6 @@ export const ChatShape = Actor.define('Chat', {
   model: {
     open: Schema.Boolean,
     current: Schema.NullOr(Link),
-    events: Schema.Array(ChatEvent),
     touched: Schema.Boolean,
     choices: Schema.NullOr(Schema.Array(ChoicesComputer)),
     chats: Schema.Array(ChatInfo),
@@ -55,10 +54,15 @@ export const ChatShape = Actor.define('Chat', {
     cards: Schema.Record(Schema.String, CardLoad),
     settings: Schema.Boolean,
   },
+  data: { log: ChatLog.data },
   state: {
     Idle: {},
     Starting: { text: Schema.String, turn: Schema.Finite },
-    Sending: { text: Schema.String, turn: Schema.Finite },
+    Sending: {
+      text: Schema.String,
+      turn: Schema.Finite,
+      said: Schema.Finite,
+    },
     Refused: { why: Schema.String },
     Closing: { approval: Schema.String },
   },
@@ -94,7 +98,7 @@ export const ChatShape = Actor.define('Chat', {
     LinkAsked: Link.fields,
     ChoicesKnown: { choices: Schema.Array(ChoicesComputer) },
     ChatsKnown: { chats: Schema.Array(ChatInfo) },
-    Heard: { computer: Schema.String, chat: Schema.String, event: ChatEvent },
+    Heard: {},
     ChatBegan: { ...Link.fields, turn: Schema.Finite },
     StartFailed: { why: Schema.String, turn: Schema.Finite },
     SendFailed: { why: Schema.String, turn: Schema.Finite },

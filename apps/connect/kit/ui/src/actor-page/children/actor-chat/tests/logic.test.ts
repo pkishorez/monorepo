@@ -27,7 +27,12 @@ type Model = ReturnType<typeof init>['model'];
 type State =
   | { readonly _tag: 'Idle' }
   | { readonly _tag: 'Starting'; readonly text: string; readonly turn: number }
-  | { readonly _tag: 'Sending'; readonly text: string; readonly turn: number }
+  | {
+      readonly _tag: 'Sending';
+      readonly text: string;
+      readonly turn: number;
+      readonly said: number;
+    }
   | { readonly _tag: 'Refused'; readonly why: string }
   | { readonly _tag: 'Closing'; readonly approval: string };
 
@@ -50,17 +55,34 @@ const CHOICES: ReadonlyArray<ChoicesComputer> = [
   },
 ];
 
-const modelOf = (change: Partial<Model> = {}): Model => ({
+type Change = Partial<Model> & {
+  readonly events?: ReadonlyArray<ChatEvent>;
+  readonly away?: string;
+};
+
+const logOf = ({ events = [], away }: Change) => {
+  const value = events.map((event) => ({ event }));
+  return {
+    status: 'ready',
+    value:
+      away === undefined
+        ? { _tag: 'Success', value }
+        : { _tag: 'Failure', error: { message: away }, value },
+  };
+};
+
+const modelOf = (change: Change = {}): Model => ({
   ...init(undefined as never).model,
   ...change,
 });
 
 const IDLE: State = { _tag: 'Idle' };
 
-const selfOf = (change: Partial<Model> = {}, state: State = IDLE) =>
+const selfOf = (change: Change = {}, state: State = IDLE) =>
   ({
     model: modelOf(change),
     state,
+    data: { log: logOf(change) },
     props: { title: 'Books', target: 'ada' },
   }) as never;
 
@@ -75,7 +97,7 @@ const blocks: Record<State['_tag'], Readonly<Record<string, unknown>>> = {
 const on = (
   tag: string,
   message: Readonly<Record<string, unknown>>,
-  change: Partial<Model> = {},
+  change: Change = {},
   state: State = IDLE,
 ) => {
   const rule = (blocks[state._tag][tag] ??
@@ -280,24 +302,6 @@ describe('a Chat', () => {
     });
   });
 
-  it('starts over from the events when the agent replays them', () => {
-    const result = on(
-      'Heard',
-      { ...OPEN, event: started },
-      { current: OPEN, events: [started, text(0, 'Hi')] },
-    );
-    expect(result.model.events).toEqual([started]);
-    expect(
-      on(
-        'Heard',
-        { computer: 'ada', chat: 'other', event: started },
-        {
-          current: OPEN,
-        },
-      ),
-    ).toEqual({});
-  });
-
   it('closes after an approved warning, and stays open after danger', () => {
     const warning = on(
       'Responded',
@@ -391,8 +395,8 @@ describe('a turn that comes back late', () => {
     expect(
       on('ChatBegan', { ...OPEN, turn: 2 }, { turns: 2 }, starting),
     ).toMatchObject({
-      model: { current: OPEN, events: [] },
-      state: { _tag: 'Sending', text: 'Hi', turn: 2 },
+      model: { current: OPEN },
+      state: { _tag: 'Sending', text: 'Hi', turn: 2, said: 0 },
     });
   });
 
@@ -437,22 +441,66 @@ describe('a turn that comes back late', () => {
           _tag: 'Sending',
           text: 'Hi',
           turn: 2,
+          said: 0,
         },
       ),
     ).toEqual({});
   });
 
-  it('settles a message once the agent hears it', () => {
-    const sending: State = { _tag: 'Sending', text: 'Hi', turn: 2 };
-    const prompted: ChatEvent = { _tag: 'Prompted', text: 'Hi', at: 1 };
-    const result = on(
-      'Heard',
-      { ...OPEN, event: prompted },
-      { current: OPEN, events: [started] },
-      sending,
+  it('keeps a message in sight, and the agent thinking, until it is heard', () => {
+    const before: ReadonlyArray<ChatEvent> = [
+      started,
+      { _tag: 'Prompted', text: 'Hi', at: 0 },
+      { _tag: 'Ended', outcome: 'completed', at: 1 },
+    ];
+    const sent = on('Sent', { text: 'Hi' }, { current: OPEN, events: before });
+    expect(sent.state).toEqual({
+      _tag: 'Sending',
+      text: 'Hi',
+      turn: 1,
+      said: 1,
+    });
+    const sending = selfOf({ current: OPEN, events: before }, sent.state);
+    expect(runningOf(sending)).toBe(true);
+    expect(linesOf(sending).map((line) => line._tag)).toEqual([
+      'Said',
+      'Said',
+      'Doing',
+    ]);
+    const heard = linesOf(
+      selfOf(
+        {
+          current: OPEN,
+          events: [...before, { _tag: 'Prompted', text: 'Hi', at: 2 }],
+        },
+        sent.state,
+      ),
     );
-    expect(result.state).toEqual(IDLE);
-    expect(result.model.events).toEqual([started, prompted]);
+    expect(heard.filter((line) => line._tag === 'Said')).toHaveLength(2);
+    expect(on('Heard', {}, {}, sent.state)).toEqual({ state: IDLE });
+  });
+});
+
+describe('a Computer that cannot be reached', () => {
+  it('keeps what was said and says it is trying again, never that it thinks', () => {
+    const lines = linesOf(
+      selfOf({
+        choices: CHOICES,
+        current: OPEN,
+        events: [started, { _tag: 'Prompted', text: 'Hi', at: 0 }],
+        away: 'The Computer did not answer.',
+      }),
+    );
+    expect(lines).toMatchObject([
+      { _tag: 'Said', text: 'Hi' },
+      { _tag: 'Noted', text: 'Can’t reach Ada. Trying again…' },
+    ]);
+  });
+
+  it('says why when nothing of the Chat is known', () => {
+    expect(
+      linesOf(selfOf({ current: OPEN, away: 'That Chat is gone.' })),
+    ).toMatchObject([{ _tag: 'Failed', why: 'That Chat is gone.' }]);
   });
 });
 

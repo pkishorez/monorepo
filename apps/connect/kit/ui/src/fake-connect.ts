@@ -27,6 +27,7 @@ import type {
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import { client } from './client.js';
 import {
+  ChatRows,
   Computer,
   Reach,
   Release,
@@ -471,15 +472,18 @@ const typedInput = (
       );
 };
 
+type Rows = Context.Service.Identifier<typeof ChatRows>;
+
 const agentOf = (definition: AnyDefinition) =>
   Layer.effectContext(
     Effect.gen(function* () {
       const hosts = yield* Effect.serviceOption(Host);
       const transports = yield* Effect.serviceOption(Transport);
       if (hosts._tag === 'None' || transports._tag === 'None')
-        return Context.empty() as Context.Context<Host>;
+        return Context.empty() as Context.Context<Host | Rows>;
       const host = hosts.value;
-      if (host.agent !== noAgent) return Context.make(Host, host);
+      if (host.agent !== noAgent)
+        return Context.make(Host, host) as Context.Context<Host | Rows>;
       const transport = transports.value;
       const context = Context.make(Transport, transport);
       const actions = client(definition);
@@ -509,7 +513,10 @@ const agentOf = (definition: AnyDefinition) =>
               );
         },
       });
-      return Context.make(Host, Host.of({ ...host, agent }));
+      const withChats = Layer.succeed(Host, Host.of({ ...host, agent }));
+      return yield* Layer.build(
+        Layer.fresh(ChatRows.layer).pipe(Layer.provideMerge(withChats)),
+      );
     }),
   );
 

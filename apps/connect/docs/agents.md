@@ -280,6 +280,10 @@ deletes all of it but `agent/`, so its Chats and Learnings stay.
   status row naming the tool in use, follow-to-bottom unless scrolled up.
   Dock: the Composer, focused at once on desktop and after the morph on the
   phone. Opens on the newest Chat unless it ended.
+  What was said is a Replica read, `ChatLog` (`kit/ui/src/shared/chat-log.ts`),
+  filled from `ChatOpen`: it is kept on the device, opens at once and offline,
+  and its line is opened again when it drops, when the page comes back into
+  sight, and when a message sent is not heard within 5 s.
 - **Cards**: `Card.for(action, { load?, render })` in the Plugin's UI,
   registered in `Plugin.ui(def, { cards })`. `load(input)` is an optional
   Effect run in the Frame with the Plugin's own client, whose result is

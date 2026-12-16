@@ -3,6 +3,7 @@ import { ReplicaStorage } from '@kestack/replica-toolkit';
 import {
   Account,
   type AnyCollection,
+  ChatRows,
   ComputerGroup,
   sessionHere,
 } from '../../shared/index.js';
@@ -10,7 +11,7 @@ import type { Device } from './tree.js';
 
 const dropUnlisted = (collections: ReadonlyArray<AnyCollection>) =>
   Effect.gen(function* () {
-    const listed = new Set<string>();
+    const listed = new Set([encodeURIComponent((yield* ChatRows).name)]);
     for (const collection of collections)
       listed.add(encodeURIComponent((yield* collection).name));
     const storage = yield* ReplicaStorage;
