@@ -5,13 +5,13 @@ import type { Item } from '../../actions.ts';
 import { LibraryPlugin } from '../../plugin.ts';
 import { libraryTable } from '../../tables.ts';
 import { fakeTools, type Tools, tools } from '../../fake.ts';
-import server from '../index.ts';
+import { libraryServer } from '../index.ts';
 
 const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
 const started = (state: Tools) =>
-  Plugin.test(LibraryPlugin, server, { layer: fakeTools(state) });
+  Plugin.test(LibraryPlugin, libraryServer({ tools: fakeTools(state) }));
 
 const POST = 'https://example.com/post';
 
@@ -272,9 +272,10 @@ describe('the library Plugin server', () => {
         const seeded = Layer.effectDiscard(
           Effect.orDie(libraryTable.entities.items.insert(stored)),
         );
-        const { client } = yield* Plugin.test(LibraryPlugin, server, {
-          layer: Layer.merge(fakeTools(state), seeded),
-        });
+        const { client } = yield* Plugin.test(
+          LibraryPlugin,
+          libraryServer({ tools: Layer.merge(fakeTools(state), seeded) }),
+        );
         const ready = yield* until(client, one('left', 'ready'));
         expect(ready[0]?.file).toBe('items/left/video.mp4');
         expect(state.asked).toEqual(['https://vimeo.com/9']);

@@ -53,6 +53,13 @@ const LAKE: Where = { computer: 'studio', id: 'lake' };
 
 const KNOTS: Where = { computer: 'studio', id: 'knots' };
 
+const opensItsSummary = (then: typeof bookmarkStories) =>
+  story('opens its summary', {
+    steps: [story.send({ _tag: 'NotesOpened' })],
+    expect: when((seen) => seen.model.noted),
+    next: [story.child('opened', 'studio:knots', then)],
+  });
+
 const YOUTUBE = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 
 const SHORT = 'https://youtu.be/dQw4w9WgXcQ';
@@ -198,7 +205,7 @@ const opening = [
       (seen) =>
         openedOf(seen)?.kind === 'bookmark' && seen.model.playing === null,
     ),
-    next: [story.child('opened', 'studio:knots', bookmarkStories)],
+    next: [opensItsSummary(bookmarkStories)],
   }),
   story('opens one that has trouble', {
     next: [
@@ -476,7 +483,7 @@ const keeping = [
           (seen) =>
             openedOf(seen)?.online === false && !isAway(openedOf(seen)!),
         ),
-        next: [story.child('opened', 'studio:knots', keptNotesStories)],
+        next: [opensItsSummary(keptNotesStories)],
       }),
     ],
   }),

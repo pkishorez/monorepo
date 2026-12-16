@@ -5,13 +5,13 @@ import type { Item } from '../../actions.ts';
 import { LibraryPlugin } from '../../plugin.ts';
 import { libraryTable } from '../../tables.ts';
 import { fakeTools, TALK, TALK_LENGTH, type Tools, tools } from '../../fake.ts';
-import server from '../index.ts';
+import { libraryServer } from '../index.ts';
 
 const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
 const started = (state: Tools) =>
-  Plugin.test(LibraryPlugin, server, { layer: fakeTools(state) });
+  Plugin.test(LibraryPlugin, libraryServer({ tools: fakeTools(state) }));
 
 type Client = Effect.Success<ReturnType<typeof started>>['client'];
 
@@ -469,9 +469,10 @@ describe('trimming a video', () => {
             }),
           ),
         );
-        const { client } = yield* Plugin.test(LibraryPlugin, server, {
-          layer: Layer.merge(fakeTools(state), seeded),
-        });
+        const { client } = yield* Plugin.test(
+          LibraryPlugin,
+          libraryServer({ tools: Layer.merge(fakeTools(state), seeded) }),
+        );
         const done = (yield* until(client, trimmed('left')))!;
         expect(done.edit!.choice).toBe('normal');
         expect(state.rendered).toEqual([
