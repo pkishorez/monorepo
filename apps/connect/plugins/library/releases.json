@@ -113,5 +113,10 @@
     "hash": "bd94f1dd0d618344f226a1eb503d8558929846876a6e71fb5b1a18f491e57eac",
     "note": "A finger that holds a row can slide to an action in its menu and lift to choose it",
     "date": "2026-12-15"
+  },
+  {
+    "hash": "05ccb126d9475bd3563ae447de1adabf3e68f9b3584f5ae5f870ea3f867213fc",
+    "note": "Opens offline from what this device keeps, without waiting for Connect",
+    "date": "2026-12-16"
   }
 ]

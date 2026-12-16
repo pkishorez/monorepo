@@ -68,5 +68,10 @@
     "hash": "eab929fea70c01ade4d8d87082a387727c7bbca5c8897e465717f6fe9d6cd000",
     "note": "Built with the latest shared UI, with nothing new to see",
     "date": "2026-12-15"
+  },
+  {
+    "hash": "181d756b494fe9cbe7ca38111c7d1d75d2de8e792e5fe0f1784a5e9dc8be148b",
+    "note": "Opens offline from what this device keeps, without waiting for Connect",
+    "date": "2026-12-16"
   }
 ]
