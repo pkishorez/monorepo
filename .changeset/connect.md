@@ -19,3 +19,4 @@
 - A new tunnel gets twenty minutes to answer, as Cloudflare can be slow to publish its address.
 - Every downloaded file is checked against its release's hash, and the tunnel answers only calls Cloud signed.
 - `/testing` starts a real Computer in a test.
+- `build` stamps into `plugin.json`, as `contracts`, the generation of the Host API the Plugin was built against and of its `actions.snapshot.json`. `minCli` is still written and read.

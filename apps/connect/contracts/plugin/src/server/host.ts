@@ -1,8 +1,11 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { Detail, ModelChoice, StatusKind } from '../shared/index.js';
+import hostApi from './host-api.snapshot.json' with { type: 'json' };
 
 export const HOST_PATH = '/rpc';
+
+export const HOST_API_GENERATION: number = hostApi.generation;
 
 export const HostStatus = Schema.Union([
   Schema.TaggedStruct('Line', { text: Detail, kind: StatusKind }),

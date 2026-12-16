@@ -1,0 +1,2750 @@
+{
+  "format": 1,
+  "generation": 1,
+  "rpcs": {
+    "Attention": {
+      "kind": "stream",
+      "payload": null,
+      "success": {
+        "type": "array",
+        "element": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "at",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "chat",
+              "type": {
+                "type": "string",
+                "checks": [
+                  {
+                    "check": "pattern",
+                    "source": "^[A-Za-z0-9_-]{1,64}$",
+                    "flags": ""
+                  }
+                ]
+              }
+            },
+            {
+              "name": "computer",
+              "type": {
+                "type": "string",
+                "checks": [
+                  {
+                    "check": "minLength",
+                    "minLength": 1
+                  },
+                  {
+                    "check": "maxLength",
+                    "maxLength": 512
+                  }
+                ]
+              }
+            },
+            {
+              "name": "plugin",
+              "type": {
+                "type": "string",
+                "checks": [
+                  {
+                    "check": "pattern",
+                    "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                    "flags": ""
+                  }
+                ]
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "waiting"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "ended"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "error": null
+    },
+    "Cancel": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "chat",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[A-Za-z0-9_-]{1,64}$",
+                  "flags": ""
+                }
+              ]
+            }
+          },
+          {
+            "name": "plugin",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                  "flags": ""
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": null,
+      "error": {
+        "type": "union",
+        "members": [
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ChatNotFound"
+                }
+              },
+              {
+                "name": "chat",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ChatRefused"
+                }
+              },
+              {
+                "name": "why",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "Chats": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "plugin",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                  "flags": ""
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "array",
+        "element": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "computer",
+              "type": {
+                "type": "string",
+                "checks": [
+                  {
+                    "check": "minLength",
+                    "minLength": 1
+                  },
+                  {
+                    "check": "maxLength",
+                    "maxLength": 512
+                  }
+                ]
+              }
+            },
+            {
+              "name": "id",
+              "type": {
+                "type": "string",
+                "checks": [
+                  {
+                    "check": "pattern",
+                    "source": "^[A-Za-z0-9_-]{1,64}$",
+                    "flags": ""
+                  }
+                ]
+              }
+            },
+            {
+              "name": "model",
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "effort",
+                    "optional": true,
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "literal",
+                          "value": "low"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "medium"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "high"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "xhigh"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "max"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "model",
+                    "type": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "minLength",
+                          "minLength": 1
+                        },
+                        {
+                          "check": "maxLength",
+                          "maxLength": 256
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "provider",
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "literal",
+                          "value": "claude"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "codex"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "opencode"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "antigravity"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "plugin",
+              "type": {
+                "type": "string",
+                "checks": [
+                  {
+                    "check": "pattern",
+                    "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                    "flags": ""
+                  }
+                ]
+              }
+            },
+            {
+              "name": "startedAt",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "status",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "running"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "waiting"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "done"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "failed"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "target",
+              "type": {
+                "type": "string",
+                "checks": [
+                  {
+                    "check": "minLength",
+                    "minLength": 1
+                  },
+                  {
+                    "check": "maxLength",
+                    "maxLength": 512
+                  }
+                ]
+              }
+            },
+            {
+              "name": "title",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "tokens",
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "input",
+                    "type": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "output",
+                    "type": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "updatedAt",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "ChatRefused"
+            }
+          },
+          {
+            "name": "why",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "Notes": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "plugin",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                  "flags": ""
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "learnings",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skill",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "ChatRefused"
+            }
+          },
+          {
+            "name": "why",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "Open": {
+      "kind": "stream",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "chat",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[A-Za-z0-9_-]{1,64}$",
+                  "flags": ""
+                }
+              ]
+            }
+          },
+          {
+            "name": "plugin",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                  "flags": ""
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "union",
+        "members": [
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Started"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "chat",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "pattern",
+                      "source": "^[A-Za-z0-9_-]{1,64}$",
+                      "flags": ""
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "computer",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "minLength",
+                      "minLength": 1
+                    },
+                    {
+                      "check": "maxLength",
+                      "maxLength": 512
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "model",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "effort",
+                      "optional": true,
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "literal",
+                            "value": "low"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "medium"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "high"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "xhigh"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "max"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "model",
+                      "type": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "minLength",
+                            "minLength": 1
+                          },
+                          {
+                            "check": "maxLength",
+                            "maxLength": 256
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "provider",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "literal",
+                            "value": "claude"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "codex"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "opencode"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "antigravity"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "target",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "minLength",
+                      "minLength": 1
+                    },
+                    {
+                      "check": "maxLength",
+                      "maxLength": 512
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Prompted"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "text",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "maxLength",
+                      "maxLength": 100000
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Text"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "block",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "channel",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "text"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "reasoning"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "text",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ToolUse"
+                }
+              },
+              {
+                "name": "action",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "call",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "state",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "running"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "done"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "failed"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "title",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Noted"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "text",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ApprovalHeld"
+                }
+              },
+              {
+                "name": "action",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "approval",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "pattern",
+                      "source": "^[A-Za-z0-9_-]{1,64}$",
+                      "flags": ""
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "call",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "input",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "unknown"
+                  }
+                }
+              },
+              {
+                "name": "risk",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "warning"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "danger"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ApprovalAnswered"
+                }
+              },
+              {
+                "name": "approval",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "pattern",
+                      "source": "^[A-Za-z0-9_-]{1,64}$",
+                      "flags": ""
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "approved",
+                "type": {
+                  "type": "boolean"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Ended"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "outcome",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "completed"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "waiting"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "cancelled"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "tokens",
+                "optional": true,
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "input",
+                      "type": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "check": "finite"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "output",
+                      "type": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "check": "finite"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Failed"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "why",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "error": {
+        "type": "union",
+        "members": [
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ChatNotFound"
+                }
+              },
+              {
+                "name": "chat",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ChatRefused"
+                }
+              },
+              {
+                "name": "why",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "Respond": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "approval",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[A-Za-z0-9_-]{1,64}$",
+                  "flags": ""
+                }
+              ]
+            }
+          },
+          {
+            "name": "approve",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "chat",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[A-Za-z0-9_-]{1,64}$",
+                  "flags": ""
+                }
+              ]
+            }
+          },
+          {
+            "name": "credential",
+            "optional": true,
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "maxLength",
+                  "maxLength": 4096
+                }
+              ]
+            }
+          },
+          {
+            "name": "plugin",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                  "flags": ""
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": null,
+      "error": {
+        "type": "union",
+        "members": [
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ChatNotFound"
+                }
+              },
+              {
+                "name": "chat",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ChatRefused"
+                }
+              },
+              {
+                "name": "why",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "Send": {
+      "kind": "stream",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "chat",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[A-Za-z0-9_-]{1,64}$",
+                  "flags": ""
+                }
+              ]
+            }
+          },
+          {
+            "name": "credential",
+            "optional": true,
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "maxLength",
+                  "maxLength": 4096
+                }
+              ]
+            }
+          },
+          {
+            "name": "model",
+            "optional": true,
+            "type": {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "effort",
+                  "optional": true,
+                  "type": {
+                    "type": "union",
+                    "members": [
+                      {
+                        "type": "literal",
+                        "value": "low"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "medium"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "high"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "xhigh"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "max"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "model",
+                  "type": {
+                    "type": "string",
+                    "checks": [
+                      {
+                        "check": "minLength",
+                        "minLength": 1
+                      },
+                      {
+                        "check": "maxLength",
+                        "maxLength": 256
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "provider",
+                  "type": {
+                    "type": "union",
+                    "members": [
+                      {
+                        "type": "literal",
+                        "value": "claude"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "codex"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "opencode"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "antigravity"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "plugin",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                  "flags": ""
+                }
+              ]
+            }
+          },
+          {
+            "name": "text",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "maxLength",
+                  "maxLength": 100000
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "union",
+        "members": [
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Started"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "chat",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "pattern",
+                      "source": "^[A-Za-z0-9_-]{1,64}$",
+                      "flags": ""
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "computer",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "minLength",
+                      "minLength": 1
+                    },
+                    {
+                      "check": "maxLength",
+                      "maxLength": 512
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "model",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "effort",
+                      "optional": true,
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "literal",
+                            "value": "low"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "medium"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "high"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "xhigh"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "max"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "model",
+                      "type": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "minLength",
+                            "minLength": 1
+                          },
+                          {
+                            "check": "maxLength",
+                            "maxLength": 256
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "provider",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "literal",
+                            "value": "claude"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "codex"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "opencode"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "antigravity"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "target",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "minLength",
+                      "minLength": 1
+                    },
+                    {
+                      "check": "maxLength",
+                      "maxLength": 512
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Prompted"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "text",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "maxLength",
+                      "maxLength": 100000
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Text"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "block",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "channel",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "text"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "reasoning"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "text",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ToolUse"
+                }
+              },
+              {
+                "name": "action",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "call",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "state",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "running"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "done"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "failed"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "title",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Noted"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "text",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ApprovalHeld"
+                }
+              },
+              {
+                "name": "action",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "approval",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "pattern",
+                      "source": "^[A-Za-z0-9_-]{1,64}$",
+                      "flags": ""
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "call",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "input",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "unknown"
+                  }
+                }
+              },
+              {
+                "name": "risk",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "warning"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "danger"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ApprovalAnswered"
+                }
+              },
+              {
+                "name": "approval",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "pattern",
+                      "source": "^[A-Za-z0-9_-]{1,64}$",
+                      "flags": ""
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "approved",
+                "type": {
+                  "type": "boolean"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Ended"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "outcome",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "completed"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "waiting"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "cancelled"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "tokens",
+                "optional": true,
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "input",
+                      "type": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "check": "finite"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "output",
+                      "type": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "check": "finite"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Failed"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "why",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "error": {
+        "type": "union",
+        "members": [
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ChatNotFound"
+                }
+              },
+              {
+                "name": "chat",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ChatRefused"
+                }
+              },
+              {
+                "name": "why",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "Start": {
+      "kind": "stream",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "credential",
+            "optional": true,
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "maxLength",
+                  "maxLength": 4096
+                }
+              ]
+            }
+          },
+          {
+            "name": "model",
+            "type": {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "effort",
+                  "optional": true,
+                  "type": {
+                    "type": "union",
+                    "members": [
+                      {
+                        "type": "literal",
+                        "value": "low"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "medium"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "high"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "xhigh"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "max"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "model",
+                  "type": {
+                    "type": "string",
+                    "checks": [
+                      {
+                        "check": "minLength",
+                        "minLength": 1
+                      },
+                      {
+                        "check": "maxLength",
+                        "maxLength": 256
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "provider",
+                  "type": {
+                    "type": "union",
+                    "members": [
+                      {
+                        "type": "literal",
+                        "value": "claude"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "codex"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "opencode"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "antigravity"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "plugin",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                  "flags": ""
+                }
+              ]
+            }
+          },
+          {
+            "name": "skill",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "maxLength",
+                      "maxLength": 200000
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "target",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "minLength",
+                  "minLength": 1
+                },
+                {
+                  "check": "maxLength",
+                  "maxLength": 512
+                }
+              ]
+            }
+          },
+          {
+            "name": "text",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "maxLength",
+                  "maxLength": 100000
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "union",
+        "members": [
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Started"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "chat",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "pattern",
+                      "source": "^[A-Za-z0-9_-]{1,64}$",
+                      "flags": ""
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "computer",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "minLength",
+                      "minLength": 1
+                    },
+                    {
+                      "check": "maxLength",
+                      "maxLength": 512
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "model",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "effort",
+                      "optional": true,
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "literal",
+                            "value": "low"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "medium"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "high"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "xhigh"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "max"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "model",
+                      "type": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "minLength",
+                            "minLength": 1
+                          },
+                          {
+                            "check": "maxLength",
+                            "maxLength": 256
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "provider",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "literal",
+                            "value": "claude"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "codex"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "opencode"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "antigravity"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "target",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "minLength",
+                      "minLength": 1
+                    },
+                    {
+                      "check": "maxLength",
+                      "maxLength": 512
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Prompted"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "text",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "maxLength",
+                      "maxLength": 100000
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Text"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "block",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "channel",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "text"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "reasoning"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "text",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ToolUse"
+                }
+              },
+              {
+                "name": "action",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "call",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "state",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "running"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "done"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "failed"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "title",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Noted"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "text",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ApprovalHeld"
+                }
+              },
+              {
+                "name": "action",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "approval",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "pattern",
+                      "source": "^[A-Za-z0-9_-]{1,64}$",
+                      "flags": ""
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "call",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "input",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "unknown"
+                  }
+                }
+              },
+              {
+                "name": "risk",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "warning"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "danger"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ApprovalAnswered"
+                }
+              },
+              {
+                "name": "approval",
+                "type": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "pattern",
+                      "source": "^[A-Za-z0-9_-]{1,64}$",
+                      "flags": ""
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "approved",
+                "type": {
+                  "type": "boolean"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Ended"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "outcome",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "completed"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "waiting"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "cancelled"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "tokens",
+                "optional": true,
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "input",
+                      "type": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "check": "finite"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "output",
+                      "type": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "check": "finite"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "Failed"
+                }
+              },
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "why",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "error": {
+        "type": "union",
+        "members": [
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ChatNotFound"
+                }
+              },
+              {
+                "name": "chat",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "_tag",
+                "type": {
+                  "type": "literal",
+                  "value": "ChatRefused"
+                }
+              },
+              {
+                "name": "why",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@kestack/connect-plugin-contract": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

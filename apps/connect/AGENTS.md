@@ -111,6 +111,11 @@ forward). Words are in [CONTEXT.md](CONTEXT.md).
   changeset.
 - **A Plugin's actions are a contract too.** Its UI may call a Computer
   that runs an older Version, so actions are additive only.
+- **Every contract has a snapshot test** (ADR 0069): Cloud's lines, Host
+  RPC, the Host API, and each Plugin's `actions.snapshot.json`, all with
+  `expectContractShippable`. `vitest -u` writes a quiet change. A breaking
+  one needs `CONTRACT_BREAK=1 vitest -u`, which raises its generation: ask
+  the user first. Never hand-edit a contract snapshot.
 - **A Plugin page fetches nothing itself.** It runs only in a Hub Frame and
   speaks only Host RPC over the port it hands the Hub: no URL, cookie, zone,
   `fetch` or WebSocket. On the web its Frame allows no network at all; a File

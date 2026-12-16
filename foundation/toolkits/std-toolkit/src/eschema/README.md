@@ -30,6 +30,8 @@ See the [top README](../../README.md).
 | `eschemaOf`           | The ESchema whose `schema` a schema is, or undefined; tells a versioned boundary from a plain one. |
 | `checkAnnotation`     | Names a check the built-in catalogue does not know, so a snapshot can list it.                     |
 | `SnapshotTypeSchema`  | Effect Schema for the snapshot type language that describes a field's stored shape.                |
+| `describeWireType`    | Describes a schema as its value is sent in JSON: an ESchema as its latest version with `_v`.       |
+| `openUnion`           | Annotation that marks a union open; `describeWireType` records it, a table snapshot ignores it.    |
 
 ### `@kestack/std-toolkit/eschema/testing`
 

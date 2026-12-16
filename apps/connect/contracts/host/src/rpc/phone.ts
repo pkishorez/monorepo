@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
+import { checkAnnotation } from '@kestack/std-toolkit/eschema';
 import { HostRefused, Id } from './refused.js';
 
 export const Touch = Schema.Literals([
@@ -72,6 +73,7 @@ export const OutsideLink = Schema.String.check(
   Schema.isMaxLength(8192),
   Schema.makeFilter((href: string) => isOutsideLink(href), {
     expected: 'an http or https address, with no name or password in it',
+    ...checkAnnotation({ name: 'outsideLink' }),
   }),
 );
 
@@ -87,6 +89,7 @@ export const FileName = Schema.String.check(
   Schema.isMaxLength(200),
   Schema.makeFilter((name: string) => isFileName(name), {
     expected: 'a file name with no folder in it',
+    ...checkAnnotation({ name: 'fileName' }),
   }),
 );
 

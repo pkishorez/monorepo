@@ -1,0 +1,706 @@
+{
+  "format": 1,
+  "generation": 1,
+  "rpcs": {
+    "Keys": {
+      "kind": "unary",
+      "payload": null,
+      "success": {
+        "type": "array",
+        "element": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "checked",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "unchecked"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "good"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "bad"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "last4",
+              "type": {
+                "type": "string",
+                "checks": [
+                  {
+                    "check": "maxLength",
+                    "maxLength": 4
+                  }
+                ]
+              }
+            },
+            {
+              "name": "name",
+              "type": {
+                "type": "string",
+                "checks": [
+                  {
+                    "check": "pattern",
+                    "source": "^[a-z][a-z0-9_]{0,31}$",
+                    "flags": ""
+                  }
+                ]
+              }
+            },
+            {
+              "name": "setAt",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "AgentsRefused"
+            }
+          },
+          {
+            "name": "why",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "Models": {
+      "kind": "unary",
+      "payload": null,
+      "success": {
+        "type": "array",
+        "element": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "effort",
+              "optional": true,
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "low"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "medium"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "high"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "xhigh"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "max"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "model",
+              "type": {
+                "type": "string",
+                "checks": [
+                  {
+                    "check": "minLength",
+                    "minLength": 1
+                  },
+                  {
+                    "check": "maxLength",
+                    "maxLength": 256
+                  }
+                ]
+              }
+            },
+            {
+              "name": "provider",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "claude"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "codex"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "opencode"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "antigravity"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "AgentsRefused"
+            }
+          },
+          {
+            "name": "why",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "Providers": {
+      "kind": "unary",
+      "payload": null,
+      "success": {
+        "type": "array",
+        "element": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "found",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "_tag",
+                        "type": {
+                          "type": "literal",
+                          "value": "Missing"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "_tag",
+                        "type": {
+                          "type": "literal",
+                          "value": "Installed"
+                        }
+                      },
+                      {
+                        "name": "account",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "models",
+                        "type": {
+                          "type": "array",
+                          "element": {
+                            "type": "struct",
+                            "fields": [
+                              {
+                                "name": "default",
+                                "type": {
+                                  "type": "boolean"
+                                }
+                              },
+                              {
+                                "name": "efforts",
+                                "type": {
+                                  "type": "array",
+                                  "element": {
+                                    "type": "union",
+                                    "members": [
+                                      {
+                                        "type": "literal",
+                                        "value": "low"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "medium"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "high"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "xhigh"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "max"
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "name": "id",
+                                "type": {
+                                  "type": "string",
+                                  "checks": [
+                                    {
+                                      "check": "minLength",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "check": "maxLength",
+                                      "maxLength": 256
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "name": "name",
+                                "type": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "signedIn",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "unknown"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "version",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "on",
+              "type": {
+                "type": "boolean"
+              }
+            },
+            {
+              "name": "provider",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "claude"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "codex"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "opencode"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "antigravity"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "AgentsRefused"
+            }
+          },
+          {
+            "name": "why",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "RemoveKey": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "name",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[a-z][a-z0-9_]{0,31}$",
+                  "flags": ""
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": null,
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "AgentsRefused"
+            }
+          },
+          {
+            "name": "why",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "SetAgent": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "on",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "provider",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "literal",
+                  "value": "claude"
+                },
+                {
+                  "type": "literal",
+                  "value": "codex"
+                },
+                {
+                  "type": "literal",
+                  "value": "opencode"
+                },
+                {
+                  "type": "literal",
+                  "value": "antigravity"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": null,
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "AgentsRefused"
+            }
+          },
+          {
+            "name": "why",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "SetKey": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "name",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[a-z][a-z0-9_]{0,31}$",
+                  "flags": ""
+                }
+              ]
+            }
+          },
+          {
+            "name": "value",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "checked",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "literal",
+                  "value": "unchecked"
+                },
+                {
+                  "type": "literal",
+                  "value": "good"
+                },
+                {
+                  "type": "literal",
+                  "value": "bad"
+                }
+              ]
+            }
+          },
+          {
+            "name": "last4",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "maxLength",
+                  "maxLength": 4
+                }
+              ]
+            }
+          },
+          {
+            "name": "name",
+            "type": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "pattern",
+                  "source": "^[a-z][a-z0-9_]{0,31}$",
+                  "flags": ""
+                }
+              ]
+            }
+          },
+          {
+            "name": "setAt",
+            "type": {
+              "type": "number",
+              "checks": [
+                {
+                  "check": "finite"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "AgentsRefused"
+            }
+          },
+          {
+            "name": "why",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "SetModels": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "models",
+            "type": {
+              "type": "array",
+              "element": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "effort",
+                    "optional": true,
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "literal",
+                          "value": "low"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "medium"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "high"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "xhigh"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "max"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "model",
+                    "type": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "minLength",
+                          "minLength": 1
+                        },
+                        {
+                          "check": "maxLength",
+                          "maxLength": 256
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "provider",
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "literal",
+                          "value": "claude"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "codex"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "opencode"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "antigravity"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "success": null,
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "AgentsRefused"
+            }
+          },
+          {
+            "name": "why",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

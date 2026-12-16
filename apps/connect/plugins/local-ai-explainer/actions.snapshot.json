@@ -1,0 +1,2589 @@
+{
+  "format": 1,
+  "generation": 1,
+  "rpcs": {
+    "catalog": {
+      "kind": "stream",
+      "payload": null,
+      "success": {
+        "type": "array",
+        "element": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "agent",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "codex"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "claude"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "createdAt",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "direction",
+              "optional": true,
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "count",
+                    "type": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "int"
+                        },
+                        {
+                          "check": "between",
+                          "minimum": 1,
+                          "maximum": 12
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "goal",
+                    "type": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "maxLength",
+                          "maxLength": 200
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "minutes",
+                    "type": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "int"
+                        },
+                        {
+                          "check": "between",
+                          "minimum": 1,
+                          "maximum": 2
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "music",
+                    "type": {
+                      "type": "boolean"
+                    }
+                  },
+                  {
+                    "name": "style",
+                    "type": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "maxLength",
+                          "maxLength": 80
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "id",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "lessons",
+              "type": {
+                "type": "array",
+                "element": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "title",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "transcript",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "url",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "model",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "progress",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "sources",
+              "type": {
+                "type": "array",
+                "element": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "name": "state",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "queued"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "working"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "ready"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "failed"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "topic",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "voice",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "kokoro"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "gemini"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "watched",
+              "type": {
+                "type": "array",
+                "element": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "error": null
+    },
+    "create_explainer": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "agent",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "literal",
+                  "value": "codex"
+                },
+                {
+                  "type": "literal",
+                  "value": "claude"
+                }
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "optional": true,
+            "type": {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "count",
+                  "type": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "check": "int"
+                      },
+                      {
+                        "check": "between",
+                        "minimum": 1,
+                        "maximum": 12
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "goal",
+                  "type": {
+                    "type": "string",
+                    "checks": [
+                      {
+                        "check": "maxLength",
+                        "maxLength": 200
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "minutes",
+                  "type": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "check": "int"
+                      },
+                      {
+                        "check": "between",
+                        "minimum": 1,
+                        "maximum": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "music",
+                  "type": {
+                    "type": "boolean"
+                  }
+                },
+                {
+                  "name": "style",
+                  "type": {
+                    "type": "string",
+                    "checks": [
+                      {
+                        "check": "maxLength",
+                        "maxLength": 80
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "model",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "topic",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "voice",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "literal",
+                  "value": "kokoro"
+                },
+                {
+                  "type": "literal",
+                  "value": "gemini"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "agent",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "literal",
+                  "value": "codex"
+                },
+                {
+                  "type": "literal",
+                  "value": "claude"
+                }
+              ]
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "type": "number",
+              "checks": [
+                {
+                  "check": "finite"
+                }
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "optional": true,
+            "type": {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "count",
+                  "type": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "check": "int"
+                      },
+                      {
+                        "check": "between",
+                        "minimum": 1,
+                        "maximum": 12
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "goal",
+                  "type": {
+                    "type": "string",
+                    "checks": [
+                      {
+                        "check": "maxLength",
+                        "maxLength": 200
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "minutes",
+                  "type": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "check": "int"
+                      },
+                      {
+                        "check": "between",
+                        "minimum": 1,
+                        "maximum": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "music",
+                  "type": {
+                    "type": "boolean"
+                  }
+                },
+                {
+                  "name": "style",
+                  "type": {
+                    "type": "string",
+                    "checks": [
+                      {
+                        "check": "maxLength",
+                        "maxLength": 80
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lessons",
+            "type": {
+              "type": "array",
+              "element": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "title",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "transcript",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "url",
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "model",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "progress",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sources",
+            "type": {
+              "type": "array",
+              "element": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "state",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "literal",
+                  "value": "queued"
+                },
+                {
+                  "type": "literal",
+                  "value": "working"
+                },
+                {
+                  "type": "literal",
+                  "value": "ready"
+                },
+                {
+                  "type": "literal",
+                  "value": "failed"
+                }
+              ]
+            }
+          },
+          {
+            "name": "topic",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "voice",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "literal",
+                  "value": "kokoro"
+                },
+                {
+                  "type": "literal",
+                  "value": "gemini"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "error": null
+    },
+    "edit_catalog": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "edit",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "_tag",
+                      "type": {
+                        "type": "literal",
+                        "value": "Create"
+                      }
+                    },
+                    {
+                      "name": "id",
+                      "type": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "uuid"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "request",
+                      "type": {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "agent",
+                            "type": {
+                              "type": "union",
+                              "members": [
+                                {
+                                  "type": "literal",
+                                  "value": "codex"
+                                },
+                                {
+                                  "type": "literal",
+                                  "value": "claude"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "direction",
+                            "optional": true,
+                            "type": {
+                              "type": "struct",
+                              "fields": [
+                                {
+                                  "name": "count",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "int"
+                                      },
+                                      {
+                                        "check": "between",
+                                        "minimum": 1,
+                                        "maximum": 12
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "goal",
+                                  "type": {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "maxLength",
+                                        "maxLength": 200
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "minutes",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "int"
+                                      },
+                                      {
+                                        "check": "between",
+                                        "minimum": 1,
+                                        "maximum": 2
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "music",
+                                  "type": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                {
+                                  "name": "style",
+                                  "type": {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "maxLength",
+                                        "maxLength": 80
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "model",
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "name": "topic",
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "name": "voice",
+                            "type": {
+                              "type": "union",
+                              "members": [
+                                {
+                                  "type": "literal",
+                                  "value": "kokoro"
+                                },
+                                {
+                                  "type": "literal",
+                                  "value": "gemini"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "_tag",
+                      "type": {
+                        "type": "literal",
+                        "value": "Retry"
+                      }
+                    },
+                    {
+                      "name": "id",
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "_tag",
+                      "type": {
+                        "type": "literal",
+                        "value": "Mark"
+                      }
+                    },
+                    {
+                      "name": "done",
+                      "type": {
+                        "type": "boolean"
+                      }
+                    },
+                    {
+                      "name": "id",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "lesson",
+                      "type": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "check": "int"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "agent",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "literal",
+                  "value": "codex"
+                },
+                {
+                  "type": "literal",
+                  "value": "claude"
+                }
+              ]
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "type": "number",
+              "checks": [
+                {
+                  "check": "finite"
+                }
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "optional": true,
+            "type": {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "count",
+                  "type": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "check": "int"
+                      },
+                      {
+                        "check": "between",
+                        "minimum": 1,
+                        "maximum": 12
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "goal",
+                  "type": {
+                    "type": "string",
+                    "checks": [
+                      {
+                        "check": "maxLength",
+                        "maxLength": 200
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "minutes",
+                  "type": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "check": "int"
+                      },
+                      {
+                        "check": "between",
+                        "minimum": 1,
+                        "maximum": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "music",
+                  "type": {
+                    "type": "boolean"
+                  }
+                },
+                {
+                  "name": "style",
+                  "type": {
+                    "type": "string",
+                    "checks": [
+                      {
+                        "check": "maxLength",
+                        "maxLength": 80
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lessons",
+            "type": {
+              "type": "array",
+              "element": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "title",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "transcript",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "url",
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "model",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "progress",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sources",
+            "type": {
+              "type": "array",
+              "element": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "state",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "literal",
+                  "value": "queued"
+                },
+                {
+                  "type": "literal",
+                  "value": "working"
+                },
+                {
+                  "type": "literal",
+                  "value": "ready"
+                },
+                {
+                  "type": "literal",
+                  "value": "failed"
+                }
+              ]
+            }
+          },
+          {
+            "name": "topic",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "voice",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "literal",
+                  "value": "kokoro"
+                },
+                {
+                  "type": "literal",
+                  "value": "gemini"
+                }
+              ]
+            }
+          },
+          {
+            "name": "watched",
+            "type": {
+              "type": "array",
+              "element": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "ItemUnavailable"
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "explainer_status": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "id",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "union",
+        "members": [
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "agent",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "codex"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "claude"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "createdAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "direction",
+                "optional": true,
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "count",
+                      "type": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "check": "int"
+                          },
+                          {
+                            "check": "between",
+                            "minimum": 1,
+                            "maximum": 12
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "goal",
+                      "type": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "maxLength",
+                            "maxLength": 200
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "minutes",
+                      "type": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "check": "int"
+                          },
+                          {
+                            "check": "between",
+                            "minimum": 1,
+                            "maximum": 2
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "music",
+                      "type": {
+                        "type": "boolean"
+                      }
+                    },
+                    {
+                      "name": "style",
+                      "type": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "maxLength",
+                            "maxLength": 80
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lessons",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "title",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "transcript",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "url",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "model",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "progress",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "sources",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "state",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "queued"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "working"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "ready"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "failed"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "topic",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "voice",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "kokoro"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "gemini"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "error": null
+    },
+    "journal": {
+      "kind": "stream",
+      "payload": null,
+      "success": {
+        "type": "array",
+        "element": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "at",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "course",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "detail",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "id",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "kind",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "stage"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "artifact"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "agent"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "timing"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "position"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "feedback"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "lesson",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "int"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "run",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "title",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "error": null
+    },
+    "lesson_feedback": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "id",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lesson",
+            "type": {
+              "type": "number",
+              "checks": [
+                {
+                  "check": "int"
+                }
+              ]
+            }
+          },
+          {
+            "name": "text",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "at",
+            "type": {
+              "type": "number",
+              "checks": [
+                {
+                  "check": "finite"
+                }
+              ]
+            }
+          },
+          {
+            "name": "course",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "detail",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "literal",
+                  "value": "stage"
+                },
+                {
+                  "type": "literal",
+                  "value": "artifact"
+                },
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "timing"
+                },
+                {
+                  "type": "literal",
+                  "value": "position"
+                },
+                {
+                  "type": "literal",
+                  "value": "feedback"
+                }
+              ]
+            }
+          },
+          {
+            "name": "lesson",
+            "type": {
+              "type": "number",
+              "checks": [
+                {
+                  "check": "int"
+                }
+              ]
+            }
+          },
+          {
+            "name": "run",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "title",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "ItemUnavailable"
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "list_explainers": {
+      "kind": "unary",
+      "payload": null,
+      "success": {
+        "type": "array",
+        "element": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "agent",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "codex"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "claude"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "createdAt",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "direction",
+              "optional": true,
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "count",
+                    "type": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "int"
+                        },
+                        {
+                          "check": "between",
+                          "minimum": 1,
+                          "maximum": 12
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "goal",
+                    "type": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "maxLength",
+                          "maxLength": 200
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "minutes",
+                    "type": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "int"
+                        },
+                        {
+                          "check": "between",
+                          "minimum": 1,
+                          "maximum": 2
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "music",
+                    "type": {
+                      "type": "boolean"
+                    }
+                  },
+                  {
+                    "name": "style",
+                    "type": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "maxLength",
+                          "maxLength": 80
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "id",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "lessons",
+              "type": {
+                "type": "array",
+                "element": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "title",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "transcript",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "url",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "model",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "progress",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "sources",
+              "type": {
+                "type": "array",
+                "element": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "name": "state",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "queued"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "working"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "ready"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "failed"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "topic",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "voice",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "kokoro"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "gemini"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "error": null
+    },
+    "mark_watched": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "done",
+            "type": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lesson",
+            "type": {
+              "type": "number",
+              "checks": [
+                {
+                  "check": "int"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "boolean"
+      },
+      "error": null
+    },
+    "openrouter_status": {
+      "kind": "unary",
+      "payload": null,
+      "success": {
+        "type": "union",
+        "members": [
+          {
+            "type": "literal",
+            "value": "saved"
+          },
+          {
+            "type": "literal",
+            "value": "environment"
+          },
+          {
+            "type": "literal",
+            "value": "missing"
+          },
+          {
+            "type": "literal",
+            "value": "invalid"
+          },
+          {
+            "type": "literal",
+            "value": "unavailable"
+          }
+        ]
+      },
+      "error": null
+    },
+    "playback_position": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "id",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lesson",
+            "type": {
+              "type": "number",
+              "checks": [
+                {
+                  "check": "int"
+                }
+              ]
+            }
+          },
+          {
+            "name": "seconds",
+            "type": {
+              "type": "number",
+              "checks": [
+                {
+                  "check": "finite"
+                },
+                {
+                  "check": "greaterThanOrEqualTo",
+                  "minimum": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "at",
+            "type": {
+              "type": "number",
+              "checks": [
+                {
+                  "check": "finite"
+                }
+              ]
+            }
+          },
+          {
+            "name": "course",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "detail",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "literal",
+                  "value": "stage"
+                },
+                {
+                  "type": "literal",
+                  "value": "artifact"
+                },
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "timing"
+                },
+                {
+                  "type": "literal",
+                  "value": "position"
+                },
+                {
+                  "type": "literal",
+                  "value": "feedback"
+                }
+              ]
+            }
+          },
+          {
+            "name": "lesson",
+            "type": {
+              "type": "number",
+              "checks": [
+                {
+                  "check": "int"
+                }
+              ]
+            }
+          },
+          {
+            "name": "run",
+            "type": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "title",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "error": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "_tag",
+            "type": {
+              "type": "literal",
+              "value": "ItemUnavailable"
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "positions": {
+      "kind": "stream",
+      "payload": null,
+      "success": {
+        "type": "array",
+        "element": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "at",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "course",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "detail",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "id",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "kind",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "stage"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "artifact"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "agent"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "timing"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "position"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "feedback"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "lesson",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "int"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "run",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "title",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "error": null
+    },
+    "retry_explainer": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "id",
+            "type": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "union",
+        "members": [
+          {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "agent",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "codex"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "claude"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "createdAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "direction",
+                "optional": true,
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "count",
+                      "type": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "check": "int"
+                          },
+                          {
+                            "check": "between",
+                            "minimum": 1,
+                            "maximum": 12
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "goal",
+                      "type": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "maxLength",
+                            "maxLength": 200
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "minutes",
+                      "type": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "check": "int"
+                          },
+                          {
+                            "check": "between",
+                            "minimum": 1,
+                            "maximum": 2
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "music",
+                      "type": {
+                        "type": "boolean"
+                      }
+                    },
+                    {
+                      "name": "style",
+                      "type": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "maxLength",
+                            "maxLength": 80
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lessons",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "title",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "transcript",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "url",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "model",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "progress",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "sources",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "state",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "queued"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "working"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "ready"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "failed"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "topic",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "voice",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "kokoro"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "gemini"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "error": null
+    },
+    "set_openrouter_key": {
+      "kind": "unary",
+      "payload": {
+        "type": "struct",
+        "fields": [
+          {
+            "name": "key",
+            "type": {
+              "type": "union",
+              "members": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "success": {
+        "type": "union",
+        "members": [
+          {
+            "type": "literal",
+            "value": "saved"
+          },
+          {
+            "type": "literal",
+            "value": "environment"
+          },
+          {
+            "type": "literal",
+            "value": "missing"
+          },
+          {
+            "type": "literal",
+            "value": "invalid"
+          },
+          {
+            "type": "literal",
+            "value": "unavailable"
+          }
+        ]
+      },
+      "error": null
+    },
+    "setup": {
+      "kind": "stream",
+      "payload": null,
+      "success": {
+        "type": "array",
+        "element": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "id",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "message",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "phase",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "checking"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "ready"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "failed"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "error": null
+    },
+    "watch": {
+      "kind": "stream",
+      "payload": null,
+      "success": {
+        "type": "array",
+        "element": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "agent",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "codex"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "claude"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "createdAt",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "direction",
+              "optional": true,
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "count",
+                    "type": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "int"
+                        },
+                        {
+                          "check": "between",
+                          "minimum": 1,
+                          "maximum": 12
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "goal",
+                    "type": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "maxLength",
+                          "maxLength": 200
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "minutes",
+                    "type": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "int"
+                        },
+                        {
+                          "check": "between",
+                          "minimum": 1,
+                          "maximum": 2
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "music",
+                    "type": {
+                      "type": "boolean"
+                    }
+                  },
+                  {
+                    "name": "style",
+                    "type": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "maxLength",
+                          "maxLength": 80
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "id",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "lessons",
+              "type": {
+                "type": "array",
+                "element": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "title",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "transcript",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "url",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "model",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "progress",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "sources",
+              "type": {
+                "type": "array",
+                "element": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "name": "state",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "queued"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "working"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "ready"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "failed"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "topic",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "voice",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "kokoro"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "gemini"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "error": null
+    }
+  }
+}

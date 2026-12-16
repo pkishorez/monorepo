@@ -17,7 +17,10 @@ import type { ESchemaError, OutdatedVersion } from './eschema-error.js';
 
 const compositionSchemas = new WeakMap<object, Schema.Top>();
 
-function wireSchema({ kind, evolutions }: ESchemaIntrospection): Schema.Top {
+export function wireSchema({
+  kind,
+  evolutions,
+}: ESchemaIntrospection): Schema.Top {
   const { version, schema } = evolutions.at(-1)!;
   const _v = Schema.Literal(version);
   return kind === 'value'
