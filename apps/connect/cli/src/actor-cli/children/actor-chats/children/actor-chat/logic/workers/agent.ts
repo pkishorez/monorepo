@@ -84,14 +84,17 @@ const toolNameOf = (request: Request) => {
   return '';
 };
 
+const serverOf = (native: unknown) =>
+  isObject(native) &&
+  native['method'] === 'mcpServer/elicitation/request' &&
+  isObject(native['params'])
+    ? native['params']['serverName']
+    : undefined;
+
 export const allowedRequest = (request: Request) => {
   const native = request.native;
   const name = toolNameOf(request);
-  const ours =
-    name.startsWith(DOOR_TOOL) ||
-    (isObject(native) &&
-      (native['server'] === Door.SERVER ||
-        native['serverName'] === Door.SERVER));
+  const ours = name.startsWith(DOOR_TOOL) || serverOf(native) === Door.SERVER;
   const web = /^(web_?search|web_?fetch)$/i.test(
     name.replace(/^mcp__.*__/, ''),
   );
