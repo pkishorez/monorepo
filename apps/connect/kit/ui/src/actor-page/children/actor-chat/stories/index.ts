@@ -43,6 +43,7 @@ const OPUS = {
   effort: 'high',
 } as const;
 
+// @internal
 export const chatStories = [
   story('opens the chat', {
     steps: [story.send({ _tag: 'Opened' })],

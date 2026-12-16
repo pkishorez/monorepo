@@ -17,6 +17,7 @@ import {
 } from './logic/index.js';
 import { Body } from './view/index.js';
 
+// @internal
 export const chatOf = (options: {
   readonly actions: ReadonlyArray<AnyAction>;
   readonly cards: ReadonlyMap<string, AnyCard>;
