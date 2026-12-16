@@ -1,9 +1,9 @@
-import { belowMinimum } from '@kestack/connect-plugin-contract/shared';
+import type { Generations } from '@kestack/connect-plugin-contract/package';
 
 export const outdatedLine = (
-  version: string | null,
-  minCli: string | null,
+  told: Generations | null,
+  own: Generations,
 ): string | null =>
-  minCli === null || (version !== null && !belowMinimum(version, minCli))
+  told !== null && told['heartbeat'] === own['heartbeat']
     ? null
-    : `${version === null ? 'This CLI' : `CLI ${version}`} is older than Cloud accepts (${minCli}): run \`npm i -g @kestack/connect@latest\`, then start it again.`;
+    : 'This CLI is too old for Cloud: run `npm i -g @kestack/connect@latest`, then start it again.';

@@ -26,7 +26,6 @@ export const EchoPlugin = Plugin.define({
   name: 'echo',
   title: 'Echo',
   about: 'Says back what it is told, and remembers notes in its data folder.',
-  minCli: '0.0.0',
   tables: [notesTable],
   actions: [
     Action.query('echo', {

@@ -120,7 +120,6 @@ export const startComputer = async (
   const layer = Layer.mergeAll(
     heartbeatLayer({
       cloud,
-      version,
       contracts: options.contracts ?? CLI_CONTRACTS,
     }),
     serverOver(forwarded).pipe(Layer.provide(agentLayer)),

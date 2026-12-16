@@ -127,7 +127,6 @@ describe('Plugin.models', () => {
       name: 'picker',
       title: 'Picker',
       about: 'Picks a model.',
-      minCli: '0.0.6',
       tables: [],
       actions: [pick],
     });

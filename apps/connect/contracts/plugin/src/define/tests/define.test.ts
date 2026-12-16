@@ -97,7 +97,6 @@ describe('Plugin.define', () => {
       name: 'asking',
       title: 'Asking',
       about: 'Asks.',
-      minCli: '0.0.0',
       actions: [],
       keys: ['openrouter', 'openrouter'],
       agents: true,
@@ -118,7 +117,6 @@ describe('Plugin.define', () => {
         name: 'twice',
         title: 'Twice',
         about: 'Twice.',
-        minCli: '0.0.0',
         actions: [
           Action.query('same', { about: 'One.', output: Schema.String }),
           Action.query('same', { for: 'rpc', output: Schema.String }),

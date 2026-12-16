@@ -13,7 +13,7 @@ const Input = Schema.Struct({
   plugin: Schema.String,
   version: Schema.String,
   folder: Schema.String,
-  minCli: Schema.String,
+  hostApi: Schema.NullOr(Schema.Finite),
   checks: Schema.Boolean,
   tables: Schema.NullOr(Schema.String),
   keys: Schema.Array(Schema.String),
@@ -21,7 +21,6 @@ const Input = Schema.Struct({
   runner: Schema.NullOr(Kind),
   computer: Schema.String,
   computerId: Schema.String,
-  cli: Schema.String,
   home: Schema.Struct({
     folder: Schema.String,
     data: Schema.String,

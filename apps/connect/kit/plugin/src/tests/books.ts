@@ -53,7 +53,6 @@ export const BooksPlugin = Plugin.define({
   name: 'books',
   title: 'Books',
   about: 'Books kept on each Computer.',
-  minCli: '0.0.0',
   actions: [addBook, markRead, removeBook, watchBooks],
 });
 

@@ -6,7 +6,7 @@
 
 **Breaking**
 
-- Nothing from the last version carries over: its commands, its built-in `code` Plugin and its `connections/` folders are gone. Update every Computer, since Cloud refuses a CLI older than 0.0.7.
+- Nothing from the last version carries over: its commands, its built-in `code` Plugin and its `connections/` folders are gone. Update every Computer with `npm i -g @kestack/connect@latest`, since Cloud refuses a CLI that sends no contract generations.
 - A Computer keeps everything in `~/.local/share/kestack/connect/<computer>/`.
 
 **Minor**
@@ -19,4 +19,4 @@
 - A new tunnel gets twenty minutes to answer, as Cloudflare can be slow to publish its address.
 - Every downloaded file is checked against its release's hash, and the tunnel answers only calls Cloud signed.
 - `/testing` starts a real Computer in a test.
-- `build` stamps into `plugin.json`, as `contracts`, the generation of the Host API the Plugin was built against and of its `actions.snapshot.json`. `minCli` is still written and read.
+- `build` stamps into `plugin.json`, as `contracts`, the generation of the Host API the Plugin was built against and of its `actions.snapshot.json`.

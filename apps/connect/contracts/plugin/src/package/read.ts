@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 import {
   PACKAGE_FILE,
   type PackageFileName,
@@ -35,17 +35,31 @@ export const verify = (
 
 const decodePackage = Schema.decodeUnknownEffect(PluginPackageJson);
 
+const decodeObject = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
+);
+
+const builtByAnOlderKit = (text: string) =>
+  Option.match(decodeObject(text), {
+    onNone: () => false,
+    onSome: (fields) => !Object.hasOwn(fields, 'contracts'),
+  });
+
 export const readPackage = (
   bytes: Uint8Array,
-): Effect.Effect<PluginPackage, PackageInvalid> =>
-  decodePackage(new TextDecoder().decode(bytes)).pipe(
+): Effect.Effect<PluginPackage, PackageInvalid> => {
+  const text = new TextDecoder().decode(bytes);
+  return decodePackage(text).pipe(
     Effect.mapError(
       (error) =>
         new PackageInvalid({
-          why: `${PACKAGE_FILE} is not a Package: ${error.message}`,
+          why: builtByAnOlderKit(text)
+            ? `its ${PACKAGE_FILE} names no contracts, so an older kit built it: rebuild the Plugin with the current kit`
+            : `${PACKAGE_FILE} is not a Package: ${error.message}`,
         }),
     ),
   );
+};
 
 export const filesOf = (
   pkg: PluginPackage,

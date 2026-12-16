@@ -44,8 +44,8 @@ const accountLayer = (own: ComputerFolders, cloud: string) => {
     Layer.provideMerge(ownStore(own)),
   );
   return Layer.mergeAll(
-    heartbeatLayer({ cloud, version, contracts: CLI_CONTRACTS }),
-    hubLayer({ cloud, version }),
+    heartbeatLayer({ cloud, contracts: CLI_CONTRACTS }),
+    hubLayer({ cloud }),
   ).pipe(Layer.provideMerge(signIn));
 };
 

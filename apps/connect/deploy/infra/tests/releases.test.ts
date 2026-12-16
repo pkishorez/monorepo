@@ -36,7 +36,7 @@ const plugin = (
         title: name,
         about: `Keeps ${name}`,
         mcp: false,
-        minCli: '0.0.1',
+        contracts: { hostApi: 1 },
         files: {},
         ...built,
       }),

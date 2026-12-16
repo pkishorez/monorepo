@@ -27,10 +27,12 @@ import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import { CloudClient } from '@kestack/connect-hub/client';
 import { cloudTable, serveOver } from '@kestack/connect-cloud/server';
 import {
+  CONTRACTS_HEADER,
   HEARTBEAT_PATH,
   HeartbeatApi,
-  VERSION_HEADER,
+  writeContracts,
 } from '@kestack/connect-cloud-contract/heartbeat';
+import { CLI_CONTRACTS } from '@kestack/connect-cloud-contract/update';
 import type { Connection } from '@kestack/connect-cloud-contract/hub';
 import {
   type Release,
@@ -469,7 +471,7 @@ export const credentialOf = (world: World, plugin: string, person = DEV) =>
       const protocol = yield* Layer.build(
         client(HeartbeatApi, {
           url: `${CONNECT}${HEARTBEAT_PATH}`,
-          headers: { [VERSION_HEADER]: CLI_VERSION },
+          headers: { [CONTRACTS_HEADER]: writeContracts(CLI_CONTRACTS) },
         }),
       );
       const heartbeat = yield* Effect.provideContext(

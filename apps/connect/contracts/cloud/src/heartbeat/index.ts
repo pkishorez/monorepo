@@ -6,7 +6,6 @@ export {
   HEARTBEAT_PATH,
   readContracts,
   UPGRADE_REQUIRED,
-  VERSION_HEADER,
   writeContracts,
 } from './paths.js';
 export {

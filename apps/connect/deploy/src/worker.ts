@@ -9,7 +9,6 @@ import { hubOver } from './hub.ts';
 interface Env {
   readonly AUTH_URL: string;
   readonly AUTH?: Fetcher;
-  readonly MIN_CLI?: string;
   readonly NEWEST_CLI?: string;
   readonly CLI_RELEASE?: string;
   readonly DB: D1Database;
@@ -30,7 +29,6 @@ const make = (env: Env) => {
     auth: { url: env.AUTH_URL, service: env.AUTH },
     database: env.DB,
     linkKey: env.LINK_KEY,
-    ...(env.MIN_CLI ? { minCli: env.MIN_CLI } : {}),
     ...(env.NEWEST_CLI ? { newestCli: env.NEWEST_CLI } : {}),
     ...(env.CLI_RELEASE
       ? {

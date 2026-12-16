@@ -42,6 +42,23 @@ describe('loading a Package', () => {
     );
   });
 
+  it('refuses a plugin.json an older kit built, which names no contracts, and says to rebuild it', async () => {
+    const old = new TextEncoder().encode(
+      JSON.stringify({
+        name: 'notes',
+        about: 'Notes.',
+        mcp: false,
+        minCli: '0.0.6',
+        files: {},
+      }),
+    );
+    await expect(
+      Effect.runPromise(loadPackage(readFrom({ 'plugin.json': old }))),
+    ).rejects.toThrow(
+      'its plugin.json names no contracts, so an older kit built it: rebuild the Plugin with the current kit',
+    );
+  });
+
   it('verifies any bytes against a sha256', async () => {
     const bytes = new TextEncoder().encode('hello');
     await expect(Effect.runPromise(verify(bytes, sha256(bytes)))).resolves.toBe(

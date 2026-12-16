@@ -15,9 +15,9 @@ import {
   HEARTBEAT_PATH,
   HeartbeatApi,
   type Report,
-  VERSION_HEADER,
   writeContracts,
 } from '@kestack/connect-cloud-contract/heartbeat';
+import { CLI_CONTRACTS } from '@kestack/connect-cloud-contract/update';
 import {
   type PluginSource,
   sourceText,
@@ -32,7 +32,7 @@ import { cloudTable, type Hub, type HubFiles, serveOver } from './index.js';
 
 export const CLOUD = 'https://connect.kishore.test';
 export const SITE = 'https://connect.kishore.test';
-export const MIN_CLI = '0.0.9';
+export const CLI_VERSION = '0.0.9';
 
 export const TODOS: PluginSource = {
   _tag: 'GitHub',
@@ -98,14 +98,12 @@ export const setNow = (at: number) => {
 export const cloudAs = (
   user: User | null,
   options: {
-    readonly minCli?: string;
     readonly newestCli?: string;
     readonly cliRelease?: CliRelease;
     readonly hub?: HubFiles;
     readonly releases?: ReleaseList;
-  } = {
-    minCli: MIN_CLI,
-  },
+    readonly contracts?: Readonly<Record<string, number>>;
+  } = {},
 ) => {
   if (user !== null) {
     known.set(user.cookie, user.principal);
@@ -122,7 +120,6 @@ export const cloudAs = (
     linkKey: LINK_KEY,
     fetch: tunnel,
     now: () => now,
-    ...(options.minCli === undefined ? {} : { minCli: options.minCli }),
     ...(options.hub === undefined ? {} : { hub: options.hub }),
     ...(options.releases === undefined ? {} : { releases: options.releases }),
     ...(options.newestCli === undefined
@@ -131,6 +128,9 @@ export const cloudAs = (
     ...(options.cliRelease === undefined
       ? {}
       : { cliRelease: options.cliRelease }),
+    ...(options.contracts === undefined
+      ? {}
+      : { contracts: options.contracts }),
   });
   return (request: Request, hub?: Hub) => serve(request, hub);
 };
@@ -151,11 +151,10 @@ export const callOn = <A, E>(
   program: (cloud: Calls) => Effect.Effect<A, E>,
   options: {
     readonly origin?: string;
-    readonly version?: string;
-    readonly contracts?: Readonly<Record<string, number>>;
+    readonly contracts?: Readonly<Record<string, number>> | null;
   } = {},
 ) => {
-  const { origin, version = MIN_CLI, contracts } = options;
+  const { origin, contracts = CLI_CONTRACTS } = options;
   const fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     if (origin !== undefined) request.headers.set('origin', origin);
@@ -174,12 +173,10 @@ export const callOn = <A, E>(
         const protocol = yield* Layer.build(
           client(HeartbeatApi, {
             url: `${CLOUD}${HEARTBEAT_PATH}`,
-            headers: {
-              [VERSION_HEADER]: version,
-              ...(contracts === undefined
+            headers:
+              contracts === null
                 ? {}
-                : { [CONTRACTS_HEADER]: writeContracts(contracts) }),
-            },
+                : { [CONTRACTS_HEADER]: writeContracts(contracts) },
           }),
         );
         const heartbeat = yield* Effect.provideContext(
@@ -248,7 +245,7 @@ export const reportOf = (
     id,
     name: options.name ?? 'laptop',
     key: `key-${id}`,
-    version: MIN_CLI,
+    version: CLI_VERSION,
     kind: options.kind ?? null,
     plugins: Object.fromEntries(
       named.map((plugin) => [

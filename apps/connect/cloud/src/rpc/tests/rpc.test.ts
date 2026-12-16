@@ -1,9 +1,7 @@
 import { Effect } from 'effect';
 import { beforeAll, describe, expect, it } from 'vitest';
-import {
-  HEARTBEAT_PATH,
-  VERSION_HEADER,
-} from '@kestack/connect-cloud-contract/heartbeat';
+import { HEARTBEAT_PATH } from '@kestack/connect-cloud-contract/heartbeat';
+import { CLI_CONTRACTS } from '@kestack/connect-cloud-contract/update';
 import { HUB_PATH } from '@kestack/connect-cloud-contract/hub';
 import { verifyCredential } from '@kestack/connect-cloud-contract/forward';
 import type { ReleaseList } from '@kestack/connect-cloud-contract/releases';
@@ -12,7 +10,6 @@ import {
   callOn,
   CLOUD,
   cloudAs,
-  MIN_CLI,
   reportOf,
   runningAll,
   setUp,
@@ -25,6 +22,9 @@ import {
 } from '../../testing.js';
 
 beforeAll(setUp);
+
+const UPDATE_LINE =
+  'This CLI is too old for Cloud: run `npm i -g @kestack/connect@latest`, then start it again.';
 
 const NOTES = 'github.com/ada/plugins#notes';
 
@@ -52,7 +52,7 @@ const RELEASES: ReleaseList = [
 ];
 
 const withReleases = (user: User | null) =>
-  cloudAs(user, { minCli: MIN_CLI, releases: RELEASES });
+  cloudAs(user, { releases: RELEASES });
 
 const offOf = async (user: User, plugin: string) =>
   (await as(user, (m) => m.PluginList())).find(({ name }) => name === plugin)
@@ -184,24 +184,44 @@ describe('the Heartbeat', () => {
     expect(forged.status).toBe(403);
   });
 
-  it('answers a CLI below the Minimum CLI 426, and keeps nothing of it', async () => {
+  it('answers a CLI that sends no generations 426 with the update line, and keeps nothing of it', async () => {
     const ada = signIn('ada');
     const refused = await callOn(
       cloudAs(ada),
       (m) => Effect.flip(m.Report(reportOf('old'))),
-      { version: '0.0.8' },
+      { contracts: null },
     );
     expect(refused).toMatchObject({ _tag: 'RpcClientError' });
     expect(await as(ada, (m) => m.List())).toEqual([]);
     const response = await cloudAs(null)(
       new Request(`${CLOUD}${HEARTBEAT_PATH}`, {
         method: 'POST',
-        headers: { [VERSION_HEADER]: '0.0.1' },
         body: '',
       }),
     );
     expect(response.status).toBe(426);
-    expect(await response.text()).toMatch(`(${MIN_CLI})`);
+    expect(await response.text()).toBe(UPDATE_LINE);
+  });
+
+  it('refuses a CLI on another Heartbeat after a deploy, and lists it as outdated', async () => {
+    const ada = signIn('ada');
+    await callOn(cloudAs(ada), (m) => m.Report(reportOf('before')));
+    const deployed = cloudAs(ada, {
+      contracts: {
+        ...CLI_CONTRACTS,
+        heartbeat: CLI_CONTRACTS['heartbeat']! + 1,
+      },
+    });
+    const refused = await callOn(deployed, (m) =>
+      Effect.flip(m.Report(reportOf('before'))),
+    );
+    expect(refused).toMatchObject({ _tag: 'RpcClientError' });
+    const listed = await callOn(deployed, (m) => m.List());
+    expect(listed.find(({ id }) => id === 'before')?.outdated).toBe(true);
+    expect(
+      (await as(ada, (m) => m.List())).find(({ id }) => id === 'before')
+        ?.outdated,
+    ).toBe(false);
   });
 });
 

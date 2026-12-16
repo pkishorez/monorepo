@@ -7,7 +7,6 @@ import {
   Reach,
   Risk,
   Runner,
-  SemVer,
 } from '../shared/index.js';
 
 export const PACKAGE_FILE = 'plugin.json';
@@ -83,8 +82,7 @@ export const PluginPackage = Schema.Struct({
   checks: Schema.optionalKey(Schema.Boolean),
   runs: Schema.optionalKey(Schema.Array(Runner)),
   mcp: Schema.Boolean,
-  minCli: SemVer,
-  contracts: Schema.optionalKey(Generations),
+  contracts: Generations,
   files: PackageFiles,
   shared: Schema.optionalKey(Schema.Array(Schema.String)),
   tools: Schema.optionalKey(Schema.Array(PackageTool)),

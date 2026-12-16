@@ -46,8 +46,8 @@ Private to this monorepo: add `"@kestack/connect-cloud-contract": "workspace:*"`
 | `ListedComputer`, `ListedPlugin`, `Address`    | A Computer and its Plugins in an older Answer, and a Tunnel URL.               |
 | `ConnectionRemoved`, `ConnectionTaken`         | The errors for a Computer removed, and a name another machine holds.           |
 | `AUTH_PATH`, `HEARTBEAT_PATH`                  | `/auth` and `/rpc/heartbeat`.                                                  |
-| `VERSION_HEADER`, `UPGRADE_REQUIRED`           | The CLI's version header, and `426` for a CLI below the Minimum CLI.           |
-| `outdatedLine`                                 | The line that tells a User their CLI is too old, or `null`.                    |
+| `CONTRACTS_HEADER`, `UPGRADE_REQUIRED`         | The header that carries the CLI's Generations, and `426` for a CLI refused.    |
+| `outdatedLine`                                 | The update line for a CLI with no Generations or another Heartbeat, or `null`. |
 | `HEARTBEAT_EVERY`, `ONLINE_WITHIN`, `isOnline` | How often a Computer reports, and whether it is online.                        |
 
 ### `@kestack/connect-cloud-contract/forward`

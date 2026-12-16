@@ -67,8 +67,8 @@ runs it with every argument. Offline, it runs the one it kept.
 _Avoid_: installer, wrapper, shim
 
 **Runtime**:
-One build of the CLI's code, with this repository's packages in it, archived
-and named by the sha256 of its archive; its Version is the first 12
+One build of the CLI's code, bundled with every dependency that can be
+bundled, archived and named by the sha256 of its archive; its Version is the first 12
 characters. A deploy builds it with `ke-connect releases --cli` and ships it
 beside the Official Plugins' archives. The Launcher keeps each under the
 CLI's cache, in `runtimes/<version>/`, with what `npm ci` installs beside it
@@ -132,17 +132,21 @@ _Avoid_: Key (alone: that is an API key), Plugin key, token
 The Cloudflare tunnel to the CLI's local port. Only Cloud calls it.
 _Avoid_: proxy, gateway, Address
 
-**Minimum CLI**:
-The oldest CLI Cloud answers, and the oldest CLI a Plugin's Version needs
-(`minCli`). An older CLI is told to update. It stays for CLIs that send no
-Generations, and for a change to the Heartbeat itself.
-_Avoid_: Minimum Connect, required version
-
 **Generation**:
-The number a frozen Cloud contract carries, raised only when it breaks.
-The CLI sends the Generations it was built with in every Heartbeat's
-`ke-connect-contracts` header; Cloud compares them with its own.
-_Avoid_: contract version, protocol version
+The number a frozen contract carries, raised only when it breaks. The only
+gate between versions: nobody types a minimum. The CLI must send the
+Generations it was built with in every Heartbeat's `ke-connect-contracts`
+header; Cloud compares them with its own. A Plugin's `plugin.json` must name
+the Generations it was built against (`contracts`), and the CLI runs it only
+on the same Host API.
+_Avoid_: contract version, protocol version, Minimum CLI, `minCli`
+
+**Outdated**:
+A Computer whose CLI sends no Generations, as every CLI from before them, or
+another Heartbeat Generation than Cloud's. Cloud answers its Heartbeat 426
+with one line telling the User to run `npm i -g @kestack/connect@latest`,
+and the Hub shows it as Update required with that command.
+_Avoid_: below the Minimum CLI
 
 **Update**:
 What the User taps on a Computer in the Hub when Cloud holds a newer CLI or
@@ -158,7 +162,7 @@ _Avoid_: upgrade, auto-update, sync
 A Computer whose Generations differ from Cloud's on a contract it uses, or
 one Plugin whose actions Generation differs from its newest Release. Cloud
 refuses its calls, all but the update call, until the User taps Update.
-_Avoid_: outdated (that is below the Minimum CLI), broken, incompatible
+_Avoid_: broken, incompatible
 
 ### One Worker, one origin
 
@@ -389,7 +393,7 @@ error?, for? })` declares a Query and `Action.mutation(name, { …, risk })` a
 Mutation; `for` is `'rpc'`, `'mcp'` or `'both'` (the default); `about` is
 required when it goes to MCP. `Action.stream(name, { input?, output, error?
 })` declares a stream, RPC only. `Plugin.define({ name, title, about,
-minCli, tables, actions, runs?, reach?, takesLinks?, keys?, agents?, files?,
+tables, actions, runs?, reach?, takesLinks?, keys?, agents?, files?,
 network? })` declares the Plugin and what it asks to use. The types derive
 an Effect `RpcGroup` and an `effect/ai` Toolkit from it.
 _Avoid_: Plugin Contract, Plugin.answer, Action.make
@@ -644,7 +648,7 @@ the CLI built. A Plugin only moves forward.
 _Avoid_: semver (for a Plugin), bundle, artifact
 
 **Package**:
-What a Release holds: `plugin.json` (name, title, about, minCli, reach, its
+What a Release holds: `plugin.json` (name, title, about, `contracts`, reach, its
 MCP `tools` each with its Risk and the older `changes` and `confirm`, and
 the `permissions` it asks for), `server.mjs`, `ui.mjs` and `ui.css`,
 `tables.json`, `skill.md`, and `assets/`. A Computer needs no `node_modules` to run it.

@@ -52,11 +52,9 @@ export const layer = (options: HeartbeatOptions) =>
     Effect.gen(function* () {
       const { signing } = yield* SignIn;
       const context = yield* Layer.build(
-        HeartbeatClient.layer(
-          options.cloud,
-          options.version,
-          options.contracts,
-        ).pipe(Layer.provide(signing)),
+        HeartbeatClient.layer(options.cloud, options.contracts).pipe(
+          Layer.provide(signing),
+        ),
       );
       const heartbeat = Context.get(context, HeartbeatClient);
       return Heartbeat.of({
@@ -91,6 +89,5 @@ export const layer = (options: HeartbeatOptions) =>
 
 export interface HeartbeatOptions {
   readonly cloud: string;
-  readonly version: string;
   readonly contracts: Readonly<Record<string, number>>;
 }
