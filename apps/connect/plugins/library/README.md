@@ -72,8 +72,9 @@ player. Each has a button too.
 src/
 ├── plugin.ts, actions.ts, tables.ts   the doors both halves share
 ├── fake.ts                            the FakeWorld: fake Connect, the fake tools and Stories
-├── server/                            the server, on each Computer
-│   ├── index.ts                       libraryServer(services): the handlers; its default runs it on the real tools
+├── server.ts                          the server on each Computer: libraryServer on the real tools
+├── server/
+│   ├── index.ts                       libraryServer({ tools }): the handlers, on the tools it is given
 │   ├── actor-items/                   Items and an Item for each: every item's work and state
 │   └── services/                      shelf, downloader (yt-dlp), setup, workshop (ffmpeg),
 │                                      ears (the speech model), judge (Claude Code), pages
@@ -86,7 +87,7 @@ src/
   bounded in time, and a read goes through the `Shelf` service, the one place
   that reads and writes the table and an item's Files.
 - Each tool is a service with a `contract/`, a `real/` and a `fake/`.
-  `server/index.ts` builds the real ones; `src/fake.ts` the fake ones, with
+  `src/server.ts` builds the real ones; `src/fake.ts` the fake ones, with
   the knobs tests and Controls turn.
 - `ui/` never imports `server/`: `ui.mjs` carries no server code and no fake
   mode. The FakeWorld runs only in `pnpm dev`, `dev/mounted.html` and tests.
@@ -144,8 +145,9 @@ pnpm -F @kestack/connect-plugin-library test
 - `ui/actor-library/tests/stories.test.ts` plays every Story on the
   FakeWorld in `src/fake.ts`; the other tests there drive the Actor and its
   View on fake Computers.
-- The real tools touch Node only when they run, so `pnpm dev` runs the
-  same server in the browser over the fake ones.
+- `src/fake.ts` imports `server/index.ts`, never `src/server.ts`, whose
+  real tools import Node modules: so `pnpm dev` runs the same server in the
+  browser over the fake tools.
 
 ### Check it before a Release
 

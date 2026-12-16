@@ -10,7 +10,7 @@ import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
 import { fakeConnect, Plugin } from '@kestack/connect-plugin/ui';
 import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import { LibraryPlugin } from './plugin.ts';
-import server from './server/index.ts';
+import { libraryServer } from './server/index.ts';
 import { fakeDownloader } from './server/services/downloader/fake/index.ts';
 import type { Word } from './server/services/ears/contract/index.ts';
 import { fakeEars } from './server/services/ears/fake/index.ts';
@@ -263,17 +263,20 @@ const SEEDS: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 };
 
 export const serverOn = (computer: string, knobs: Tools = tools()) =>
-  ServerPlugin.test(LibraryPlugin, server, {
-    computer,
-    layer: Layer.merge(
-      fakeTools(knobs),
-      Layer.effectDiscard(
-        Effect.forEach(SEEDS[computer] ?? [], (seed) =>
-          Effect.orDie(libraryTable.entities.items.insert(seed)),
+  ServerPlugin.test(
+    LibraryPlugin,
+    libraryServer({
+      tools: Layer.merge(
+        fakeTools(knobs),
+        Layer.effectDiscard(
+          Effect.forEach(SEEDS[computer] ?? [], (seed) =>
+            Effect.orDie(libraryTable.entities.items.insert(seed)),
+          ),
         ),
       ),
-    ),
-  }).pipe(Effect.orDie);
+    }),
+    { computer },
+  ).pipe(Effect.orDie);
 
 const told = <F extends Schema.Struct.Fields>(fields: F, description: string) =>
   Schema.Struct(fields).annotate({ description });

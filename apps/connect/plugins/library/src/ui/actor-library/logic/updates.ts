@@ -304,6 +304,7 @@ const removing = (data: Data, where: Where) =>
         model: {
           removing: { computer: where.computer, id: where.id },
           filing: null,
+          notice: null,
         },
       };
 

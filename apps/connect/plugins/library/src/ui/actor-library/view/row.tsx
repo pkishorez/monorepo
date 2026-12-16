@@ -1,5 +1,5 @@
 import { CheckIcon, ListPlusIcon } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { SwipeRow } from '@kestack/web-platform/ui/blocks/swipe-row';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
@@ -145,16 +145,18 @@ export function Rows({
 }) {
   return (
     <ul aria-label={label}>
-      <AnimatePresence initial={false} mode="popLayout">
-        {items.map((item) => (
-          <Row
-            key={keyOf(item)}
-            self={self}
-            item={item}
-            showPlace={showPlace}
-          />
-        ))}
-      </AnimatePresence>
+      <MotionConfig reducedMotion="user">
+        <AnimatePresence initial={false} mode="popLayout">
+          {items.map((item) => (
+            <Row
+              key={keyOf(item)}
+              self={self}
+              item={item}
+              showPlace={showPlace}
+            />
+          ))}
+        </AnimatePresence>
+      </MotionConfig>
     </ul>
   );
 }

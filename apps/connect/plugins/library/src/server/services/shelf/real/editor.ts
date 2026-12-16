@@ -207,8 +207,8 @@ const notEnglish = (language: string | null) => {
 
 const missingClaude = (away: JudgeAway, choice: Choice) =>
   choice === 'fillers'
-    ? `Claude couldn’t help (${away.why}), so there is no summary. Fillers were still trimmed.`
-    : `Claude couldn’t help (${away.why}), so ads and filler talk stayed in and there is no summary. Pauses and fillers were still trimmed.`;
+    ? `Claude couldn’t help, so there is no summary. ${away.why}`
+    : `Claude couldn’t help, so ads and filler talk stayed in and there is no summary. ${away.why}`;
 
 const heard = (video: Item, pcm: Int16Array, audioStart: number, step: Step) =>
   Effect.gen(function* () {
