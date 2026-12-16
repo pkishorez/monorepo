@@ -49,15 +49,22 @@ const isPluginBehind = (computer: Standing, plugin: string, newest: Newest) => {
   );
 };
 
+type Running = Standing & { readonly version: string };
+
+const newerCliOf = (computer: Running, newest: Newest) =>
+  newest.cli !== null && belowMinimum(computer.version, newest.cli)
+    ? newest.cli
+    : null;
+
+export const needsNewRuntime = (computer: Running, newest: Newest) =>
+  newerCliOf(computer, newest) !== null || isRequired(computer, newest);
+
 export const behindOf = (
-  computer: Standing & { readonly version: string },
+  computer: Running,
   plugins: ReadonlyArray<string>,
   newest: Newest,
 ): Behind | undefined => {
-  const cli =
-    newest.cli !== null && belowMinimum(computer.version, newest.cli)
-      ? newest.cli
-      : null;
+  const cli = newerCliOf(computer, newest);
   const behind = plugins.filter((plugin) =>
     isPluginBehind(computer, plugin, newest),
   );

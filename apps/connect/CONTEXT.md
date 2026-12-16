@@ -71,12 +71,14 @@ One build of the CLI's code, with this repository's packages in it, archived
 and named by the sha256 of its archive; its Version is the first 12
 characters. A deploy builds it with `ke-connect releases --cli` and ships it
 beside the Official Plugins' archives. The Launcher keeps each under the
-CLI's cache, in `runtimes/<version>/`, with what npm installs beside it, and
+CLI's cache, in `runtimes/<version>/`, with what `npm ci` installs beside it
+from the lockfile in its archive, so its sha256 pins every dependency, and
 which one each Computer runs in `current/<name>.json`: `{ runtime, previous }`.
-A Runtime is **ready** once its code has loaded and it tells its Launcher so.
-When it exits with 75 the Launcher starts the newest; when a new one stops
+A Runtime is **ready**, and tells its Launcher so, once Cloud has answered its
+first Heartbeat, or, for any other command, once its code has loaded.
+When it exits with 75 the Launcher starts the newest; when a new one crashes
 before it is ready, the Launcher goes back to `previous`, unless Cloud's
-Generations no longer match that one's.
+Generations no longer match that one's. One stopped by a signal is kept.
 _Avoid_: daemon, binary, the CLI (for one build of it)
 
 **Hub**:

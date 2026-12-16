@@ -8,8 +8,9 @@ name: 🚀 deploy:connect
 # A pull request gets its own, at pr<N>-connect.kestack.dev, and main's is at
 # connect.kestack.dev, both signed in through the staging Auth Worker;
 # each shows the command that runs the ke-connect built with it. Production,
-# at connect.kishore.app, ships with a release, and only once the ke-connect it
-# expects is on npm as latest and installs.
+# at connect.kishore.app, ships with a release, before the packages reach npm:
+# it serves the ke-connect Runtime, so the launcher npm installs is published
+# only after it.
 
 on:
   workflow_call:
@@ -62,10 +63,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter @kestack/connect-deploy... --filter '{./apps/connect/plugins/*}...' --filter public-monorepo
-
-      - name: ke-connect is released
-        if: env.STAGE == 'prod'
-        run: .github/scripts/connect-release-ready.sh
 
       # Alchemy bundles the Worker itself. Builds, in dependency order, what
       # the Worker imports (contracts, Cloud, the Hub) and what the Plugins

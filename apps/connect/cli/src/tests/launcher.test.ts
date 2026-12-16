@@ -4,7 +4,8 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { launch } from '../launcher/index.mjs';
+import { brokenContracts as fromContract } from '@kestack/connect-cloud-contract/update';
+import { brokenContracts, launch } from '../launcher/index.mjs';
 import { pack } from '../services/releases/real/tar.js';
 import { cleanUp, folder } from './fixtures/folders.js';
 
@@ -15,9 +16,41 @@ interface Fake {
   readonly code: number;
   readonly ready: boolean;
   readonly contracts?: Readonly<Record<string, number>>;
+  readonly files?: Readonly<Record<string, unknown>>;
+  readonly dependencies?: Readonly<Record<string, string>>;
 }
 
-const runtimeOf = ({ name, code, ready, contracts = GENERATIONS }: Fake) => {
+const DEPENDENCY = {
+  dependencies: { dep: 'file:dep' },
+  files: {
+    'dep/package.json': { name: 'dep', version: '1.0.0', main: 'index.js' },
+    'dep/index.js': 'module.exports = "dep";\n',
+    'package-lock.json': {
+      name: 'runtime',
+      lockfileVersion: 3,
+      requires: true,
+      packages: {
+        '': { name: 'runtime', dependencies: { dep: 'file:dep' } },
+        dep: { version: '1.0.0' },
+        'node_modules/dep': { resolved: 'dep', link: true },
+      },
+    },
+  },
+};
+
+const encoded = (content: unknown) =>
+  new TextEncoder().encode(
+    typeof content === 'string' ? content : JSON.stringify(content),
+  );
+
+const runtimeOf = ({
+  name,
+  code,
+  ready,
+  contracts = GENERATIONS,
+  files = {},
+  dependencies,
+}: Fake) => {
   const script = [
     "import { appendFileSync } from 'node:fs';",
     `appendFileSync(process.env.LOG, ${JSON.stringify(name)} + ' ' + process.argv.slice(2).join(' ') + ' ' + process.env.KE_CONNECT_NAME + '\\n');`,
@@ -30,11 +63,17 @@ const runtimeOf = ({ name, code, ready, contracts = GENERATIONS }: Fake) => {
     new Map([
       [
         'package.json',
-        new TextEncoder().encode(
-          JSON.stringify({ bin: { 'ke-connect': 'run.mjs' }, contracts }),
-        ),
+        encoded({
+          name: 'runtime',
+          bin: { 'ke-connect': 'run.mjs' },
+          contracts,
+          ...(dependencies === undefined ? {} : { dependencies }),
+        }),
       ],
-      ['run.mjs', new TextEncoder().encode(script)],
+      ['run.mjs', encoded(script)],
+      ...Object.entries(files).map(
+        ([path, content]) => [path, encoded(content)] as const,
+      ),
     ]),
   );
   const sha256 = createHash('sha256').update(bytes).digest('hex');
@@ -106,6 +145,7 @@ const machine = () => {
       launch({ argv, env, defaults: { name: 'pc', cloud } }),
     ran: () =>
       existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [],
+    folderOf: (runtime: string) => join(cache, 'runtimes', runtime),
     current: () =>
       JSON.parse(readFileSync(join(cache, 'current', 'pc.json'), 'utf8')),
     kept: () =>
@@ -202,4 +242,53 @@ it('stops with why when Cloud no longer speaks with the Runtime before', async (
   expect(pc.ran()).toEqual(['A list pc', 'C list pc']);
   expect(lines.join('')).toContain('no longer works');
   expect(lines.join('')).toContain('heartbeat');
+});
+
+it('keeps a new Runtime that was stopped before it was ready', async () => {
+  const pc = machine();
+  await pc.run(await cloudOf([A]));
+  const interrupted = runtimeOf({ name: 'I', code: 130, ready: false });
+  expect(await pc.run(await cloudOf([interrupted]))).toBe(130);
+  expect(pc.ran()).toEqual(['A list pc', 'I list pc']);
+  expect(pc.current()).toEqual({
+    runtime: interrupted.version,
+    previous: A.version,
+  });
+});
+
+it('installs what a Runtime needs exactly as its lockfile pins it', async () => {
+  const pc = machine();
+  const needing = runtimeOf({ name: 'D', code: 0, ready: true, ...DEPENDENCY });
+  expect(await pc.run(await cloudOf([needing]))).toBe(0);
+  expect(pc.kept()).toEqual([needing.version]);
+  expect(
+    existsSync(join(pc.folderOf(needing.version), 'node_modules', 'dep')),
+  ).toBe(true);
+});
+
+it('refuses a Runtime whose dependencies no lockfile pins', async () => {
+  const pc = machine();
+  const lines = said();
+  const unpinned = runtimeOf({
+    name: 'U',
+    code: 0,
+    ready: true,
+    dependencies: DEPENDENCY.dependencies,
+    files: { 'dep/package.json': DEPENDENCY.files['dep/package.json'] },
+  });
+  expect(await pc.run(await cloudOf([unpinned]))).toBe(1);
+  expect(lines.join('')).toContain('npm could not install');
+  expect(pc.kept()).toEqual([]);
+});
+
+it('finds the contracts Cloud broke as the Cloud contract does', () => {
+  const own = { heartbeat: 1, agents: 1, chats: 2 };
+  for (const reported of [
+    null,
+    own,
+    { heartbeat: 1 },
+    { heartbeat: 2, agents: 1, chats: 3 },
+    { other: 5, chats: 1 },
+  ])
+    expect(brokenContracts(reported, own)).toEqual(fromContract(reported, own));
 });

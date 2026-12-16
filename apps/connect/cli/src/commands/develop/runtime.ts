@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { builtinModules, findPackageJSON } from 'node:module';
@@ -105,6 +106,25 @@ const bundle = async (root: string, out: string) => {
   );
 };
 
+const lock = (out: string) =>
+  Effect.try({
+    try: () =>
+      execFileSync(
+        process.platform === 'win32' ? 'npm.cmd' : 'npm',
+        [
+          'install',
+          '--package-lock-only',
+          '--omit=dev',
+          '--ignore-scripts',
+          '--no-audit',
+          '--no-fund',
+        ],
+        { cwd: out, stdio: 'pipe', shell: process.platform === 'win32' },
+      ),
+    catch: (cause) =>
+      new Error("Could not pin the Runtime's dependencies", { cause }),
+  });
+
 export const buildRuntime = (root: string) =>
   Effect.acquireUseRelease(
     Effect.sync(() => mkdtempSync(join(tmpdir(), 'ke-connect-runtime-'))),
@@ -136,6 +156,7 @@ export const buildRuntime = (root: string) =>
             2,
           )}\n`,
         );
+        yield* lock(out);
         const bytes = yield* packFolder(out).pipe(
           Effect.mapError(
             (error) =>

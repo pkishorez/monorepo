@@ -2,6 +2,11 @@ export declare const READY: string;
 
 export declare const RESTART_EXIT: number;
 
+export declare const brokenContracts: (
+  reported: Readonly<Record<string, number>> | null,
+  own: Readonly<Record<string, number>>,
+) => ReadonlyArray<string>;
+
 export interface Where {
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly platform?: NodeJS.Platform;

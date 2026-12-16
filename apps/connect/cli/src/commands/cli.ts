@@ -166,6 +166,11 @@ const exitWith = (error: unknown) =>
     process.exitCode = exitCodeOf(error);
   });
 
+const oneShot =
+  (wiring: Wiring) =>
+  <A, E, R>(command: Effect.Effect<A, E, R>) =>
+    Effect.andThen(wiring.ready, command).pipe(Effect.catch(exitWith));
+
 const placeOf = ({ name, cloud }: Defaults) => ({
   name: nameOr(name),
   cloud: cloudOr(cloud),
@@ -175,15 +180,15 @@ type Place = ReturnType<typeof placeOf>;
 
 const runCommands = (wiring: Wiring, { name }: Place) => [
   Command.make('stop', { name }, (flags) =>
-    stop(flags.name).pipe(Effect.catch(exitWith)),
+    stop(flags.name).pipe(oneShot(wiring)),
   ).pipe(Command.withDescription('Stop a running Computer')),
-  Command.make('list', {}, () => list().pipe(Effect.catch(exitWith))).pipe(
+  Command.make('list', {}, () => list().pipe(oneShot(wiring))).pipe(
     Command.withDescription(
       'Every Computer on this machine: whether it runs, its address and its last start',
     ),
   ),
   Command.make('forget', { name }, (flags) =>
-    forget(wiring)(flags.name).pipe(Effect.catch(exitWith)),
+    forget(wiring)(flags.name).pipe(oneShot(wiring)),
   ).pipe(
     Command.withDescription(
       "Stop a Computer, remove it from Cloud, sign it out and delete its files; its Plugins' data is kept",
@@ -203,8 +208,7 @@ const pluginCommands = (wiring: Wiring, { name, cloud }: Place) => [
       name,
       cloud,
     },
-    ({ source, ...flags }) =>
-      add(wiring)(source, flags).pipe(Effect.catch(exitWith)),
+    ({ source, ...flags }) => add(wiring)(source, flags).pipe(oneShot(wiring)),
   ).pipe(
     Command.withDescription(
       'Add a Plugin to your list: from GitHub, every Computer of yours runs it; from a folder named local-<name>, only this one',
@@ -214,14 +218,14 @@ const pluginCommands = (wiring: Wiring, { name, cloud }: Place) => [
     'remove',
     { plugin, deleteData, yes, name, cloud },
     ({ plugin: removed, ...flags }) =>
-      remove(wiring)(removed, flags).pipe(Effect.catch(exitWith)),
+      remove(wiring)(removed, flags).pipe(oneShot(wiring)),
   ).pipe(
     Command.withDescription(
       'Remove a Plugin from your list: every Computer stops it and keeps its data, unless --delete-data',
     ),
   ),
   Command.make('plugins', { name, cloud }, (flags) =>
-    plugins(wiring)(flags).pipe(Effect.catch(exitWith)),
+    plugins(wiring)(flags).pipe(oneShot(wiring)),
   ).pipe(
     Command.withDescription(
       'Your Plugin list, and how each one runs on this Computer',
@@ -231,7 +235,7 @@ const pluginCommands = (wiring: Wiring, { name, cloud }: Place) => [
     'update',
     { plugin, force, yes, name },
     ({ plugin: updated, ...flags }) =>
-      update(wiring)(updated, flags).pipe(Effect.catch(exitWith)),
+      update(wiring)(updated, flags).pipe(oneShot(wiring)),
   ).pipe(
     Command.withDescription(
       "With --force, take a Plugin's newest Release even though it cannot read the data kept here, setting that data aside",
@@ -241,7 +245,7 @@ const pluginCommands = (wiring: Wiring, { name, cloud }: Place) => [
 
 const developCommands = (wiring: Wiring) => [
   Command.make('build', { folder, tgz }, ({ folder: built, ...flags }) =>
-    build(wiring)(built, flags).pipe(Effect.catch(exitWith)),
+    build(wiring)(built, flags).pipe(oneShot(wiring)),
   ).pipe(
     Command.withDescription(
       "Build a Plugin's folder into its Package, in dist/package/",
@@ -251,7 +255,7 @@ const developCommands = (wiring: Wiring) => [
     'release',
     { folder, message, check: checkOnly },
     ({ folder: released, ...flags }) =>
-      release(wiring)(released, flags).pipe(Effect.catch(exitWith)),
+      release(wiring)(released, flags).pipe(oneShot(wiring)),
   ).pipe(
     Command.withDescription(
       "Log a Plugin as it builds now as its newest release, in its folder's releases.json, with a note of what changed",
@@ -268,14 +272,14 @@ const developCommands = (wiring: Wiring) => [
       cli: cliFolder,
     },
     ({ folder: built, ...flags }) =>
-      releases(wiring)(built, flags).pipe(Effect.catch(exitWith)),
+      releases(wiring)(built, flags).pipe(oneShot(wiring)),
   ).pipe(
     Command.withDescription(
       'Build every Plugin in a folder and write the asset of each, and the list of them, for a Cloud to serve',
     ),
   ),
   Command.make('check', { folder }, (given) =>
-    check(wiring)(given.folder).pipe(Effect.catch(exitWith)),
+    check(wiring)(given.folder).pipe(oneShot(wiring)),
   ).pipe(
     Command.withDescription(
       'Check a Plugin before a Release: its types, its tests, a build, and its tables against the version before',

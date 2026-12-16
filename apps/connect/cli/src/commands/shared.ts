@@ -32,6 +32,7 @@ export interface Defaults {
 
 export interface Wiring {
   readonly version: string;
+  readonly ready: Effect.Effect<void>;
   readonly defaults: Defaults;
   readonly store: (own: ComputerFolders) => Layer.Layer<Store, unknown>;
   readonly account: (

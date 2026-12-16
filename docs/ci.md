@@ -7,8 +7,8 @@ this file so the publishing workflow keeps its identity.
 ```text
 Plan ─┬─ Previews on a PR, staging and package test builds on main
       ├─ Lint ─────┐
-      └─ Test ─────┴─ Checks ─── Packages to npm, or the release PR ─── Production apps
-                                 (on main)                              (on a release)
+      └─ Test ─────┴─ Checks ─── Production Connect ─── Packages to npm, or the release PR ─── Other production apps
+                                 (on a release)         (on main)                              (on a release)
 ```
 
 Each selected preview can start as soon as planning finishes. Lint and
@@ -18,10 +18,10 @@ staging deploy fails `Checks` too. Package releases require passing checks.
 
 ## Staging and production
 
-| You merge                             | What gets it                                       |
-| ------------------------------------- | -------------------------------------------------- |
-| Your pull request                     | Staging: the changed apps, and package test builds |
-| The PR named **Deploy to production** | Production: packages to npm, then every app        |
+| You merge                             | What gets it                                                    |
+| ------------------------------------- | --------------------------------------------------------------- |
+| Your pull request                     | Staging: the changed apps, and package test builds              |
+| The PR named **Deploy to production** | Production: Connect, then packages to npm, then every other app |
 
 **Staging** is at `<app>.kestack.dev`, the domain previews are on as
 `pr<N>-<app>.kestack.dev`. Both sign in through `auth.kestack.dev`, whose
@@ -54,8 +54,10 @@ and cleanup share a lock per app and stage. A newer PR update replaces
 the older run. Main keeps the running push and the newest pending push.
 The plan compares against the last successful run on main to include
 missed changes. The first unified push deploys every app to staging.
-Shipping Connect checks that the expected CLI is npm's latest version, installs
-and runs. A pending CLI changeset blocks deployment. Each bundled plug-in's
+Production Connect deploys before the packages reach npm, because its Cloud
+serves the ke-connect Runtime the launcher on npm fetches. After publishing,
+the release checks that the launcher is npm's latest version and installs. A
+failed Connect deploy publishes no package. Each bundled plug-in's
 build hash must match the newest entry in its own `releases.json`. Previews
 and staging serve the current builds directly without requiring release entries.
 

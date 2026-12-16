@@ -86,6 +86,7 @@ export const CliShape = Actor.define('Cli', {
     reportsAsked: Schema.Finite,
     restartsAsked: Schema.Record(Schema.String, Schema.Finite),
     updateAskedAt: Schema.NullOr(Schema.Finite),
+    answeredAt: Schema.NullOr(Schema.Finite),
     off: Schema.Array(Provider),
     signIn: Schema.Struct({
       at: Schema.NullOr(Schema.Finite),

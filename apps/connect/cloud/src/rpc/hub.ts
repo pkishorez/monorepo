@@ -23,6 +23,7 @@ import {
   behindOf,
   type Computer,
   type Forwarder,
+  needsNewRuntime,
   type Newest,
   type Store,
 } from '../services/index.js';
@@ -215,10 +216,8 @@ export const hubHandlers = (
     Update: ({ id }) =>
       Effect.gen(function* () {
         const computer = yield* found(yield* userId, id);
-        const restart =
-          newest.cli !== null && belowMinimum(computer.version, newest.cli);
         return yield* Effect.mapError(
-          update(computer, restart),
+          update(computer, needsNewRuntime(computer, newest)),
           (why) => new UpdateFailed({ why }),
         );
       }),

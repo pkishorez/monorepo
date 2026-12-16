@@ -349,12 +349,20 @@ describe('ke-connect releases', () => {
       contracts: CLI_CONTRACTS,
     });
     expect(Object.keys(runtime.dependencies)).toContain('effect');
+    const locked = JSON.parse(
+      new TextDecoder().decode(unpack(archive).get('package-lock.json')),
+    );
+    expect(locked.packages[''].dependencies).toEqual(runtime.dependencies);
+    expect(locked.packages['node_modules/effect']).toMatchObject({
+      version: runtime.dependencies.effect,
+      integrity: expect.stringMatching(/^sha512-/),
+    });
     expect(
       Object.keys(runtime.dependencies).some((name: string) =>
         name.startsWith('@kestack/'),
       ),
     ).toBe(false);
-  }, 60_000);
+  }, 180_000);
 
   it('with --require-logged names every Plugin that is not its newest release, and writes nothing', async () => {
     const { wiring } = building();

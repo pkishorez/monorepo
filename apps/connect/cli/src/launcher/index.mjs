@@ -16,6 +16,8 @@ export const READY = 'ke-connect:ready';
 
 export const RESTART_EXIT = 75;
 
+const SIGNALLED = 128;
+
 const APP = 'connect';
 const LATEST_PATH = '/rpc/cli/latest';
 const ASK_FOR = 3000;
@@ -79,6 +81,13 @@ const isLatest = (answer) =>
   typeof answer.generations === 'object' &&
   answer.generations !== null;
 
+export const brokenContracts = (reported, own) =>
+  reported === null
+    ? []
+    : Object.keys(own).filter(
+        (name) => Object.hasOwn(reported, name) && reported[name] !== own[name],
+      );
+
 const say = (line) => process.stderr.write(`ke-connect: ${line}\n`);
 
 export const launch = async ({ argv, env = process.env, defaults }) => {
@@ -91,7 +100,7 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
   const currentFile = join(cache, 'current', `${name}.json`);
   const folderOf = (runtime) => join(runtimes, runtime);
   const contractsOf = (runtime) =>
-    readJson(join(folderOf(runtime), 'package.json'))?.contracts ?? {};
+    readJson(join(folderOf(runtime), 'package.json'))?.contracts ?? null;
 
   const ask = async () => {
     try {
@@ -136,14 +145,7 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
         say(`installing what Connect ${latest.version} needs`);
         const npm = spawnSync(
           process.platform === 'win32' ? 'npm.cmd' : 'npm',
-          [
-            'install',
-            '--omit=dev',
-            '--ignore-scripts',
-            '--no-audit',
-            '--no-fund',
-            '--no-package-lock',
-          ],
+          ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'],
           {
             cwd: unpacking,
             stdio: 'inherit',
@@ -232,15 +234,14 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
       }
       continue;
     }
-    if (ready || !switched || code === 0 || current.previous === null) {
+    const stopped = code === 0 || code >= SIGNALLED;
+    if (ready || !switched || stopped || current.previous === null) {
       if (ready && switched) prune();
       return code;
     }
-    const broken = Object.keys(latest?.generations ?? {}).filter(
-      (contract) =>
-        Object.hasOwn(contractsOf(current.previous), contract) &&
-        contractsOf(current.previous)[contract] !==
-          latest.generations[contract],
+    const broken = brokenContracts(
+      contractsOf(current.previous),
+      latest?.generations ?? {},
     );
     if (broken.length > 0) {
       say(

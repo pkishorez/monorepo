@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
-import { Layer } from 'effect';
+import { Effect, Layer } from 'effect';
 import { CLI_CONTRACTS } from '@kestack/connect-cloud-contract/update';
 import { READY } from './launcher/index.mjs';
 import { run, type Wiring } from './commands/index.js';
@@ -77,6 +77,7 @@ const runningLayer = (own: ComputerFolders, cloud: string) => {
 
 const wiring: Wiring = {
   version,
+  ready: Effect.sync(() => process.send?.(READY, () => process.disconnect?.())),
   defaults,
   store: ownStore,
   account: accountLayer,
@@ -85,7 +86,4 @@ const wiring: Wiring = {
   releases: (packages) => releasesLayer({ packages }),
 };
 
-export const main = () => {
-  process.send?.(READY, () => process.disconnect?.());
-  run(wiring);
-};
+export const main = () => run(wiring);
