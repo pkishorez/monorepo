@@ -12,7 +12,7 @@ const partsOf = (version: string) => {
   };
 };
 
-const olderThan = (version: string, than: string) => {
+export const olderThan = (version: string, than: string) => {
   const a = partsOf(version);
   const b = partsOf(than);
   for (let at = 0; at < Math.max(a.numbers.length, b.numbers.length); at++) {
@@ -22,6 +22,3 @@ const olderThan = (version: string, than: string) => {
   }
   return a.pre && !b.pre;
 };
-
-export const belowMinimum = (version: string, minimum: string | null) =>
-  minimum !== null && olderThan(version, minimum);

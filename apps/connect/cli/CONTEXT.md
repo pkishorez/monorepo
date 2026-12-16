@@ -156,10 +156,10 @@ Tunnel
 
 Plugin
 ├── plugin, version, folder    the Release it runs and where it is kept
-├── minCli, tables, fresh      the CLI the Release needs, its tables.json, and whether to set the data aside first
+├── hostApi, tables, fresh     the Host API Generation the Release was built against, its tables.json, and whether to set the data aside first
 ├── checks                     whether the Release has Setup checks
 ├── runner                     how it runs; null where its Release cannot run as the User picked
-├── computer, computerId, cli
+├── computer, computerId
 ├── crashes                    how many times in a row it exited
 ├── home                       its folder, data folder and log file
 ├── props                      hostPort, for CONNECT_URL; said, what its Plugin Server last set; credential, its Credential at start

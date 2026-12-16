@@ -1,9 +1,7 @@
 import { Effect } from 'effect';
 import { Authz } from '@kestack/auth-toolkit';
-import {
-  belowMinimum,
-  statusOf,
-} from '@kestack/connect-plugin-contract/shared';
+import { statusOf } from '@kestack/connect-plugin-contract/shared';
+import { outdatedLine } from '@kestack/connect-cloud-contract/heartbeat';
 import { UpdateFailed } from '@kestack/connect-cloud-contract/update';
 import {
   type Connection,
@@ -34,14 +32,14 @@ const titleOf = (plugin: string, { title }: { readonly title: string }) =>
 const userId = Effect.map(Authz.User, (principal) => principal.user.id);
 
 const connectionOf =
-  (list: ReadonlyArray<PluginEntry>, minCli: string | null) =>
+  (list: ReadonlyArray<PluginEntry>, newest: Newest) =>
   (computer: Computer): Connection => ({
     id: computer.id,
     name: computer.name,
     displayName: computer.displayName,
     version: computer.version,
     lastSeen: computer.lastSeen,
-    outdated: belowMinimum(computer.version, minCli),
+    outdated: outdatedLine(computer.contracts, newest.contracts) !== null,
     kind: computer.kind,
     plugins: list.map((entry) => {
       const { runner, running } = runOf(computer, entry.name);
@@ -82,7 +80,6 @@ const behindOn = (
 
 export const hubHandlers = (
   store: Store,
-  minCli: string | null,
   newest: Newest,
   forwarder: Pick<Forwarder, 'restart' | 'update' | 'nudge'>,
 ) => {
@@ -124,7 +121,7 @@ export const hubHandlers = (
     const computers = yield* store.computers.list(user);
     return {
       plugins,
-      computers: computers.map(connectionOf(plugins, minCli)),
+      computers: computers.map(connectionOf(plugins, newest)),
       behind: behindOn(plugins, computers, newest),
     };
   });

@@ -15,6 +15,7 @@ import type {
   Report,
 } from '@kestack/connect-cloud-contract/heartbeat';
 import type { Runner as Kind } from '@kestack/connect-plugin-contract/shared';
+import { HOST_API_GENERATION } from '@kestack/connect-plugin-contract/server';
 import {
   Cloudflared,
   TunnelFailed,
@@ -84,7 +85,7 @@ export const answering =
   (): ReportAnswer => ({ _tag: 'Answered', plugins });
 
 export interface Published {
-  readonly minCli?: string;
+  readonly hostApi?: number | null;
   readonly tables?: string | null;
   readonly title?: string;
   readonly checks?: boolean;
@@ -391,7 +392,8 @@ export const world = (options: WorldOptions = {}) => {
       reach: null,
       ...(given.checks === true ? { checks: true } : {}),
       ...(given.runs === undefined ? {} : { runs: given.runs }),
-      minCli: given.minCli ?? '0.0.0',
+      hostApi:
+        given.hostApi === undefined ? HOST_API_GENERATION : given.hostApi,
       tables: given.tables ?? null,
     };
   };

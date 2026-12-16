@@ -60,7 +60,6 @@ export const serveOver = (options: ServeOptions) => {
     store,
     guard: options.guard,
     authInfo: options.authInfo,
-    minCli: options.minCli ?? null,
     newest,
     cliRelease: options.cliRelease ?? null,
     forwarder,
@@ -104,7 +103,6 @@ export const serveOver = (options: ServeOptions) => {
 export const serve = <Statement extends D1Statement<Statement>>(options: {
   readonly auth: AuthOptions;
   readonly database: D1SQLiteConfig<Statement>['database'];
-  readonly minCli?: string;
   readonly newestCli?: string;
   readonly cliRelease?: CliRelease;
   readonly linkKey: string;
@@ -126,7 +124,6 @@ export interface ServeOptions {
   readonly whoIs: WhoIs;
   readonly authInfo: AuthInfo;
   readonly driver: SQLiteDriver;
-  readonly minCli?: string;
   readonly newestCli?: string;
   readonly cliRelease?: CliRelease;
   readonly contracts?: Generations;

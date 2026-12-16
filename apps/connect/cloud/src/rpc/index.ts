@@ -10,7 +10,6 @@ import {
   outdatedLine,
   readContracts,
   UPGRADE_REQUIRED,
-  VERSION_HEADER,
 } from '@kestack/connect-cloud-contract/heartbeat';
 import { HUB_PATH, HubApi } from '@kestack/connect-cloud-contract/hub';
 import type { CliRelease } from '@kestack/connect-cloud-contract/releases';
@@ -36,7 +35,7 @@ const fromHub = (request: Request) => {
 };
 
 export const rpcOver = (options: RpcOptions) => {
-  const { store, guard, minCli, newest } = options;
+  const { store, guard, newest } = options;
   const heartbeat = server(
     HeartbeatApi,
     Layer.mergeAll(
@@ -53,10 +52,7 @@ export const rpcOver = (options: RpcOptions) => {
   );
   const hub = server(
     HubApi,
-    Layer.mergeAll(
-      hubHandlers(store, minCli, newest, options.forwarder),
-      guard,
-    ),
+    Layer.mergeAll(hubHandlers(store, newest, options.forwarder), guard),
   );
   const authBody = JSON.stringify(
     Schema.encodeSync(AuthInfo.schema)(options.authInfo),
@@ -64,7 +60,10 @@ export const rpcOver = (options: RpcOptions) => {
 
   const heartbeatCall = (request: Request) => {
     if (request.headers.get('origin') !== null) return forbidden();
-    const outdated = outdatedLine(request.headers.get(VERSION_HEADER), minCli);
+    const outdated = outdatedLine(
+      readContracts(request.headers.get(CONTRACTS_HEADER)),
+      newest.contracts,
+    );
     return outdated === null
       ? heartbeat(request)
       : new Response(outdated, {
@@ -112,7 +111,6 @@ export interface RpcOptions {
   readonly store: Store;
   readonly guard: ReturnType<typeof auth.rpc>;
   readonly authInfo: AuthInfo;
-  readonly minCli: string | null;
   readonly newest: Newest;
   readonly cliRelease: CliRelease | null;
   readonly forwarder: Pick<Forwarder, 'restart' | 'update' | 'nudge'>;

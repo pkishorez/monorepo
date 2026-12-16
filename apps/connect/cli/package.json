@@ -1,7 +1,6 @@
 {
   "name": "@kestack/connect",
   "version": "0.0.6",
-  "minCli": "0.0.7",
   "defaults": {
     "name": "main",
     "cloud": "https://connect.kishore.app"

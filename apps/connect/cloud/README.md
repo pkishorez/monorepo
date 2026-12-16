@@ -23,7 +23,7 @@ So every route of a Plugin lives under `/p/<plugin>/` on that one origin:
 | Method        | Path                                     | Who may call                  | What it does                                                                                           |
 | ------------- | ---------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `GET`         | `/auth`                                  | anyone                        | Where to sign in.                                                                                      |
-| `POST`        | `/rpc/heartbeat`                         | the CLI, signed in, no Origin | `HeartbeatApi`; 426 below the Minimum CLI.                                                             |
+| `POST`        | `/rpc/heartbeat`                         | the CLI, signed in, no Origin | `HeartbeatApi`; 426 when it sends no contract Generations, or another Heartbeat Generation.            |
 | `POST`        | `/rpc/app`                               | the Hub, signed in            | `HubApi`.                                                                                              |
 | `POST`        | `/rpc/live/<computer>`                   | the Hub, signed in            | Follows every Plugin on one Computer (the Live line).                                                  |
 | `POST`        | `/rpc/agents/<c>`, `/rpc/chats/<c>`      | the Hub, signed in            | A Computer's agents and Chats; mints each Chat credential.                                             |

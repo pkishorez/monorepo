@@ -14,7 +14,7 @@ const json = {
   name: 'todos',
   about: 'A short list of to-dos.',
   mcp: true,
-  minCli: '0.0.6',
+  contracts: { hostApi: 1, actions: 2 },
   files: { 'server.mjs': HASH, 'ui.mjs': HASH },
 };
 
@@ -33,11 +33,11 @@ describe('a Plugin Package', () => {
     expect(() => decode({ ...json, reach: 'todos' })).toThrow();
   });
 
-  it('refuses a name, version or file hash it cannot trust', () => {
+  it('refuses a name, generation or file hash it cannot trust', () => {
     const decode = Schema.decodeUnknownSync(PluginPackage);
     for (const wrong of [
       { ...json, name: 'Todos' },
-      { ...json, minCli: 'latest' },
+      { ...json, contracts: { hostApi: 'one' } },
       { ...json, files: { 'server.mjs': 'nope' } },
     ])
       expect(() => decode(wrong)).toThrow();

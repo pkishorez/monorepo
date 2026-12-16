@@ -17,7 +17,6 @@ const NamedPlugin = Define.define({
   name: 'named',
   title: 'Named',
   about: 'Says whose name it was given.',
-  minCli: '0.0.0',
   actions: [Action.query('name', { for: 'rpc', output: Schema.String })],
 });
 

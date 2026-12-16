@@ -84,6 +84,6 @@ export {
   statusTone,
   Statuses,
 } from './status.js';
-export { belowMinimum, SemVer } from './version.js';
+export { olderThan, SemVer } from './version.js';
 export type { StatusTone } from './status.js';
 export type { ToolHints } from './chat.js';

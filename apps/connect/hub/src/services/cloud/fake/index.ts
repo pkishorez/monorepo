@@ -828,11 +828,11 @@ export const cloud = Fake.make({
       ({ install }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, install })),
     ),
-    RaiseMinimum: Fake.control(
+    RefuseOldCli: Fake.control(
       CloudFakeState,
       Schema.Struct({ email: Schema.String, name: Schema.String }).annotate({
         description:
-          'A deploy of Cloud raises its Minimum CLI above the Connect a Computer of the account at email runs: its Heartbeats are refused and it is listed outdated, until ConnectComputer runs the newest Connect on it.',
+          'Cloud refuses the CLI a Computer of the account at email runs, because it sends no contract generations or speaks another Heartbeat: its Heartbeats are refused and it is listed outdated, until ConnectComputer runs the newest Connect on it.',
       }),
       ({ email, name }, state) =>
         onAccount(state, email, (now, account) =>

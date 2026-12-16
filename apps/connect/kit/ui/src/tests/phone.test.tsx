@@ -13,7 +13,6 @@ const Nothing = Define.define({
   name: 'nothing',
   title: 'Nothing',
   about: 'A Plugin with one action.',
-  minCli: '0.0.0',
   actions: [Action.query('ping', { for: 'rpc', output: Schema.String })],
 });
 

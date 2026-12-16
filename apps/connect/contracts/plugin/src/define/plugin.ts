@@ -57,7 +57,6 @@ export interface Definition<
   readonly name: string;
   readonly title: string;
   readonly about: string;
-  readonly minCli: string;
   readonly reach: 'all' | undefined;
   readonly takesLinks: boolean;
   readonly runs: ReadonlyArray<Runner>;
@@ -141,7 +140,6 @@ const define = <
   readonly name: string;
   readonly title: string;
   readonly about: string;
-  readonly minCli: string;
   readonly tables?: T;
   readonly actions: A;
   readonly reach?: 'all';
@@ -158,7 +156,6 @@ const define = <
     name: definition.name,
     title: definition.title,
     about: definition.about,
-    minCli: definition.minCli,
     reach: definition.reach,
     takesLinks: definition.takesLinks === true,
     runs: definition.runs ?? ANYWHERE,

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { Effect, Redacted, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import { keyEnv } from '@kestack/connect-plugin-contract/shared';
-import { belowMinimum } from '@kestack/connect-plugin-contract/shared';
+import { HOST_API_GENERATION } from '@kestack/connect-plugin-contract/server';
 import { SERVER_FILE } from '@kestack/connect-plugin-contract/package';
 import {
   Runner,
@@ -81,8 +81,10 @@ const prepare = (self: Self) =>
     const { model } = yield* self.get;
     if (model.runner === null) return `${model.plugin} cannot run in Docker`;
     const runner = runners.runner(model.runner);
-    if (belowMinimum(model.cli, model.minCli))
-      return `${model.version} needs CLI ${model.minCli} or newer, and this is ${model.cli}: update the CLI with \`npm i -g @kestack/connect@latest\``;
+    if (model.hostApi !== null && model.hostApi > HOST_API_GENERATION)
+      return `${model.version} was built for a newer CLI: update the CLI with \`npm i -g @kestack/connect@latest\``;
+    if (model.hostApi !== HOST_API_GENERATION)
+      return `${model.version} was built with an older kit: rebuild it with the current kit`;
     const lacks = yield* missing(self);
     if (lacks.length > 0) return { missing: [...lacks] };
     const begun = yield* runners.begin({

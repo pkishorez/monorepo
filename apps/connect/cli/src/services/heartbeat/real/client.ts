@@ -6,7 +6,6 @@ import {
   HEARTBEAT_PATH,
   HeartbeatApi,
   UPGRADE_REQUIRED,
-  VERSION_HEADER,
   writeContracts,
 } from '@kestack/connect-cloud-contract/heartbeat';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
@@ -50,7 +49,6 @@ export class HeartbeatClient extends Context.Service<HeartbeatClient, Calls>()(
 ) {
   static readonly layer = (
     cloud: string,
-    version: string,
     contracts: Readonly<Record<string, number>>,
   ) =>
     Layer.effect(
@@ -63,10 +61,7 @@ export class HeartbeatClient extends Context.Service<HeartbeatClient, Calls>()(
       Layer.provide(
         client(HeartbeatApi, {
           url: at(cloud, HEARTBEAT_PATH),
-          headers: {
-            [VERSION_HEADER]: version,
-            [CONTRACTS_HEADER]: writeContracts(contracts),
-          },
+          headers: { [CONTRACTS_HEADER]: writeContracts(contracts) },
         }),
       ),
     );

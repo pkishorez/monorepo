@@ -27,7 +27,7 @@ const release = (version: string) => ({
   folder: `/cache/packages/todos/${version}`,
   title: 'Todos',
   reach: null,
-  minCli: '0.0.0',
+  hostApi: 1,
   tables: null,
 });
 

@@ -14,7 +14,7 @@ package.json     "build": "ke-connect build", "check": "ke-connect check", "lint
 monoverse.json   preset kabuki; doors src/plugin.ts, src/actions.ts, src/tables.ts, each with its reason
 releases.json    the Release log, written by ke-connect release
 skill.md         what the app is and does, for its Chat's agent
-src/plugin.ts    Plugin.define({ name, title, about, minCli, tables, actions, … })
+src/plugin.ts    Plugin.define({ name, title, about, tables, actions, … })
 src/actions.ts   Action.query / Action.mutation (with its risk) / Action.stream, shared by server and UI
 src/tables.ts    std-toolkit tables, frozen versions; their snapshots in src/tests/
 src/server/      index.ts: Plugin.server(def, { checks, layer, handlers }), thin handlers that ask

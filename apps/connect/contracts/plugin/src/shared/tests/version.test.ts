@@ -1,14 +1,13 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { belowMinimum, SemVer } from '../index.js';
+import { olderThan, SemVer } from '../index.js';
 
 describe('a version', () => {
-  it('is below a minimum that is newer', () => {
-    expect(belowMinimum('0.0.6', '0.0.7')).toBe(true);
-    expect(belowMinimum('0.1.0', '0.0.7')).toBe(false);
-    expect(belowMinimum('0.0.7', '0.0.7')).toBe(false);
-    expect(belowMinimum('0.0.7-next.1', '0.0.7')).toBe(true);
-    expect(belowMinimum('0.0.1', null)).toBe(false);
+  it('is older than a newer one', () => {
+    expect(olderThan('0.0.6', '0.0.7')).toBe(true);
+    expect(olderThan('0.1.0', '0.0.7')).toBe(false);
+    expect(olderThan('0.0.7', '0.0.7')).toBe(false);
+    expect(olderThan('0.0.7-next.1', '0.0.7')).toBe(true);
   });
 
   it('is a SemVer such as 0.12.0', () => {

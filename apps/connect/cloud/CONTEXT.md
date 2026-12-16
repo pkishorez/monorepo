@@ -9,7 +9,7 @@ One running CLI, signed in as one User; two on one machine are two Computers. It
 _Avoid_: Connection, machine, server, host, device, instance
 
 **Heartbeat**:
-The part of Cloud only the CLI calls, at `/rpc/heartbeat`. It carries the Computer's id, name, kind (`mac`, `linux` or `windows`, none from an older CLI), version, Tunnel URL, Key, and for each Plugin its Status, Version, title, `reach` and the newer Version it did not take and why, all kept with the Computer (`connections` v10), or asks to Remove it. A call that names an Origin is refused 403, and one without the CLI's version in `ke-connect-version` is answered 426. Its answer (v6) is the Plugins the Computer runs: each with its Source, whether it is official, on and runs, its Runner, and a Credential.
+The part of Cloud only the CLI calls, at `/rpc/heartbeat`. It carries the Computer's id, name, kind (`mac`, `linux` or `windows`, none from an older CLI), version, Tunnel URL, Key, and for each Plugin its Status, Version, title, `reach` and the newer Version it did not take and why, all kept with the Computer (`connections` v10), or asks to Remove it. A call that names an Origin is refused 403, and one whose `ke-connect-contracts` names no Generations, or another Heartbeat Generation, is answered 426. Its answer (v6) is the Plugins the Computer runs: each with its Source, whether it is official, on and runs, its Runner, and a Credential.
 _Avoid_: Report, poll, ping, health check
 
 **Live line**:
@@ -64,9 +64,9 @@ _Avoid_: Instance, Enabled Plugin, installed, active, wanted
 One build of a Plugin, named by its Release's version, or `local-<hash>` when a Computer built it from a folder. The Computer reports which it runs; a Bundle is the UI of the newest one online.
 _Avoid_: Release, Package, build, deploy
 
-**Minimum CLI**:
-The oldest CLI Cloud answers. A Heartbeat below it, or naming no version, is answered 426 and one line of plain text, before it is read. The Hub sees such a Computer as outdated.
-_Avoid_: Minimum Connect, required version, compatibility range
+**Outdated**:
+A CLI Cloud refuses: its Heartbeat names no contract Generations in `ke-connect-contracts`, or another Heartbeat Generation than Cloud's. It is answered 426 and one line telling the User to run `npm i -g @kestack/connect@latest`, before it is read. The Hub sees such a Computer as outdated.
+_Avoid_: Minimum CLI, required version, compatibility range
 
 **Removed**:
 A Computer its User removed. It stays removed: a Heartbeat of its id, or of any Computer signed in with the same Sign-in, is refused `ConnectionRemoved`. It is never listed.

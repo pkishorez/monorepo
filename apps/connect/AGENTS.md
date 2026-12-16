@@ -102,13 +102,15 @@ forward). Words are in [CONTEXT.md](CONTEXT.md).
   `@kestack/connect-cloud-contract/forward`, with a test for every row. Never check access
   anywhere else, and never grant `reach: 'all'` to any Plugin but the
   official `bot` (ADR 0043).
-- **Old CLIs keep working.** Computers update the CLI when they like. The
-  Heartbeat, the forward, `plugin.json` and a Plugin's MCP tools are
-  additive only: add a field or an action, never remove or rename one,
-  never make an optional field required. A real break raises the Minimum
-  CLI in `cli/package.json` or a Plugin's `minCli`, which locks Computers
-  out until they update, so ask the user first and say so in the
-  changeset.
+- **Old CLIs keep working, within a Generation.** Computers update when
+  their User taps Update. Contract Generations are the only gate between
+  versions: nobody types a minimum. The CLI sends its Generations on every
+  Heartbeat and must; a CLI that sends none, or another Heartbeat
+  Generation, is refused with the line to run
+  `npm i -g @kestack/connect@latest`. Every `plugin.json` names its
+  `contracts`; one that names none is refused with a line to rebuild it. A
+  break raises a Generation (below), which marks every Computer on the old
+  one Update required, so ask the user first and say so in the changeset.
 - **A Plugin's actions are a contract too.** Its UI may call a Computer
   that runs an older Version, so actions are additive only.
 - **Every contract has a snapshot test** (ADR 0069): Cloud's lines, Host

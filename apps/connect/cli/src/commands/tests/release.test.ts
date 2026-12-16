@@ -46,7 +46,7 @@ const packageOf = (
     title: `The ${name}`,
     about: `Keeps ${name}`,
     mcp: false,
-    minCli: '0.0.1',
+    contracts: { hostApi: 1 },
     files: Object.fromEntries(
       Object.entries(files).map(([file, text]) => [file, sha256(text)]),
     ),
@@ -324,7 +324,7 @@ describe('ke-connect releases', () => {
     });
   });
 
-  it('with --cli builds the Runtime too, named by the sha256 of its archive, beside the list', async () => {
+  it('with --cli builds the Runtime too, named by the sha256 of its archive, beside the list, leaving to npm only what cannot be bundled', async () => {
     const { wiring } = building();
     const root = twoPlugins();
     const out = join(folder(), 'out');
@@ -348,20 +348,25 @@ describe('ke-connect releases', () => {
       bin: { 'ke-connect': 'dist/ke-connect.js' },
       contracts: CLI_CONTRACTS,
     });
-    expect(Object.keys(runtime.dependencies)).toContain('effect');
+    expect(Object.keys(runtime.dependencies)).toEqual([
+      '@opencode/sdk',
+      '@tailwindcss/vite',
+      '@vitejs/plugin-react',
+      'cloudflared',
+      'tailwindcss',
+      'vite',
+    ]);
     const locked = JSON.parse(
       new TextDecoder().decode(unpack(archive).get('package-lock.json')),
     );
     expect(locked.packages[''].dependencies).toEqual(runtime.dependencies);
-    expect(locked.packages['node_modules/effect']).toMatchObject({
-      version: runtime.dependencies.effect,
+    expect(locked.packages['node_modules/cloudflared']).toMatchObject({
+      version: runtime.dependencies.cloudflared,
       integrity: expect.stringMatching(/^sha512-/),
     });
     expect(
-      Object.keys(runtime.dependencies).some((name: string) =>
-        name.startsWith('@kestack/'),
-      ),
-    ).toBe(false);
+      locked.packages['node_modules/@anthropic-ai/claude-agent-sdk'],
+    ).toBeUndefined();
   }, 180_000);
 
   it('with --require-logged names every Plugin that is not its newest release, and writes nothing', async () => {

@@ -88,12 +88,12 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit
 
 ### `.`
 
-| Export            | What it does                                                                                                                                                                                                                                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Action.query`    | Declares one action that only reads: its input, output and error, and who calls it (`rpc`, `mcp` or `both`).                                                                                                                                                                                                           |
-| `Action.mutation` | Declares one action that changes something, with its `risk`: `safe` runs at once, `warning` and `danger` wait for the User to approve a Card in the Chat. A `warning` or `danger` one may give an `example` input, which the fake agent proposes.                                                                      |
-| `Action.stream`   | Declares a stream the UI follows.                                                                                                                                                                                                                                                                                      |
-| `Plugin.define`   | Declares a Plugin: its name, title, about, Minimum CLI, tables and actions, with the RpcGroup and Toolkit they make. `takesLinks: true` offers it links shared from other apps on the phone; `runs` says it runs only as a process or only in Docker. `keys`, `agents`, `files` and `network` say what it asks to use. |
+| Export            | What it does                                                                                                                                                                                                                                                                                              |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Action.query`    | Declares one action that only reads: its input, output and error, and who calls it (`rpc`, `mcp` or `both`).                                                                                                                                                                                              |
+| `Action.mutation` | Declares one action that changes something, with its `risk`: `safe` runs at once, `warning` and `danger` wait for the User to approve a Card in the Chat. A `warning` or `danger` one may give an `example` input, which the fake agent proposes.                                                         |
+| `Action.stream`   | Declares a stream the UI follows.                                                                                                                                                                                                                                                                         |
+| `Plugin.define`   | Declares a Plugin: its name, title, about, tables and actions, with the RpcGroup and Toolkit they make. `takesLinks: true` offers it links shared from other apps on the phone; `runs` says it runs only as a process or only in Docker. `keys`, `agents`, `files` and `network` say what it asks to use. |
 
 ### `./server`
 
@@ -180,7 +180,6 @@ export const TodosPlugin = Plugin.define({
   name: 'todos',
   title: 'Todos',
   about: 'A short list of to-dos kept on each Computer.',
-  minCli: '0.0.6',
   tables: [todosTable],
   actions: [listTodos, addTodo, setDone, removeTodo, clearDone, watch],
 });

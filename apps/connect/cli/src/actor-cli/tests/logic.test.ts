@@ -16,7 +16,7 @@ const release = (version: string) => ({
     folder: `/cache/packages/code/${version}`,
     title: 'Code',
     reach: null,
-    minCli: '0.0.0',
+    hostApi: 1,
     tables: null,
   },
   fresh: false,

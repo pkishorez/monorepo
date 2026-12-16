@@ -1,4 +1,4 @@
-import { belowMinimum } from '@kestack/connect-plugin-contract/shared';
+import { olderThan } from '@kestack/connect-plugin-contract/shared';
 import type { Generations } from '@kestack/connect-plugin-contract/package';
 import type { Behind } from '@kestack/connect-cloud-contract/hub';
 import {
@@ -27,6 +27,7 @@ const reportedOf = (computer: Standing, plugin: string) =>
     : undefined;
 
 export const isRequired = (computer: Standing, newest: Newest) =>
+  computer.contracts === null ||
   brokenContracts(computer.contracts, newest.contracts).length > 0;
 
 export const isPluginRequired = (
@@ -52,7 +53,7 @@ const isPluginBehind = (computer: Standing, plugin: string, newest: Newest) => {
 type Running = Standing & { readonly version: string };
 
 const newerCliOf = (computer: Running, newest: Newest) =>
-  newest.cli !== null && belowMinimum(computer.version, newest.cli)
+  newest.cli !== null && olderThan(computer.version, newest.cli)
     ? newest.cli
     : null;
 

@@ -27,7 +27,6 @@ import {
   Reach,
   Risk,
   Runner,
-  SemVer,
   SKILL_FILE,
 } from '@kestack/connect-plugin-contract/shared';
 import { buildServer, SERVER_ENTRIES, serverEntryOf } from './server.js';
@@ -54,7 +53,6 @@ const Described = Schema.fromJsonString(
     name: Schema.String,
     title: Schema.String,
     about: Schema.String,
-    minCli: SemVer,
     contracts: Schema.optionalKey(Generations),
     mcp: Schema.Boolean,
     reach: Schema.optionalKey(Reach),
@@ -140,7 +138,6 @@ export const buildPackage = async (root: string): Promise<Built> => {
     ...(described.takesLinks === true ? { takesLinks: true } : {}),
     ...(described.checks === true ? { checks: true } : {}),
     ...(described.runs === undefined ? {} : { runs: described.runs }),
-    minCli: described.minCli,
     contracts: generations(root, described.contracts),
     files,
     ...(described.tools === undefined || described.tools.length === 0

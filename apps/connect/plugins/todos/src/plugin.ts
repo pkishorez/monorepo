@@ -14,7 +14,6 @@ export const TodosPlugin = Plugin.define({
   title: 'Todos',
   about:
     'A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.',
-  minCli: '0.0.6',
   tables: [todosTable],
   actions: [listTodos, addTodo, setDone, removeTodo, clearDone, watch],
 });

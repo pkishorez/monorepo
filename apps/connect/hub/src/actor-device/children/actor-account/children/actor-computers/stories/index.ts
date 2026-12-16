@@ -455,7 +455,7 @@ const picksOne = story('opens the list of Computers', {
         }),
         story('Cloud stops taking the Connect it runs', {
           steps: [
-            Story.control('cloud', 'RaiseMinimum', {
+            Story.control('cloud', 'RefuseOldCli', {
               email: ADA,
               name: 'Build-box',
             }),
@@ -627,7 +627,7 @@ const theOnlyComputer = story('the only Computer changes', {
       next: [
         story('Cloud stops taking the Connect it runs', {
           steps: [
-            Story.control('cloud', 'RaiseMinimum', {
+            Story.control('cloud', 'RefuseOldCli', {
               email: ADA,
               name: 'Ada-MacBook',
             }),

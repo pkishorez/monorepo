@@ -41,37 +41,37 @@ Private to this monorepo: add `"@kestack/connect-plugin-contract": "workspace:*"
 
 ### `@kestack/connect-plugin-contract/package`
 
-| Export              | What it does                                                                                    |
-| ------------------- | ----------------------------------------------------------------------------------------------- |
-| `PluginPackage`     | The Schema of `plugin.json`: name, about, MCP, `minCli`, `reach`, `runs`, each file's sha256.   |
-| `PluginPackageJson` | `PluginPackage` read from and written to JSON text.                                             |
-| `PackageTool`       | The Schema of one MCP tool `plugin.json` lists.                                                 |
-| `PackageFile`       | The Schema of the file names a built Plugin may ship.                                           |
-| `PackageFileName`   | The Schema of the files a built Plugin may be asked for: `plugin.json` and the files it names.  |
-| `PackageFiles`      | The Schema of `plugin.json`'s `files`.                                                          |
-| `PACKAGE_FILE`      | `plugin.json`.                                                                                  |
-| `SERVER_FILE`       | `server.mjs`.                                                                                   |
-| `UI_FILE`           | `ui.mjs`.                                                                                       |
-| `UI_CSS_FILE`       | `ui.css`.                                                                                       |
-| `ICON_FILE`         | `icon.svg`.                                                                                     |
-| `TABLES_FILE`       | `tables.json`.                                                                                  |
-| `contentTypeOf`     | The content type a Package file is served with.                                                 |
-| `packageHash`       | The sha256 in hex of some bytes.                                                                |
-| `sha256`            | The same, by its plain name.                                                                    |
-| `contentHash`       | One sha256 over a set of files and their paths.                                                 |
-| `readPackage`       | Reads `plugin.json`'s bytes, failing with `PackageInvalid`.                                     |
-| `loadPackage`       | Reads a built Plugin file by file, checking each against `plugin.json`.                         |
-| `filesOf`           | The files a `plugin.json` names, with their sha256.                                             |
-| `verify`            | Checks bytes against a sha256.                                                                  |
-| `PackageInvalid`    | The error for a built Plugin that does not check out.                                           |
-| `readTables`        | Reads `tables.json` into std-toolkit table snapshots, failing with `TablesUnreadable`.          |
-| `tableBreaks`       | How a Version's `tables.json` would break the tables kept from earlier Versions, one line each. |
-| `TablesUnreadable`  | The error for a `tables.json` that is not a list of table snapshots.                            |
-| `releaseTag`        | The GitHub release tag of a Plugin's version: `<plugin>@<version>`.                             |
-| `releaseAsset`      | The asset that release carries: `<plugin>-<version>.tgz`.                                       |
-| `versionOfTag`      | The semver a tag gives for a Plugin, or `null`.                                                 |
-| `localVersion`      | The version of a local folder's build: `local-` and 12 digits of its hash.                      |
-| `LOCAL_PREFIX`      | `local-`.                                                                                       |
+| Export              | What it does                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| `PluginPackage`     | The Schema of `plugin.json`: name, about, MCP, `contracts`, `reach`, `runs`, each file's sha256. |
+| `PluginPackageJson` | `PluginPackage` read from and written to JSON text.                                              |
+| `PackageTool`       | The Schema of one MCP tool `plugin.json` lists.                                                  |
+| `PackageFile`       | The Schema of the file names a built Plugin may ship.                                            |
+| `PackageFileName`   | The Schema of the files a built Plugin may be asked for: `plugin.json` and the files it names.   |
+| `PackageFiles`      | The Schema of `plugin.json`'s `files`.                                                           |
+| `PACKAGE_FILE`      | `plugin.json`.                                                                                   |
+| `SERVER_FILE`       | `server.mjs`.                                                                                    |
+| `UI_FILE`           | `ui.mjs`.                                                                                        |
+| `UI_CSS_FILE`       | `ui.css`.                                                                                        |
+| `ICON_FILE`         | `icon.svg`.                                                                                      |
+| `TABLES_FILE`       | `tables.json`.                                                                                   |
+| `contentTypeOf`     | The content type a Package file is served with.                                                  |
+| `packageHash`       | The sha256 in hex of some bytes.                                                                 |
+| `sha256`            | The same, by its plain name.                                                                     |
+| `contentHash`       | One sha256 over a set of files and their paths.                                                  |
+| `readPackage`       | Reads `plugin.json`'s bytes, failing with `PackageInvalid`.                                      |
+| `loadPackage`       | Reads a built Plugin file by file, checking each against `plugin.json`.                          |
+| `filesOf`           | The files a `plugin.json` names, with their sha256.                                              |
+| `verify`            | Checks bytes against a sha256.                                                                   |
+| `PackageInvalid`    | The error for a built Plugin that does not check out.                                            |
+| `readTables`        | Reads `tables.json` into std-toolkit table snapshots, failing with `TablesUnreadable`.           |
+| `tableBreaks`       | How a Version's `tables.json` would break the tables kept from earlier Versions, one line each.  |
+| `TablesUnreadable`  | The error for a `tables.json` that is not a list of table snapshots.                             |
+| `releaseTag`        | The GitHub release tag of a Plugin's version: `<plugin>@<version>`.                              |
+| `releaseAsset`      | The asset that release carries: `<plugin>-<version>.tgz`.                                        |
+| `versionOfTag`      | The semver a tag gives for a Plugin, or `null`.                                                  |
+| `localVersion`      | The version of a local folder's build: `local-` and 12 digits of its hash.                       |
+| `LOCAL_PREFIX`      | `local-`.                                                                                        |
 
 ### `@kestack/connect-plugin-contract/shared`
 
@@ -88,7 +88,7 @@ Private to this monorepo: add `"@kestack/connect-plugin-contract": "workspace:*"
 | `PluginSource`, `parseSource`, `sourceText`                    | Where a Plugin comes from, read from text and written back.                    |
 | `nameOfSource`, `SourceInvalid`                                | The name a Source gives, and the error for text that is no Source.             |
 | `LOCAL_NAME`, `isLocalName`, `NotLocalName`                    | `local-`, the names of the User's own Apps, and the error for one without it.  |
-| `SemVer`, `belowMinimum`                                       | A version, and whether it is older than a minimum.                             |
+| `SemVer`, `olderThan`                                          | A version, and whether it is older than another.                               |
 | `FilePath`, `isFilePath`, `encodedPath`                        | A path under a Plugin's Files, and that path for a URL.                        |
 | `LinkAsked`, `LinkGiven`                                       | A link asked for one of a Plugin's Files, and the link given.                  |
 | `Provider`, `Effort`, `ModelChoice`, `ModelInfo`               | An agent, how hard it thinks, and a Model chosen or offered.                   |
@@ -128,7 +128,6 @@ export const NotesPlugin = Plugin.define({
   name: 'notes',
   title: 'Notes',
   about: 'Notes kept on each Computer.',
-  minCli: '0.0.0',
   actions: [
     Action.mutation('add_note', {
       about: 'Adds a note.',

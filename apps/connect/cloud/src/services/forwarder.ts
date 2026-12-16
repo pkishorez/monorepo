@@ -7,7 +7,7 @@ import {
 } from 'effect/http';
 import { RpcClient, type RpcClientError, RpcSerialization } from 'effect/rpc';
 import {
-  belowMinimum,
+  olderThan,
   type ComputerKind,
   type ReportedPlugin,
   type Statuses,
@@ -149,7 +149,7 @@ export const newestFirst = <C extends TunnelComputer>(
     const ready = Number(isReady(b, plugin)) - Number(isReady(a, plugin));
     if (ready !== 0) return ready;
     const [older, newer] = [versionOf(a, plugin), versionOf(b, plugin)];
-    return belowMinimum(older, newer) ? 1 : belowMinimum(newer, older) ? -1 : 0;
+    return olderThan(older, newer) ? 1 : olderThan(newer, older) ? -1 : 0;
   });
 
 const reportedOf = (computer: TunnelComputer, plugin: string) =>

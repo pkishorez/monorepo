@@ -34,7 +34,7 @@ export const Release = Schema.Struct({
   takesLinks: Schema.optionalKey(Schema.Boolean),
   checks: Schema.optionalKey(Schema.Boolean),
   runs: Schema.optionalKey(Schema.Array(Kind)),
-  minCli: Schema.String,
+  hostApi: Schema.NullOr(Schema.Finite),
   tables: Schema.NullOr(Schema.String),
   keys: Schema.optionalKey(Schema.Array(Schema.String)),
   actions: Schema.optionalKey(Schema.Finite),

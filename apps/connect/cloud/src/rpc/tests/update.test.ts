@@ -16,7 +16,7 @@ import {
   answering,
   callOn,
   cloudAs,
-  MIN_CLI,
+  CLI_VERSION,
   official,
   reportOf,
   setUp,
@@ -51,7 +51,6 @@ const NEWEST_CLI = '0.1.0';
 
 const cloudOf = (user: User) =>
   cloudAs(user, {
-    minCli: MIN_CLI,
     newestCli: NEWEST_CLI,
     releases: RELEASES,
   });
@@ -79,7 +78,7 @@ const reported = async (
     (m) =>
       m.Report({
         ...report,
-        version: options.cli ?? MIN_CLI,
+        version: options.cli ?? CLI_VERSION,
         plugins: {
           todos: { ...report.plugins['todos']!, actions: options.actions ?? 2 },
         },
@@ -122,18 +121,14 @@ const withTodos = async (name: string) => {
 describe('a Computer behind what Cloud lists', () => {
   it('lists nothing when it runs the newest builds', async () => {
     const ada = await withTodos('ada');
-    await callOn(cloudAs(ada, { minCli: MIN_CLI, releases: RELEASES }), (m) =>
+    await callOn(cloudAs(ada, { releases: RELEASES }), (m) =>
       m.Report({
         ...reportOf('even', { versions: { todos: NEWER.slice(0, 12) } }),
       }),
     );
     expect(
-      (
-        await callOn(
-          cloudAs(ada, { minCli: MIN_CLI, releases: RELEASES }),
-          (m) => m.Listing(),
-        )
-      ).behind,
+      (await callOn(cloudAs(ada, { releases: RELEASES }), (m) => m.Listing()))
+        .behind,
     ).toEqual({});
   });
 
@@ -201,7 +196,7 @@ describe('a Computer behind what Cloud lists', () => {
     await reported(ada, 'current');
     computerAnswering('current', UpdateApi);
     expect(
-      await callOn(cloudAs(ada, { minCli: MIN_CLI, releases: RELEASES }), (m) =>
+      await callOn(cloudAs(ada, { releases: RELEASES }), (m) =>
         Effect.flip(m.Update({ id: 'current' })),
       ),
     ).toMatchObject({ _tag: 'UpdateFailed', why: 'todos would break' });

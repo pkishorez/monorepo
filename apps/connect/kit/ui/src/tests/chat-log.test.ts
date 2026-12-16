@@ -89,7 +89,6 @@ it('skips an event it does not know, as one a newer Computer may send', async ()
       name: 'notes',
       title: 'Notes',
       about: 'Notes kept on each Computer.',
-      minCli: '0.0.0',
       actions: [],
     }),
     handlers: {},

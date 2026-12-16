@@ -44,7 +44,6 @@ export const PingPlugin = Plugin.define({
   name: 'ping',
   title: 'Ping',
   about: 'Answers pong.',
-  minCli: '0.0.6',
   tables: [],
   actions: [ping, forget],
   keys: ['openrouter'],
@@ -122,17 +121,16 @@ describe('a built Plugin', () => {
   it('stamps the generations of the contracts it was built against', async () => {
     const root = pluginWithServerFolder();
     const bare = await buildPackage(root);
-    expect(Object.keys(bare.pkg.contracts ?? {})).toEqual(['hostApi']);
+    expect(Object.keys(bare.pkg.contracts)).toEqual(['hostApi']);
     writeFileSync(
       join(root, 'actions.snapshot.json'),
       JSON.stringify({ format: 1, generation: 3, rpcs: {} }),
     );
     const { out, pkg } = await buildPackage(root);
     expect(pkg.contracts).toEqual({
-      hostApi: bare.pkg.contracts?.['hostApi'],
+      hostApi: bare.pkg.contracts['hostApi'],
       actions: 3,
     });
-    expect(pkg.minCli).toBe('0.0.6');
     expect(
       JSON.parse(readFileSync(join(out, 'plugin.json'), 'utf8')).contracts,
     ).toEqual(pkg.contracts);

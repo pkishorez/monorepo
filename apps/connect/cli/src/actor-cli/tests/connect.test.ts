@@ -1,6 +1,7 @@
 import { Effect, Exit, Fiber, Option, Scope, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
+import { HOST_API_GENERATION } from '@kestack/connect-plugin-contract/server';
 import { SignInFailed } from '../../services/sign-in/contract/index.js';
 import {
   ADA,
@@ -852,15 +853,34 @@ describe('a Plugin', () => {
         const host = world({
           saved: ADA,
           answer: code,
-          published: { 'code@a': { minCli: '2.0.0' } },
+          published: { 'code@a': { hostApi: HOST_API_GENERATION + 1 } },
         });
         const { now } = yield* start(host);
         yield* eventually(() =>
           expect(childrenOf(now())[0]?.state).toMatchObject({
             _tag: 'Failed',
-            why: expect.stringMatching(
-              /needs CLI 2\.0\.0 or newer, and this is 1\.0\.0: update the CLI/,
-            ),
+            why: 'a was built for a newer CLI: update the CLI with `npm i -g @kestack/connect@latest`',
+          }),
+        );
+        expect(host.events.some((event) => event.startsWith('start'))).toBe(
+          false,
+        );
+      }),
+    ));
+
+  it('is Failed, never started, when an older kit built its Release', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: code,
+          published: { 'code@a': { hostApi: null } },
+        });
+        const { now } = yield* start(host);
+        yield* eventually(() =>
+          expect(childrenOf(now())[0]?.state).toMatchObject({
+            _tag: 'Failed',
+            why: 'a was built with an older kit: rebuild it with the current kit',
           }),
         );
         expect(host.events.some((event) => event.startsWith('start'))).toBe(

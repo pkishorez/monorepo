@@ -43,10 +43,9 @@ DNS records
 - The Release list comes from the file `CONNECT_RELEASES` names, relative to
   this folder; a preview writes its archives to `../hub/public/releases`,
   which the Worker serves under `/releases/`.
-- The Minimum CLI comes from `minCli` in the connect package's
-  `package.json`, when it names one. One newer than that package's version
-  fails a `prod` deploy; any other stage warns and answers every CLI until
-  it is released.
+- Cloud lets in only a CLI that sends its contract generations on a
+  Heartbeat it can read: it compares them with its own committed snapshots,
+  and nobody types a minimum.
 - The Worker imports `@kestack/connect-cloud/server` from its build, so run
   `pnpm --filter '@kestack/connect-deploy^...' run build` first, as CI does.
 

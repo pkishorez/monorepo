@@ -26,7 +26,7 @@ export const buildPackage = (
       name,
       about: options.about ?? `The ${name} Plugin.`,
       mcp: false,
-      minCli: '0.1.0',
+      contracts: { hostApi: 1 },
       files: Object.fromEntries(
         Object.entries(files).map(([file, bytes]) => [file, sha256(bytes)]),
       ),

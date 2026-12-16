@@ -16,7 +16,6 @@ const kept = <const Name extends string, const Noun extends string>(
     name,
     title: name,
     about: `${noun}s kept on each Computer.`,
-    minCli: '0.0.0',
     actions: [
       Action.mutation(`add_${noun}` as `add_${Noun}`, {
         about: `Adds a ${noun}.`,

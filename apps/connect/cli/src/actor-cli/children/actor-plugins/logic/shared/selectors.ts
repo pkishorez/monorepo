@@ -159,7 +159,7 @@ export const pluginInputOf = (model: Model, key: string) => {
     plugin,
     version: release.version,
     folder: release.folder,
-    minCli: release.minCli,
+    hostApi: release.hostApi,
     checks: release.checks === true,
     tables: release.tables,
     keys: release.keys ?? [],
@@ -167,7 +167,6 @@ export const pluginInputOf = (model: Model, key: string) => {
     runner: runnerFor(model.runs[plugin]!.runner, release.runs),
     computer: model.computer,
     computerId: model.computerId,
-    cli: model.version,
     home: homeOf(model, plugin),
   };
 };
