@@ -127,6 +127,15 @@ door from source under `alchemy dev`, as `apps/auth` does.
 | -------- | ----------------------------------------------------------------------------------- |
 | `memory` | Builds an in-memory SQLite Primary Database migrated with the shipped `.sql` files. |
 
+### `@kestack/auth-toolkit/worker/testing`
+
+For tests on a developer's machine only. Nothing deployed may import it; in
+this monorepo, lint refuses it everywhere but `apps/connect/dev`.
+
+| Export           | What it does                                                                                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `signInForTests` | Signs a User in on an Auth Worker on `localhost`, skipping only Google, and gives the Session cookies a browser would hold, as Playwright's `addCookies` takes them. Refuses any Auth Worker elsewhere. |
+
 ### `@kestack/auth-toolkit/worker/alchemy`
 
 | Export       | What it does                                                                   |

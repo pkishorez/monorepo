@@ -110,6 +110,50 @@ test. This opens the real thing in Chrome and WebKit, through
 - Screenshots of each go to `--out`, by default `connect-frame-look` in the
   system's temporary folder. Look at them.
 
+### Run the real journey on this machine
+
+```sh
+pnpm -F connect-dev real
+```
+
+One person's day, with every box real and nothing deployed: Auth, Cloud,
+the Hub, a CLI and todos, driven through Chrome by `playwright-core`. It
+needs Chrome installed, and takes about half a minute. It is not part of
+`test`, so pull requests never run it.
+
+- `tests/real/journey.test.ts` is the journey, in plain steps: Dev signs
+  in, starts a Computer and approves its sign-in, adds Todos, turns on its
+  agents, asks the Chat to add "Buy milk" and sees it in the list; the
+  Computer restarts and "Buy milk" is still there. Then Grace signs in and
+  sees no Computer of Dev's. `tests/real/steps.ts` holds the steps.
+- `tests/real/stack.ts` starts the stack on `*.kestack.localhost`, which
+  Chrome treats as a secure origin: auth-toolkit's real Auth Worker with its
+  built pages over an in-memory database, Cloud's real Worker with the real
+  sign-in check over Node's SQLite, and the Hub built by `deploy/`'s own
+  Vite config. Cloud lists todos as a release archive made by `ke-connect
+  releases`, which the Computer downloads and checks, as a User's does.
+- A Computer is `tests/real/computer.ts`, a CLI in its own process through
+  `@kestack/connect/testing`, with its own folder in the system's temporary
+  folder. It signs in by the real device flow: the test opens the link it
+  prints and taps Approve on Auth's page. Restarting it is a new process
+  over the same folder.
+- Signing in skips only Google: `signInForTests` from
+  `@kestack/auth-toolkit/worker/testing` makes a real Session on the local
+  Auth Worker, and the test puts its cookies in the browser. That door
+  refuses any Auth Worker not on `localhost`, and lint refuses it in every
+  package but this one, so it is never deployed.
+- When a step fails, it says what the screen showed, and the screenshots and
+  the Computer's folders stay in the temporary folder it names.
+
+What it does not cover:
+
+- Google, Cloudflare (Workers, D1, the CDN and the Tunnel: the Computer is
+  reached at `127.0.0.1`), the deploy Worker's own routes such as
+  `/rpc/version`, and the published npm package of the CLI.
+- A real AI agent: the Chat runs the CLI's scripted agent, which runs any
+  line `call <tool> <json>` through the real Door.
+- WebKit, phones and the Shell; `frame:look` looks at WebKit.
+
 ### Test Connect together
 
 ```sh

@@ -43,6 +43,11 @@
       "types": "./dist/worker/service/database/memory.d.ts",
       "default": "./dist/worker/service/database/memory.js"
     },
+    "./worker/testing": {
+      "@kestack/source": "./src/worker/service/testing.ts",
+      "types": "./dist/worker/service/testing.d.ts",
+      "default": "./dist/worker/service/testing.js"
+    },
     "./worker/alchemy": {
       "@kestack/source": "./src/worker/service/database/d1-resource.ts",
       "types": "./dist/worker/service/database/d1-resource.d.ts",

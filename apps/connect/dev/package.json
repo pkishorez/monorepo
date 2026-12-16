@@ -9,6 +9,7 @@
     "frame:look": "node --conditions=@kestack/source scripts/frame-look/look.ts",
     "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
     "lint:tsc": "tsc --noEmit",
+    "real": "vitest run --config vitest.real.config.ts",
     "test": "vitest run"
   },
   "engines": {
