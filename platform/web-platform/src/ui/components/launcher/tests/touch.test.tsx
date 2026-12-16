@@ -31,20 +31,19 @@ afterEach(() => {
 
 it('never focuses its field on a touch screen, which would raise the keyboard unasked, only the dialog', async () => {
   const field = createRef<HTMLTextAreaElement>();
-  act(() =>
-    root.render(
-      <Launcher
-        label="Chat"
-        focusOnOpen={field}
-        dock={<textarea ref={field} aria-label="Message" />}
-      />,
-    ),
-  );
-  act(() =>
-    document
-      .querySelector<HTMLButtonElement>('[data-slot="launcher-button"]')!
-      .click(),
-  );
+  const shown = (open: boolean) =>
+    act(() =>
+      root.render(
+        <Launcher
+          label="Chat"
+          open={open}
+          focusOnOpen={field}
+          dock={<textarea ref={field} aria-label="Message" />}
+        />,
+      ),
+    );
+  shown(false);
+  shown(true);
   await act(() => new Promise((done) => setTimeout(done, 300)));
   expect(document.activeElement).not.toBe(field.current);
   expect(document.activeElement).toBe(

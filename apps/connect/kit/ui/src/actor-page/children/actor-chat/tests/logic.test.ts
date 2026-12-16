@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type {
   ChatEvent,
+  ChatInfo,
   ChoicesComputer,
 } from '@kestack/connect-plugin-contract/shared';
 import {
@@ -17,6 +18,7 @@ import {
   choiceOf,
   linesOf,
   modelGroupsOf,
+  newestKeyOf,
   newestOf,
   pinnedOf,
   runningOf,
@@ -58,7 +60,14 @@ const CHOICES: ReadonlyArray<ChoicesComputer> = [
 type Change = Partial<Model> & {
   readonly events?: ReadonlyArray<ChatEvent>;
   readonly away?: string;
+  readonly choices?: ReadonlyArray<ChoicesComputer>;
+  readonly chats?: ReadonlyArray<ChatInfo>;
 };
+
+const readyOf = <A>(value: A | null) => ({
+  status: 'ready',
+  value: value === null ? { _tag: 'Pending' } : { _tag: 'Success', value },
+});
 
 const logOf = ({ events = [], away }: Change) => {
   const value = events.map((event) => ({ event }));
@@ -71,7 +80,13 @@ const logOf = ({ events = [], away }: Change) => {
   };
 };
 
-const modelOf = (change: Change = {}): Model => ({
+const modelOf = ({
+  events: _events,
+  away: _away,
+  choices: _choices,
+  chats: _chats,
+  ...change
+}: Change = {}): Model => ({
   ...init(undefined as never).model,
   ...change,
 });
@@ -82,8 +97,14 @@ const selfOf = (change: Change = {}, state: State = IDLE) =>
   ({
     model: modelOf(change),
     state,
-    data: { log: logOf(change) },
-    props: { title: 'Books', target: 'ada' },
+    data: {
+      log: logOf(change),
+      choices: readyOf(
+        change.choices === undefined ? null : { computers: change.choices },
+      ),
+      chats: readyOf({ chats: change.chats ?? [] }),
+    },
+    props: { title: 'Books', target: 'ada', asked: 0 },
   }) as never;
 
 const blocks: Record<State['_tag'], Readonly<Record<string, unknown>>> = {
@@ -281,17 +302,11 @@ describe('a Chat', () => {
     };
     expect(newestOf([{ ...info, status: 'waiting' }])).toEqual(OPEN);
     expect(newestOf([{ ...info, status: 'done' }])).toBeNull();
-    expect(
-      on('ChatsKnown', { chats: [{ ...info, status: 'running' }] }).model
-        .current,
-    ).toEqual(OPEN);
-    expect(
-      on(
-        'ChatsKnown',
-        { chats: [{ ...info, status: 'running' }] },
-        { touched: true },
-      ).model.current,
-    ).toBeUndefined();
+    const running = [{ ...info, status: 'running' as const }];
+    expect(newestKeyOf(selfOf({ chats: running }))).toBe('ada\nc1');
+    expect(newestKeyOf(selfOf({ chats: running, touched: true }))).toBeNull();
+    expect(on('NewestKnown', OPEN).model.current).toEqual(OPEN);
+    expect(on('NewestKnown', OPEN, { touched: true })).toEqual({});
   });
 
   it('opens the Chat a link asks for, with the chat open', () => {

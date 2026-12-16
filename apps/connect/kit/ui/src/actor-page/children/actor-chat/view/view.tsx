@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react';
 import {
   BotOffIcon,
   CircleAlertIcon,
+  CloudOffIcon,
   InfoIcon,
   MessagesSquareIcon,
 } from 'lucide-react';
@@ -26,8 +27,10 @@ import { Launcher } from '@kestack/web-platform/ui/components/launcher';
 import type { Fields } from '@kestack/connect-plugin-contract';
 import type { AnyCard } from '../../../../shared/index.js';
 import {
+  agentsAwayOf,
   cardLoadOf,
   type ChatShape,
+  choicesOf,
   type Line,
   linesOf,
   pinnedOf,
@@ -60,12 +63,24 @@ function Ready({ title }: { readonly title: string }) {
 }
 
 function NoAgent({
+  away,
   settings,
   onSettings,
 }: {
+  readonly away: string | null;
   readonly settings: boolean;
   readonly onSettings: () => void;
 }) {
+  if (away !== null)
+    return (
+      <Empty className="h-full">
+        <EmptyIcon>
+          <CloudOffIcon aria-hidden />
+        </EmptyIcon>
+        <EmptyTitle>Can’t reach your agents</EmptyTitle>
+        <EmptyDescription>{away}</EmptyDescription>
+      </Empty>
+    );
   return (
     <Empty className="h-full">
       <EmptyIcon>
@@ -160,6 +175,8 @@ export function Body(self: BodyProps) {
       label={`Chat about ${props.title}`}
       open={model.open}
       onOpenChange={(open) => send({ _tag: open ? 'Opened' : 'Closed' })}
+      full={model.full}
+      onFullChange={(full) => send({ _tag: 'Resized', full })}
       focusOnOpen={field}
       header={<Header self={self} />}
       dock={
@@ -172,7 +189,7 @@ export function Body(self: BodyProps) {
           }}
           running={running}
           onStop={() => send({ _tag: 'Stopped' })}
-          sendDisabled={reason !== null || model.choices === null}
+          sendDisabled={reason !== null || choicesOf(self) === null}
           reason={lines.length === 0 ? undefined : (reason ?? undefined)}
         >
           <ComposerTextarea
@@ -186,6 +203,7 @@ export function Body(self: BodyProps) {
     >
       {lines.length === 0 && reason !== null ? (
         <NoAgent
+          away={agentsAwayOf(self)}
           settings={model.settings}
           onSettings={() => send({ _tag: 'SettingsAsked' })}
         />

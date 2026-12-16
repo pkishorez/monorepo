@@ -8,6 +8,7 @@ import { Compartment, EditorState, Prec, Transaction } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import type { TextEditorAdapter } from '@ui-sdk/react/trigger-menu';
+import { sendForm } from '../../chat/index.ts';
 import { formOf, pickerAdapter } from './adapter.ts';
 import { chips, chipsIn, dropChips } from './chips.ts';
 import type { PromptChip } from './chips.ts';
@@ -43,7 +44,7 @@ const coarse = () =>
 const send = (view: EditorView) => {
   const form = formOf(view);
   if (form === null || view.composing) return false;
-  form.requestSubmit();
+  sendForm(form);
   return true;
 };
 

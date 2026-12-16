@@ -6,6 +6,8 @@ import {
   Message,
   Transcript,
 } from '@kestack/web-platform/ui/blocks/chat';
+import { MessageCircleIcon } from 'lucide-react';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { Launcher } from '@kestack/web-platform/ui/components/launcher';
 
 type Line = {
@@ -50,50 +52,63 @@ function Chat() {
   };
 
   return (
-    <Launcher
-      label="Chat about this page"
-      open={open}
-      onOpenChange={setOpen}
-      focusOnOpen={field}
-      header={
-        <span className="truncate px-2 text-label font-medium">Chat</span>
-      }
-      dock={
-        <Composer onSend={send}>
-          <ComposerTextarea
-            ref={field}
-            name="text"
-            placeholder="Ask anything"
-          />
-        </Composer>
-      }
-    >
-      <Transcript
-        items={lines}
-        keyOf={(line) => line.id}
-        pinned={pinned}
-        follow
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Chat about this page"
+        onClick={() => setOpen(true)}
+        className="absolute top-4 right-4"
       >
-        {(line) => (
-          <Message from={line.from}>
-            {line.text}
-            {line.from === 'reply' && tool !== null && line === lines.at(-1) ? (
-              <Activity>{tool}</Activity>
-            ) : null}
-          </Message>
-        )}
-      </Transcript>
-    </Launcher>
+        <MessageCircleIcon aria-hidden />
+      </Button>
+      <Launcher
+        label="Chat about this page"
+        open={open}
+        onOpenChange={setOpen}
+        focusOnOpen={field}
+        header={
+          <span className="truncate px-2 text-label font-medium">Chat</span>
+        }
+        dock={
+          <Composer onSend={send}>
+            <ComposerTextarea
+              ref={field}
+              name="text"
+              placeholder="Ask anything"
+            />
+          </Composer>
+        }
+      >
+        <Transcript
+          items={lines}
+          keyOf={(line) => line.id}
+          pinned={pinned}
+          follow
+        >
+          {(line) => (
+            <Message from={line.from}>
+              {line.text}
+              {line.from === 'reply' &&
+              tool !== null &&
+              line === lines.at(-1) ? (
+                <Activity>{tool}</Activity>
+              ) : null}
+            </Message>
+          )}
+        </Transcript>
+      </Launcher>
+    </>
   );
 }
 
 export default function LauncherFixture() {
   return (
-    <div className="min-h-dvh bg-background p-6 text-foreground">
+    <div className="relative min-h-dvh bg-background p-6 text-foreground">
       <h1 className="text-lede font-semibold">A page with a Launcher</h1>
       <p className="mt-2 max-w-prose text-body text-muted-foreground">
-        Press the round button at the bottom right. On a phone, close it by
-        pulling the header down or swiping right from the left edge.
+        Press the chat button at the top right. On a phone it opens half the
+        page high: pull it up to fill the page, down to put it away.
       </p>
       <Chat />
     </div>

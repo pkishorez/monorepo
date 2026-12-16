@@ -23,5 +23,6 @@ Its UI, from `/ui`
 - `PageShell` and `PageStack` lay out pages that swipe back. `Immersive` and `Watch` take the whole screen.
 - `Files` keeps a Computer's files on this device, and `Host` reaches the phone: taps, notifications, shared links, downloads and saving a file.
 - `Card.for` draws what a Chat shows before a change runs.
-- Every app has a Chat with its agent. What was said stays on the device, opens offline, and catches up by itself after a dropped connection.
+- Every app has a Chat with its agent. What was said stays on the device, opens offline, and catches up by itself after a dropped connection. It opens from a chat button in the page's header, never over the Plugin's own controls; `PageShell` takes `chat={false}` to leave it out. On a phone it opens at half height. The list of Chats and the agents to pick from are kept on the device too, and a Chat event of a kind the kit does not know is skipped.
 - `fakeConnect` and `fakeHost` give Stories and tests every way Connect and its Computers can go wrong.
+- A Plugin keeps its actions in a committed `actions.snapshot.json`, checked by a test with `expectContractShippable` from `@kestack/rpc-toolkit/snapshot/vitest`.

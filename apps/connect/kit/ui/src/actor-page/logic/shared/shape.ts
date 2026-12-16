@@ -68,6 +68,7 @@ export const PageShape = Actor.define('Page', {
     drawer: Schema.Struct({ open: Schema.Boolean, tab: Tab }),
     reloading: Schema.Boolean,
     refused: Schema.Array(Refusal),
+    chatAsked: Schema.Finite,
   },
   state: { Opening: {}, Shown: {}, Blank: {} },
   data: {
@@ -90,6 +91,10 @@ export const PageShape = Actor.define('Page', {
       'Reload the app on one Computer, by its id, or with null on every one where it isn’t working',
     ),
     ConnectAsked: asked({}, 'Leave for Connect, to turn the app on there'),
+    ChatAsked: asked(
+      {},
+      'Open the chat with this app’s agent, as the chat button in the header does',
+    ),
     DeviceKnown: { device: Schema.Literals(['phone', 'device']) },
     Heard: { session: Session },
     ReachChanged: { reach: Reach },

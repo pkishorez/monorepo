@@ -36,6 +36,7 @@
   "devDependencies": {
     "@kestack/connect": "workspace:*",
     "@kestack/monoverse": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",

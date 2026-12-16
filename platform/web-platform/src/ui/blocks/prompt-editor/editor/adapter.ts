@@ -5,6 +5,7 @@ import type {
   EditorChange,
   TextEditorAdapter,
 } from '@ui-sdk/react/trigger-menu';
+import { sendForm } from '../../chat/index.ts';
 import { maskedText, putChip } from './chips.ts';
 
 export const formOf = (view: EditorView) => view.dom.closest('form');
@@ -97,7 +98,10 @@ export function pickerAdapter(): {
     },
     composing: () => view.composing,
     tokens: true,
-    submit: () => formOf(view)?.requestSubmit(),
+    submit: () => {
+      const form = formOf(view);
+      if (form !== null) sendForm(form);
+    },
   });
 
   return { extension, adapterFor };

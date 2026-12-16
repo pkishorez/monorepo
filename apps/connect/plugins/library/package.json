@@ -35,6 +35,7 @@
     "@kestack/connect": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",

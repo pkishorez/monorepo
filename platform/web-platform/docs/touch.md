@@ -49,6 +49,10 @@ glossary's: see [CONTEXT.md](../CONTEXT.md) and, for Code, `apps/code/CONTEXT.md
   get out of the way by knowing the keyboard's height. In a frame, as every
   Connect app is, iOS never tells it; only what Connect's Hub counts in
   `--safe-bottom` keeps a field above it.
+- The Launcher is the one sheet with a field, its dock, and it keeps to the
+  same reason: a press on the dock fills the page before the field takes
+  focus, so the field sits at the page's foot over `--safe-bottom`, as in
+  a whole page, and never in a half sheet the keyboard would squeeze.
 
 ## Choosing from a list
 

@@ -6,7 +6,10 @@ import {
   releasedStories,
   updatingStories,
 } from '../children/actor-about/stories/index.js';
-import { chatStories } from '../children/actor-chat/stories/index.js';
+import {
+  chatStories,
+  offlineChatStories,
+} from '../children/actor-chat/stories/index.js';
 import { lineOf } from '../logic/shared/index.js';
 
 type Page = TypedPage['actor'];
@@ -36,6 +39,8 @@ const keptOf = (page: Seen) =>
 const keptVersion = (page: Seen) => keptOf(page)?.version ?? null;
 
 const blank = (page: Seen) => page._tag === 'Blank';
+
+const chatOpen = (page: Seen) => page.children.chat.model.open;
 
 const FIRST = 'a1b2c3d4e5f6';
 
@@ -158,7 +163,24 @@ export const oneStories = (Page: PageView['actor']): ReadonlyArray<Written> => {
     }),
     story('Opens an app to ask its agent', {
       expect: shows,
-      next: [story.child('chat', chatStories)],
+      next: [
+        story('taps the chat button', {
+          steps: [story.send({ _tag: 'ChatAsked' })],
+          expect: chatOpen,
+          next: [story.child('chat', chatStories)],
+        }),
+        story('the phone goes offline', {
+          steps: [control('PhoneGoesOffline')],
+          expect: (page) => page.model.reach._tag === 'Offline',
+          next: [
+            story('taps the chat button', {
+              steps: [story.send({ _tag: 'ChatAsked' })],
+              expect: chatOpen,
+              next: [story.child('chat', offlineChatStories)],
+            }),
+          ],
+        }),
+      ],
     }),
     story('Opens an app Connect publishes', {
       steps: [

@@ -1,6 +1,10 @@
 import { eq } from '@tanstack/db';
 import { Effect, Schema, Stream } from 'effect';
-import { ChatEvent } from '@kestack/connect-plugin-contract/shared';
+import {
+  ChatEvent,
+  ChatInfo,
+  ChoicesComputer,
+} from '@kestack/connect-plugin-contract/shared';
 import { Partition, Replica, Sync } from '@kestack/replica-toolkit';
 import { Host } from '../services/host/contract/index.js';
 import { ComputerGroup } from './connect.js';
@@ -33,11 +37,14 @@ const returned = Effect.callback<void>((resume) => {
   );
 });
 
+const known = Schema.is(ChatEvent);
+
 const opened = (computer: string, chat: string) =>
   Stream.unwrap(
     Effect.map(Host, ({ agent }) => agent.open({ computer, chat })),
   ).pipe(
     Stream.mapError(({ why }) => new Error(why)),
+    Stream.filter(known),
     Stream.zipWithIndex,
     Stream.map(([event, seq]): ChatRow => ({
       id: `${chat}/${seq}`,
@@ -77,4 +84,25 @@ export const ChatLog = Replica.query('Connect.ChatLog', {
         .from({ row: rows.at({ computer }) })
         .where(({ row }) => eq(row.chat, chat))
         .orderBy(({ row }) => row.seq),
+});
+
+const asked = <A>(
+  ask: (agent: Host['Service']['agent']) => Effect.Effect<A, { why: string }>,
+) =>
+  Effect.flatMap(Host, ({ agent }) => ask(agent)).pipe(
+    Effect.mapError(({ why }) => new Error(why)),
+  );
+
+export const ChatList = Replica.single('chat-list', {
+  schema: Schema.Struct({ chats: Schema.Array(ChatInfo) }),
+  fetch: () =>
+    asked((agent) => Effect.map(agent.chats, (chats) => ({ chats }))),
+  staleTime: '30 seconds',
+});
+
+export const AgentChoices = Replica.single('agent-choices', {
+  schema: Schema.Struct({ computers: Schema.Array(ChoicesComputer) }),
+  fetch: () =>
+    asked((agent) => Effect.map(agent.choices, (computers) => ({ computers }))),
+  staleTime: '30 seconds',
 });

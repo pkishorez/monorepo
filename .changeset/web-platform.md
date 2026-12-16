@@ -37,7 +37,7 @@ The app and its PWA
 **Minor**
 
 - `ui/foundations`: five themes (`light`, `dark`, `paper`, `midnight` and `forest`), text roles, motion, layers, corners by role such as `rounded-card`, and sizes that follow the pointer.
-- 29 components, among them `context-menu`, `iframe`, `launcher`, `resizable` and `avatar`. The finger that holds a `context-menu` open can slide to an action and lift to run it. A Dialog with a field opens at the top of a phone with `phone="top"`, clear of the keyboard. Tabs swipe with the finger, and `fill` makes them a whole screen.
+- 29 components, among them `context-menu`, `iframe`, `launcher`, `resizable` and `avatar`. The finger that holds a `context-menu` open can slide to an action and lift to run it. A Dialog with a field opens at the top of a phone with `phone="top"`, clear of the keyboard. Tabs swipe with the finger, and `fill` makes them a whole screen. A `launcher` is opened by a button the page places: on a phone it is a sheet at half height that a swipe takes to full height or closes, and on a desktop a panel on the right.
 - Blocks, whole interactions in `ui/blocks`: `sidebar`, `header`, `page`, `tab-bar`, `list`, `chat`, `prompt-editor`, `code`, `markdown`, `gallery`, `immersive-view`, `watch`, `theme-picker`, `page-message`, `status-dot`, `stale-banner` and `freshness`.
 - `theme/script` gives the theme to a page without React. One pick is followed by every tab, every frame and every app on the site.
 - `plugins` and `shell` run one web app inside iOS, Android and desktop. `platform()` says where the page runs, `plugin()` picks the native, desktop or web version, and `defineShell` describes the shells once. `ShellUpdate` asks for an update of an app that is too old.
@@ -54,3 +54,4 @@ The app and its PWA
 - The PWA's caches are named `web-platform`. Someone who dismissed the Install Prompt is asked once more.
 - Drawers, pages and headers keep clear of the notch, the home indicator and the keyboard, inside another app's frame too.
 - A phone no longer flashes focus rings under a finger.
+- On the web, a chat's Send works inside an app's frame, which may not submit forms.

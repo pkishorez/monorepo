@@ -1,20 +1,20 @@
-import { tension, useGesture, useSwipe } from '@kestack/use-gesture';
+import { useGesture, useSwipe } from '@kestack/use-gesture';
 import type { SwipeRelease } from '@kestack/use-gesture/types';
 import { useEffect, useRef } from 'react';
-import { FLICK, PULL, REVERSAL } from './motion.ts';
+import { FLICK, REVERSAL } from './motion.ts';
 
 export type Drag = {
-  readonly start: (axis: 'x' | 'y') => void;
-  readonly follow: (axis: 'x' | 'y', at: number) => void;
-  readonly release: (axis: 'x' | 'y', at: SwipeRelease | undefined) => void;
+  readonly start: () => void;
+  readonly follow: (down: number) => void;
+  readonly release: (velocity: number, reversed: boolean) => void;
 };
 
 export function Pull({
-  axis,
+  direction,
   enabled,
   drag,
 }: {
-  readonly axis: 'x' | 'y';
+  readonly direction: 'up' | 'down';
   readonly enabled: boolean;
   readonly drag: Drag;
 }) {
@@ -22,15 +22,19 @@ export function Pull({
   latest.current = drag;
   const tracking = useRef(false);
   const moved = useRef(false);
+  const sign = direction === 'down' ? 1 : -1;
 
   const release = (at?: SwipeRelease) => {
     if (!tracking.current) return;
     tracking.current = false;
-    latest.current.release(axis, at);
+    latest.current.release(
+      at === undefined ? 0 : sign * at.velocity,
+      at === undefined || at.furthest - at.offset > REVERSAL,
+    );
   };
 
   const swipe = useSwipe({
-    direction: axis === 'x' ? 'right' : 'down',
+    direction,
     fingers: 1,
     commit: { velocity: FLICK },
     reversal: REVERSAL,
@@ -38,7 +42,7 @@ export function Pull({
     onStart: () => {
       tracking.current = true;
       moved.current = true;
-      latest.current.start(axis);
+      latest.current.start();
     },
     onCommit: release,
     onCancel: (_reason, at) => release(at),
@@ -58,9 +62,9 @@ export function Pull({
     () =>
       swipe.along.on('change', (along) => {
         if (!tracking.current) return;
-        latest.current.follow(axis, along >= 0 ? along : tension(along, PULL));
+        latest.current.follow(sign * along);
       }),
-    [swipe.along, axis],
+    [swipe.along, sign],
   );
 
   return null;

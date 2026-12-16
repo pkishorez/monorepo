@@ -150,6 +150,8 @@ export function Body(self: BodyProps) {
   const [covered, setCovered] = useState(false);
   const slid = useMotionValue('0%');
   const computer = chosenOf(self)?.id ?? null;
+  const { title } = self.model;
+  const { send } = self;
   const parts = useMemo(
     () => ({
       end,
@@ -158,8 +160,12 @@ export function Body(self: BodyProps) {
       slid,
       scrolled: setUnder,
       covered: setCovered,
+      chat: {
+        label: `Chat about ${title}`,
+        open: () => send({ _tag: 'ChatAsked' }),
+      },
     }),
-    [end, layers, computer, slid],
+    [end, layers, computer, slid, title, send],
   );
   return (
     <GestureProvider>

@@ -7,7 +7,9 @@ import { Host } from '../services/host/contract/index.js';
 import { fakeHost } from '../services/host/fake/index.js';
 import {
   Account,
+  AgentChoices,
   type AnyCollection,
+  ChatList,
   ChatRows,
   Computers,
   PickedRows,
@@ -34,7 +36,15 @@ export type KitGives<Cs extends ReadonlyArray<AnyCollection>> =
   | Saved
   | Here
   | ReplicaStorage
-  | IdsOf<readonly [typeof ChatRows, typeof Computers, typeof PickedRows]>
+  | IdsOf<
+      readonly [
+        typeof AgentChoices,
+        typeof ChatList,
+        typeof ChatRows,
+        typeof Computers,
+        typeof PickedRows,
+      ]
+    >
   | IdsOf<Cs>;
 
 export const kitLayer = <
@@ -54,6 +64,8 @@ export const kitLayer = <
     Layer.provideMerge(
       Layer.mergeAll(
         ChatRows.layer.pipe(Layer.provide(host)),
+        ChatList.layer.pipe(Layer.provide(host)),
+        AgentChoices.layer.pipe(Layer.provide(host)),
         Computers.layer,
         PickedRows.layer,
         ...collections.map(({ layer }) => layer),

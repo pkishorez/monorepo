@@ -22,11 +22,13 @@ export const initOf =
       drawer: { open: false, tab: 'computers' as const },
       reloading: false,
       refused: [],
+      chatAsked: 0,
     },
     state: { _tag: 'Opening' as const },
   });
 
 export const updates: UpdatesOf<typeof PageShape> = {
+  ChatAsked: (_, { model }) => ({ model: { chatAsked: model.chatAsked + 1 } }),
   DrawerOpened: ({ tab }) => ({ model: { drawer: { open: true, tab } } }),
   DrawerClosed: (_, { model }) => ({
     model: { drawer: { ...model.drawer, open: false } },

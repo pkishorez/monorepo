@@ -6,7 +6,6 @@ import {
   choiceOf,
   heldOf,
   type Link,
-  newestOf,
   riskOf,
   runningOf,
   saidOf,
@@ -21,10 +20,10 @@ const IDLE = { _tag: 'Idle' } as const;
 export const init: InitOf<typeof ChatShape> = () => ({
   model: {
     open: false,
+    full: false,
+    heard: 0,
     current: null,
     touched: false,
-    choices: null,
-    chats: [],
     picked: null,
     asked: 0,
     turns: 0,
@@ -60,10 +59,16 @@ const answered: Updates['Answered'] = ({ approval, approve }, self) => {
 };
 
 export const updates: Updates = {
-  Opened: (_, { model }) => ({
-    model: { open: true, asked: model.asked + 1 },
+  Opened: (_, { model, props }) => ({
+    model: {
+      open: true,
+      full: false,
+      asked: model.asked + 1,
+      heard: props.asked,
+    },
   }),
   Closed: () => ({ model: { open: false } }),
+  Resized: ({ full }) => ({ model: { full } }),
   NewChatAsked: () => opened(null),
   ChatPicked: ({ computer, chat }, { model }) =>
     sameLink(model.current, { computer, chat })
@@ -125,11 +130,10 @@ export const updates: Updates = {
       model: { ...link.model, open: true, asked: model.asked + 1 },
     };
   },
-  ChoicesKnown: ({ choices }) => ({ model: { choices } }),
-  ChatsKnown: ({ chats }, { model }) =>
+  NewestKnown: ({ computer, chat }, { model }) =>
     model.touched || model.current !== null
-      ? { model: { chats } }
-      : { model: { chats, current: newestOf(chats) } },
+      ? {}
+      : { model: { current: { computer, chat } } },
   Refused: ({ why }) => ({ state: { _tag: 'Refused', why } }),
   Responded: ({ approval, approved, why }, self) => {
     if (why !== null) {

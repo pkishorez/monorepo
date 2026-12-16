@@ -8,6 +8,7 @@ export interface PageParts {
   readonly slid: MotionValue<string>;
   readonly scrolled: (under: boolean) => void;
   readonly covered: (covered: boolean) => void;
+  readonly chat: { readonly label: string; readonly open: () => void } | null;
 }
 
 export const PageContext = createContext<PageParts>({
@@ -17,4 +18,5 @@ export const PageContext = createContext<PageParts>({
   slid: motionValue('0%'),
   scrolled: () => {},
   covered: () => {},
+  chat: null,
 });
