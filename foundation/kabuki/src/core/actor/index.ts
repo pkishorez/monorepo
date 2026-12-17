@@ -1,5 +1,5 @@
 export { Actor } from './actor.ts';
-export { RUN } from './definition/index.ts';
+export { RUN, heldFor } from './definition/index.ts';
 export { Command } from './command.ts';
 export { Blueprint } from './blueprint.ts';
 

@@ -238,6 +238,18 @@ export interface MakeChild {
       readonly key?: never;
     },
   ): Slot<A, 'each', D, Msg>;
+  <A extends AnyActor, D, Msg, Row>(
+    actor: A,
+    options: ChildOptions<
+      A,
+      NoInfer<D> & { readonly row: NoInfer<Row> },
+      NoInfer<Msg>
+    > & {
+      readonly each: (data: NoInfer<D>) => ReadonlyArray<Row>;
+      readonly while?: never;
+      readonly key: (row: NoInfer<Row>) => string;
+    },
+  ): Slot<A, 'each', D, Msg>;
   <A extends AnyActor, D, Msg>(
     actor: A,
     options: ChildOptions<A, NoInfer<D>, NoInfer<Msg>> & {

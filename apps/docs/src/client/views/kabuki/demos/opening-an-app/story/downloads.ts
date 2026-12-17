@@ -35,14 +35,10 @@ export const DownloadsLive = Downloads.build({
   init: () => ({ model: { files: [], next: 0 } }),
   children: {
     files: Actor.child(DownloadLive, {
-      each: ({ model }) => model.files.map(({ id }) => id),
-      input: ({ model }, id) => {
-        const { name } = model.files.find((file) => file.id === id)!;
-        return { id, name };
-      },
-      props: ({ model }, id) => ({
-        paused: model.files.find((file) => file.id === id)!.paused,
-      }),
+      each: ({ model }) => model.files,
+      key: (row) => row.id,
+      input: ({ row }) => ({ id: row.id, name: row.name }),
+      props: ({ row }) => ({ paused: row.paused }),
     }),
   },
   provides: {

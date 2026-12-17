@@ -47,6 +47,7 @@ Routing and Start
 - An Actor reads outside values as `data`, each entry a `DataEntry` with a `status`. `@kestack/replica-toolkit` gives reads of this kind.
 - An Operation can stream its answer as a `Queue`, name its failure, Send to its Instance, and wait `until` a test passes.
 - `self.send` says what became of a Message: `handled`, `ignored`, `queued` or `refused`. `self.until` works in Workers and Provides too.
+- `each` may give rows, with a `key` for each. `input` and `props` then get theirs as `row`, beside the parent's data.
 - `instance.child(slot, key)` reaches a keyed Child, and `instance.try(message)` says what a Message would do without sending it.
 - `actor.blueprint` and `Blueprint` describe what an Actor is and does, as plain data. `Path`, `Snapshot.changes` and `Snapshot.workers` read a running app.
 - `<Kabuki of={runtime | snapshot} view={AppView} />` draws a Runtime or a Snapshot.

@@ -1,4 +1,4 @@
-export { RUN } from './definition.ts';
+export { RUN, heldFor } from './definition.ts';
 export type {
   ActorDefinition,
   AnyHeld,
@@ -16,6 +16,7 @@ export type {
   OperationSchemas,
   Requires,
   Single,
+  Asked,
   SlotDefinition,
   Tagged,
   WorkerDefinition,

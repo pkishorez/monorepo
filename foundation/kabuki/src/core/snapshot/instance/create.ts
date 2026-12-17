@@ -4,6 +4,7 @@ import type {
   Own,
   SlotDefinition,
 } from '../../actor/index.ts';
+import { heldFor } from '../../actor/index.ts';
 import { heldFrom } from './data.ts';
 import type { Instance } from './instance.ts';
 import { childPath } from './path/index.ts';
@@ -35,8 +36,17 @@ export const create = (
   const children: Record<string, Instance | ReadonlyArray<Instance>> =
     slots.length === 0 ? NO_CHILDREN : {};
   for (const [slot, child] of slots) {
-    const made = keysOf(slot, child.keys(held)).map((key) =>
-      createChild(definition, path, state._tag, slot, child, held, key),
+    const asked = child.asks(held);
+    const made = keysOf(slot, asked.keys).map((key, at) =>
+      createChild(
+        definition,
+        path,
+        state._tag,
+        slot,
+        child,
+        heldFor(held, asked, at),
+        key,
+      ),
     );
     if (child.kind === 'each') children[slot] = made;
     else if (made[0]) children[slot] = made[0];

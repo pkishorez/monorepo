@@ -66,6 +66,17 @@ songs: Actor.child(SongLive, {
 The Song reads its Input once, in its `init`. From then on the data is its
 own. If you like a song, the Song keeps that, not the Playlist.
 
+If the parent keeps whole records, not just ids, let `each` give the records
+and say what keys them. Each Child's own record comes as `row`:
+
+```ts
+songs: Actor.child(SongLive, {
+  each: ({ model }) => model.songs,
+  key: (row) => row.id,
+  input: ({ row }) => ({ title: row.title }),
+}),
+```
+
 ## Try it
 
 A Playlist, with one Song Child per id. Like a song, add one, remove one.

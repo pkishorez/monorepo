@@ -168,3 +168,62 @@ List.build({
   on: { Removed: () => ({}), Renamed: () => ({}) },
   states: blocks,
 });
+
+const Sheet = Actor.define('Sheet', {
+  model: {
+    lines: Schema.Array(
+      Schema.Struct({ id: Schema.String, text: Schema.String }),
+    ),
+    picked: Schema.String,
+  },
+  message: { Removed: { id: Schema.String } },
+});
+export const SheetLive = Sheet.build({
+  init: () => ({ model: { lines: [], picked: '' } }),
+  children: {
+    rows: Actor.child(RowLive, {
+      each: ({ model }) => model.lines,
+      key: (row) => {
+        expectTypeOf(row).toEqualTypeOf<{
+          readonly id: string;
+          readonly text: string;
+        }>();
+        return row.id;
+      },
+      input: ({ row }) => ({ text: row.text }),
+      props: ({ model, row }) => {
+        expectTypeOf(row.id).toEqualTypeOf<string>();
+        return { selected: row.id === model.picked };
+      },
+      emits: { Remove: (_, id) => ({ _tag: 'Removed', id }) },
+    }),
+  },
+  on: { Removed: () => ({}) },
+});
+expectTypeOf<
+  Types<typeof SheetLive>['children']['Single']['rows']
+>().toHaveProperty('each');
+
+Sheet.build({
+  init: () => ({ model: { lines: [], picked: '' } }),
+  children: {
+    // @ts-expect-error rows need a `key`
+    unkeyed: Actor.child(BareLive, { each: ({ model }) => model.lines }),
+    // @ts-expect-error a key is a string
+    numbered: Actor.child(BareLive, { each: () => [{ id: 1 }], key: () => 1 }),
+    missing: Actor.child(RowLive, {
+      each: ({ model }) => model.lines,
+      key: (row) => row.id,
+      // @ts-expect-error the row has no such field
+      input: ({ row }) => ({ text: row.nope }),
+      props: () => ({ selected: true }),
+    }),
+    keysAlone: Actor.child(RowLive, {
+      each: ({ model }) => model.lines.map(({ id }) => id),
+      // @ts-expect-error keys alone bring no row
+      input: ({ row }) => ({ text: row }),
+      props: () => ({ selected: true }),
+    }),
+  },
+  on: { Removed: () => ({}) },
+});
