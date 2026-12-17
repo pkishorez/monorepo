@@ -10,7 +10,10 @@ second. What an app writes is in the
 
 **A View subscribes to its own Instance alone.** A Message goes straight to
 its Instance, and only that Instance tells its subscribers, so only its View
-draws again. What a View reads stays the same object while its Instance's
+draws again. Of its Instance, a View follows only the fields it read from
+`self`: a list's View that reads `children` alone is not drawn, and its list not
+walked, because the Model changed. A field first read in an event handler is
+read as it is then. What a View reads stays the same object while its Instance's
 Model, State, Props, data and set of Children stay the same. The
 Children handed to a View stay the same object too, so a memoized component or
 a `useMemo` given them sees no change. `useChild` and `useChildren` keep what

@@ -1,6 +1,7 @@
 export { createApp } from './app.ts';
 export { registry } from './registry.ts';
 export {
+  Reading,
   asLazy,
   childReader,
   codeOf,

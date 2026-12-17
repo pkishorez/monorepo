@@ -10,7 +10,7 @@ import type {
   ViewProps as SharedViewProps,
 } from '../../../../shared/app/index.ts';
 import { sameGiven } from '../../../hooks/view.ts';
-import { useDrawn } from './hooks.ts';
+import { useReading } from './hooks.ts';
 
 /**
  * What a parent may hand the root element of a View: a `ref` and a `style`,
@@ -55,8 +55,8 @@ export type ViewOf<A> = ((props: {
 /**
  * How one Actor is drawn: one function of its Instance.
  *
- * It draws again only when its own Instance's Model, State, Props, data or set
- * of Children changes, or the parent hands it a new `ref` or `style`, never
+ * It draws again only when what it read of its own Instance changes: its Model,
+ * State, Props, data or set of Children, or the parent hands it a new `ref` or `style`, never
  * because a descendant did. Once the Instance stops it keeps drawing its last
  * data, so an exit animation has something to show.
  */
@@ -66,10 +66,11 @@ export const make = <A extends AnyActor>(
 ): ViewOf<A> => {
   type Given = Parameters<ViewOf<A>>[0];
   const Drawn = ({ instance, ref = null, style }: Given) =>
-    draw({
-      ...useDrawn(instance as unknown as Held),
-      root: { ref, style },
-    } as ViewProps<A>);
+    draw(
+      useReading(instance as unknown as Held).self({
+        root: { ref, style },
+      }) as ViewProps<A>,
+    );
   const View = memo(
     (given: Given) => <Drawn key={keyOf(given.instance)} {...given} />,
     sameGiven as (a: object, b: object) => boolean,
