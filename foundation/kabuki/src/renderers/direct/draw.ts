@@ -28,6 +28,7 @@ export class Drawn {
   readonly #view: Templated;
   readonly #leave: () => void;
   #waits = false;
+  #left = false;
   #template!: Template;
   #nodes!: ReadonlyArray<Node | List>;
   #last!: Array<unknown>;
@@ -41,9 +42,8 @@ export class Drawn {
   }
 
   draw(): void {
-    if (!this.#waits) return;
     this.#waits = false;
-    if (this.#instance.stopped) return;
+    if (this.#left || this.#instance.stopped) return;
     const template = this.#view.templateFor(this.#instance.state._tag);
     if (template === this.#template) {
       fill(template, this.#nodes, this.#last, this.#instance);
@@ -57,22 +57,28 @@ export class Drawn {
   }
 
   hear(path: ReadonlyArray<EventTarget>, event: Event): void {
-    for (const { type, steps, handler } of this.#template.listens)
-      if (type === event.type && path.includes(walk(this.element, steps))) {
-        this.#mark();
+    const template = this.#template;
+    for (const { type, steps, handler } of template.listens) {
+      if (type !== event.type) continue;
+      if (!path.includes(walk(this.element, steps))) continue;
+      if (this.#view.templateFor(this.#instance.state._tag) !== template)
+        return;
+      try {
         handler(this.#self(), event);
+      } finally {
+        this.#mark();
       }
+    }
   }
 
   leave(): void {
-    if (this.#instance.stopped) return;
-    this.#waits = false;
+    this.#left = true;
     this.#leave();
     leaveLists(this.#nodes);
   }
 
   #mark(): void {
-    if (this.#waits || this.#instance.stopped) return;
+    if (this.#waits || this.#left || this.#instance.stopped) return;
     this.#waits = true;
     if (changed.push(this) === 1) queueMicrotask(flush);
   }

@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Actor } from '../../../core/index.ts';
 import type { AnyActor } from '../../../core/index.ts';
 import { registry } from '../../../shared/app/index.ts';
+import type { Held } from '../../../shared/app/index.ts';
 import { Counter, Header, List, Row } from '../../tests/fixture/actors.ts';
+import { Drawn } from '../draw.ts';
 import { View, children } from '../index.ts';
 import type { ViewOf } from '../index.ts';
 
@@ -339,6 +341,92 @@ describe('a View drawn with no view library', () => {
       ),
     );
     expect((find('select') as HTMLSelectElement).value).toBe('b');
+  });
+
+  it('hears a press from the inside out, and only in the State it was drawn in', async () => {
+    const heard: Array<string> = [];
+    const Note = Actor.define('Note', {
+      state: { Reading: {}, Writing: {} },
+      message: { Opened: {} },
+    }).build({
+      init: () => ({ state: { _tag: 'Reading' } }),
+      states: {
+        Reading: { on: { Opened: () => ({ state: { _tag: 'Writing' } }) } },
+        Writing: {},
+      },
+    });
+    draw(
+      View.make(Note, {
+        Reading: (html) =>
+          html`<div @click=${({ _tag }) => heard.push(`outer ${_tag}`)}>
+            <b @click=${({ _tag }) => heard.push(`inner ${_tag}`)}></b>
+            <i @click=${({ send }) => send({ _tag: 'Opened' })}></i>
+          </div>`,
+        Writing: (html) => html`<p></p>`,
+      }),
+    );
+    click('b');
+    expect(heard).toEqual(['inner Reading', 'outer Reading']);
+    click('i');
+    click('b');
+    expect(heard).toHaveLength(2);
+  });
+
+  it('keeps the pick of a select whose options change with it', async () => {
+    const OptionView = View.make(
+      Row,
+      (html) =>
+        html`<option
+          value=${({ model, props }) =>
+            `${model.text}${props.selected ? '!' : ''}`}
+        ></option>`,
+    );
+    draw(
+      View.make(
+        List,
+        (html) =>
+          html`<div>
+            <b @click=${({ send }) => send({ _tag: 'Selected', id: 'b' })}></b>
+            <select .value=${({ model }) => `${model.selected}!`}>
+              ${children((self) => self.children.rows, OptionView)}
+            </select>
+          </div>`,
+      ),
+    );
+    const select = find('select') as HTMLSelectElement;
+    expect(select.value).toBe('a!');
+    click('b');
+    await flush();
+    expect(select.value).toBe('b!');
+  });
+
+  it('lets go of an Instance that stopped before it left the page', () => {
+    const leave = vi.fn();
+    const held = {
+      stopped: false,
+      state: { _tag: 'Live' },
+      subscribe: () => leave,
+    };
+    const view = View.make(Counter, (html) => html`<p></p>`);
+    const drawn = new Drawn(held as unknown as Held, view);
+    held.stopped = true;
+    drawn.leave();
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the app when its first draw throws', async () => {
+    const broken = View.make(
+      Counter,
+      (html) =>
+        html`<p>
+          ${() => {
+            throw new Error('no');
+          }}
+        </p>`,
+    );
+    expect(() => View.mount(document.body, broken)).toThrow('no');
+    await flush();
+    expect(registry.app('Counter')).toBeUndefined();
   });
 
   it('leaves the page and hears nothing once unmounted', async () => {

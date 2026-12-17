@@ -49,6 +49,15 @@ export const children = <S, A>(
   view: ViewOf<A>,
 ): ChildrenHole<S> => new ChildrenHole(of, view);
 
+const firstDrawn = (root: Held, view: Templated, end: () => void): Drawn => {
+  try {
+    return new Drawn(root, view);
+  } catch (error) {
+    end();
+    throw error;
+  }
+};
+
 export interface Mounted<A> {
   readonly runtime: Runtime<A>;
   readonly unmount: () => void;
@@ -62,7 +71,7 @@ export const mount = <A extends AnyActor>(
   const made = createApp(view, setup);
   const end = made.mount();
   const runtime = made.drawing().runtime as Runtime<A>;
-  const drawn = new Drawn(runtime.root as unknown as Held, view);
+  const drawn = firstDrawn(runtime.root as unknown as Held, view, end);
   for (const type of EVENTS) host.addEventListener(type, hear);
   host.append(drawn.element);
   return {
