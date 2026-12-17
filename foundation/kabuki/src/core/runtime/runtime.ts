@@ -19,7 +19,6 @@ import {
   Committed,
   childrenOf,
   drop,
-  end,
   following,
   forkIn,
   halt as haltTree,
@@ -405,7 +404,9 @@ const open = <A extends AnyActor>(
     halting++;
     return (stopping = stopping
       .then(() =>
-        effects ? Effect.runPromiseWith(environment)(end(effects)) : undefined,
+        effects
+          ? Effect.runPromiseWith(environment)(effects.close())
+          : undefined,
       )
       .finally(() => void halting--));
   };

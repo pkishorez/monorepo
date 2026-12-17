@@ -1,9 +1,9 @@
-import { Effect, Equal } from 'effect';
+import { Equal } from 'effect';
 import type { AnyHeld } from '../../actor/index.ts';
 import { heldFrom } from '../../snapshot/index.ts';
 import { createChild, keysOf } from '../../snapshot/index.ts';
 import type { Instance } from '../../snapshot/index.ts';
-import { begin, end, enter, leave } from './effects/index.ts';
+import { Effects } from './effects/index.ts';
 import type { Place } from './effects/index.ts';
 import { build, listOf } from './instance.ts';
 import type { Live, Own } from './instance.ts';
@@ -111,7 +111,6 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
 
 export const commit = (plan: Plan): void => {
   const { live } = plan;
-  const { host } = live.tree;
   let failure: { readonly error: unknown } | undefined;
   const guard = (run: () => void) => {
     try {
@@ -124,10 +123,9 @@ export const commit = (plan: Plan): void => {
   live.write(plan.next);
   const effects = live.effects;
   if (effects) {
-    if (plan.entered) guard(() => leave(effects));
+    if (plan.entered) guard(() => effects.leave());
     guard(() => effects.sync(live.held, plan.own));
-    if (plan.entered)
-      guard(() => enter(host!, live.definition, effects, live.state._tag));
+    if (plan.entered) guard(() => effects.enter(live.state._tag));
   }
   const children: Record<string, Live | ReadonlyArray<Live>> = {};
   const keys: Record<string, ReadonlyArray<string>> = {};
@@ -154,7 +152,7 @@ export const commit = (plan: Plan): void => {
         slot,
       );
       if (effects)
-        guard(() => start(made, lasting ? effects.top : effects.state!));
+        guard(() => start(made, lasting ? effects.top : effects.state));
       return made;
     });
     if (many) children[slot] = lives;
@@ -167,18 +165,17 @@ export const commit = (plan: Plan): void => {
 };
 
 export const start = (live: Live, place: Place): void => {
-  const host = live.tree.host!;
-  const effects = begin(host, live.definition, live, place);
+  const effects = new Effects(live.tree.host!, live.definition, live, place);
   live.effects = effects;
   const { lasting } = live.definition;
   const kids = Object.entries(live.children);
   for (const [slot, held] of kids)
     if (lasting.includes(slot))
       for (const kid of listOf(held)) start(kid, effects.top);
-  const state = enter(host, live.definition, effects, live.state._tag);
+  effects.enter(live.state._tag);
   for (const [slot, held] of kids)
     if (!lasting.includes(slot))
-      for (const kid of listOf(held)) start(kid, state);
+      for (const kid of listOf(held)) start(kid, effects.state);
 };
 
 export const drop = (live: Live): void => {
@@ -191,7 +188,7 @@ export const drop = (live: Live): void => {
 export const stop = (live: Live): void => {
   const effects = live.effects;
   drop(live);
-  if (effects) Effect.runFork(end(effects));
+  effects?.end();
   halt(live);
 };
 
